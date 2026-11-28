@@ -35,7 +35,9 @@ keywords: bacnet reference hub tools lessons object model services bibbs mstp ne
         <span class="hub-arrow">→</span>
         <span class="hub-step">4</span> <a href="/education/bacnet-mstp.html">MS/TP</a>
         <span class="hub-arrow">→</span>
-        <span class="hub-step">5</span> <a href="/education/bacnet-vs-modbus.html">vs Modbus</a>
+        <span class="hub-step">5</span> <a href="/education/bus-section-isolation.html">Bus Section Isolation</a>
+        <span class="hub-arrow">→</span>
+        <span class="hub-step">6</span> <a href="/education/bacnet-vs-modbus.html">vs Modbus</a>
     </p>
 
     <div class="card-grid">
@@ -73,11 +75,19 @@ keywords: bacnet reference hub tools lessons object model services bibbs mstp ne
         }) }}
         {{ navCard({
             section:    'education',
+            href:       '/education/bus-section-isolation.html',
+            titleShort: 'Bus Section Isolation',
+            titleFull:  'Bus Section Isolation',
+            desc:       'Part of an MS/TP trunk is down — where do you go first? An order of attack in three steps, then three made-up jobs to work on a floor plan: a dead section with the bus layout, one without it, and a whole trunk gone flaky.',
+            pills:      ['Step 5', 'Order of Attack', 'Dead Section', 'Floor Plan']
+        }) }}
+        {{ navCard({
+            section:    'education',
             href:       '/education/bacnet-vs-modbus.html',
             titleShort: 'BACnet vs Modbus',
             titleFull:  'BACnet vs Modbus',
             desc:       'Two protocols side by side — self-describing objects versus raw registers, discovery, COV versus polling, priority versus last-write, and where a gateway bridges them.',
-            pills:      ['Step 5', 'Objects vs Registers', 'Discovery', 'Gateways']
+            pills:      ['Step 6', 'Objects vs Registers', 'Discovery', 'Gateways']
         }) }}
     </div>
 

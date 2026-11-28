@@ -7,8 +7,9 @@
 // `const BusIsolation = (function () { … })();` plus a window guard, so a
 // trailing `; BusIsolation;` makes runInNewContext hand the engine back.
 //
-// WHY THIS FILE CARRIES SO MUCH OF THE WEIGHT. The page is HIDDEN (no
-// canonical, so it is in no manifest and no shared sweep reaches it), and
+// WHY THIS FILE CARRIES SO MUCH OF THE WEIGHT. The page is a listed
+// lesson, so smoke, responsive and contrast-sweep walk it through
+// tests/pages.js, but they only load it; none of them plays a job. And
 // every sentence the game prints is instructional prose: "Dead trunk on
 // both sides of 212" is a claim about the model's state that a reader will
 // act on. The engine writes those sentences beside the rule they report,

@@ -173,7 +173,8 @@ Frontmatter:
   **not** check uniqueness: a lane proved that by shipping a
   byte-identical description on two pages through a green build.
   "Never reused" is therefore authorial convention, not a build gate —
-  it holds today (137 distinct descriptions across 137 pages, derived)
+  it holds today (140 distinct descriptions across the 140 source
+  pages that carry one, derived)
   purely by hand, so a duplicate will not fail CI. Renders
   HTML-autoescaped, so rephrase to avoid `'` and `<` if clean
   view-source matters.
@@ -674,13 +675,12 @@ section). **Category keys mirror the landing pages' `navCard()`
   This is the standing shape of a **hidden page** (`noindex` + no
   `canonical`, plus `eleventyExcludeFromCollections` where the page
   must also stay out of the collections) — the AHU depiction mockup
-  under `html/simulators/` carries all three, and so does the Bus
-  Section Isolation lesson under `html/education/` while it stays
-  hidden; `styleguide.html` is `noindex`-only. (The two workbench unit
-  pages graduated out of this set 2026-08-04.) Hidden pages are
-  covered only because specs name their URLs directly. **Any new
-  hidden page needs its own hand-written spec**; the omission from
-  `tests/pages.js` is correct and must not be "fixed."
+  under `html/simulators/` carries all three; `styleguide.html` is
+  `noindex`-only. (The two workbench unit pages graduated out of this
+  set 2026-08-04.) Hidden pages are covered only because specs name
+  their URLs directly. **Any new hidden page needs its own
+  hand-written spec**; the omission from `tests/pages.js` is correct
+  and must not be "fixed."
 - **Inline `<style>` in `{% block head %}` is indented to column 4**
   to match the surrounding head context (which is itself indented to
   column 4 inside the rendered `<head>`). Inner CSS rules sit at

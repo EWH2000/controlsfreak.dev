@@ -4094,10 +4094,10 @@ test.describe('lesson sequence pager (E-016)', () => {
     });
 
     test('last lesson shows only Prev', async ({ page }) => {
-        await page.goto('/education/bacnet-mstp.html');
+        await page.goto('/education/bus-section-isolation.html');
         await expect(page.locator('.lesson-seq-next')).toHaveCount(0);
         await expect(page.locator('.lesson-seq-prev'))
-            .toHaveAttribute('href', '/education/bacnet-networking.html');
+            .toHaveAttribute('href', '/education/bacnet-mstp.html');
     });
 
     test('non-curriculum pages get no pager', async ({ page }) => {
