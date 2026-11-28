@@ -750,9 +750,10 @@ test.describe('bus section isolation: the page loads, listed', () => {
 
     // Where the page is linked from, in page content (inside <main>; the
     // nav menu on every page is the test above): the Education landing's
-    // card and the BACnet hub's lesson path and card. A page may grow a
-    // link later, so this is "at least these", not "only these".
-    test('linked from the Education landing and the BACnet hub', () => {
+    // card, the BACnet hub's lesson path and card, and the four reverse
+    // links the launch paid. A page may grow a link later, so this is
+    // "at least these", not "only these".
+    test('linked from the Education landing, the BACnet hub and the four pages that link back', () => {
         const needle = `href="${URL_PATH}"`;
         const linkedIn = {};
         let scanned = 0;
@@ -773,6 +774,10 @@ test.describe('bus section isolation: the page loads, listed', () => {
         const expected = {
             'education/index.html': 1,            // the landing card
             'bacnet/index.html': 2,               // the hub's lesson path and its card
+            'education/bacnet-mstp.html': 1,      // relatedLinks, lessons
+            'education/bacnet-networking.html': 1,
+            'education/controller-wiring.html': 1,
+            'practice/bacnet-mstp.html': 1,
         };
         for (const [file, n] of Object.entries(expected)) {
             expect(linkedIn[file], `${file} links the lesson in its content`).toBe(n);
