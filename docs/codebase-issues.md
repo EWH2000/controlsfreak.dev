@@ -16696,21 +16696,24 @@ a must-fix):
   sets something else would reach the wide plan unseen. `:where()` is
   a first use on the site.
 - From the floor plan, type on a phone: the test browser rounds each
-  glyph's advance to a whole pixel, so a phone draws the plan's small
-  type wider than the first fit checks saw. A second review caught
-  the "End of trunk" tag running past its stretch of corridor at
-  360px by that margin; it is fixed. A second walk of the fit checks
-  now runs in a browser started with `--font-render-hinting=none`,
-  which turns the rounding off, behind a probe that fails if the
-  switch stops working. A phone that rounds advances to device pixels
-  is a third case no spec walks: the fixer measured it at ratios 2,
-  2.625 and 3 and everything fit. Thinnest fits left, by the fixer's
-  measurement: at 320px the corner badge clears the room number by
-  about 1.4px in the test browser; near 360px the glyph and "OFFLINE"
-  clear a side room's content box by about 1.5px. From 480px down the
-  glyph sits 1.6px from its word and the tag and the space labels
-  have no tracking; the owner has not seen that on a phone. Room text
-  is checked across only.
+  glyph's advance to the nearest whole pixel, so a phone can draw
+  some of the plan's small type wider than the first fit checks saw
+  (0.55rem, the end tag and the space labels: 5.28px a character
+  against 5px) and some narrower (0.62rem: 5.952px against 6px). A
+  second review, working from the unrounded widths, found the "End of
+  trunk" tag running past its stretch of corridor at 360px; it is
+  fixed. A second walk of the fit checks now runs in a browser started
+  with `--font-render-hinting=none`, which turns the rounding off,
+  behind a probe that fails if the switch stops working. A phone that
+  rounds advances to device pixels is a third case no spec walks: the
+  fixer measured it at ratios 2, 2.625 and 3 and everything fit; for
+  the tag, the walk's 3px floor covers it. Thinnest fits left, by the
+  fixer's measurement: at 320px the corner badge clears the room
+  number by about 1.4px in the test browser; near 360px the glyph and
+  "OFFLINE" clear a side room's content box by about 1.5px. From 480px
+  down the glyph sits 1.6px from its word and the tag and the space
+  labels have no tracking; the owner has not seen that on a phone.
+  Room text is checked across only.
 - From the floor plan, words: the job briefs say "a run of rooms" for
   the offline rooms where the results say "the run" for the trunk;
   the tag on the plan reads "End of trunk" where the results say "the

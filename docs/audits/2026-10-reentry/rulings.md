@@ -897,17 +897,16 @@ Dispositions (the assistant's, not his words), all in PR #678:
   the offline rooms meet online rooms in two places on the plan and
   only one of them is the break. That this is the right kind of
   "harder" is the assistant's reading; the board asks him.
-- **Three of the second job's sentences changed,** and with them the
+- **Three of the second job's reasons changed,** and with them the
   lines that repeat them (a stop made twice, a pick on a finished
   job). Two gained a sentence naming that pair ("On the plan 201 is
   next to 216, but the trunk does not join them."). The reason on a
   find was rewritten: it had pointed at the edge of the offline
   section "that has an online room next to it", which the plan makes
-  true of both edges. It now
-  says the run ends at 201 or at 216, that the end of the run is the
-  offline one, and that the break is at the section's other edge. The
-  first and third jobs' sentences are unchanged, and so are the rules
-  of all three.
+  true of both edges. It now says the run ends at 201 or at 216, that
+  the end of the run is the offline one, and that the break is at the
+  section's other edge. The first and third jobs' sentences are
+  unchanged, and so are the rules of all three.
 - **The page's prose does not point out the pair.** A first draft of
   the paragraph above the game said 201 and 216 are next to each other
   on the plan; a reviewer noted that it explained the catch before the
