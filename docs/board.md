@@ -7,7 +7,7 @@
      "Shipped" lines go at the TOP, in plain language. -->
 
 **Week:** Nov 27 – Dec 3
-**Run:** done — The dead-trunk lesson, "Bus Section Isolation", is live, on your word (v3.94.0). It is in the Education menu and on the Education page, and the BACnet hub lists it as step 5, straight after MS/TP. More levels, with multiple floors and networks, are on the Menu below as a future item, where you asked for them to go. Nothing is waiting on you. Next, under your green light: six more quiz banks.
+**Run:** done — The dead-trunk lesson, "Bus Section Isolation", is live, on your word (v3.94.0). It is in the Education menu and on the Education page, and the BACnet hub lists it as step 5, straight after MS/TP. More levels, with multiple floors and networks, are on the Menu below as a future item, as you asked. Nothing is waiting on you. Next, under your green light: six more quiz banks.
 
 ## The five
 
@@ -88,7 +88,7 @@ Nothing is waiting on you.
 - You wrote "You have my signature on the page". I took that as your sign-off and added nothing to the page for it.
 - At launch the lesson went through the three checks every listed page gets, for the first time: it loads without errors, it fits a phone-width screen, and its text has readable contrast in both the dark and the light theme. It passed all three as it was; nothing on the page was changed for them.
 - Lessons carry a "Previous lesson / Next lesson" link at the foot of the page, drawn from the lesson order. I put the new lesson after MS/TP in that order, so MS/TP's "Next lesson" now goes to it, and the new lesson's "Previous lesson" goes back to MS/TP.
-- At some screen widths, the widest and a narrow phone among them, the top line of the new lesson's card cuts its name short with "…". The full name is on the card just below. At the widest the builder measured twenty-five other lesson cards doing the same, so I logged it for the whole Education page (ledger #346) instead of inventing a shorter name for this one.
+- At some screen widths, the widest and a narrow phone among them, the top line of the new lesson's card cuts its name short with "…". The full name is on the card just below. At the widest, the agent that built the launch measured twenty-five other lesson cards doing the same, so I logged it for the whole Education page (ledger #346) instead of inventing a shorter name for this one.
 
 ### Menu for the next five
 

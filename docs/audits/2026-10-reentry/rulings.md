@@ -959,7 +959,7 @@ Dispositions (the assistant's, not his words), all in PR #679:
   board's menu. Not started, on his word.
 - **On a phone.** He said "it fits good on a phone". The assistant
   takes that as him having looked at it on one; it has made no check
-  on a real phone itself, and the fit tests run in a desktop browser
+  on a real phone itself, and the fit tests run in the test browser
   (codebase-issues #345 says how).
 - **Where it sits.** On the BACnet hub it is step 5, after MS/TP, and
   BACnet vs Modbus moves to step 6. The BACnet MS/TP, BACnet

@@ -16604,13 +16604,14 @@ debt, and each line is done):
   the Guides landing: the lesson count and the reading order.
 - Reverse links from `bacnet-mstp`, `bacnet-networking`,
   `controller-wiring` and the MS/TP quiz. `bacnet-basics` does not
-  link back, by decision: it is the hub's first step and its list
+  link back, by the assistant's decision (the owner did not say
+  which pages should link): it is the hub's first step and its list
   was left as it was.
 - `CLAUDE.md`'s hidden-page paragraph, `README.md`, the home page
   counts, a minor version bump, and the page spec's hidden-state
   tests, which now assert the listed state.
-- Decided against: anchor ids on the four section headings (every id
-  on the page stays `bsi-*` or `main`).
+- Decided against, by the assistant: anchor ids on the four section
+  headings (every id on the page stays `bsi-*` or `main`).
 - New on launch day: more levels, with multiple floors and networks
   (the owner called it "very enticing" and asked for it on the list
   of future items), is a `[future:]` marker in
