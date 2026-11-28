@@ -125,10 +125,11 @@
 //              the end of the run and the other always finds the break,
 //              so it is two stops at most. Reading which edge of the
 //              dead group is the end of the run gets it in one: a break
-//              cuts off everything out to the end of the trunk, so that
-//              edge is the one at 201 or 216, and the break is at the
-//              other. (Reading for the edge with a live room next to it
-//              works along the trunk only. On the plan both edges have
+//              cuts off everything out to the end of the run, and the
+//              trunk's two ends are 201 and 216, so that edge is the one
+//              of those two that is offline, and the break is at the
+//              other edge. (Reading for the edge with a live room next to
+//              it works along the trunk only. On the plan both edges have
 //              one: the end of the run is 201 or 216, wall to wall with
 //              the other.) The find's reason argues it this way.
 //   flaky      BEST 4, METHOD_MAX 4 — splitting the suspects at their
@@ -401,9 +402,18 @@ const BusIsolation = (function () {
 
     function rangeText(r) { return r.from === r.to ? String(r.from) : r.from + ' to ' + r.to; }
 
-    // The other end of the room numbering: 216 for 201, 201 for 216. On
-    // the plan the page draws, the two are wall to wall.
-    function otherEnd(room) { return room === FIRST_ROOM ? LAST_ROOM : FIRST_ROOM; }
+    // The other end of the room numbering: LAST_ROOM for FIRST_ROOM and
+    // FIRST_ROOM for LAST_ROOM (216 for 201, 201 for 216). On the plan the
+    // page draws, the two are wall to wall. Any other room has no other
+    // end, so it throws a RangeError rather than answer: a sentence built
+    // on a made-up answer would be false. (Only the stops at the two ends
+    // of the trunk ask, and those are always 201 and 216.)
+    function otherEnd(room) {
+        if (room === FIRST_ROOM) return LAST_ROOM;
+        if (room === LAST_ROOM) return FIRST_ROOM;
+        throw new RangeError('BusIsolation: room ' + room + ' is not an end of the numbering (' +
+            FIRST_ROOM + ' or ' + LAST_ROOM + ')');
+    }
 
     function copyFound(found) {
         if (!found) return null;
@@ -462,16 +472,20 @@ const BusIsolation = (function () {
     //              offline rooms as ONE SECTION, which they always are
     //              here because this made-up floor runs its trunk in room
     //              order. A break cuts off every controller past it, out
-    //              to the end of the trunk, so the end of the run is one
-    //              edge of the section (always 201 or 216 here) and the
-    //              break is at the other edge. The find says exactly that
-    //              and uses no "next to": on the plan both edges have an
-    //              online room next to them, since the end of the run is
-    //              wall to wall with the other end of the numbering, the
-    //              first controller on the trunk, which is online. "The
-    //              edge with an online room next to it" was true only
-    //              along the trunk. Two reasons also argue from
-    //              what the stop shows: at the end of the run (dead trunk
+    //              to the end of the run, and the trunk's two ends are 201
+    //              and 216, so the end of the run is the one of those two
+    //              that is offline, one edge of the section, and the break
+    //              is at the other edge. The find says exactly that, names
+    //              the two ends, and uses no "next to": on the plan both
+    //              edges have an online room next to them, since the end
+    //              of the run is wall to wall with the other end of the
+    //              numbering, the first controller on the trunk, which is
+    //              online. "The edge with an online room next to it" was
+    //              true only along the trunk. Nor does it say the trunk
+    //              ends "inside" the section, which is what the dead-both
+    //              result calls a room strictly between its edges. Two
+    //              reasons also argue from what the stop shows: at the
+    //              end of the run (dead trunk
     //              one way, nothing past it) and at the first controller
     //              on the trunk (the supervisor or router on one side).
     //              Both of those stops are at 201 or 216, the pair the
@@ -518,14 +532,20 @@ const BusIsolation = (function () {
         // to wall with the other end, which is online), so "the edge with
         // an online room next to it" was true only along the trunk. The
         // reason argues from where the trunk ENDS instead: everything out
-        // to the end of the trunk is cut off, so the end of the run, chain
-        // index LAST_INDEX, is one edge of the section, and the break is at
-        // the other, the offline room beside it.
+        // to the end of the run is cut off, and the trunk's two ends are
+        // FIRST_ROOM and LAST_ROOM (named in that order, whichever one the
+        // supervisor or router feeds), so the end of the run, chain index
+        // LAST_INDEX, is the one of those two that is offline and one edge
+        // of the section; the break is at the other edge, the offline room
+        // beside it. It does not say the trunk ends "inside" the section:
+        // the dead-both result uses "inside the offline section" to mean
+        // strictly between its edges, and the end of the run is an edge.
         const end = roomAt(job, LAST_INDEX);
         return 'On this made-up floor the trunk runs in room order, so the offline rooms, ' +
             rangeText(offlineBlock(job)) + ', are one section, and a break cuts off every ' +
-            'controller past it, out to the end of the trunk. So the trunk ends inside that ' +
-            'section, at ' + end + ', and the break is at the section\'s other edge, at ' + dead + '.';
+            'controller past it, out to the end of the run. The trunk\'s two ends are ' +
+            FIRST_ROOM + ' and ' + LAST_ROOM + ', so the end of the run is the offline one, ' +
+            end + ', and the break is at the section\'s other edge, at ' + dead + '.';
     }
 
     // What a stop that did not find the break tells the player.

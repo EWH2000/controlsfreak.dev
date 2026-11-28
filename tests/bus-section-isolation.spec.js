@@ -80,13 +80,20 @@ const SEEDS = [1, 7, 9, 42, 77, 1000, 4294967295];
 function installGeometry() {
     window.__bsiGeo = (() => {
         const px = (v) => parseFloat(v) || 0;
+        // Snapped to the 1/64px unit the browser lays out in. The plan sits
+        // some 2,000px down the page and a click scrolls it, and a client
+        // rect that far out carries float noise (a room's top read
+        // 260.593994140625 one time and 260.59375 the next, 2^-12px apart,
+        // with nothing moved), which an exact comparison would call a move.
+        const snap = (n) => Math.round(n * 64) / 64;
         const box = (el) => {
             const o = document.getElementById('bsi-plan').getBoundingClientRect();
             const r = el.getBoundingClientRect();
-            const l = r.left - o.left;
-            const t = r.top - o.top;
-            return { l, t, r: l + r.width, b: t + r.height, w: r.width, h: r.height,
-                cx: l + r.width / 2, cy: t + r.height / 2 };
+            const l = snap(r.left - o.left);
+            const t = snap(r.top - o.top);
+            const w = snap(r.width);
+            const h = snap(r.height);
+            return { l, t, r: l + w, b: t + h, w, h, cx: l + w / 2, cy: t + h / 2 };
         };
         const line = (el) => {
             const b = box(el);
@@ -190,11 +197,14 @@ function installSheetLab() {
         };
         // Everything that places or sizes the plan, as numbers and strings,
         // so two layouts compare with toEqual. Boxes are measured from the
-        // plan's own corner, so text reflowing above it cannot move them.
+        // plan's own corner, so text reflowing above it cannot move them,
+        // and snapped to the 1/64px unit the browser lays out in, so the
+        // float noise of a subtraction cannot either (376.375 read once as
+        // 376.37 and once as 376.38 when rounded to the hundredth).
         const measure = () => {
             const plan = document.getElementById('bsi-plan');
             const o = plan.getBoundingClientRect();
-            const round = (n) => Math.round(n * 100) / 100;
+            const round = (n) => Math.round(n * 64) / 64;
             const box = (el) => {
                 if (el.getClientRects().length === 0) return null;
                 const r = el.getBoundingClientRect();
@@ -268,19 +278,19 @@ function loadEngine() {
 // WHY the break had to be where it is, on the two opening break jobs,
 // hand-worked: job 1 (break between 209 and 210, the supervisor or router
 // at 201) argues from the drawn route; job 2 (201 to 205 offline, break
-// between 205 and 206) from the offline list alone: the trunk ends inside
-// the section, at 201, so the break is at its other edge, 205. (Not "the
-// edge with an online room next to it": on the plan 201 is next to 216, so
-// both edges have one.) Every finding, and every pick after it, carries
-// its job's reason.
+// between 205 and 206) from the offline list alone: the trunk's two ends
+// are 201 and 216, the offline one, 201, is the end of the run, so the
+// break is at the section's other edge, 205. (Not "the edge with an online
+// room next to it": on the plan 201 is next to 216, so both edges have
+// one.) Every finding, and every pick after it, carries its job's reason.
 const JOB1_WHY = 'Follow the drawn route from the supervisor or router: every controller as far as ' +
     '209 is online, and every one from 210 to the end of the run is offline. On this floor a break ' +
     'cuts off everything past it on the trunk and nothing before it, so it had to be in the span ' +
     'between those two.';
 const JOB2_WHY = 'On this made-up floor the trunk runs in room order, so the offline rooms, 201 to ' +
     '205, are one section, and a break cuts off every controller past it, out to the end of the ' +
-    'trunk. So the trunk ends inside that section, at 201, and the break is at the section\'s other ' +
-    'edge, at 205.';
+    'run. The trunk\'s two ends are 201 and 216, so the end of the run is the offline one, 201, and ' +
+    'the break is at the section\'s other edge, at 205.';
 
 // ── Opening the page ───────────────────────────────────────────────────
 // The theme is chosen through prefers-color-scheme, which the head
@@ -833,8 +843,9 @@ test.describe('bus section isolation: the three jobs, played by the method', () 
     // not understand why picking that worked". So a first-try find on job 1
     // or job 2 must say WHY, on screen, on a line of its own, naming the
     // rooms it argues from (job 1: the two rooms beside the break; job 2:
-    // the section, the room the trunk ends in, and the room at the break,
-    // the section's other edge); a screen reader must hear it once, with the
+    // the section, the trunk's two ends and the offline one of them, and
+    // the room at the break, the section's other edge); a screen reader
+    // must hear it once, with the
     // result; and it must stay up for as long as the finding does. At phone
     // width too, where the longer result sits under the plan and must not
     // move it or spill out of its box.
@@ -842,8 +853,8 @@ test.describe('bus section isolation: the three jobs, played by the method', () 
         { kind: 'layout', pick: 209, why: JOB1_WHY,
             names: ['every controller as far as 209 is online', 'every one from 210 to the end of the run is offline'] },
         { kind: 'no-layout', pick: 205, why: JOB2_WHY,
-            names: ['the offline rooms, 201 to 205, are one section', 'So the trunk ends inside that section, at 201,',
-                'the break is at the section\'s other edge, at 205.'] },
+            names: ['the offline rooms, 201 to 205, are one section', 'The trunk\'s two ends are 201 and 216,',
+                'so the end of the run is the offline one, 201,', 'the break is at the section\'s other edge, at 205.'] },
     ];
     for (const [width, height] of [[1280, 900], [375, 800]]) {
         for (const c of FIRST_TRY) {
@@ -1037,8 +1048,9 @@ test.describe('bus section isolation: the three jobs, played by the method', () 
 
                 const said = await feedback(page).textContent();
                 // The two rooms of the finding, which job 1's reason must
-                // name again (as far as / from). Job 2's names where the
-                // trunk ends and the room at the break, one of the two.
+                // name again (as far as / from). Job 2's names the trunk's
+                // two ends, the one of them that is the end of the run, and
+                // the room at the break, one of the two.
                 const pair = /^Found it\. The break is between (\d+) and (\d+)\. /.exec(said);
                 const why = (await readPlan(page)).why;
                 if (kind === 'layout') {
@@ -1050,22 +1062,26 @@ test.describe('bus section isolation: the three jobs, played by the method', () 
                 } else if (kind === 'no-layout') {
                     expect(said, `seed ${seed}`).toMatch(new RegExp('^Found it\\. The break is between \\d+ and \\d+\\. ' +
                         'On this made-up floor the trunk runs in room order, so the offline rooms, \\d+ to \\d+, are one section, ' +
-                        'and a break cuts off every controller past it, out to the end of the trunk\\. ' +
-                        'So the trunk ends inside that section, at \\d+, and the break is at the section\'s other edge, at \\d+\\. ' +
+                        'and a break cuts off every controller past it, out to the end of the run\\. ' +
+                        'The trunk\'s two ends are 201 and 216, so the end of the run is the offline one, \\d+, ' +
+                        'and the break is at the section\'s other edge, at \\d+\\. ' +
                         (job.stops === 1
                             ? 'Found in 1 stop, the fewest this job takes\\.$'
                             : 'Found in 2 stops\\. Reading the pattern first gets it in 1\\.$')));
-                    const [, end, last] = /So the trunk ends inside that section, at (\d+), and the break is at the section's other edge, at (\d+)\.$/.exec(why);
+                    const [, end, last] = /so the end of the run is the offline one, (\d+), and the break is at the section's other edge, at (\d+)\.$/.exec(why);
                     // The section named is what the Offline row shows.
                     const [, lo, hi] = /the offline rooms, (\d+) to (\d+), are one section/.exec(why);
                     const now = await readPlan(page);
                     expect(now.offline, `seed ${seed}`).toMatch(new RegExp(`^${lo} to ${hi} · MAC `));
-                    // Where the trunk ends: the edge of the section that is
-                    // room 201 or room 216, and the end of the trunk as the
-                    // page now draws it (solved, so the route is shown): the
-                    // stub that ends the trunk lies in it, and the Trunk row
-                    // runs out to it. That is chain index 15.
-                    expect([lo, hi], `seed ${seed}: the trunk ends at an edge of the section`).toContain(end);
+                    // The end of the run: of the trunk's two ends, 201 and
+                    // 216, the one that reads Offline (exactly one does),
+                    // an edge of the section, and the end of the trunk as
+                    // the page now draws it (solved, so the route is
+                    // shown): the stub that ends the trunk lies in it, and
+                    // the Trunk row runs out to it. That is chain index 15.
+                    expect(now.rooms.filter((r) => (r.room === 201 || r.room === 216) && r.word === 'Offline')
+                        .map((r) => String(r.room)), `seed ${seed}: the offline one of the two ends`).toEqual([end]);
+                    expect([lo, hi], `seed ${seed}: the end of the run is an edge of the section`).toContain(end);
                     expect([lo, hi].filter((r) => r === '201' || r === '216'), `seed ${seed}: the edge at 201 or 216`)
                         .toEqual([end]);
                     expect(now.tailIn, `seed ${seed}: the drawn trunk ends in the room named`).toBe(Number(end));
@@ -2081,7 +2097,7 @@ test.describe('bus section isolation: the floor plan', () => {
             const real = await measured(page);
             // The judge reads every condition as the browser does here, and
             // the rebuilt sheet, decided by the browser or by the judge, is
-            // the page to the hundredth of a pixel.
+            // the page to the browser's own 1/64px.
             const disagree = await page.evaluate((w) => window.__bsiSheet.conditions()
                 .filter((c) => window.__bsiSheet.judge(c, w) !== matchMedia(c).matches), viewport);
             expect(disagree, `${viewport}px: conditions the judge reads differently`).toEqual([]);
@@ -2107,7 +2123,7 @@ test.describe('bus section isolation: the floor plan', () => {
     // rules on top. That only holds while the reset covers every property
     // the narrow rules touch, so it is measured: at a wide width, the page
     // with every narrow-attribute rule stripped out must be the page, to
-    // the hundredth of a pixel, in every room's padding, door and badge and
+    // the browser's own 1/64px, in every room's padding, door and badge and
     // every link's line and mark. The same the other way at narrow widths.
     test('neither plan carries the other one\'s rules', async ({ page }) => {
         const { errors } = await open(page, { width: 1280 });
@@ -2496,7 +2512,7 @@ test.describe('bus section isolation: what the page keeps, and what it says', ()
             // The why on jobs 1 and 2, each kind of it.
             'so the break is farther along the route', 'so the break is back along the route',
             'where the dead section starts', 'Follow the drawn route from the supervisor or router',
-            'are one section', 'So the trunk ends inside that section, at',
+            'are one section', 'The trunk\'s two ends are 201 and 216, so the end of the run is the offline one,',
             'cannot say which way the supervisor or router is',
             'is not next to that section', 'The first offline room it reaches',
             'through the offline section, so the break is at the other edge of the section',
@@ -2551,8 +2567,9 @@ test.describe('bus section isolation: what the page keeps, and what it says', ()
         });
         // The reasons themselves were in the list swept.
         for (const part of ['so it had to be in the span between those two.',
-            'are one section, and a break cuts off every controller past it, out to the end of the trunk.',
-            'So the trunk ends inside that section, at', 'and the break is at the section\'s other edge, at',
+            'are one section, and a break cuts off every controller past it, out to the end of the run.',
+            'The trunk\'s two ends are 201 and 216, so the end of the run is the offline one,',
+            'and the break is at the section\'s other edge, at',
             'A stop at either edge of it,', 'so the break is next to',
             'through the offline section, so the break is at the other edge of the section, next to',
             'On the plan 201 is next to 216, but the trunk does not join them.',
@@ -2612,6 +2629,26 @@ test.describe('bus section isolation: what the page keeps, and what it says', ()
             'the supervisor or router becomes stable, since sometimes a device can be transmitting ' +
             'when it should not and take others down.');
         for (const step of steps) expect(step).not.toMatch(/\b(sixteen|four|halve[sd]?|each)\b/i);
+        // Step 2 calls the dead rooms a section, the one word the first step
+        // and the game use for them, not a "run".
+        expect(steps[1]).toContain('and the break is at the other edge of the dead section.');
+        expect(steps[1]).not.toMatch(/dead run/);
+
+        // The floor is introduced without pointing out that 201 and 216 are
+        // neighbours on the plan: the reader is left to see it, and the
+        // results explain it to whoever falls for it.
+        const floor = await page.locator('main .tool-body').evaluate((body) => {
+            const head = Array.from(body.querySelectorAll('h2.subhead')).find((h) => h.textContent.trim() === 'Work the floor');
+            return head.nextElementSibling.textContent.replace(/\s+/g, ' ').trim();
+        });
+        expect(floor).toBe('One made-up floor: sixteen zone controllers in rooms 201 to 216, around a core that ' +
+            'holds the stairs, the elevator, the restrooms and an electrical room. All sixteen are on one ' +
+            'daisy-chained MS/TP trunk that starts at the supervisor or router, in the electrical room. The ' +
+            'trunk leaves the electrical room into 201 or into 216, runs in room-number order, and ends at the ' +
+            'other of the two; which way round is part of each job. The MAC addresses were handed out in the ' +
+            'same order, MAC 1 in room 201 through MAC 16 in room 216. What you see is what the supervisor or ' +
+            'router reports: each controller online, offline, or flaky (dropping in and out).');
+        expect(floor).not.toMatch(/next to each other|neighbou?rs?/i);
 
         // The arithmetic lives in the Job 3 call, scoped to the made-up
         // floor in so many words, beside the rule that makes it true.
