@@ -16564,16 +16564,14 @@ not say when the script reports.
 
 Closed.
 
-### 345. Bus Section Isolation is merged hidden: what its launch owes, and what its reviews left *(noticed 2026-11-28, PR #675; launch is the owner's call)*
+### 345. Bus Section Isolation: launched 2026-11-28, and what its reviews left *(noticed 2026-11-28, PR #675; launched in PR #679 on the owner's word)*
 
-`html/education/bus-section-isolation.html` is on `main` as a hidden
-page: `noindex: true`, no `canonical`, `eleventyExcludeFromCollections:
-true`. No manifest-driven sweep loads it: it is absent from
-`tests/pages.js`, so smoke, responsive and contrast-sweep never render
-it. What renders and plays it is `tests/bus-section-isolation.spec.js`,
-with the rules proven in `tests/bus-isolation-engine.spec.js`. The
-source and built-file scans (link-integrity, metric-spans,
-fill-token-misuse) still reach it. Launching it is the owner's call.
+`html/education/bus-section-isolation.html` was merged as a hidden page
+in PR #675 and launched in PR #679 (v3.94.0) on the owner's word
+(verbatim in `rulings.md` §27). It is in `tests/pages.js` now, so
+smoke, responsive and contrast-sweep render it, as well as
+`tests/bus-section-isolation.spec.js`, with the rules proven in
+`tests/bus-isolation-engine.spec.js`.
 
 Owner feedback after playing it, 2026-11-28 (verbatim in `rulings.md`
 §25): picking 209 first by intuition in the first job does not show
@@ -16587,42 +16585,35 @@ boxes as an actual floor plan. PR #678 draws the floor as rooms around
 a core; 201 and 216 are neighbours on the plan and the two ends of the
 trunk, which is what the second job now turns on. The same change put
 his two wording answers into the steps. Whether the second job is
-hard enough on the plan is asked on the board.
+hard enough on the plan was asked on the board. His answer, the same
+day: "The difficulty is good, still a bit easy for me but I'd hope so
+if I'm making this".
 
-**The graduation pull request owes all of these** (no other lane pays
-them; none is done):
+**What the launch paid** (PR #679; this list was the graduation's
+debt, and each line is done):
 
-- Frontmatter: add `canonical`, drop `noindex` and
-  `eleventyExcludeFromCollections`. The description is inside the
-  guarded 140 to 160 characters today; the page's own spec pins it.
-- `html/_data/educationSequence.js`: add the page to `order`.
-- `html/education/index.html`: a nav card with the same `category`
-  (`protocols`), and the chip counts.
-- Reverse links: `relatedLinks()` on `html/education/bacnet-mstp.html`,
-  and a step or card on `html/bacnet/index.html`. No page on the site
-  links to it today, by design (the board in this repository does, for
-  the owner). The lesson's own `relatedLinks()` names four lessons and
-  a quiz; the graduation decides whether `bacnet-basics`,
-  `bacnet-networking`, `controller-wiring` and the MS/TP quiz link
-  back as well.
-- The BACnet hub card on the home page and on the Guides landing
-  (`html/index.html`, `html/guides/index.html`): its lesson-count pill
-  and the reading order its desc names. Neither is guarded.
-- `CLAUDE.md`'s hidden-page paragraph names this lesson as hidden;
-  take it out there.
-- No `[future:]` marker in `docs/site-ideas-and-friction.md` names
-  this page (checked), so there is none to retire.
-- `tests/pages.js`: add the URL. The page spec asserts the opposite
-  today (not in the manifest, not in the sitemap, search index or
-  menus, one `noindex`, no canonical, no JSON-LD); those tests flip,
-  and so do the test that no built file mentions the address (it trips
-  as soon as the page has a canonical), the `og:url` count, the
-  frontmatter assertions, and the header comments of both specs.
-- `README.md` tour, the home page count pills, a minor version bump.
-- Decide whether the four section headings get anchor ids (the builder
-  dropped them so that every id on the page is `bsi-*` or `main`).
-- His answers of 2026-11-28 are in the copy (PR #678). His answer on
-  the floor plan may change the game again first.
+- Frontmatter: `canonical` added, `noindex` and
+  `eleventyExcludeFromCollections` dropped, search `keywords` added.
+- `html/_data/educationSequence.js` (after `bacnet-mstp`), a card on
+  `html/education/index.html` (`protocols`) with its chip counts, and
+  `tests/pages.js`. The sequence also drives the lesson pager, so
+  `bacnet-mstp` gained a next-lesson link to this page and
+  `tests/smoke.spec.js`'s last-lesson check moved here.
+- The BACnet hub (`html/bacnet/index.html`): step 5, after MS/TP;
+  BACnet vs Modbus is step 6. The hub card on the home page and on
+  the Guides landing: the lesson count and the reading order.
+- Reverse links from `bacnet-mstp`, `bacnet-networking`,
+  `controller-wiring` and the MS/TP quiz. `bacnet-basics` does not
+  link back, by decision: its list points at the next lessons in the
+  reading order.
+- `CLAUDE.md`'s hidden-page paragraph, `README.md`, the home page
+  counts, a minor version bump, and the page spec's hidden-state
+  tests, which now assert the listed state.
+- Decided against: anchor ids on the four section headings (every id
+  on the page stays `bsi-*` or `main`).
+- New on launch day: the owner's idea of more levels, with multiple
+  floors and networks, is a `[future:]` marker in
+  `docs/site-ideas-and-friction.md`. Not started.
 
 **Review leftovers** (advisories from the final blind reviews; none was
 a must-fix):
@@ -16633,11 +16624,12 @@ a must-fix):
   convention asks of widget internals.)
 - Light theme: `--text-dim` on `--surface-3` computes to 4.60:1 by a
   reviewer's arithmetic, close to the 4.5:1 floor. On this page that
-  pair is measured only by the page's own spec, since the shared sweep
-  never loads a hidden page. That contrast test covers text inside
+  pair was measured only by the page's own spec while the page was
+  hidden; since the launch the shared sweep loads it too. That contrast test covers text inside
   `#bsi-game` only; non-text marks are not measured.
 - The controller's MAC line and status word are 0.62rem. Legibility on
-  a phone is the owner's eye.
+  a phone is the owner's eye. At launch he said "it fits good on a
+  phone"; he was not asked about the size of the type.
 - `tests/bus-section-isolation.spec.js`: `geometry()` reads positions
   while the card may still be in its entrance animation (a possible
   rare flake, not seen); keyboard-only play is tested on the third job
@@ -16654,7 +16646,7 @@ a must-fix):
 - `tests/smoke.spec.js`'s lesson JSON-LD walk now skips a lesson with
   no canonical. A listed lesson that lost its canonical line would
   leave that walk quietly; the manifest-against-sitemap drift test
-  would still catch it.
+  would still catch it. Since the launch no lesson lacks one.
 
 - From the rework (PR #677): the first job's reason on a find restates
   the first step's sentence above the game, on purpose, and does not
@@ -16699,7 +16691,11 @@ a must-fix):
   glyph's advance to the nearest whole pixel, so a phone can draw
   some of the plan's small type wider than the first fit checks saw
   (0.55rem, the end tag and the space labels: 5.28px a character
-  against 5px) and some narrower (0.62rem: 5.952px against 6px). A
+  against 5px) and some narrower (0.62rem: 5.952px against 6px).
+  Those are two examples, not the full list: the tag and the space
+  labels drop to 0.5rem below 360px, where a phone draws them
+  narrower, and above 700px the supervisor or router's label is
+  0.66rem, which a phone draws wider. A
   second review, working from the unrounded widths, found the "End of
   trunk" tag running past its stretch of corridor at 360px; it is
   fixed. A second walk of the fit checks now runs in a browser started
@@ -16712,8 +16708,12 @@ a must-fix):
   number by about 1.4px in the test browser; near 360px the glyph and
   "OFFLINE" clear a side room's content box by about 1.5px. From 480px
   down the glyph sits 1.6px from its word and the tag and the space
-  labels have no tracking; the owner has not seen that on a phone.
-  Room text is checked across only.
+  labels have no tracking. The owner looked at the plan on a phone at
+  launch and said "it fits good on a phone". Room text is checked
+  across only. The thinnest margin to an assertion in the walk is the
+  end tag's: at 320px in the test browser it clears its 3px floor by
+  about 0.4px (a reviewer's arithmetic), so a 1px change to the
+  corridor or the lane at that step would trip it.
 - From the floor plan, words: the job briefs say "a run of rooms" for
   the offline rooms where the results say "the run" for the trunk;
   the tag on the plan reads "End of trunk" where the results say "the
@@ -16721,6 +16721,33 @@ a must-fix):
   section's other edge, at" a room where two of its misses say "next
   to" the same room.
 
-Open (waits on the owner's yes; his answer on the floor plan may
-change it first).
+- From the launch (PR #679): the lesson's structured data gives
+  its publication date as the date of the page's first commit, when it
+  was still hidden (2026-11-27), a day before it was listed. The hub's
+  own meta description names four lesson topics and not this one (it
+  did not name BACnet vs Modbus either). `CLAUDE.md`'s count of
+  distinct descriptions was stale and was re-derived by the builder
+  (140); it counts an open-ended set and will drift again.
+
+Open for the review leftovers only. The launch is done.
+
+### 346. Lesson-card titles are cut short on the Education landing at the wide four-column width *(measured 2026-11-28 by the launch builder, PR #679; LOW)*
+
+`CLAUDE.md` asks for a `titleShort` that fits one line at the
+four-column 1920px breakpoint, because the titlebar clips with an
+ellipsis. The builder of the Bus Section Isolation launch measured the
+landing in a browser started with `--font-render-hinting=none`: at
+the four-column widths (1280 to 1920px) the new card's titlebar
+("LESSON :: BUS SECTION ISOLATION") runs 61px over and is cut, on
+`/education/` and on `/bacnet/`. At 1920px twenty-five other
+Education cards are cut too (the worst before it, "COMMANDING
+ACTUATORS", by 54px). The new card is also cut at 900px (45px), at
+1024px (3px, the only card cut there) and at 320px (25px), and fits
+at 768px and 375px. The full title is printed in the card body, so
+nothing is lost, only clipped. No trade abbreviation exists
+for this title, and the convention forbids inventing one, so the
+launch kept the full name. **Fix shape:** a look to judge, for the
+whole landing, not one card: let the titlebar wrap, shrink its type
+at that width, or drop the `LESSON ::` prefix. The other landings were
+not measured. Open, LOW.
 
