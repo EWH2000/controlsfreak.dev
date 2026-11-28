@@ -16693,12 +16693,30 @@ a must-fix):
   the default and the wide plan overrides it above 700px, so four
   reset rules undo the narrow per-room rules at wide widths. A test
   guards the properties it measures; a later narrow-only rule that
-  sets something else would reach the wide plan unseen. `:where()`
-  and `inset` are first uses on the site. Two fits are thin, measured
-  in headless Chromium with the bundled mono: at 360px the glyph and
-  "OFFLINE" clear a side room's content box by under 1px, and at 320px
-  the corner badge clears the room number by about 1.4px. The text-fit
-  checks are horizontal only.
+  sets something else would reach the wide plan unseen. `:where()` is
+  a first use on the site.
+- From the floor plan, type on a phone: the test browser rounds each
+  glyph's advance to a whole pixel, so a phone draws the plan's small
+  type wider than the first fit checks saw. A second review caught
+  the "End of trunk" tag running past its stretch of corridor at
+  360px by that margin; it is fixed. A second walk of the fit checks
+  now runs in a browser started with `--font-render-hinting=none`,
+  which turns the rounding off, behind a probe that fails if the
+  switch stops working. A phone that rounds advances to device pixels
+  is a third case no spec walks: the fixer measured it at ratios 2,
+  2.625 and 3 and everything fit. Thinnest fits left, by the fixer's
+  measurement: at 320px the corner badge clears the room number by
+  about 1.4px in the test browser; near 360px the glyph and "OFFLINE"
+  clear a side room's content box by about 1.5px. From 480px down the
+  glyph sits 1.6px from its word and the tag and the space labels
+  have no tracking; the owner has not seen that on a phone. Room text
+  is checked across only.
+- From the floor plan, words: the job briefs say "a run of rooms" for
+  the offline rooms where the results say "the run" for the trunk;
+  the tag on the plan reads "End of trunk" where the results say "the
+  end of the run"; the second job's find puts the break "at the
+  section's other edge, at" a room where two of its misses say "next
+  to" the same room.
 
 Open (waits on the owner's yes; his answer on the floor plan may
 change it first).
