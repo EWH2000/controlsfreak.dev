@@ -882,6 +882,11 @@ techs new to the industry and anyone wanting a refresh.
   budget rule: past the vendor's figure it *could* be a problem,
   past the standard's 4000 ft / 32-unit-load figure it *is*. Pairs
   with a practice quiz.
+- **Bus Section Isolation** — part of an MS/TP trunk is down: where do
+  you go first? An order of attack in three steps (find a bus layout;
+  with none, work from the room numbers or MAC addresses of what is
+  offline; on a flaky trunk, split it at the midpoint), then three
+  made-up jobs to work on a floor plan.
 
 ### Practice
 
