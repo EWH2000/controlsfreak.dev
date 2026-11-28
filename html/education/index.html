@@ -23,7 +23,7 @@ nav: education
 
     <div class="filter-chips" role="group" aria-label="Filter lessons by category">
         <button type="button" class="filter-chip active" data-category="all" aria-pressed="true">
-            All <span class="filter-chip-count">41</span>
+            All <span class="filter-chip-count">42</span>
         </button>
         <button type="button" class="filter-chip" data-category="fundamentals" aria-pressed="false">
             Fundamentals <span class="filter-chip-count">5</span>
@@ -44,7 +44,7 @@ nav: education
             Programming <span class="filter-chip-count">6</span>
         </button>
         <button type="button" class="filter-chip" data-category="protocols" aria-pressed="false">
-            Protocols <span class="filter-chip-count">7</span>
+            Protocols <span class="filter-chip-count">8</span>
         </button>
     </div>
 
@@ -425,6 +425,15 @@ nav: education
             titleFull:  'BACnet MS/TP',
             desc:       'Why devices fall off an MS/TP trunk — the token ring and Max_Master, MAC address vs device instance, termination / biasing / polarity, and a symptom-to-layer table.',
             pills:      ['BACnet', 'Token Ring', 'Max_Master', 'Termination'],
+            category:   'protocols'
+        }) }}
+        {{ navCard({
+            section:    'education',
+            href:       '/education/bus-section-isolation.html',
+            titleShort: 'Bus Section Isolation',
+            titleFull:  'Bus Section Isolation',
+            desc:       'Part of an MS/TP trunk is down — where do you go first? An order of attack in three steps, then three made-up jobs to work on a floor plan: a dead section with the bus layout, one without it, and a whole trunk gone flaky.',
+            pills:      ['BACnet', 'MS/TP', 'Order of Attack', 'Floor Plan'],
             category:   'protocols'
         }) }}
     </div>

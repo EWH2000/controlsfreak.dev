@@ -80,6 +80,7 @@ const order = [
     "/education/bacnet-services.html",
     "/education/bacnet-networking.html",
     "/education/bacnet-mstp.html",
+    "/education/bus-section-isolation.html",
 ];
 
 const sequence = {};

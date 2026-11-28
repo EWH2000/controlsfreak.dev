@@ -1,16 +1,18 @@
 // The built page /education/bus-section-isolation.html — the lesson a
-// reader PLAYS. This file is the page's whole safety net.
+// reader PLAYS. This file is where the game is tested.
 //
-// WHY: the page is HIDDEN (`noindex`, no `canonical`,
-// `eleventyExcludeFromCollections`), so it is deliberately absent from
-// tests/pages.js and therefore from smoke.spec.js, responsive.spec.js and
-// contrast-sweep.spec.js. No shared sweep loads it, checks its console,
-// measures its ink or looks at it at phone width. Everything those sweeps
-// would have done for a listed page is done here by hand, and the hidden
-// state itself is pinned so that it cannot leak into the sitemap, the
-// search index or a menu by accident. Do not "fix" the omission from
-// tests/pages.js — the drift test there checks the manifest against the
-// sitemap, which this page must stay out of.
+// WHY A FILE OF ITS OWN: the page is a LISTED lesson (a `canonical`, in
+// the sitemap, the search index, the Education menu and
+// educationSequence.js), so it is in tests/pages.js, and smoke.spec.js,
+// responsive.spec.js and contrast-sweep.spec.js walk it like every other
+// page: a load and console check, an overflow check at 375px and the
+// blocking contrast sweep in both themes. Those sweeps see the page as it
+// loads, though, with the opening job on screen. Everything the game can
+// get into after a click — every job, every status, every mark, every
+// width it is drawn at — is only reached here. The page's listed state is
+// pinned in the first block below: one clean canonical, the structured
+// data head.njk emits for a lesson, its place in the sitemap, the search
+// index, the manifest and the menu, and the pages that link to it.
 //
 // WHAT THE GAME TESTS LEAN ON. The rules live in
 // /scripts/bus-isolation-engine.js and are proven in
@@ -54,6 +56,10 @@ const { expectTouchFloorHeight } = require('./touch-floor');
 
 const URL_PATH = '/education/bus-section-isolation.html';
 const SLUG     = 'bus-section-isolation';
+// The canonical as the frontmatter writes it (.html, the source of truth)
+// and as head.njk, the sitemap and the JSON-LD render it (clean).
+const SOURCE_URL = 'https://controlsfreak.dev' + URL_PATH;
+const CLEAN_URL  = SOURCE_URL.replace(/\.html$/, '');
 const SITE     = path.join(__dirname, '..', '_site');
 const SOURCE   = path.join(__dirname, '..', 'html', 'education', SLUG + '.html');
 const ENGINE   = path.join(__dirname, '..', 'html', 'scripts', 'bus-isolation-engine.js');
@@ -611,7 +617,7 @@ async function playByMethod(page, B, job) {
 }
 
 // ══════════════════════════════════════════════════════════════════════
-test.describe('bus section isolation: the page loads, hidden', () => {
+test.describe('bus section isolation: the page loads, listed', () => {
 
     test('200, one h1, the house skeleton, and a clean console through a full game', async ({ page }) => {
         const { errors, response } = await open(page);
@@ -637,91 +643,140 @@ test.describe('bus section isolation: the page loads, hidden', () => {
         expect(errors).toEqual([]);
     });
 
-    test('exactly one robots noindex, no canonical, and a description of the guarded length', async ({ page }) => {
+    test('exactly one canonical in the clean form, one og:url, no noindex, and a description of the guarded length', async ({ page }) => {
         await open(page);
-        await expect(page.locator('meta[name="robots"]')).toHaveCount(1);
-        await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
-        await expect(page.locator('link[rel="canonical"]')).toHaveCount(0);
-        await expect(page.locator('meta[property="og:url"]')).toHaveCount(0);
+        // head.njk passes the canonical through cleanCanonical, so the
+        // crawl-facing address has no .html (CLAUDE.md, Conventions).
+        await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
+        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', CLEAN_URL);
+        await expect(page.locator('meta[property="og:url"]')).toHaveCount(1);
+        await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', CLEAN_URL);
+        await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+        // `keywords` feeds the search index only, never a meta tag.
+        await expect(page.locator('meta[name="keywords"]')).toHaveCount(0);
 
-        // descriptionLengthGuard walks collections.getAll(), which an
-        // excluded page is not in — so the 140-160 rule is checked here.
+        // descriptionLengthGuard now reaches the page through the
+        // collections as well; the rule stays pinned here, on the page.
         const description = await page.locator('meta[name="description"]').getAttribute('content');
         expect(description.length).toBeGreaterThanOrEqual(140);
         expect(description.length).toBeLessThanOrEqual(160);
 
-        // The frontmatter that makes it hidden, read off the source.
+        // The frontmatter that makes it listed, read off the source. The
+        // canonical keeps the .html form: it is the source of truth, and
+        // only the rendered crawl signals are clean.
         const front = fs.readFileSync(SOURCE, 'utf8').split('\n---')[0];
-        expect(front).toMatch(/^noindex: true$/m);
-        expect(front).toMatch(/^eleventyExcludeFromCollections: true$/m);
+        expect(front.split('\n')).toContain('canonical: ' + SOURCE_URL);
         expect(front).toMatch(/^nav: education$/m);
         expect(front).toMatch(/^category: protocols$/m);
-        expect(front).not.toMatch(/^canonical:/m);
+        expect(front).toMatch(/^keywords: \S/m);
+        expect(front).not.toMatch(/^noindex:/m);
+        expect(front).not.toMatch(/^eleventyExcludeFromCollections:/m);
     });
 
-    // No canonical means no address to describe, so the hidden page ships
-    // no structured data at all — not a TechArticle, not a breadcrumb, and
-    // not an empty script element (which is what it shipped before
-    // head.njk's education block learned to ask for a canonical).
-    test('ships no JSON-LD script element', async ({ page }) => {
+    // What head.njk emits for a listed education page: a BreadcrumbList
+    // (Home, Education, the page) and a TechArticle, each addressed by the
+    // clean canonical, plus rel=prev / rel=next from educationSequence.js.
+    // No pairedQuiz frontmatter (the MS/TP quiz pairs with bacnet-mstp), so
+    // the article carries no hasPart.
+    test('ships the breadcrumb and the TechArticle head.njk emits for a lesson', async ({ page }) => {
         await open(page);
-        await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
-        expect(fs.readFileSync(path.join(SITE, 'education', SLUG + '.html'), 'utf8'))
-            .not.toContain('application/ld+json');
-        // Anti-vacuity: the selector does find the blocks on a listed lesson.
+        const blocks = await page.locator('script[type="application/ld+json"]')
+            .evaluateAll((els) => els.map((el) => JSON.parse(el.textContent)));
+        expect(blocks.map((b) => b['@type'])).toEqual(['BreadcrumbList', 'TechArticle']);
+
+        const [crumb, article] = blocks;
+        expect(crumb.itemListElement.map((i) => [i.position, i.name, i.item])).toEqual([
+            [1, 'Home', 'https://controlsfreak.dev/'],
+            [2, 'Education', 'https://controlsfreak.dev/education/'],
+            [3, 'Bus Section Isolation', CLEAN_URL],
+        ]);
+
+        const description = await page.locator('meta[name="description"]').getAttribute('content');
+        expect(article.headline).toBe('Bus Section Isolation');
+        expect(article.description).toBe(description);
+        expect(article.url).toBe(CLEAN_URL);
+        expect(article.mainEntityOfPage).toBe(CLEAN_URL);
+        expect(article.datePublished).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(article.dateModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        expect(article.datePublished <= article.dateModified, 'published no later than modified').toBe(true);
+        expect(article.author && article.author.name, 'the author is named in the document').toBe('Controls Freak');
+        expect('publisher' in article, 'no publisher (owner ruling, #320)').toBe(false);
+        expect('hasPart' in article, 'no paired quiz, so no hasPart').toBe(false);
+
+        // The sequence: MS/TP comes before it, and MS/TP points forward to it.
+        await expect(page.locator('link[rel="prev"]')).toHaveAttribute('href', '/education/bacnet-mstp.html');
         await page.goto('/education/bacnet-mstp.html');
-        expect(await page.locator('script[type="application/ld+json"]').count()).toBeGreaterThan(0);
+        await expect(page.locator('link[rel="next"]')).toHaveAttribute('href', URL_PATH);
     });
 
-    test('absent from the sitemap, the search index, the page manifest and every menu', async ({ page, request }) => {
+    test('in the sitemap, the search index, the page manifest and the Education menu', async ({ page, request }) => {
+        // The sitemap carries the clean form; the search index the .html
+        // form (client-side navigation, not a crawl signal).
         const sitemap = await (await request.get('/sitemap.xml')).text();
-        const index = await (await request.get('/search-index.json')).text();
-        // Anti-vacuity: these are the real files, and a sibling is in both.
-        expect(sitemap).toContain('/education/bacnet-mstp');
-        expect(index).toContain('/education/bacnet-mstp.html');
-        expect(sitemap).not.toContain(SLUG);
-        expect(index).not.toContain(SLUG);
+        const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+        expect(locs.length, 'sanity: the sitemap was read').toBeGreaterThan(100);
+        expect(locs.filter((u) => u === CLEAN_URL), 'one sitemap entry, clean form').toHaveLength(1);
+        expect(locs.filter((u) => u.includes(SLUG)), 'no second form of the address').toHaveLength(1);
+
+        const index = await (await request.get('/search-index.json')).json();
+        const hits = index.filter((e) => e.url.includes(SLUG));
+        expect(hits, 'one search-index entry').toHaveLength(1);
+        expect(hits[0].url).toBe(URL_PATH);
+        expect(hits[0].title).toBe('Bus Section Isolation');
+        expect(hits[0].section).toBe('education');
+        expect(hits[0].keywords, 'the search-only keywords reach the index').toContain('rs-485');
+
         // The manifest holds { name, url } objects, so the address is
-        // compared, not the object (String(object) is "[object Object]" and
-        // matches nothing — the first form of this line could not fail).
-        const listed = (needle) => PAGES.some((p) => String(p.url).includes(needle));
+        // compared, not the object (String(object) is "[object Object]").
+        // Being in it is what puts the page through smoke, responsive and
+        // contrast-sweep.
         expect(PAGES.length, 'sanity: the manifest was loaded').toBeGreaterThan(100);
         expect(PAGES.every((p) => typeof p.url === 'string'), 'every manifest entry has a url').toBe(true);
-        expect(listed('/education/bacnet-mstp.html'), 'anti-vacuity: a listed sibling IS found').toBe(true);
-        expect(listed(SLUG), 'tests/pages.js must not list a hidden page').toBe(false);
+        expect(PAGES.filter((p) => p.url === URL_PATH), 'tests/pages.js lists the page once').toHaveLength(1);
 
-        // The menus, on the page itself and on the pages most likely to
-        // grow a link: every anchor in the document, dropdowns included.
+        // The Education menu, under Protocols, on the page itself and on
+        // the pages most likely to be read next to it. The menu is built
+        // from the collections, so every page carries it.
         for (const url of [URL_PATH, '/', '/education/', '/bacnet/', '/education/bacnet-mstp.html',
             '/practice/bacnet-mstp.html']) {
             await page.goto(url);
-            const menu = page.locator('.site-nav a[href="/education/bacnet-mstp.html"]');
-            expect(await menu.count(), `${url}: the Education menu is in the DOM`).toBeGreaterThan(0);
-            await expect(page.locator(`a[href*="${SLUG}"]`), `${url} links to the hidden page`).toHaveCount(0);
+            const item = page.locator(`.site-nav a.nav-menu-item[href="${URL_PATH}"]`);
+            await expect(item, `${url}: one Education menu entry`).toHaveCount(1);
+            await expect(page.locator(`#nav-education-protocols-sub a.nav-menu-item[href="${URL_PATH}"]`),
+                `${url}: filed under Protocols`).toHaveCount(1);
+            expect((await item.textContent()).trim()).toBe('Bus Section Isolation');
         }
     });
 
-    // The strongest form of "nothing links to it": no built page, feed or
-    // data file so much as mentions its address.
-    test('no built page, feed or data file mentions the address', () => {
-        const hits = [];
+    // Where the page is linked from, in page content (inside <main>; the
+    // nav menu on every page is the test above): the Education landing's
+    // card and the BACnet hub's lesson path and card. A page may grow a
+    // link later, so this is "at least these", not "only these".
+    test('linked from the Education landing and the BACnet hub', () => {
+        const needle = `href="${URL_PATH}"`;
+        const linkedIn = {};
         let scanned = 0;
         const walk = (dir) => {
             for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
                 const full = path.join(dir, entry.name);
                 if (entry.isDirectory()) { walk(full); continue; }
-                if (!/\.(html|xml|json|txt|webmanifest)$/.test(entry.name)) continue;
+                if (!entry.name.endsWith('.html')) continue;
                 scanned += 1;
-                if (fs.readFileSync(full, 'utf8').includes(SLUG)) hits.push(path.relative(SITE, full));
+                const main = /<main\b[\s\S]*?<\/main>/.exec(fs.readFileSync(full, 'utf8'));
+                if (!main) continue;
+                const n = main[0].split(needle).length - 1;
+                if (n) linkedIn[path.relative(SITE, full)] = n;
             }
         };
         walk(SITE);
         expect(scanned, 'sanity: the built site was scanned').toBeGreaterThan(100);
-        expect(fs.existsSync(path.join(SITE, 'education', SLUG + '.html')), 'the page itself was built').toBe(true);
-        // Not even the page: with no canonical and no og:url it never
-        // writes its own address. (The engine script's header comment does,
-        // which is why scripts are not in the scan.)
-        expect(hits).toEqual([]);
+        const expected = {
+            'education/index.html': 1,            // the landing card
+            'bacnet/index.html': 2,               // the hub's lesson path and its card
+        };
+        for (const [file, n] of Object.entries(expected)) {
+            expect(linkedIn[file], `${file} links the lesson in its content`).toBe(n);
+        }
     });
 });
 
@@ -2280,8 +2335,9 @@ test.describe('bus section isolation: the ink is readable in both themes', () =>
     // Every element in the widget that paints its own text, measured the
     // way contrast-sweep.spec.js and quiz-numeric-input.spec.js measure:
     // opacity composited up the ancestor chain, backdrop found by walking
-    // out to the first opaque background. This page is in no manifest, so
-    // the shared sweep never sees it — this is its sweep.
+    // out to the first opaque background. The shared contrast-sweep.spec.js
+    // walks this page too, but only as it loads; this sweep measures the
+    // game in the states a reader's clicks put it in.
     async function sweep(page) {
         return page.evaluate(async () => {
             await Promise.all(document.getAnimations()

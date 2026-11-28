@@ -102,6 +102,7 @@ const PAGES = [
     { name: 'education — bacnet basics', url: '/education/bacnet-basics.html' },
     { name: 'education — bacnet services', url: '/education/bacnet-services.html' },
     { name: 'education — bacnet networking', url: '/education/bacnet-networking.html' },
+    { name: 'education — bus section isolation', url: '/education/bus-section-isolation.html' },
     { name: 'practice landing',       url: '/practice/' },
     { name: 'practice — modbus basics', url: '/practice/modbus-basics.html' },
     { name: 'practice — modbus decoding', url: '/practice/modbus-decoding.html' },
