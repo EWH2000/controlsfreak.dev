@@ -16590,7 +16590,10 @@ the same day (he did not name the job): "The difficulty is good,
 still a bit easy for me but I'd hope so if I'm making this".
 
 **What the launch paid** (PR #679; this list was the graduation's
-debt, and each line is done):
+debt, and each line is done). The owner's word was to launch. Where
+the lesson sits, which pages link to it, how its card reads and what
+was left out were the assistant's calls; the board puts the first
+three to him:
 
 - Frontmatter: `canonical` added, `noindex` and
   `eleventyExcludeFromCollections` dropped, search `keywords` added.
@@ -16604,14 +16607,13 @@ debt, and each line is done):
   the Guides landing: the lesson count and the reading order.
 - Reverse links from `bacnet-mstp`, `bacnet-networking`,
   `controller-wiring` and the MS/TP quiz. `bacnet-basics` does not
-  link back, by the assistant's decision (the owner did not say
-  which pages should link): it is the hub's first step and its list
-  was left as it was.
+  link back: it is the hub's first step and its list was left as it
+  was.
 - `CLAUDE.md`'s hidden-page paragraph, `README.md`, the home page
   counts, a minor version bump, and the page spec's hidden-state
   tests, which now assert the listed state.
-- Decided against, by the assistant: anchor ids on the four section
-  headings (every id on the page stays `bsi-*` or `main`).
+- Left out: anchor ids on the four section headings (every id on the
+  page stays `bsi-*` or `main`).
 - New on launch day: more levels, with multiple floors and networks
   (the owner called it "very enticing" and asked for it on the list
   of future items), is a `[future:]` marker in
