@@ -141,6 +141,126 @@ function onWall(p, wall) {
     return Math.abs(across - wall.at) <= 1.5 && along > wall.from && along < wall.to;
 }
 
+// The page's own style sheet, rebuilt and swapped in, run in the page (with
+// page.evaluate) by the "one plan at every width" tests. A test viewport is
+// a whole number of pixels, but a reader's need not be (browser zoom,
+// fractional pixel ratios), so the page cannot be OPENED at 700.5px. It can
+// be judged there: rebuild(w) copies the sheet with every media rule
+// decided at width w (min-width and max-width by arithmetic, any other
+// feature by matchMedia, anything else refused) and the rest kept as it
+// is; rebuild(null) decides every rule by matchMedia, which must give back
+// the page exactly. `strip` drops every style rule whose selector matches
+// it (a selector list that only partly matches is refused).
+//   __bsiSheet.conditions()        every media condition in the sheet
+//   __bsiSheet.judge(cond, w)      that condition, decided at width w
+//   __bsiSheet.under(w, strip)     swap the rebuilt sheet in, measure the
+//                                  plan, swap the original back
+function installSheetLab() {
+    window.__bsiSheet = (() => {
+        const own = () => {
+            const sheets = Array.from(document.styleSheets).filter((s) => s.ownerNode &&
+                s.ownerNode.tagName === 'STYLE' && !s.ownerNode.hasAttribute('data-bsi-lab') &&
+                /\.bsi-plan\b/.test(s.ownerNode.textContent));
+            if (sheets.length !== 1) throw new Error('expected one page style sheet, found ' + sheets.length);
+            return sheets[0];
+        };
+        const judge = (cond, w) => {
+            if (/,|\bor\b|\bnot\b|\bonly\b/.test(cond)) throw new Error('media condition not understood: ' + cond);
+            return cond.split(/\s+and\s+/).every((part) => {
+                const m = /^\((min|max)-width:\s*(\d+(?:\.\d+)?)px\)$/.exec(part.trim());
+                if (m) return m[1] === 'min' ? w >= Number(m[2]) : w <= Number(m[2]);
+                if (/width|height|aspect|resolution/.test(part)) throw new Error('size feature not understood: ' + part);
+                return matchMedia(part).matches;
+            });
+        };
+        const conditions = () => Array.from(own().cssRules)
+            .filter((r) => r instanceof CSSMediaRule).map((r) => r.conditionText);
+        const copy = (w, strip) => (rule) => {
+            if (rule instanceof CSSMediaRule) {
+                const on = w === null ? matchMedia(rule.conditionText).matches : judge(rule.conditionText, w);
+                return on ? Array.from(rule.cssRules).map(copy(w, strip)).join('\n') : '';
+            }
+            if (!(rule instanceof CSSStyleRule)) throw new Error('rule not understood: ' + rule.cssText.slice(0, 60));
+            if (strip) {
+                const hits = rule.selectorText.split(',').map((s) => strip.test(s));
+                if (hits.every(Boolean)) return '';
+                if (hits.some(Boolean)) throw new Error('selector list only partly stripped: ' + rule.selectorText);
+            }
+            return rule.cssText;
+        };
+        // Everything that places or sizes the plan, as numbers and strings,
+        // so two layouts compare with toEqual. Boxes are measured from the
+        // plan's own corner, so text reflowing above it cannot move them.
+        const measure = () => {
+            const plan = document.getElementById('bsi-plan');
+            const o = plan.getBoundingClientRect();
+            const round = (n) => Math.round(n * 100) / 100;
+            const box = (el) => {
+                if (el.getClientRects().length === 0) return null;
+                const r = el.getBoundingClientRect();
+                return [r.left - o.left, r.top - o.top, r.width, r.height].map(round);
+            };
+            const props = (el, pseudo, names) => {
+                const s = getComputedStyle(el, pseudo);
+                return names.map((n) => s.getPropertyValue(n).trim()).join(' | ');
+            };
+            const SIDES = ['top', 'right', 'bottom', 'left', 'width', 'height'];
+            const rooms = Array.from(plan.querySelectorAll('.bsi-room'));
+            const links = Array.from(plan.querySelectorAll('.bsi-link'));
+            const cs = getComputedStyle(plan);
+            const top = Math.min(...rooms.map((b) => b.getBoundingClientRect().top));
+            const line = (n) => /^-?\d+$/.test(n);
+            return {
+                size: [o.width, o.height].map(round),
+                columns: cs.gridTemplateColumns,
+                rows: cs.gridTemplateRows,
+                tracks: cs.gridTemplateColumns === 'none' ? 0 : cs.gridTemplateColumns.split(' ').length,
+                placed: rooms.filter((b) => {
+                    const s = getComputedStyle(b);
+                    return [s.gridColumnStart, s.gridColumnEnd, s.gridRowStart, s.gridRowEnd].every(line);
+                }).length,
+                alongTop: rooms.filter((b) => Math.abs(b.getBoundingClientRect().top - top) < 1)
+                    .map((b) => Number(b.getAttribute('data-bsi-room'))),
+                drawn: links.filter((el) => {
+                    const s = getComputedStyle(el, '::before');
+                    return parseFloat(s.width) > 0 && parseFloat(s.height) > 0;
+                }).length,
+                rooms: rooms.map((b) => ({
+                    box: box(b),
+                    padding: props(b, null, ['padding-top', 'padding-right', 'padding-bottom', 'padding-left']),
+                    door: props(b, '::after', SIDES.concat(['box-shadow'])),
+                    badge: props(b.querySelector('.bsi-badge'), null, ['top', 'right']),
+                    text: Array.from(b.children).map(box),
+                })),
+                links: links.map((el) => ({
+                    box: box(el),
+                    marks: props(el, null, ['--bsi-mx', '--bsi-my', '--bsi-ma']),
+                    line: props(el, '::before', SIDES),
+                    mark: props(el, '::after', SIDES),
+                })),
+                head: box(document.getElementById('bsi-head')),
+                end: box(document.getElementById('bsi-end')),
+                spaces: Array.from(plan.querySelectorAll('.bsi-space')).map(box),
+            };
+        };
+        const under = (w, strip) => {
+            const sheet = own();
+            const style = document.createElement('style');
+            style.setAttribute('data-bsi-lab', '');
+            style.textContent = Array.from(sheet.cssRules).map(copy(w, strip ? new RegExp(strip) : null)).join('\n');
+            document.head.appendChild(style);
+            sheet.disabled = true;
+            try {
+                return measure();
+            } finally {
+                style.remove();
+                sheet.disabled = false;
+            }
+        };
+        return { conditions, judge, under, measure };
+    })();
+}
+
 function loadEngine() {
     return vm.runInNewContext(fs.readFileSync(ENGINE, 'utf8') + '\n; BusIsolation;', {});
 }
@@ -1741,6 +1861,27 @@ test.describe('bus section isolation: the floor plan', () => {
             const inside = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 &&
                 a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
             const head = document.getElementById('bsi-head');
+            const px = (v) => parseFloat(v) || 0;
+            // An element's text, measured on a Range: the glyphs' own boxes,
+            // which a block's box cannot show (a block is as wide as its
+            // parent whatever its text does, and a flex item's overflow
+            // into its parent's padding stays inside the border).
+            const text = (el) => {
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                return range.getBoundingClientRect();
+            };
+            const content = (el) => {
+                const r = el.getBoundingClientRect();
+                const cs = getComputedStyle(el);
+                return { left: r.left + px(cs.borderLeftWidth) + px(cs.paddingLeft),
+                    right: r.right - px(cs.borderRightWidth) - px(cs.paddingRight) };
+            };
+            // How far a run of text goes past a content box, across. Across
+            // only: a text Range's height is the font's ascent and descent,
+            // which this mono face sets taller than the line it sits on.
+            const past = (t, c) => Math.max(c.left - t.left, t.right - c.right);
+            const fmt = (n) => n.toFixed(2);
             return {
                 scrollWidth: doc.scrollWidth,
                 clientWidth: doc.clientWidth,
@@ -1762,15 +1903,60 @@ test.describe('bus section isolation: the floor plan', () => {
                         return cr.right > r.right - 1.5 || cr.bottom > r.bottom - 1.5 || cr.left < r.left + 1.5;
                     });
                 }).map((b) => b.getAttribute('data-bsi-room')),
-                // Every label of a space inside its space; the supervisor or
-                // router's name inside its box; the end tag inside the
-                // corridor and clear of the core (hidden or not: it has the
-                // same place either way).
-                labels: Array.from(document.querySelectorAll('#bsi-plan .bsi-space-label'))
-                    .filter((el) => !inside(rect(el), rect(el.parentElement))).map((el) => el.textContent),
+                // Each controller's own text (its number, its MAC, and its
+                // glyph with its status word) inside the room's CONTENT box,
+                // the padding's inner edge. On the trunk-lane side the
+                // padding is the lane plus a clearance, so text past it is
+                // text on the trunk line; on the other side it is text on
+                // the wall. The glyph is in the Range, turned diamond
+                // included (a Range counts an element's transformed box).
+                textOut: Array.from(document.querySelectorAll('#bsi-plan .bsi-room')).flatMap((b) => {
+                    const c = content(b);
+                    return ['.bsi-room-no', '.bsi-room-mac', '.bsi-room-state'].map((sel) => {
+                        const over = past(text(b.querySelector(sel)), c);
+                        return over > 0.5 ? `${b.getAttribute('data-bsi-room')} ${sel} ${fmt(over)}px` : null;
+                    }).filter(Boolean);
+                }),
+                // Where a corner badge is shown, it clears the text beside it
+                // by a pixel: the number and the MAC, wherever the line each
+                // sits on (its own box, not its Range, which runs taller)
+                // shares any height with the badge.
+                badgeOnText: Array.from(document.querySelectorAll('#bsi-plan .bsi-room')).flatMap((b) => {
+                    const badge = b.querySelector('.bsi-badge');
+                    if (!shown(badge)) return [];
+                    const g = badge.getBoundingClientRect();
+                    return ['.bsi-room-no', '.bsi-room-mac'].map((sel) => {
+                        const el = b.querySelector(sel);
+                        const line = el.getBoundingClientRect();
+                        if (Math.min(g.bottom, line.bottom) - Math.max(g.top, line.top) <= 0) return null;
+                        const clear = g.left - text(el).right;
+                        return clear < 1 ? `${b.getAttribute('data-bsi-room')} ${sel} ${fmt(clear)}px` : null;
+                    }).filter(Boolean);
+                }),
+                badgesShown: Array.from(document.querySelectorAll('#bsi-plan .bsi-room .bsi-badge')).filter(shown).length,
+                // Every label of a space: its TEXT inside the space's content
+                // box (the label itself is a block, as wide as its space
+                // whatever its text does, so its box would prove nothing).
+                labels: Array.from(document.querySelectorAll('#bsi-plan .bsi-space-label')).map((el) => {
+                    const over = past(text(el), content(el.parentElement));
+                    return over > 0.5 ? `${el.textContent} ${fmt(over)}px` : null;
+                }).filter(Boolean),
+                labelCount: document.querySelectorAll('#bsi-plan .bsi-space-label').length,
+                // The supervisor or router's name inside its box; the end tag
+                // inside the corridor and clear of the core (hidden or not:
+                // it has the same place either way), and all of it on the
+                // side of the 201 | 216 wall where the trunk ends, the side
+                // the stub that ends it lies on.
                 headFits: head.scrollWidth <= head.clientWidth && head.scrollHeight <= head.clientHeight,
                 endInHall: inside(rect(document.getElementById('bsi-end')),
                     rect(document.querySelector('#bsi-plan .bsi-space.is-hall'))),
+                endOnItsSide: (() => {
+                    const e = rect(document.getElementById('bsi-end'));
+                    const wall = (rect(document.querySelector('#bsi-plan [data-bsi-room="201"]')).right +
+                        rect(document.querySelector('#bsi-plan [data-bsi-room="216"]')).left) / 2;
+                    const stub = rect(document.querySelector('#bsi-plan .bsi-link.is-tail'));
+                    return (stub.left + stub.right) / 2 > wall ? e.left >= wall - 0.5 : e.right <= wall + 0.5;
+                })(),
                 endClearOfCore: (() => {
                     const a = rect(document.getElementById('bsi-end'));
                     const b = rect(document.querySelector('#bsi-plan .bsi-space.is-core'));
@@ -1790,9 +1976,14 @@ test.describe('bus section isolation: the floor plan', () => {
         expect(m.widget[1], where).toBeLessThanOrEqual(width);
         expect(m.outside, `${where}: outside the widget`).toEqual([]);
         expect(m.clipped, `${where}: controller text clipped`).toEqual([]);
-        expect(m.labels, `${where}: a space's label spills out of it`).toEqual([]);
+        expect(m.textOut, `${where}: controller text past its room's content box`).toEqual([]);
+        expect(m.badgeOnText, `${where}: a corner badge within a pixel of the text beside it`).toEqual([]);
+        expect(m.labelCount, where).toBe(6);
+        expect(m.labels, `${where}: a space's label text past its content box`).toEqual([]);
         expect(m.headFits, `${where}: the supervisor or router's name fits its box`).toBe(true);
-        expect([m.endInHall, m.endClearOfCore], `${where}: the end tag fits the corridor`).toEqual([true, true]);
+        expect([m.endInHall, m.endClearOfCore, m.endOnItsSide], `${where}: the end tag fits its run of corridor`)
+            .toEqual([true, true, true]);
+        return m;
     }
 
     test('375px: no sideways scroll and nothing clipped, in every job, before and after it is found', async ({ page }) => {
@@ -1815,19 +2006,27 @@ test.describe('bus section isolation: the floor plan', () => {
     // OFFLINE is the widest word a controller carries, and the side rooms
     // are the narrowest, so the layout is walked across every breakpoint
     // (700/701 for the two plans, 480/481 and 359/360 for the phone rules),
-    // not checked at one width. At each width the plan is checked fed from
-    // 201 (jobs 1 and 3) and from 216 (job 2, solved on the first width and
-    // solved from then on), which puts the end tag on both sides of the
-    // 201 | 216 wall: at 320px it has only the corridor beside that wall.
+    // not checked at one width. 360px to 375px gets four widths of its own:
+    // it is the narrowest band where the glyph still shows, and glyph and
+    // OFFLINE once ran 2.8px past a side room's content box there, onto the
+    // trunk line, at 360px and less at each width up to 370px. At each width
+    // the plan is checked fed from 201 (jobs 1 and 3) and from 216 (job 2,
+    // solved on the first width and solved from then on), which puts the
+    // end tag on both sides of the 201 | 216 wall (at 320px it has only the
+    // corridor beside that wall) and OFFLINE in both side columns (job 1
+    // has 210 to 216 offline, job 2 201 to 205). Job 3 opens with a "?" on
+    // every room, so every badge is checked against its room's number.
     test('every width from 320px up: the plan fits, with the widest status word showing', async ({ page }) => {
         await open(page);
-        for (const width of [320, 359, 360, 375, 414, 480, 481, 600, 700, 701, 720, 768, 900, 901, 1024, 1280, 1920]) {
+        for (const width of [320, 340, 359, 360, 362, 365, 369, 375, 414, 480, 481, 600, 700, 701, 720, 768, 900,
+            901, 1024, 1280, 1920]) {
             await page.setViewportSize({ width, height: 900 });
             for (const kind of ['layout', 'flaky', 'no-layout']) {
                 await selectJob(page, kind);
                 if (kind === 'no-layout' && width === 320) await room(page, 205).click();
                 await expect(page.locator('#bsi-plan')).not.toHaveClass(/is-routeless/);
-                await expectFits(page, width, `${kind} opening`);
+                const m = await expectFits(page, width, kind === 'no-layout' ? 'job 2 solved' : `${kind} opening`);
+                if (kind === 'flaky') expect(m.badgesShown, `${width}px: job 3 opens with a badge on every room`).toBe(16);
             }
             // Which plan is in force: four rooms along the top at 700px and
             // below, six above.
@@ -1840,6 +2039,95 @@ test.describe('bus section isolation: the floor plan', () => {
             expect(top, `${width}px: the rooms along the top`)
                 .toEqual(width <= 700 ? [207, 208, 209, 210] : [206, 207, 208, 209, 210, 211]);
         }
+    });
+
+    // ── One plan at every width ────────────────────────────────────────
+    // The two plans once sat in (max-width: 700px) and (min-width: 701px),
+    // and a width between the two (browser zoom makes them) matched
+    // neither: the plan lost its grid and every room fell into one column.
+    // The narrow plan is now the unconditional default and the wide one an
+    // override above 700px; the phone steps at 480px and 359px refine the
+    // narrow one only. A test viewport is a whole number of pixels, so the
+    // fractional widths are judged on a rebuilt copy of the page's style
+    // sheet (installSheetLab), which is first shown to give back the page
+    // exactly at the whole width beside each.
+    const NARROW_RULES = 'data-bsi-(?:sn|dn|ln|mn)\\b';
+    const WIDE_RULES = 'data-bsi-(?:sw|dw|lw|mw)\\b';
+    const lab = (page, w, strip) => page.evaluate(([x, s]) => window.__bsiSheet.under(x, s), [w, strip || null]);
+    const measured = (page) => page.evaluate(() => window.__bsiSheet.measure());
+
+    test('every width has exactly one plan, the widths between 700 and 701px included', async ({ page }) => {
+        const { errors } = await open(page, { width: 700 });
+        await page.evaluate(() => document.fonts.ready);
+        await page.evaluate(installSheetLab);
+        // The sheet's width conditions: the wide override starts at 701px,
+        // and every max-width step sits below it, so a phone step never
+        // meets the wide plan.
+        const widths = (await page.evaluate(() => window.__bsiSheet.conditions()))
+            .map((c) => /^\((min|max)-width: (\d+)px\)$/.exec(c)).filter(Boolean).map((m) => [m[1], Number(m[2])]);
+        expect(widths.filter(([k]) => k === 'min').map(([, v]) => v), 'every min-width is the wide override')
+            .toEqual(widths.filter(([k]) => k === 'min').map(() => 701));
+        expect(widths.filter(([k]) => k === 'max').map(([, v]) => v).every((v) => v < 701), 'every max-width step is narrow')
+            .toBe(true);
+        expect(widths.length, 'the sheet has width conditions to judge').toBeGreaterThan(2);
+
+        // [a whole viewport, the fractional width judged at it, the plan's
+        // track count and its rooms along the top]
+        const NARROW_TOP = [207, 208, 209, 210];
+        const WIDE_TOP = [206, 207, 208, 209, 210, 211];
+        for (const [viewport, fraction, tracks, alongTop] of [[700, 700.5, 10, NARROW_TOP],
+            [701, 700.5, 10, NARROW_TOP], [360, 359.5, 10, NARROW_TOP], [481, 480.5, 10, NARROW_TOP]]) {
+            await page.setViewportSize({ width: viewport, height: 900 });
+            const real = await measured(page);
+            // The judge reads every condition as the browser does here, and
+            // the rebuilt sheet, decided by the browser or by the judge, is
+            // the page to the hundredth of a pixel.
+            const disagree = await page.evaluate((w) => window.__bsiSheet.conditions()
+                .filter((c) => window.__bsiSheet.judge(c, w) !== matchMedia(c).matches), viewport);
+            expect(disagree, `${viewport}px: conditions the judge reads differently`).toEqual([]);
+            expect(await lab(page, null), `${viewport}px: the rebuilt sheet is the page`).toEqual(real);
+            expect(await lab(page, viewport), `${viewport}px: judged, the rebuilt sheet is the page`).toEqual(real);
+            expect([real.tracks, real.alongTop], `${viewport}px`)
+                .toEqual(viewport >= 701 ? [14, WIDE_TOP] : [10, NARROW_TOP]);
+            // The fractional width: a whole plan, with every room placed on
+            // grid lines and every link drawn.
+            const between = await lab(page, fraction);
+            expect([between.tracks, between.placed, between.drawn, between.alongTop],
+                `${fraction}px judged at a ${viewport}px viewport: one plan`).toEqual([tracks, 16, 17, alongTop]);
+            // Below the 701px seam the fraction takes the next whole width
+            // up's plan exactly (a max-width step is off at x.5).
+            if (viewport < 701) expect(between, `${fraction}px: the ${viewport}px plan`).toEqual(real);
+        }
+        expect(errors).toEqual([]);
+    });
+
+    // With the narrow plan as the default, its per-layout rules (on the -n
+    // attributes) are in force at every width, the wide ones included, and
+    // the wide block puts back everything they set before laying its own
+    // rules on top. That only holds while the reset covers every property
+    // the narrow rules touch, so it is measured: at a wide width, the page
+    // with every narrow-attribute rule stripped out must be the page, to
+    // the hundredth of a pixel, in every room's padding, door and badge and
+    // every link's line and mark. The same the other way at narrow widths.
+    test('neither plan carries the other one\'s rules', async ({ page }) => {
+        const { errors } = await open(page, { width: 1280 });
+        await page.evaluate(() => document.fonts.ready);
+        await page.evaluate(installSheetLab);
+        // Badges on half the rooms and a split mark on the trunk.
+        await selectJob(page, 'flaky');
+        await room(page, 208).click();
+        for (const [width, strip, name] of [[1280, NARROW_RULES, 'narrow'], [701, NARROW_RULES, 'narrow'],
+            [700, WIDE_RULES, 'wide'], [375, WIDE_RULES, 'wide'], [320, WIDE_RULES, 'wide']]) {
+            await page.setViewportSize({ width, height: 900 });
+            const real = await measured(page);
+            expect(await lab(page, null, strip), `${width}px: the ${name} plan's rules change nothing here`).toEqual(real);
+        }
+        // Anti-vacuity: stripping the rules of the plan in force does move
+        // things, at both widths.
+        expect(await lab(page, null, NARROW_RULES), '320px without its own rules').not.toEqual(await measured(page));
+        await page.setViewportSize({ width: 1280, height: 900 });
+        expect(await lab(page, null, WIDE_RULES), '1280px without its own rules').not.toEqual(await measured(page));
+        expect(errors).toEqual([]);
     });
 
     test('touch: every control in the game is at least 44px tall', async ({ browser }) => {

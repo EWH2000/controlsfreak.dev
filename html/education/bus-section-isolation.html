@@ -144,36 +144,111 @@ noindex: true
            moves underfoot.
 
            The script writes each element's place for BOTH layouts as
-           grid lines: --bsi-cw / --bsi-rw for the wide plan (six rooms
-           along the top and bottom), --bsi-cn / --bsi-rn for the narrow
-           one (four). The media queries below pick the pair, and the
-           per-layout attributes (-w / -n) beside them. No resize
-           listener. */
+           grid lines: --bsi-cn / --bsi-rn for the narrow plan (four rooms
+           along the top and bottom), --bsi-cw / --bsi-rw for the wide one
+           (six). The narrow plan is the DEFAULT, set with no media query,
+           and the wide one an override above 700px, so every width there
+           is gets exactly one plan: a width between 700 and 701px (browser
+           zoom makes them) matched neither when each plan had its own
+           query, and the plan lost its grid. The per-layout attributes
+           (-n / -w) follow the same split. No resize listener. */
         .bsi-plan {
-            --bsi-lane: 8px;        /* trunk lane: node line to corridor wall */
-            --bsi-hall: 2rem;       /* corridor width */
-            --bsi-row: 4.6rem;      /* a top or bottom room, less its lane */
-            --bsi-side: 5.5rem;     /* a side room */
-            --bsi-wall: 3px;        /* exterior wall, less the room's own 1px */
+            --bsi-lane: 7px;        /* trunk lane: node line to corridor wall */
+            --bsi-hall: 1rem;       /* corridor width */
+            --bsi-row: 3.7rem;      /* a top or bottom room, less its lane */
+            --bsi-side: 3.75rem;    /* a side room */
+            --bsi-wall: 2px;        /* exterior wall, less the room's own 1px */
             --bsi-clear: 4px;       /* room text to the trunk line */
             --bsi-pad-y: 0.35rem;
             --bsi-pad-x: 0.4rem;
             --bsi-stub-gap: 0.75rem;
-            --bsi-mark: 1rem;
-            --bsi-door: 0.85rem;
-            --bsi-door-in: 0.5rem;
+            --bsi-mark: 0.8rem;
+            --bsi-door: 0.55rem;
+            --bsi-door-in: 0.35rem;
             display: grid;
-            max-width: 50rem;
+            max-width: 30rem;
             margin: 0.35rem 0 0;
             padding: var(--bsi-wall);
             background: var(--text-dim);
+            /* Narrow: four rooms along the top and the bottom, four down
+               each side. */
+            grid-template-columns:
+                minmax(0, 1.9fr) var(--bsi-lane) var(--bsi-hall)
+                repeat(4, minmax(0, 1fr))
+                var(--bsi-hall) var(--bsi-lane) minmax(0, 1.9fr);
+            grid-template-rows:
+                var(--bsi-row) var(--bsi-lane) var(--bsi-hall)
+                calc(var(--bsi-side) / 2 - var(--bsi-hall))
+                repeat(6, calc(var(--bsi-side) / 2))
+                calc(var(--bsi-side) / 2 - var(--bsi-hall))
+                var(--bsi-hall) var(--bsi-lane) var(--bsi-row);
         }
+        .bsi-plan > * { grid-column: var(--bsi-cn); grid-row: var(--bsi-rn); }
 
-        /* Wide, above 700px: six rooms along the top and the bottom,
-           two up each side. A middle room needs about 70px to carry
-           OFFLINE beside its glyph, and gets more than that at 701px. */
+        /* Keep the text off the trunk lane. */
+        .bsi-room[data-bsi-sn="t"] { padding-bottom: calc(var(--bsi-pad-y) + var(--bsi-lane)); }
+        .bsi-room[data-bsi-sn="b"] { padding-top: calc(var(--bsi-pad-y) + var(--bsi-lane)); }
+        .bsi-room[data-bsi-sn="l"] { padding-right: calc(var(--bsi-lane) + var(--bsi-clear)); }
+        .bsi-room[data-bsi-sn="r"] { padding-left: calc(var(--bsi-lane) + var(--bsi-clear)); }
+        .bsi-room[data-bsi-sn="b"] .bsi-badge { top: calc(2 * var(--bsi-lane)); }
+        .bsi-room[data-bsi-sn="l"] .bsi-badge { right: calc(var(--bsi-lane) + var(--bsi-clear) + 0.2rem); }
+
+        /* The line, along one edge of the link's box. */
+        .bsi-link[data-bsi-ln="t"]::before { left: -1px; right: -1px; top: -1px; height: 3px; }
+        .bsi-link[data-bsi-ln="b"]::before { left: -1px; right: -1px; bottom: -1px; height: 3px; }
+        .bsi-link[data-bsi-ln="l"]::before { top: -1px; bottom: -1px; left: -1px; width: 3px; }
+        .bsi-link[data-bsi-ln="r"]::before { top: -1px; bottom: -1px; right: -1px; width: 3px; }
+        .bsi-link[data-bsi-ln="t"],
+        .bsi-link[data-bsi-ln="b"] { --bsi-mx: var(--bsi-ma); }
+        .bsi-link[data-bsi-ln="l"],
+        .bsi-link[data-bsi-ln="r"] { --bsi-my: var(--bsi-ma); }
+        .bsi-link[data-bsi-ln="t"] { --bsi-my: 0.5px; }
+        .bsi-link[data-bsi-ln="b"] { --bsi-my: calc(100% - 0.5px); }
+        .bsi-link[data-bsi-ln="l"] { --bsi-mx: 0.5px; }
+        .bsi-link[data-bsi-ln="r"] { --bsi-mx: calc(100% - 0.5px); }
+        /* Where along the link the partition between its two rooms falls
+           (see the marks, below). */
+        .bsi-link[data-bsi-mn="m"] { --bsi-ma: 50%; }
+        .bsi-link[data-bsi-mn="s1"] { --bsi-ma: var(--bsi-lane); }
+        .bsi-link[data-bsi-mn="s2"] { --bsi-ma: calc(var(--bsi-lane) + var(--bsi-hall)); }
+        .bsi-link[data-bsi-mn="e1"] { --bsi-ma: calc(100% - var(--bsi-lane)); }
+        .bsi-link[data-bsi-mn="e2"] { --bsi-ma: calc(100% - var(--bsi-lane) - var(--bsi-hall)); }
+
+        /* Doors: an opening in the corridor wall. The door-end rules carry
+           their second attribute inside :where(), so they weigh no more
+           than the side rules and the wide plan's reset below outweighs
+           them by source order alone. */
+        .bsi-room[data-bsi-sn="t"]::after { bottom: 0; height: 1px; width: var(--bsi-door); box-shadow: 0 1px 0 var(--surface), 0 2px 0 var(--surface); }
+        .bsi-room[data-bsi-sn="b"]::after { top: 0; height: 1px; width: var(--bsi-door); box-shadow: 0 -1px 0 var(--surface), 0 -2px 0 var(--surface); }
+        .bsi-room[data-bsi-sn="l"]::after { right: 0; width: 1px; height: var(--bsi-door); box-shadow: 1px 0 0 var(--surface), 2px 0 0 var(--surface); }
+        .bsi-room[data-bsi-sn="r"]::after { left: 0; width: 1px; height: var(--bsi-door); box-shadow: -1px 0 0 var(--surface), -2px 0 0 var(--surface); }
+        .bsi-room[data-bsi-sn="t"]:where([data-bsi-dn="s"])::after,
+        .bsi-room[data-bsi-sn="b"]:where([data-bsi-dn="s"])::after { left: var(--bsi-door-in); }
+        .bsi-room[data-bsi-sn="t"]:where([data-bsi-dn="e"])::after,
+        .bsi-room[data-bsi-sn="b"]:where([data-bsi-dn="e"])::after { right: var(--bsi-door-in); }
+        .bsi-room[data-bsi-sn="l"]:where([data-bsi-dn="s"])::after,
+        .bsi-room[data-bsi-sn="r"]:where([data-bsi-dn="s"])::after { top: var(--bsi-door-in); }
+        .bsi-room[data-bsi-dn="hs"]::after { left: calc((var(--bsi-hall) - var(--bsi-door)) / 2 - 1px); }
+        .bsi-room[data-bsi-dn="he"]::after { right: calc((var(--bsi-hall) - var(--bsi-door)) / 2 - 1px); }
+
+        /* Wide, above 700px: six rooms along the top and the bottom, two
+           up each side. A middle room needs about 70px to carry OFFLINE
+           beside its glyph, and gets more than that at 701px. The same
+           rules on the -w attributes. The narrow plan's rules above are in
+           force here too, so the first four rules put back everything they
+           set (padding, the badge's corner, the line's edges, the door);
+           the spec measures that nothing of them is left. */
         @media (min-width: 701px) {
             .bsi-plan {
+                --bsi-lane: 8px;
+                --bsi-hall: 2rem;
+                --bsi-row: 4.6rem;
+                --bsi-side: 5.5rem;
+                --bsi-wall: 3px;
+                --bsi-mark: 1rem;
+                --bsi-door: 0.85rem;
+                --bsi-door-in: 0.5rem;
+                max-width: 50rem;
                 grid-template-columns:
                     minmax(0, 2fr) var(--bsi-lane) var(--bsi-hall)
                     repeat(8, minmax(0, 1fr))
@@ -187,7 +262,11 @@ noindex: true
             }
             .bsi-plan > * { grid-column: var(--bsi-cw); grid-row: var(--bsi-rw); }
 
-            /* Keep the text off the trunk lane. */
+            .bsi-room[data-bsi-sw] { padding: var(--bsi-pad-y) var(--bsi-pad-x); }
+            .bsi-room[data-bsi-sw] .bsi-badge { top: 0.25rem; right: 0.25rem; }
+            .bsi-link[data-bsi-lw]::before { inset: auto; width: auto; height: auto; }
+            .bsi-room[data-bsi-sw]::after { inset: auto; width: auto; height: auto; box-shadow: none; }
+
             .bsi-room[data-bsi-sw="t"] { padding-bottom: calc(var(--bsi-pad-y) + var(--bsi-lane)); }
             .bsi-room[data-bsi-sw="b"] { padding-top: calc(var(--bsi-pad-y) + var(--bsi-lane)); }
             .bsi-room[data-bsi-sw="l"] { padding-right: calc(var(--bsi-lane) + var(--bsi-clear)); }
@@ -195,7 +274,6 @@ noindex: true
             .bsi-room[data-bsi-sw="b"] .bsi-badge { top: calc(2 * var(--bsi-lane)); }
             .bsi-room[data-bsi-sw="l"] .bsi-badge { right: calc(var(--bsi-lane) + var(--bsi-clear) + 0.2rem); }
 
-            /* The line, along one edge of the link's box. */
             .bsi-link[data-bsi-lw="t"]::before { left: -1px; right: -1px; top: -1px; height: 3px; }
             .bsi-link[data-bsi-lw="b"]::before { left: -1px; right: -1px; bottom: -1px; height: 3px; }
             .bsi-link[data-bsi-lw="l"]::before { top: -1px; bottom: -1px; left: -1px; width: 3px; }
@@ -208,15 +286,12 @@ noindex: true
             .bsi-link[data-bsi-lw="b"] { --bsi-my: calc(100% - 0.5px); }
             .bsi-link[data-bsi-lw="l"] { --bsi-mx: 0.5px; }
             .bsi-link[data-bsi-lw="r"] { --bsi-mx: calc(100% - 0.5px); }
-            /* Where along the link the partition between its two rooms
-               falls (see the marks, below). */
             .bsi-link[data-bsi-mw="m"] { --bsi-ma: 50%; }
             .bsi-link[data-bsi-mw="s1"] { --bsi-ma: var(--bsi-lane); }
             .bsi-link[data-bsi-mw="s2"] { --bsi-ma: calc(var(--bsi-lane) + var(--bsi-hall)); }
             .bsi-link[data-bsi-mw="e1"] { --bsi-ma: calc(100% - var(--bsi-lane)); }
             .bsi-link[data-bsi-mw="e2"] { --bsi-ma: calc(100% - var(--bsi-lane) - var(--bsi-hall)); }
 
-            /* Doors: an opening in the corridor wall. */
             .bsi-room[data-bsi-sw="t"]::after { bottom: 0; height: 1px; width: var(--bsi-door); box-shadow: 0 1px 0 var(--surface), 0 2px 0 var(--surface); }
             .bsi-room[data-bsi-sw="b"]::after { top: 0; height: 1px; width: var(--bsi-door); box-shadow: 0 -1px 0 var(--surface), 0 -2px 0 var(--surface); }
             .bsi-room[data-bsi-sw="l"]::after { right: 0; width: 1px; height: var(--bsi-door); box-shadow: 1px 0 0 var(--surface), 2px 0 0 var(--surface); }
@@ -229,72 +304,6 @@ noindex: true
             .bsi-room[data-bsi-sw="r"][data-bsi-dw="s"]::after { top: var(--bsi-door-in); }
             .bsi-room[data-bsi-dw="hs"]::after { left: calc((var(--bsi-hall) - var(--bsi-door)) / 2 - 1px); }
             .bsi-room[data-bsi-dw="he"]::after { right: calc((var(--bsi-hall) - var(--bsi-door)) / 2 - 1px); }
-        }
-
-        /* Narrow, 700px and below: four rooms along the top and the
-           bottom, four down each side. The same rules on the -n
-           attributes. */
-        @media (max-width: 700px) {
-            .bsi-plan {
-                --bsi-lane: 7px;
-                --bsi-hall: 1rem;
-                --bsi-row: 3.7rem;
-                --bsi-side: 3.75rem;
-                --bsi-wall: 2px;
-                --bsi-mark: 0.8rem;
-                --bsi-door: 0.55rem;
-                --bsi-door-in: 0.35rem;
-                max-width: 30rem;
-                grid-template-columns:
-                    minmax(0, 1.9fr) var(--bsi-lane) var(--bsi-hall)
-                    repeat(4, minmax(0, 1fr))
-                    var(--bsi-hall) var(--bsi-lane) minmax(0, 1.9fr);
-                grid-template-rows:
-                    var(--bsi-row) var(--bsi-lane) var(--bsi-hall)
-                    calc(var(--bsi-side) / 2 - var(--bsi-hall))
-                    repeat(6, calc(var(--bsi-side) / 2))
-                    calc(var(--bsi-side) / 2 - var(--bsi-hall))
-                    var(--bsi-hall) var(--bsi-lane) var(--bsi-row);
-            }
-            .bsi-plan > * { grid-column: var(--bsi-cn); grid-row: var(--bsi-rn); }
-
-            .bsi-room[data-bsi-sn="t"] { padding-bottom: calc(var(--bsi-pad-y) + var(--bsi-lane)); }
-            .bsi-room[data-bsi-sn="b"] { padding-top: calc(var(--bsi-pad-y) + var(--bsi-lane)); }
-            .bsi-room[data-bsi-sn="l"] { padding-right: calc(var(--bsi-lane) + var(--bsi-clear)); }
-            .bsi-room[data-bsi-sn="r"] { padding-left: calc(var(--bsi-lane) + var(--bsi-clear)); }
-            .bsi-room[data-bsi-sn="b"] .bsi-badge { top: calc(2 * var(--bsi-lane)); }
-            .bsi-room[data-bsi-sn="l"] .bsi-badge { right: calc(var(--bsi-lane) + var(--bsi-clear) + 0.2rem); }
-
-            .bsi-link[data-bsi-ln="t"]::before { left: -1px; right: -1px; top: -1px; height: 3px; }
-            .bsi-link[data-bsi-ln="b"]::before { left: -1px; right: -1px; bottom: -1px; height: 3px; }
-            .bsi-link[data-bsi-ln="l"]::before { top: -1px; bottom: -1px; left: -1px; width: 3px; }
-            .bsi-link[data-bsi-ln="r"]::before { top: -1px; bottom: -1px; right: -1px; width: 3px; }
-            .bsi-link[data-bsi-ln="t"],
-            .bsi-link[data-bsi-ln="b"] { --bsi-mx: var(--bsi-ma); }
-            .bsi-link[data-bsi-ln="l"],
-            .bsi-link[data-bsi-ln="r"] { --bsi-my: var(--bsi-ma); }
-            .bsi-link[data-bsi-ln="t"] { --bsi-my: 0.5px; }
-            .bsi-link[data-bsi-ln="b"] { --bsi-my: calc(100% - 0.5px); }
-            .bsi-link[data-bsi-ln="l"] { --bsi-mx: 0.5px; }
-            .bsi-link[data-bsi-ln="r"] { --bsi-mx: calc(100% - 0.5px); }
-            .bsi-link[data-bsi-mn="m"] { --bsi-ma: 50%; }
-            .bsi-link[data-bsi-mn="s1"] { --bsi-ma: var(--bsi-lane); }
-            .bsi-link[data-bsi-mn="s2"] { --bsi-ma: calc(var(--bsi-lane) + var(--bsi-hall)); }
-            .bsi-link[data-bsi-mn="e1"] { --bsi-ma: calc(100% - var(--bsi-lane)); }
-            .bsi-link[data-bsi-mn="e2"] { --bsi-ma: calc(100% - var(--bsi-lane) - var(--bsi-hall)); }
-
-            .bsi-room[data-bsi-sn="t"]::after { bottom: 0; height: 1px; width: var(--bsi-door); box-shadow: 0 1px 0 var(--surface), 0 2px 0 var(--surface); }
-            .bsi-room[data-bsi-sn="b"]::after { top: 0; height: 1px; width: var(--bsi-door); box-shadow: 0 -1px 0 var(--surface), 0 -2px 0 var(--surface); }
-            .bsi-room[data-bsi-sn="l"]::after { right: 0; width: 1px; height: var(--bsi-door); box-shadow: 1px 0 0 var(--surface), 2px 0 0 var(--surface); }
-            .bsi-room[data-bsi-sn="r"]::after { left: 0; width: 1px; height: var(--bsi-door); box-shadow: -1px 0 0 var(--surface), -2px 0 0 var(--surface); }
-            .bsi-room[data-bsi-sn="t"][data-bsi-dn="s"]::after,
-            .bsi-room[data-bsi-sn="b"][data-bsi-dn="s"]::after { left: var(--bsi-door-in); }
-            .bsi-room[data-bsi-sn="t"][data-bsi-dn="e"]::after,
-            .bsi-room[data-bsi-sn="b"][data-bsi-dn="e"]::after { right: var(--bsi-door-in); }
-            .bsi-room[data-bsi-sn="l"][data-bsi-dn="s"]::after,
-            .bsi-room[data-bsi-sn="r"][data-bsi-dn="s"]::after { top: var(--bsi-door-in); }
-            .bsi-room[data-bsi-dn="hs"]::after { left: calc((var(--bsi-hall) - var(--bsi-door)) / 2 - 1px); }
-            .bsi-room[data-bsi-dn="he"]::after { right: calc((var(--bsi-hall) - var(--bsi-door)) / 2 - 1px); }
         }
 
         /* ── Spaces that are not rooms: the corridor, the core and the
@@ -369,22 +378,23 @@ noindex: true
             align-items: center;
             justify-content: center;
             min-width: 0;
-            margin: 1.05rem 0.45rem 0.35rem;
+            margin: 0.95rem 0.25rem 0.2rem;
             padding: 0 0.3rem;
             font-family: var(--mono);
-            font-size: 0.66rem;
+            font-size: 0.58rem;
             line-height: 1.15;
-            letter-spacing: 0.06em;
+            letter-spacing: 0.02em;
             text-transform: uppercase;
             text-align: center;
             color: var(--text-bright);
             background: var(--surface);
             border: 1px solid var(--text-dim);
         }
-        /* The narrow plan's electrical room is shorter: smaller type and
-           margins, so the name fits on two lines where it must wrap. */
-        @media (max-width: 700px) {
-            .bsi-head { font-size: 0.58rem; letter-spacing: 0.02em; margin: 0.95rem 0.25rem 0.2rem; }
+        /* The narrow plan's electrical room is shorter, so the box above
+           has its smaller type and margins (the name fits on two lines
+           where it must wrap); the wide plan's is roomier. */
+        @media (min-width: 701px) {
+            .bsi-head { font-size: 0.66rem; letter-spacing: 0.06em; margin: 1.05rem 0.45rem 0.35rem; }
         }
 
         /* ── Rooms: one controller each ──────────────────────────── */
@@ -446,7 +456,15 @@ noindex: true
         .bsi-glyph { flex: none; width: 0.5rem; height: 0.5rem; }
         .bsi-room.is-online .bsi-glyph { background: var(--accent); border-radius: 50%; }
         .bsi-room.is-offline .bsi-glyph { border: 2px solid var(--red); border-radius: 50%; }
-        .bsi-room.is-flaky .bsi-glyph { background: var(--amber); transform: rotate(45deg); }
+        /* Turned 45 degrees, the square's corners reach (sqrt 2 - 1) / 2
+           of its side past its own box on each side, out of the room's
+           content box and, on a room whose trunk lane is on its left, onto
+           the line. The margin gives the corners that room. */
+        .bsi-room.is-flaky .bsi-glyph {
+            margin: 0 calc(0.5rem * 0.2072);
+            background: var(--amber);
+            transform: rotate(45deg);
+        }
 
         /* Corner mark on a controller: × ? or ! (see the key). */
         .bsi-badge {
@@ -608,9 +626,12 @@ noindex: true
            carries, and the side rooms are the narrowest, so the plan
            takes room back wherever it can: half the card's side padding
            (the negative margins), a narrower lane and corridor, tighter
-           controllers, no tracking on the word. These come after the
-           700px block on purpose: they override its tokens by source
-           order. */
+           controllers, a tighter glyph-to-word gap, no tracking on the
+           word, and less padding beside the labels in the core. That is
+           what keeps the glyph and OFFLINE inside a room's content box,
+           off the trunk lane, down to 360px. These two steps refine the
+           narrow plan only (they stop below its 701px top) and override
+           its tokens by source order. */
         @media (max-width: 480px) {
             #bsi-game {
                 margin-left: -0.75rem;
@@ -623,24 +644,31 @@ noindex: true
                 --bsi-hall: 0.85rem;
                 --bsi-clear: 1px;
                 --bsi-pad-y: 0.3rem;
-                --bsi-pad-x: 0.25rem;
+                --bsi-pad-x: 0.15rem;
             }
+            .bsi-room-state { gap: 0.15rem; }
             .bsi-room-word { letter-spacing: 0; }
+            .bsi-space { padding: 0.3rem 0.2rem; }
         }
         /* Narrower than 360px there is not room for glyph and word side
            by side. The glyph goes; the word and the border style still
            carry the status without colour. The corridor narrows again,
            and the end tag and the space labels drop their tracking, so
-           the tag still fits the corridor beside the 201 | 216 wall. */
+           the tag still fits the corridor beside the 201 | 216 wall. The
+           corner badge moves into the corner, so it clears the room
+           number on the narrowest rooms: on a room whose trunk lane is on
+           its right it keeps to the content box's edge, one clearance off
+           the line, as the text does. */
         @media (max-width: 359px) {
             .bsi-glyph { display: none; }
             .bsi-plan {
                 --bsi-lane: 5px;
                 --bsi-hall: 0.7rem;
-                --bsi-pad-x: 0.15rem;
                 --bsi-door: 0.5rem;
             }
-            .bsi-space { padding: 0.25rem 0.2rem; }
+            .bsi-room .bsi-badge { right: 0.15rem; }
+            .bsi-room[data-bsi-sn="l"] .bsi-badge { right: calc(var(--bsi-lane) + var(--bsi-clear)); }
+            .bsi-space { padding: 0.25rem 0.1rem; }
             .bsi-space-label,
             .bsi-end { font-size: 0.5rem; letter-spacing: 0; }
             .bsi-end { padding: 0 0.1rem; }
