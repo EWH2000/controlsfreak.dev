@@ -1994,15 +1994,16 @@ test.describe('bus section isolation: the floor plan', () => {
                     const b = rect(document.querySelector('#bsi-plan .bsi-space.is-core'));
                     return a.top >= b.bottom - 0.5 || a.bottom <= b.top + 0.5;
                 })(),
-                // ...and short of the corridor's far wall, by 2px at least.
+                // ...and short of the corridor's far wall, by 3px at least.
                 // The tag starts at the 201 | 216 wall and runs along the
                 // corridor toward the far end of its run; past the
                 // corridor's own padding edge it paints over the wall, and
-                // then over the next room. The 2px is room for a renderer
+                // then over the next room. The 3px is room for a renderer
                 // whose glyph advances are neither walk's: one that rounds
                 // them to device pixels at a real ratio of 2 draws 0.55rem
-                // mono 5.5px a character, wider than both (see the phone
-                // walk below).
+                // mono 5.5px a character, which makes the twelve-character
+                // tag 2.64px wider than the phone walk below draws it
+                // (5.28px a character).
                 endFloor: (() => {
                     const e = rect(end);
                     const h = rect(hall);
@@ -2030,7 +2031,7 @@ test.describe('bus section isolation: the floor plan', () => {
         expect(m.headFits, `${where}: the supervisor or router's name fits its box`).toBe(true);
         expect([m.endInHall, m.endClearOfCore, m.endOnItsSide], `${where}: the end tag fits its run of corridor`)
             .toEqual([true, true, true]);
-        expect(m.endFloor, `${where}: corridor floor between the end tag and the far wall, px`).toBeGreaterThanOrEqual(2);
+        expect(m.endFloor, `${where}: corridor floor between the end tag and the far wall, px`).toBeGreaterThanOrEqual(3);
         return m;
     }
 
@@ -2090,8 +2091,8 @@ test.describe('bus section isolation: the floor plan', () => {
     }
 
     test('every width from 320px up: the plan fits, with the widest status word showing', async ({ page }) => {
-        // Sixty-three measurements: about 14s on the home server in a run
-        // of the two bus-isolation spec files. Three times that.
+        // Sixty-three measurements: about 14s where this was written, in a
+        // run of the two bus-isolation spec files. Three times that.
         test.setTimeout(45_000);
         await open(page);
         await walk(page, WALK, 'test browser, ratio 1');
@@ -2120,8 +2121,9 @@ test.describe('bus section isolation: the floor plan', () => {
     // that stops honouring the switch fails here instead of quietly
     // walking rounded type.
     test('every width again, at a phone\'s ratio and glyph advances', async ({ playwright, baseURL }) => {
-        // A browser of its own and sixty-three measurements: about 11s on
-        // the home server in a run of the two spec files. Three times that.
+        // A browser of its own and sixty-three measurements: about 11s
+        // where this was written, in a run of the two spec files. Three
+        // times that.
         test.setTimeout(35_000);
         const browser = await playwright.chromium.launch({ args: ['--font-render-hinting=none'] });
         try {
@@ -2213,8 +2215,8 @@ test.describe('bus section isolation: the floor plan', () => {
 
     // With the narrow plan as the default, its per-layout rules (on the -n
     // attributes) are in force at every width, the wide ones included. The
-    // wide block puts back the boxes they set and sets the marks' custom
-    // properties again before laying its own rules on top. That only holds
+    // wide block puts back the boxes they set, and its own -w rules set the
+    // marks' custom properties again. That only holds
     // while the wide block covers every property the narrow rules touch,
     // so it is measured: at a wide width, the page with every
     // narrow-attribute rule stripped out must be the page, to the browser's
@@ -2223,12 +2225,15 @@ test.describe('bus section isolation: the floor plan', () => {
     // widths.
     //
     // The title says per-layout ATTRIBUTE rules because that is all this
-    // strips, and all that can leak. The narrow plan's other rules (its
-    // grid tracks, its tokens, the placement on --bsi-cn) are the
-    // unconditional default on purpose, in force under the wide override
-    // and replaced by it, so there is nothing to strip there; and the phone
-    // steps are held to the narrow plan by their media conditions, which
-    // the test above checks (every max-width step sits below 701px).
+    // strips. The narrow plan's grid tracks, its placement on --bsi-cn and
+    // eight of its twelve tokens are the unconditional default on purpose,
+    // in force under the wide override and replaced by it, so there is
+    // nothing to strip there. The other four tokens (--bsi-clear,
+    // --bsi-pad-y, --bsi-pad-x, --bsi-stub-gap) are shared by both plans
+    // on purpose: a change to one of them in the default reaches the wide
+    // plan too, and this test does not see it. The phone steps are held to
+    // the narrow plan by their media conditions, which the test above
+    // checks (every max-width step sits below 701px).
     test('neither plan\'s per-layout attribute rules change the other plan', async ({ page }) => {
         const { errors } = await open(page, { width: 1280 });
         await page.evaluate(() => document.fonts.ready);
