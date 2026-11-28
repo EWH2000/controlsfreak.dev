@@ -225,7 +225,7 @@ const range = (text) => {
 // "doesn't drive home the point since one may not understand why picking
 // that worked"). The why is a set of claims — which rooms are online as
 // far as where, which way the break lies along the route, which rooms
-// make up the offline section, which of the trunk's two ends is the end
+// make up the offline section, which of the trunk's two end rooms is the end
 // of the run and which edge the break is at — and each one is decided
 // here by the oracle, never by the engine. Job 1 (the layout) argues from
 // the drawn route; job 2 (no layout) argues from the offline list, the
@@ -262,7 +262,7 @@ const planBeside = (r) => besideRooms(r).concat(r === 201 || r === 216 ? [otherE
 // being whatever follows it, unread. Throws on a reason it does not know.
 const FOUND_REASON = {
     'layout': /^Follow the drawn route from the supervisor or router: every controller as far as (\d+) is online, and every one from (\d+) to the end of the run is offline\. On this floor a break cuts off everything past it on the trunk and nothing before it, so it had to be in the span between those two\./,
-    'no-layout': /^On this made-up floor the trunk runs in room order, so the offline rooms, (\d+) to (\d+), are one section, and a break cuts off every controller past it, out to the end of the run\. The trunk's two ends are (\d+) and (\d+), so the end of the run is the offline one, (\d+), and the break is at the section's other edge, at (\d+)\./,
+    'no-layout': /^On this made-up floor the trunk runs in room order, so the offline rooms, (\d+) to (\d+), are one section, and a break cuts off every controller past it, out to the end of the run\. The run ends at (\d+) or at (\d+), so the end of the run is the offline one, (\d+), and the break is at the section's other edge, at (\d+)\./,
 };
 
 // The offline rooms are a "section" in every sentence jobs 1 and 2 print,
@@ -309,10 +309,10 @@ function checkFoundReason(s, job, text) {
     check(order.slice(job.fault.index).sort((x, y) => x - y), 'the cut-off rooms run out to the end of the run: ' + text)
         .toEqual(block);
     check(order.slice(0, job.fault.index).every((r) => st[r] === 'online'), text).toBe(true);
-    // "The trunk's two ends are A and B": 201 and 216, in that order on
+    // "The run ends at A or at B": 201 and 216, in that order on
     // every job, whichever one the supervisor or router feeds; they are
     // the first and the last room on the route.
-    check(ends, 'the trunk\'s two ends, 201 then 216: ' + text).toEqual([201, 216]);
+    check(ends, 'the two end rooms, 201 then 216: ' + text).toEqual([201, 216]);
     check([order[0], order[15]].sort((x, y) => x - y), 'they are the ends of the route: ' + text).toEqual(ends);
     // "So the end of the run is the offline one, E": exactly one of 201
     // and 216 is offline on this job, it is E, and it is the last room on
@@ -1296,7 +1296,7 @@ test.describe('bus-isolation engine: a stop never claims what it did not find', 
         expect(done.text).toBe('This job is finished. The break is between 208 and 209. ' +
             'On this made-up floor the trunk runs in room order, so the offline rooms, 209 to 216, ' +
             'are one section, and a break cuts off every controller past it, out to the end of the ' +
-            'run. The trunk\'s two ends are 201 and 216, so the end of the run is the offline one, ' +
+            'run. The run ends at 201 or at 216, so the end of the run is the offline one, ' +
             '216, and the break is at the section\'s other edge, at 209. ' +
             'Found in 5 stops. Reading the pattern first gets it in 1. New job deals another.');
         checkDoneSentence(done.text, job, found.text, done.reason);
@@ -1886,7 +1886,7 @@ test.describe('bus-isolation engine: hand-worked transcripts', () => {
     });
 
     // Job 2's reasons argue from the offline list and the plan: the rooms
-    // as one section, the trunk's two ends 201 and 216, the offline one of
+    // as one section, the trunk's two end rooms 201 and 216, the offline one of
     // them the end of the run and so the break at the section's other edge,
     // what a stop at each kind of controller can
     // and cannot tell you, and, at 201 and 216, that the plan puts the two
@@ -1895,7 +1895,7 @@ test.describe('bus-isolation engine: hand-worked transcripts', () => {
     // next to them.
     const JOB2_WHY = 'On this made-up floor the trunk runs in room order, so the offline rooms, ' +
         '201 to 205, are one section, and a break cuts off every controller past it, out to the end ' +
-        'of the run. The trunk\'s two ends are 201 and 216, so the end of the run is the offline ' +
+        'of the run. The run ends at 201 or at 216, so the end of the run is the offline ' +
         'one, 201, and the break is at the section\'s other edge, at 205.';
 
     test('job 2 opening — 201 to 205 dark, break between 205 and 206, supervisor or router at 216', () => {
@@ -1949,7 +1949,7 @@ test.describe('bus-isolation engine: hand-worked transcripts', () => {
         expect(done.text).not.toContain('On the plan');
         expect(done.text).not.toContain('next to');
 
-        // Read the pattern first: of the trunk's two ends, 201 is the
+        // Read the pattern first: of the trunk's two end rooms, 201 is the
         // offline one, so 205, the section's other edge, is at the break.
         const clean = B.newJob('no-layout', B.OPENING['no-layout']);
         expect(B.pick(clean, 205).text)
@@ -1986,8 +1986,8 @@ test.describe('bus-isolation engine: hand-worked transcripts', () => {
         expect(B.pick(job, 208).text)
             .toBe('Found it. The break is between 208 and 209. On this made-up floor the trunk ' +
                 'runs in room order, so the offline rooms, 209 to 216, are one section, and a break ' +
-                'cuts off every controller past it, out to the end of the run. The trunk\'s two ends ' +
-                'are 201 and 216, so the end of the run is the offline one, 216, and the break is at ' +
+                'cuts off every controller past it, out to the end of the run. The run ends at ' +
+                '201 or at 216, so the end of the run is the offline one, 216, and the break is at ' +
                 'the section\'s other edge, at 209. ' +
                 'Found in 5 stops. Reading the pattern first gets it in 1.');
     });

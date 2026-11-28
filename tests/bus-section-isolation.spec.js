@@ -278,8 +278,8 @@ function loadEngine() {
 // WHY the break had to be where it is, on the two opening break jobs,
 // hand-worked: job 1 (break between 209 and 210, the supervisor or router
 // at 201) argues from the drawn route; job 2 (201 to 205 offline, break
-// between 205 and 206) from the offline list alone: the trunk's two ends
-// are 201 and 216, the offline one, 201, is the end of the run, so the
+// between 205 and 206) from the offline list alone: the run ends at 201
+// or at 216, the offline one, 201, is the end of the run, so the
 // break is at the section's other edge, 205. (Not "the edge with an online
 // room next to it": on the plan 201 is next to 216, so both edges have
 // one.) Every finding, and every pick after it, carries its job's reason.
@@ -289,7 +289,7 @@ const JOB1_WHY = 'Follow the drawn route from the supervisor or router: every co
     'between those two.';
 const JOB2_WHY = 'On this made-up floor the trunk runs in room order, so the offline rooms, 201 to ' +
     '205, are one section, and a break cuts off every controller past it, out to the end of the ' +
-    'run. The trunk\'s two ends are 201 and 216, so the end of the run is the offline one, 201, and ' +
+    'run. The run ends at 201 or at 216, so the end of the run is the offline one, 201, and ' +
     'the break is at the section\'s other edge, at 205.';
 
 // ── Opening the page ───────────────────────────────────────────────────
@@ -843,7 +843,7 @@ test.describe('bus section isolation: the three jobs, played by the method', () 
     // not understand why picking that worked". So a first-try find on job 1
     // or job 2 must say WHY, on screen, on a line of its own, naming the
     // rooms it argues from (job 1: the two rooms beside the break; job 2:
-    // the section, the trunk's two ends and the offline one of them, and
+    // the section, the trunk's two end rooms and the offline one of them, and
     // the room at the break, the section's other edge); a screen reader
     // must hear it once, with the
     // result; and it must stay up for as long as the finding does. At phone
@@ -853,7 +853,7 @@ test.describe('bus section isolation: the three jobs, played by the method', () 
         { kind: 'layout', pick: 209, why: JOB1_WHY,
             names: ['every controller as far as 209 is online', 'every one from 210 to the end of the run is offline'] },
         { kind: 'no-layout', pick: 205, why: JOB2_WHY,
-            names: ['the offline rooms, 201 to 205, are one section', 'The trunk\'s two ends are 201 and 216,',
+            names: ['the offline rooms, 201 to 205, are one section', 'The run ends at 201 or at 216,',
                 'so the end of the run is the offline one, 201,', 'the break is at the section\'s other edge, at 205.'] },
     ];
     for (const [width, height] of [[1280, 900], [375, 800]]) {
@@ -1049,7 +1049,7 @@ test.describe('bus section isolation: the three jobs, played by the method', () 
                 const said = await feedback(page).textContent();
                 // The two rooms of the finding, which job 1's reason must
                 // name again (as far as / from). Job 2's names the trunk's
-                // two ends, the one of them that is the end of the run, and
+                // two end rooms, the one of them that is the end of the run, and
                 // the room at the break, one of the two.
                 const pair = /^Found it\. The break is between (\d+) and (\d+)\. /.exec(said);
                 const why = (await readPlan(page)).why;
@@ -1063,7 +1063,7 @@ test.describe('bus section isolation: the three jobs, played by the method', () 
                     expect(said, `seed ${seed}`).toMatch(new RegExp('^Found it\\. The break is between \\d+ and \\d+\\. ' +
                         'On this made-up floor the trunk runs in room order, so the offline rooms, \\d+ to \\d+, are one section, ' +
                         'and a break cuts off every controller past it, out to the end of the run\\. ' +
-                        'The trunk\'s two ends are 201 and 216, so the end of the run is the offline one, \\d+, ' +
+                        'The run ends at 201 or at 216, so the end of the run is the offline one, \\d+, ' +
                         'and the break is at the section\'s other edge, at \\d+\\. ' +
                         (job.stops === 1
                             ? 'Found in 1 stop, the fewest this job takes\\.$'
@@ -1073,14 +1073,14 @@ test.describe('bus section isolation: the three jobs, played by the method', () 
                     const [, lo, hi] = /the offline rooms, (\d+) to (\d+), are one section/.exec(why);
                     const now = await readPlan(page);
                     expect(now.offline, `seed ${seed}`).toMatch(new RegExp(`^${lo} to ${hi} · MAC `));
-                    // The end of the run: of the trunk's two ends, 201 and
+                    // The end of the run: of the trunk's two end rooms, 201 and
                     // 216, the one that reads Offline (exactly one does),
                     // an edge of the section, and the end of the trunk as
                     // the page now draws it (solved, so the route is
                     // shown): the stub that ends the trunk lies in it, and
                     // the Trunk row runs out to it. That is chain index 15.
                     expect(now.rooms.filter((r) => (r.room === 201 || r.room === 216) && r.word === 'Offline')
-                        .map((r) => String(r.room)), `seed ${seed}: the offline one of the two ends`).toEqual([end]);
+                        .map((r) => String(r.room)), `seed ${seed}: the offline one of the two end rooms`).toEqual([end]);
                     expect([lo, hi], `seed ${seed}: the end of the run is an edge of the section`).toContain(end);
                     expect([lo, hi].filter((r) => r === '201' || r === '216'), `seed ${seed}: the edge at 201 or 216`)
                         .toEqual([end]);
@@ -2512,7 +2512,7 @@ test.describe('bus section isolation: what the page keeps, and what it says', ()
             // The why on jobs 1 and 2, each kind of it.
             'so the break is farther along the route', 'so the break is back along the route',
             'where the dead section starts', 'Follow the drawn route from the supervisor or router',
-            'are one section', 'The trunk\'s two ends are 201 and 216, so the end of the run is the offline one,',
+            'are one section', 'The run ends at 201 or at 216, so the end of the run is the offline one,',
             'cannot say which way the supervisor or router is',
             'is not next to that section', 'The first offline room it reaches',
             'through the offline section, so the break is at the other edge of the section',
@@ -2568,7 +2568,7 @@ test.describe('bus section isolation: what the page keeps, and what it says', ()
         // The reasons themselves were in the list swept.
         for (const part of ['so it had to be in the span between those two.',
             'are one section, and a break cuts off every controller past it, out to the end of the run.',
-            'The trunk\'s two ends are 201 and 216, so the end of the run is the offline one,',
+            'The run ends at 201 or at 216, so the end of the run is the offline one,',
             'and the break is at the section\'s other edge, at',
             'A stop at either edge of it,', 'so the break is next to',
             'through the offline section, so the break is at the other edge of the section, next to',
