@@ -235,9 +235,13 @@ noindex: true
            up each side. A middle room needs about 70px to carry OFFLINE
            beside its glyph, and gets more than that at 701px. The same
            rules on the -w attributes. The narrow plan's rules above are in
-           force here too, so the first four rules put back everything they
-           set (padding, the badge's corner, the line's edges, the door);
-           the spec measures that nothing of them is left. */
+           force here too. The first four rules below put back the boxes
+           they set (the room's padding, the badge's corner, the line's
+           edges, the door). The three custom properties the narrow link
+           rules set for the marks (--bsi-mx, --bsi-my, --bsi-ma) are not
+           put back: the -w link rules further down set all three again on
+           every link that carries one, and win by source order. The spec
+           measures that nothing of the narrow rules is left. */
         @media (min-width: 701px) {
             .bsi-plan {
                 --bsi-lane: 8px;
@@ -457,9 +461,12 @@ noindex: true
         .bsi-room.is-online .bsi-glyph { background: var(--accent); border-radius: 50%; }
         .bsi-room.is-offline .bsi-glyph { border: 2px solid var(--red); border-radius: 50%; }
         /* Turned 45 degrees, the square's corners reach (sqrt 2 - 1) / 2
-           of its side past its own box on each side, out of the room's
-           content box and, on a room whose trunk lane is on its left, onto
-           the line. The margin gives the corners that room. */
+           of its side (about 1.7px) past its own box on each side, out of
+           the room's content box. On a room whose trunk lane is on its
+           left, from 480px down to 360px (where the glyph still shows and
+           the text keeps only 1px off the lane), that reach was onto the
+           line; wider, the 4px clearance kept it off. The margin gives the
+           corners that room at every width. */
         .bsi-room.is-flaky .bsi-glyph {
             margin: 0 calc(0.5rem * 0.2072);
             background: var(--amber);
@@ -629,9 +636,18 @@ noindex: true
            controllers, a tighter glyph-to-word gap, no tracking on the
            word, and less padding beside the labels in the core. That is
            what keeps the glyph and OFFLINE inside a room's content box,
-           off the trunk lane, down to 360px. These two steps refine the
-           narrow plan only (they stop below its 701px top) and override
-           its tokens by source order. */
+           off the trunk lane, down to 360px. The end tag and the space
+           labels drop their tracking too, and the tag its side padding,
+           which only ever painted corridor floor on corridor floor: the
+           tag's run of corridor, from the 201 | 216 wall to the far
+           wall, is shortest at this step's narrow end, and a phone draws
+           this mono type wider than the test browser does (unrounded
+           glyph advances, 5.28px a character at 0.55rem against the test
+           browser's 5px). With its tracking and padding the tag was
+           about 77px against a 74px run at 360px on a phone, over the
+           far wall. These two steps refine the narrow plan only (they
+           stop below its 701px top) and override its tokens by source
+           order. */
         @media (max-width: 480px) {
             #bsi-game {
                 margin-left: -0.75rem;
@@ -646,19 +662,23 @@ noindex: true
                 --bsi-pad-y: 0.3rem;
                 --bsi-pad-x: 0.15rem;
             }
-            .bsi-room-state { gap: 0.15rem; }
+            .bsi-room-state { gap: 0.1rem; }
             .bsi-room-word { letter-spacing: 0; }
             .bsi-space { padding: 0.3rem 0.2rem; }
+            .bsi-space-label,
+            .bsi-end { letter-spacing: 0; }
+            .bsi-end { padding: 0; }
         }
         /* Narrower than 360px there is not room for glyph and word side
            by side. The glyph goes; the word and the border style still
            carry the status without colour. The corridor narrows again,
-           and the end tag and the space labels drop their tracking, so
-           the tag still fits the corridor beside the 201 | 216 wall. The
-           corner badge moves into the corner, so it clears the room
-           number on the narrowest rooms: on a room whose trunk lane is on
-           its right it keeps to the content box's edge, one clearance off
-           the line, as the text does. */
+           and the end tag and the space labels take smaller type (their
+           tracking and the tag's padding went at 480px), so the tag still
+           fits its run of corridor beside the 201 | 216 wall, down to
+           320px. The corner badge moves into the corner, so it clears the
+           room number on the narrowest rooms: on a room whose trunk lane
+           is on its right it keeps to the content box's edge, one
+           clearance off the line, as the text does. */
         @media (max-width: 359px) {
             .bsi-glyph { display: none; }
             .bsi-plan {
@@ -670,8 +690,7 @@ noindex: true
             .bsi-room[data-bsi-sn="l"] .bsi-badge { right: calc(var(--bsi-lane) + var(--bsi-clear)); }
             .bsi-space { padding: 0.25rem 0.1rem; }
             .bsi-space-label,
-            .bsi-end { font-size: 0.5rem; letter-spacing: 0; }
-            .bsi-end { padding: 0 0.1rem; }
+            .bsi-end { font-size: 0.5rem; }
         }
 
         /* Touch-target floor, page-local: these are widget internals

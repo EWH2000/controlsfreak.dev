@@ -321,8 +321,13 @@ function checkFoundReason(s, job, text) {
     check(order.indexOf(end), 'the end of the run is chain index 15: ' + text).toBe(15);
     check(edges, 'the end of the run is an edge of the section: ' + text).toContain(end);
     // Never "inside" the section: that is the dead-both result's word for
-    // a room strictly between its edges.
-    check(/\binside\b/.test(m[0]), 'the find does not say inside: ' + text).toBe(false);
+    // a room strictly between its edges. Asked of the WHOLE result (the
+    // find, or the done restatement, as `text` carries it), not of the
+    // reason: FOUND_REASON matched the reason word for word, so the reason
+    // cannot hold the word, and a check on it could never fail. The rest of
+    // the result (the head of the sentence, and the score line, which
+    // checkScoreLine reads only after this) is where it could slip in.
+    check(/\binside\b/.test(text), 'the find does not say inside: ' + text).toBe(false);
     // "...and the break is at the section's other edge, at L": L is the
     // other edge, and it is one of the two rooms the break is between, the
     // offline one, with the online one outside the section.

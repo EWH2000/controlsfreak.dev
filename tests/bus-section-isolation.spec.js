@@ -1866,9 +1866,12 @@ test.describe('bus section isolation: the floor plan', () => {
         });
     }
 
-    // Does everything in the game fit at the current viewport width?
+    // Does everything in the game fit at the current viewport width? The
+    // margins measured here are sub-pixel, so the fonts are waited for
+    // first, every time: a fallback face has other advances.
     async function expectFits(page, width, state) {
-        const m = await page.evaluate(() => {
+        const m = await page.evaluate(async () => {
+            await document.fonts.ready;
             const doc = document.documentElement;
             const g = document.getElementById('bsi-game').getBoundingClientRect();
             const shown = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
@@ -1898,6 +1901,15 @@ test.describe('bus section isolation: the floor plan', () => {
             // which this mono face sets taller than the line it sits on.
             const past = (t, c) => Math.max(c.left - t.left, t.right - c.right);
             const fmt = (n) => n.toFixed(2);
+            // The end tag, the corridor it sits in, the 201 | 216 wall, and
+            // which side of that wall the trunk ends on: the side the stub
+            // that ends it lies on.
+            const end = document.getElementById('bsi-end');
+            const hall = document.querySelector('#bsi-plan .bsi-space.is-hall');
+            const wall = (rect(document.querySelector('#bsi-plan [data-bsi-room="201"]')).right +
+                rect(document.querySelector('#bsi-plan [data-bsi-room="216"]')).left) / 2;
+            const stub = rect(document.querySelector('#bsi-plan .bsi-link.is-tail'));
+            const endRight = (stub.left + stub.right) / 2 > wall;
             return {
                 scrollWidth: doc.scrollWidth,
                 clientWidth: doc.clientWidth,
@@ -1950,13 +1962,24 @@ test.describe('bus section isolation: the floor plan', () => {
                     }).filter(Boolean);
                 }),
                 badgesShown: Array.from(document.querySelectorAll('#bsi-plan .bsi-room .bsi-badge')).filter(shown).length,
-                // Every label of a space: its TEXT inside the space's content
-                // box (the label itself is a block, as wide as its space
-                // whatever its text does, so its box would prove nothing).
-                labels: Array.from(document.querySelectorAll('#bsi-plan .bsi-space-label')).map((el) => {
+                // Every label of a space, both ways. Across, its TEXT inside
+                // the space's content box: the label itself is a block, as
+                // wide as its space whatever its text does, so across its box
+                // would prove nothing. Down, its own BOX inside the space,
+                // top and bottom: the box is the line the text sits on (a
+                // text Range runs taller than the line, see `past`).
+                labels: Array.from(document.querySelectorAll('#bsi-plan .bsi-space-label')).flatMap((el) => {
+                    const out = [];
                     const over = past(text(el), content(el.parentElement));
-                    return over > 0.5 ? `${el.textContent} ${fmt(over)}px` : null;
-                }).filter(Boolean),
+                    if (over > 0.5) out.push(`${el.textContent}: text ${fmt(over)}px past across`);
+                    const lb = rect(el);
+                    const sb = rect(el.parentElement);
+                    if (lb.top < sb.top - 0.5) out.push(`${el.textContent}: box ${fmt(sb.top - lb.top)}px above its space`);
+                    if (lb.bottom > sb.bottom + 0.5) {
+                        out.push(`${el.textContent}: box ${fmt(lb.bottom - sb.bottom)}px below its space`);
+                    }
+                    return out;
+                }),
                 labelCount: document.querySelectorAll('#bsi-plan .bsi-space-label').length,
                 // The supervisor or router's name inside its box; the end tag
                 // inside the corridor and clear of the core (hidden or not:
@@ -1964,19 +1987,27 @@ test.describe('bus section isolation: the floor plan', () => {
                 // side of the 201 | 216 wall where the trunk ends, the side
                 // the stub that ends it lies on.
                 headFits: head.scrollWidth <= head.clientWidth && head.scrollHeight <= head.clientHeight,
-                endInHall: inside(rect(document.getElementById('bsi-end')),
-                    rect(document.querySelector('#bsi-plan .bsi-space.is-hall'))),
-                endOnItsSide: (() => {
-                    const e = rect(document.getElementById('bsi-end'));
-                    const wall = (rect(document.querySelector('#bsi-plan [data-bsi-room="201"]')).right +
-                        rect(document.querySelector('#bsi-plan [data-bsi-room="216"]')).left) / 2;
-                    const stub = rect(document.querySelector('#bsi-plan .bsi-link.is-tail'));
-                    return (stub.left + stub.right) / 2 > wall ? e.left >= wall - 0.5 : e.right <= wall + 0.5;
-                })(),
+                endInHall: inside(rect(end), rect(hall)),
+                endOnItsSide: endRight ? rect(end).left >= wall - 0.5 : rect(end).right <= wall + 0.5,
                 endClearOfCore: (() => {
-                    const a = rect(document.getElementById('bsi-end'));
+                    const a = rect(end);
                     const b = rect(document.querySelector('#bsi-plan .bsi-space.is-core'));
                     return a.top >= b.bottom - 0.5 || a.bottom <= b.top + 0.5;
+                })(),
+                // ...and short of the corridor's far wall, by 2px at least.
+                // The tag starts at the 201 | 216 wall and runs along the
+                // corridor toward the far end of its run; past the
+                // corridor's own padding edge it paints over the wall, and
+                // then over the next room. The 2px is room for a renderer
+                // whose glyph advances are neither walk's: one that rounds
+                // them to device pixels at a real ratio of 2 draws 0.55rem
+                // mono 5.5px a character, wider than both (see the phone
+                // walk below).
+                endFloor: (() => {
+                    const e = rect(end);
+                    const h = rect(hall);
+                    const cs = getComputedStyle(hall);
+                    return endRight ? h.right - px(cs.borderRightWidth) - e.right : e.left - h.left - px(cs.borderLeftWidth);
                 })(),
                 // The status word of every controller is on screen.
                 words: Array.from(document.querySelectorAll('#bsi-plan .bsi-room-word')).filter(shown).length,
@@ -1995,10 +2026,11 @@ test.describe('bus section isolation: the floor plan', () => {
         expect(m.textOut, `${where}: controller text past its room's content box`).toEqual([]);
         expect(m.badgeOnText, `${where}: a corner badge within a pixel of the text beside it`).toEqual([]);
         expect(m.labelCount, where).toBe(6);
-        expect(m.labels, `${where}: a space's label text past its content box`).toEqual([]);
+        expect(m.labels, `${where}: a space's label past its space (text across, box down)`).toEqual([]);
         expect(m.headFits, `${where}: the supervisor or router's name fits its box`).toBe(true);
         expect([m.endInHall, m.endClearOfCore, m.endOnItsSide], `${where}: the end tag fits its run of corridor`)
             .toEqual([true, true, true]);
+        expect(m.endFloor, `${where}: corridor floor between the end tag and the far wall, px`).toBeGreaterThanOrEqual(2);
         return m;
     }
 
@@ -2032,16 +2064,16 @@ test.describe('bus section isolation: the floor plan', () => {
     // corridor beside that wall) and OFFLINE in both side columns (job 1
     // has 210 to 216 offline, job 2 201 to 205). Job 3 opens with a "?" on
     // every room, so every badge is checked against its room's number.
-    test('every width from 320px up: the plan fits, with the widest status word showing', async ({ page }) => {
-        await open(page);
-        for (const width of [320, 340, 359, 360, 362, 365, 369, 375, 414, 480, 481, 600, 700, 701, 720, 768, 900,
-            901, 1024, 1280, 1920]) {
+    const WALK = [320, 340, 359, 360, 362, 365, 369, 375, 414, 480, 481, 600, 700, 701, 720, 768, 900,
+        901, 1024, 1280, 1920];
+    async function walk(page, widths, how) {
+        for (const width of widths) {
             await page.setViewportSize({ width, height: 900 });
             for (const kind of ['layout', 'flaky', 'no-layout']) {
                 await selectJob(page, kind);
-                if (kind === 'no-layout' && width === 320) await room(page, 205).click();
+                if (kind === 'no-layout' && width === widths[0]) await room(page, 205).click();
                 await expect(page.locator('#bsi-plan')).not.toHaveClass(/is-routeless/);
-                const m = await expectFits(page, width, kind === 'no-layout' ? 'job 2 solved' : `${kind} opening`);
+                const m = await expectFits(page, width, `${how}, ` + (kind === 'no-layout' ? 'job 2 solved' : `${kind} opening`));
                 if (kind === 'flaky') expect(m.badgesShown, `${width}px: job 3 opens with a badge on every room`).toBe(16);
             }
             // Which plan is in force: four rooms along the top at 700px and
@@ -2054,6 +2086,64 @@ test.describe('bus section isolation: the floor plan', () => {
             });
             expect(top, `${width}px: the rooms along the top`)
                 .toEqual(width <= 700 ? [207, 208, 209, 210] : [206, 207, 208, 209, 210, 211]);
+        }
+    }
+
+    test('every width from 320px up: the plan fits, with the widest status word showing', async ({ page }) => {
+        // Sixty-three measurements: about 14s on the home server in a run
+        // of the two bus-isolation spec files. Three times that.
+        test.setTimeout(45_000);
+        await open(page);
+        await walk(page, WALK, 'test browser, ratio 1');
+    });
+
+    // ── The same walk, with a phone's glyph advances ───────────────────
+    // The walk above runs in the browser Playwright starts, and that
+    // browser (the headless shell) hints its fonts in full: it rounds every
+    // glyph advance to a whole CSS pixel, and Playwright's deviceScaleFactor
+    // does not change that. Measured: ten glyphs of the bundled mono at
+    // 8.8px (0.55rem) are 50px wide at ratios 1, 2, 2.625 and 3 alike,
+    // where their true width is 52.8px. A phone does not round them to
+    // whole CSS pixels, so its mono type can be up to about 6 percent wider
+    // than anything the walk above has measured (and at some sizes
+    // narrower: 4.8px rounds UP to 5), and a fit that walk passes by a
+    // pixel can be over by two on a phone. The "End of trunk" tag was: half
+    // a pixel inside its run of corridor at 360px in the test browser, and
+    // nearly 3px past the far wall with the advances unrounded. The two
+    // walks together see both directions.
+    //
+    // So every width is walked again (a phone held sideways reaches the
+    // wide plan) at deviceScaleFactor 3, in a browser launched with
+    // --font-render-hinting=none, which lays text out on unrounded advances
+    // (the same 52.8px). deviceScaleFactor 3 alone would walk the rounded
+    // layout again. The browser is checked before the walk, so a Chromium
+    // that stops honouring the switch fails here instead of quietly
+    // walking rounded type.
+    test('every width again, at a phone\'s ratio and glyph advances', async ({ playwright, baseURL }) => {
+        // A browser of its own and sixty-three measurements: about 11s on
+        // the home server in a run of the two spec files. Three times that.
+        test.setTimeout(35_000);
+        const browser = await playwright.chromium.launch({ args: ['--font-render-hinting=none'] });
+        try {
+            const context = await browser.newContext({ baseURL, deviceScaleFactor: 3 });
+            const page = await context.newPage();
+            const { errors } = await open(page, { width: 360 });
+            const probe = await page.evaluate(async () => {
+                await document.fonts.ready;
+                const s = document.createElement('span');
+                s.style.cssText = 'position: absolute; white-space: pre; font-family: var(--mono); font-size: 8.8px;';
+                s.textContent = 'MMMMMMMMMM';
+                document.body.appendChild(s);
+                const w = s.getBoundingClientRect().width;
+                s.remove();
+                return { ratio: devicePixelRatio, w };
+            });
+            expect(probe.ratio, 'the walk runs at ratio 3').toBe(3);
+            expect(probe.w, 'ten mono glyphs at 8.8px, advances not rounded').toBeCloseTo(52.8, 1);
+            await walk(page, WALK, 'phone advances, ratio 3');
+            expect(errors).toEqual([]);
+        } finally {
+            await browser.close();
         }
     });
 
@@ -2110,22 +2200,36 @@ test.describe('bus section isolation: the floor plan', () => {
             const between = await lab(page, fraction);
             expect([between.tracks, between.placed, between.drawn, between.alongTop],
                 `${fraction}px judged at a ${viewport}px viewport: one plan`).toEqual([tracks, 16, 17, alongTop]);
-            // Below the 701px seam the fraction takes the next whole width
-            // up's plan exactly (a max-width step is off at x.5).
+            // Below the 701px seam the fraction decides every rule as the
+            // viewport it is judged at does, so its plan is that viewport's
+            // exactly: a max-width step is off at x.5, so 359.5px and
+            // 480.5px take the plan of the next whole width up (360px,
+            // 481px), and 700.5px, which no step reaches, the plan of the
+            // next whole width down (700px, the narrow default).
             if (viewport < 701) expect(between, `${fraction}px: the ${viewport}px plan`).toEqual(real);
         }
         expect(errors).toEqual([]);
     });
 
     // With the narrow plan as the default, its per-layout rules (on the -n
-    // attributes) are in force at every width, the wide ones included, and
-    // the wide block puts back everything they set before laying its own
-    // rules on top. That only holds while the reset covers every property
-    // the narrow rules touch, so it is measured: at a wide width, the page
-    // with every narrow-attribute rule stripped out must be the page, to
-    // the browser's own 1/64px, in every room's padding, door and badge and
-    // every link's line and mark. The same the other way at narrow widths.
-    test('neither plan carries the other one\'s rules', async ({ page }) => {
+    // attributes) are in force at every width, the wide ones included. The
+    // wide block puts back the boxes they set and sets the marks' custom
+    // properties again before laying its own rules on top. That only holds
+    // while the wide block covers every property the narrow rules touch,
+    // so it is measured: at a wide width, the page with every
+    // narrow-attribute rule stripped out must be the page, to the browser's
+    // own 1/64px, in every room's padding, door and badge and every link's
+    // line, mark and mark properties. The same the other way at narrow
+    // widths.
+    //
+    // The title says per-layout ATTRIBUTE rules because that is all this
+    // strips, and all that can leak. The narrow plan's other rules (its
+    // grid tracks, its tokens, the placement on --bsi-cn) are the
+    // unconditional default on purpose, in force under the wide override
+    // and replaced by it, so there is nothing to strip there; and the phone
+    // steps are held to the narrow plan by their media conditions, which
+    // the test above checks (every max-width step sits below 701px).
+    test('neither plan\'s per-layout attribute rules change the other plan', async ({ page }) => {
         const { errors } = await open(page, { width: 1280 });
         await page.evaluate(() => document.fonts.ready);
         await page.evaluate(installSheetLab);
