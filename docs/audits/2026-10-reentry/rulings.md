@@ -844,20 +844,22 @@ Dispositions (the assistant's, not his words):
 
 ## 26. A floor plan for the dead-trunk game, and two wording answers *(2026-11-28, late morning)*
 
-Two messages from the owner since §25.
+Three messages from the owner since §25. The third, on the mockups,
+is quoted under the dispositions.
 
-**On agents and models** (about 03:00). He asked that agents not all
-run on the session's own model: "when you're spinning up agents for
-mechanical fixes with little to no judgement, they can be Opus or even
-Sonnet", and "make sure that rule carries across sessions if
-possible." His reason is about his own account and is not recorded
-here. Disposition (the assistant's): three tiers, written into
-`CLAUDE.md` §*Workflow* with this change. Mechanical work goes to
-Sonnet; builds, fix rounds, reviews and sweeps go to Opus; the
-session's own model is kept for a small, hard call. Only the first
-tier is his sentence; the other two are how the assistant applies it,
-and §25's "Opus by default" is narrowed to match. In his next message
-he said he was glad the rule was noted.
+**On agents and models** (about 03:00). He said agents for mechanical
+fixes need not run on the session's own model: "when you're spinning
+up agents for mechanical fixes with little to no judgement, they can
+be Opus or even Sonnet", and "make sure that rule carries across
+sessions if possible." He gave a reason, which is not recorded here.
+Disposition (the assistant's): three tiers, written into `CLAUDE.md`
+§*Workflow* with this change. Mechanical work goes to Sonnet; builds,
+fix rounds, reviews and sweeps go to Opus; the session's own model is
+kept for a small, hard call. His sentence allows Opus or even Sonnet
+for mechanical fixes. Sending that work to Sonnet, and the other two
+tiers, are how the assistant applies it, and §25's "Opus by default"
+is narrowed to match. In his next message he said he was glad the
+rule was noted.
 
 **On the lesson** (about 11:40), after playing PR #677's rework. The
 parts that bear on the page, verbatim:
@@ -873,9 +875,9 @@ parts that bear on the page, verbatim:
 > just click the same place as one since they're basically the same
 > without the wire marking.
 
-He added that this should answer everything outstanding, and that
-anything still open should go to him on the board. He did not say to
-launch the lesson; it stays hidden.
+He added that this should answer everything outstanding, and that if
+it did not he wanted to hear it, ideally on the board. He did not say
+to launch the lesson; it stays hidden.
 
 Dispositions (the assistant's, not his words), all in PR #678:
 
@@ -895,21 +897,35 @@ Dispositions (the assistant's, not his words), all in PR #678:
   the offline rooms meet online rooms in two places on the plan and
   only one of them is the break. That this is the right kind of
   "harder" is the assistant's reading; the board asks him.
-- **Two of the second job's results gained a sentence** naming that
-  pair ("On the plan 201 is next to 216, but the trunk does not join
-  them."). The first and third jobs' sentences are unchanged, and so
-  are the rules of all three.
+- **Three of the second job's results changed.** Two gained a
+  sentence naming that pair ("On the plan 201 is next to 216, but the
+  trunk does not join them."). The reason on a find was rewritten: it
+  had pointed at the edge of the offline section "that has an online
+  room next to it", which the plan makes true of both edges. It now
+  says the run ends at 201 or at 216, that the end of the run is the
+  offline one, and that the break is at the section's other edge. The
+  first and third jobs' sentences are unchanged, and so are the rules
+  of all three.
+- **The page's prose does not point out the pair.** A first draft of
+  the paragraph above the game said 201 and 216 are next to each other
+  on the plan; a reviewer noted that it explained the catch before the
+  reader played. The paragraph now says the trunk leaves the
+  electrical room into one of the two and ends at the other. The
+  results still explain the pair to a reader who stops at either room.
 - **All three jobs are drawn on the plan,** since it is one floor.
 - **"Transmitting constantly" is gone.** The third step now says
   "transmitting when it should not", the phrase he confirmed.
 - **The second step says the choice is not a coin toss,** in his terms
   joined to the logic of a single chain: one end of the trunk is fully
-  offline, so the break is at the other edge of the dead run. "The
-  other edge of the dead run" is the assistant's wording for "the
-  same place as one"; the board says so. A first draft added "the one
-  next to devices still online" and it was cut: on the game's plan
-  both edges of the dead rooms sit beside online rooms. This also
-  settles §25's open point about the second job's score line ("Reading
-  the pattern first gets it in 1"): reading which edge it is, is his
-  method, not a reading placed above it.
+  offline, so the break is at the other edge of the dead section.
+  "The other edge of the dead section" is the assistant's wording for
+  "the same place as one"; the board says so. He said it of the second
+  job; putting it into the method's second step is the assistant's
+  call, and the board says that too. A first draft added "the one next
+  to devices still online" and it was cut: on the game's plan both
+  edges of the dead rooms sit beside online rooms. On the assistant's
+  reading of his answer, this also settles §25's open point about the
+  second job's score line ("Reading the pattern first gets it in 1"):
+  telling which edge it is belongs to his method and is not a reading
+  placed above it.
 - **Not launched.** What the launch owes is still codebase-issues #345.
