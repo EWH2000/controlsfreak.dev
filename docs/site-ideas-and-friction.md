@@ -6253,7 +6253,8 @@ Lower-priority candidates still parked here for completeness:
 
 The question the page answers: part of an MS/TP trunk is down, where
 do you go first? The order of attack is the owner's, in his order
-(`docs/audits/2026-10-reentry/rulings.md` §25 to §27 hold his words).
+(`docs/audits/2026-10-reentry/rulings.md` §21, item 5, holds his
+method; §25 to §27 hold his words on the game and the launch).
 The find-the-fault game runs on one made-up floor, drawn as a floor
 plan since PR #678 at his suggestion: sixteen rooms around a core, one
 trunk in room order, three jobs. Built hidden (PR #675), reworked
@@ -6261,7 +6262,7 @@ twice on his feedback (PRs #677 and #678), launched on his word
 (PR #679). What its reviews left is codebase-issues #345.
 
 `[future: more levels for the Bus Section Isolation game — multiple floors and networks]`
-— the owner's idea on launch day: "More levels with multiple floors
+— the owner, on launch day: "More levels with multiple floors
 and networks is very enticing but I'd say that's something to put on
 list of future items instead of working on it now." Not scoped. The
 game deals one floor and one trunk today

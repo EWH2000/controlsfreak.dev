@@ -16585,9 +16585,9 @@ boxes as an actual floor plan. PR #678 draws the floor as rooms around
 a core; 201 and 216 are neighbours on the plan and the two ends of the
 trunk, which is what the second job now turns on. The same change put
 his two wording answers into the steps. Whether the second job is
-hard enough on the plan was asked on the board. His answer, the same
-day: "The difficulty is good, still a bit easy for me but I'd hope so
-if I'm making this".
+hard enough on the plan was asked on the board. Read as his answer,
+the same day (he did not name the job): "The difficulty is good,
+still a bit easy for me but I'd hope so if I'm making this".
 
 **What the launch paid** (PR #679; this list was the graduation's
 debt, and each line is done):
@@ -16604,15 +16604,16 @@ debt, and each line is done):
   the Guides landing: the lesson count and the reading order.
 - Reverse links from `bacnet-mstp`, `bacnet-networking`,
   `controller-wiring` and the MS/TP quiz. `bacnet-basics` does not
-  link back, by decision: its list points at the next lessons in the
-  reading order.
+  link back, by decision: it is the hub's first step and its list
+  was left as it was.
 - `CLAUDE.md`'s hidden-page paragraph, `README.md`, the home page
   counts, a minor version bump, and the page spec's hidden-state
   tests, which now assert the listed state.
 - Decided against: anchor ids on the four section headings (every id
   on the page stays `bsi-*` or `main`).
-- New on launch day: the owner's idea of more levels, with multiple
-  floors and networks, is a `[future:]` marker in
+- New on launch day: more levels, with multiple floors and networks
+  (the owner called it "very enticing" and asked for it on the list
+  of future items), is a `[future:]` marker in
   `docs/site-ideas-and-friction.md`. Not started.
 
 **Review leftovers** (advisories from the final blind reviews; none was
@@ -16625,8 +16626,9 @@ a must-fix):
 - Light theme: `--text-dim` on `--surface-3` computes to 4.60:1 by a
   reviewer's arithmetic, close to the 4.5:1 floor. On this page that
   pair was measured only by the page's own spec while the page was
-  hidden; since the launch the shared sweep loads it too. That contrast test covers text inside
-  `#bsi-game` only; non-text marks are not measured.
+  hidden; since the launch the shared sweep loads it too. The page
+  spec's contrast test covers text inside `#bsi-game` only; non-text
+  marks are not measured.
 - The controller's MAC line and status word are 0.62rem. Legibility on
   a phone is the owner's eye. At launch he said "it fits good on a
   phone"; he was not asked about the size of the type.
@@ -16708,12 +16710,12 @@ a must-fix):
   number by about 1.4px in the test browser; near 360px the glyph and
   "OFFLINE" clear a side room's content box by about 1.5px. From 480px
   down the glyph sits 1.6px from its word and the tag and the space
-  labels have no tracking. The owner looked at the plan on a phone at
-  launch and said "it fits good on a phone". Room text is checked
-  across only. The thinnest margin to an assertion in the walk is the
-  end tag's: at 320px in the test browser it clears its 3px floor by
-  about 0.4px (a reviewer's arithmetic), so a 1px change to the
-  corridor or the lane at that step would trip it.
+  labels have no tracking. At launch the owner said "it fits good on
+  a phone". Room text is checked across only. The thinnest margin to
+  an assertion in the walk is the end tag's: at 320px in the test
+  browser it clears its 3px floor by about 0.4px (a reviewer's
+  arithmetic), so a 1px change to the corridor or the lane at that
+  step would trip it.
 - From the floor plan, words: the job briefs say "a run of rooms" for
   the offline rooms where the results say "the run" for the trunk;
   the tag on the plan reads "End of trunk" where the results say "the
@@ -16744,10 +16746,10 @@ Education cards are cut too (the worst before it, "COMMANDING
 ACTUATORS", by 54px). The new card is also cut at 900px (45px), at
 1024px (3px, the only card cut there) and at 320px (25px), and fits
 at 768px and 375px. The full title is printed in the card body, so
-nothing is lost, only clipped. No trade abbreviation exists
-for this title, and the convention forbids inventing one, so the
-launch kept the full name. **Fix shape:** a look to judge, for the
-whole landing, not one card: let the titlebar wrap, shrink its type
-at that width, or drop the `LESSON ::` prefix. The other landings were
-not measured. Open, LOW.
+nothing is lost, only clipped. No conventional trade abbreviation
+is known for this title, and the convention forbids inventing one,
+so the launch kept the full name. **Fix shape:** a look to judge,
+for the whole landing, not one card: let the titlebar wrap, shrink
+its type at that width, or drop the `LESSON ::` prefix. The other
+landings were not measured. Open, LOW.
 

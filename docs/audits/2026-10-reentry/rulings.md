@@ -931,10 +931,10 @@ Dispositions (the assistant's, not his words), all in PR #678:
   placed above it.
 - **Not launched.** What the launch owes is still codebase-issues #345.
 
-## 27. "Launch it" *(2026-11-28, afternoon)*
+## 27. The owner says "launch it" *(2026-11-28, afternoon)*
 
-One message from the owner, about 16:25, after playing the game on the
-floor plan (PR #678). In full:
+One message from the owner, after playing the game on the floor plan
+(PR #678). In full:
 
 > The difficulty is good, still a bit easy for me but I'd hope so if
 > I'm making this, and it fits good on a phone. More levels with
@@ -949,22 +949,24 @@ Dispositions (the assistant's, not his words), all in PR #679:
 - **Launched.** The lesson has a canonical address, is in the sitemap,
   the search index and the Education menu, has a card on the Education
   page, and ships as version 3.94.0. That pays the launch half of
-  codebase-issues #345. His first sentence answers the one question
-  the board carried from §26, whether the second job is hard enough
-  on the plan.
+  codebase-issues #345. His first sentence is read as the answer to
+  the one question the board carried from §26, whether the second job
+  is hard enough on the plan; he did not name the job.
 - **"You have my signature on the page"** is read as his sign-off.
   Nothing was added to the page for it.
 - **More levels** (multiple floors and networks) are a `[future:]`
   marker in `docs/site-ideas-and-friction.md` and a line on the
   board's menu. Not started, on his word.
-- **On a phone.** He said "it fits good on a phone". That is the only
-  check on a real phone the plan has had; the fit tests run in a
-  desktop browser (codebase-issues #345 says how).
+- **On a phone.** He said "it fits good on a phone". The assistant
+  takes that as him having looked at it on one; it has made no check
+  on a real phone itself, and the fit tests run in a desktop browser
+  (codebase-issues #345 says how).
 - **Where it sits.** On the BACnet hub it is step 5, after MS/TP, and
   BACnet vs Modbus moves to step 6. The BACnet MS/TP, BACnet
   Networking and Controller Wiring lessons and the MS/TP quiz link
   back to it; BACnet Basics does not. The card's wording is the
-  assistant's. Each of these is on the board for him to overrule.
-- **Run length.** "That's fine" is taken as said of the run it was
-  said about, which ran about four and a half hours against a guide
-  of about two. The guide itself is unchanged.
+  assistant's. Each of these is on the board with an invitation to
+  overrule it.
+- **Run length.** His "that's fine" is taken as said of the run
+  before this one, which the assistant had told him ran well past its
+  estimate. It is not read as changing how long a run should take.
