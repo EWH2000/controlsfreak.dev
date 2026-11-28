@@ -16580,7 +16580,14 @@ Owner feedback after playing it, 2026-11-28 (verbatim in `rulings.md`
 why that pick worked; the second is good but could use a bit more
 depth; the third is great. The first two were reworked in PR #677:
 every result in those jobs now says why, and the third is unchanged.
-What he meant by depth for the second is asked on the board.
+
+Second round, 2026-11-28 (verbatim in `rulings.md` §26): the second
+job felt a bit too easy after the first, and he suggested drawing the
+boxes as an actual floor plan. PR #678 draws the floor as rooms around
+a core; 201 and 216 are neighbours on the plan and the two ends of the
+trunk, which is what the second job now turns on. The same change put
+his two wording answers into the steps. Whether the second job is
+hard enough on the plan is asked on the board.
 
 **The graduation pull request owes all of these** (no other lane pays
 them; none is done):
@@ -16614,7 +16621,8 @@ them; none is done):
 - `README.md` tour, the home page count pills, a minor version bump.
 - Decide whether the four section headings get anchor ids (the builder
   dropped them so that every id on the page is `bsi-*` or `main`).
-- Answers to the board's questions may change the copy first.
+- His answers of 2026-11-28 are in the copy (PR #678). His answer on
+  the floor plan may change the game again first.
 
 **Review leftovers** (advisories from the final blind reviews; none was
 a must-fix):
@@ -16651,17 +16659,68 @@ a must-fix):
 - From the rework (PR #677): the first job's reason on a find restates
   the first step's sentence above the game, on purpose, and does not
   say why a stop at that room sees the span (the job's brief does);
-  the second job's results say "section" where the steps say "one
-  run"; two of the second job's misses name the room beside the break,
-  where the first job's misses give only a direction; on a phone the
-  longest results run to several lines, which moves the key down but
-  not the plan.
+  two of the second job's misses name the room beside the break, where
+  the first job's misses give only a direction; on a phone the longest
+  results run to several lines, which moves the key down but not the
+  plan. (The steps and the results now share the word "section".)
 - `tests/bus-section-isolation.spec.js`'s plan-position helper waits
   on every finite animation in the document, not only the card's. In
   `tests/bus-isolation-engine.spec.js` a few assertions in the reason
   sweep compare the test's own floor model with itself, so they cannot
   fail.
 
-Open (waits on the owner's yes; his answer on the second job may
+- From the floor plan (PR #678), the copy: the second step takes his
+  "not a coin toss", said of the second job, as a statement of the
+  method, and does not say how a reader with no layout tells which
+  edge of the dead section is the end of the trunk; that step's chain
+  logic does not cover a break before the first controller, where
+  every device is offline (the page's premise is that part of the
+  trunk is down). The first job's reason on a find reads the same
+  whichever of the two rooms beside the break was picked, and never
+  says which one the reader stopped at.
+- From the floor plan, the drawing: where the trunk line or the break
+  cross runs over a partition it is close to the wall colour (about
+  1.1:1 dark, 1.0:1 light by a reviewer's arithmetic, against 5:1 or
+  better over the floors it runs along); on a phone the trunk line
+  covers part of a room's focus ring along the corridor side (the
+  other three sides stay clear); a room's dashed or dotted border now
+  lies against its neighbour's solid wall, so the status word and the
+  glyph carry more of the cue that is not colour. The result line is
+  filled with `replaceChildren` (since PR #677), the only use of that
+  method on the site: it needs a browser from 2020 or later, and
+  there is no fallback.
+- From the floor plan, the styles and their tests: the narrow plan is
+  the default and the wide plan overrides it above 700px, so four
+  reset rules undo the narrow per-room rules at wide widths. A test
+  guards the properties it measures; a later narrow-only rule that
+  sets something else would reach the wide plan unseen. `:where()` is
+  a first use on the site.
+- From the floor plan, type on a phone: the test browser rounds each
+  glyph's advance to the nearest whole pixel, so a phone can draw
+  some of the plan's small type wider than the first fit checks saw
+  (0.55rem, the end tag and the space labels: 5.28px a character
+  against 5px) and some narrower (0.62rem: 5.952px against 6px). A
+  second review, working from the unrounded widths, found the "End of
+  trunk" tag running past its stretch of corridor at 360px; it is
+  fixed. A second walk of the fit checks now runs in a browser started
+  with `--font-render-hinting=none`, which turns the rounding off,
+  behind a probe that fails if the switch stops working. A phone that
+  rounds advances to device pixels is a third case no spec walks: the
+  fixer measured it at ratios 2, 2.625 and 3 and everything fit; for
+  the tag, the walk's 3px floor covers it. Thinnest fits left, by the
+  fixer's measurement: at 320px the corner badge clears the room
+  number by about 1.4px in the test browser; near 360px the glyph and
+  "OFFLINE" clear a side room's content box by about 1.5px. From 480px
+  down the glyph sits 1.6px from its word and the tag and the space
+  labels have no tracking; the owner has not seen that on a phone.
+  Room text is checked across only.
+- From the floor plan, words: the job briefs say "a run of rooms" for
+  the offline rooms where the results say "the run" for the trunk;
+  the tag on the plan reads "End of trunk" where the results say "the
+  end of the run"; the second job's find puts the break "at the
+  section's other edge, at" a room where two of its misses say "next
+  to" the same room.
+
+Open (waits on the owner's yes; his answer on the floor plan may
 change it first).
 
