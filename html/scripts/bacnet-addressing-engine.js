@@ -137,8 +137,11 @@
 //     unclosed quote runs to the end of its line).
 //   - The delimiter is chosen once per text: tab if any line has a tab
 //     outside quotes (a spreadsheet paste); otherwise comma or semicolon,
-//     whichever splits more lines into exactly four cells (then whichever
-//     appears on more lines; a tie goes to comma).
+//     whichever splits more lines into a four-cell row (then whichever
+//     appears on more lines; a tie goes to comma). A line is a four-cell
+//     row when it has four cells or more and nothing in the cells past
+//     the fourth, so a delimiter closing each line does not count
+//     against it.
 //   - A field that opens with a double quote is a quoted field: the
 //     delimiter inside it is text and "" is one quote.
 //   - A line whose cells are all blank is skipped (a spreadsheet's empty
@@ -272,9 +275,14 @@ const BacnetAddressing = (function () {
             let four = 0;
             let any = 0;
             for (const l of lines) {
-                const n = countOutside(l, ch);
-                if (n > 0) any++;
-                if (n === 3) four++;
+                const cells = splitCells(l, ch);
+                if (cells.length > 1) any++;
+                // Four cells or more, with nothing in the cells past the
+                // fourth: the rule parse() uses for extra cells. Counting
+                // exactly four cells would score "Fan, roof;1;1;1;" as no
+                // row at all by semicolon (it is five cells, the last one
+                // empty), and the commas in the names would win.
+                if (cells.length >= 4 && cells.slice(4).every((c) => c === '')) four++;
             }
             if (any === 0) continue;
             if (best === null || four > bestFour || (four === bestFour && any > bestAny)) {

@@ -137,6 +137,35 @@ test.describe('bacnet-addressing-engine: reading a pasted list', () => {
         const p = B.parse('Fan, roof; 1001; 1; 5\nPump, east; 1002; 1; 6');
         expect(p.delimiter).toBe('semicolon');
         expect(plain(p.rows[1].cells)).toEqual(['Pump, east', '1002', '1', '6']);
+        // The same list with a semicolon closing every line. Each line is
+        // then five cells by semicolon, the last one empty, and it must
+        // still be read by semicolon: read by the commas in the names, the
+        // first row would be skipped as a header and the rest would get
+        // device-instance errors.
+        const closed = 'Fan, roof;1001;1;5;\nPump, east;1002;1;6;\nAHU, west;1003;1;7;';
+        const c = B.parse(closed);
+        expect(c.delimiter).toBe('semicolon');
+        expect(c.header).toBe(null);
+        expect(c.rows.map((r) => plain(r.cells))).toEqual([
+            ['Fan, roof', '1001', '1', '5'], ['Pump, east', '1002', '1', '6'], ['AHU, west', '1003', '1', '7'],
+        ]);
+        const closedReport = B.check(closed);
+        expect(closedReport.counts.error).toBe(0);
+        expect(closedReport.counts.warning).toBe(0);
+        expect(closedReport.devices.length).toBe(3);
+        // The same again with every MAC blank: five cells by semicolon,
+        // the last two empty.
+        expect(B.parse('Fan, roof;1001;1;;\nPump, east;1002;1;;').delimiter).toBe('semicolon');
+        // The mirror image: three semicolons in each name (so semicolon
+        // splits every line into four cells too, wrongly), and a comma
+        // closing every line.
+        const mirror = B.parse('A; b; c; d,1001,1,5,\nE; f; g; h,1002,1,6,');
+        expect(mirror.delimiter).toBe('comma');
+        expect(plain(mirror.rows[1].cells)).toEqual(['E; f; g; h', '1002', '1', '6']);
+        // A line of three cells and its delimiter is four cells, the last
+        // one empty, and still counts as it did before trailing cells were
+        // allowed: without it the commas in these names would win.
+        expect(B.parse('Fan, roof;1;2;\nPump, east;3;4;').delimiter).toBe('semicolon');
         // A tie on four-cell lines goes to the one on more lines, then to comma.
         expect(B.parse('A,1,2,3').delimiter).toBe('comma');
         // Nothing to split on: one cell per line.
