@@ -17,6 +17,22 @@
 // authority and command-vs-status agreement, safety-string vs software
 // interlocks, and Hand-vs-Auto fault localization. Don't drift
 // questions across that line when editing either bank.
+//
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset (buildQueue() in quiz-engine.js), kept in bank
+// order under the page's sequential default. Coverage tracks the
+// lesson's sections — the command path and the interposing relay's
+// reason to exist, HOA authority and what makes Hand a test rather
+// than an override, the Hand-vs-Auto split, the manual-reset freeze
+// stat and its software twin (the owner's service-call story), copper
+// vs code, which trips the front end can and cannot see, and the drive
+// that replaces the contactor but keeps the path's shape. The VFD
+// paragraph has no id of its own, so its question deep-links the
+// parent #finding-the-break. Placement is deliberate: a question sits
+// ahead of any whose explanation would give it away (the duct-detector
+// statement precedes which-safety-opened; why-hand-first opens the HOA
+// group, ahead of hand-command-status-disagree).
 
 module.exports = [
     // ── The command path ──────────────────────────────────
@@ -64,6 +80,20 @@ module.exports = [
     },
 
     // ── HOA semantics ─────────────────────────────────────
+    {
+        type: 'mcq',
+        id: 'why-hand-first',
+        prompt: 'On a "fan won\'t run" call, a good tech flips the HOA to Hand before reaching for a meter. What makes that flip worth doing first?',
+        choices: [
+            { id: 'a', text: 'Hand overrides the BMS at top priority, which proves the program\'s commands are actually reaching the BO.' },
+            { id: 'b', text: 'Hand runs the machine with the program, the network, the controller and the BO all out of the test.', correct: true },
+            { id: 'c', text: 'Hand routes around the safety string, so a run in Hand proves the motor with every veto out of the way.' },
+            { id: 'd', text: 'Hand clears a latched freeze stat, so an overnight trip resets the moment the selector leaves Auto.' }
+        ],
+        explain: 'Hand is a bypass, not an override: it connects the coil circuit around the BO and the interposing relay entirely, so no point, priority or command has a say in what the motor does — and it can prove nothing about the BO, which it leaves out of the circuit. That is exactly what makes it an instrument: one flip and the machine either runs or it doesn\'t, with the program, the network, the controller and the BO removed from the experiment. What Hand does <em>not</em> remove is the safety string — Hand enters the chain upstream of it, so the freeze stat, the firestat and the overload aux still stand, and moving a selector resets nothing at a manual-reset safety.',
+        learnMore: { href: '/education/start-stop-commands.html#hoa', label: 'Start/Stop Commands — HOA semantics' },
+        tags: ['signals', 'start-stop-commands', 'hoa']
+    },
     {
         type: 'mcq',
         id: 'hand-command-status-disagree',
@@ -132,6 +162,21 @@ module.exports = [
         tags: ['signals', 'start-stop-commands', 'troubleshooting']
     },
     {
+        type: 'gotcha',
+        id: 'software-freeze-latch',
+        prompt: 'The morning after a very cold night, a supply fan won\'t run, and the tech is already heading back up to meter the safety string. Going by the notes below, what is actually holding the fan off?',
+        snippet: '<pre class="quiz-snippet">AT THE UNIT\n  freeze stat        not tripped\n  HOA in HAND        fan runs\n  HOA in AUTO        fan dead\nFRONT END\n  SF-1 schedule      occupied\n  SF-1 command       OFF\n  SW freeze protect  LATCHED</pre>',
+        choices: [
+            { id: 'a', text: 'The freeze stat — it trips and clears with the cold, so the string still needs metering contact by contact at the unit.' },
+            { id: 'b', text: 'The interposing relay — running in Hand but dead in Auto is its classic signature, so its coil failed overnight.' },
+            { id: 'c', text: 'The contactor coil — the cold night weakened it enough that it now drops out whenever the HOA sits in Auto.' },
+            { id: 'd', text: 'The program — its freeze-protection latch holds the command OFF until someone resets it on the front end.', correct: true }
+        ],
+        explain: 'The notes clear the copper before anyone opens a cover: the fan ran in Hand, and Hand enters the chain upstream of the safety string, so the freeze stat, the contactor coil and control power are all proven — metering the string hunts in the half the flip already cleared, and a contactor coil shared by both positions cannot fail in only one of them. Dead in Auto puts the fault on the controller side, where the first check is the point itself: the command reads OFF while the schedule wants the fan on, so the interposing relay is doing exactly what it is told. The last line says who is telling it — some sequences catch a freeze condition in software as a first line, and when that logic latches overnight it holds the fan off until someone resets it on the front end, however healthy the copper is.',
+        learnMore: { href: '/education/start-stop-commands.html#finding-the-break', label: 'Start/Stop Commands — finding the break' },
+        tags: ['signals', 'start-stop-commands', 'troubleshooting']
+    },
+    {
         type: 'mcq',
         id: 'copper-vs-code',
         prompt: 'The controller already reads the discharge-air temperature, so a freeze condition could stop the fan in software. Why does the freeze stat still get hardwired into the safety string?',
@@ -144,6 +189,15 @@ module.exports = [
         explain: 'A software freeze routine is a fine <em>first</em> line — many sequences have one. But count the moments it silently isn\'t there: the controller powered down, the program half-downloaded, the network offline, the point overridden by someone troubleshooting from another floor. A trip that guards a coil full of water — or people — has to outrank <em>every one of those states</em>, and a contact in series with the contactor coil is the only authority that does. Scan speed is a minor bonus, not the reason; no code bans software stops; and "vestigial" gets a coil replaced the first time a download coincides with a cold snap. The dividing line: life-safety and equipment-destroying trips in copper, polite coordination in code.',
         learnMore: { href: '/education/start-stop-commands.html#finding-the-break', label: 'Start/Stop Commands — finding the break' },
         tags: ['signals', 'start-stop-commands', 'interlocks']
+    },
+    {
+        type: 'tf',
+        id: 'duct-detector-unseen',
+        prompt: 'When a job wires its safeties back to the controller, the duct smoke detector is the trip the front end can most reliably see — life-safety devices are the first ones landed on an input.',
+        answer: false,
+        explain: 'The field runs the other way. Most often it is the freeze stat that has an input, or the whole string shares one; it is more common for the controller <em>not</em> to know the status of the duct smoke detector — and a detector wired to its own shutdown relay, outside the string altogether, may never reach the screen at all. Sometimes there is no input at all. So a unit sitting dead behind a quiet graphic is a reason to walk to it: a quiet screen is a statement about what\'s wired, not about what\'s wrong.',
+        learnMore: { href: '/education/start-stop-commands.html#finding-the-break', label: 'Start/Stop Commands — finding the break' },
+        tags: ['signals', 'start-stop-commands', 'troubleshooting']
     },
     {
         type: 'mcq',
@@ -173,5 +227,19 @@ module.exports = [
         explain: 'The sheet\'s own checkmark is the confession: "24V~ hot → IR coil" means the coil is wired to the <em>always-hot</em> leg — "powered and verified," permanently. The relay picked the moment the panel got power and will never drop, so the Auto leg is live around the clock and the BO\'s opinion is irrelevant — <strong>BO1 → (not landed)</strong> says the switched leg never entered the circuit. The coil belongs on the BO\'s <em>switched</em> terminal, so the relay follows the command. A welded BO can\'t latch anything through a wire that was never landed; safeties fail <em>open</em> and can only stop a fan, never run one — they\'re vetoes, not commands; and blaming the HOA label doesn\'t survive the sheet either. (What feeds BO-C and how the switched leg leaves the controller is the wiring lesson\'s story.)',
         learnMore: { href: '/education/start-stop-commands.html#finding-the-break', label: 'Start/Stop Commands — finding the break' },
         tags: ['signals', 'start-stop-commands', 'troubleshooting']
+    },
+    {
+        type: 'mcq',
+        id: 'vfd-keeps-the-shape',
+        prompt: 'A supply fan\'s starter is replaced with a VFD, and the fan\'s run command stays hardwired from the BMS. What happens to the command path?',
+        choices: [
+            { id: 'a', text: 'Nothing changes — the contactor still switches the motor, and the drive only trims the speed once the fan is running.' },
+            { id: 'b', text: 'The safety string retires — the drive has its own fault trips, so the freeze stat and firestat have nothing left to do.' },
+            { id: 'c', text: 'The contactor goes, as the drive switches the motor; the BO, a relay if ratings need one, and the safeties stay.', correct: true },
+            { id: 'd', text: 'The BO retires — a drive starts itself whenever its speed reference rises above zero, so one analog output does both jobs.' }
+        ],
+        explain: 'Drives replace the contactor; they keep the command path\'s shape. The drive itself switches the motor, so the contactor leaves the picture — but the run command is the same story landed on a drive terminal: a BO, an interposing relay where the ratings call for one, and an enable or safety circuit the drive honors before it will run. A freeze stat guarding a coil full of water has the same reason to live in copper whatever starts the motor, and a drive takes its run command separately from its speed reference, so a speed signal alone is not a start.',
+        learnMore: { href: '/education/start-stop-commands.html#finding-the-break', label: 'Start/Stop Commands — finding the break' },
+        tags: ['signals', 'start-stop-commands', 'command-path']
     }
 ];
