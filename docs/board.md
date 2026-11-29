@@ -7,7 +7,7 @@
      "Shipped" lines go at the TOP, in plain language. -->
 
 **Week:** Nov 27 – Dec 3
-**Run:** done — Six quiz banks grew, on your green light: Start/Stop Commands, Status & Proof, Temperature Sensors, Commanding Actuators and Controller Wiring are at 15 questions, and Pump Control is at 13. The two look-and-feel fixes to the quiz pages are live (v3.94.1). You looked at the before and after and reported one thing: in a code box that scrolls, the text has no gap at the box's edge and runs onto the amber bar. That is logged, not fixed, and on the Menu. One thing to know: across the site, the right answer is the longest choice in about four of every five multiple-choice questions. Shuffling does not hide that. Fixing it is on the Menu, for you to pick.
+**Run:** done — Six quiz banks grew, on your green light: Start/Stop Commands, Status & Proof, Temperature Sensors, Commanding Actuators and Controller Wiring are at 15 questions, and Pump Control is at 13. The two look-and-feel fixes to the quiz pages are live (v3.94.1). You looked at the before and after and reported this: in a code box that scrolls, the text has no gap at the box's edge and runs onto the amber bar. That is logged, not fixed, and on the Menu. One thing to know: across the site, the right answer is the longest choice in about four of every five multiple-choice questions. Shuffling does not hide that. Fixing it is on the Menu, for you to pick.
 
 ## The five
 
