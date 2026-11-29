@@ -6342,9 +6342,9 @@ hidden 2026-11-29, `html/tools/bacnet-addressing-planner.html`; not
 launched)* — a small client-side tool. The reader pastes or types a
 device list; the tool was scoped to flag duplicate device instances,
 duplicate MAC addresses within a network, duplicate network numbers and
-out-of-range values. The owner, 2026-11-28: "I really like the addressing planner.
-I don't know if we can do export to PDF on that but I know that would
-be useful."
+out-of-range values. The owner, 2026-11-28: "I really like the
+addressing planner. I don't know if we can do export to PDF on that
+but I know that would be useful."
 
 `[future: trend capacity planner]` *(built hidden 2026-11-29,
 `html/tools/trend-capacity-planner.html`; not launched)* — how many
