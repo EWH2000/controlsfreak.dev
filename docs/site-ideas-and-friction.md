@@ -3793,6 +3793,14 @@ but isn't — it's the same idea cited three times, with no user having asked.
 Per the standing rule, it ships when someone wants it, not to tidy up the
 inbound links.
 
+*2026-11-28.* The owner raised a neighbouring idea: a bigger
+find-the-fault game for the Bus Section Isolation lesson, as more
+levels there or as a simulator page of its own. It is tracked under
+that lesson, at `[future: more levels for the Bus Section Isolation
+game — multiple floors and networks]`, with his words. As evaluated
+there it is a pattern-reading game with nothing electrical in it, so
+it is not this entry and would not deliver it.
+
 **Desktop-only on mobile/touch *(2026-06-13)*.** Click-to-wire +
 drag-to-place has the same touch flaw as the Function-Block Editor — a
 finger can't both drag a device and pan the canvas. So the same gate
@@ -6267,6 +6275,106 @@ and networks is very enticing but I'd say that's something to put on
 list of future items instead of working on it now." Not scoped. The
 game deals one floor and one trunk today
 (`html/scripts/bus-isolation-engine.js`).
+
+*Later the same day (2026-11-28).* The owner, after using the page:
+"I've been thinking about and using the bus page and I'm debating on if
+the extra levels should go in that page, or if a sim page with the more
+complex bus and randomized issues is worth it, I think so, but not to
+start right now. I'd be interested to hear your evaluation." Nothing is
+started and nothing is scoped. The evaluation is the assistant's, from
+a read of the code and of this file, which a second read then tried to
+refute:
+
+- **A separate simulator page, later, and the lesson stays as it is.**
+  The lesson asks one question ("That is the only question on this
+  page.") and its three jobs are one per step of his method. The
+  reader picks the job, and *New job* "deals a fresh fault of the same
+  kind", so the kind of fault is never a surprise.
+- **The cost does not pick the home.** A bigger building is a new
+  engine wherever it goes: the floor is fixed in code, not passed in
+  as data (`const ROOM_COUNT = 16;` in
+  `html/scripts/bus-isolation-engine.js`; the room positions are typed
+  by hand in the page, `const ROOMS = {`). A harder section added to
+  the end of the lesson, on its own engine, would leave the live
+  engine as untouched as a new page would. What picks the home is
+  what each page is for, the build-hidden-then-launch path a new page
+  gets, and that the BACnet hub (`html/bacnet/index.html`) lists no
+  simulator.
+- **The weak point of a first version.** With only the lesson's two
+  faults, dealing the fault type at random adds no difficulty: the
+  engine's `statusAt()` reports offline controllers for a break and a
+  flaky trunk for a controller transmitting when it should not, so the
+  pattern gives the type away. A bigger game gets harder only with
+  facts he has not given yet, and the engine's header comment caps the
+  page's field-practice statements at what he has said.
+- **Not `[future: bus simulator]`.** That entry is an electrical and
+  addressing simulator (polarity, termination, biasing). This is a
+  find-the-fault game with nothing electrical in it. They stay two
+  notes; a game built first would not do what the BACnet MS/TP lesson
+  says a bus simulator is for.
+- **What would change the answer.** If "harder" means more floors
+  with the same two faults, and "networks" means only more trunks, an
+  optional harder section at the end of the lesson is as good and
+  costs less: no new landing card, counts or launch. If each check
+  should cost time and reveal a reading, the scenario drills near the
+  top of this file ("Each choice costs sim-time and reveals
+  readings") are the better home.
+- **First step, on his word:** a rough hidden mockup, two floors and
+  two trunks, for him to play on a phone before any engine is settled.
+- **To ask him before any build:** what "networks" means (several
+  trunks off one router, or several routers); whether a trunk stays on
+  one floor or runs between floors, and how the MAC addresses are
+  ordered across them; which faults beyond these two he tells apart
+  from the front end, and what each looks like there; whether on a
+  real trunk he splits once or keeps halving.
+
+### BACnet addressing planner and trend capacity planner — tools *(on the board's five since 2026-11-28; not built)*
+
+`[future: BACnet addressing planner and collision checker]` — a small
+client-side tool. The reader pastes or types a device list; the tool
+flags duplicate device instances, duplicate MAC addresses within a
+network, duplicate network numbers and out-of-range values. The owner,
+2026-11-28: "I really like the addressing planner. I don't know if we
+can do export to PDF on that but I know that would be useful."
+
+`[future: trend capacity planner]` — how many days of history a
+controller really holds, from the point count, the logging mode, the
+retention target and a device capacity the reader types in. No vendor
+presets. A change-of-value rate is the reader's estimate, and the tool
+labels it as one.
+
+Both are new pages: built hidden, merged hidden, public only on his
+yes. The scopes above are the assistant's starting points, not his
+rulings.
+
+**Export from the planner, as evaluated 2026-11-28** (the assistant's
+plan; he has asked for nothing beyond the sentence above):
+
+- *Today* no page prints or downloads: nothing under `html/` calls
+  `window.print()`, builds a `Blob` or carries a `download`
+  attribute. The shared print rules in `html/styles.css` set the light
+  colours, drop the gutter art and print every tab pane
+  (`.tab-pane { display: block !important; }`); none of them hides
+  the nav, the footer or a page's buttons and inputs, and none
+  manages page breaks. `details-print.js` opens every `<details>`.
+- *The plan:* a "Print / Save as PDF" button that calls
+  `window.print()` over print rules written for that page alone: the
+  site chrome and the inputs hidden, a title block the reader fills
+  in, the date, the checked table, and each finding in words, not in
+  colour alone. Beside it, a CSV download, and a Copy button on the
+  existing `copyText` helper (`html/scripts/ui.js`) as the route that
+  needs neither a print dialog nor a download.
+- *A PDF file the page writes itself* is not ruled out by the
+  vanilla-JS rule, which bans libraries, not hand-written code. It is
+  held back on cost: page breaks and fonts by hand, and it still needs
+  a download. Reconsider it if the print dialog falls short for him.
+  A library is ruled out, which answers the jsPDF question in the
+  parked Controller commissioner entry above.
+- *Not checked:* what any browser prints, how a phone's print dialog
+  offers a PDF, and whether print or a download does anything inside
+  the Android wrapper's web view.
+- *To ask him:* what columns his own address list carries; whether the
+  PDF is for paper or a file to send; what the title block needs.
 
 ### Hover tooltips — a SITE-WIDE affordance question, deferred past go-live *(raised 2026-07-28 on the AHU graphic; RECLASSIFIED and deferred by owner ruling 2026-08-03; DECIDED as the next arc 2026-08-09 → arc opened 2026-08-10, plan in `docs/glossary-arc.md`)*
 
