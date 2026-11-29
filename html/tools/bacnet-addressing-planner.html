@@ -1,0 +1,481 @@
+---
+title: BACnet Addressing Planner — controlsfreak.dev
+description: Check a pasted BACnet device list for repeated device instances, MAC collisions on one network and out-of-range numbers, then print it or save it as CSV.
+nav: tools
+category: protocols
+noindex: true
+eleventyExcludeFromCollections: true
+---
+{#- HIDDEN PAGE (built, not launched). noindex + no canonical +
+    eleventyExcludeFromCollections keeps it out of the sitemap, the search
+    index and the nav dropdowns, and no landing card points at it. The
+    owner launches it; until then it is reachable by URL only, and
+    tests/bacnet-addressing-planner.spec.js is the only spec that renders
+    it (no shared sweep reaches a page that is absent from tests/pages.js —
+    CLAUDE.md, Gotchas). -#}
+{% extends "layouts/page.njk" %}
+{% from "related-links.njk" import relatedLinks %}
+
+{% block head %}
+    <style>
+        /* The device list wants the full column width, not the 38 % label /
+           62 % input split — same single-column .ps-row variant as
+           duct-traverse's readings box. */
+        .bap-stack { grid-template-columns: 1fr; align-items: start; }
+        .bap-stack textarea.ps-input {
+            font-size: 0.8rem;
+            min-height: 12rem;
+        }
+        .bap-input .ps-section-label + .ps-row { padding-top: 0; }
+        .bap-details-label { margin-top: 1.5rem; }
+        p.tool-preamble.bap-instructions { padding: 1.1rem 1.5rem 0; }
+
+        /* First ref-note in a row section sits flush, like bacnet-ip-
+           converter's inline margin-top:0 — as a class here, not inline. */
+        .tool-body-row > p.ref-note.bap-flush {
+            margin-top: 0;
+            padding-top: 0;
+            border-top: none;
+        }
+
+        .bap-verdict[hidden] { display: none; }
+
+        /* Findings: one line each, the severity said in a word. The colour
+           on the word and the left rule repeat what the word says; nothing
+           is carried by colour alone. Ink tokens only (-ink / --red-text),
+           which tests/bacnet-addressing-planner.spec.js measures in both
+           themes. */
+        .bap-findings {
+            list-style: none;
+            display: grid;
+            gap: 0.5rem;
+        }
+        .bap-findings[hidden] { display: none; }
+        .bap-f {
+            font-size: 0.86rem;
+            line-height: 1.6;
+            color: var(--text);
+            padding: 0.45rem 0.75rem;
+            background: var(--surface);
+            border: 1px solid var(--border-faint);
+            border-left: 3px solid var(--border);
+            overflow-wrap: anywhere;
+        }
+        .bap-f-error   { border-left-color: var(--red); }
+        .bap-f-warning { border-left-color: var(--heat); }
+        .bap-f-note    { border-left-color: var(--blue); }
+        .bap-sev {
+            font-family: var(--mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+        }
+        .bap-f-error .bap-sev   { color: var(--red-text); }
+        .bap-f-warning .bap-sev { color: var(--amber-ink); }
+        .bap-f-note .bap-sev    { color: var(--blue-ink); }
+
+        /* The checked list. Dense table on desktop; below 620px the shared
+           .rt-stack stacks each row, and these labels say which number is
+           which once the header row is gone. */
+        .bap-table td { overflow-wrap: break-word; }
+        .bap-table td.bap-status {
+            font-family: var(--sans);
+            color: var(--text);
+        }
+        /* A severity rule down the row's left edge — decoration; the
+           status cell says it in words. On the first cell, because a
+           table row paints no box-shadow of its own. */
+        .bap-table tbody tr.bap-row-error   > td:first-child { box-shadow: inset 3px 0 0 var(--red); }
+        .bap-table tbody tr.bap-row-warning > td:first-child { box-shadow: inset 3px 0 0 var(--heat); }
+        .bap-table tbody tr.bap-row-note    > td:first-child { box-shadow: inset 3px 0 0 var(--blue); }
+        .bap-table-wrap[hidden] { display: none; }
+        @media (max-width: 620px) {
+            /* Stacked: anywhere (not break-word) lowers each cell's
+               min-content, so one long unbroken name cannot push the
+               row wider than the card. */
+            .bap-table td { overflow-wrap: anywhere; }
+            .bap-table tbody tr { padding-left: 0.75rem; border-left: 3px solid transparent; }
+            .bap-table tbody tr[class] > td:first-child { box-shadow: none; }
+            .bap-table tbody tr.bap-row-error   { border-left-color: var(--red); }
+            .bap-table tbody tr.bap-row-warning { border-left-color: var(--heat); }
+            .bap-table tbody tr.bap-row-note    { border-left-color: var(--blue); }
+            .bap-table td[data-label]::before {
+                content: attr(data-label) " ";
+                font-family: var(--sans);
+                font-size: 0.7rem;
+                font-weight: 700;
+                letter-spacing: 0.06em;
+                text-transform: uppercase;
+                color: var(--text-dim);
+            }
+        }
+
+        /* The print-only report header: on screen it does not exist. */
+        .bap-print-head { display: none; }
+
+        @page { margin: 14mm 12mm; }
+
+        @media print {
+            /* Site chrome and everything that is for working the tool,
+               not for reading its result. button:not([data-gloss]) keeps
+               any inline term button in prose on paper. */
+            .skip-link,
+            .site-nav,
+            body > footer,
+            .section-header,
+            .back-link,
+            .related-links,
+            .bap-input,
+            .bap-instructions,
+            .bap-export,
+            .bap-noprint,
+            button:not([data-gloss]) { display: none !important; }
+
+            .tool-card { overflow: visible; border: none; }
+            .tool-card-header { padding-left: 0; padding-right: 0; }
+            .tool-body-2col { display: block; }
+            .tool-body-2col > section { border-right: none; padding: 0.5rem 0; }
+            .tool-body-row { background: none; padding: 0.75rem 0; }
+            .table-scroll { overflow: visible; }
+
+            .bap-print-head {
+                display: block;
+                padding: 0 0 0.5rem;
+                border-bottom: 1px solid var(--border);
+                font-family: var(--mono);
+                font-size: 0.8rem;
+                color: var(--text-bright);
+            }
+            .bap-print-head p { margin: 0.1rem 0; }
+            .bap-print-head p[hidden] { display: none; }
+
+            .bap-f { break-inside: avoid; }
+            .bap-table thead { display: table-header-group; }
+            .bap-table tr { break-inside: avoid; }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+<main id="main">
+
+    <div class="section-header">
+        <span class="section-label">Tools · BACnet Addressing Planner</span>
+        <div class="section-line"></div>
+    </div>
+
+    <div class="tool-card" id="bap-card">
+        <div class="tool-card-header">
+            <h1 class="tool-card-title">
+                BACnet Addressing Planner
+                <span class="tool-tag">BACnet</span>
+            </h1>
+        </div>
+
+        <div class="bap-print-head" id="bap-print-head">
+            <p id="bap-print-job-row" hidden>Job: <span id="bap-print-job"></span></p>
+            <p id="bap-print-building-row" hidden>Building: <span id="bap-print-building"></span></p>
+            <p id="bap-print-by-row" hidden>Prepared by: <span id="bap-print-by"></span></p>
+            <p>Date: <span id="bap-print-date"></span></p>
+        </div>
+
+        <p class="tool-preamble bap-instructions">
+            Paste a device list from a spreadsheet, or type one: one device per line, four columns in this order — name, device instance, network number, MAC address. The list is checked as you type, and findings name each device by its line number.
+        </p>
+
+        <div class="tool-body-2col">
+
+            <section class="bap-input">
+                <h2 class="ps-section-label">Device list</h2>
+                <div class="ps-row bap-stack">
+                    <label class="ps-label" for="bap-list">Devices — name, device instance, network number, MAC address; one per line</label>
+                    <textarea class="ps-input" id="bap-list" rows="12" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="AHU-1, 1001, 1, 10.0.5.20"></textarea>
+                </div>
+                <div class="btn-row">
+                    <button type="button" class="copy-btn" id="bap-example">Load example</button>
+                </div>
+                <p class="ref-note">
+                    Columns can be split by tabs (a spreadsheet paste), commas or semicolons, and a field in double quotes can hold the separator. Blank lines are skipped, and a first line whose device-instance cell is not a number is read as a header row. A MAC address is a whole number from 0 to 254 (MS/TP) or an IPv4 address with an optional :port (BACnet/IP); an address written without a port is read as port 47808. The example is made up.
+                </p>
+
+                <h2 class="ps-section-label bap-details-label">Report details — optional, printed at the top</h2>
+                <div class="ps-row">
+                    <label class="ps-label" for="bap-job">Job</label>
+                    <input class="ps-input" type="text" id="bap-job" autocomplete="off">
+                </div>
+                <div class="ps-row">
+                    <label class="ps-label" for="bap-building">Building</label>
+                    <input class="ps-input" type="text" id="bap-building" autocomplete="off">
+                </div>
+                <div class="ps-row">
+                    <label class="ps-label" for="bap-by">Prepared by</label>
+                    <input class="ps-input" type="text" id="bap-by" autocomplete="off">
+                </div>
+            </section>
+
+            <section aria-labelledby="bap-result-title">
+                <h2 class="ps-section-label" id="bap-result-title">Result</h2>
+                <div class="ps-row">
+                    <span class="ps-label">Devices read</span>
+                    <span class="ps-value muted" id="bap-count">—</span>
+                </div>
+                <div class="ps-row">
+                    <span class="ps-label">Columns split on</span>
+                    <span class="ps-value muted" id="bap-delim">—</span>
+                </div>
+                <div class="ps-row">
+                    <span class="ps-label">Header row</span>
+                    <span class="ps-value muted" id="bap-header">—</span>
+                </div>
+                <p class="status-pill bap-verdict" id="bap-verdict" role="status" hidden></p>
+            </section>
+
+        </div>
+
+        <section class="tool-body-row" aria-labelledby="bap-findings-title">
+            <h2 class="ps-section-label" id="bap-findings-title">Findings</h2>
+            <p class="ps-value muted" id="bap-findings-empty">—</p>
+            <ul class="bap-findings" id="bap-findings" hidden></ul>
+            <p class="ref-note bap-noprint">
+                The MS/TP notes quote the <a href="/education/bacnet-mstp.html#token-ring">BACnet MS/TP lesson</a>, which explains the token ring and <code>Max_Master</code>.
+            </p>
+        </section>
+
+        <section class="tool-body-row" aria-labelledby="bap-table-title">
+            <h2 class="ps-section-label" id="bap-table-title">Checked list</h2>
+            <p class="ps-value muted" id="bap-table-empty">—</p>
+            <div class="table-scroll bap-table-wrap" id="bap-table-wrap" hidden>
+                <table class="ref-table-dense rt-stack bap-table" aria-labelledby="bap-table-title">
+                    <thead>
+                        <tr>
+                            <th scope="col">Line</th>
+                            <th scope="col">Name</th>
+                            <th scope="col">Device instance</th>
+                            <th scope="col">Network</th>
+                            <th scope="col">MAC address</th>
+                            <th scope="col">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bap-rows"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="tool-body-row bap-export" aria-labelledby="bap-export-title">
+            <h2 class="ps-section-label" id="bap-export-title">Print or save</h2>
+            <div class="btn-row">
+                <button type="button" class="copy-btn" id="bap-print">Print / Save as PDF</button>
+                <button type="button" class="copy-btn" id="bap-csv">Download CSV</button>
+                <button type="button" class="copy-btn" id="bap-copy">Copy table</button>
+            </div>
+            <p class="ref-note">
+                Print / Save as PDF opens the browser&rsquo;s print dialog, where Save as PDF is one of the choices; the printout carries the report details, verdict, findings and checked list. Download CSV saves the checked list with a status column. Copy table puts the same rows on the clipboard, tab-separated.
+            </p>
+        </section>
+
+        <div class="tool-body-row">
+            <p class="ref-note bap-flush">
+                This tool checks only the list it is given. It cannot see the network, and a device that is not on the list can still collide with one that is.
+            </p>
+        </div>
+    </div>
+
+    {{ relatedLinks({
+        hub: {href: '/bacnet/', label: 'The BACnet reference hub'},
+        tools: [
+            {href: '/tools/bacnet-ip-converter.html', label: 'BACnet/IP Hex Converter'},
+            {href: '/tools/bacnet-objects.html', label: 'BACnet Object Types & Property IDs Reference'},
+            {href: '/tools/bacnet-vendor-ids.html', label: 'BACnet Vendor ID Lookup'},
+            {href: '/tools/bacnet-priority.html', label: 'BACnet Priority Array'},
+            {href: '/tools/bacnet-error-codes.html', label: 'BACnet Error Code Decoder'},
+            {href: '/tools/bacnet-units.html', label: 'BACnet Engineering Units Decoder'}
+        ],
+        lessons: [
+            {href: '/education/bacnet-basics.html', label: 'BACnet Basics'},
+            {href: '/education/bacnet-services.html', label: 'BACnet Services'},
+            {href: '/education/bacnet-networking.html', label: 'BACnet Networking'},
+            {href: '/education/bacnet-mstp.html', label: 'BACnet MS/TP'},
+            {href: '/education/bacnet-vs-modbus.html', label: 'BACnet vs Modbus'}
+        ],
+        quizzes: [
+            {href: '/practice/bacnet-basics.html', label: 'BACnet Basics Quiz'},
+            {href: '/practice/bacnet-networking.html', label: 'BACnet Networking Quiz'},
+            {href: '/practice/bacnet-mstp.html', label: 'BACnet MS/TP Quiz'}
+        ]
+    }) }}
+
+    <a class="back-link" href="/tools/">← All tools</a>
+
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="/scripts/ui.js"></script>
+<script src="/scripts/bacnet-addressing-engine.js"></script>
+<script>
+    // copyText(btn, text) comes from /scripts/ui.js. Every check, finding,
+    // row status and export line comes from BacnetAddressing
+    // (/scripts/bacnet-addressing-engine.js — its header documents the API
+    // and where each BACnet fact comes from). This script only reads the
+    // inputs, paints the result and runs the three export buttons. It keeps
+    // nothing: no browser storage of any kind.
+    (function () {
+        'use strict';
+
+        const listEl     = document.getElementById('bap-list');
+        const exampleBtn = document.getElementById('bap-example');
+        const countEl    = document.getElementById('bap-count');
+        const delimEl    = document.getElementById('bap-delim');
+        const headerEl   = document.getElementById('bap-header');
+        const verdictEl  = document.getElementById('bap-verdict');
+        const findingsEl = document.getElementById('bap-findings');
+        const findEmpty  = document.getElementById('bap-findings-empty');
+        const tableWrap  = document.getElementById('bap-table-wrap');
+        const tableEmpty = document.getElementById('bap-table-empty');
+        const rowsEl     = document.getElementById('bap-rows');
+        const printBtn   = document.getElementById('bap-print');
+        const csvBtn     = document.getElementById('bap-csv');
+        const copyBtn    = document.getElementById('bap-copy');
+
+        // Report details → print header. [input id, print row id, print value id]
+        const DETAILS = [
+            ['bap-job', 'bap-print-job-row', 'bap-print-job'],
+            ['bap-building', 'bap-print-building-row', 'bap-print-building'],
+            ['bap-by', 'bap-print-by-row', 'bap-print-by'],
+        ];
+        const printDateEl = document.getElementById('bap-print-date');
+
+        const DELIM_WORDS = {
+            tab: 'Tab',
+            comma: 'Comma',
+            semicolon: 'Semicolon',
+        };
+        const SEV_WORDS = { error: 'Error:', warning: 'Warning:', note: 'Note:' };
+        const CELL_LABELS = ['Line', '', 'Instance', 'Network', 'MAC', ''];
+
+        // Local date as YYYY-MM-DD: unambiguous on paper whatever the
+        // reader's locale.
+        function today() {
+            const d = new Date();
+            const pad = (n) => String(n).padStart(2, '0');
+            return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+        }
+
+        function updatePrintHead() {
+            for (const [inputId, rowId, valueId] of DETAILS) {
+                const v = document.getElementById(inputId).value.trim();
+                document.getElementById(valueId).textContent = v;
+                document.getElementById(rowId).hidden = v === '';
+            }
+            printDateEl.textContent = today();
+        }
+
+        function setValue(el, text) {
+            el.className = 'ps-value live';
+            el.textContent = text;
+        }
+
+        function mute() {
+            for (const el of [countEl, delimEl, headerEl]) {
+                el.className = 'ps-value muted';
+                el.textContent = '—';
+            }
+            verdictEl.hidden = true;
+            verdictEl.className = 'status-pill bap-verdict';
+            verdictEl.textContent = '';
+            findingsEl.replaceChildren();
+            findingsEl.hidden = true;
+            findEmpty.hidden = false;
+            rowsEl.replaceChildren();
+            tableWrap.hidden = true;
+            tableEmpty.hidden = false;
+        }
+
+        function render() {
+            updatePrintHead();
+            const report = BacnetAddressing.check(listEl.value);
+            if (report.empty) { mute(); return; }
+
+            setValue(countEl, String(report.devices.length));
+            setValue(delimEl, report.delimiter
+                ? DELIM_WORDS[report.delimiter]
+                : 'Nothing — no tab, comma or semicolon found');
+            setValue(headerEl, report.header ? 'Line ' + report.header.line + ', skipped' : 'None');
+
+            verdictEl.className = 'status-pill bap-verdict ' + report.verdict;
+            verdictEl.textContent = report.verdictText;
+            verdictEl.hidden = false;
+
+            const items = report.findings.map((f) => {
+                const li = document.createElement('li');
+                li.className = 'bap-f bap-f-' + f.severity;
+                li.dataset.code = f.code;
+                const sev = document.createElement('strong');
+                sev.className = 'bap-sev';
+                sev.textContent = SEV_WORDS[f.severity];
+                li.append(sev, ' ' + f.text);
+                return li;
+            });
+            findingsEl.replaceChildren(...items);
+            findingsEl.hidden = items.length === 0;
+            findEmpty.hidden = items.length !== 0;
+
+            const rows = report.devices.map((d) => {
+                const tr = document.createElement('tr');
+                if (d.severity !== 'ok') tr.className = 'bap-row-' + d.severity;
+                const values = [String(d.line)].concat(d.cells, [d.status]);
+                values.forEach((v, i) => {
+                    const td = document.createElement('td');
+                    td.textContent = v;
+                    if (CELL_LABELS[i]) td.dataset.label = CELL_LABELS[i];
+                    if (i === values.length - 1) td.className = 'bap-status';
+                    tr.appendChild(td);
+                });
+                return tr;
+            });
+            rowsEl.replaceChildren(...rows);
+            tableWrap.hidden = false;
+            tableEmpty.hidden = true;
+        }
+
+        function downloadCsv() {
+            const report = BacnetAddressing.check(listEl.value);
+            if (report.empty) return;
+            const blob = new Blob([BacnetAddressing.toCsv(report)], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'bacnet-addressing-check-' + today() + '.csv';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            // Revoke later, not now: some browsers start the download
+            // asynchronously and would find the URL already gone.
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+        }
+
+        function copyTable(btn) {
+            const report = BacnetAddressing.check(listEl.value);
+            if (report.empty) return;
+            copyText(btn, BacnetAddressing.toTsv(report));
+        }
+
+        listEl.addEventListener('input', render);
+        for (const [inputId] of DETAILS) {
+            document.getElementById(inputId).addEventListener('input', updatePrintHead);
+        }
+        exampleBtn.addEventListener('click', () => {
+            listEl.value = BacnetAddressing.EXAMPLE;
+            render();
+        });
+        printBtn.addEventListener('click', () => window.print());
+        csvBtn.addEventListener('click', downloadCsv);
+        copyBtn.addEventListener('click', (e) => copyTable(e.currentTarget));
+        // The date on paper is the day it is printed, even when the page
+        // has been open since yesterday.
+        window.addEventListener('beforeprint', updatePrintHead);
+
+        render();
+    })();
+</script>
+{% endblock %}
