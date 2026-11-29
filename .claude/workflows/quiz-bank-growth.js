@@ -53,8 +53,9 @@
 //
 // MODELS: drafts, reviews and fixes are all Opus. That is the
 // assistant's reading of the owner's rule of 2026-11-28 on agent models
-// (CLAUDE.md §Workflow has his words and the tiers). Every agent() call names its model, because a call that does not
-// inherits the session's.
+// (CLAUDE.md §Workflow has his words and the tiers). Every agent()
+// call names its model, because a call that does not inherits the
+// session's.
 //
 // args.banks        required — bank slugs (html/_data/quizzes/<slug>.js), or
 //                   objects { slug, lesson?, why?, port? }. A slug whose
@@ -251,11 +252,12 @@ const results = await pipeline(
       // The review must cover every question the lane knows it added; one
       // the reviewer found in the diff that the lane did not know is kept.
       const unread = ids.filter((id) => !v.newIds.includes(id))
-      ids = ids.concat(v.newIds.filter((id) => !ids.includes(id)))
+      for (const id of v.newIds) { if (!ids.includes(id)) ids.push(id) }
       if (unread.length) { status = 'review-incomplete'; break }
       // The script decides what clean means, not the reviewer's flag alone.
       if (v.clean !== (v.mustFix.length === 0)) { status = 'review-inconsistent'; break }
-      if (v.clean && !ids.every((id) => v.evidence.some((e) => e.id === id))) { status = 'review-incomplete'; break }
+      // A lane with no question left (a fixer cut them all) is never clean.
+      if (v.clean && !(ids.length > 0 && ids.every((id) => v.evidence.some((e) => e.id === id)))) { status = 'review-incomplete'; break }
       isClean = v.clean
       if (isClean || round === MAX_REVIEWS) break
       // From here the branch may move, so nothing is "reviewed" until the
@@ -284,5 +286,5 @@ const results = await pipeline(
 )
 // A lane whose stage threw comes back null; report it, never drop it.
 const done = results.map((r, i) => r || { slug: BANKS[i].slug, status: 'lane-threw', branch: BANKS[i].branch, file: BANKS[i].file, clean: false, reviewedFinalHead: false })
-log(`${done.length} bank lane(s) finished; ${done.filter((r) => r.clean).length} clean on their final head — the orchestrator assembles those into one PR (a bank left unclean only by a question it then cuts may join; a lane that ended any other way is left out), greps the evidence quotes, renders the new and edited questions once, and merges on green CI`)
+log(`${done.length} bank lane(s) finished; ${done.filter((r) => r.clean).length} clean on their final head. What the orchestrator does with them, and the gate the assembled PR must pass, are in this file's header.`)
 return { results: done }
