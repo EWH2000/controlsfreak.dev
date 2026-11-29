@@ -138,7 +138,9 @@
 //   - The delimiter is chosen once per text: tab if any line has a tab
 //     outside quotes (a spreadsheet paste); otherwise comma or semicolon,
 //     whichever splits more lines into exactly four cells (then whichever
-//     appears on more lines; a tie goes to comma).
+//     appears on more lines; a tie goes to comma). Empty cells at the end
+//     of a line are left out of that count, so a list whose every line
+//     ends in its delimiter is still read by that delimiter.
 //   - A field that opens with a double quote is a quoted field: the
 //     delimiter inside it is text and "" is one quote.
 //   - A line whose cells are all blank is skipped (a spreadsheet's empty
@@ -272,9 +274,15 @@ const BacnetAddressing = (function () {
             let four = 0;
             let any = 0;
             for (const l of lines) {
-                const n = countOutside(l, ch);
-                if (n > 0) any++;
-                if (n === 3) four++;
+                const cells = splitCells(l, ch);
+                if (cells.length > 1) any++;
+                // Empty cells at the end are a trailing delimiter, not
+                // data (the same rule the extra-cell check uses). Without
+                // this, "Fan, roof;1;1;1;" on every line splits into five
+                // cells by semicolon, and the commas in the names win.
+                let used = cells.length;
+                while (used > 0 && cells[used - 1] === '') used--;
+                if (cells.length === 4 || used === 4) four++;
             }
             if (any === 0) continue;
             if (best === null || four > bestFour || (four === bestFour && any > bestAny)) {
