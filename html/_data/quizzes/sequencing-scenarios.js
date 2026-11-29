@@ -33,7 +33,7 @@ module.exports = [
         prompt: 'A staging sequence stages UP at 95% of running capacity and stages DOWN at 40%. Why the wide gap instead of, say, up at 80% and down at 78%?',
         choices: [
             { id: 'a', text: 'The numbers are arbitrary; up at 80% and down at 78% would stage the plant every bit as well.' },
-            { id: 'b', text: 'The gap is a deadband that stops the plant hunting, staging a unit on and off around one threshold.', correct: true },
+            { id: 'b', text: 'The gap is a deadband that stops the plant hunting (staging a unit on and off around one threshold).', correct: true },
             { id: 'c', text: 'Staging down at 40% rather than 78% keeps the running chillers warmer between stage changes.' },
             { id: 'd', text: 'The wide gap is required to keep the chilled-water pumps primed while chillers stage on and off.' }
         ],

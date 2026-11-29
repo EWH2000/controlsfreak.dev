@@ -33,8 +33,8 @@ module.exports = [
         choices: [
             { id: 'a', text: 'Suction-line temperature minus the saturation (dew) temperature at the suction pressure.', correct: true },
             { id: 'b', text: 'Saturation (dew) temperature at the suction pressure minus the suction-line temperature.' },
-            { id: 'c', text: 'Suction pressure minus the discharge pressure leaving the compressor.' },
-            { id: 'd', text: 'Liquid-line temperature minus the suction-line temperature leaving the evaporator.' }
+            { id: 'c', text: 'Suction pressure minus discharge pressure.' },
+            { id: 'd', text: 'Liquid-line temperature minus suction-line temperature.' }
         ],
         explain: 'superheat = line T − dew T. Take the suction-line pressure, look up its saturation temperature (the dew column, because it\'s vapor), and subtract that from the measured suction-line temperature. A healthy system reads a positive number — the vapor is warmer than saturation.',
         learnMore: { href: '/education/superheat-subcooling.html#definitions', label: 'Superheat & Subcooling — Two measurements' },
@@ -113,7 +113,7 @@ module.exports = [
             { id: 'a', text: 'It\'s probably overcharged and needs refrigerant taken out.' },
             { id: 'b', text: 'It\'s probably undercharged and needs more refrigerant.', correct: true },
             { id: 'c', text: 'The compressor is failing.' },
-            { id: 'd', text: 'The suction line is restricted leaving the evaporator.' }
+            { id: 'd', text: 'The suction line leaving the evaporator is restricted.' }
         ],
         explain: 'Low subcooling means too little liquid cooling below saturation — there isn\'t a solid column of subcooled liquid leaving the condenser. On an otherwise healthy system that usually means undercharge. The other cause is a condenser not rejecting enough heat (dirty coil, weak fan, bypass air, high outdoor temperature). Negative subcooling is worse: flash gas in the liquid line, which the metering device can\'t handle correctly.',
         learnMore: { href: '/education/superheat-subcooling.html#abnormal', label: 'Superheat & Subcooling — What abnormal readings tell you' },
@@ -127,7 +127,7 @@ module.exports = [
         choices: [
             { id: 'a', text: 'Undercharge — too little refrigerant, starving the coil.' },
             { id: 'b', text: 'A restricted liquid line downstream of the condenser.', correct: true },
-            { id: 'c', text: 'A loose TXV sensing bulb, so the valve isn\'t getting the data it needs.' },
+            { id: 'c', text: 'A loose TXV sensing bulb.' },
             { id: 'd', text: 'Normal operation on a cold day.' }
         ],
         explain: 'High discharge pressure alongside high subcooling is the restricted-liquid-line signature. A restriction downstream of the condenser (a plugged filter-drier is classic) backs liquid up into the condenser, which raises subcooling and head pressure — while the coil downstream goes hungry, driving superheat up too. Overcharge also raises subcooling, but it doesn\'t starve the evaporator the same way; the high head + high subcooling + high superheat combination points at the restriction. Undercharge starves the coil too, but it pulls subcooling down, not up.',

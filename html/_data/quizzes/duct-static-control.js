@@ -153,7 +153,7 @@ module.exports = [
             { id: 'c', text: 'The VFD is losing calibration and over-speeding the motor beyond the speed the loop commands.' },
             { id: 'd', text: 'Nothing — fan speed normally varies that much with the seasons, and static never left setpoint.' }
         ],
-        explain: 'The loop\'s job is to keep static on setpoint, and it\'s doing that job perfectly — by paying 14 extra Hz to drag the same air through something that\'s choking — an icing coil, for one. You will never find this failure on the static trend, because the static trend is the thing the loop is defending. <strong>Hz at a given flow is the honest number</strong>: same load, +14 Hz, something upstream got harder to breathe through. A drifting sensor changes the <em>static</em> story, not the Hz-at-flow story; "seasonal variation" is killed by the trend\'s own "same load" column. This is the fingerprint that pairs with suction pressure diving on the DX side.',
+        explain: 'The loop\'s job is to keep static on setpoint, and it\'s doing that job perfectly — by paying 14 extra Hz to drag the same air through something that\'s choking (an icing coil, for one). You will never find this failure on the static trend, because the static trend is the thing the loop is defending. <strong>Hz at a given flow is the honest number</strong>: same load, +14 Hz, something upstream got harder to breathe through. A drifting sensor changes the <em>static</em> story, not the Hz-at-flow story; "seasonal variation" is killed by the trend\'s own "same load" column. This is the fingerprint that pairs with suction pressure diving on the DX side.',
         learnMore: { href: '/education/duct-static-control.html#static-is-not-flow', label: 'Duct Static Control — Static Is Not Flow' },
         tags: ['forced-air', 'duct-static', 'dx']
     },
@@ -180,7 +180,7 @@ module.exports = [
         choices: [
             { id: 'a', text: 'Because it exists for the moments that signal is a lie — a railed sensor, a plugged tube, a crashed controller.', correct: true },
             { id: 'b', text: 'Because mechanical switches respond faster than a BMS scan cycle, and speed is the only reason.' },
-            { id: 'c', text: 'Because a transducer physically can\'t read a pressure above its setpoint, so a compare block would never trip.' },
+            { id: 'c', text: 'Because a pressure transducer physically can\'t read any pressure higher than the loop\'s own setpoint.' },
             { id: 'd', text: 'Because a BMS isn\'t allowed to stop equipment, so any shutdown has to come from a hard-wired device.' }
         ],
         explain: 'Trace the failure that pops ductwork: a sensing tube plugs and reads low, the loop sees a starving duct, and it drives the fan toward 100% while the <em>real</em> static runs away high — with the transducer swearing everything\'s low the entire time. Logic on that signal protects nothing, because the signal is the thing that failed. The cutout is a separate device on its own tap, set well above setpoint, usually manual-reset so a human has to come find out why. Speed helps, but it\'s not the reason — independence is. Hardware answers when software\'s number is gone. A unit without one isn\'t aggressive, it\'s uninsured.',

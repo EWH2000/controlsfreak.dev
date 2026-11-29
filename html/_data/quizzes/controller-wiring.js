@@ -136,7 +136,7 @@ module.exports = [
         prompt: 'You\'re landing a 2-wire 4-20 mA transmitter on a controller. Which terminal should feed the transmitter\'s + lead, and why that one?',
         choices: [
             { id: 'a', text: 'LOOP+ (or a dedicated 24 VDC supply) — the transmitter\'s electronics ride on the loop and need DC to regulate.', correct: true },
-            { id: 'b', text: 'The 24V~ hot terminal — a 2-wire loop can ride on the same 24 VAC transformer that already powers the controller.' },
+            { id: 'b', text: 'The 24V~ hot terminal — a 2-wire loop can run straight off the 24 VAC hot leg that already powers the controller.' },
             { id: 'c', text: 'An AO terminal — analog outputs can source a 4-20 mA signal of their own, so one can double as loop power.' },
             { id: 'd', text: 'COM — the loop draws its power from the controller\'s common, the same point every input return lands on.' }
         ],
@@ -207,7 +207,7 @@ module.exports = [
         choices: [
             { id: 'a', text: 'BO-C was never fed from the hot leg, so the relay — a dry contact — is closing onto a leg with no power on it.', correct: true },
             { id: 'b', text: 'The contactor coil is wired backwards — swap its two leads so the coil sees the right polarity and pulls in.' },
-            { id: 'c', text: 'A relay output can\'t switch a 24 VAC coil — this load needs a triac BO, the solid-state switch built for 24 VAC.' },
+            { id: 'c', text: 'A relay output can\'t switch a 24 VAC coil — this load needs a triac BO, so re-land the coil on one of those outputs.' },
             { id: 'd', text: 'The coil\'s return should land on the hot leg, not 24COM — the coil needs 24 VAC across it to pull in.' }
         ],
         explain: 'The click is the relay doing its job perfectly — closing two terminals together and switching <em>nothing of its own</em>. To make a BO do something you pass a circuit <strong>through</strong> it: 24 VAC hot to <strong>BO-C</strong> (the relay\'s source terminal), the switched side out BO1 to the load, and the load back to 24COM. With BO-C left empty, the relay closes onto dead copper. A 24 VAC coil has no polarity, so "backwards" isn\'t a thing here; relays switch 24 VAC all day; and moving the return to the hot leg just guarantees a different wrong circuit. Feed BO-C from the hot leg, or the relay clicks and nothing runs — the classic head-scratcher.',

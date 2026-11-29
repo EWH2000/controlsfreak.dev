@@ -21,7 +21,7 @@ module.exports = [
         prompt: 'A pressure transmitter\'s nameplate reads <strong>0&ndash;250 psi / 4&ndash;20 mA</strong>. What exactly is that line promising?',
         choices: [
             { id: 'a', text: 'The sensor is accurate to within 250 psi of the true pressure at any point.' },
-            { id: 'b', text: 'Exactly 4 mA at 0 psi, exactly 20 mA at 250 psi, and a straight line in between.', correct: true },
+            { id: 'b', text: 'It drives exactly 4 mA at 0 psi, exactly 20 mA at 250 psi, and a straight line in between.', correct: true },
             { id: 'c', text: 'It is rated to survive pressures up to 250 psi without damage to the sensor.' },
             { id: 'd', text: 'The signal will never leave the 4–20 mA band, whatever happens to the pressure or the wiring.' }
         ],
@@ -93,7 +93,7 @@ module.exports = [
             { id: 'a', text: 'The transmitter\'s zero has drifted out of calibration and needs a trim against a reference.' },
             { id: 'b', text: 'The input is at 0 mA, below the live zero — the loop is broken, unpowered, or open.', correct: true },
             { id: 'c', text: 'The chilled-water loop is pulling a vacuum, and the transmitter is reporting it.' },
-            { id: 'd', text: 'The software span was entered inverted (250–0 instead of 0–250), so the scale runs backwards.' }
+            { id: 'd', text: 'The software span was entered inverted (250–0 instead of 0–250).' }
         ],
         explain: 'Scale 0 mA through the line and you get <code>(0 − 4) / 16 = −25%</code> of span → −62.5 psi: the <strong>b</strong> in the point\'s y = mx + b, and a number no real gauge could ever read. That impossibility is the feature — a dead 4–20 loop announces itself with a value that can\'t be mistaken for data. Calibration drift is small and plausible-looking, not a quarter of the range negative; a vacuum doesn\'t reach −62.5 psi; an inverted span would read high, not impossible-low.',
         learnMore: { href: '/education/analog-sensing.html#live-zero', label: 'Analog Sensing — live zero' },
@@ -138,10 +138,10 @@ module.exports = [
         id: 'flatline-at-range-top',
         prompt: 'A duct-static trend climbs during a fan ramp, then flatlines at exactly <strong>2.5 in. w.c.</strong> (625 Pa) — the top of the sensor\'s 0&ndash;2.5 range — and holds there, perfectly smooth, for hours. What is the trend actually telling you?',
         choices: [
-            { id: 'a', text: 'The loop is holding its setpoint unusually well, which is why the trend is so smooth.' },
+            { id: 'a', text: 'The loop is holding its setpoint unusually well.' },
             { id: 'b', text: 'The static is at least 2.5 — the sensor is railed at full scale.', correct: true },
             { id: 'c', text: 'The sensor has failed, and the flat value tells you nothing about the duct.' },
-            { id: 'd', text: 'The trend\'s sample rate is too slow to catch the real variation in the static.' }
+            { id: 'd', text: 'The trend\'s sample rate is too slow to catch the variation.' }
         ],
         explain: 'A railed reading carries exactly one bit: <em>the truth is at least this much</em>. It\'s a ceiling, not a measurement. The tells are all there — a round number, sitting exactly at range max, suspiciously smooth (real processes wander; ceilings don\'t). Note the sensor-has-failed verdict misses the point in a dangerous way: the sensor hasn\'t failed, it\'s answering honestly at the edge of what it can say — and whatever pushed the duct past its range is still out there, above the flatline.',
         learnMore: { href: '/education/duct-static-control.html#static-is-not-flow', label: 'Duct Static Control — the railed transducer, in the field' },

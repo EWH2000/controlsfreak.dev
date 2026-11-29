@@ -151,7 +151,7 @@ module.exports = [
             { id: 'a', text: 'The DP setpoint is set too low; raise it at the pump controller.' },
             { id: 'b', text: 'The sensor reads pump head, not what the far loads feel; move it to the far end of the loop.', correct: true },
             { id: 'c', text: 'The pump is undersized for the building and must be replaced with a larger one.' },
-            { id: 'd', text: 'The far loads need three-way valves to keep a constant flow out at the far end.' }
+            { id: 'd', text: 'The far loads need three-way valves to keep a constant flow through them.' }
         ],
         explain: 'A local DP sensor reads pump discharge minus suction — basically the head the pump is making — and says nothing about the far end of the loop. If loop friction rises (dirty strainer, valves throttling) the worst-case load starves while local DP looks perfect. A <em>remote</em> DP sensor wired across supply and return beyond the last big load measures the pressure the worst-case load actually has, which is the variable that matters.',
         learnMore: { href: '/education/pump-control.html#dp-control', label: 'Pump Control — DP-based control' },

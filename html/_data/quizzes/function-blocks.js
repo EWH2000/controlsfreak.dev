@@ -18,7 +18,7 @@ module.exports = [
         prompt: 'What is a function block?',
         choices: [
             { id: 'a', text: 'A small box that does one job, with inputs on its left pins and a result on its right.', correct: true },
-            { id: 'b', text: 'A line of structured-text code, run once from top to bottom like a script.' },
+            { id: 'b', text: 'A line of structured-text code, typed in place of a diagram.' },
             { id: 'c', text: 'A physical terminal on the controller, where a sensor or a contact is wired.' },
             { id: 'd', text: 'A rung of PLC ladder logic, redrawn to fit the sheet\'s left-to-right flow.' }
         ],

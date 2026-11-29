@@ -88,7 +88,7 @@ module.exports = [
             { id: 'a', text: 'A span mismatch — AOs scaled 0-10 V driving actuators configured (or factory-defaulted) to 2-10 V.', correct: true },
             { id: 'b', text: 'Undersized actuators — every motor stalls against its valve spring before the valve reaches full stroke.' },
             { id: 'c', text: 'PID gains too hot on every loop — the hunting gives it away, so retune each one with more proportional band.' },
-            { id: 'd', text: 'Excess supply water pressure — it forces every valve partly closed against its motor, so each one sits low.' }
+            { id: 'd', text: 'Excess supply water pressure — it forces every valve partly closed against its motor.' }
         ],
         explain: 'Read the pattern, not the point: <em>one</em> device sitting low is a hardware suspect; a <em>whole floor</em> sitting low the same way is a configuration. A 0–10 V command into a 2–10 V input lands every position at (V − 2)/8 — offset low everywhere — and every command under 2 V says the same thing: nothing. The loop pushes into that silence, the integral winds, and when the signal finally crosses 2 V the valve jumps — hunting near the end of travel, exactly where mismatched spans always hunt. Stalled motors and pressure problems don\'t produce a clean, consistent offset, and retuning loops to compensate for arithmetic just buries the real fault. Check the actuator\'s span DIP against the AO scaling first.',
         learnMore: { href: '/education/commanding-actuators.html#command-spans', label: 'Commanding Actuators — the command spans' },
@@ -129,7 +129,7 @@ module.exports = [
             { id: 'a', text: 'The spring drives it fully open, flooding the coil with hot water so freezing air in the cabinet can\'t burst the tubes.', correct: true },
             { id: 'b', text: 'The spring drives it closed — with no occupants calling for heat, the design conserves boiler water during an outage.' },
             { id: 'c', text: 'It holds its last position — "normally open" names where the valve usually operates during the day, not a fail position.' },
-            { id: 'd', text: 'Nothing until the controller commands it — even a spring-return valve waits for the BMS to restart and send a position.' }
+            { id: 'd', text: 'Nothing until the controller commands it — the valve waits for the BMS to restart and send a position.' }
         ],
         explain: '<em>Normally</em> means the position with <strong>no power and no signal</strong> — the spring position — not "the usual position." With power gone the controller is gone too, which is exactly why the answer has to be mechanical: the spring opens the valve, the coil fills with hot water, and the freezing outdoor air that\'s left in the cabinet has nothing it can burst. The outdoor-air damper makes the mirror-image choice — spring <em>closed</em>, stop feeding cold air in. The cost of an NO heating valve is a possibly overheated space during the outage; the cost of the alternative is a burst coil and a flooded mechanical room. Fail posture is a design decision made for the worst five minutes of the year.',
         learnMore: { href: '/education/commanding-actuators.html#direction-and-fail', label: 'Commanding Actuators — direction and fail posture' },
@@ -233,7 +233,7 @@ module.exports = [
         choices: [
             { id: 'a', text: 'Crossed spans — the AO\'s "0%" is 2 V, which a 0-10 V actuator reads as 20%. Flip DIP 1 to 2-10 V (or rescale the AO).', correct: true },
             { id: 'b', text: 'Reversed direction — DIP 2 is backwards, so flip the actuator to reverse acting and the damper will close at 0%.' },
-            { id: 'c', text: 'Linkage out of adjustment — re-stroke the damper blades to the actuator so a 0% command lands fully closed.' },
+            { id: 'c', text: 'Linkage out of adjustment — re-stroke the damper blades to the actuator.' },
             { id: 'd', text: 'A failed actuator — its spring is stuck partially wound and holds the blades open, so replace the actuator.' }
         ],
         explain: 'The lesson\'s worked example, mirrored. There the actuator had the offset span and everything sat <em>low</em>; here the <em>controller</em> speaks 2–10 V into an actuator listening on 0–10 V, so the lowest voltage the AO ever produces — 2 V at "0%" — reads as 20% stroke, and the damper physically cannot close from the signal side. Same arithmetic, opposite side, opposite symptom. Flipping the direction DIP doesn\'t close it at 0% either — a reverse-acting 0–10 V actuator reads that 2 V as 80% open, and only a 100% command would close it; it inverts the whole map instead of removing the offset. The linkage and the spring are innocent: a damper that holds a clean, consistent 20% at "closed" is doing exactly what its input tells it. Fix the agreement, not the hardware.',

@@ -97,7 +97,7 @@ module.exports = [
             { id: 'a', text: 'The comparators\' outputs are ignored while the temperature is inside the band.' },
             { id: 'b', text: 'An SR latch that is neither being set nor reset holds its last state.', correct: true },
             { id: 'c', text: 'The greater-than block keeps outputting TRUE until the less-than fires.' },
-            { id: 'd', text: 'The binary output holds its last commanded value on its own.' }
+            { id: 'd', text: 'The binary output holds the value on its own.' }
         ],
         explain: 'Between the lines, neither S nor R is true — and a latch with both inputs FALSE holds wherever it was. That hold is the whole trick: plain comparators can only answer "right now," so the "stay put" between the edges has to come from the one boolean block with memory. If the call was on when the space entered the band, it stays on until the reset line fires; if it was off, it stays off until the set line fires.',
         learnMore: { href: '/education/comparators-and-deadband.html#deadband', label: 'Comparators & Deadband — Building the deadband' },
@@ -139,8 +139,8 @@ module.exports = [
         choices: [
             { id: 'a', text: 'Confirmed bug — set must always come from the greater-than, as on the cooling stat.' },
             { id: 'b', text: 'Not a bug — Q drives a HEAT call, so cold sets it and warm resets it.', correct: true },
-            { id: 'c', text: 'A bug — both wires should feed S, and R should be a manual reset.' },
-            { id: 'd', text: 'A bug — the comparators are swapped, not the latch wires.' }
+            { id: 'c', text: 'Both wires should feed S, and R should be a manual reset.' },
+            { id: 'd', text: 'The comparators are swapped, not the latch wires.' }
         ],
         explain: 'Read the output before judging the latch. Q drives a HEAT call, so the space being cold is the reason to turn on — under-temperature is the set condition, over-temperature the reset. A "swapped-looking" S/R pair is simply what reverse action looks like in this construction; the Function-Block Editor\'s heating-thermostat example ships wired exactly this way, and it differs from the cooling example by nothing but those two wires. The bug hunt starts with "what does the output mean?", not with pattern-matching against the last sheet.',
         learnMore: { href: '/education/comparators-and-deadband.html#try-it', label: 'Comparators & Deadband — Walk the band yourself' },

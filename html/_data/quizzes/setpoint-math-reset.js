@@ -90,7 +90,7 @@ module.exports = [
         id: 'smr-offset-follows',
         prompt: 'A sheet computes its unoccupied heating setpoint as occupied SP 70 °F (21.1 °C) minus a 5 °F (2.8 °C) setback constant, through a SUB block — rather than storing 65 °F (18.3 °C) as its own constant. What does the computed version buy?',
         choices: [
-            { id: 'a', text: 'One edit updates every mode — change the occupied setpoint and the setback follows.', correct: true },
+            { id: 'a', text: 'One edit updates every mode — change the occupied SP and the unoccupied SP follows.', correct: true },
             { id: 'b', text: 'Speed — the SUB block evaluates faster than a stored constant on every scan.' },
             { id: 'c', text: 'Nothing — both put the same setpoint on the wire, so the two are identical in every way.' },
             { id: 'd', text: 'Range — it lets the unoccupied setpoint go below the controller\'s minimum.' }
@@ -107,7 +107,7 @@ module.exports = [
             { id: 'a', text: 'MAX for the neediest zone (high-select), MIN against the ceiling (low-select).', correct: true },
             { id: 'b', text: 'MIN for the neediest zone (low-select), MAX against the ceiling (high-select).' },
             { id: 'c', text: 'ADD to total the zone demands, SUB to take the ceiling off the setpoint.' },
-            { id: 'd', text: 'A SELECT block for both, since a high-select and a low-select are both selects.' }
+            { id: 'd', text: 'A SELECT block for both, switching between the zone demands and the ceiling.' }
         ],
         explain: 'Ask what should win. Across zone demands the biggest request must win so every zone is satisfied — MAX passes the 65%: a high-select. Against a ceiling the limit must win — MIN of the computed value and the ceiling constant can never output more than the ceiling: a low-select. Swap them and the plant serves the laziest zone while the "ceiling" waves everything through.',
         learnMore: { href: '/education/setpoint-math-reset.html#offsets', label: 'Setpoint Math — Setpoints Are Computed, Not Typed' },

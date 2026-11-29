@@ -107,7 +107,7 @@ module.exports = [
         prompt: 'In a primary-secondary "twin-T" system, how much of the building\'s water actually flows through the boiler?',
         choices: [
             { id: 'a', text: 'All of it — the boiler is just the spot in the loop where the water gets heated.' },
-            { id: 'b', text: 'Only the slice the injection pump diverts from the primary into the system loop.', correct: true },
+            { id: 'b', text: 'Only a slice — what the injection pump diverts from the primary into the system.', correct: true },
             { id: 'c', text: 'Exactly half — the closely-spaced tees split the flow evenly between the loops.' },
             { id: 'd', text: 'None — the boiler heats the system loop by radiation across the common pipe.' }
         ],

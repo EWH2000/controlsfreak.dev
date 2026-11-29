@@ -150,7 +150,7 @@ module.exports = [
         prompt: 'An OAT point reads −38 °F (−38.9 °C) on a mild fall morning — the classic open-circuit signature. At the controller you disconnect the pair and the meter reads OL (open). What\'s the fastest way to split "bad sensor" from "bad run"?',
         choices: [
             { id: 'a', text: 'Replace the sensor — an open circuit is always the element itself.' },
-            { id: 'b', text: 'Meter again at the sensor head to split the sensor from the run.', correct: true },
+            { id: 'b', text: 'Meter again at the sensor head, then compare the two readings.', correct: true },
             { id: 'c', text: 'Change the configured curve type and watch whether the reading recovers.' },
             { id: 'd', text: 'Switch the input between resistance and voltage modes to reset it.' }
         ],

@@ -33,7 +33,7 @@ module.exports = [
         prompt: 'Polling a Modbus device, you get a valid response but the function code has its high bit set and the data byte is 0x02. The device is answering — what does that mean?',
         choices: [
             { id: 'a', text: 'The device dropped offline, and the flagged function code marks a poll to retry.' },
-            { id: 'b', text: 'An exception response: 0x02 means "illegal data address".', correct: true },
+            { id: 'b', text: 'It\'s an exception response: 0x02 means "illegal data address".', correct: true },
             { id: 'c', text: 'The baud rate is mismatched, garbling the function code and the byte after it.' },
             { id: 'd', text: 'The CRC failed, and the high bit marks the frame as a line error.' }
         ],
@@ -81,7 +81,7 @@ module.exports = [
         prompt: 'One reheat coil at the top of a building delivers no heat. Its control valve is commanded and proven open, supply water to the branch is hot, but the coil itself stays cold. Most likely?',
         choices: [
             { id: 'a', text: 'The valve actuator has failed, and its feedback reads open while the valve is not.' },
-            { id: 'b', text: 'Air-bound coil: trapped air at a system high point blocks flow through it.', correct: true },
+            { id: 'b', text: 'The coil is air-bound: trapped air at a system high point blocks flow through it.', correct: true },
             { id: 'c', text: 'The hot-water setpoint is too low, so the water reaching the coil carries too little heat.' },
             { id: 'd', text: 'The pump is rotating backward.' }
         ],

@@ -76,7 +76,7 @@ module.exports = [
         choices: [
             { id: 'a', text: 'On the router\'s port only — it\'s the device that goes looking for new masters, so its ceiling decides who can join.' },
             { id: 'b', text: 'A different value on each device, each set just above its own MAC — a master only ever needs to find its next-door successor.' },
-            { id: 'c', text: 'One value on every device, a little above the highest MAC — say 20 — so a controller can be added later.', correct: true },
+            { id: 'c', text: 'One value on every device, a little above the highest MAC — say 20 — so a controller can join later without touching the whole trunk.', correct: true },
             { id: 'd', text: 'It sets itself — the ceiling tracks the highest MAC that has ever answered a poll, so commissioning never touches it.' }
         ],
         explain: '<code>Max_Master</code> is a configured, per-device property — nothing discovers it, nothing propagates it, and every master takes its turn doing the finding, router or not. Each device polls only up to its <em>own</em> ceiling, which is what makes the nonuniform trunk a trap: a device whose ceiling sits below a peer\'s MAC can never re-find that peer, so who stays visible depends on which master happens to be doing the looking. One uniform value, a little above the highest MAC, keeps the search short and the map extendable. And the factory 127? It works — but the ring then spends part of its maintenance polling walking a hundred-odd addresses nobody owns, over and over, and a newcomer waits longer to be found.',
@@ -235,7 +235,7 @@ module.exports = [
         choices: [
             { id: 'a', text: 'Ring tuning — Max_Info_Frames too low on the router carrying the whole trunk\'s traffic.' },
             { id: 'b', text: 'Addressing — a duplicate MAC, the classic gift of a controller swap at factory default.' },
-            { id: 'c', text: 'Electrical — marginal termination or bias drifting with temperature, or EMI from a VFD.', correct: true },
+            { id: 'c', text: 'Electrical — marginal termination or bias drifting with temperature, or EMI from a VFD sharing conduit.', correct: true },
             { id: 'd', text: 'Application — a device instance duplicated somewhere else on the site.' }
         ],
         explain: 'Random drops that track time of day are the electrical layer\'s signature: marginal termination or bias drifting as the building heats up, a VFD\'s EMI arriving with the afternoon load, or the star tap someone added on the last retrofit doing its reflection work. Addressing failures are consistent (the same two devices trade places); ring-tuning failures are steady sluggishness, not random drops. The complaint usually names its layer before the meter comes out — and a freshly extended trunk is often carrying several failures at once, so walk all three layers.',

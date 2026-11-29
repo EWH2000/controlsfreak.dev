@@ -50,7 +50,7 @@ module.exports = [
         choices: [
             { id: 'a', text: 'Positive pressure helps the supply fan move air through the ducts and diffusers with less effort.' },
             { id: 'b', text: 'So leakage always flows outward — conditioned air seeping out, not humid, unfiltered air seeping in.', correct: true },
-            { id: 'c', text: 'Building codes require a positive pressure setpoint in every commercial building, whatever its use.' },
+            { id: 'c', text: 'Building codes require a positive pressure setpoint in every commercial building.' },
             { id: 'd', text: 'To hold the exterior doors firmly shut against wind gusts and stack effect.' }
         ],
         explain: 'A neutral building has no margin: any gust, stack effect, or exhaust fan tips the leakage inward, dragging in dust, pollen, and — worst in humid weather — moisture that condenses inside wall cavities. Held slightly positive, every crack leaks conditioned air outward instead. The number is deliberately small; much past +0.05 in. w.c. (+12 Pa) and the doors start fighting their closers.',
@@ -156,7 +156,7 @@ module.exports = [
         id: 'bp-econ-no-relief',
         prompt: 'An economizer drives to 100 % outside air on a mild morning — but the relief damper\'s actuator seized shut last month and nobody noticed. What does the building do?',
         choices: [
-            { id: 'a', text: 'Nothing — the supply fan simply moves less air until the air in and the air out balance again.' },
+            { id: 'a', text: 'Nothing — the supply fan simply moves less air until things balance.' },
             { id: 'b', text: 'It goes strongly positive and inflates until its own leakage, open doors included, carries the flow.', correct: true },
             { id: 'c', text: 'It goes negative, because the return fan is now starved of air with the relief damper seized shut.' },
             { id: 'd', text: 'The economizer automatically reverts to minimum position when the relief damper fails to open.' }
@@ -173,7 +173,7 @@ module.exports = [
             { id: 'a', text: 'Stage on the power exhaust so the relief side can rebalance the ledger against the hood\'s draw.' },
             { id: 'b', text: 'Open the relief damper wider so the pressure can equalize with outdoors.' },
             { id: 'c', text: 'More air in — raise the OA minimum during hood operation, or provide dedicated makeup air.', correct: true },
-            { id: 'd', text: 'Stronger closers on the exterior doors, where the negative building shows its symptoms.' }
+            { id: 'd', text: 'Stronger door closers on the exterior doors.' }
         ],
         explain: 'Note the asymmetry the lesson keeps returning to: relief devices can only take air out. A negative building is a ledger short on deposits, and every relief-side move fails its own way: more power exhaust makes it worse, barometric blades just seal harder, and a relief damper driven open becomes a backwards infiltration path — unfiltered outside air sneaking in through a bigger hole, which is not a fix. The fix is on the intake side: interlock a higher OA minimum with the hood, or give the hood its own makeup-air unit. Door hardware treats the symptom while the building keeps sucking its makeup air backwards through every crack in the envelope.',
         learnMore: { href: '/education/building-pressure.html#dampers-pressure', label: 'Building Pressure — When the Dampers Move' },
@@ -198,7 +198,7 @@ module.exports = [
             { id: 'a', text: 'In the entrance vestibule — that\'s where the heavy doors and the whistle give the pressure away.' },
             { id: 'b', text: 'In a large, representative space mid-building, away from exterior doors and elevator lobbies.', correct: true },
             { id: 'c', text: 'In the supply duct downstream of the fan, where the signal is strong enough to read cleanly.' },
-            { id: 'd', text: 'On the roof beside the outdoor reference tip, so both sides of the reading are taken at one spot.' }
+            { id: 'd', text: 'On the roof, next to the outdoor reference tip.' }
         ],
         explain: 'The signal is a whisper — a setpoint of +0.03 in. w.c. (+7.5 Pa) is fifty times smaller than a supply duct\'s static — so placement is most of the craft. Every door transit is a pressure spike the loop must not chase, which rules out the vestibule even though that\'s where the symptoms live; you want the average building — a corridor or open office — not its noisiest corner. The supply duct is a different pressure entirely (that\'s duct static), and the roof is the outdoor reference\'s side of the measurement, not the indoor\'s.',
         learnMore: { href: '/education/building-pressure.html#measuring-it', label: 'Building Pressure — Measuring a Whisper' },
