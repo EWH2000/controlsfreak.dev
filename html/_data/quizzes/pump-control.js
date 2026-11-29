@@ -7,9 +7,52 @@
 // kebab-case and stable across edits — they namespace the
 // cf_quiz_pump-control_* localStorage keys. Pairs with the Pump Control
 // lesson; learnMore hrefs deep-link its <h2> anchors.
+//
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset (buildQueue() in quiz-engine.js). Coverage tracks
+// the lesson's sections — constant-speed pumps (the head a fixed-speed
+// pump climbs as its two-way valves throttle, and the deadhead guard),
+// the operating point where the pump and system curves cross, the
+// affinity laws (the scaling itself, the cube-law power and half-speed
+// head arithmetic, and the open-loop static-head caveat), DP-based
+// control (local versus remote sensing, and why a loop holding
+// setpoint proves nothing about its transducer's calibration), DP
+// setpoint reset (why the valves end up wider open, the most-open-valve
+// target, and the part-load waste it removes), and lead/lag on
+// parallel pumps.
+//
+// Order is load-bearing. The page runs in sequential order, which
+// keeps a sampled subset in bank order, so a question whose answer an
+// earlier reveal would hand over sits AHEAD of that question:
+// constant-speed-part-load-climb before operating-point-crossing
+// (whose explain says closing the valves moves the crossing left and
+// up), affinity-open-loop-static before affinity-head-squared (whose
+// explain names the missing static term), and
+// dp-reset-valves-open-wider before dp-reset-target (whose explain says
+// the other valves open wider). Keep them ahead if the bank is
+// reordered.
 
 module.exports = [
     // ── Constant-speed pumps ──────────────────────────────
+    // constant-speed-part-load-climb stays ahead of
+    // operating-point-crossing — see the header. Its explain never says
+    // where the operating point sits, and never names the bypass valve
+    // or deadhead, so it hands nothing to either question after it.
+    {
+        type: 'mcq',
+        id: 'constant-speed-part-load-climb',
+        prompt: 'A constant-speed pump serves a building with a modulating two-way valve at every load. Through a mild afternoon the valves throttle back. What happens at the pump?',
+        choices: [
+            { id: 'a', text: 'Flow drops but head climbs, as the operating point walks up and to the left.', correct: true },
+            { id: 'b', text: 'Flow and head both drop together, just the way they would if the pump had slowed.' },
+            { id: 'c', text: 'Flow holds steady at its design value, and the surplus water goes around the loads.' },
+            { id: 'd', text: 'Head holds steady at its design value, while the flow through the pump drops off.' }
+        ],
+        explain: 'Locked at 60 Hz, the pump has one curve to live on, and on that curve less flow means more head: head is highest at zero flow and falls as flow opens up. As the valves throttle, the same flow takes more head to push through, so the operating point walks up and to the left along that one curve — flow drops, but head climbs hard. That\'s the constant-speed-pump problem: the pump doesn\'t care that the building stopped asking, it just pushes against the new resistance. Flow and head falling together is what a pump does when it <em>slows</em>, a move this one can\'t make. Sending surplus water around the load is a three-way valve\'s job; a two-way valve can only throttle. And on one fixed curve, head can\'t hold steady while flow changes.',
+        learnMore: { href: '/education/pump-control.html#operating-point', label: 'Pump Control — The operating point' },
+        tags: ['pump', 'constant-speed', 'operating-point']
+    },
     {
         type: 'tf',
         id: 'constant-speed-deadhead',
@@ -51,6 +94,18 @@ module.exports = [
     },
 
     // ── Affinity laws ─────────────────────────────────────
+    // affinity-open-loop-static stays ahead of affinity-head-squared —
+    // see the header. Its own prompt and explain deliberately name no
+    // exponent, so it hands nothing to the question after it.
+    {
+        type: 'tf',
+        id: 'affinity-open-loop-static',
+        prompt: 'Slowing a cooling-tower pump saves energy along exactly the same affinity-law curve as slowing a closed-loop heating pump — whether the water has to climb makes no difference to the savings.',
+        answer: false,
+        explain: 'False. On a closed loop the water gives back on the way down whatever it climbs, so the only head left is friction, and slowing the pump walks the operating point neatly down the system curve — the full affinity-law savings land. An open loop such as a cooling tower carries a fixed static head the affinity laws don\'t reduce: the pump still has to climb that elevation however slowly it turns, so the savings shape changes. Same pump laws, different system curve.',
+        learnMore: { href: '/education/pump-control.html#affinity-laws', label: 'Pump Control — Affinity laws' },
+        tags: ['pump', 'affinity-laws', 'energy']
+    },
     {
         type: 'mcq',
         id: 'affinity-head-squared',
@@ -75,6 +130,17 @@ module.exports = [
         explain: 'Power scales with the cube of speed: 0.70³ ≈ 0.343, so about 34 %. Flow only drops to 70 % and head to about 49 % (0.70²), but power collapses — which is why trimming a little speed off a pump saves a lot of energy.',
         learnMore: { href: '/education/pump-control.html#affinity-laws', label: 'Pump Control — Affinity laws' },
         tags: ['pump', 'affinity-laws', 'cube-law']
+    },
+    {
+        type: 'numeric',
+        id: 'affinity-head-half-speed',
+        prompt: 'A closed-loop pump runs at its design point: 100 GPM (6.3 L/s) against 50 ft (15.2 m) of head at 60 Hz. Leave every valve where it is and slow the drive to 30 Hz — half speed. By the affinity laws, what head does the pump make now? Enter the answer in ft.',
+        answer: 12.5,
+        tolerance: 0.5,
+        unit: 'ft',
+        explain: 'Head scales with speed squared: 50 × 0.5² = 50 × 0.25 = 12.5 ft (in SI: 15.2 × 0.25 = 3.8 m). It lands that cleanly because a closed loop\'s head is all friction, so with the valves unchanged the operating point walks down the same system curve — flow halves, head drops to a quarter. 25 ft is the straight-line guess, which is how <em>flow</em> scales; 6.25 ft would be the cube, which is power\'s law.',
+        learnMore: { href: '/education/pump-control.html#affinity-laws', label: 'Pump Control — Affinity laws' },
+        tags: ['pump', 'affinity-laws']
     },
 
     // ── DP-based control ──────────────────────────────────
@@ -107,8 +173,34 @@ module.exports = [
         learnMore: { href: '/education/pump-control.html#dp-control', label: 'Pump Control — DP sensor placement' },
         tags: ['pump', 'dp-control']
     },
+    {
+        type: 'gotcha',
+        id: 'dp-holding-setpoint-not-proof',
+        prompt: 'On the second-year tune-up, a tech skips the DP transducer check: the pump loop has held its setpoint all season and never alarmed, so the sensor must be fine. What does that season on setpoint actually tell you about the transducer?',
+        snippet: '<pre class="quiz-snippet">DP loop:      at setpoint ✓\nAlarms:       none ✓\nGauge check:  at commissioning\nSince then:   never re-checked</pre>',
+        choices: [
+            { id: 'a', text: 'Nothing about its accuracy — the loop drives the sensor\'s reading to setpoint, drifted or not.', correct: true },
+            { id: 'b', text: 'That it is still in calibration — a drifted sensor would make the loop hunt, and a flat trend on setpoint rules that out.' },
+            { id: 'c', text: 'That any drift is too small to matter — the BMS raises a sensor-fail alarm long before drift affects the loads.' },
+            { id: 'd', text: 'That the sensor is fine — the VFD is what actually holds loop pressure, so the drive is the thing to check.' }
+        ],
+        explain: 'A control loop drives its <em>reading</em> to setpoint; it has no way to know whether the reading is true. A transducer that has drifted is held at setpoint just as steadily as a good one — flat trend, no hunting, no alarm — while the real pressure across the loads sits somewhere else, and the VFD only runs the speed that loop asks for. That is why the hand-gauge check belongs at commissioning <em>and</em> again on the second-year tune-up: transducers drift, and a drifted DP sensor is the kind of slow leak in performance nobody notices for a season.',
+        learnMore: { href: '/education/pump-control.html#dp-control', label: 'Pump Control — DP-based control' },
+        tags: ['pump', 'dp-control', 'troubleshooting']
+    },
 
     // ── DP setpoint reset ─────────────────────────────────
+    // dp-reset-valves-open-wider stays ahead of dp-reset-target — see
+    // the header.
+    {
+        type: 'tf',
+        id: 'dp-reset-valves-open-wider',
+        prompt: 'At the same part load, DP setpoint reset leaves the building\'s modulating valves further closed than fixed-DP control would.',
+        answer: false,
+        explain: 'False — reset leaves them <em>wider</em> open. With less pressure across them, each valve has to open further to pass the flow its load needs, so the throttling moves off the valves and onto the pump, which simply runs slower.',
+        learnMore: { href: '/education/pump-control.html#dp-reset', label: 'Pump Control — DP setpoint reset' },
+        tags: ['pump', 'dp-reset', 'energy']
+    },
     {
         type: 'mcq',
         id: 'dp-reset-target',
