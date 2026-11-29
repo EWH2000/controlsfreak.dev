@@ -1,0 +1,356 @@
+---
+title: Trend Capacity Planner — controlsfreak.dev
+description: How many days of history a set of trend logs holds, from your point counts, logging interval, change-of-value estimate and record capacity, against a target.
+nav: tools
+category: protocols
+keywords: trend log history retention buffer size records capacity logging interval change of value cov days
+noindex: true
+eleventyExcludeFromCollections: true
+---
+{% extends "layouts/page.njk" %}
+{% from "related-links.njk" import relatedLinks %}
+
+{#
+    HIDDEN PAGE — built hidden, not launched. `noindex` + no `canonical`
+    + `eleventyExcludeFromCollections`, the shape CLAUDE.md "Gotchas"
+    describes: absent from the sitemap, the search index, the nav
+    dropdowns and tests/pages.js, so no shared sweep reaches it.
+    tests/trend-capacity-planner.spec.js names the URL directly and
+    carries its own load, overflow, contrast, label/keyboard and
+    arithmetic checks. Graduating it (canonical, tools card, home
+    counts, README, PAGES, version bump) is the owner's call.
+
+    ARITHMETIC ONLY. Every figure comes from /scripts/trend-capacity-engine.js
+    on the numbers the reader types; the page carries no controller's
+    capacity and no preset of any kind.
+#}
+
+{% block head %}
+    <style>
+        /* Trend capacity planner — page-local only. The property-sheet,
+           status-pill, failure-callout and formula vocabulary is shared in
+           styles.css; this block adds only layout deltas for this page's
+           rows and the mark on a field the failure callout names. */
+
+        /* A value field + its unit picker sharing one .ps-row value cell
+           (same idiom as power-energy-converter's .pe-vu). */
+        .tcp-vu {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            min-width: 0;
+        }
+        .tcp-vu input.ps-input {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+        .tcp-vu select.ps-input {
+            flex: 0 0 auto;
+            width: auto;
+        }
+        /* A long option label must never set the column's minimum width. */
+        .tcp-card select.ps-input { min-width: 0; }
+
+        /* The capacity-mode row stacks its caption above a full-width
+           select: in the 38% / 1fr grid a phone leaves the select room
+           for about twenty mono characters, and a closed select clips
+           its option text silently. */
+        .tcp-card .ps-row.tcp-stack { grid-template-columns: 1fr; gap: 6px; }
+
+        /* Second and later section labels inside one column. */
+        .tcp-card .ps-section-label.tcp-next { margin-top: 1.5rem; }
+
+        /* .ps-row sets an explicit display, which beats the UA [hidden]
+           rule — re-assert it for the rows a zero count drops. */
+        .tcp-card .ps-row[hidden] { display: none; }
+
+        /* The capacity hint sits tight under its row. */
+        .tcp-card p.bit-hint.tcp-hint { margin: 0.2rem 0 0.4rem; }
+
+        /* Point at the field the failure callout names. */
+        .tcp-card input.ps-input[aria-invalid="true"] { border-color: var(--red); }
+    </style>
+{% endblock %}
+
+{% block content %}
+<main id="main">
+
+    <div class="section-header">
+        <span class="section-label">Tools · Trend Capacity Planner</span>
+        <div class="section-line"></div>
+    </div>
+
+    <div class="tool-card tcp-card">
+        <div class="tool-card-header">
+            <h1 class="tool-card-title">
+                Trend Capacity Planner
+                <span class="tool-tag">Trend logs</span>
+            </h1>
+        </div>
+
+        <p class="tool-preamble" style="padding:1.1rem 1.5rem 0;">
+            How many days of history will these trend logs hold, and what capacity or logging interval would hold the number of days you need? Type in your own point counts, interval, estimate and capacity; the tool does the arithmetic.
+        </p>
+        <p class="ps-seed-note">Inputs are seeded with an example, not a recommendation — edit them to your numbers.</p>
+
+        <div class="tool-body-2col">
+
+            <section>
+                <h2 class="ps-section-label">Points</h2>
+                <div class="ps-row">
+                    <label class="ps-label" for="tcp-interval-count">Interval-logged points</label>
+                    <input class="ps-input" type="number" id="tcp-interval-count" min="0" step="1" placeholder="0" value="20">
+                </div>
+                <div class="ps-row">
+                    <label class="ps-label" for="tcp-interval">Logging interval</label>
+                    <div class="tcp-vu">
+                        <input class="ps-input" type="number" id="tcp-interval" min="0" step="any" placeholder="15" value="15">
+                        <select class="ps-input" id="tcp-interval-unit" aria-label="Logging interval unit">
+                            <option value="s">seconds</option>
+                            <option value="min" selected>minutes</option>
+                            <option value="h">hours</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="ps-row">
+                    <label class="ps-label" for="tcp-cov-count">Change-of-value points</label>
+                    <input class="ps-input" type="number" id="tcp-cov-count" min="0" step="1" placeholder="0" value="5">
+                </div>
+                <div class="ps-row">
+                    <label class="ps-label" for="tcp-cov-rate">Changes per hour, per point (your estimate)</label>
+                    <input class="ps-input" type="number" id="tcp-cov-rate" min="0" step="any" placeholder="6" value="6">
+                </div>
+
+                <h2 class="ps-section-label tcp-next">Capacity and target</h2>
+                <div class="ps-row">
+                    <label class="ps-label" for="tcp-capacity">Capacity, in records</label>
+                    <input class="ps-input" type="number" id="tcp-capacity" min="1" step="1" placeholder="1000" value="1000" aria-describedby="tcp-capacity-hint">
+                </div>
+                <p class="bit-hint tcp-hint" id="tcp-capacity-hint">Look this number up in the controller’s own documentation or its trend-log setup. This tool carries none.</p>
+                <div class="ps-row tcp-stack">
+                    <label class="ps-label" for="tcp-capacity-mode">What that number counts</label>
+                    <select class="ps-input" id="tcp-capacity-mode">
+                        <option value="per-log" selected>Each log has its own buffer</option>
+                        <option value="shared">All logs share one pool</option>
+                    </select>
+                </div>
+                <div class="ps-row">
+                    <label class="ps-label" for="tcp-target">Retention target, in days</label>
+                    <input class="ps-input" type="number" id="tcp-target" min="0" step="any" placeholder="30" value="30">
+                </div>
+            </section>
+
+            <section role="status" aria-atomic="false">
+                <div class="failure-callout" id="tcp-callout" hidden></div>
+
+                <h2 class="ps-section-label">Records per day</h2>
+                <div class="ps-row" id="tcp-row-rate-interval">
+                    <span class="ps-label">One interval point</span>
+                    <span class="ps-value muted" id="tcp-rate-interval">—</span>
+                </div>
+                <div class="ps-row" id="tcp-row-rate-cov">
+                    <span class="ps-label">One change-of-value point</span>
+                    <span class="ps-value muted" id="tcp-rate-cov">—</span>
+                </div>
+                <div class="ps-row">
+                    <span class="ps-label">All points together</span>
+                    <span class="ps-value muted" id="tcp-rate-all">—</span>
+                </div>
+
+                <h2 class="ps-section-label tcp-next">Days of history</h2>
+                <div class="ps-row primary" id="tcp-row-days-interval">
+                    <span class="ps-label">One interval log</span>
+                    <span class="ps-value muted" id="tcp-days-interval">—</span>
+                </div>
+                <div class="ps-row primary" id="tcp-row-days-cov">
+                    <span class="ps-label">One change-of-value log</span>
+                    <span class="ps-value muted" id="tcp-days-cov">—</span>
+                </div>
+                <div class="ps-row primary" id="tcp-row-days-shared" hidden>
+                    <span class="ps-label">All logs, sharing the capacity</span>
+                    <span class="ps-value muted" id="tcp-days-shared">—</span>
+                </div>
+                <div class="status-pill" id="tcp-verdict" hidden></div>
+
+                <h2 class="ps-section-label tcp-next">To meet the target</h2>
+                <div class="ps-row">
+                    <span class="ps-label">Capacity needed</span>
+                    <span class="ps-value muted" id="tcp-need-capacity">—</span>
+                </div>
+                <div class="ps-row" id="tcp-row-need-interval">
+                    <span class="ps-label">Shortest logging interval that holds it</span>
+                    <span class="ps-value muted" id="tcp-need-interval">—</span>
+                </div>
+                <p class="bit-hint tcp-hint">Days and hours are rounded down; the capacity and interval needed are rounded up.</p>
+
+                <div class="result-formula wrap" id="tcp-formula"></div>
+            </section>
+
+        </div>
+
+        <section class="tool-body-row">
+            <h2 class="ps-section-label">Scope</h2>
+            <p class="ref-note">
+                Every figure here is arithmetic on the numbers typed in, and nothing more. The change-of-value figure is only as good as the estimate behind it: a point that changes more often than estimated fills its log sooner than shown. The tool knows no controller, so the capacity has to be looked up for the one in front of you. In BACnet terms, a Trend Log’s Buffer_Size is the most records its buffer can hold, and its Stop_When_Full property decides what a full log does: stop logging, or carry on by overwriting its oldest record. Either way, the days shown are how long the records take to fill up — for a log that overwrites, how far back its history reaches; for one that stops, how long it records, from empty, before it stops.
+            </p>
+        </section>
+    </div>
+
+    {{ relatedLinks({
+        tools: [
+            {href: '/tools/bacnet-objects.html', label: 'BACnet Object Types & Property IDs Reference'}
+        ],
+        lessons: [
+            {href: '/education/controls-commissioning.html', label: 'Controls Commissioning'}
+        ]
+    }) }}
+
+    <a class="back-link" href="/tools/">← All tools</a>
+
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="/scripts/trend-capacity-engine.js"></script>
+<script>
+    (function () {
+        'use strict';
+
+        // Every figure, verdict sentence and the formula line come from
+        // TrendCapacity (/scripts/trend-capacity-engine.js — read its
+        // header for the API). This IIFE reads the fields, shows or hides
+        // the rows a zero count drops, and paints.
+
+        const T = TrendCapacity;
+        const $ = (id) => document.getElementById(id);
+
+        // engine input key → form control id
+        const FIELD_IDS = {
+            intervalCount: 'tcp-interval-count',
+            intervalValue: 'tcp-interval',
+            intervalUnit:  'tcp-interval-unit',
+            covCount:      'tcp-cov-count',
+            covRate:       'tcp-cov-rate',
+            capacity:      'tcp-capacity',
+            mode:          'tcp-capacity-mode',
+            targetDays:    'tcp-target',
+        };
+        const SELECTS = ['intervalUnit', 'mode'];
+        const VALUE_IDS = [
+            'tcp-rate-interval', 'tcp-rate-cov', 'tcp-rate-all',
+            'tcp-days-interval', 'tcp-days-cov', 'tcp-days-shared',
+            'tcp-need-capacity', 'tcp-need-interval',
+        ];
+
+        function read() {
+            const input = {};
+            Object.keys(FIELD_IDS).forEach((key) => {
+                const v = $(FIELD_IDS[key]).value;
+                input[key] = SELECTS.indexOf(key) === -1 ? parseFloat(v) : v;
+            });
+            return input;
+        }
+
+        function setLive(id, text) {
+            const el = $(id);
+            el.className = 'ps-value live';
+            el.textContent = text;
+        }
+        function setPlain(id, text) {
+            const el = $(id);
+            el.className = 'ps-value';
+            el.textContent = text;
+        }
+        function showRow(id, on) { $(id).hidden = !on; }
+
+        function markInvalid(fields) {
+            Object.keys(FIELD_IDS).forEach((key) => {
+                const el = $(FIELD_IDS[key]);
+                if (fields.indexOf(key) !== -1) el.setAttribute('aria-invalid', 'true');
+                else el.removeAttribute('aria-invalid');
+            });
+        }
+
+        function intervalText(seconds) {
+            const readable = T.formatDuration(seconds);
+            return seconds < 60 ? readable : readable + ' (' + T.formatExact(seconds) + ' s)';
+        }
+
+        function calc() {
+            const input = read();
+            const shared = input.mode === 'shared';
+            const r = T.plan(input);
+            const callout = $('tcp-callout');
+            const verdict = $('tcp-verdict');
+
+            if (!r.ok) {
+                VALUE_IDS.forEach((id) => {
+                    const el = $(id);
+                    el.className = 'ps-value muted';
+                    el.textContent = '—';
+                });
+                showRow('tcp-row-rate-interval', true);
+                showRow('tcp-row-rate-cov', true);
+                showRow('tcp-row-days-interval', !shared);
+                showRow('tcp-row-days-cov', !shared);
+                showRow('tcp-row-days-shared', shared);
+                showRow('tcp-row-need-interval', true);
+                verdict.hidden = true;
+                verdict.className = 'status-pill';
+                verdict.textContent = '';
+                $('tcp-formula').textContent = '';
+                callout.textContent = r.message;
+                callout.hidden = false;
+                markInvalid(r.fields);
+                return;
+            }
+            callout.hidden = true;
+            callout.textContent = '';
+            markInvalid([]);
+
+            const hasI = r.perPoint.interval !== null;
+            const hasC = r.perPoint.cov !== null;
+
+            showRow('tcp-row-rate-interval', hasI);
+            showRow('tcp-row-rate-cov', hasC);
+            if (hasI) setLive('tcp-rate-interval', T.formatNumber(r.perPoint.interval) + ' records/day');
+            if (hasC) setLive('tcp-rate-cov', T.formatNumber(r.perPoint.cov) + ' records/day');
+            setLive('tcp-rate-all', T.formatNumber(r.allPerDay) + ' records/day');
+
+            showRow('tcp-row-days-interval', !shared && hasI);
+            showRow('tcp-row-days-cov', !shared && hasC);
+            showRow('tcp-row-days-shared', shared);
+            if (!shared && hasI) setLive('tcp-days-interval', T.formatDays(r.days.interval));
+            if (!shared && hasC) setLive('tcp-days-cov', T.formatDays(r.days.cov));
+            if (shared) setLive('tcp-days-shared', T.formatDays(r.days.shared));
+
+            verdict.className = 'status-pill ' + r.verdict.state;
+            verdict.textContent = r.verdict.text;
+            verdict.hidden = false;
+
+            setLive('tcp-need-capacity', T.formatExact(r.capacityNeeded) + (shared ? ' records in all' : ' records per log'));
+            showRow('tcp-row-need-interval', hasI);
+            if (hasI) {
+                const s = r.shortestInterval;
+                if (s.impossible) {
+                    setPlain('tcp-need-interval', 'None: change-of-value points alone need ' +
+                        T.formatExact(s.covRecords) + ' of the ' + T.formatExact(input.capacity) + ' records');
+                } else {
+                    setLive('tcp-need-interval', intervalText(s.seconds));
+                }
+            }
+
+            $('tcp-formula').textContent = r.formula;
+        }
+
+        // `input` on every control, selects included: a select fires it on
+        // each new choice, so the page recalculates on every input event.
+        Object.keys(FIELD_IDS).forEach((key) => {
+            $(FIELD_IDS[key]).addEventListener('input', calc);
+        });
+
+        // First paint — the seeded example computes on load.
+        calc();
+    })();
+</script>
+{% endblock %}
