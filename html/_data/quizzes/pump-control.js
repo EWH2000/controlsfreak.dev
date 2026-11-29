@@ -42,7 +42,7 @@ module.exports = [
             { id: 'c', text: 'A loop running DP setpoint reset to trim pressure at part load.' },
             { id: 'd', text: 'A variable-flow loop where most valves sit throttled most of the day.' }
         ],
-        explain: 'A constant-speed pump sits at one fixed operating point all day, which suits a loop that <em>wants</em> constant flow — and constant system flow is the whole point of a three-way valve at each load. On two-way valves the same pump keeps pushing its one flow at its one head while the loads throttle back, and sizing it for the design day doesn\'t change that. DP reset has nothing to work on either: a constant-speed pump has no speed reference and no setpoint.',
+        explain: 'A constant-speed pump has one fixed curve, so it holds one operating point only while the system curve holds still — and holding system flow constant is the whole point of a three-way valve at each load. On two-way valves the loads throttle back but the pump has no way to answer: it just rides its one curve, and the excess pressure dumps across the nearly-closed valves as noise and wear. Sizing it for the design day doesn\'t change that. DP reset has nothing to work on either: a constant-speed pump has no speed reference and no setpoint.',
         learnMore: { href: '/education/pump-control.html#constant-speed', label: 'Pump Control — Constant-speed pumps' },
         tags: ['pump', 'constant-speed']
     },
@@ -169,13 +169,13 @@ module.exports = [
     {
         type: 'gotcha',
         id: 'dp-holding-setpoint-not-proof',
-        prompt: 'On the second-year tune-up, a tech skips the DP transducer check: the pump loop has held its setpoint all season and never alarmed, so the sensor "must be fine." What\'s wrong with that reasoning?',
+        prompt: 'On the second-year tune-up, a tech skips the DP transducer check: the pump loop has held its setpoint all season and never alarmed, so the sensor must be fine. What does that season on setpoint actually tell you about the transducer?',
         snippet: '<pre class="quiz-snippet">DP loop:      at setpoint ✓\nAlarms:       none ✓\nGauge check:  at commissioning\nSince then:   never re-checked</pre>',
         choices: [
-            { id: 'a', text: 'A loop holds whatever its sensor reports at setpoint — a drifted transducer is held there just as steadily.', correct: true },
-            { id: 'b', text: 'Nothing — a drifted sensor would make the loop hunt, and a flat trend sitting right on setpoint rules that out.' },
-            { id: 'c', text: 'Nothing — the BMS raises a sensor-fail alarm long before drift is big enough to matter to the loads.' },
-            { id: 'd', text: 'The sensor is fine; check the VFD instead, since the drive is what actually holds the loop pressure.' }
+            { id: 'a', text: 'Nothing about its accuracy — the loop drives the sensor\'s reading to setpoint, drifted or not.', correct: true },
+            { id: 'b', text: 'That it is still in calibration — a drifted sensor would make the loop hunt, and a flat trend on setpoint rules that out.' },
+            { id: 'c', text: 'That any drift is too small to matter — the BMS raises a sensor-fail alarm long before drift affects the loads.' },
+            { id: 'd', text: 'That the sensor is fine — the VFD is what actually holds loop pressure, so the drive is the thing to check.' }
         ],
         explain: 'A control loop drives its <em>reading</em> to setpoint; it has no way to know whether the reading is true. A transducer that has drifted is held at setpoint just as steadily as a good one — flat trend, no hunting, no alarm — while the real pressure across the loads sits somewhere else, and the VFD only runs the speed that loop asks for. That is why the hand-gauge check belongs at commissioning <em>and</em> again on the second-year tune-up: transducers drift, and a drifted DP sensor is the kind of slow leak in performance nobody notices for a season.',
         learnMore: { href: '/education/pump-control.html#dp-control', label: 'Pump Control — DP-based control' },
