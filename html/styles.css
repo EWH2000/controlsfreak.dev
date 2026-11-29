@@ -193,7 +193,8 @@
     --amber-ink:    #e0a94a;   /* = --amber — dark amber already clears AA (4.86:1);
                                   light needs its own deeper step below */
     --amber-fill:   #e0a94a;   /* = --amber — NEVER FOR TEXT. Object paint for component
-                                  identity (a modulating damper's frame and blades); see
+                                  identity (a modulating damper's frame and blades) and the
+                                  quiz snippet's edge marker; see
                                   the family rule at --heat-fill. Dark rides --amber
                                   unchanged — 8.58:1 on --bg, 6.33:1 on --surface-2,
                                   2.1-2.9x the 3:1 non-text floor, and already the bright
@@ -2386,11 +2387,12 @@ input[type="range"]:focus-visible::-moz-range-thumb {
    .copy-btn (22px natively — the audit-2026-06 #24 measurement
    disproved this block's old "copy/submit buttons already clear 44px"
    claim), .filter-chip (28px), .quiz-action (39px), the fullscreen
-   button (26px), and the form-control family (#164 measured
+   button (26px), the form-control family (#164 measured
    input.ps-input AND select.ps-input at 29px and .field selects at
    38.6px — this block's old ".ps-input fields clear 44px natively"
    claim was equally false; #172 caught the .field INPUTS the #164
-   pass missed, at 38.6px). Like FOCUS INDICATORS above, this is
+   pass missed, at 38.6px), and the quiz answer box (38px, #343).
+   Like FOCUS INDICATORS above, this is
    the single consolidated home for the floor — add new interactives
    here rather than scattering per-component min-heights. Shared-class
    selectors only: widget INTERNALS with no shared class (e.g. the
@@ -2460,11 +2462,13 @@ input[type="range"]:focus-visible::-moz-range-thumb {
        .field, so the floor can't catch it, and `input` never matches
        the textareas — contact's message box and textarea.ps-input
        (duct-traverse readings) are multi-row and clear the floor
-       natively. */
+       natively. The quiz answer box joined at 38px (codebase-issues
+       #343, once its own 1rem font and padding applied). */
     .field input,
     .field select,
     input.ps-input,
-    select.ps-input { min-height: 44px; }
+    select.ps-input,
+    input.quiz-numeric-input { min-height: 44px; }
     /* Disclosure summaries get min-height ONLY — they're left-aligned text
        lines, so the group's center declaration would mis-align them. */
     .pid-spoiler > summary,
@@ -3293,7 +3297,13 @@ p.chip-row-preamble {
     gap: 0.35rem;
     margin-bottom: 1.4rem;
 }
-.quiz-progress-text {
+/* Element-qualified, like every quiz paragraph rule below (and the prose
+   utilities, p.ref-note): each quiz mounts inside .tool-card .tool-body,
+   where `.tool-body p` (0,1,1) out-ranks a single-class rule (0,1,0) and
+   would take this line's size and colour. As p.quiz-* (0,1,1) the two
+   tie and this later rule wins. State rules at (0,2,0) and above, like
+   .quiz-reveal--correct .quiz-reveal-status, still beat it. */
+p.quiz-progress-text {
     font-family: var(--mono);
     font-size: 0.72rem;
     text-transform: uppercase;
@@ -3366,12 +3376,47 @@ p.chip-row-preamble {
 }
 
 .quiz-snippet-slot { margin: 0; }
+/* A snippet keeps its lines (white-space: pre): frames, trend rows and
+   tables need their columns, so a line wider than the box scrolls
+   sideways instead of wrapping. At 375px about 33 characters fit and most
+   snippets are wider, so a solid 3px --amber-fill bar marks each side
+   that has more to scroll to (codebase-issues #341). A snippet that fits
+   shows no bar; one that overflows shows the right bar at rest, both
+   while scrolled part-way, and only the left bar at the end.
+   How, in CSS alone, top layer first:
+   1-2. Two covers in the snippet's own colour, one per side, attached
+        `local`: they ride with the content, so a cover sits over its
+        bar only while that end of the content is in view. Each is
+        twice the bar's width and 2px taller than the box, centred, so
+        neither an antialiased edge of the bar nor a sub-pixel row where
+        the two attachments round differently shows past one.
+   3.   The bars, attached `scroll` (fixed to the box). ONE layer paints
+        both: a repeating gradient whose period is the box width less
+        the bar, so the 3px stripe lands on the left edge and again on
+        the right. It is one layer, not one per side, because
+        tests/fill-token-misuse.spec.js counts every -fill reference and
+        needs each one in a declaration of its own; two bar layers would
+        put two in this background-image.
+   Backgrounds paint under text, so glyphs that scroll under an edge are
+   drawn over its bar. --amber-fill is object paint, never ink (the -fill
+   family rule): it measures 8.10:1 on --surface-3 dark and 3.10:1 light,
+   over WCAG 1.4.11's 3:1. A browser without `local` attachment keeps the
+   covers at the edges, which hides both bars: the snippet looks as it
+   did before the marker. */
 .quiz-snippet {
     font-family: var(--mono);
     font-size: 0.82rem;
     line-height: 1.55;
     color: var(--text);
-    background: var(--surface-3);
+    background-color: var(--surface-3);
+    background-image:
+        linear-gradient(var(--surface-3) 0 0),
+        linear-gradient(var(--surface-3) 0 0),
+        repeating-linear-gradient(to right, var(--amber-fill) 0 3px, transparent 3px calc(100% - 3px));
+    background-position: left center, right center, left center;
+    background-size: 6px calc(100% + 2px), 6px calc(100% + 2px), 100% 100%;
+    background-repeat: no-repeat;
+    background-attachment: local, local, scroll;
     border: 1px solid var(--border);
     border-radius: 0;
     padding: 0.85rem 1rem;
@@ -3432,24 +3477,28 @@ p.chip-row-preamble {
 }
 
 /* .quiz-numeric (no rule of its own) holds this box + unit row and, under
-   it, p.quiz-numeric-hint. The row carries the declarations .quiz-numeric
-   itself used to, unchanged: the hint must not reach its flex layout. That
-   rules out wrapping the hint inside the row — the global
-   input[type="text"] block sets the box to width: 100% (it out-specifies
-   .quiz-numeric-input's 9rem), so any wrapping row breaks the unit onto a
-   line of its own, and a smaller flex-basis on the box stops it squeezing
-   a two-word unit ("in. w.c.") the way it always has. Blockified as a
-   flex item of the pane, the old inline-flex already computed to flex. */
+   it, p.quiz-numeric-hint, which sits under the box and stays out of the
+   row's flex layout. The box is a fixed 9rem (input.quiz-numeric-input
+   below), so the unit label sits on the box's line, right after it: a
+   two-word unit ("in. w.c.") included, at 320px. */
 .quiz-numeric-row {
     display: flex;
     align-items: baseline;
     gap: 0.5rem;
 }
-.quiz-numeric-input {
+/* Element-qualified for the same reason as the quiz paragraphs: the
+   global input[type="text"] block (0,1,1) out-ranks a single-class rule,
+   and set this box to width: 100% at 0.9rem. As input.quiz-numeric-input
+   it ties and wins on source order. 1rem is 16px at the default root
+   size, the size under which iOS Safari zooms the page when a field
+   takes focus. No background or colour of its own: the box keeps the
+   global block's --bg well and --text-bright entry, the look that
+   block gives fields across the site. The :focus and .correct / .wrong rules below
+   (0,2,0 and 0,3,0) still beat it. Its touch height is floored in the
+   TOUCH-TARGET FLOOR block. */
+input.quiz-numeric-input {
     font-family: var(--mono);
     font-size: 1rem;
-    color: var(--text);
-    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 0;
     padding: 0.5rem 0.75rem;
@@ -3545,7 +3594,7 @@ p.quiz-numeric-hint {
 .quiz-reveal:empty { padding: 0; border-left-color: transparent; }
 .quiz-reveal--correct { border-left-color: var(--accent); }
 .quiz-reveal--incorrect { border-left-color: var(--red); }
-.quiz-reveal-status {
+p.quiz-reveal-status {
     font-family: var(--mono);
     font-size: 0.78rem;
     text-transform: uppercase;
@@ -3555,7 +3604,7 @@ p.quiz-numeric-hint {
 }
 .quiz-reveal--correct .quiz-reveal-status { color: var(--accent); }
 .quiz-reveal--incorrect .quiz-reveal-status { color: var(--red); }
-.quiz-reveal-right {
+p.quiz-reveal-right {
     font-size: 0.9rem;
     color: var(--text);
     margin: 0 0 0.6rem;
@@ -3573,7 +3622,7 @@ p.quiz-numeric-hint {
     padding: 0.05em 0.35em;
     border-radius: 0;
 }
-.quiz-reveal-learn-more {
+p.quiz-reveal-learn-more {
     font-family: var(--mono);
     font-size: 0.78rem;
     margin-top: 0.7rem;
@@ -3600,7 +3649,7 @@ p.quiz-numeric-hint {
     margin: 0 0 0.35rem;
     font-variant-numeric: tabular-nums;
 }
-.quiz-results-sub {
+p.quiz-results-sub {
     font-family: var(--mono);
     font-size: 0.82rem;
     color: var(--text-dim);

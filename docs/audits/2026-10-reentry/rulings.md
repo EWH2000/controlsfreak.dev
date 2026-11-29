@@ -970,3 +970,52 @@ Dispositions (the assistant's, not his words), all in PR #679:
 - **Run length.** His "that's fine" is taken as said of the run
   before this one, which the assistant had told him ran well past its
   estimate. It is not read as changing how long a run should take.
+
+## 28. Green light on the quiz banks, and an idea about forums *(2026-11-28, evening)*
+
+One message from the owner, after the launch (PR #679). In full, typos
+his:
+
+> Your assumption about "my signature" being green light and not
+> literal was correct. Good status update, nothing outside that I feel
+> I need to address. Green light on the quiz banks. Also it may not be
+> a bad idea to have an agent scour forms such as hvac-talk to find
+> real stories to draw inspiration fron for quizzes and educatuon pages
+> to supplement the ones I provide when requested. If this breaks any
+> copyright rules or even gets into a grey aera, it's not worth it, but
+> just another idea.
+
+Dispositions (the assistant's, not his words):
+
+- **The signature.** §27's reading stands, now on his word: a green
+  light, not a literal signature. Nothing is added to the page.
+- **The calls the board put to him at launch** (the hub step, which
+  pages link back, the card's wording). He raised nothing about them.
+  They stay as built. That is recorded as no change asked, not as his
+  approval of each one.
+- **The quiz banks.** The run started on this message. Its two
+  look-and-feel fixes to the quiz pages are PR #680 (codebase-issues
+  #341 and #343), offered to him on the board as a before and after:
+  an optional look that nothing waits on. The banks follow in their own
+  pull request, which carries their record.
+- **The forum idea** is not taken up for the forum he named. That is
+  the assistant's call, and it reads his rule as agreeing with it. That
+  forum's robots file, read on 2026-11-28, has a group
+  headed "Block AI Bots" that lists AI crawlers and agents by name,
+  among them ones from the company that makes this assistant, and
+  disallows the whole site to them. That is the site saying no, before
+  any question of copyright. No agent read the forum; the robots file
+  is all that was fetched. This is not a
+  legal opinion, and the assistant did not read the forum's terms of
+  use. Two further points are the assistant's own. As it understands
+  copyright, wording is protected and a fact or a failure pattern is
+  not, so the risk here was never the pattern; it was reading a site
+  against its stated wishes. And a forum story is a field anecdote
+  with no source: under this project's standing rule such a fact is
+  the owner's to confirm, so a forum find would have gone to him as a
+  question, with the page holding its conservative wording until he
+  answered. Offered in its place, on the board's
+  menu and not started: fault patterns from documents that are
+  published to be cited (manufacturer application guides and service
+  bulletins, government and national-laboratory guides), each cited,
+  never their wording. His own stories stay the first source.
