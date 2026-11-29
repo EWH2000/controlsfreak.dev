@@ -16217,13 +16217,16 @@ numbers are as merged and will drift.
   lanes should use a detached checkout.
   *(fixed 2026-11-28 · PR #681: all five; a sixth the wave's own run
   found, a fixer that replaced a question leaving the next review a
-  stale id list; and seven more the script's own two blind reviews
-  found, where the lane took a reviewer's word for which commit it had
-  read, for its clean flag against its own must-fix list and for its
-  list of new ids, dropped or mislabelled a question a fixer had
-  added, and never had an edit to an existing question read. The
-  script now decides each of those itself, and its header lists the
-  ways a lane can end. The lane also
+  stale id list; and eight more the script's own three blind reviews
+  found. The lane took a reviewer's word for which commit it had read,
+  for its clean flag against its own must-fix list, for its list of
+  new ids, and for a clean verdict with no evidence behind it; it
+  dropped, then mislabelled, a question a fixer had added; no brief
+  had an edit to an existing question read; and its closing log line
+  named green CI as the whole merge condition. The script now checks
+  the first five itself, the reviewer's brief covers the edit, the log
+  line points at the header, and the header lists the ways a lane can
+  end. The lane also
   stops at a pushed branch per bank, with no pull request of its own,
   and its reviews run on Opus. The other bullets of this entry are
   open.)*
@@ -16900,7 +16903,14 @@ points are here; the lesson-side ones are content-audit #106.
   `headSha` is the head before the fix, though the fixer may have
   pushed; the throwaway Playwright config and the `node_modules` link
   are ignored through this box's `.git/info/exclude`, not the tracked
-  `.gitignore`.
+  `.gitignore`. From its third review: the reviewer's brief accepts a
+  confined edit to an existing question even in the first round, when
+  only a fixer may make one; an edited existing question needs no
+  evidence row; a cut a fixer reports is not checked against the next
+  review's list; the script takes a fixer's word for the commit it
+  pushed (the orchestrator's byte-identity check is the backstop);
+  and "Keep ids stable unless a fix says to re-key" can be read as
+  leave to change an id.
 - **Practice pages say "ten questions"**: all six grown pages in
   their intro, and three (`start-stop-commands`, `temperature-sensors`,
   `pump-control`) in their description too. True of a run (`defaultCount` is 10), and it could now be read
@@ -16914,11 +16924,13 @@ points are here; the lesson-side ones are content-audit #106.
   `shared-transformer-crossed-legs`, explanation only. It said "see
   the numeric question", which points at another question in a sampled
   bank that now holds two; it names the fault instead. Every other
-  change to the six banks is an addition.
+  change to the six banks' questions is an addition (two header
+  comments were also reworded).
 - **`✓` in snippets** (ten questions site-wide, two of them new:
   `zero-ten-xmtr-unpowered`, `bi-floating-return`) is outside the
   bundled mono face, so it draws from the visitor's system font. In
   this box's test browser, which has no font with it, it is an empty
-  box (seen in the render of `bi-floating-return`).
+  box (seen in the render of `bi-floating-return`). `→` in the same
+  snippets is outside the face's range too.
 
 Open.
