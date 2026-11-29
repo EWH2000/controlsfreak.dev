@@ -7,7 +7,7 @@
      "Shipped" lines go at the TOP, in plain language. -->
 
 **Week:** Nov 27 – Dec 3
-**Run:** done — Six quiz banks grew, on your green light: Start/Stop Commands, Status & Proof, Temperature Sensors, Commanding Actuators and Controller Wiring are at 15 questions, and Pump Control is at 13. The two look-and-feel fixes to the quiz pages are live (v3.94.1); the before and after is under Your turn. One thing to know: across the site, the right answer is the longest choice in about four of every five multiple-choice questions. Shuffling does not hide that. Fixing it is on the Menu, for you to pick.
+**Run:** done — Six quiz banks grew, on your green light: Start/Stop Commands, Status & Proof, Temperature Sensors, Commanding Actuators and Controller Wiring are at 15 questions, and Pump Control is at 13. The two look-and-feel fixes to the quiz pages are live (v3.94.1). You looked at the before and after and reported one thing: in a code box that scrolls, the text has no gap at the box's edge and runs onto the amber bar. That is logged, not fixed, and on the Menu. One thing to know: across the site, the right answer is the longest choice in about four of every five multiple-choice questions. Shuffling does not hide that. Fixing it is on the Menu, for you to pick.
 
 ## The five
 
@@ -19,7 +19,7 @@
 
 ## Your turn
 
-- Optional: look at the quiz pages' [before and after](https://command.home.arpa/cfboard/quiz-look/) and say so if you want any of it changed back. Nothing waits on it.
+Nothing is waiting on you.
 
 ## Shipped
 
@@ -102,6 +102,7 @@
 
 ### Menu for the next five
 
+- Give the quiz code box a gap at its edges, so the text never touches the border or sits on the amber bar. You reported it on Nov 28. It is a small change to the look of every quiz page, so you would get a before and after.
 - Rework the older multiple-choice questions so the right answer is not the longest choice, and add a test that holds new questions to it.
 - Fix the Pump Control lesson's paragraph on constant-speed pumps and the older quiz explanation that repeats it, and bring back the question that was cut.
 - More quiz banks: 24 quizzes are still under 15 questions.
