@@ -3798,8 +3798,9 @@ find-the-fault game for the Bus Section Isolation lesson, as more
 levels there or as a simulator page of its own. It is tracked under
 that lesson, at `[future: more levels for the Bus Section Isolation
 game — multiple floors and networks]`, with his words. As evaluated
-there it is a pattern-reading game with nothing electrical in it, so
-it is not this entry and would not deliver it.
+there, its first version would be a pattern-reading game with no
+electrical faults, which would not deliver this entry. Which faults
+it deals is still his to say.
 
 **Desktop-only on mobile/touch *(2026-06-13)*.** Click-to-wire +
 drag-to-place has the same touch flaw as the Function-Block Editor — a
@@ -6299,7 +6300,7 @@ refute:
   engine as untouched as a new page would. What picks the home is
   what each page is for, the build-hidden-then-launch path a new page
   gets, and that the BACnet hub (`html/bacnet/index.html`) lists no
-  simulator.
+  simulator today, a gap a separate page would fill.
 - **The weak point of a first version.** With only the lesson's two
   faults, dealing the fault type at random adds no difficulty: the
   engine's `statusAt()` reports offline controllers for a break and a
@@ -6307,20 +6308,26 @@ refute:
   pattern gives the type away. A bigger game gets harder only with
   facts he has not given yet, and the engine's header comment caps the
   page's field-practice statements at what he has said.
-- **Not `[future: bus simulator]`.** That entry is an electrical and
-  addressing simulator (polarity, termination, biasing). This is a
-  find-the-fault game with nothing electrical in it. They stay two
-  notes; a game built first would not do what the BACnet MS/TP lesson
-  says a bus simulator is for.
-- **What would change the answer.** If "harder" means more floors
-  with the same two faults, and "networks" means only more trunks, an
+- **Not `[future: bus simulator]`.** That entry is a wiring,
+  addressing and traffic simulator (polarity, termination, biasing;
+  token passing and the ring re-forming when a device drops). The
+  bigger game, as evaluated here, is played from what the supervisor
+  or router reports about each controller, with no electrical faults
+  unless he names some. They stay two notes until he says which
+  faults the bigger game deals; one built on status patterns alone
+  would not do what the BACnet MS/TP lesson says a bus simulator is
+  for.
+- **What would change the answer.** If the bigger game means more
+  floors with the same two faults, and "networks" means only more
+  trunks, an
   optional harder section at the end of the lesson is as good and
   costs less: no new landing card, counts or launch. If each check
   should cost time and reveal a reading, the scenario drills near the
   top of this file ("Each choice costs sim-time and reveals
   readings") are the better home.
-- **First step, on his word:** a rough hidden mockup, two floors and
-  two trunks, for him to play on a phone before any engine is settled.
+- **First step, once he says to start (the assistant's proposal):** a
+  rough hidden mockup, two floors and two trunks, for him to play on a
+  phone before any engine is settled.
 - **To ask him before any build:** what "networks" means (several
   trunks off one router, or several routers); whether a trunk stays on
   one floor or runs between floors, and how the MAC addresses are
@@ -6347,16 +6354,18 @@ Both are new pages: built hidden, merged hidden, public only on his
 yes. The scopes above are the assistant's starting points, not his
 rulings.
 
-**Export from the planner, as evaluated 2026-11-28** (the assistant's
+**Export from the addressing planner, as evaluated 2026-11-28** (the assistant's
 plan; he has asked for nothing beyond the sentence above):
 
-- *Today* no page prints or downloads: nothing under `html/` calls
-  `window.print()`, builds a `Blob` or carries a `download`
-  attribute. The shared print rules in `html/styles.css` set the light
-  colours, drop the gutter art and print every tab pane
-  (`.tab-pane { display: block !important; }`); none of them hides
-  the nav, the footer or a page's buttons and inputs, and none
-  manages page breaks. `details-print.js` opens every `<details>`.
+- *Today* no page has a print button or a download: nothing under
+  `html/` calls `window.print()`, builds a `Blob` or carries a
+  `download` attribute. The shared print rules in `html/styles.css`
+  set the light colours, drop the gutter art and print every tab pane
+  (`.tab-pane { display: block !important; }`). The only other things
+  they hide are the glossary panels and the block editor's live view
+  in an inactive tab, so the nav, the footer and a page's buttons and
+  inputs all print. None manages page breaks. `details-print.js` opens
+  every `<details>`.
 - *The plan:* a "Print / Save as PDF" button that calls
   `window.print()` over print rules written for that page alone: the
   site chrome and the inputs hidden, a title block the reader fills
@@ -6368,8 +6377,8 @@ plan; he has asked for nothing beyond the sentence above):
   vanilla-JS rule, which bans libraries, not hand-written code. It is
   held back on cost: page breaks and fonts by hand, and it still needs
   a download. Reconsider it if the print dialog falls short for him.
-  A library is ruled out, which answers the jsPDF question in the
-  parked Controller commissioner entry above.
+  A library is ruled out, which settles the jsPDF half of the export
+  question in the parked Controller commissioner entry above.
 - *Not checked:* what any browser prints, how a phone's print dialog
   offers a PDF, and whether print or a download does anything inside
   the Android wrapper's web view.

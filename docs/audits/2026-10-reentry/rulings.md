@@ -1043,10 +1043,10 @@ about the quiz code box (codebase-issues #349). The first, in full:
 > new arc?
 
 The assistant answered yes, with one qualifier (item 3 of the week's
-five was ticked on the assistant's call, §28: "If you'd rather that
-item stay open until the longest-answer problem is fixed, say so and
-it becomes the first item of the next five."). It then suggested a
-next five in these words: "For the next five, my suggestion is those
+five was ticked on the assistant's call, see §28). The qualifier
+ended: "If you'd rather that item stay open until the longest-answer
+problem is fixed, say so and it becomes the first item of the next
+five." The assistant then suggested a next five in these words: "For the next five, my suggestion is those
 first three plus two new builds from your field list: the BACnet
 addressing planner and the trend capacity planner. Tell me to go with
 that, or name your own five or a theme, and I'll put it on the board."
@@ -1084,7 +1084,7 @@ Dispositions (the assistant's, not his words):
   specification: he did not say what the PDF is for, and the board
   asks. What the assistant found and plans is in
   `docs/site-ideas-and-friction.md`, under the two planners: no page
-  prints or downloads today; the plan is the browser's own print
+  has a print button or a download today; the plan is the browser's own print
   dialog over a print layout written for that page, with a CSV
   download and a Copy button beside it. None of it has been tried in
   a browser.
@@ -1093,8 +1093,8 @@ Dispositions (the assistant's, not his words):
   The evaluation is the assistant's and is in the same file, under
   the Bus Section Isolation lesson: a separate simulator page, later,
   with the lesson left as it is. That agrees with his "I think so".
-  It was not built to agree: a second read was set to refute it, and
-  it stood on narrower grounds than the first read gave (a bigger
+  A second read was set to refute it, and it stood on narrower
+  grounds than the first read gave (a bigger
   building needs a new engine in either home, so the cost of building
   does not pick between them). It names what would change the
   answer, and what to ask him before anything is built.
@@ -1102,4 +1102,5 @@ Dispositions (the assistant's, not his words):
   holds: which item to run first; what columns his own address list
   carries and what the PDF is for; and what "networks" means for the
   bigger game, with how a trunk runs between floors. None of them
-  holds a merge, and the first two carry a default.
+  holds a merge. The board gives a default for which item runs first
+  and for the planner's columns.
