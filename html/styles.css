@@ -3346,12 +3346,12 @@ p.quiz-progress-text {
 
 /* Figure slot — the engine clones a question's `figure` SVG out of the
    page's static figure bank into here (see quiz-engine.js's schema
-   header). Framed like .quiz-snippet below because it plays the same
-   role: a block of evidence the prompt refers to. No margin: the parent
-   .quiz-question-pane is a flex column with gap, which owns the spacing
-   for every slot (.quiz-snippet-slot zeroes its margin for the same
-   reason) — a margin here double-counts and frames the figure
-   asymmetrically.
+   header). Framed like the snippet box below (.quiz-snippet-slot)
+   because it plays the same role: a block of evidence the prompt refers
+   to. No margin: the parent .quiz-question-pane is a flex column with
+   gap, which owns the spacing for every slot (.quiz-snippet-slot zeroes
+   its margin for the same reason) — a margin here double-counts and
+   frames the figure asymmetrically.
    ⚠️ width:100% does NOT make a dense figure phone-safe, it only stops
    it overflowing. A viewBox-scaled SVG shrinks its labels with the
    frame: an 8.5px label in a 980-unit viewBox renders ~3.3px on a 375px
@@ -3375,7 +3375,6 @@ p.quiz-progress-text {
     margin: 0;
 }
 
-.quiz-snippet-slot { margin: 0; }
 /* A snippet keeps its lines (white-space: pre): frames, trend rows and
    tables need their columns, so a line wider than the box scrolls
    sideways instead of wrapping. At 375px about 33 characters fit and most
@@ -3383,45 +3382,69 @@ p.quiz-progress-text {
    that has more to scroll to (codebase-issues #341). A snippet that fits
    shows no bar; one that overflows shows the right bar at rest, both
    while scrolled part-way, and only the left bar at the end.
-   How, in CSS alone, top layer first:
-   1-2. Two covers in the snippet's own colour, one per side, attached
-        `local`: they ride with the content, so a cover sits over its
-        bar only while that end of the content is in view. Each is
-        twice the bar's width and 2px taller than the box, centred, so
-        neither an antialiased edge of the bar nor a sub-pixel row where
-        the two attachments round differently shows past one.
-   3.   The bars, attached `scroll` (fixed to the box). ONE layer paints
-        both: a repeating gradient whose period is the box width less
-        the bar, so the 3px stripe lands on the left edge and again on
-        the right. It is one layer, not one per side, because
-        tests/fill-token-misuse.spec.js counts every -fill reference and
-        needs each one in a declaration of its own; two bar layers would
-        put two in this background-image.
-   Backgrounds paint under text, so glyphs that scroll under an edge are
-   drawn over its bar. --amber-fill is object paint, never ink (the -fill
-   family rule): it measures 8.10:1 on --surface-3 dark and 3.10:1 light,
-   over WCAG 1.4.11's 3:1. A browser without `local` attachment keeps the
-   covers at the edges, which hides both bars: the snippet looks as it
-   did before the marker. */
+   Two boxes, because a scroll box clips its content at the OUTSIDE of
+   its padding (codebase-issues #349). When the <pre> was both the frame
+   and the scroller, its side padding showed only at the end the scroll
+   had reached: everywhere else the letters ran through the padding to
+   the border, and over a bar painted at that edge. So:
+   - .quiz-snippet-slot (the engine's wrapper) is the BOX: the border,
+     the background, and 1rem of side padding that the text can never
+     enter, because it lies outside the scroller.
+   - .quiz-snippet (the <pre>) is a bare SCROLLER inside it: no side
+     padding, so it clips its text 1rem in from the border on both sides,
+     at rest, part-way and at the end. It keeps the vertical padding, so
+     the box is exactly as tall as before and a desktop scrollbar sits at
+     its foot, and its own opaque background, so the text always has one
+     directly behind it.
+   - The bars are the slot's ::before (left) and ::after (right), drawn
+     in the side padding at the border, so no letter can ever reach one.
+     quiz-engine.js shows each by toggling .quiz-snippet-slot--more-left
+     / --more-right from the scroller's position (see "Snippet edge
+     marker" there). Without the script neither class is set and no bar
+     shows: the snippet still has its gap and still scrolls.
+   A snippet that fits has its text 1rem from the left border and 0.85rem
+   from the top, exactly as when the <pre> carried the padding.
+   --amber-fill is object paint, never ink (the -fill family rule): it
+   measures 8.10:1 on --surface-3 dark and 3.10:1 light, over WCAG
+   1.4.11's 3:1. The slot has no display rule of its own, so the UA's
+   [hidden] still hides it on a question without a snippet. */
+.quiz-snippet-slot {
+    position: relative;
+    margin: 0;
+    padding: 0 1rem;
+    background-color: var(--surface-3);
+    border: 1px solid var(--border);
+    border-radius: 0;
+}
+.quiz-snippet-slot::before,
+.quiz-snippet-slot::after {
+    content: '';
+    display: none;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background-color: var(--amber-fill);
+}
+.quiz-snippet-slot::before { left: 0; }
+.quiz-snippet-slot::after { right: 0; }
+.quiz-snippet-slot--more-left::before,
+.quiz-snippet-slot--more-right::after { display: block; }
 .quiz-snippet {
     font-family: var(--mono);
     font-size: 0.82rem;
     line-height: 1.55;
     color: var(--text);
     background-color: var(--surface-3);
-    background-image:
-        linear-gradient(var(--surface-3) 0 0),
-        linear-gradient(var(--surface-3) 0 0),
-        repeating-linear-gradient(to right, var(--amber-fill) 0 3px, transparent 3px calc(100% - 3px));
-    background-position: left center, right center, left center;
-    background-size: 6px calc(100% + 2px), 6px calc(100% + 2px), 100% 100%;
-    background-repeat: no-repeat;
-    background-attachment: local, local, scroll;
-    border: 1px solid var(--border);
-    border-radius: 0;
-    padding: 0.85rem 1rem;
+    padding: 0.85rem 0;
     white-space: pre;
     overflow-x: auto;
+}
+/* A scroll cue means nothing on paper. Same selectors as the rule that
+   shows the bars, so this later rule wins on order. */
+@media print {
+    .quiz-snippet-slot--more-left::before,
+    .quiz-snippet-slot--more-right::after { display: none; }
 }
 
 .quiz-choices {

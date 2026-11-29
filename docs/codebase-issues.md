@@ -16990,3 +16990,32 @@ as #680 had. Two things to solve:
 have to follow whatever the fix does.
 
 Open.
+
+*(Fixed 2026-11-29, branch `fix/quiz-snippet-edge-gap`, v3.94.2, by
+the wrapper route above. `div.quiz-snippet-slot` is the box now: the
+border, the background and 1rem of side padding. The `pre` inside it
+keeps its vertical padding but has none at the sides, so it clips its
+text 1rem in from the border wherever the scroll stands. The bars are
+the slot's `::before` and `::after`, 3px of `--amber-fill` at the
+border inside that padding, hidden in print. `quiz-engine.js` shows
+each by toggling `.quiz-snippet-slot--more-left` / `--more-right`
+from the `pre`'s scroll position, with 1px of slack, on scroll, on
+resize, when a web font finishes loading and once per render; the
+listener and the observation move to each new snippet. Measured as
+above on the fixed build, at 320, 375 and 412 px in both themes: the
+gap is 16 px on both sides at rest and part-way, and 16 px left,
+16.28 px right at the end, with no character over a bar. A snippet
+that fits renders byte-for-byte as before at 320, 412 and 1280 px
+(screenshots at a device pixel ratio of 2); at 375 px the one row that
+differs is the box's last row at both ends, where the old layers drew
+amber pixels their covers missed and the new box draws background.
+`tests/quiz-look.spec.js` now pins, on this question reached through
+the quiz's own Questions and Order settings, at 320 and 412 px in both
+themes, at rest, part-way and at the end: every drawn character's
+Range rect at least the side padding from the border and clear of
+every bar; a bar, in `--amber-fill` and inside the side padding, on
+exactly the sides where text runs past the clip; and, from decoded
+screenshots, nothing but background in either side padding except a
+showing bar. It also pins a snippet that fits (no bar, text 1rem from
+the left border) and that moving to the next question drops the old
+snippet's scroll listener, its observation and its bars.)*
