@@ -6361,11 +6361,8 @@ plan; he has asked for nothing beyond the sentence above):
   `html/` calls `window.print()`, builds a `Blob` or carries a
   `download` attribute. The shared print rules in `html/styles.css`
   set the light colours, drop the gutter art and print every tab pane
-  (`.tab-pane { display: block !important; }`). The only other things
-  they hide are the glossary panels and the block editor's live view
-  in an inactive tab, so the nav, the footer and a page's buttons and
-  inputs all print. None manages page breaks. `details-print.js` opens
-  every `<details>`.
+  (`.tab-pane { display: block !important; }`). None manages page
+  breaks. `details-print.js` opens every `<details>`.
 - *The plan:* a "Print / Save as PDF" button that calls
   `window.print()` over print rules written for that page alone: the
   site chrome and the inputs hidden, a title block the reader fills
