@@ -152,10 +152,10 @@ module.exports = [
         choices: [
             { id: 'a', text: 'The actuator has failed — every healthy damper actuator drives itself to a safe end the moment its power drops, and this one never moved at all.' },
             { id: 'b', text: 'The controller lost its program in the outage; once the program is reloaded, the damper\'s power-loss position will start working again.' },
-            { id: 'c', text: 'Nothing failed — a non-spring actuator stops where power left it. Closing on power loss takes a spring-return, fail-closed actuator.', correct: true },
+            { id: 'c', text: 'Nothing failed — a non-spring actuator stops where power left it. Closing on power loss takes a fail-closed actuator (spring or capacitor).', correct: true },
             { id: 'd', text: 'Its direction switch is set to reverse acting, and that also reverses where the actuator goes when power drops.' }
         ],
-        explain: 'Read the schedule before blaming the spring: OAD-1 <em>has</em> no spring. A non-spring (fail-in-place) actuator just stops wherever it was when the power went — part open going in, part open now — while HWV-1, a spring-return normally-open valve, did exactly what its spring is for and drove full open. Where a device lands on power loss is decided when the hardware is picked, and it happens precisely when the software is gone, so a program reload can\'t reach it — and neither can the direction switch, which maps signal to stroke, and with the power out there is no signal to map. If this damper has to close when control disappears — the posture the freeze-protection convention gives an outdoor-air damper — the remedy is a spring-return, fail-closed actuator: a selection, not a repair.',
+        explain: 'Read the schedule before blaming the spring: OAD-1 <em>has</em> no spring. A non-spring (fail-in-place) actuator just stops wherever it was when the power went — part open going in, part open now — while HWV-1, a spring-return normally-open valve, did exactly what its spring is for and drove full open. Where a device lands on power loss is decided when the hardware is picked, and it happens precisely when the software is gone, so a program reload can\'t reach it — and neither can the direction switch, which maps signal to stroke, and with the power out there is no signal to map. If this damper has to close when control disappears — the posture the freeze-protection convention gives an outdoor-air damper — the remedy is a fail-closed actuator — spring-return, or the capacitor-backed electronic fail-safe kind: a selection, not a repair.',
         learnMore: { href: '/education/commanding-actuators.html#direction-and-fail', label: 'Commanding Actuators — direction and fail posture' },
         tags: ['signals', 'commanding-actuators', 'fail-posture', 'gotcha']
     },
@@ -219,7 +219,7 @@ module.exports = [
         id: 'stroke-is-not-flow',
         prompt: 'A modulating valve\'s actuator answers a 50% command with exactly 50% stroke — spans matched, feedback agreeing. That guarantees the coil is now getting about half of the valve\'s full flow.',
         answer: false,
-        explain: 'Stroke is position; flow is what that position buys, and the lesson is blunt that fifty percent stroke is rarely fifty percent flow. How much a given stroke passes is valve sizing and authority — how much of the branch\'s pressure drop the valve has to own — and that math lives in the Valve Cv Sizing and Valve Authority tools, deliberately outside this lesson. Matched spans and honest feedback get you an honest <em>stroke</em>; they can\'t make stroke and flow the same number.',
+        explain: 'Stroke is position; flow is what that position buys, and the lesson is blunt that fifty percent stroke is rarely fifty percent flow. How much a given stroke passes is valve sizing and authority — how much of the branch\'s pressure drop the valve has to own — and that math lives in the Valve Cv Sizing and Valve Authority tools, deliberately outside this lesson. Matched spans and a sound linkage get you an honest <em>stroke</em>; they can\'t make stroke and flow the same number.',
         learnMore: { href: '/education/commanding-actuators.html#feedback-and-floating', label: 'Commanding Actuators — the closing boundary' },
         tags: ['signals', 'commanding-actuators', 'feedback']
     },
