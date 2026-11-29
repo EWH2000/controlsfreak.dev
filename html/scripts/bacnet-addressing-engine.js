@@ -1,8 +1,32 @@
 // ──────────────────────────────────────────────────────────────────────
 // bacnet-addressing-engine.js — the checks behind
 // /tools/bacnet-addressing-planner.html: read a pasted BACnet device list
-// (name, device instance, network number, MAC address) and report every
-// addressing problem the list itself shows, in words.
+// (name, device instance, network number, MAC address) and report, in
+// words, what these checks find (each finding's `code` in brackets):
+//   - a device instance not written as a whole number in plain digits
+//     [instance-nan], outside 0 to 4194302 [instance-range], or the
+//     reserved 4194303 [instance-reserved];
+//   - a network number not written as a whole number in plain digits
+//     [network-nan], outside 1 to 65534 [network-range], or 0
+//     [network-local] or 65535 [network-broadcast];
+//   - a MAC address read as neither MS/TP nor BACnet/IP
+//     [mac-unrecognised], the MS/TP broadcast address 255
+//     [mac-broadcast], or an MS/TP address from 128 to 254 [mac-slave];
+//   - a device instance on more than one row, anywhere in the list
+//     [instance-duplicate];
+//   - a MAC address on more than one row of one network number
+//     [mac-duplicate];
+//   - a network number carrying both MS/TP and BACnet/IP addresses
+//     [network-mixed];
+//   - a name on more than one row, matched without regard to case
+//     [name-duplicate];
+//   - a row with an empty cell among the four [missing-cell], or with a
+//     non-empty cell past the fourth [extra-cells];
+//   - a first line read as a header row and skipped [header-skipped];
+//   - per MS/TP network, a summary: the devices with a valid MS/TP
+//     address, the lowest and highest address in use, and the unused
+//     addresses from 0 up to the highest one in use from 0 to 127
+//     [mstp-summary].
 //
 // Loaded as a *classic* script (no type="module"), same convention as
 // /scripts/bus-isolation-engine.js and /scripts/point-arbitration.js: the
@@ -54,17 +78,20 @@
 //
 //   BacnetAddressing.parse(text) → { delimiter, header, rows }
 //       The reading step on its own. rows: [{ line, cells, extra }] where
-//       `cells` always has four entries and `extra` counts the cells past
-//       the fourth.
+//       `cells` always has four entries and `extra` counts the NON-EMPTY
+//       cells past the fourth (an empty one, such as the trailing tab of
+//       a spreadsheet paste or a trailing comma, is not counted).
 //   BacnetAddressing.readInstance(cell) / readNetwork(cell) / readMac(cell)
 //       Classify one cell: { state, value, … }. See each function.
 //   BacnetAddressing.toCsv(report) → string
 //       The checked list as RFC 4180 CSV: a UTF-8 byte-order mark, a
-//       header row, then one row per device — the four cells as entered
-//       plus the status. CRLF after every record. A field holding a comma,
-//       a quote, CR or LF is quoted, with quotes doubled. A cell starting
-//       with = + - or @ gets a leading single quote first, so a
-//       spreadsheet shows it as text instead of running it as a formula.
+//       header row, then one row per device — its line number (the same
+//       number the findings and the on-screen table give), the four cells
+//       as entered, and the status. CRLF after every record. A field
+//       holding a comma, a quote, CR or LF is quoted, with quotes doubled.
+//       A cell starting with = + - or @ gets a leading single quote first,
+//       so a spreadsheet shows it as text instead of running it as a
+//       formula.
 //   BacnetAddressing.toTsv(report) → string
 //       The same rows, tab-separated, LF line ends, for the clipboard. The
 //       same formula guard applies (a paste runs formulas as readily as a
@@ -75,7 +102,7 @@
 //
 // ── WHAT IS CHECKED, AND WHERE EACH FACT COMES FROM ──────────────────
 // Every BACnet fact in a finding below is carried by one of the site's
-// own pages, or is a range ASHRAE 135 itself defines:
+// own pages, or is a range or a rule ASHRAE 135 itself defines:
 //   - device instance 0 to 4194302, unique across the whole internetwork
 //     (education/bacnet-networking.html, "Three addresses, one device");
 //     4194303 is the unassigned/wildcard instance
@@ -93,10 +120,14 @@
 //     47808 (bacnet-networking.html; tools/bacnet-ip-converter.html), so
 //     an address written without a port is read as port 47808, and the
 //     same IP on two ports is two different MACs;
-//   - the MS/TP note's one "why" sentence is the lesson's own: a token
-//     holder polls the addresses between itself and the next known
-//     master, and never polls above its own Max_Master
-//     (bacnet-mstp.html, "The token ring").
+//   - the MS/TP note's one "why" sentence draws on the lesson, in this
+//     file's words rather than a quotation: a token holder polls the
+//     addresses between itself and the next known master, and never
+//     polls above its own Max_Master (bacnet-mstp.html, "The token ring");
+//   - the Object_Name of a Device object (the device's BACnet name) is
+//     unique across the whole internetwork (the standard's rule). The
+//     name finding states it as a condition, because the name column
+//     may hold some other label.
 // Nothing here says how a site should be numbered or what a technician
 // should do first: the tool reports what the list shows and stops.
 //
@@ -137,7 +168,7 @@ const BacnetAddressing = (function () {
 
     // Column names, as the CSV header and the missing-cell findings say them.
     const COLUMNS = ['name', 'device instance', 'network number', 'MAC address'];
-    const CSV_HEADER = ['Name', 'Device instance', 'Network number', 'MAC address', 'Status'];
+    const CSV_HEADER = ['Line', 'Name', 'Device instance', 'Network number', 'MAC address', 'Status'];
 
     const CODES = [
         'instance-nan', 'instance-range', 'instance-reserved', 'instance-duplicate',
@@ -282,7 +313,10 @@ const BacnetAddressing = (function () {
                 }
             }
             const cells = [0, 1, 2, 3].map((k) => (k < all.length ? all[k] : ''));
-            rows.push({ line: f.line, cells, extra: Math.max(0, all.length - 4) });
+            // Only a cell with something in it counts: a trailing delimiter
+            // (a spreadsheet's trailing tab, a trailing comma) is not data.
+            const extra = all.slice(4).filter((c) => c !== '').length;
+            rows.push({ line: f.line, cells, extra });
         }
         return { delimiter, header, rows };
     }
@@ -291,7 +325,8 @@ const BacnetAddressing = (function () {
 
     const WHOLE = /^[+-]?\d+$/;
 
-    // state: 'missing' | 'nan' (not a whole number) | 'range' (outside
+    // state: 'missing' | 'nan' (not plain digits: '1.0', '1e3' and '0x10'
+    // are 'nan' too, whatever number they stand for) | 'range' (outside
     // 0..4194302, but not 4194303) | 'reserved' (4194303) | 'ok'.
     function readInstance(cell) {
         const s = String(cell == null ? '' : cell).trim();
@@ -391,7 +426,7 @@ const BacnetAddressing = (function () {
             add('warning', 'missing-cell', missing, text);
         });
 
-        // More than four cells, grouped.
+        // A non-empty cell past the fourth, grouped.
         const wide = devices.filter((d) => d.extra > 0);
         if (wide.length) {
             wide.forEach((d) => flag(d, 'warning', 'more than four cells'));
@@ -408,9 +443,10 @@ const BacnetAddressing = (function () {
             const ic = d.cells[1];
             switch (d.inst.state) {
                 case 'nan':
-                    flag(d, 'error', 'device instance is not a whole number');
+                    flag(d, 'error', 'device instance not written as a whole number in plain digits');
                     add('error', 'instance-nan', [d], ref + ': the device instance “' + ic +
-                        '” is not a whole number. A device instance is a whole number from 0 to ' + INSTANCE_MAX + '.');
+                        '” is not written as a whole number in plain digits. A device instance is a whole ' +
+                        'number from 0 to ' + INSTANCE_MAX + '.');
                     break;
                 case 'range':
                     flag(d, 'error', 'device instance outside 0 to ' + INSTANCE_MAX);
@@ -429,9 +465,9 @@ const BacnetAddressing = (function () {
             const nc = d.cells[2];
             switch (d.net.state) {
                 case 'nan':
-                    flag(d, 'error', 'network number is not a whole number');
+                    flag(d, 'error', 'network number not written as a whole number in plain digits');
                     add('error', 'network-nan', [d], ref + ': the network number “' + nc +
-                        '” is not a whole number. A network number is a whole number from ' +
+                        '” is not written as a whole number in plain digits. A network number is a whole number from ' +
                         NETWORK_MIN + ' to ' + NETWORK_MAX + '.');
                     break;
                 case 'local':
@@ -579,13 +615,15 @@ const BacnetAddressing = (function () {
                 text += unused.length
                     ? ' Unused addresses from 0 to ' + highestMaster + ': ' + runsText(unused) + '.'
                     : ' No unused addresses from 0 to ' + highestMaster + '.';
-                text += ' From the BACnet MS/TP lesson: a token holder polls the addresses between itself ' +
-                    'and the next known master for newcomers, and it never polls above its own Max_Master.';
+                text += ' The BACnet MS/TP lesson explains that a token holder polls the addresses between ' +
+                    'itself and the next known master for newcomers, and that it never polls above its own Max_Master.';
             }
             add('note', 'mstp-summary', mstp.slice().sort((a, b) => a.line - b.line), text);
         }
 
-        // Repeated names — a note only.
+        // Repeated names — a warning, one per name. The rule it states is
+        // conditional: the name column may hold the BACnet device name,
+        // or only the reader's own label.
         const byName = new Map();
         for (const d of devices) {
             const n = d.cells[0];
@@ -596,10 +634,11 @@ const BacnetAddressing = (function () {
         }
         for (const group of byName.values()) {
             if (group.length < 2) continue;
-            group.forEach((d) => flag(d, 'note', 'name used on ' + group.length + ' rows'));
-            add('note', 'name-duplicate', group, 'The name ' + group[0].cells[0] + ' is on ' +
-                plural(group.length, 'row') + ': ' + joinAnd(group.map((d) => 'line ' + d.line)) + '. The name ' +
-                'column is your label for the list, so this tool reports a repeat as a note, not an error.');
+            group.forEach((d) => flag(d, 'warning', 'name used on ' + group.length + ' rows'));
+            add('warning', 'name-duplicate', group, 'The name ' + group[0].cells[0] + ' is on ' +
+                plural(group.length, 'row') + ': ' + joinAnd(group.map((d) => 'line ' + d.line)) + '. If the ' +
+                'name column holds the BACnet device name of each device (the Object_Name of its Device ' +
+                'object), BACnet requires that name to be unique across the whole internetwork.');
         }
 
         // Order: severity, then first line, then the CODES order.
@@ -661,11 +700,17 @@ const BacnetAddressing = (function () {
     }
 
     function exportRows(report) {
-        return [CSV_HEADER].concat(report.devices.map((d) => d.cells.concat([d.status])));
+        // The line number first: the findings say "line 13", so the export
+        // carries the same number the on-screen table shows.
+        return [CSV_HEADER].concat(report.devices.map((d) => [String(d.line)].concat(d.cells, [d.status])));
     }
 
+    // The byte-order mark, written as an escape so the source holds no
+    // invisible character.
+    const BOM = '\uFEFF';
+
     function toCsv(report) {
-        return '﻿' + exportRows(report).map((r) => r.map(csvField).join(',') + '\r\n').join('');
+        return BOM + exportRows(report).map((r) => r.map(csvField).join(',') + '\r\n').join('');
     }
 
     function toTsv(report) {

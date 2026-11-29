@@ -56,11 +56,43 @@ test.describe('bacnet-addressing-engine: the file itself', () => {
             'XMLHttpRequest', 'navigator']) {
             expect(code.includes(banned), 'the engine must not use ' + banned).toBe(false);
         }
-        // `window` appears once: the export guard on the last line.
+        // `window` appears twice, and both are in the export guard on the
+        // last line.
         const windows = code.match(/\bwindow\b/g) || [];
         expect(windows.length).toBe(2);
-        expect(code.trim().split('\n').pop())
+        const lastLine = code.trim().split('\n').pop();
+        expect(lastLine)
             .toBe("if (typeof window !== 'undefined') { window.BacnetAddressing = BacnetAddressing; }");
+        expect((lastLine.match(/\bwindow\b/g) || []).length).toBe(2);
+    });
+
+    test('the header lists each check by its code, and claims no more', () => {
+        const src = fs.readFileSync(ENGINE, 'utf8');
+        // The opening block: from the top of the file to the API section.
+        const end = src.indexOf('── THE API');
+        expect(end, 'sanity: the API section heading is there').toBeGreaterThan(0);
+        const head = src.slice(0, end);
+        for (const code of B.CODES) expect(head, code).toContain('[' + code + ']');
+        // A list of what is checked, not a promise to find every problem
+        // (the same IP and port on two network numbers, for one, is not a
+        // finding).
+        expect(head).not.toMatch(/\bevery\b[^.;]*\bproblem/i);
+    });
+
+    test('no invisible characters in the source: the byte-order mark is written as an escape', () => {
+        // U+FEFF and the zero-width set read as nothing in an editor and in
+        // a diff, so a reviewer cannot see what the line holds.
+        const INVISIBLE = /[\u200B-\u200D\u2060\uFEFF]/;
+        const files = [ENGINE, __filename,
+            path.join(__dirname, 'bacnet-addressing-planner.spec.js'),
+            path.join(HTML, 'tools', 'bacnet-addressing-planner.html')];
+        for (const file of files) {
+            const src = fs.readFileSync(file, 'utf8');
+            expect(INVISIBLE.test(src), path.basename(file)).toBe(false);
+        }
+        expect(fs.readFileSync(ENGINE, 'utf8')).toContain("const BOM = '\\uFEFF';");
+        // ...and the CSV still starts with the mark itself.
+        expect(B.toCsv(B.check('A,1,1,1')).charCodeAt(0)).toBe(0xFEFF);
     });
 
     test('loads in a bare context and exposes one global', () => {
@@ -174,6 +206,27 @@ test.describe('bacnet-addressing-engine: reading a pasted list', () => {
         const p = B.parse('EF-3,6002,3,8,roof fan,spare');
         expect(plain(p.rows[0])).toEqual({ line: 1, cells: ['EF-3', '6002', '3', '8'], extra: 2 });
     });
+
+    test('trailing empty cells are not extra cells; a non-empty fifth cell is', () => {
+        // A trailing comma, a spreadsheet paste's trailing tab, and empty
+        // or blank cells after the fourth: nothing there to have ignored.
+        for (const text of ['A,1,1,1,', 'A\t1\t1\t1\t', 'A\t1\t1\t1\t\t\t', 'A,1,1,1, ,', 'A;1;1;1;']) {
+            const p = B.parse(text);
+            expect(p.rows[0].extra, JSON.stringify(text)).toBe(0);
+            const r = B.check(text);
+            expect(codesOf(r), JSON.stringify(text)).not.toContain('extra-cells');
+            expect(r.devices[0].status, JSON.stringify(text)).toBe('OK');
+        }
+        // Real content past the fourth still warns, even after an empty cell.
+        for (const [text, extra] of [['A,1,1,1,x', 1], ['A,1,1,1,,x', 1], ['A\t1\t1\t1\t\tx\t', 1], ['A,1,1,1,x,y,', 2]]) {
+            expect(B.parse(text).rows[0].extra, JSON.stringify(text)).toBe(extra);
+            const r = B.check(text);
+            expect(plain(find(r, 'extra-cells')), JSON.stringify(text)).toEqual([{
+                severity: 'warning', code: 'extra-cells', lines: [1],
+                text: 'Line 1 (A) has more than four cells; only the first four were read.',
+            }]);
+        }
+    });
 });
 
 // ══════════════════════════════════════════════════════════════════════
@@ -190,6 +243,8 @@ test.describe('bacnet-addressing-engine: classifying one cell', () => {
         expect(s('-1')).toBe('range');
         expect(s('99999999999999999999')).toBe('range');
         for (const bad of ['1.5', '0x10', '1,001', '12a', '1 001', 'one']) expect(s(bad), bad).toBe('nan');
+        // Whole numbers written another way are not read either.
+        for (const other of ['1.0', '1e3', '0x10']) expect(s(other), other).toBe('nan');
         expect(s('')).toBe('missing');
         expect(s('   ')).toBe('missing');
     });
@@ -204,6 +259,7 @@ test.describe('bacnet-addressing-engine: classifying one cell', () => {
         expect(s('65536')).toBe('range');
         expect(s('-2')).toBe('range');
         for (const bad of ['2.5', 'net1', '0x1']) expect(s(bad), bad).toBe('nan');
+        for (const other of ['1.0', '1e3', '0x10']) expect(s(other), other).toBe('nan');
         expect(s('')).toBe('missing');
     });
 
@@ -296,8 +352,8 @@ test.describe('bacnet-addressing-engine: the checks, against hand-worked lists',
             'N1,11,0,1', 'N2,12,65535,1', 'N3,13,70000,1', 'N4,14,2.5,1',
         ].join('\n'));
         const text = (code) => find(r, code).map((f) => f.text);
-        expect(text('instance-nan')).toEqual(['Line 2 (I1): the device instance \u201c30x5\u201d is not a whole number. ' +
-            'A device instance is a whole number from 0 to 4194302.']);
+        expect(text('instance-nan')).toEqual(['Line 2 (I1): the device instance \u201c30x5\u201d is not written as a ' +
+            'whole number in plain digits. A device instance is a whole number from 0 to 4194302.']);
         expect(text('instance-range')).toEqual(['Line 3 (I2): device instance 4194400 is outside 0 to 4194302, ' +
             'the range a device instance can take.']);
         expect(text('instance-reserved')).toEqual(['Line 4 (I3): device instance 4194303 is reserved (the unassigned ' +
@@ -308,11 +364,31 @@ test.describe('bacnet-addressing-engine: the checks, against hand-worked lists',
             '(every network), so it cannot be assigned to a network.']);
         expect(text('network-range')).toEqual(['Line 7 (N3): network number 70000 is outside 1 to 65534, the network ' +
             'numbers that can be assigned.']);
-        expect(text('network-nan')).toEqual(['Line 8 (N4): the network number \u201c2.5\u201d is not a whole number. ' +
-            'A network number is a whole number from 1 to 65534.']);
+        expect(text('network-nan')).toEqual(['Line 8 (N4): the network number \u201c2.5\u201d is not written as a ' +
+            'whole number in plain digits. A network number is a whole number from 1 to 65534.']);
         // A row with a bad network takes no part in the MAC duplicate check:
         // N1..N4 all say MAC 1 but share no valid network.
         expect(codesOf(r)).not.toContain('mac-duplicate');
+    });
+
+    test('a number in a form the tool does not read is never called "not a whole number"', () => {
+        // '1.0', '1e3' and '0x10' ARE whole numbers, written another way;
+        // '30x5' and '2.5' are not. One wording has to be true of all five.
+        for (const cell of ['30x5', '2.5', '1.0', '1e3', '0x10']) {
+            const r = B.check('OK1,1,1,9\nX,' + cell + ',1,1\nY,2,' + cell + ',2');
+            expect(find(r, 'instance-nan').map((f) => f.text), cell).toEqual(['Line 2 (X): the device instance \u201c' +
+                cell + '\u201d is not written as a whole number in plain digits. A device instance is a whole number ' +
+                'from 0 to 4194302.']);
+            expect(find(r, 'network-nan').map((f) => f.text), cell).toEqual(['Line 3 (Y): the network number \u201c' +
+                cell + '\u201d is not written as a whole number in plain digits. A network number is a whole number ' +
+                'from 1 to 65534.']);
+            expect(r.devices.map((d) => d.status), cell).toEqual(['OK',
+                'Error: device instance not written as a whole number in plain digits',
+                'Error: network number not written as a whole number in plain digits']);
+            for (const said of r.findings.map((f) => f.text).concat(r.devices.map((d) => d.status))) {
+                expect(said, cell).not.toMatch(/\bis not a whole number\b/);
+            }
+        }
     });
 
     test('the header rule\'s known cost: a typo in the FIRST row reads as a header, and the note says so', () => {
@@ -338,16 +414,34 @@ test.describe('bacnet-addressing-engine: the checks, against hand-worked lists',
         expect(r.verdict).toBe('warn');
     });
 
-    test('a repeated name is a note, matched without regard to case', () => {
+    test('a repeated name is a warning, with the reason, matched without regard to case', () => {
+        const why = ' If the name column holds the BACnet device name of each device (the Object_Name of its ' +
+            'Device object), BACnet requires that name to be unique across the whole internetwork.';
         const r = B.check('VAV-2-07,2007,2,8\nvav-2-07,2008,2,9');
         expect(plain(find(r, 'name-duplicate'))).toEqual([{
-            severity: 'note', code: 'name-duplicate', lines: [1, 2],
-            text: 'The name VAV-2-07 is on 2 rows: line 1 and line 2. The name column is your label for the list, ' +
-                'so this tool reports a repeat as a note, not an error.',
+            severity: 'warning', code: 'name-duplicate', lines: [1, 2],
+            text: 'The name VAV-2-07 is on 2 rows: line 1 and line 2.' + why,
         }]);
-        expect(r.counts.error).toBe(0);
-        expect(r.verdict).toBe('ok');
-        expect(r.devices.map((d) => d.status)).toEqual(['Note: name used on 2 rows', 'Note: name used on 2 rows']);
+        expect(plain(r.counts)).toEqual({ error: 0, warning: 1, note: 1 });
+        expect(r.verdict).toBe('warn');
+        expect(r.verdictText).toBe('Warnings only, no errors: 0 errors, 1 warning, 1 note.');
+        expect(r.devices.map((d) => d.severity)).toEqual(['warning', 'warning']);
+        expect(r.devices.map((d) => d.status)).toEqual(['Warning: name used on 2 rows', 'Warning: name used on 2 rows']);
+
+        // One finding per repeated name, each naming its own lines.
+        const two = B.check('A,1,1,1\nB,2,1,2\na,3,1,3\nB,4,1,4\nB,5,1,5\nC,6,1,6');
+        expect(plain(find(two, 'name-duplicate'))).toEqual([
+            { severity: 'warning', code: 'name-duplicate', lines: [1, 3],
+                text: 'The name A is on 2 rows: line 1 and line 3.' + why },
+            { severity: 'warning', code: 'name-duplicate', lines: [2, 4, 5],
+                text: 'The name B is on 3 rows: line 2, line 4 and line 5.' + why },
+        ]);
+        expect(two.devices[5].status).toBe('OK');
+        // The rule is stated once per finding, as a condition.
+        for (const f of find(two, 'name-duplicate')) {
+            expect(f.text.split('unique').length - 1).toBe(1);
+            expect(f.text).toContain(' If the name column holds ');
+        }
     });
 
     test('a network mixing MS/TP and BACnet/IP addresses is a warning, and gets no MS/TP note', () => {
@@ -360,9 +454,11 @@ test.describe('bacnet-addressing-engine: the checks, against hand-worked lists',
             lowest: null, highest: null, highestMaster: null, unused: null }]);
     });
 
-    test('the MS/TP note: what the list shows, then the lesson\'s own why', () => {
-        const why = ' From the BACnet MS/TP lesson: a token holder polls the addresses between itself and the next ' +
-            'known master for newcomers, and it never polls above its own Max_Master.';
+    test('the MS/TP note: what the list shows, then the why, drawn from the lesson', () => {
+        // Reported speech, not a quotation: the lesson's own sentence is
+        // longer (see the FACTS block), and the page says the notes draw on it.
+        const why = ' The BACnet MS/TP lesson explains that a token holder polls the addresses between itself and ' +
+            'the next known master for newcomers, and that it never polls above its own Max_Master.';
         const r = B.check('a,1,2,1\nb,2,2,2\nc,3,2,4\nd,4,2,4\ne,5,2,6\nf,6,2,130\ng,7,2,255\nh,8,2,9\ni,9,2,');
         const notes = find(r, 'mstp-summary');
         expect(notes.length).toBe(1);
@@ -409,6 +505,13 @@ test.describe('bacnet-addressing-engine: the checks, against hand-worked lists',
         expect([...new Set(codesOf(r))].sort()).toEqual([...B.CODES].sort());
         expect(r.delimiter).toBe('comma');
         expect(r.verdict).toBe('error');
+        // The verdict's counts, with the repeated name (VAV-2-07) a warning.
+        expect(plain(r.counts)).toEqual({ error: 12, warning: 5, note: 3 });
+        expect(r.verdictText).toBe('Errors found in this list: 12 errors, 5 warnings, 3 notes.');
+        expect(find(r, 'name-duplicate').map((f) => f.severity)).toEqual(['warning']);
+        // EF-3's fifth cell has text in it, so the extra-cells warning is real.
+        expect(plain(find(r, 'extra-cells').map((f) => f.lines)))
+            .toEqual([[r.devices.find((d) => d.cells[0] === 'EF-3').line]]);
         // The pairs the example plants to show a NON-finding.
         const lineOf = (name) => r.devices.find((d) => d.cells[0] === name).line;
         const dupLines = find(r, 'mac-duplicate').flatMap((f) => f.lines);
@@ -483,6 +586,12 @@ test.describe('bacnet-addressing-engine: generated lists against an oracle', () 
 
     test('row severity is the worst finding that names the row, and every finding names its rows', () => {
         const rank = { ok: 0, note: 1, warning: 2, error: 3 };
+        // A whole-word match: row 1 is not named by "line 12".
+        const namesLine = (text, n) => new RegExp('\\bline ' + n + '\\b', 'i').test(text);
+        expect(namesLine('Line 12 (A) has no name', 1)).toBe(false);
+        expect(namesLine('line 12 and line 13', 1)).toBe(false);
+        expect(namesLine('line 12 and line 1.', 1)).toBe(true);
+        expect(namesLine('Line 1 (A): MAC address 255', 1)).toBe(true);
         for (const seed of SEEDS) {
             const r = B.check(makeList(seed));
             const worst = new Map(r.devices.map((d) => [d.line, 'ok']));
@@ -491,7 +600,7 @@ test.describe('bacnet-addressing-engine: generated lists against an oracle', () 
                 for (const line of f.lines) {
                     if (rank[f.severity] > rank[worst.get(line)]) worst.set(line, f.severity);
                     // The words name each line.
-                    expect(f.text.toLowerCase(), `seed ${seed}: ${f.code}`).toContain('line ' + line);
+                    expect(namesLine(f.text, line), `seed ${seed}: ${f.code} names line ${line}: ${f.text}`).toBe(true);
                 }
             }
             for (const d of r.devices) {
@@ -556,45 +665,57 @@ test.describe('bacnet-addressing-engine: CSV and the clipboard', () => {
         return rows;
     }
 
-    test('BOM, a header row, CRLF after every record, and the cells as entered', () => {
+    test('BOM, a header row, CRLF after every record, the line number and the cells as entered', () => {
         const r = B.check(B.EXAMPLE);
         const csv = B.toCsv(r);
         expect(csv.charCodeAt(0)).toBe(0xFEFF);
         expect(csv.endsWith('\r\n')).toBe(true);
         expect(/[^\r]\n/.test(csv)).toBe(false);          // no bare LF
         const rows = readCsv(csv.slice(1));
-        expect(rows[0]).toEqual(['Name', 'Device instance', 'Network number', 'MAC address', 'Status']);
+        expect(rows[0]).toEqual(['Line', 'Name', 'Device instance', 'Network number', 'MAC address', 'Status']);
         expect(rows.length).toBe(r.devices.length + 1);
         rows.slice(1).forEach((row, i) => {
-            expect(row, 'row ' + i).toEqual(r.devices[i].cells.concat([r.devices[i].status]));
+            expect(row, 'row ' + i).toEqual([String(r.devices[i].line)].concat(r.devices[i].cells, [r.devices[i].status]));
         });
-        // The quoted name in the example survives as one field.
-        expect(csv).toContain('"EF-1, roof",1005,1,10.0.5.22,OK\r\n');
+        // The quoted name in the example survives as one field, after its
+        // line number (line 1 is the example's header row).
+        expect(csv).toContain('\r\n6,"EF-1, roof",1005,1,10.0.5.22,OK\r\n');
+        // The Line column is the number the findings give: a finding that
+        // says "line N" points at the CSV row whose first field is N.
+        const byLine = new Map(rows.slice(1).map((row) => [row[0], row]));
+        for (const f of r.findings) {
+            if (f.code === 'mstp-summary' || f.code === 'header-skipped') continue;
+            for (const line of f.lines) expect(byLine.has(String(line)), f.code + ' line ' + line).toBe(true);
+        }
+        // A blank line in the box shifts the numbers, and the export follows.
+        const gap = readCsv(B.toCsv(B.check('A,1,1,1\n\n\nB,2,1,2')).slice(1));
+        expect(gap.slice(1).map((row) => row[0])).toEqual(['1', '4']);
     });
 
     test('quotes are doubled, and a formula-looking cell is made text', () => {
         const r = B.check('"=HYPERLINK(""x"")",1,1,1\n+SUM,2,1,2\n-3dB,3,1,3\n@cmd,4,1,4\n"Say ""hi""",5,1,5');
-        const rows = readCsv(B.toCsv(r).slice(1)).slice(1).map((row) => row[0]);
+        const rows = readCsv(B.toCsv(r).slice(1)).slice(1).map((row) => row[1]);
         expect(rows).toEqual(["'=HYPERLINK(\"x\")", "'+SUM", "'-3dB", "'@cmd", 'Say "hi"']);
-        expect(B.toCsv(r)).toContain('"\'=HYPERLINK(""x"")",1,1,1,');
+        expect(B.toCsv(r)).toContain('\r\n1,"\'=HYPERLINK(""x"")",1,1,1,');
         // A negative instance is shown guarded too — the guard is on the
         // first character, whatever the column.
         const neg = B.check('A,-5,1,1');
-        expect(readCsv(B.toCsv(neg).slice(1))[1][1]).toBe("'-5");
+        expect(readCsv(B.toCsv(neg).slice(1))[1][2]).toBe("'-5");
     });
 
-    test('the clipboard copy: the same rows, tab-separated, guarded the same way', () => {
+    test('the clipboard copy: the same rows, with the line number, tab-separated, guarded the same way', () => {
         const r = B.check(B.EXAMPLE);
         const tsv = B.toTsv(r);
         const lines = tsv.split('\n');
         expect(lines.pop()).toBe('');
         expect(lines.length).toBe(r.devices.length + 1);
-        expect(lines[0]).toBe('Name\tDevice instance\tNetwork number\tMAC address\tStatus');
+        expect(lines[0]).toBe('Line\tName\tDevice instance\tNetwork number\tMAC address\tStatus');
         lines.slice(1).forEach((l, i) => {
-            expect(l.split('\t')).toEqual(r.devices[i].cells.concat([r.devices[i].status]));
+            expect(l.split('\t')).toEqual([String(r.devices[i].line)].concat(r.devices[i].cells, [r.devices[i].status]));
         });
         const odd = B.check('"tab\there",1,1,1\n=1+1,2,1,2');
-        expect(B.toTsv(odd).split('\n').slice(1, 3).map((l) => l.split('\t')[0])).toEqual(['tab here', "'=1+1"]);
+        expect(B.toTsv(odd).split('\n').slice(1, 3).map((l) => l.split('\t').slice(0, 2)))
+            .toEqual([['1', 'tab here'], ['2', "'=1+1"]]);
     });
 });
 

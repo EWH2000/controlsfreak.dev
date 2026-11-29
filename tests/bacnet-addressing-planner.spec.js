@@ -272,10 +272,38 @@ test.describe('bacnet addressing planner: the page works', () => {
         const notes = page.locator('#bap-findings li[data-code="mstp-summary"]');
         await expect(notes).toHaveCount(2);
         for (const t of await notes.allTextContents()) {
-            expect(t).toContain('From the BACnet MS/TP lesson: a token holder polls the addresses between itself ' +
-                'and the next known master for newcomers, and it never polls above its own Max_Master.');
+            expect(t).toContain('The BACnet MS/TP lesson explains that a token holder polls the addresses between ' +
+                'itself and the next known master for newcomers, and that it never polls above its own Max_Master.');
         }
         await expect(page.locator('main a[href="/education/bacnet-mstp.html#token-ring"]')).toHaveCount(1);
+        // The note under the findings says the same as the finding: it
+        // draws on the lesson, in other words, and does not quote it.
+        const credit = (await page.locator('p.bap-noprint').textContent()).replace(/\s+/g, ' ').trim();
+        expect(credit).toBe('The MS/TP notes draw on the BACnet MS/TP lesson, which explains the token ring and Max_Master.');
+    });
+
+    test('the page copy says no more than the engine does', async ({ page }) => {
+        await open(page);
+        const say = async (sel) => (await page.locator(sel).textContent()).replace(/\s+/g, ' ').trim();
+        // The preamble: findings about a device name it by line; the
+        // per-network MS/TP note names no line, and is not about one device.
+        expect(await say('p.bap-instructions')).toBe('Paste a device list from a spreadsheet, or type one: one ' +
+            'device per line, four columns in this order — name, device instance, network number, MAC address. ' +
+            'The list is checked as you type, and a finding about a device names it by its line number.');
+        const r = B.check(B.EXAMPLE);
+        const summaries = r.findings.filter((f) => f.code === 'mstp-summary');
+        expect(summaries.length, 'sanity: the example has MS/TP notes').toBeGreaterThan(0);
+        for (const f of summaries) expect(f.text).not.toMatch(/\bline \d/i);
+        // The reading rules: a blank instance cell on the first line is a
+        // device missing its instance, not a header.
+        const rules = await say('.bap-input p.ref-note');
+        expect(rules).toContain('Blank lines are skipped. A first line whose device-instance cell is not a number ' +
+            'is read as a header row, unless that cell is blank: then the line is checked as a device.');
+        const blank = B.check('AHU-1,,1,5\nAHU-2,1002,1,6');
+        expect(blank.header).toBe(null);
+        expect(blank.devices.map((d) => d.line)).toEqual([1, 2]);
+        expect(blank.findings.filter((f) => f.code === 'missing-cell').map((f) => f.text))
+            .toEqual(['Line 1 (AHU-1) has no device instance, so that cell was not checked.']);
     });
 });
 
@@ -519,8 +547,8 @@ test.describe('bacnet addressing planner: export', () => {
         expect([...bytes.subarray(0, 3)]).toEqual([0xEF, 0xBB, 0xBF]);
         const text = bytes.toString('utf8');
         expect(text).toBe(B.toCsv(B.check(B.EXAMPLE)));
-        expect(text.split('\r\n')[0]).toBe('﻿Name,Device instance,Network number,MAC address,Status');
-        expect(text).toContain('"EF-1, roof",1005,1,10.0.5.22,OK\r\n');
+        expect(text.split('\r\n')[0]).toBe('\uFEFFLine,Name,Device instance,Network number,MAC address,Status');
+        expect(text).toContain('\r\n6,"EF-1, roof",1005,1,10.0.5.22,OK\r\n');
         // The temporary link is gone, and the URL is revoked on a delay.
         await expect(page.locator('a[download]')).toHaveCount(0);
         const made = await page.evaluate(() => window.__made.slice());
@@ -585,8 +613,8 @@ test.describe('bacnet addressing planner: export', () => {
                 catch (e) { return false; }
             });
             return {
-                gone: ['.site-nav', '.skip-link', 'body > footer', '.back-link', '.related-links', '#bap-list',
-                    '.bap-instructions', '.bap-input', '.bap-export', 'main button']
+                gone: ['.site-nav', '.skip-link', 'body > footer', '.section-header', '.back-link', '.related-links',
+                    '#bap-list', '.bap-instructions', '.bap-input', '.bap-export', '.bap-noprint', 'main button']
                     .map((sel) => [sel, boxes(sel)]),
                 head: getComputedStyle(document.getElementById('bap-print-head')).display,
                 headText: document.getElementById('bap-print-head').innerText.trim().split('\n').map((l) => l.trim()).filter(Boolean),

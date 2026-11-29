@@ -180,7 +180,7 @@ eleventyExcludeFromCollections: true
         </div>
 
         <p class="tool-preamble bap-instructions">
-            Paste a device list from a spreadsheet, or type one: one device per line, four columns in this order — name, device instance, network number, MAC address. The list is checked as you type, and findings name each device by its line number.
+            Paste a device list from a spreadsheet, or type one: one device per line, four columns in this order — name, device instance, network number, MAC address. The list is checked as you type, and a finding about a device names it by its line number.
         </p>
 
         <div class="tool-body-2col">
@@ -195,7 +195,7 @@ eleventyExcludeFromCollections: true
                     <button type="button" class="copy-btn" id="bap-example">Load example</button>
                 </div>
                 <p class="ref-note">
-                    Columns can be split by tabs (a spreadsheet paste), commas or semicolons, and a field in double quotes can hold the separator. Blank lines are skipped, and a first line whose device-instance cell is not a number is read as a header row. A MAC address is a whole number from 0 to 254 (MS/TP) or an IPv4 address with an optional :port (BACnet/IP); an address written without a port is read as port 47808. The example is made up.
+                    Columns can be split by tabs (a spreadsheet paste), commas or semicolons, and a field in double quotes can hold the separator. Blank lines are skipped. A first line whose device-instance cell is not a number is read as a header row, unless that cell is blank: then the line is checked as a device. A MAC address is a whole number from 0 to 254 (MS/TP) or an IPv4 address with an optional :port (BACnet/IP); an address written without a port is read as port 47808. The example is made up.
                 </p>
 
                 <h2 class="ps-section-label bap-details-label">Report details — optional, printed at the top</h2>
@@ -237,7 +237,7 @@ eleventyExcludeFromCollections: true
             <p class="ps-value muted" id="bap-findings-empty">—</p>
             <ul class="bap-findings" id="bap-findings" hidden></ul>
             <p class="ref-note bap-noprint">
-                The MS/TP notes quote the <a href="/education/bacnet-mstp.html#token-ring">BACnet MS/TP lesson</a>, which explains the token ring and <code>Max_Master</code>.
+                The MS/TP notes draw on the <a href="/education/bacnet-mstp.html#token-ring">BACnet MS/TP lesson</a>, which explains the token ring and <code>Max_Master</code>.
             </p>
         </section>
 
