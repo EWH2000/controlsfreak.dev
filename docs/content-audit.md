@@ -3880,8 +3880,8 @@ Open.
 
 The choice-length rework (codebase-issues #347) rebalanced answer
 choices across the banks, and its reviews also noted text the rework
-did not change. Those notes, checked against the pages the questions
-cite, are below; every sentence quoted from a bank reads the same
+did not change. Those notes, checked against the lesson pages, are
+below; every sentence quoted from a bank reads the same
 before the rework as after it.
 
 - `analog-sensing`, `catch-dead-0-10v`. The explanation teaches a
@@ -3929,8 +3929,9 @@ before the rework as after it.
   closed — one synthesis question." `duct-static-control.html` ends by
   handing on, "What comes next is the gap between", to Air Balancing
   and Dedicated Outdoor Air, and `html/_data/educationSequence.js`
-  places both after it in the same chapter. The prompt's terminal
-  claim is already stale.
+  places both after it. All three pages carry `category: forced-air`,
+  so the chapter did not close there. The prompt's terminal claim is
+  already stale.
 - `economizers`, `eco-linked-assembly`. The explanation ends with "the
   building-pressure story, next in the chapter". `economizers.html`
   points there as "a page of its own in this chapter", and
@@ -4044,7 +4045,10 @@ before the rework as after it.
   rejecting heat". `superheat-subcooling.html` files that cause under
   "Subcooling low or negative.": "or a condenser not rejecting enough
   heat (dirty coil, weak fan, bypass air, high outdoor temperature)".
-  The lesson contradicts the explanation.
+  On a condenser that cannot reject heat the lesson contradicts the
+  explanation. The lesson's "Subcooling high." paragraph does name a
+  restriction, "a liquid-line restriction downstream", which is not
+  the condenser-side one the explanation gives.
 - `troubleshooting`, `modbus-exception-02`. The question links
   "/education/modbus-decoding.html" for an exception response. That
   page hands exceptions back to its neighbour, saying Modbus Basics

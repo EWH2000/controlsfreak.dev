@@ -10,11 +10,15 @@
 // for its length.
 //
 // What is measured. A "multiple-choice question" is type `mcq` or
-// `gotcha`. A choice's length is its VISIBLE text: tags stripped, an
-// entity counted as one character, whitespace collapsed. Per question:
+// `gotcha`. A choice's length is its VISIBLE text: tags stripped, a
+// character reference (`&deg;`, `&frac12;`, `&#176;`, `&#xB0;`)
+// counted as one character, whitespace collapsed. A bare `<` with a
+// `>` later in the same choice would be read as a tag, so write
+// `&lt;` in choice text. Per question:
 //   keyed-longest   the keyed choice is strictly longer than every
 //                   other choice (a tie is not "longest")
-//   keyed-shortest  strictly shorter than every other choice
+//   keyed-shortest  strictly shorter than every other choice (a tie
+//                   is not "shortest" either)
 //   ratio           keyed length / mean length of the other choices
 //   standout        keyed length > STANDOUT x the longest other choice
 //
@@ -28,7 +32,15 @@
 //   2. keyed-shortest likewise
 //   3. the bank's mean ratio between RATIO_MIN and RATIO_MAX
 //   4. no standout question
-// Target 4 is the one a single new question can break by itself.
+// Target 4 is the one a single question breaks however balanced the
+// rest of its bank is. In a bank already at a cap, or near an edge of
+// the ratio band, one new question can break targets 1 to 3 too.
+//
+// What this does NOT measure. A tie is deliberately not "longest", so
+// a keyed choice exactly as long as the longest wrong one passes
+// target 1. And length is the whole of it: a keyed choice that stands
+// out by its SHAPE (the one choice with a reason clause), or wrong
+// choices padded to length, pass here and are for a reviewer to catch.
 //
 // Every bank meets the four targets, so there is no allowlist here. If
 // a bank ever cannot meet one honestly, that is a decision to write
@@ -50,7 +62,7 @@ function visibleLength(html) {
     return String(html)
         .replace(/<[^>]*>/g, '')
         .replace(/&nbsp;/g, ' ')
-        .replace(/&[a-z]+;|&#\d+;|&#x[0-9a-f]+;/gi, 'x')
+        .replace(/&[a-z][a-z0-9]*;|&#\d+;|&#x[0-9a-f]+;/gi, 'x')
         .replace(/\s+/g, ' ')
         .trim()
         .length;
@@ -116,26 +128,52 @@ function fake(id, lengths) {
 }
 
 test('the measure still bites (anti-vacuity, #347)', () => {
-    // Markup and entities are not length.
+    // Markup and character references are not length.
     expect(visibleLength('<strong>48&nbsp;&deg;F</strong>  and   up')).toBe('48 xF and up'.length);
+    expect(visibleLength('1&frac12; in. at 70&#176;F or 21&#xB0;C')).toBe('1x in. at 70xF or 21xC'.length);
 
-    // Every keyed choice long: targets 1, 3 and 4 all fail.
-    const long = [1, 2, 3, 4, 5].map(i => fake(`q${i}`, [120, 40, 45, 50]));
-    const longProblems = problems(measure(long));
-    expect(longProblems.length).toBe(3);
-
-    // The same tell turned inside out: every keyed choice short.
-    const short = [1, 2, 3, 4, 5].map(i => fake(`q${i}`, [20, 60, 65, 70]));
-    expect(problems(measure(short)).length).toBeGreaterThan(0);
-
-    // One standout in an otherwise balanced bank is enough.
+    // Each target is broken ALONE by a fixture of its own, and the one
+    // problem that comes back is checked by its wording. A target that
+    // was deleted, or whose comparison was loosened, cannot hide behind
+    // another target failing on the same fixture.
+    const five = lengths => [1, 2, 3, 4, 5].map(i => fake(`q${i}`, lengths));
+    const onlyProblem = (bank, wording) => {
+        const found = problems(measure(bank));
+        expect(found, JSON.stringify(found)).toHaveLength(1);
+        expect(found[0]).toContain(wording);
+    };
+    // Target 1: keyed strictly longest in 5 of 5; ratio 62 / 59.3 = 1.04.
+    onlyProblem(five([62, 58, 60, 60]), 'is the longest in 5 of 5');
+    // Target 2: keyed strictly shortest in 5 of 5; ratio 57 / 61 = 0.93.
+    onlyProblem(five([57, 60, 61, 62]), 'is the shortest in 5 of 5');
+    // Target 3, high: the keyed choice TIES the longest, so target 1 is
+    // quiet. 100 / 85 = 1.18 against the OTHER choices; against all four
+    // it would be 400 / 355 = 1.13 and pass, so this pins the denominator.
+    onlyProblem(five([100, 100, 78, 77]), 'mean ratio');
+    // Target 3, low: ties the shortest; 40 / 60 = 0.67.
+    onlyProblem(five([40, 40, 70, 70]), 'mean ratio');
+    // Target 4: one standout (100 > 1.5 x 60) in an otherwise balanced
+    // bank, whose mean ratio stays in band at 1.12.
     const balanced = [
         fake('a', [60, 62, 58, 61]), fake('b', [58, 60, 63, 57]), fake('c', [61, 59, 60, 64]),
         fake('d', [57, 61, 62, 60]), fake('e', [63, 60, 59, 58]),
     ];
     expect(problems(measure(balanced))).toEqual([]);
-    const oneStandout = balanced.slice(0, 4).concat([fake('e', [100, 60, 59, 58])]);
-    expect(problems(measure(oneStandout)).some(p => p.includes('more than'))).toBe(true);
+    onlyProblem(balanced.slice(0, 4).concat([fake('e', [100, 60, 59, 58])]), 'more than 1.5 times');
+
+    // "Strictly": a keyed choice that ties the longest in every question,
+    // or ties the shortest in every question, is neither.
+    expect(problems(measure(five([60, 60, 55, 58])))).toEqual([]);
+    expect(problems(measure(five([55, 55, 60, 58])))).toEqual([]);
+
+    // The cap rounds DOWN: 40% of six is 2.4, so two keyed-longest
+    // questions pass and three do not.
+    const longest = i => fake(`l${i}`, [62, 58, 60, 60]);
+    const neither = i => fake(`n${i}`, [60, 62, 58, 61]);
+    expect(problems(measure([1, 2].map(longest).concat([1, 2, 3, 4].map(neither))))).toEqual([]);
+    onlyProblem([1, 2, 3].map(longest).concat([1, 2, 3].map(neither)), 'is the longest in 3 of 6');
+    // ...and never under one: in a bank of two, one keyed-longest passes.
+    expect(problems(measure([longest(1), neither(1)]))).toEqual([]);
 
     // tf and numeric questions are not measured.
     expect(measure([{ id: 't', type: 'tf', answer: true }, { id: 'n', type: 'numeric', answer: 4 }]).n).toBe(0);
