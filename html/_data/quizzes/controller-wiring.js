@@ -25,19 +25,19 @@
 // sections — power and the shared common (the COM row, the blown fuse
 // as a message, the out-of-phase transformer pair, crossed legs on one
 // shared secondary), the input landings (UI vs BI, the unpolarized
-// thermistor, the 2-wire loop, the three-wire 0-10 V transmitter, wet
-// vs dry contacts), the output landings (signal vs power, the unfed
-// BO-C, triacs, floating actuators), and the whole controller landed,
-// where both outputs draw on the one hot bus (#putting-together).
+// thermistor, the 2-wire loop, the three-wire 0-10 V transmitter, the
+// BI contact whose far leg floats, wet vs dry contacts), and the
+// output landings (signal vs power, the unfed BO-C, triacs, floating
+// actuators). The whole-controller section (#putting-together) has no
+// question of its own: its prose is the two output traps put back
+// together, so a capstone there could only repeat what the explains of
+// those two questions already state.
 // Placement breaks the lesson walk in two spots on purpose, because
 // an explain earlier in the walk would otherwise answer a later
 // question: the dead-short and out-of-phase questions sit AHEAD of the
 // crossed-legs pair, whose explains name the blown fuse's message and
 // the 48 V figure; and the 0-10 V gotcha sits AFTER the 2-wire loop
-// question, because its explain says what LOOP+ feeds. The capstone
-// sits last even though the explains of the two output-trap questions
-// rehearse its halves: placed ahead of them, its own explain would
-// spoil both instead.
+// question, because its explain says what LOOP+ feeds.
 
 module.exports = [
     // ── Power & the shared common ─────────────────────────
@@ -63,9 +63,9 @@ module.exports = [
             { id: 'a', text: 'The fuse was a dud — fit an identical one and power up again before you start pulling wires.' },
             { id: 'b', text: 'The fuse is the weak link in the panel — a larger one would let it run, so upsize it.' },
             { id: 'c', text: 'The circuit is wrong — likely a dead short, hot tied straight to COM with no load between.', correct: true },
-            { id: 'd', text: 'Normal for a half-wave-rectified controller on first power-up — a fresh fuse lets it settle and run.' }
+            { id: 'd', text: 'Normal on a brand-new panel\'s first power-up — fit a fresh fuse and it will settle and run.' }
         ],
-        explain: 'A fuse that blows the instant power lands is the panel telling you, loudly, that <strong>the circuit is wrong</strong> — the textbook case is a dead short across the secondary, hot tied straight to COM with no load between. That\'s by design: the fuse is cheaper than the controller, so it is the part that gives way. An identical fuse into the same short just blows again, a bigger one argues with the message instead of reading it, and half-wave rectification is what makes a controller care which leg is its common — crossing those legs is a wiring fault, never normal start-up behaviour. Find the short before the next fuse goes in.',
+        explain: 'A fuse that blows the instant power lands is the panel telling you, loudly, that <strong>the circuit is wrong</strong> — the textbook case is a dead short across the secondary, hot tied straight to COM with no load between. That\'s by design: the fuse is cheaper than the controller, so it is the part that gives way. An identical fuse into the same short just blows again, a bigger one argues with the message instead of reading it, and an instant blow at power-up is never normal start-up behavior. Find the short before the next fuse goes in.',
         learnMore: { href: '/education/controller-wiring.html#power', label: 'Controller Wiring — power & the shared common' },
         tags: ['signals', 'controller-wiring', 'power']
     },
@@ -76,7 +76,7 @@ module.exports = [
         answer: 48,
         tolerance: 2,
         unit: 'V',
-        explain: 'Close to <strong>48 V</strong> — the famous <em>"almost 48 volts"</em> war story. With <strong>two separate transformers</strong> wired out of phase, the two "commons" really can sit nearly twice the secondary voltage apart. Crossing the legs on <em>one</em> shared secondary is the smaller cousin: there the two commons are just the two ends of the same winding, so they sit the full secondary voltage apart and no more. The fix is the same phasing rule either way — phase them, or fuse and separate them, never cross them.',
+        explain: 'Close to <strong>48 V</strong> — the famous <em>"almost 48 volts"</em> war story. With <strong>two separate transformers</strong> wired out of phase, the two "commons" really can sit nearly twice the secondary voltage apart. The fix is the phasing rule: phase them, or fuse and separate them.',
         learnMore: { href: '/education/controller-wiring.html#power', label: 'Controller Wiring — power & the shared common' },
         tags: ['signals', 'controller-wiring', 'power']
     },
@@ -90,7 +90,7 @@ module.exports = [
             { id: 'c', text: 'Both controllers see 48 VAC and burn out the moment power is applied.' },
             { id: 'd', text: 'The controllers run normally, but every analog reading on both is inverted.' }
         ],
-        explain: 'It\'s true that neither AC leg is "positive" — but many controllers <strong>half-wave rectify</strong> their 24 VAC internally, which makes them polarity-sensitive: whichever leg lands on 24COM becomes that device\'s 0 V. Cross the legs between two devices and their two "commons" sit a full 24 V apart, so the first genuinely shared conductor completes a short across the secondary. The blown fuse is the panel telling you, loudly, that the circuit is wrong — by design, since the fuse is cheaper than the controller. The rule is simple and absolute: <strong>on a shared transformer, every COM lands on the same leg.</strong> (The 48 V answer belongs to a different fault — see the numeric question.)',
+        explain: 'It\'s true that neither AC leg is "positive" — but many controllers <strong>half-wave rectify</strong> their 24 VAC internally, which makes them polarity-sensitive: whichever leg lands on 24COM becomes that device\'s 0 V. Cross the legs between two devices and their two "commons" sit a full 24 V apart, so the first genuinely shared conductor completes a short across the secondary. The blown fuse is the panel telling you, loudly, that the circuit is wrong — by design, since the fuse is cheaper than the controller. The rule is simple and absolute: <strong>on a shared transformer, every COM lands on the same leg.</strong> (The famous 48 V figure belongs to a different fault: two separate transformers wired out of phase.)',
         learnMore: { href: '/education/controller-wiring.html#power', label: 'Controller Wiring — power & the shared common' },
         tags: ['signals', 'controller-wiring', 'power']
     },
@@ -156,6 +156,21 @@ module.exports = [
             { id: 'd', text: 'It wants DC loop power from LOOP+ on its signal wire, the same way a 2-wire 4-20 mA transmitter does.' }
         ],
         explain: 'A 0–10 V transmitter needs <strong>three</strong> conductors: power (often 24 V from the same control transformer), the 0–10 V signal out to the UI, and its own common back to COM so the controller reads that signal against the same reference. Signal and common alone look complete on a landing sheet, but with no power there is no signal — the point reads 0 and sits there looking like a sensor pegged at the bottom of its range. So don\'t condemn the device or believe the reading until the power terminal is fed. LOOP+ belongs to the 2-wire 4–20 mA loop, where there is no separate signal wire and the loop itself carries the transmitter\'s supply.',
+        learnMore: { href: '/education/controller-wiring.html#inputs', label: 'Controller Wiring — inputs' },
+        tags: ['signals', 'controller-wiring', 'inputs']
+    },
+    {
+        type: 'gotcha',
+        id: 'bi-floating-return',
+        prompt: 'A fan\'s proof-of-flow paddle is landed on BI1. The fan is running and you can see the paddle has swung over, yet BI1 shows OPEN and stays there. The landing sheet reads:',
+        snippet: '<pre class="quiz-snippet">paddle leg 1 → BI1          ✓\npaddle leg 2 → (nothing landed)\nfan running, paddle swung over\nBI1 reads OPEN, every time</pre>',
+        choices: [
+            { id: 'a', text: 'Leg 2 never reaches COM, so the paddle has no circuit to complete — BI1 reads OPEN whatever the fan does. Land that leg on COM.', correct: true },
+            { id: 'b', text: 'The paddle switch has failed inside — it swung over but its contacts aren\'t making, so replace it.' },
+            { id: 'c', text: 'The landing is fine — one leg on BI1 is all a binary input needs, so OPEN means the fan really is moving no air.' },
+            { id: 'd', text: 'Move leg 1 to a UI — a universal input can read a contact with only one leg landed.' }
+        ],
+        explain: 'A BI reads a contact as a circuit: one leg on the BI terminal, the other on <strong>COM</strong>, and the contact either completes that path (CLOSED) or doesn\'t (OPEN). With the far leg landed nowhere there is no path to complete — the paddle can swing all it likes and the input reads <strong>OPEN no matter what the equipment does</strong>. A perfectly good switch reads exactly the same way, so don\'t condemn it, or believe the OPEN, until that leg lands on COM. A UI is no way round it: every input measures between its own terminal and COM, and a return that never reaches COM leaves it nothing to read.',
         learnMore: { href: '/education/controller-wiring.html#inputs', label: 'Controller Wiring — inputs' },
         tags: ['signals', 'controller-wiring', 'inputs']
     },
@@ -226,21 +241,5 @@ module.exports = [
         explain: 'A floating actuator has no analog position input — the controller nudges it with <strong>two outputs</strong>, an <em>open</em> command and a <em>close</em> command, inching it in each direction and letting it sit when neither is driven. That\'s why triac pairs are so common here: the two outputs cycle constantly in small pulses, and solid-state switches don\'t wear. The 0–10 V position signal is the <em>modulating</em> actuator story from the AO side — a different device with a different landing (power + signal + common). One BO open/closed is a two-position damper, not floating; and 4–20 mA positioning is again the analog world, not tristate.',
         learnMore: { href: '/education/controller-wiring.html#outputs', label: 'Controller Wiring — outputs' },
         tags: ['signals', 'controller-wiring', 'outputs']
-    },
-
-    // ── The whole controller, landed ──────────────────────
-    {
-        type: 'mcq',
-        id: 'landed-outputs-power-source',
-        prompt: 'On a fully landed controller, a 0-10 V actuator on AO1 and a fan contactor on BO1 both need 24 VAC to act. Where does each one get it?',
-        choices: [
-            { id: 'a', text: 'Each from its own output terminal — AO1 supplies the actuator\'s motor and BO1 supplies the contactor coil.' },
-            { id: 'b', text: 'The AO1 signal powers the actuator; the hot leg feeds BO-C, and the closed relay passes it out BO1 to the coil.' },
-            { id: 'c', text: 'The actuator taps the hot bus at its own power terminal; BO1 sources the coil\'s 24 VAC on its own whenever the relay closes.' },
-            { id: 'd', text: 'The actuator taps the hot bus at its own power terminal; the hot leg feeds BO-C and the relay passes it out BO1.', correct: true }
-        ],
-        explain: 'Every output needs <strong>both</strong> a signal and the power to act on it, and on the landed controller the 24 VAC hot bus feeds the actuator and the BO source. The AO only signals — 10 V at a few milliamps won\'t swing a damper — so the actuator takes its motor power straight off the hot bus. The BO is a dry relay that switches nothing of its own, so the hot leg goes to BO-C, the closed relay passes it out BO1 to the coil, and the coil returns to 24COM. Powering the actuator from AO1 is the AO trap, expecting BO1 to source its own 24 VAC is the unfed-BO-C trap, and having each output terminal power its own load is both traps at once.',
-        learnMore: { href: '/education/controller-wiring.html#putting-together', label: 'Controller Wiring — the whole controller, landed' },
-        tags: ['signals', 'controller-wiring', 'outputs', 'power']
     }
 ];
