@@ -3881,8 +3881,8 @@ Open.
 The choice-length rework (codebase-issues #347) rebalanced answer
 choices across the banks, and its reviews also noted text the rework
 did not change. Those notes, checked against the pages the questions
-cite, are below; every item is in text that reads the same before the
-rework as after it.
+cite, are below; every sentence quoted from a bank reads the same
+before the rework as after it.
 
 - `analog-sensing`, `catch-dead-0-10v`. The explanation teaches a
   plausibility check: "outdoor air is never at 0% RH, a proven-on fan

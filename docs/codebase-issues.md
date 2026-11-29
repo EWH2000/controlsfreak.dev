@@ -16818,7 +16818,7 @@ for the whole landing, not one card: let the titlebar wrap, shrink
 its type at that width, or drop the `LESSON ::` prefix. The other
 landings were not measured. Open, LOW.
 
-### 347. In most multiple-choice questions the keyed choice is the longest one *(measured 2026-11-28, the fourth bank wave, PR #681; MEDIUM — it is the tell the shuffle does not hide)*
+### 347. In most multiple-choice questions the keyed choice is the longest one *(measured 2026-11-28, the fourth bank wave, PR #681; MEDIUM — it is the tell the shuffle does not hide)* *(fixed 2026-11-29)*
 
 Counted over every bank at this change's head: of 374 `mcq` and
 `gotcha` questions, 291 (78%) have a keyed choice that is strictly
@@ -16838,7 +16838,45 @@ few hundred shipped questions, so it wants the bank lane's shape (draft,
 blind review against the lesson, one bank at a time) and not a sweep.
 Then a guard in `tests/quiz-banks.spec.js`: fail when a NEW question's
 keyed choice is the strictly longest, with the existing questions
-listed until they are fixed, the list only ever shrinking. Open.
+listed until they are fixed, the list only ever shrinking. Open until
+the fix below.
+
+**Fixed 2026-11-29.** The choices of every bank that missed a target
+were reworked, one bank at a time, each by its own agent and then read
+blind against its lesson by a second: the keyed choice tightened to
+the claim itself, its reasoning moved into `explain` where `explain`
+did not already carry it, and the wrong choices brought to the same
+weight and shape. No prompt, id, key, type, tag, link or number
+changed. `coil-freeze-protection` already met the targets and was not
+touched. A second, smaller pass then acted on the reviewers' notes
+about what the first had made worse (a dropped qualifier, a wrong
+choice that had become arguable, a keyed choice that stood out by its
+shape); an edit that a second review flagged went back to the
+reviewed text.
+
+Measured at that change's head with the definitions in the spec: the
+keyed choice is strictly the longest in 80 of 375 `mcq` and `gotcha`
+questions (21%) and strictly the shortest in 51. On `main` before it,
+it was the longest in 291 of 375.
+
+The guard is not the one sketched above. A per-question rule ("the
+keyed choice is never the longest") is the same tell turned inside
+out, so `tests/quiz-choice-length.spec.js` holds each BANK to four
+targets: keyed-longest in at most 40% of its multiple-choice
+questions, keyed-shortest likewise, a mean ratio of keyed length to
+the other choices between 0.85 and 1.15, and no keyed choice more than
+1.5 times its longest other choice. It has no list of exceptions. Run
+against the banks as they stood on `main`, it fails 41 of the 42. The
+rule is in CLAUDE.md's new-quiz checklist and in the drafting and
+review prompts of `.claude/workflows/quiz-bank-growth.js`.
+
+What the spec does not measure: a keyed choice that stands out by its
+SHAPE (the one choice with a reason clause, or with a label and a
+colon), and wrong choices padded to length. The reviews caught some of
+both by reading; nothing checks for either. The four thresholds are
+the assistant's choice and were not tested on readers. Older findings
+the same reviews made in text the rework left alone are
+content-audit #107.
 
 ### 348. Leftovers from the fourth bank wave, collected *(noticed 2026-11-28, the drafters and blind reviewers of PR #681; each LOW, take opportunistically)*
 
