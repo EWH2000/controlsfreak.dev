@@ -1104,3 +1104,56 @@ Dispositions (the assistant's, not his words):
   bigger game, with how a trunk runs between floors. None of them
   holds a merge. The board gives a default for which item runs first
   and for the planner's columns.
+
+## 30. "You're clear to work through the 5 discussed items" *(2026-11-29, just after midnight)*
+
+One message from the owner, after the next five went on the board
+(§29). In full:
+
+> I'm headed to sleep for the night. You're clear to work through the
+> 5 discussed items and then we'll regroup on those two topics in the
+> morning, ideally have them on a refreshed board to remind me. Great
+> day of work.
+
+Dispositions (the assistant's, not his words):
+
+- **"The 5 discussed items"** is read as the five on the board. The
+  reading is the assistant's. All five were worked in the one night:
+  "work through the 5" is taken as lifting, for that night, the rule
+  of one item per run. Nothing more is read into it. Each change went
+  through the lock on `main` and a blind review of its final head,
+  both planners were built and merged as hidden pages, and nothing
+  waits on him as a review queue.
+- **What the night did**, by item of the five:
+  1. The quiz code box keeps a gap at its edges (PR #685, v3.94.2;
+     codebase-issues #349).
+  2. The answer choices of the quiz banks were reworked so the keyed
+     choice is not findable by its length, with a test that holds
+     each bank to it (PR #688; codebase-issues #347).
+  3. The Pump Control lesson says one thing about a constant-speed
+     pump, and the question cut over it is back (PR #684).
+  4. The BACnet addressing planner, merged as a hidden page (PR #687),
+     with one fix after it (PR #689).
+  5. The trend capacity planner, merged as a hidden page (PR #686).
+
+  Neither planner is launched. Launching is his.
+- **"Those two topics"** is read as the two he raised in §29: export
+  to PDF from the addressing planner, and where a bigger bus game
+  belongs. The reading is the assistant's. Each is a *Your turn* line
+  on the board, which is what "on a refreshed board to remind me"
+  asked for.
+- **The three questions of §29** were not answered in this message,
+  and none of them held the work. Which item to run first fell away
+  when all five ran. The planner was built on the columns the board
+  had given as its default: name, device instance, network number,
+  MAC address. What the PDF is for, and what "networks" means for a
+  bigger game, are still open and sit under the two topics.
+- **Design calls the assistant made overnight** are listed on the
+  board under *Calls I made* and open with a sentence saying whose
+  they are. Among them: the four length targets of the new quiz test,
+  and that the test is per bank and not the per-question rule
+  codebase-issues #347 had sketched; that two older quiz explanations
+  the rework found wrong were corrected with it (both are named in
+  the note on #347); the addressing planner's warning on a repeated
+  name; and what was left alone and logged (codebase-issues #350,
+  content-audit #107 and #108).

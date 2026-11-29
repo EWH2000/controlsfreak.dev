@@ -1217,9 +1217,10 @@ opt-out.
    (codebase-issues #347): write the choices at about the same length
    and in the same shape, and put the keyed choice's reasoning in
    `explain`. `tests/quiz-choice-length.spec.js` holds each bank to
-   it, and its header gives the four targets. They are per bank, not
-   per question, because "never the longest" is the same tell turned
-   inside out.
+   it, and its header gives the four targets. They count across a
+   bank, not question by question, because "never the longest" is the
+   same tell turned inside out; one of them, no standout answer, a
+   single question can still break.
    **A question that needs a diagram uses `figure`, never an SVG
    inside `prompt`** — `prompt` is stripped to text by the
    Review/miss table *and* by `head.njk`'s FAQPage JSON-LD, so an

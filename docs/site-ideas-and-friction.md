@@ -6335,50 +6335,83 @@ refute:
   from the front end, and what each looks like there; whether on a
   real trunk he splits once or keeps halving.
 
-### BACnet addressing planner and trend capacity planner — tools *(on the board's five since 2026-11-28; not built)*
+### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; not launched)*
 
-`[future: BACnet addressing planner and collision checker]` — a small
-client-side tool. The reader pastes or types a device list; the tool
-flags duplicate device instances, duplicate MAC addresses within a
-network, duplicate network numbers and out-of-range values. The owner,
-2026-11-28: "I really like the addressing planner. I don't know if we
-can do export to PDF on that but I know that would be useful."
+`[future: BACnet addressing planner and collision checker]` *(built
+hidden 2026-11-29, `html/tools/bacnet-addressing-planner.html`; not
+launched)* — a small client-side tool. The reader pastes or types a
+device list; the tool was scoped to flag duplicate device instances,
+duplicate MAC addresses within a network, duplicate network numbers and
+out-of-range values. The owner, 2026-11-28: "I really like the
+addressing planner. I don't know if we can do export to PDF on that
+but I know that would be useful."
 
-`[future: trend capacity planner]` — how many days of history a
-controller really holds, from the point count, the logging mode, the
-retention target and a device capacity the reader types in. No vendor
-presets. A change-of-value rate is the reader's estimate, and the tool
-labels it as one.
+`[future: trend capacity planner]` *(built hidden 2026-11-29,
+`html/tools/trend-capacity-planner.html`; not launched)* — how many
+days of history a controller really holds, from the point count, the
+logging mode, the retention target and a device capacity the reader
+types in. No vendor presets. A change-of-value rate is the reader's
+estimate, and the tool labels it as one.
 
 Both are new pages: built hidden, merged hidden, public only on his
 yes. The scopes above are the assistant's starting points, not his
 rulings.
 
-**Export from the addressing planner, as evaluated 2026-11-28** (the assistant's
-plan; he has asked for nothing beyond the sentence above):
+**As built, 2026-11-29** (the assistant's calls, made while he was
+away). Each is a hidden page: `noindex`, no `canonical`,
+out of the collections, no card on the Tools landing. The launch for
+either is the *Adding a new tool* checklist in CLAUDE.md, after his
+yes.
 
-- *Today* no page has a print button or a download: nothing under
-  `html/` calls `window.print()`, builds a `Blob` or carries a
-  `download` attribute. The shared print rules in `html/styles.css`
-  set the light colours, drop the gutter art and print every tab pane
+- *The addressing planner* reads four columns: name, device instance,
+  network number, MAC address. The checks it makes are listed, with
+  the code of each finding, in the header of
+  `html/scripts/bacnet-addressing-engine.js`. Two differ from the
+  starting scope above. It does not flag a repeated network number,
+  since the devices of one trunk share theirs; it flags a network
+  number that carries both MS/TP and BACnet/IP addresses. And it
+  warns on a name that is on more than one row, with the condition in
+  the warning's own words: "If the name column holds the BACnet
+  device name of each device (the Object_Name of its Device object),
+  BACnet requires that name to be unique across the whole
+  internetwork." That requirement was checked on 2026-11-29 against
+  two manufacturers' published BACnet documents that cite the
+  standard, not against the standard's own text.
+- *The trend planner* is arithmetic on what the reader types: points
+  on an interval, points on change of value with the reader's own
+  rate, a capacity in records, a target in days. It has no export.
+- *What their reviews left* is codebase-issues #350.
+
+**Export from the addressing planner, as evaluated 2026-11-28 and
+built 2026-11-29** (the assistant's plan; he has asked for nothing
+beyond the sentence above):
+
+- *Before this page* nothing under `html/` called `window.print()`,
+  built a `Blob` or set a `download` name on a link. The shared print
+  rules in `html/styles.css` set the light
+  colours, drop the gutter art and print every tab pane
   (`.tab-pane { display: block !important; }`). None manages page
   breaks. `details-print.js` opens every `<details>`.
-- *The plan:* a "Print / Save as PDF" button that calls
-  `window.print()` over print rules written for that page alone: the
-  site chrome and the inputs hidden, a title block the reader fills
-  in, the date, the checked table, and each finding in words, not in
-  colour alone. Beside it, a CSV download, and a Copy button on the
-  existing `copyText` helper (`html/scripts/ui.js`) as the route that
-  needs neither a print dialog nor a download.
+- *Built:* a "Print / Save as PDF" button that calls `window.print()`
+  over print rules written for that page alone: a title block the
+  reader fills in, the date, the checked table, and each finding in
+  words, not in colour alone. Beside it, a CSV download, and a Copy
+  button on the existing `copyText` helper (`html/scripts/ui.js`) as
+  the route that needs neither a print dialog nor a download.
 - *A PDF file the page writes itself* is not ruled out by the
   vanilla-JS rule, which bans libraries, not hand-written code. It is
   held back on cost: page breaks and fonts by hand, and it still needs
   a download. Reconsider it if the print dialog falls short for him.
   A library is ruled out, which settles the jsPDF half of the export
   question in the parked Controller commissioner entry above.
-- *Not checked:* what any browser prints, how a phone's print dialog
-  offers a PDF, and whether print or a download does anything inside
-  the Android wrapper's web view.
+- *Tried,* in the test browser only
+  (`tests/bacnet-addressing-planner.spec.js`): the print layout under
+  print media with `window.print` replaced by a counter, the
+  downloaded CSV file, and the copied table with the clipboard call
+  replaced by a recorder.
+- *Not tried:* a real print dialog, how a phone's print dialog offers
+  a PDF, and whether print, the download or the copy does anything
+  inside the Android wrapper's web view.
 - *To ask him:* what columns his own address list carries; whether the
   PDF is for paper or a file to send; what the title block needs.
 

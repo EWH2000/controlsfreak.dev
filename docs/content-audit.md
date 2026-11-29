@@ -3946,8 +3946,8 @@ before the rework as after it.
   `analog-sensing.html` hedges the same point: controllers and front
   ends may clamp "an under-range point at range-min instead of
   displaying the negative — some flag a fault status, some do not".
-  The explanation says more than the lesson, and the keyed choice makes
-  the same claim.
+  The explanation says more than the lesson, and the keyed choice,
+  which the rework reworded, makes the same claim.
 - `field-wiring-sensors`, `sourcing-sinking-input`. The keyed concept
   is carried by the explanation: a sinking "input expects the field
   device to pull the terminal toward the common/0 V rail". The linked
@@ -4070,5 +4070,23 @@ before the rework as after it.
   nothing happens until the freeze stat itself clears." Under that
   latch a forced reset releases the trip on the scan the stat clears,
   so the explanation's timing does not fit the lesson.
+
+Open.
+
+### 108. bacnet-networking.html gives the MS/TP MAC range as "0 to 127" without saying it is the masters' range *(flagged 2026-11-29, while building the hidden BACnet addressing planner, PR #687; LOW)*
+
+`html/education/bacnet-networking.html` describes the MS/TP MAC as
+"the device's station address on the RS-485 bus, in the range 0 to
+127." That is the range for a device that passes the token.
+`html/education/bacnet-mstp.html` says so in its own sentence: "(0–127
+for masters)". The planner's engine,
+`html/scripts/bacnet-addressing-engine.js`, accepts MS/TP addresses up
+to 254 and warns from 128: "On MS/TP those are slave addresses".
+
+So the two lessons and the tool do not contradict one another, but a
+reader of the Networking lesson alone would take 0 to 127 as the whole
+MS/TP range. Two words would close it ("for masters"), or a clause
+pointing at the MS/TP lesson. Not changed here: the planner is hidden,
+and the lesson's sentence is true of the devices it is about.
 
 Open.
