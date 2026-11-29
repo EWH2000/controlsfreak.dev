@@ -3839,6 +3839,17 @@ brief; none made a merged sentence false. One needs the owner.
   section says (same speed, so the pump rides up its own curve as the
   valves close: less flow, more head), reword the existing
   explanation's first sentence to match, then restore the question.
+  **Fixed 2026-11-29 (branch `fix/pump-control-constant-speed`).** The
+  constant-speed section now says the pump has one curve, the one it
+  makes at 60 Hz, and that on two-way valves flow falls as they close
+  while head climbs back up that curve; the three-way sentence (one
+  operating point all day) stands. The `constant-speed-deadhead`
+  explanation's first sentence now says the same, and
+  `constant-speed-part-load-climb` is restored ahead of it, its text as
+  at `ddfe3ef` except in its explanation: "one curve to live on" is now
+  "one curve", and the answer to the surplus-water choice now rests on
+  the lesson's three-way and two-way sentences. The bank holds 14.
+  `operating-point-crossing` was already right and is unchanged.
 - **The same lesson on deadhead.** A note under the constant-speed
   section says a variable-flow system "carries the same deadhead risk"
   and needs a minimum-flow bypass, while the existing

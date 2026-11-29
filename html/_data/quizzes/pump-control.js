@@ -11,7 +11,8 @@
 // The bank is deliberately larger than the page's defaultCount (10):
 // the engine samples an overflowing bank, so each run draws a
 // different subset (buildQueue() in quiz-engine.js). Coverage tracks
-// the lesson's sections — constant-speed pumps (the deadhead guard),
+// the lesson's sections — constant-speed pumps (the head a fixed-speed
+// pump climbs as its two-way valves throttle, and the deadhead guard),
 // the operating point where the pump and system curves cross, the
 // affinity laws (the scaling itself, the cube-law power and half-speed
 // head arithmetic, and the open-loop static-head caveat), DP-based
@@ -22,20 +23,42 @@
 // Order is load-bearing. The page runs in sequential order, which
 // keeps a sampled subset in bank order, so a question whose answer an
 // earlier reveal would hand over sits AHEAD of that question:
-// affinity-open-loop-static before affinity-head-squared (whose
-// explain names the missing static term), and
-// dp-reset-valves-open-wider before dp-reset-target (whose explain says
-// the other valves open wider). Keep them ahead if the bank is
-// reordered.
+// constant-speed-part-load-climb before constant-speed-deadhead (whose
+// explain says flow falls and head climbs as the valves close) and
+// before operating-point-crossing (whose explain says closing the
+// valves moves the crossing left and up), affinity-open-loop-static
+// before affinity-head-squared (whose explain names the missing static
+// term), and dp-reset-valves-open-wider before dp-reset-target (whose
+// explain says the other valves open wider). Keep them ahead if the
+// bank is reordered.
 
 module.exports = [
     // ── Constant-speed pumps ──────────────────────────────
+    // constant-speed-part-load-climb stays ahead of
+    // constant-speed-deadhead and operating-point-crossing — see the
+    // header. Its explain never says where the operating point sits, and
+    // never names the bypass valve or deadhead, so it hands nothing to
+    // either question after it.
+    {
+        type: 'mcq',
+        id: 'constant-speed-part-load-climb',
+        prompt: 'A constant-speed pump serves a building with a modulating two-way valve at every load. Through a mild afternoon the valves throttle back. What happens at the pump?',
+        choices: [
+            { id: 'a', text: 'Flow drops but head climbs, as the operating point walks up and to the left.', correct: true },
+            { id: 'b', text: 'Flow and head both drop together, just the way they would if the pump had slowed.' },
+            { id: 'c', text: 'Flow holds steady at its design value, and the surplus water goes around the loads.' },
+            { id: 'd', text: 'Head holds steady at its design value, while the flow through the pump drops off.' }
+        ],
+        explain: 'Locked at 60 Hz, the pump has one curve, and on that curve less flow means more head: head is highest at zero flow and falls as flow opens up. As the valves throttle, the same flow takes more head to push through, so the operating point walks up and to the left along that one curve — flow drops, but head climbs hard. That\'s the constant-speed-pump problem: the pump doesn\'t care that the building stopped asking, it just pushes against the new resistance. Flow and head falling together is what a pump does when it <em>slows</em>, a move this one can\'t make. Flow holding steady is what a loop with three-way valves at every load does, constant system flow by design; on two-way valves, system flow rises and falls with the building\'s demand. And on one fixed curve, head can\'t hold steady while flow changes.',
+        learnMore: { href: '/education/pump-control.html#operating-point', label: 'Pump Control — The operating point' },
+        tags: ['pump', 'constant-speed', 'operating-point']
+    },
     {
         type: 'tf',
         id: 'constant-speed-deadhead',
         prompt: 'A constant-speed pump feeding a building of all two-way valves needs a differential-pressure bypass valve (or a switch to variable speed) so it doesn\'t deadhead when the valves close in.',
         answer: true,
-        explain: 'A constant-speed pump pushes the same volume at the same head all day. When two-way valves throttle closed, the excess pressure dumps across them as noise and wear — and if enough close with no bypass anywhere, the pump <em>deadheads</em>: spinning against a closed loop with no flow path. A DPBV that cracks open on a Δp setpoint is the mechanical guard; variable-speed control solves it by not making the unwanted pressure in the first place.',
+        explain: 'A constant-speed pump can\'t slow down, so when two-way valves throttle closed, flow falls and the pump\'s head climbs. That excess pressure dumps across the valves as noise and wear — and if enough close with no bypass anywhere, the pump <em>deadheads</em>: spinning against a closed loop with no flow path. A DPBV that cracks open on a Δp setpoint is the mechanical guard; variable-speed control solves it by not making the unwanted pressure in the first place.',
         learnMore: { href: '/education/pump-control.html#constant-speed', label: 'Pump Control — Constant-speed pumps' },
         tags: ['pump', 'constant-speed', 'deadhead']
     },
