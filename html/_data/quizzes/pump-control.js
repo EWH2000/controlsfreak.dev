@@ -36,13 +36,11 @@ module.exports = [
     // ── Constant-speed pumps ──────────────────────────────
     // constant-speed-part-load-climb stays ahead of
     // constant-speed-deadhead and operating-point-crossing — see the
-    // header. Its explain never says where the operating point sits, and
-    // never names the bypass valve or deadhead, so it hands nothing to
-    // either question after it.
+    // header. Its explain names neither the bypass valve nor deadhead.
     {
         type: 'mcq',
         id: 'constant-speed-part-load-climb',
-        prompt: 'A constant-speed pump serves a building with a modulating two-way valve at every load. Through a mild afternoon the valves throttle back. What happens at the pump?',
+        prompt: 'A constant-speed pump serves a building with a modulating two-way valve at every load and no bypass anywhere. Through a mild afternoon the valves throttle back. What happens at the pump?',
         choices: [
             { id: 'a', text: 'Flow drops but head climbs, as the operating point walks up and to the left.', correct: true },
             { id: 'b', text: 'Flow and head both drop together, just the way they would if the pump had slowed.' },
