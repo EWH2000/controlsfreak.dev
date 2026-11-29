@@ -22,10 +22,10 @@ module.exports = [
         id: 'why-a-token',
         prompt: 'MS/TP runs on an RS-485 pair, and only the device holding the token may initiate a message. What problem does the token solve?',
         choices: [
-            { id: 'a', text: 'RS-485 has no collision arbitration — if two devices transmit at once, both messages die, so the token decides whose turn it is.', correct: true },
-            { id: 'b', text: 'It encrypts each frame so devices can trust the sender.' },
-            { id: 'c', text: 'It carries the trunk\'s time synchronization so every device shares a clock.' },
-            { id: 'd', text: 'It regenerates the signal on long trunks, like a repeater.' }
+            { id: 'a', text: 'RS-485 has no referee — if two devices transmit at once, both messages die.', correct: true },
+            { id: 'b', text: 'It encrypts each frame, so a device can trust where a message came from.' },
+            { id: 'c', text: 'It carries the trunk\'s time synchronization, so every device shares one clock.' },
+            { id: 'd', text: 'It regenerates the signal on long trunks, the way a repeater does.' }
         ],
         explain: 'RS-485 is a shared pair with no referee — simultaneous transmitters corrupt each other. BACnet\'s answer is a token passed around a logical ring of masters ordered by MAC address: hold the token, talk; pass it to the next master up; the highest address wraps back to the lowest. On a healthy trunk the token makes hundreds of rotations a minute.',
         learnMore: { href: '/education/bacnet-mstp.html#token-ring', label: 'BACnet MS/TP — The token ring' },
@@ -46,10 +46,10 @@ module.exports = [
         prompt: 'A new controller is added to a working trunk — wired correctly, right baud, unique MAC — and it simply never shows up, while everything else stays healthy. The trunk looks like this. Why is the new device invisible?',
         snippet: '<pre class="quiz-snippet">existing devices:  MAC 1–23,  Max_Master = 40 (all)\nnew controller:    MAC 45,   powered, polarity verified</pre>',
         choices: [
-            { id: 'a', text: 'Its transceiver failed in shipping.' },
-            { id: 'b', text: 'MAC 45 sits above the trunk\'s Max_Master of 40 — no token holder ever sends Poll-For-Master that high, so it is never invited into the ring.', correct: true },
-            { id: 'c', text: 'MAC 45 duplicates an existing address.' },
-            { id: 'd', text: 'Twenty-four devices exceeds the segment limit.' }
+            { id: 'a', text: 'Its transceiver failed in shipping, so nothing it sends ever reaches the trunk.' },
+            { id: 'b', text: 'MAC 45 sits above the trunk\'s Max_Master of 40, so no token holder ever polls that high.', correct: true },
+            { id: 'c', text: 'MAC 45 duplicates an existing address, so its frames collide with that device\'s on every turn.' },
+            { id: 'd', text: 'Twenty-four devices exceeds the segment limit, so the trunk has no room left for one more.' }
         ],
         explain: 'A token holder searches for newcomers by sending Poll-For-Master to addresses between itself and the next known master — but never above its own <code>Max_Master</code>. With every device capped at 40, MAC 45 can\'t be polled into the ring. Nothing is broken, so nothing fixes it: not a power cycle, not a new transceiver, not reterminating the same two wires a third time. Readdress the controller below the ceiling, or raise <code>Max_Master</code> on every device on the trunk.',
         learnMore: { href: '/education/bacnet-mstp.html#token-ring', label: 'BACnet MS/TP — The token ring' },
@@ -60,10 +60,10 @@ module.exports = [
         id: 'max-info-frames-allowance',
         prompt: 'A trunk is fully online but sluggish, and the router that funnels the whole segment\'s traffic to the front end is set to <code>Max_Info_Frames = 1</code>. What does raising it to 10–20 change?',
         choices: [
-            { id: 'a', text: 'The router may send that many messages per token visit, instead of waiting a full rotation for each one.', correct: true },
-            { id: 'b', text: 'The router polls for new devices more often.' },
-            { id: 'c', text: 'The router can reach MAC addresses above the Max_Master ceiling.' },
-            { id: 'd', text: 'The router holds the token permanently until its queue empties.' }
+            { id: 'a', text: 'The router may send that many messages per token visit instead of one per rotation.', correct: true },
+            { id: 'b', text: 'The router polls for new devices more often, so a newcomer joins the ring sooner.' },
+            { id: 'c', text: 'The router can reach MAC addresses above the Max_Master ceiling set on the trunk.' },
+            { id: 'd', text: 'The router keeps the token until its whole queue is empty, however long that takes.' }
         ],
         explain: '<code>Max_Info_Frames</code> is the talking allowance — how many messages a device may initiate each time it holds the token. Field controllers are fine at 1; the supervisor or router carrying everyone\'s traffic wants 10–20, or it spends most of the day waiting for its next turn. The other classic sluggish-trunk miss is <code>Max_Master</code> left at the factory 127 on a small trunk: after about fifty quiet token passes the master below the empty range sweeps it one Poll-For-Master per token visit, one address per rotation, so most rotations stall for a timeout on an address nobody owns — and when the ring forms from scratch with that master\'s successor unknown, it walks all hundred-odd addresses before the ring closes.',
         learnMore: { href: '/education/bacnet-mstp.html#token-ring', label: 'BACnet MS/TP — The token ring' },
@@ -93,7 +93,7 @@ module.exports = [
         choices: [
             { id: 'a', text: 'Read it out of the instance — sites number instances to encode the MAC, and 200304 ends in 4.' },
             { id: 'b', text: 'Count boxes down the trunk from the router — station addresses follow the physical daisy-chain order.' },
-            { id: 'c', text: 'Look it up — the front end\'s device properties or the as-builts record the MAC; nothing in the protocol ties it to the instance.', correct: true },
+            { id: 'c', text: 'Look it up in the front end\'s device properties or the as-builts — nothing in the protocol ties it to the instance.', correct: true },
             { id: 'd', text: 'Drop the site\'s numbering prefix from 200304 — the protocol derives the station address from the digits that remain.' }
         ],
         explain: 'The pairing is arbitrary at the protocol level — MAC 5 can be device 100503 — and BACnet derives nothing in either direction. Plenty of sites <em>do</em> run a numbering convention that encodes trunk and MAC in the instance, and it\'s worth learning the local one — but it\'s a habit, not a rule, and it drifts a little with every controller that got replaced in a hurry. Assuming the pattern is how the wrong controller gets reprogrammed. Physical order proves nothing either: MACs come off DIP switches or a vendor-tool field, set in whatever order commissioning visited the boxes. When it matters, read the MAC from where it\'s recorded and verify at the device.',
@@ -105,10 +105,10 @@ module.exports = [
         id: 'duplicate-mac-flicker',
         prompt: 'After a controller swap, two devices on the trunk — nowhere near each other in the device list — start taking turns flickering offline, and retry and CRC counts climb trunk-wide. Most likely cause?',
         choices: [
-            { id: 'a', text: 'The replacement shipped at a factory-default MAC that duplicates an existing device — both transmit on the same token turn and the frames collide.', correct: true },
-            { id: 'b', text: 'The replacement\'s device instance collides with a graphic binding.' },
-            { id: 'c', text: 'The trunk lost one of its EOL terminators during the swap.' },
-            { id: 'd', text: 'The replacement\'s Max_Info_Frames is set too high.' }
+            { id: 'a', text: 'The replacement kept its factory-default MAC, which duplicates an existing device\'s.', correct: true },
+            { id: 'b', text: 'The replacement\'s device instance collides with a graphic binding on the front end.' },
+            { id: 'c', text: 'The swap removed one of the trunk\'s EOL terminators along with the old controller.' },
+            { id: 'd', text: 'The replacement\'s Max_Info_Frames is set too high for a field controller.' }
         ],
         explain: 'Two devices sharing a MAC both believe it\'s their turn when the token reaches that address; both transmit, the frames corrupt, and depending on timing one wins for a while before they trade — so the front end shows two controllers <em>taking turns</em> offline, often far apart in the device list because their instances are nothing alike. Fresh controllers commonly default to MAC 0 or 1, which is usually the router. And a duplicate degrades everyone, not just the twins: MAC and device instance are independent — the MAC only has to be unique on this segment, the instance across the whole site.',
         learnMore: { href: '/education/bacnet-mstp.html#two-addresses', label: 'BACnet MS/TP — Two addresses' },
@@ -131,9 +131,9 @@ module.exports = [
         prompt: 'Where do the 120 Ω EOL terminators belong on an MS/TP trunk?',
         choices: [
             { id: 'a', text: 'Across the pair at each physical end of the trunk — exactly two, nowhere else.', correct: true },
-            { id: 'b', text: 'At every device, switched on.' },
-            { id: 'c', text: 'At the router only.' },
-            { id: 'd', text: 'One at each end, plus one mid-trunk on long runs.' }
+            { id: 'b', text: 'At every device, switched on — most controllers carry the resistor onboard.' },
+            { id: 'c', text: 'At the router only, alongside the fail-safe bias it conventionally provides.' },
+            { id: 'd', text: 'One at each end, plus a third mid-trunk wherever the run is long.' }
         ],
         explain: 'Termination absorbs reflections where they start — the two physical ends of the daisy chain. Most controllers carry the resistor onboard behind an EOL switch or jumper, which is exactly why the field failure is three or four flipped on by habit, or none at all. An EOL switched on mid-trunk is also a quiet way to make one device "never appear" while everything else limps along.',
         learnMore: { href: '/education/bacnet-mstp.html#two-wires', label: 'BACnet MS/TP — The two wires' },
@@ -153,10 +153,10 @@ module.exports = [
         id: 'fail-safe-bias',
         prompt: 'Between transmissions, nothing drives the RS-485 pair. What keeps receivers from chattering on noise during the idle gaps?',
         choices: [
-            { id: 'a', text: 'Fail-safe bias at one point on the trunk — weak pull-aparts that hold the pair at a defined idle state.', correct: true },
-            { id: 'b', text: 'The 120 Ω terminators at each end.' },
-            { id: 'c', text: 'The token itself — it never stops circulating.' },
-            { id: 'd', text: 'The cable shield, grounded at both ends.' }
+            { id: 'a', text: 'Fail-safe bias at one point on the trunk, holding the idle pair at a defined state.', correct: true },
+            { id: 'b', text: 'The 120 Ω terminators at each end, absorbing whatever noise lands on the idle pair.' },
+            { id: 'c', text: 'The token itself — it never stops circulating, so the pair is never left idle.' },
+            { id: 'd', text: 'The cable shield, grounded at both ends so noise drains off before it reaches the pair.' }
         ],
         explain: 'Bias resistors gently pull the two conductors apart so an idle bus rests at a defined state instead of floating where any noise flips receivers. One point on the trunk provides it — conventionally the supervisor or router. Termination is a different job (absorbing reflections at the ends), and the shield lands on ground at <em>one</em> end only, the same rule as sensor wiring. Missing bias reads as a whole trunk gone garbage-prone, the pair left floating.',
         learnMore: { href: '/education/bacnet-mstp.html#two-wires', label: 'BACnet MS/TP — The two wires' },
@@ -169,7 +169,7 @@ module.exports = [
         snippet: '<pre class="quiz-snippet">install:   new controller tee-tapped mid-trunk on a 30 ft stub\nbench:     same controller, wired direct — runs clean\nin place:  trunk-wide CRC + retry counts climbing at 76800 baud</pre>',
         choices: [
             { id: 'a', text: 'The controller\'s transceiver is marginal — the errors track the new hardware, so swap it and the counts settle.' },
-            { id: 'b', text: 'The stub is an unterminated branch — it reflects the signal back into the trunk, corrupting frames in proportion to stub length and baud.', correct: true },
+            { id: 'b', text: 'The stub is an unterminated branch whose reflections corrupt frames in proportion to its length and the baud.', correct: true },
             { id: 'c', text: '76800 baud is beyond what MS/TP is specified to run; the trunk needs to come down to 38400 or slower.' },
             { id: 'd', text: 'One more transceiver pushed the segment past its unit-load budget, and the whole trunk pays for it.' }
         ],
@@ -233,10 +233,10 @@ module.exports = [
         prompt: 'A service call reads like this. Per the symptom → layer table, which layer is failing?',
         snippet: '<pre class="quiz-snippet">complaint:  random devices drop offline and return,\n            noticeably worse mid-afternoon\nchecked:    all MACs legal and unique, baud matches,\n            Max_Master clears every address</pre>',
         choices: [
-            { id: 'a', text: 'Ring tuning — Max_Info_Frames too low on the router.' },
-            { id: 'b', text: 'Addressing — a duplicate MAC.' },
-            { id: 'c', text: 'Electrical — marginal termination or bias drifting with temperature, EMI from a VFD sharing conduit, or a star tap reflecting under load.', correct: true },
-            { id: 'd', text: 'Application — colliding device instances.' }
+            { id: 'a', text: 'Ring tuning — Max_Info_Frames too low on the router carrying the whole trunk\'s traffic.' },
+            { id: 'b', text: 'Addressing — a duplicate MAC, the classic gift of a controller swap at factory default.' },
+            { id: 'c', text: 'Electrical — marginal termination or bias drifting with temperature, or EMI from a VFD sharing conduit.', correct: true },
+            { id: 'd', text: 'Application — a device instance duplicated somewhere else on the site.' }
         ],
         explain: 'Random drops that track time of day are the electrical layer\'s signature: marginal termination or bias drifting as the building heats up, a VFD\'s EMI arriving with the afternoon load, or the star tap someone added on the last retrofit doing its reflection work. Addressing failures are consistent (the same two devices trade places); ring-tuning failures are steady sluggishness, not random drops. The complaint usually names its layer before the meter comes out — and a freshly extended trunk is often carrying several failures at once, so walk all three layers.',
         learnMore: { href: '/education/bacnet-mstp.html#symptom-layer', label: 'BACnet MS/TP — Reading the symptom' },

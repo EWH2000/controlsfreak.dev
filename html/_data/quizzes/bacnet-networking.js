@@ -39,8 +39,8 @@ module.exports = [
         choices: [
             { id: 'a', text: 'a single byte — the station address, 0 to 127', correct: true },
             { id: 'b', text: 'six bytes — four of IP plus two of UDP port' },
-            { id: 'c', text: 'a 16-bit network number' },
-            { id: 'd', text: 'the 22-bit device instance' }
+            { id: 'c', text: 'two bytes — the 16-bit network number of its bus' },
+            { id: 'd', text: 'the 22-bit device instance, 0 to 4,194,302' }
         ],
         explain: 'An MS/TP MAC is one byte: the device\'s RS-485 station address, in the range 0–127. A BACnet/IP MAC, by contrast, is six bytes (four of IPv4 address plus two of UDP port). Both are <em>data-link</em> addresses — the network number and device instance live at higher layers.',
         learnMore: { href: '/education/bacnet-networking.html#three-addresses', label: 'BACnet Networking — Three addresses, one device' },
@@ -107,8 +107,8 @@ module.exports = [
         prompt: 'Discovery from subnet A finds subnet B\'s devices, but B can\'t find A\'s — no errors anywhere. The two BBMDs\' Broadcast Distribution Tables look like this. What\'s wrong?',
         snippet: '<pre class="quiz-snippet">BDT of BBMD A (192.168.1.10):  [ 10.0.5.10 : 47808 ]\nBDT of BBMD B (10.0.5.10):     [ (empty) ]</pre>',
         choices: [
-            { id: 'a', text: 'BBMD B is on the wrong UDP port.' },
-            { id: 'b', text: 'The BDTs are asymmetric — B\'s BDT must list A, or B\'s forwards never reach A.', correct: true },
+            { id: 'a', text: 'BBMD B is bound to a UDP port other than 47808.' },
+            { id: 'b', text: 'The BDTs are asymmetric — B\'s BDT must also list A.', correct: true },
             { id: 'c', text: 'A network-number collision between the two subnets.' },
             { id: 'd', text: 'Nothing — one BDT entry is enough for both directions.' }
         ],
@@ -130,10 +130,10 @@ module.exports = [
         id: 'forwarded-npdu-meaning',
         prompt: 'In a Wireshark capture you see a BVLL function byte of <code>0x04</code> (Forwarded-NPDU). What does its presence tell you?',
         choices: [
-            { id: 'a', text: 'A device is sending a malformed packet.' },
-            { id: 'b', text: 'A BBMD captured a local broadcast and unicast it across to a peer BBMD.', correct: true },
-            { id: 'c', text: 'A normal local Who-Is on this segment.' },
-            { id: 'd', text: 'A foreign device is registering.' }
+            { id: 'a', text: 'A device is sending a malformed BVLL function byte.' },
+            { id: 'b', text: 'A BBMD has unicast a broadcast across to a peer.', correct: true },
+            { id: 'c', text: 'A normal Who-Is broadcast from a device on this segment.' },
+            { id: 'd', text: 'A foreign device is sending its registration to a BBMD.' }
         ],
         explain: 'Healthy local traffic is mostly Original-Unicast-NPDU (<code>0x0A</code>) and Original-Broadcast-NPDU (<code>0x0B</code>). A Forwarded-NPDU (<code>0x04</code>) is the giveaway that a BBMD is doing its job — it captured a broadcast on one subnet and unicast it across the router, carrying the originating IP and port in the BVLL so the source survives. Byte 1 of any BACnet/IP BVLL header is always <code>0x81</code>.',
         learnMore: { href: '/education/bacnet-networking.html#bvll-npdu-apdu', label: 'BACnet Networking — The BACnet/IP frame' },
@@ -170,10 +170,10 @@ module.exports = [
         id: 'fdr-ttl-expired',
         prompt: 'A VPN-connected workstation could discover devices right after connecting, then quietly stopped a few minutes later — no error message. Most likely cause?',
         choices: [
-            { id: 'a', text: 'The workstation\'s IP changed.' },
-            { id: 'b', text: 'Its Foreign Device Registration TTL expired and wasn\'t renewed, so the BBMD dropped its FDT entry.', correct: true },
-            { id: 'c', text: 'A second BBMD came online.' },
-            { id: 'd', text: 'The devices went offline simultaneously.' }
+            { id: 'a', text: 'The workstation\'s IP address changed.' },
+            { id: 'b', text: 'Its Foreign Device Registration TTL expired.', correct: true },
+            { id: 'c', text: 'Someone added a second BBMD to the BAS subnet.' },
+            { id: 'd', text: 'All the devices it had discovered went offline at once.' }
         ],
         explain: 'A device with no local BBMD joins via Foreign Device Registration: it sends <code>Register-Foreign-Device</code> with a Time-to-Live, and the BBMD forwards broadcasts to it until the TTL lapses. If the client doesn\'t re-register before then, the BBMD silently drops the FDT entry and broadcasts stop — no error, no notification. "Worked right after connecting, then stopped" is the signature. Most engineering tools auto-renew; ad-hoc scripts often don\'t.',
         learnMore: { href: '/education/bacnet-networking.html#fdr', label: 'BACnet Networking — Foreign Device Registration' },
@@ -184,7 +184,7 @@ module.exports = [
         id: 'fdr-all-unicast',
         prompt: 'A remote monitoring server on a subnet with no BBMD registers as a foreign device with a BBMD at the main plant, several router hops away. Broadcasts can\'t cross those routers — so how does the plant\'s broadcast traffic reach the server at all?',
         choices: [
-            { id: 'a', text: 'It never crosses the routers as a broadcast — every router-crossing leg is a unicast, which routes normally.', correct: true },
+            { id: 'a', text: 'Never as a broadcast — the BBMD sends the server a unicast copy.', correct: true },
             { id: 'b', text: 'The routers between them carry a UDP broadcast-relay (helper) entry aimed at the server.' },
             { id: 'c', text: 'The BBMD adds the server\'s subnet to its Broadcast Distribution Table.' },
             { id: 'd', text: 'Registration temporarily promotes the server to a BBMD for its own subnet.' }
@@ -202,7 +202,7 @@ module.exports = [
         choices: [
             { id: 'a', text: 'Its own network number — that alone keeps the two apart.' },
             { id: 'b', text: 'A reserved device-instance block for its devices.' },
-            { id: 'c', text: 'The next UDP port up — it runs on 47809 (<code>0xBAC1</code>) instead of 47808.', correct: true },
+            { id: 'c', text: 'The next UDP port up — 47809 (<code>0xBAC1</code>) instead of 47808.', correct: true },
             { id: 'd', text: 'Nothing can — one subnet supports only one BACnet/IP network.' }
         ],
         explain: 'A BACnet/IP network is a broadcast domain <em>on a port</em>: every device bound to 47808 on that wire hears every 47808 broadcast, so as long as both groups share the port they are one network, whatever the configuration sheet says. The separation that works is a different UDP port: ASHRAE 135 Annex J makes <code>0xBAC0</code> (47808) the default and permits other ports for additional networks, and by field convention the second network takes <code>0xBAC1</code> (47809), the next <code>0xBAC2</code> — devices on one port neither hear nor answer Who-Is on another. Each network still gets its own network number, but that\'s the network-layer <em>name</em>, not the separator — and a reserved device-instance block organizes names too: instances are application-layer labels, so every device on the shared port would still hear every broadcast. It\'s also why a discovered hex address can end in <code>BAC1</code> instead of <code>BAC0</code>.',
@@ -215,10 +215,10 @@ module.exports = [
         prompt: 'An EBO discovery dialog shows a device\'s BACnet/IP address as this hex string. What is it?',
         snippet: '<pre class="quiz-snippet">C0A8010A</pre>',
         choices: [
-            { id: 'a', text: '192.168.1.10 at the default port (8 hex chars = IP only)', correct: true },
+            { id: 'a', text: '192.168.1.10 at the default port', correct: true },
             { id: 'b', text: '192.168.1.10 on port 47809' },
             { id: 'c', text: '10.1.168.192 at the default port' },
-            { id: 'd', text: 'Network number 49320' }
+            { id: 'd', text: 'Network number 49320 (<code>0xC0A8</code>)' }
         ],
         explain: 'Eight hex characters = four bytes = the IPv4 address alone, with the default port assumed. Byte by byte: <code>C0</code>=192, <code>A8</code>=168, <code>01</code>=1, <code>0A</code>=10 → <strong>192.168.1.10</strong>, port 47808 (<code>0xBAC0</code>). A 12-character string would append the port; one ending in <code>BAC1</code> would mean a non-default port (47809). The <a href="/tools/bacnet-ip-converter.html">BACnet/IP Hex Converter</a> does this both ways.',
         learnMore: { href: '/education/bacnet-networking.html#hex-blob', label: 'BACnet Networking — Reading the hex blob' },

@@ -103,7 +103,7 @@ module.exports = [
         prompt: 'You send an FC03 read and the server\'s reply comes back with the function-code byte reading <code>0x83</code> instead of <code>0x03</code>. What does that tell you?',
         choices: [
             { id: 'a', text: 'A normal response — <code>0x83</code> is just FC03\'s response code.' },
-            { id: 'b', text: 'The request failed; the FC was echoed with its high bit set, so the next byte is an exception code.', correct: true },
+            { id: 'b', text: 'The request failed; an exception code follows.', correct: true },
             { id: 'c', text: 'The device is on the wrong baud rate.' },
             { id: 'd', text: 'The read succeeded but returned zero registers.' }
         ],
@@ -118,7 +118,7 @@ module.exports = [
         snippet: '<pre class="quiz-snippet">request:   01 03 00 31 00 01 ...\nresponse:  01 83 02 ...</pre>',
         choices: [
             { id: 'a', text: 'A normal FC03 response carrying one register of data.' },
-            { id: 'b', text: 'FC03 failed with exception <code>0x02</code> — Illegal Data Address; the register isn\'t in this device\'s map.', correct: true },
+            { id: 'b', text: 'FC03 failed with exception <code>0x02</code> — Illegal Data Address.', correct: true },
             { id: 'c', text: 'FC03 failed with exception <code>0x83</code> — server failure.' },
             { id: 'd', text: 'The device returned 0x02 = two registers, value 0x83.' }
         ],
@@ -133,7 +133,7 @@ module.exports = [
         choices: [
             { id: 'a', text: 'The register address doesn\'t exist on this device.' },
             { id: 'b', text: 'The function code isn\'t supported.' },
-            { id: 'c', text: 'The address is fine, but the value being written is outside the allowed range.', correct: true },
+            { id: 'c', text: 'The value written is out of range.', correct: true },
             { id: 'd', text: 'The device is offline.' }
         ],
         explain: '<code>0x03</code> Illegal Data Value means the address was valid but the value isn\'t — writing 150 to a 0–100 % register is the canonical example. Contrast: <code>0x02</code> (Illegal Data Address) is a bad <em>address</em>, and <code>0x01</code> (Illegal Function) is an unsupported function code — often FC03 aimed at a register that only exists in the input-register table.',

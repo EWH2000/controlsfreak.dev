@@ -3875,3 +3875,200 @@ brief; none made a merged sentence false. One needs the owner.
   (a fail-posture story). No question draws on either.
 
 Open.
+
+### 107. Older quiz-bank text that the choice-length reviews read against the lessons *(flagged 2026-11-29, the blind reviews of the choice-length rework; each LOW, take opportunistically)*
+
+The choice-length rework (codebase-issues #347) rebalanced answer
+choices across the banks, and its reviews also noted text the rework
+did not change. Those notes, checked against the lesson pages, are
+below; every sentence quoted from a bank reads the same
+before the rework as after it.
+
+- `analog-sensing`, `catch-dead-0-10v`. The explanation teaches a
+  plausibility check: "outdoor air is never at 0% RH, a proven-on fan
+  never moves zero air, an occupied space is never at 0 ppm CO2".
+  `analog-sensing.html` names the problem, "The graphic shows
+  range-min and sits there looking like a calm, valid low reading,
+  indefinitely.", but the check the keyed choice rests on is not
+  carried by the lesson: `grep -nE 'RH|ppm|outdoor|proven'` on
+  `html/education/analog-sensing.html` returns nothing.
+- `bacnet-basics`, `multistate-one-based`. A wrong choice says "MSV
+  objects aren't commandable". `bacnet-basics.html` counts among the
+  commandable objects "Analog/Binary/Multi-state Value when configured
+  commandable". The explanation is about state numbering and leaves
+  that choice unanswered, so a reader who picks it is not told why it
+  is wrong.
+- `bacnet-networking`, `asymmetric-bdt`. The prompt says "Discovery
+  from subnet A finds subnet B's devices". `bacnet-networking.html`
+  says of the same misconfiguration "Discovery from A reaches B, but
+  the I-Am reply doesn't make it back." The prompt's premise
+  contradicts the lesson and the question's own explanation.
+- `balancing`, `diagnose-after-maintenance`. A wrong choice reads "Air
+  in the loop, which always clears itself." `balancing.html` lists air
+  among the things that move a balanced loop: "If the system pressure
+  climbs or drops for any reason — another zone closing, the pump
+  curve shifting, a slug of air in the loop — the CBV's flow goes with
+  it." The explanation itself names a system refill as a cause, so air
+  is a fair suspect after the prompt's boiler swap and the choice is
+  wrong on its last clause, which the explanation does not take up.
+- `boolean-logic-latches`, `bll-missing-not`. A wrong choice says
+  "PROOF OK should read FALSE until the fan is running". The lesson
+  calls the AND's inputs "Three safety proofs", but elsewhere in
+  `boolean-logic-latches.html` a proof is the fan's own run proof:
+  "commanded on with no proof (a broken belt, a tripped overload)".
+  The choice's premise holds for a fan-status proof, and the
+  explanation does not say why it is wrong here.
+- `controller-swap`, `points-read-is-not-commissioned`. The
+  explanation says "any operator override or hand-off that was holding
+  a point before the swap is gone". The field story in
+  `controls-commissioning.html` has overrides set before a swap
+  surviving it: "They rode along, quietly forced off, all the way to
+  summer". The explanation's absolute claim sits against the story; a
+  hedge such as *may come up reset* would cover both.
+- `duct-static-control`, `ds-who-decides`. The prompt opens "Chapter
+  closed — one synthesis question." `duct-static-control.html` ends by
+  handing on, "What comes next is the gap between", to Air Balancing
+  and Dedicated Outdoor Air, and `html/_data/educationSequence.js`
+  places both after it. All three pages carry `category: forced-air`,
+  so the chapter did not close there. The prompt's terminal claim is
+  already stale.
+- `economizers`, `eco-linked-assembly`. The explanation ends with "the
+  building-pressure story, next in the chapter". `economizers.html`
+  points there as "a page of its own in this chapter", and
+  `html/_data/educationSequence.js` lists
+  "/education/coil-freeze-protection.html" between the two. The
+  positional claim has already gone stale; the lesson's wording is the
+  fix.
+- `field-wiring-sensors`, `live-zero-broken-wire`. The explanation
+  says a below-range current is caught "so the controller flags it
+  instead of believing it", and the linked `signal-scaling.html` says
+  "a broken wire reads below-range and faults, not as a valid 0%."
+  `analog-sensing.html` hedges the same point: controllers and front
+  ends may clamp "an under-range point at range-min instead of
+  displaying the negative — some flag a fault status, some do not".
+  The explanation says more than the lesson, and the keyed choice makes
+  the same claim.
+- `field-wiring-sensors`, `sourcing-sinking-input`. The keyed concept
+  is carried by the explanation: a sinking "input expects the field
+  device to pull the terminal toward the common/0 V rail". The linked
+  `controller-wiring.html#inputs` explains a dead binary input another
+  way: "A contact wired to the BI with its other leg floating can
+  never make the circuit, so the input reads OPEN no matter what the
+  equipment does." Sourcing and sinking are not carried by the
+  lesson: `grep -niE 'sinking|sourcing'` on
+  `html/education/controller-wiring.html` returns nothing.
+- `metering-devices-txv-eev`, `eev-out-of-authority`. The explanation
+  puts a wide-open valve with high superheat down to "reasons upstream
+  of the valve — undercharge, a restriction, a mis-measured load, or a
+  drifting sensor". `metering-devices-txv-eev.html` gives the suspects
+  as "feed isn't the limit anymore (charge is, or the coil load is
+  wrong, or a sensor is lying)". The explanation adds a restriction
+  the lesson does not name, and files a sensor under causes upstream
+  of the valve.
+- `modbus-basics`, `exception-decode-wire`. The explanation says an
+  Illegal Data Address is "most often a 5-digit off-by-one".
+  `modbus-basics.html`, which the question links, illustrates 0x02
+  with another case, "A vendor manual that documents holding registers
+  0–127 and a client asking for register 200 produces this.", and does
+  not use the term: `grep -ni 'off-by-one'` on
+  `html/education/modbus-basics.html` returns nothing. The site does
+  carry the off-by-one itself (`modbus-decoding.html`: "The off-by-one
+  is real"); what no lesson carries is "most often". The ranking says
+  more than the lessons.
+- `modbus-decoding`, `exception-illegal-address` and
+  `fc03-vs-fc04-poll`. The `exception-illegal-address` explanation
+  says "The most common cause on a freshly-integrated device is
+  reading" 40050 as wire address 50, and the `fc03-vs-fc04-poll`
+  explanation ranks causes, "#1 being the 5-digit off-by-one above".
+  Each links `modbus-basics.html`, where `grep -ni 'off-by-one'` on
+  `html/education/modbus-basics.html` returns nothing. The bank's own
+  lesson, `modbus-decoding.html`, teaches the off-by-one ("The
+  off-by-one is real") without ranking it. The rankings say more than
+  the lessons, and "above" points at another question by
+  position, which the quiz's Random order (`['random', 'Random']` in
+  `html/scripts/quiz-engine.js`) can put after this one.
+- `pump-control`, `local-dp-hides-starvation` and
+  `remote-dp-placement`. The `local-dp-hides-starvation` explanation
+  puts the remote "DP sensor wired across supply and return beyond the
+  last big load", and the `remote-dp-placement` explanation ends
+  "Almost always worth the field-mounted remote sensor on a system of
+  any size." `pump-control.html` hedges each: "at the far end of the
+  loop — usually beyond the last big load" and "Almost always the
+  better choice on anything bigger than a small system." Each
+  explanation drops a hedge the lesson carries.
+- `sequencing-scenarios`, `hw-reset-condensing-boiler`. The keyed
+  answer rests on the explanation's account of a condensing boiler
+  "cooling the flue gas enough to condense the water vapor in it and
+  capture that latent heat". The linked `setpoint-math-reset.html`
+  hands the why elsewhere, "that saves energy, and how the endpoint
+  numbers get picked, is the system pages' territory", and does not
+  mention condensing: `grep -ni 'condens'` on
+  `html/education/setpoint-math-reset.html` returns nothing. The link
+  lands on a page without the passage.
+- `sequencing-scenarios`, `why-stage-plant`. The explanation says
+  "many chillers post their best kW/ton" below full load. The linked
+  `equipment-staging.html` works its example on pumps and extends it
+  to plants by pattern: "A central plant stages lead/lag boilers and
+  lead/lag chillers on the identical pattern". Chiller part-load
+  efficiency is not carried by the lesson:
+  `grep -niE 'kw/ton|part load|part-load'` on
+  `html/education/equipment-staging.html` returns nothing.
+- `superheat-subcooling`, `metering-holds-superheat`. The explanation
+  ends "Page 3 of the chapter opens up that mechanism."
+  `superheat-subcooling.html` makes the same pointer as a link,
+  "Page 3 of this chapter". The explanation names the metering lesson
+  by position, which an inserted lesson would shift, as the
+  `economizers` item above shows.
+- `surviving-first-months`, `vfd-carrier-whine`. The explanation
+  carries the facts the keyed answer needs: switching "typically 2-16
+  kHz", and a tone whose pitch "tracks the carrier-frequency parameter
+  on the drive". The linked `vfds.html` says the transistors switch
+  "the DC bus on and off thousands of times a second" and then "From a
+  controls perspective none of that matters." The whine and its
+  frequency range are not carried by the lesson:
+  `grep -niE 'kHz|whine'` on `html/education/vfds.html` returns
+  nothing.
+- `temperature-sensors`, `open-reading-localize`. The explanation adds
+  that "loose terminations and damaged splices fail far more often
+  than elements do". `temperature-sensors.html` gives the split
+  without a frequency: "healthy ohms at the head with an open back at
+  the panel convicts the run and its terminations; an open at the head
+  convicts the sensor itself". `grep -ni 'more often than'` on
+  `html/education/temperature-sensors.html` returns nothing, so the
+  frequency claim says more than the lesson.
+- `troubleshooting`, `airbound-coil`. The question links
+  "/education/balancing.html", and its explanation teaches that "Air
+  collects at system high points". `balancing.html` mentions air in
+  passing, "a slug of air in the loop", and has no passage on air
+  binding:
+  `grep -niE 'air.bound|high point|trapped air|air vent|air pocket'`
+  on `html/education/balancing.html` returns nothing. The link lands
+  on a page without the passage.
+- `troubleshooting`, `high-subcooling-overcharge`. The explanation
+  reads high subcooling with high head pressure as overcharge "or a
+  restriction/airflow problem on the condenser that keeps it from
+  rejecting heat". `superheat-subcooling.html` files that cause under
+  "Subcooling low or negative.": "or a condenser not rejecting enough
+  heat (dirty coil, weak fan, bypass air, high outdoor temperature)".
+  On a condenser that cannot reject heat the lesson contradicts the
+  explanation. The lesson's "Subcooling high." paragraph does name a
+  restriction, "a liquid-line restriction downstream", which is not
+  the condenser-side one the explanation gives.
+- `troubleshooting`, `modbus-exception-02`. The question links
+  "/education/modbus-decoding.html" for an exception response. That
+  page hands exceptions back to its neighbour, saying Modbus Basics
+  "covered getting a response back at all — what device to ask, what
+  function code to use, what an exception means." It has no passage
+  on 0x02: `grep -niE '0x02|0x83|illegal'` on
+  `html/education/modbus-decoding.html` returns nothing. The link
+  lands on a page without the passage; `modbus-basics.html#exceptions`
+  holds it.
+- `wiresheet-traces`, `wst-forced-reset-leg`. The explanation says
+  "Every trip since has been reset within one scan of being set".
+  `boolean-logic-latches.html` describes the set-dominant latch of the
+  site's editor under a held reset: "Hold the reset button all day;
+  nothing happens until the freeze stat itself clears." Under that
+  latch a forced reset releases the trip on the scan the stat clears,
+  so the explanation's timing does not fit the lesson.
+
+Open.

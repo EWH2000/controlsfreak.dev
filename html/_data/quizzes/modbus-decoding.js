@@ -56,7 +56,7 @@ module.exports = [
         choices: [
             { id: 'a', text: 'A flaky sensor — replace the probe.' },
             { id: 'b', text: 'A wrap-around bug in the BMS.' },
-            { id: 'c', text: 'The register is signed (INT16), being read as unsigned.', correct: true },
+            { id: 'c', text: 'A signed (INT16) register read as unsigned.', correct: true },
             { id: 'd', text: 'A wrong scale factor in the integration table.' }
         ],
         explain: 'Values pinned near <code>65535</code> on a sensor that physically can\'t reach that magnitude are the unmistakable signature of a signed value being read unsigned. <code>65521</code> as UINT16 is <code>−15</code> as INT16 — a believable cold outdoor reading. Fix the type tag in the integration, not the sensor.',
@@ -73,7 +73,7 @@ module.exports = [
         choices: [
             { id: 'a', text: 'ABCD (strict-Modbus)' },
             { id: 'b', text: 'CDAB (Modicon word-swap)', correct: true },
-            { id: 'c', text: 'BADC (byte-in-word)' },
+            { id: 'c', text: 'BADC (byte-in-word swap)' },
             { id: 'd', text: 'DCBA (full reverse)' }
         ],
         explain: 'Reassemble what came off the wire: <code>F5 C3 42 48</code>. The IEEE-754 big-endian float of <code>0x4248F5C3</code> is ≈ 50.24, which means the bytes <em>should</em> be <code>42 48 F5 C3</code> in network order — and they\'re not. Swapping the two registers gives <code>4248 F5C3</code>, which decodes correctly: that\'s CDAB. (Legacy Modicon PLCs forwarded their internal little-endian word layout to the wire this way.)',
@@ -122,7 +122,7 @@ module.exports = [
         choices: [
             { id: 'a', text: 'The device is offline; <code>0x02</code> is a connection-level error.' },
             { id: 'b', text: 'The register exists but the value can\'t be read right now.' },
-            { id: 'c', text: 'The wire address is outside the device\'s implemented map (often an off-by-one on 5-digit numbering).', correct: true },
+            { id: 'c', text: 'The wire address is outside the device\'s implemented map.', correct: true },
             { id: 'd', text: 'The function code <code>0x03</code> isn\'t supported by the device.' }
         ],
         explain: '<code>0x02</code> = the function code was understood and the device responded, but the requested address (or address range) doesn\'t exist on this device. The most common cause on a freshly-integrated device is reading <code>40050</code> as wire address <code>50</code> instead of <code>49</code> — the 5-digit numbering trap, surfacing as an exception. Unsupported function code is <code>0x01</code> (Illegal Function), not <code>0x02</code>.',
@@ -136,11 +136,11 @@ module.exports = [
         snippet: '<pre class="quiz-snippet">Device:        AHU-1\nFunction:      ReadInputRegisters (FC 04)\nStart address: 0\nQuantity:      10\nPoint maps:    40001..40010 → AI_01..AI_10</pre>',
         choices: [
             { id: 'a', text: 'FC 04 with start address <code>0</code> reads device firmware data, not point data.' },
-            { id: 'b', text: 'The point map uses 5-digit holding addresses (<code>4xxxx</code>) but the function code reads input registers — the function code and the table prefix have to match.', correct: true },
-            { id: 'c', text: 'The quantity (<code>10</code>) exceeds the per-frame limit for FC 04.' },
-            { id: 'd', text: 'Nothing — this is a valid Niagara ProxyExt config.' }
+            { id: 'b', text: 'The point map uses holding addresses (<code>4xxxx</code>); FC 04 reads input registers.', correct: true },
+            { id: 'c', text: 'The quantity (<code>10</code>) exceeds the protocol\'s per-request limit for FC 04.' },
+            { id: 'd', text: 'Nothing — start address <code>0</code> with quantity <code>10</code> covers all ten mapped points.' }
         ],
-        explain: 'Leading <code>4</code> in the point names = holding registers = FC 03. Leading <code>3</code> = input registers = FC 04. This poll is asking for input registers but mapping them to addresses that document themselves as holding. Either change the function to <code>ReadHoldingRegisters (FC 03)</code>, or change the point map to <code>30001..30010</code>. Reading the wrong table is the #2 cause of "the read works but the value is garbage" — #1 being the 5-digit off-by-one above.',
+        explain: 'Leading <code>4</code> in the point names = holding registers = FC 03. Leading <code>3</code> = input registers = FC 04. This poll is asking for input registers but mapping them to addresses that document themselves as holding. The start address and quantity are fine — <code>40001..40010</code> are wire addresses <code>0..9</code>, and the protocol allows up to 125 registers per read; only the table is wrong. Either change the function to <code>ReadHoldingRegisters (FC 03)</code>, or change the point map to <code>30001..30010</code>. Reading the wrong table is the #2 cause of "the read works but the value is garbage" — #1 being the 5-digit off-by-one above.',
         learnMore: { href: '/education/modbus-basics.html#function-codes', label: 'Modbus Basics — Function codes' },
         tags: ['modbus', 'function-codes', 'integration']
     }

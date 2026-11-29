@@ -46,10 +46,10 @@ module.exports = [
         id: 'bll-nc-fail-safe',
         prompt: 'Hardwired safeties — freeze stats, high-static switches — are almost always wired normally closed, so the binary input reads TRUE while the device is healthy. Why?',
         choices: [
-            { id: 'a', text: 'Normally closed contacts respond faster than normally open ones.' },
-            { id: 'b', text: 'A broken wire or dead device then reads FALSE — the same as a trip — so a failed safety circuit stops the equipment instead of silently promising protection.', correct: true },
-            { id: 'c', text: 'TRUE signals use less controller memory than FALSE signals.' },
-            { id: 'd', text: 'It lets the safety share a wire with the fan command.' }
+            { id: 'a', text: 'Normally closed contacts respond faster than normally open ones, so the trip lands sooner.' },
+            { id: 'b', text: 'A broken wire or dead device reads FALSE — the same as a trip — so the equipment stops.', correct: true },
+            { id: 'c', text: 'TRUE signals use less controller memory than FALSE signals, so healthy points cost less.' },
+            { id: 'd', text: 'It lets the safety share one wire with the fan command, so the panel needs fewer conductors.' }
         ],
         explain: 'It\'s a fail-safe choice: healthy = circuit closed = TRUE, so the safety actively proves itself every scan. If the wire breaks or the device dies, the circuit opens and the point reads FALSE — indistinguishable from a trip — and the permissive chain drops the equipment. Silence is treated as a trip, which is exactly what you want from a circuit whose job is protection.',
         learnMore: { href: '/education/boolean-logic-latches.html#permissives', label: 'Boolean Logic & Latches — The permissive chain' },
@@ -61,10 +61,10 @@ module.exports = [
         prompt: 'Every device on this unit is healthy, but the fan will not start. The freeze stat\'s trip signal is wired straight into the run-permit AND. What\'s wrong?',
         snippet: '<pre class="quiz-snippet">FREEZE-TRIP (BI):   FALSE   (stat healthy)\nPROOF OK    (BI):   TRUE\n        │ both wired directly into\n        ▼\nAND → RUN PERMIT:   FALSE   (fan never starts)</pre>',
         choices: [
-            { id: 'a', text: 'The AND block is faulty and should be replaced.' },
-            { id: 'b', text: 'The AND should be an OR — then the permit would come on.' },
-            { id: 'c', text: 'FREEZE-TRIP is a trip-sense signal (TRUE = tripped), so its healthy FALSE reads as a standing trip. It needed a NOT to flip it to OK-sense before the AND.', correct: true },
-            { id: 'd', text: 'PROOF OK should read FALSE until the fan is running.' }
+            { id: 'a', text: 'The AND block itself is faulty and should be replaced, since every device on the unit is healthy.' },
+            { id: 'b', text: 'The AND should be an OR — then the permit would come on with PROOF OK reading TRUE.' },
+            { id: 'c', text: 'FREEZE-TRIP is trip-sense (TRUE = tripped); it needed a NOT to flip it to OK-sense before the AND.', correct: true },
+            { id: 'd', text: 'PROOF OK should read FALSE until the fan is running, so the proof input is the one at fault.' }
         ],
         explain: 'The AND wants OK-sense inputs — TRUE when healthy. FREEZE-TRIP arrives in the opposite polarity (TRUE = tripped), so on a perfectly healthy day it feeds the AND a FALSE and the permit can never rise. One NOT between the trip signal and the AND fixes it. Swapping the AND for an OR would "fix" the symptom while wrecking the logic — the fan would then run on proof alone, freeze trip or not. Signal sense is a classic day-one commissioning bug: everything healthy, nothing runs.',
         learnMore: { href: '/education/boolean-logic-latches.html#permissives', label: 'Boolean Logic & Latches — The permissive chain' },
@@ -77,10 +77,10 @@ module.exports = [
         id: 'bll-why-latch-a-safety',
         prompt: 'A freeze stat trips and stops the fan. With no airflow, the coil warms up and the stat clears itself. Why is the trip wired through an SR latch instead of plain combinational logic?',
         choices: [
-            { id: 'a', text: 'A latch evaluates faster than an AND, so the trip lands sooner.' },
-            { id: 'b', text: 'Plain logic would restart the fan the moment the stat cleared — cold air hits the coil, the stat trips again, and the unit short-cycles through its own safety with nobody ever finding the cause. The latch holds the trip until a person acknowledges it.', correct: true },
-            { id: 'c', text: 'A latch is required whenever a binary input is normally closed.' },
-            { id: 'd', text: 'The latch filters electrical noise off the freeze stat wiring.' }
+            { id: 'a', text: 'A latch evaluates faster than an AND, so the trip drops the fan sooner and the coil sees less cold air.' },
+            { id: 'b', text: 'Plain logic restarts the fan once the stat clears; the latch holds the trip until a person acknowledges it.', correct: true },
+            { id: 'c', text: 'A latch is required whenever a binary input is normally closed, and hardwired safeties almost always are.' },
+            { id: 'd', text: 'The latch filters electrical noise off the freeze stat wiring, so a flicker on the input cannot drop the fan.' }
         ],
         explain: 'The fault clearing is not the same thing as the problem being fixed. Combinational logic has no memory: stat clears, permit returns, fan restarts, coil freezes, stat trips — around and around, invisibly. Latching the trip keeps the unit off and the alarm standing until someone resets it deliberately and goes looking for why the coil was freezing in the first place.',
         learnMore: { href: '/education/boolean-logic-latches.html#sr-latch', label: 'Boolean Logic & Latches — The SR latch' },
@@ -91,10 +91,10 @@ module.exports = [
         id: 'bll-latch-vs-and',
         prompt: 'A freeze stat trips for 30 seconds, then clears. Sheet A runs the trip through combinational logic straight into the fan permit; sheet B sets an SR latch that drops the fan. After the trip clears, what\'s the difference?',
         choices: [
-            { id: 'a', text: 'No difference — both fans stay off until reset.' },
+            { id: 'a', text: 'No difference — both fans stay off until a reset arrives, because the trip stopped both.' },
             { id: 'b', text: 'Sheet A restores the fan by itself; sheet B keeps it off until a reset arrives.', correct: true },
-            { id: 'c', text: 'Sheet B restores the fan by itself; sheet A keeps it off.' },
-            { id: 'd', text: 'Both fans restore automatically after one scan.' }
+            { id: 'c', text: 'Sheet B restores the fan by itself; sheet A keeps it off until a reset arrives.' },
+            { id: 'd', text: 'No difference — both fans restore by themselves one scan after the trip clears.' }
         ],
         explain: 'Combinational logic is a pure function of the inputs right now — the trip clears and sheet A\'s permit comes straight back. The latch remembers: sheet B\'s Q stays TRUE with both inputs FALSE, holding the fan off until R is pulsed. That flat stretch of Q after the fault clears is the memory, and it\'s the entire difference between a nuisance trip that self-heals and a safety that stands until acknowledged.',
         learnMore: { href: '/education/boolean-logic-latches.html#sr-latch', label: 'Boolean Logic & Latches — The SR latch' },
@@ -114,12 +114,12 @@ module.exports = [
         id: 'bll-manual-reset',
         prompt: 'After a latched freeze trip, the coil warms back up and the freeze stat closes again. In the latch + manual-reset idiom, what actually restores the fan?',
         choices: [
-            { id: 'a', text: 'The freeze stat closing again — the latch follows its set input.' },
-            { id: 'b', text: 'A deliberate reset on the latch\'s R input — a button on a graphic, a software point, a physical switch. The stat clearing changes nothing on its own.', correct: true },
-            { id: 'c', text: 'The fan proof switch closing.' },
-            { id: 'd', text: 'The occupancy schedule flipping to occupied.' }
+            { id: 'a', text: 'The freeze stat closing again — the latch follows its set input, so Q drops as S goes FALSE.' },
+            { id: 'b', text: 'A deliberate reset on the latch\'s R input; the stat clearing changes nothing on its own.', correct: true },
+            { id: 'c', text: 'The fan proof switch closing, proving airflow so the latch can release.' },
+            { id: 'd', text: 'The occupancy schedule flipping to occupied and calling for the fan again.' }
         ],
-        explain: 'That\'s the idiom: S comes from the safety, R comes from a person. Once latched, Q holds TRUE with both inputs FALSE — the stat clearing is invisible to the output. Only a pulse on R drops the latch and restores the fan, which is the point: a human acknowledges the trip and looks for the cause before the equipment gets its permit back.',
+        explain: 'That\'s the idiom: S comes from the safety, R comes from a person — a reset button on a graphic, a software point the BMS writes, a physical switch. Once latched, Q holds TRUE with both inputs FALSE — the stat clearing is invisible to the output. Only a pulse on R drops the latch and restores the fan, which is the point: a human acknowledges the trip and looks for the cause before the equipment gets its permit back.',
         learnMore: { href: '/education/boolean-logic-latches.html#sr-latch', label: 'Boolean Logic & Latches — The SR latch' },
         tags: ['boolean-logic-latches', 'logic', 'latch']
     },
@@ -128,10 +128,10 @@ module.exports = [
         id: 'bll-reset-held-while-tripped',
         prompt: 'An operator holds RESET (R TRUE) while the freeze stat is still tripped (S TRUE) on a set-dominant latch — and keeps holding it as the stat finally clears. What does Q do?',
         choices: [
-            { id: 'a', text: 'Q clears the moment RESET is first pressed.' },
-            { id: 'b', text: 'Q stays TRUE while S is TRUE, then clears on the first scan after S drops with R still held.', correct: true },
+            { id: 'a', text: 'Q clears the moment RESET is first pressed, even with S still TRUE.' },
+            { id: 'b', text: 'Q stays TRUE while S is TRUE, then clears the first scan after S drops.', correct: true },
             { id: 'c', text: 'Q stays TRUE until RESET is released and pressed a second time.' },
-            { id: 'd', text: 'Q toggles between TRUE and FALSE every scan while both are held.' }
+            { id: 'd', text: 'Q toggles between TRUE and FALSE every scan while S and R are both TRUE.' }
         ],
         explain: 'Walk it scan by scan with set-dominance: while S is TRUE, S wins and Q holds TRUE no matter what R says. On the first scan where S has dropped and R is still TRUE, the reset finally lands and Q clears. The held reset isn\'t queued or remembered — it simply keeps losing to S until the fault is gone, then takes effect.',
         learnMore: { href: '/education/boolean-logic-latches.html#sr-latch', label: 'Boolean Logic & Latches — The SR latch' },

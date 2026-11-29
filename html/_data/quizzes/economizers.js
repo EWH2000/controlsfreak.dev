@@ -33,10 +33,10 @@ module.exports = [
         id: 'eco-what-it-is',
         prompt: 'What is an air handler actually doing when it "economizes"?',
         choices: [
-            { id: 'a', text: 'Opening the outside-air dampers past minimum so cool outdoor air carries the cooling load, with mechanical cooling held back.', correct: true },
-            { id: 'b', text: 'Running the supply fan slower to save motor energy.' },
-            { id: 'c', text: 'Closing the outside-air damper to stop conditioning unnecessary outdoor air.' },
-            { id: 'd', text: 'Bypassing the filter section to reduce pressure drop.' }
+            { id: 'a', text: 'Opening the outside-air dampers past minimum so cool outdoor air carries the cooling load.', correct: true },
+            { id: 'b', text: 'Slowing the supply fan so less air moves through the unit and the motor draws less energy.' },
+            { id: 'c', text: 'Closing the outside-air damper to stop the coil conditioning outdoor air the space doesn\'t need.' },
+            { id: 'd', text: 'Bypassing the filter section so the supply fan works against less pressure drop.' }
         ],
         explain: 'Economizing is free cooling: when outdoor air is a better deal than return air, the damper assembly modulates past its ventilation minimum and lets outside air do the coil\'s job, saving the compressor or chilled-water plant for weather that needs them. Everything else on this page — the changeover gate, the staging, the failure modes — hangs off that one move.',
         learnMore: { href: '/education/economizers.html#damper-assembly', label: 'Economizers — One Signal, Three Dampers' },
@@ -47,10 +47,10 @@ module.exports = [
         id: 'eco-linked-assembly',
         prompt: 'During economizer operation the outside-air, return-air, and relief dampers move together as one linked assembly. Why?',
         choices: [
-            { id: 'a', text: 'To reduce the number of actuators the BMS has to power.' },
-            { id: 'b', text: 'They answer one question — what fraction of supply air should be outdoor air — so as OA opens, RA closes to match and relief opens so the extra air can leave.', correct: true },
-            { id: 'c', text: 'Because code requires all dampers in a unit to share one signal.' },
-            { id: 'd', text: 'To keep the filter loading evenly across its face.' }
+            { id: 'a', text: 'To reduce the number of actuators the BMS has to power, and the wiring that runs to them.' },
+            { id: 'b', text: 'All three answer one question: what fraction of the supply air should be outdoor air.', correct: true },
+            { id: 'c', text: 'Because code requires every damper in an air handler to share a single control signal.' },
+            { id: 'd', text: 'To keep the airflow even across the filter face, so the filters load evenly.' }
         ],
         explain: 'The three dampers are three faces of a single decision. More outdoor air in means less return air reused — and that displaced air has to exit the building, which is the relief damper\'s job. One signal drives the set so the recipe changes while total airflow through the unit stays roughly constant. What happens when the relief half of that bargain fails is the building-pressure story, next in the chapter.',
         learnMore: { href: '/education/economizers.html#damper-assembly', label: 'Economizers — One Signal, Three Dampers' },
@@ -74,7 +74,7 @@ module.exports = [
         choices: [
             { id: 'a', text: 'The building static pressure.' },
             { id: 'b', text: 'The outside-air temperature.' },
-            { id: 'c', text: 'The mixed-air temperature — the dampers find whatever blend lands on setpoint.', correct: true },
+            { id: 'c', text: 'The mixed-air temperature.', correct: true },
             { id: 'd', text: 'The return-air humidity.' }
         ],
         explain: 'Free cooling is a plain temperature loop: modulate the blend until mixed air hits setpoint — typically the same 55 °F-ish (12.8 °C) number the cooling coil would otherwise be asked to make. OA-T is an input to the decision, not the controlled variable; the loop watches MA-T. That\'s also why MA-T is the sensor that exposes economizer failures: it\'s the one the loop lives and dies by.',
@@ -89,10 +89,10 @@ module.exports = [
         prompt: 'A humid summer morning after overnight rain. The space is warm and sticky, and the occupants are complaining. The BMS shows the readings below. What\'s the story?',
         snippet: '<pre class="quiz-snippet">OA-T           68.2 °F  (20.1 °C)\nRA-T           74.9 °F  (23.8 °C)\nMA-T           68.5 °F  (20.3 °C)\nOA DAMPER CMD   100 %  — economizing\nCLG COIL VALVE  100 %\nSA-T           58.9 °F  (14.9 °C)\nSPACE          75.8 °F  (24.3 °C) and rising</pre>',
         choices: [
-            { id: 'a', text: 'The cooling coil valve has failed closed — that\'s why the space is rising.' },
-            { id: 'b', text: 'Normal operation — the economizer just needs more time to pull the space down.' },
-            { id: 'c', text: 'The dry-bulb changeover is admitting humid air that\'s cooler on the thermometer but carries more total heat than the return — the economizer is importing load.', correct: true },
-            { id: 'd', text: 'The OA-T sensor is reading low and should be replaced.' }
+            { id: 'a', text: 'The cooling coil valve has failed closed, whatever its command says — that\'s why the space is rising.' },
+            { id: 'b', text: 'Normal operation — the outside air is cooler than the return, so the economizer just needs more time.' },
+            { id: 'c', text: 'The dry-bulb changeover is admitting humid air that\'s cooler than the return but carries more total heat.', correct: true },
+            { id: 'd', text: 'The OA-T sensor is reading low, so the changeover thinks outside air is cooler than it really is.' }
         ],
         explain: 'Every reading is consistent — and this time the witnesses prove it, not just the commands: MA-T sitting on top of OA-T shows the damper really is open, and an SA-T of 58.9 °F (14.9 °C) — a valve at 100 % still missing a 55 °F (12.8 °C)-class leaving-air target — shows the coil genuinely working and genuinely losing. The problem is the decision itself. Near-saturated air at 68.2 °F (20.1 °C) carries more total heat than 74.9 °F (23.8 °C) return air at indoor humidity — a dry-bulb sensor can\'t see the moisture, so the unit hauls in latent load all morning and pays the coil to remove it. The fix is the changeover, not the coil: an enthalpy high limit, or a worst-case dry-bulb limit if the building has no humidity sensor.',
         learnMore: { href: '/education/economizers.html#changeover', label: 'Economizers — The Changeover Decision' },
@@ -103,10 +103,10 @@ module.exports = [
         id: 'eco-what-enthalpy-compares',
         prompt: 'An enthalpy changeover approves free cooling when h_OA < h_RA. What is it actually comparing?',
         choices: [
-            { id: 'a', text: 'The relative humidity of the two airstreams.' },
-            { id: 'b', text: 'Total heat per pound of air — sensible temperature and the latent heat riding in the moisture, counted together.', correct: true },
-            { id: 'c', text: 'The dew points of the two airstreams.' },
-            { id: 'd', text: 'The temperature difference corrected for fan heat.' }
+            { id: 'a', text: 'The relative humidity of the two airstreams, straight from the humidity sensors.' },
+            { id: 'b', text: 'The total heat per pound of each airstream, sensible and latent counted together.', correct: true },
+            { id: 'c', text: 'The dew points of the two airstreams, worked out from their humidity readings.' },
+            { id: 'd', text: 'The dry-bulb temperature difference between the airstreams, corrected for fan heat.' }
         ],
         explain: 'Enthalpy is the property that counts both loads at once: the sensible heat a thermometer sees plus the latent heat in the water vapor, which the cooling coil must also remove. Comparing h_OA against h_RA asks the only question that matters — will this air, taken as a whole, reduce the load or add to it? That\'s why enthalpy changeover wins in humid climates, at the price of humidity sensors that need to be kept honest.',
         learnMore: { href: '/education/economizers.html#changeover', label: 'Economizers — The Changeover Decision' },
@@ -117,10 +117,10 @@ module.exports = [
         id: 'eco-no-humidity-sensor',
         prompt: 'A building has no outdoor humidity sensor — dry-bulb is all the changeover will ever have. What\'s the defensible way to set it in a humid climate?',
         choices: [
-            { id: 'a', text: 'Set the limit equal to the return-air temperature — cooler than return is always a win.' },
-            { id: 'b', text: 'Disable the economizer entirely — it can\'t be trusted without humidity data.' },
+            { id: 'a', text: 'Set the limit equal to the return-air temperature — outside air cooler than the return is always a win.' },
+            { id: 'b', text: 'Disable the economizer entirely — without humidity data, a dry-bulb changeover can\'t be trusted at all.' },
             { id: 'c', text: 'Set the limit at the worst case: the dry-bulb where even saturated outside air carries less total heat than the return.', correct: true },
-            { id: 'd', text: 'Set it as high as possible to maximize free-cooling hours.' }
+            { id: 'd', text: 'Set the limit as high as possible — every degree it goes up adds more free-cooling hours to the year.' }
         ],
         explain: 'Do the psychrometrics once, on paper: find the dry-bulb temperature where even 100 %-RH outside air matches the return\'s total heat — 62.4 °F (16.9 °C) for a 75 °F (23.9 °C) / 50 % return — and set the changeover there. Below that line, no amount of humidity can make outside air a bad deal. You give up some warm-but-dry free-cooling hours, but the economizer can never be tricked into importing load it claims to be removing.',
         learnMore: { href: '/education/economizers.html#changeover', label: 'Economizers — The Changeover Decision' },
@@ -142,11 +142,11 @@ module.exports = [
         snippet: '<pre class="quiz-snippet">OA-T           66.0 °F  (18.9 °C)\nOA-RH            95 %\nOA ENTHALPY    30.0 Btu/lb  (calculated)\nRA-T           75.0 °F  (23.9 °C)\nRA-RH            50 %\nRA ENTHALPY    28.1 Btu/lb  (calculated)\nECONOMIZER     LOCKED OUT — dampers at minimum\nCLG COIL VALVE   65 %</pre>',
         choices: [
             { id: 'a', text: 'The operator is right — the enthalpy comparison says outside air carries more total heat, so the lockout is doing its job.' },
-            { id: 'b', text: 'The outdoor humidity sensor has drifted high — 95 % RH on a clear, dry afternoon isn\'t believable, so the math is locking out air that is genuinely good for free cooling. Check it against a trusted reference.', correct: true },
+            { id: 'b', text: 'The outdoor humidity sensor has drifted high — 95 % RH on a clear, dry afternoon isn\'t believable.', correct: true },
             { id: 'c', text: 'The OA-T sensor is reading high, which pushes the calculated enthalpy over the return.' },
             { id: 'd', text: 'The minimum-position setting is too high and is overriding the economizer.' }
         ],
-        explain: 'The enthalpy math is only as honest as the humidity sensor feeding it, and humidity sensors drift — the classic way a smart enthalpy economizer ends up underperforming a dumb dry-bulb one. At a believable 40 % RH, 66 °F (18.9 °C) air carries roughly 21.7 Btu/lb, well under the return\'s 28.1, so this is free cooling being thrown away all afternoon; a differential dry-bulb changeover would be economizing on it right now. Nothing in the snippet is internally inconsistent, which is the trap: the calculation is correct, the input is wrong. Blaming a high-reading OA-T sensor has a grain of truth — at 95 % RH, outside air crosses the return\'s 28.1 Btu/lb at about 63.4 °F (17.4 °C), so a few degrees of OA-T error would also tip the arithmetic — but no temperature error makes 95 % RH believable on a clear afternoon after a dry week: 66 °F (18.9 °C) at 95 % RH implies a 64.5 °F (18.1 °C) dew point.',
+        explain: 'The enthalpy math is only as honest as the humidity sensor feeding it, and humidity sensors drift — the classic way a smart enthalpy economizer ends up underperforming a dumb dry-bulb one. At a believable 40 % RH, 66 °F (18.9 °C) air carries roughly 21.7 Btu/lb, well under the return\'s 28.1, so this is free cooling being thrown away all afternoon; a differential dry-bulb changeover would be economizing on it right now. Nothing in the snippet is internally inconsistent, which is the trap: the calculation is correct, the input is wrong — check the humidity sensor against a trusted reference. Blaming a high-reading OA-T sensor has a grain of truth — at 95 % RH, outside air crosses the return\'s 28.1 Btu/lb at about 63.4 °F (17.4 °C), so a few degrees of OA-T error would also tip the arithmetic — but no temperature error makes 95 % RH believable on a clear afternoon after a dry week: 66 °F (18.9 °C) at 95 % RH implies a 64.5 °F (18.1 °C) dew point.',
         learnMore: { href: '/education/economizers.html#changeover', label: 'Economizers — The Changeover Decision' },
         tags: ['forced-air', 'economizer', 'enthalpy']
     },
@@ -158,9 +158,9 @@ module.exports = [
         prompt: 'On an "integrated" economizer, what happens when 100 % outside air still can\'t meet the cooling load?',
         choices: [
             { id: 'a', text: 'The dampers snap back to minimum and mechanical cooling takes over alone.' },
-            { id: 'b', text: 'Mechanical cooling stages on while the dampers stay wide open — outdoor air keeps carrying its share and the compressor makes up the difference.', correct: true },
-            { id: 'c', text: 'The supply fan speeds up until the load is met.' },
-            { id: 'd', text: 'The unit trips on a high-limit lockout.' }
+            { id: 'b', text: 'Mechanical cooling stages on while the dampers stay wide open.', correct: true },
+            { id: 'c', text: 'The supply fan speeds up to move more air through the unit until the load is met.' },
+            { id: 'd', text: 'The unit trips on a high-limit lockout, since outdoor air can no longer carry the load.' }
         ],
         explain: 'Integration is the difference between an economizer that helps all day and one that quits at the first compressor start. Non-integrated units force an either/or: the moment mechanical cooling starts, the dampers return to minimum — throwing away free cooling exactly when the building wants cooling most. Integrated sequencing keeps the outdoor air working and staged mechanical cooling only tops up the remainder.',
         learnMore: { href: '/education/economizers.html#first-stage', label: 'Economizers — First Stage of Cooling' },
@@ -183,9 +183,9 @@ module.exports = [
         prompt: 'You suspect an economizer\'s dampers are seized. It\'s a cool day. Which trend evidence proves the blades never actually moved when commanded to 100 %?',
         choices: [
             { id: 'a', text: 'The damper command reads 100 % on the graphics.' },
-            { id: 'b', text: 'MA-T stays sitting on top of RA-T after the command — the mix is still almost all return air.', correct: true },
-            { id: 'c', text: 'The actuator\'s feedback signal reads 100 %.' },
-            { id: 'd', text: 'OA-T doesn\'t change after the command.' }
+            { id: 'b', text: 'MA-T stays sitting on top of RA-T after the command.', correct: true },
+            { id: 'c', text: 'The actuator\'s feedback signal reads 100 % after the command.' },
+            { id: 'd', text: 'OA-T doesn\'t change after the dampers are commanded open.' }
         ],
         explain: 'The command is a wish, and even actuator feedback only proves the motor turned — a stripped coupling or broken linkage leaves the blades behind. MA-T is the witness that can\'t be argued with: on a cool day, 100 % outside air must drag the mixed-air temperature toward OA-T. If MA-T keeps reading like return air, the blend never changed, so the blades never moved. Same arithmetic as the mixing box, doing forensic duty.',
         learnMore: { href: '/education/economizers.html#field-failures', label: 'Economizers — Where Economizers Fail in the Field' },
@@ -207,8 +207,8 @@ module.exports = [
         id: 'eco-hunting',
         prompt: 'The trend shows the economizer dampers swinging open and closed in a steady cycle instead of settling, with MA-T oscillating right along with them. Which pair of causes should you check first?',
         choices: [
-            { id: 'a', text: 'Loaded filters and a slipping fan belt.' },
-            { id: 'b', text: 'A loop tuned too hot, or a mixed-air sensor reading somewhere unrepresentative of the real blend.', correct: true },
+            { id: 'a', text: 'Loaded filters, or a slipping fan belt that lets the airflow sag.' },
+            { id: 'b', text: 'A loop tuned too hot, or a mixed-air sensor reading somewhere unrepresentative.', correct: true },
             { id: 'c', text: 'A minimum-position setting that is too high, or an undersized relief damper.' },
             { id: 'd', text: 'A humidity sensor that has drifted, or a changeover limit set too low.' }
         ],
@@ -223,7 +223,7 @@ module.exports = [
         choices: [
             { id: 'a', text: 'Nothing until the freeze stat trips — the hardwired trip is the freeze protection, and the software should stay out of its way.' },
             { id: 'b', text: 'The cooling call keeps priority; the dampers hold their position until the zone is satisfied.' },
-            { id: 'c', text: 'A low-limit override drives the dampers toward minimum, whatever the cooling logic wants — with the freeze stat hard trip behind it as the last line.', correct: true },
+            { id: 'c', text: 'A low-limit override drives the dampers toward minimum, whatever the cooling logic wants.', correct: true },
             { id: 'd', text: 'The changeover high limit trips and closes the outside-air damper fully.' }
         ],
         explain: 'Free cooling has a floor. The low-limit override is the "when safe" half of "use cool air when safe": when MA-T drops too far it pulls the dampers back toward minimum no matter how hard the cooling logic wants them open, and the freeze stat hard trip sits behind it in case that isn\'t enough. Relying on the freeze stat alone means every cold morning ends in a nuisance shutdown at best; a unit missing both isn\'t aggressive, it\'s uninsured.',

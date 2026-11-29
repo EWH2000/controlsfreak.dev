@@ -40,10 +40,10 @@ module.exports = [
         id: 'path-least-resistance',
         prompt: 'In a direct-return loop, why does the nearest load tend to hog flow?',
         choices: [
-            { id: 'a', text: 'Its valve is always commanded further open.' },
-            { id: 'b', text: 'Its total pipe path is shorter, so it has less resistance — and water takes the path of least resistance.', correct: true },
-            { id: 'c', text: 'The pump is closer to it.' },
-            { id: 'd', text: 'It is always the largest coil.' }
+            { id: 'a', text: 'Its control valve is always commanded further open than the far loads\' valves.' },
+            { id: 'b', text: 'Its total pipe path is the shortest, so it offers the least resistance.', correct: true },
+            { id: 'c', text: 'The pump is closer to it, so the supply water reaches it first.' },
+            { id: 'd', text: 'It is always the largest coil on the loop, so it draws the most flow.' }
         ],
         explain: 'Shorter loop = less resistance, and like current, water splits toward the path of least resistance. The near load over-draws and the far load is left short until balancing valves add restriction to the near branches to even it out.',
         learnMore: { href: '/education/hydronic-loops.html#d1', label: 'Hydronic Loops — 2-pipe direct return' },
@@ -66,10 +66,10 @@ module.exports = [
         id: 'reverse-return-mechanism',
         prompt: 'How does a 2-pipe reverse-return loop come out roughly self-balancing?',
         choices: [
-            { id: 'a', text: 'It uses larger pipe on the far loads.' },
-            { id: 'b', text: 'The return main runs the same direction as the supply, past every load, then loops back — so the first load supplied is the last to return and each load\'s total path length is about equal.', correct: true },
-            { id: 'c', text: 'A balancing valve on each load does all the work.' },
-            { id: 'd', text: 'The pump modulates flow to each branch individually.' }
+            { id: 'a', text: 'It uses larger pipe on the far loads to offset the resistance of their longer runs.' },
+            { id: 'b', text: 'The return runs the same direction as the supply, so each load\'s total pipe path is about equal.', correct: true },
+            { id: 'c', text: 'A balancing valve on each load does all the work; the piping layout changes nothing.' },
+            { id: 'd', text: 'The pump modulates its flow to each branch individually to match every load.' }
         ],
         explain: 'The trick is in the return: instead of heading straight back, it continues past every load and only then doubles home. First-supplied is last-to-return, so everyone\'s total pipe path — and therefore resistance — comes out roughly equal, and flow splits close to evenly on its own.',
         learnMore: { href: '/education/hydronic-loops.html#d2', label: 'Hydronic Loops — 2-pipe reverse return' },
@@ -106,10 +106,10 @@ module.exports = [
         id: 'twin-t-flow-through-boiler',
         prompt: 'In a primary-secondary "twin-T" system, how much of the building\'s water actually flows through the boiler?',
         choices: [
-            { id: 'a', text: 'All of it — the boiler is where the loop gets heated.' },
-            { id: 'b', text: 'Only the slice the injection pump diverts from the primary loop; most of the building\'s water never touches the boiler.', correct: true },
-            { id: 'c', text: 'Exactly half, split at the tees.' },
-            { id: 'd', text: 'None — the boiler heats by radiation across the common pipe.' }
+            { id: 'a', text: 'All of it — the boiler is just the spot in the loop where the water gets heated.' },
+            { id: 'b', text: 'Only a slice — what the injection pump diverts from the primary into the system.', correct: true },
+            { id: 'c', text: 'Exactly half — the closely-spaced tees split the flow evenly between the loops.' },
+            { id: 'd', text: 'None — the boiler heats the system loop by radiation across the common pipe.' }
         ],
         explain: 'The boiler sits on its own short <em>primary</em> loop with a dedicated pump holding constant flow through it. A separate injection pump taps hot water off the primary into the <em>system</em> loop. Only that injected slice ever touches the boiler; the rest of the building\'s water circulates the loads and mixes with the injection downstream. That decoupling is why a 100-GPM boiler can serve a 200-GPM building.',
         learnMore: { href: '/education/hydronic-loops.html#d3', label: 'Hydronic Loops — Primary-secondary twin-T' },
@@ -122,9 +122,9 @@ module.exports = [
         snippet: '<pre class="quiz-snippet">primary loop ──┬──┐  (closely-spaced tees)\n               │  │   short common pipe\nsystem loop ───┴──┘  injection pump on the bridge</pre>',
         choices: [
             { id: 'a', text: 'You are — that\'s a bypass that short-circuits the boiler and must be re-piped.' },
-            { id: 'b', text: 'The pipefitter — those are the "closely-spaced tees," a common pipe with near-zero Δp that decouples the loops so the three pumps don\'t fight each other.', correct: true },
-            { id: 'c', text: 'Both — it works but is bad practice.' },
-            { id: 'd', text: 'Neither — it only works if the tees are far apart.' }
+            { id: 'b', text: 'The pipefitter — that common pipe has near-zero Δp, so the three pumps don\'t fight.', correct: true },
+            { id: 'c', text: 'Both — the plant will run, but tees piped that close together are bad practice.' },
+            { id: 'd', text: 'Neither — the tees only decouple the loops if they are piped far apart.' }
         ],
         explain: 'The closely-spaced tees are the entire mechanism, not a mistake. With essentially no pressure drop across that little stub, the boiler, injection, and system pumps each do their own thing instead of fighting one another\'s discharge pressure. That common pipe is the whole reason a building with swinging demand can be served by a boiler that wants a steady diet. Recognise the twin-T and the plant snaps into focus.',
         learnMore: { href: '/education/hydronic-loops.html#d3', label: 'Hydronic Loops — Primary-secondary twin-T' },
@@ -135,10 +135,10 @@ module.exports = [
         id: 'injection-control-point',
         prompt: 'In a twin-T system, what sets the supply temperature delivered to the loads?',
         choices: [
-            { id: 'a', text: 'The boiler pump\'s flow rate.' },
-            { id: 'b', text: 'The injection pump\'s speed — it controls how much hot primary water mixes into the system loop.', correct: true },
-            { id: 'c', text: 'The system pump\'s speed.' },
-            { id: 'd', text: 'The boiler\'s firing rate only.' }
+            { id: 'a', text: 'The boiler pump\'s flow rate — more flow through the boiler means a hotter supply.' },
+            { id: 'b', text: 'The injection pump\'s speed, which sets how much hot primary water mixes in.', correct: true },
+            { id: 'c', text: 'The system pump\'s speed, since it moves all the water that reaches the loads.' },
+            { id: 'd', text: 'The boiler\'s firing rate only — the pumps just move the water around.' }
         ],
         explain: 'The injection pump is the control point. Colder outside, building wants more heat → the injection pump speeds up, pulling more hot water from the primary into the system, and supply temperature to the loads climbs. The boiler\'s own flow rate never changes — that constant flow is what protects it.',
         learnMore: { href: '/education/hydronic-loops.html#d3', label: 'Hydronic Loops — Primary-secondary twin-T' },
@@ -210,9 +210,9 @@ module.exports = [
         prompt: 'On a reverse-return loop, do you still install balancing valves?',
         choices: [
             { id: 'a', text: 'No — reverse return is perfectly balanced, so they\'re pointless.' },
-            { id: 'b', text: 'Yes, but only for fine trimming — the geometry already does the heavy lifting.', correct: true },
-            { id: 'c', text: 'Only on the nearest load.' },
-            { id: 'd', text: 'Only if the pump is constant-speed.' }
+            { id: 'b', text: 'Yes, but only to trim — the geometry already does the heavy lifting.', correct: true },
+            { id: 'c', text: 'Only on the nearest load, which would otherwise hog the flow.' },
+            { id: 'd', text: 'Only if the pump is constant-speed; a variable-speed pump evens the flow out itself.' }
         ],
         explain: 'Reverse return gets you <em>close</em> to balanced for free, but real loops still want balancing valves for the last bit of trim. The difference from direct return is that here they\'re polishing an already-even split, not fighting a strong near/far imbalance.',
         learnMore: { href: '/education/hydronic-loops.html#d2', label: 'Hydronic Loops — 2-pipe reverse return' },

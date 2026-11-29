@@ -54,10 +54,10 @@ module.exports = [
         id: 'metering-device-job',
         prompt: 'What does the metering device do to the refrigerant passing through it?',
         choices: [
-            { id: 'a', text: 'Raises its pressure so the condenser can reject heat.' },
-            { id: 'b', text: 'Drops its pressure sharply through a restriction — warm high-pressure liquid in, cold low-pressure mix out.', correct: true },
-            { id: 'c', text: 'Boils it into vapor before the evaporator.' },
-            { id: 'd', text: 'Pumps it around the loop.' }
+            { id: 'a', text: 'Raises its pressure as it squeezes through, so the condenser can reject heat.' },
+            { id: 'b', text: 'Drops its pressure sharply as it squeezes through a small restriction.', correct: true },
+            { id: 'c', text: 'Boils all of the liquid into vapor before it reaches the evaporator.' },
+            { id: 'd', text: 'Pumps the liquid around the loop, pushing it on into the evaporator.' }
         ],
         explain: 'The metering device is a deliberate restriction — a small orifice (TXV or EEV). High-pressure liquid squeezes through and drops to a cold, low-pressure mix of liquid and flash vapor heading into the evaporator. It\'s the second pressure boundary: the compressor jumps refrigerant low→high, the metering device drops it back high→low.',
         learnMore: { href: '/education/refrigerant-cycle-basics.html#components', label: 'Refrigerant Cycle Basics — The four components' },
@@ -70,8 +70,8 @@ module.exports = [
         choices: [
             { id: 'a', text: 'From the metering device outlet, across the evaporator, to the compressor suction.' },
             { id: 'b', text: 'From the compressor discharge, through the condenser, to the metering device inlet.', correct: true },
-            { id: 'c', text: 'Only the condenser itself.' },
-            { id: 'd', text: 'From the evaporator outlet to the condenser inlet.' }
+            { id: 'c', text: 'Only the condenser itself — the coil where the high-pressure vapor gives up its heat.' },
+            { id: 'd', text: 'From the evaporator outlet, through the compressor, to the condenser inlet.' }
         ],
         explain: 'The compressor and metering device split the loop into two pressure zones. The high side runs from the compressor discharge, around through the condenser, down to the metering device inlet — all at discharge pressure. The low side is the mirror: metering outlet, across the evaporator, back to the compressor suction, all at suction pressure.',
         learnMore: { href: '/education/refrigerant-cycle-basics.html#high-low-side', label: 'Refrigerant Cycle Basics — High side vs. low side' },
@@ -84,10 +84,10 @@ module.exports = [
         id: 'saturation-lock',
         prompt: 'When a refrigerant is at saturation — actively boiling or condensing — what is the relationship between its pressure and its temperature?',
         choices: [
-            { id: 'a', text: 'They\'re independent; you need to measure both.' },
-            { id: 'b', text: 'They\'re locked together — given one, the refrigerant\'s P-T chart gives you the other.', correct: true },
-            { id: 'c', text: 'Temperature leads pressure by a few seconds.' },
-            { id: 'd', text: 'The relationship is the same for every refrigerant.' }
+            { id: 'a', text: 'They\'re independent; you have to measure the temperature directly as well as the pressure.' },
+            { id: 'b', text: 'They\'re locked — given one, that refrigerant\'s P-T chart gives you the other.', correct: true },
+            { id: 'c', text: 'They\'re linked loosely, with temperature leading pressure by a few seconds.' },
+            { id: 'd', text: 'They\'re locked together by one P-T chart that\'s the same for every refrigerant.' }
         ],
         explain: 'At saturation, pressure and temperature are pinned to each other by that refrigerant\'s published P-T table. R-410A at 118.4 psig (816 kPag) is boiling at 40 °F (4.4 °C) — not "about 40," at 40. That\'s what makes a suction-pressure reading meaningful: it tells you the saturation temperature inside the evaporator without measuring temperature directly. The lock is per-refrigerant, though — each one has its own table.',
         learnMore: { href: '/education/refrigerant-cycle-basics.html#pt-lock', label: 'Refrigerant Cycle Basics — The pressure-temperature relationship' },
@@ -99,10 +99,10 @@ module.exports = [
         prompt: 'A tech reads 118 psig (814 kPag) on the suction gauge of an R-410A unit, looks up the saturation temperature (40 °F / 4.4 °C), and concludes the suction LINE is at 40 °F. What\'s wrong with that?',
         snippet: '<pre class="quiz-snippet">refrigerant:  R-410A\nsuction P:    118 psig / 814 kPag  →  sat T = 40 °F / 4.4 °C\nconclusion:   "the suction line is at 40 °F"</pre>',
         choices: [
-            { id: 'a', text: 'Nothing — at 118 psig (814 kPag) the suction line is exactly 40 °F (4.4 °C).' },
-            { id: 'b', text: 'The saturation lock only holds where the refrigerant is mid-phase-change. The suction line carries pure (superheated) vapor, so its temperature is warmer than the 40 °F saturation value.', correct: true },
+            { id: 'a', text: 'Nothing — the lock holds everywhere, so at 118 psig (814 kPag) the suction line is exactly 40 °F (4.4 °C).' },
+            { id: 'b', text: 'The saturation lock only holds mid-phase-change; the suction line carries superheated vapor, warmer than 40 °F.', correct: true },
             { id: 'c', text: 'The gauge should read absolute pressure, so the temperature is really lower.' },
-            { id: 'd', text: 'R-410A doesn\'t have a saturation temperature at that pressure.' }
+            { id: 'd', text: 'R-410A doesn\'t have a saturation temperature at that pressure, so the chart lookup is the mistake.' }
         ],
         explain: '40 °F (4.4 °C) is the saturation temperature — the temperature of refrigerant boiling inside the evaporator at 118 psig (814 kPag). But by the time the refrigerant reaches the suction line it\'s pure vapor, past saturation, and pressure and temperature have drifted apart. The gap between the measured line temperature and the 40 °F saturation value is exactly what the next page turns into superheat. Mixing up "saturation temperature" with "line temperature" is the classic beginner trap.',
         learnMore: { href: '/education/refrigerant-cycle-basics.html#pt-lock', label: 'Refrigerant Cycle Basics — The pressure-temperature relationship' },

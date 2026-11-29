@@ -22,8 +22,8 @@ module.exports = [
         prompt: 'You\'re standing in front of an air-side unit you\'ve never seen, and the nameplate is behind a locked panel. Which three questions does the lesson say you can answer from ten feet away?',
         choices: [
             { id: 'a', text: 'Where does it sit, what\'s in the cabinet, and where does its air come from and go.', correct: true },
-            { id: 'b', text: 'What brand it is, how old it is, and who installed it.' },
-            { id: 'c', text: 'What its design CFM, external static, and coil capacities are.' },
+            { id: 'b', text: 'What brand it is, how old it is, and what voltage and phase it runs on.' },
+            { id: 'c', text: 'What its design CFM, external static, coil capacities, and electrical data are.' },
             { id: 'd', text: 'Whether it\'s heating or cooling right now, and at what setpoint.' }
         ],
         explain: 'Siting, cabinet contents, and connections are readable with your hands in your pockets — and between them they corner nearly everything on a commercial roof or in a mechanical room. Design numbers live on the schedule, brand and age on the nameplate; both are paper, and paper is step two — sometimes a lying step two.',
@@ -37,9 +37,9 @@ module.exports = [
         id: 'aid-pipes-vs-compressors',
         prompt: 'One cabinet observation separates a built-up air handler from packaged DX equipment faster than anything else. What is it?',
         choices: [
-            { id: 'a', text: 'Insulated pipe pairs entering the casing vs compressors and condenser fans onboard.', correct: true },
-            { id: 'b', text: 'The size of the supply fan.' },
-            { id: 'c', text: 'Whether the cabinet is indoors or outdoors.' },
+            { id: 'a', text: 'Pipe pairs at the coils vs compressors and condenser fans onboard.', correct: true },
+            { id: 'b', text: 'The supply fan: how big it is, and whether a drive runs it.' },
+            { id: 'c', text: 'Whether the cabinet sits on a roof curb or indoors in a mechanical room.' },
             { id: 'd', text: 'Single-wall vs double-wall cabinet construction.' }
         ],
         explain: 'An air handler is a borrower: bare coils fed by pipe pairs from a plant that lives elsewhere. Packaged equipment brought its own plant along — compressors, a condenser section, often a burner. Location is only a habit (built-up units turn up on roofs too), and the pipes outrank the address.',
@@ -54,7 +54,7 @@ module.exports = [
             { id: 'a', text: 'A makeup-air unit (or DOAS) — a 100% outside-air machine.', correct: true },
             { id: 'b', text: 'A packaged RTU whose return connection is hidden inside the curb.' },
             { id: 'c', text: 'A built-up AHU that happens to be outdoors.' },
-            { id: 'd', text: 'An oversized exhaust fan.' }
+            { id: 'd', text: 'An oversized exhaust fan serving the kitchen hoods.' }
         ],
         explain: 'No return duct means nothing recirculates: the unit conditions outside air only, replacing what hoods and exhaust fans throw away. An RTU\'s return does drop through the curb — but you\'d still find a mixing section behind the hood, and the MAU has none. The missing duct is the whole identification.',
         learnMore: { href: '/education/air-unit-identification.html#the-lineup', label: 'Unit Identification — The Lineup' },
@@ -65,10 +65,10 @@ module.exports = [
         id: 'aid-lineset',
         prompt: 'Two copper lines — one fat and insulated, one skinny and bare — run from a fan unit above a ceiling, out through the wall, to a boxy fan-equipped unit on a pad outside. What are you looking at?',
         choices: [
-            { id: 'a', text: 'A split system — that\'s the refrigerant lineset between the indoor and outdoor halves.', correct: true },
-            { id: 'b', text: 'A fan coil — those are its chilled-water supply and return.' },
-            { id: 'c', text: 'Condensate and makeup-water piping.' },
-            { id: 'd', text: 'A ducted connection to a rooftop unit.' }
+            { id: 'a', text: 'A split system — that\'s the refrigerant lineset between its halves.', correct: true },
+            { id: 'b', text: 'A fan coil — those are its chilled-water supply and return lines.' },
+            { id: 'c', text: 'Condensate and makeup-water piping for the fan unit above the ceiling.' },
+            { id: 'd', text: 'A ducted supply-and-return connection to a packaged rooftop unit.' }
         ],
         explain: 'A chilled-water pair would both be insulated and would head for a plant, not a fan-equipped box on a pad. Fat-insulated plus skinny-bare is the refrigerant signature — suction line insulated, liquid line bare. Follow the lineset and you\'ve identified both ends at once.',
         learnMore: { href: '/education/air-unit-identification.html#the-lineup', label: 'Unit Identification — The Lineup' },
@@ -110,12 +110,12 @@ module.exports = [
         id: 'aid-which-schedule',
         prompt: 'Over the phone: "RTU-3\'s design airflow? Check the schedule." Where do you actually look?',
         choices: [
-            { id: 'a', text: 'The equipment schedule — a table on the mechanical (M-series) drawings, one row per unit.', correct: true },
-            { id: 'b', text: 'The BACnet Schedule object in the unit\'s controller.' },
-            { id: 'c', text: 'The time-of-day occupancy schedule in the BMS.' },
-            { id: 'd', text: 'The filter-change schedule in the maintenance log.' }
+            { id: 'a', text: 'The mechanical schedule — a table on the M-series drawings.', correct: true },
+            { id: 'b', text: 'The BACnet Schedule object programmed into the unit\'s controller.' },
+            { id: 'c', text: 'The time-of-day occupancy schedule the BMS runs the unit on.' },
+            { id: 'd', text: 'The filter-change schedule in the unit\'s maintenance log.' }
         ],
-        explain: 'Three unrelated things share the word. Design data — airflow, static, coil capacities, electrical, location, serves — lives in the mechanical schedule on the drawings. The BACnet Schedule object and the occupancy calendar are runtime artifacts; neither knows what the unit was designed to do.',
+        explain: 'Three unrelated things share the word. Design data — airflow, static, coil capacities, electrical, location, serves — lives in the mechanical schedule on the drawings, one row per unit. The BACnet Schedule object and the occupancy calendar are runtime artifacts; neither knows what the unit was designed to do.',
         learnMore: { href: '/education/air-unit-identification.html#paper-trail', label: 'Unit Identification — The Paper Trail' },
         tags: ['forced-air', 'identification', 'drawings']
     },
@@ -128,7 +128,7 @@ module.exports = [
         snippet: '<pre class="quiz-snippet">BMS GRAPHIC      AHU-2\nM-SCHEDULE       AHU-2 · PENTHOUSE · 30,000 CFM (51,000 m³/h)\nIN FRONT OF YOU  2 ft (0.6 m) box · fan + piped coil\n                 condensate pan · grille in the tile below</pre>',
         choices: [
             { id: 'a', text: 'The graphic and schedule are right — this is AHU-2\'s terminal section.' },
-            { id: 'b', text: 'The box is a fan coil; the graphic filed it under the wrong family and the paper never caught up.', correct: true },
+            { id: 'b', text: 'The box is a fan coil; the graphic filed it under the wrong family.', correct: true },
             { id: 'c', text: 'The penthouse unit was relocated into the ceiling during a renovation.' },
             { id: 'd', text: 'The schedule row is a typo — a 30,000 CFM unit fits in a ceiling bay.' }
         ],
@@ -141,12 +141,12 @@ module.exports = [
         id: 'aid-announce-itself',
         prompt: 'Documentation has failed you completely, and you need to match BMS points to real cabinets in July without disturbing the building. The lesson\'s method?',
         choices: [
-            { id: 'a', text: 'Command the heating valve — the off-season output — and watch the controller\'s output LED (or meter the terminals) at the cabinet.', correct: true },
-            { id: 'b', text: 'Command the supply fan off and listen for which unit spins down.' },
+            { id: 'a', text: 'Command the off-season heating valve and watch its output LED at the cabinet.', correct: true },
+            { id: 'b', text: 'Command each supply fan off in turn and listen for which unit spins down.' },
             { id: 'c', text: 'Pull disconnects one at a time until a complaint call locates the unit.' },
             { id: 'd', text: 'Command the OA dampers full open and watch which space drifts warm.' }
         ],
-        explain: 'Command the season that\'s asleep — after checking it really is: with the boiler verified off and the loop cold, a heating-valve command moves a signal, not the building (plenty of plants run hot water all summer for reheat, so confirm before you trust it). Killing fans and pulling disconnects announce themselves to the occupants, not just to you. Keep it brief, command a specific output rather than a demand, skip life-safety and freeze-risk paths, and release every override — then watch it actually return to auto.',
+        explain: 'Command the season that\'s asleep — after checking it really is: with the boiler verified off and the loop cold, a heating-valve command moves a signal, not the building (plenty of plants run hot water all summer for reheat, so confirm before you trust it). Where there\'s no LED to watch, meter the output terminals. Killing fans and pulling disconnects announce themselves to the occupants, not just to you. Keep it brief, command a specific output rather than a demand, skip life-safety and freeze-risk paths, and release every override — then watch it actually return to auto.',
         learnMore: { href: '/education/air-unit-identification.html#paper-lies', label: 'Unit Identification — When the Paper Lies' },
         tags: ['forced-air', 'identification', 'overrides']
     },

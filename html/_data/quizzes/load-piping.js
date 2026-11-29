@@ -29,10 +29,10 @@ module.exports = [
         id: 'two-way-variable-flow',
         prompt: 'A two-way modulating valve throttles closed at a load. What happens to the flow it was passing?',
         choices: [
-            { id: 'a', text: 'It diverts around the coil through a bypass.' },
-            { id: 'b', text: 'It simply stops — the branch pulls less, and the system loop\'s total flow drops with it.', correct: true },
+            { id: 'a', text: 'It diverts around the coil through a bypass, so the branch\'s total flow holds.' },
+            { id: 'b', text: 'It stops — the branch pulls less, and total system flow drops with it.', correct: true },
             { id: 'c', text: 'It shifts to the other loads, keeping system flow constant.' },
-            { id: 'd', text: 'It recirculates within the coil.' }
+            { id: 'd', text: 'It recirculates within the coil, and the branch keeps its flow.' }
         ],
         explain: 'A two-way valve has just an in and an out, in the supply to the load. When it throttles, that flow doesn\'t go anywhere else — it stops, and total system flow falls. That\'s variable system flow, and it\'s why two-way valves are the modern default: the pump can slow with the building.',
         learnMore: { href: '/education/load-piping.html#two-way', label: 'Load Piping — Two-way valve' },
@@ -57,10 +57,10 @@ module.exports = [
         id: 'two-way-tradeoff',
         prompt: 'What\'s the trade-off of committing a system to all-two-way (variable-flow) loads?',
         choices: [
-            { id: 'a', text: 'There is none; it\'s strictly better in every way.' },
-            { id: 'b', text: 'The system pressure-control problem gets more involved, and the whole plant — boilers, chillers, the lot — has to be okay with variable flow.', correct: true },
-            { id: 'c', text: 'Each coil transfers less heat at design.' },
-            { id: 'd', text: 'The valves wear out faster than three-way valves.' }
+            { id: 'a', text: 'There is none — variable flow saves pumping energy with no catch anywhere.' },
+            { id: 'b', text: 'Pressure control gets harder, and the whole plant must tolerate variable flow.', correct: true },
+            { id: 'c', text: 'Each coil transfers less heat at design than it would on a three-way valve.' },
+            { id: 'd', text: 'The valves wear out faster than three-way valves would in the same service.' }
         ],
         explain: 'Variable flow saves real energy at part load, but it makes the pressure-control story harder (that\'s what DP control and DP reset are for) and demands that every piece of plant tolerate flow swinging up and down — you can\'t bolt variable-flow loads onto equipment that needs constant flow and expect it to be happy.',
         learnMore: { href: '/education/load-piping.html#two-way', label: 'Load Piping — Two-way valve' },
@@ -73,10 +73,10 @@ module.exports = [
         id: 'three-way-constant-flow',
         prompt: 'A three-way valve reduces the flow reaching its coil. Where does the water go, and what happens to system flow?',
         choices: [
-            { id: 'a', text: 'It stops; system flow drops.' },
-            { id: 'b', text: 'It goes around the coil through the bypass; system-side flow stays constant.', correct: true },
-            { id: 'c', text: 'It backs up into the supply main.' },
-            { id: 'd', text: 'It recirculates through the pump only.' }
+            { id: 'a', text: 'It stops at the valve, and the system loop\'s total flow drops with it.' },
+            { id: 'b', text: 'It takes the bypass around the coil; system-side flow stays constant.', correct: true },
+            { id: 'c', text: 'It backs up into the supply main, so system flow falls.' },
+            { id: 'd', text: 'It recirculates through the pump only, keeping system flow constant.' }
         ],
         explain: 'The third port is a bypass that lets water get from supply to return without passing through the coil. When the load needs less, the valve sends flow around the coil instead of choking it off — coil-side flow varies, but the branch\'s total (system-side) flow stays the same. The pump sees constant demand all day.',
         learnMore: { href: '/education/load-piping.html#three-way', label: 'Load Piping — Three-way valve' },
@@ -105,10 +105,10 @@ module.exports = [
         id: 'three-way-pump-pairing',
         prompt: 'Three-way (constant-flow) loads are the sensible match for which kind of pump?',
         choices: [
-            { id: 'a', text: 'A variable-speed pump, to chase the bypass flow.' },
-            { id: 'b', text: 'A constant-speed pump — system flow is constant by design, so there\'s nothing for a VFD to modulate against.', correct: true },
-            { id: 'c', text: 'No pump at all; three-way loops are gravity-fed.' },
-            { id: 'd', text: 'A pump with a minimum-flow bypass valve.' }
+            { id: 'a', text: 'A variable-speed pump, to chase the bypass flow as the loads modulate.' },
+            { id: 'b', text: 'A constant-speed pump, since system flow holds steady all day.', correct: true },
+            { id: 'c', text: 'No pump at all, since three-way loops circulate by gravity.' },
+            { id: 'd', text: 'A pump protected by a minimum-flow bypass at the far end of the main.' }
         ],
         explain: 'Three-way loads hold the system loop at constant flow, so a constant-speed pump sitting at one operating point all day is the natural fit (older gravity-converted boiler loops are the classic example). Putting a VFD on a constant-flow system gives it nothing to do — the flow never changes for it to follow.',
         learnMore: { href: '/education/load-piping.html#three-way', label: 'Load Piping — Three-way valve' },
@@ -120,9 +120,9 @@ module.exports = [
         prompt: 'A retrofit proposal keeps an all-three-way constant-flow system but adds a VFD on the pump, promising big part-load energy savings "from the cube law." What\'s the flaw?',
         snippet: '<pre class="quiz-snippet">existing loads:  all three-way (constant system flow)\nproposed:        add VFD to system pump\nclaim:           large part-load savings via the cube law</pre>',
         choices: [
-            { id: 'a', text: 'No flaw — a VFD always cuts pump energy by the cube law.' },
-            { id: 'b', text: 'Three-way loads hold system flow constant, so the pump has no reason to slow down — the cube-law savings need the falling flow that only two-way loads provide.', correct: true },
-            { id: 'c', text: 'VFDs can\'t be fitted to pumps on three-way systems.' },
+            { id: 'a', text: 'No flaw — adding a VFD always cuts pump energy by the cube law, whatever the loads.' },
+            { id: 'b', text: 'Three-way loads hold system flow constant, so the pump has no reason to slow down.', correct: true },
+            { id: 'c', text: 'VFDs can\'t be fitted to pumps on three-way systems, so the retrofit can\'t be built.' },
             { id: 'd', text: 'The savings are real but the valves would need replacing first.' }
         ],
         explain: 'The cube-law savings come from <em>flow falling</em> at part load, which lets the pump slow down. Three-way valves keep system flow constant by diverting around the coil, so there\'s nothing for the VFD to reduce — and the bypassed water is circulating load-less anyway. To unlock the savings you convert the loads to two-way (variable flow); only then does the falling flow let the pump ramp down.',
@@ -183,10 +183,10 @@ module.exports = [
         id: 'load-choice-shapes-loop',
         prompt: 'Why does the choice of load valve (two-way vs three-way) matter far beyond the coil itself?',
         choices: [
-            { id: 'a', text: 'It only changes the coil\'s heat output.' },
-            { id: 'b', text: 'It decides whether the whole loop is variable- or constant-flow, which dictates the pump strategy for the entire system.', correct: true },
-            { id: 'c', text: 'It only affects the valve\'s purchase price.' },
-            { id: 'd', text: 'It has no effect outside the branch.' }
+            { id: 'a', text: 'It only changes the coil\'s heat output; the loop\'s flow is unaffected.' },
+            { id: 'b', text: 'It makes the loop variable- or constant-flow, which sets the pump strategy.', correct: true },
+            { id: 'c', text: 'It only affects the valve\'s purchase price, not how the loop runs.' },
+            { id: 'd', text: 'It has no effect outside the branch; the pump sees the same either way.' }
         ],
         explain: 'The load-valve type sets the loop\'s entire personality. All two-way → variable flow → pair with a variable-speed pump and DP control. All three-way → constant flow → a constant-speed pump fits. Get the pairing wrong (constant-speed pump fighting two-way valves, or a VFD that can\'t ramp down on three-way loads) and the system never works the way it should.',
         learnMore: { href: '/education/load-piping.html#tie-back', label: 'Load Piping — Tying it back to the twin-T' },

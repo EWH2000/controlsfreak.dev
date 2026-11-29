@@ -77,12 +77,12 @@ module.exports = [
         id: 'vav-flow-ring',
         prompt: 'The ring or cross of ported tubing across a VAV box\'s inlet — two small lines running back to the controller — measures what?',
         choices: [
-            { id: 'a', text: 'Velocity pressure, which the controller turns into airflow via CFM = K × √VP.', correct: true },
+            { id: 'a', text: 'Velocity pressure, which the controller turns into airflow.', correct: true },
             { id: 'b', text: 'Duct static pressure, for the supply fan\'s control loop.' },
-            { id: 'c', text: 'Discharge air temperature after the reheat coil.' },
-            { id: 'd', text: 'Filter loading across the box.' }
+            { id: 'c', text: 'Discharge air temperature after the reheat coil, for the reheat loop.' },
+            { id: 'd', text: 'Filter loading, read as the pressure drop across the box.' }
         ],
-        explain: 'The pickup compares upstream-facing ports against downstream-facing ones; the difference is velocity pressure, which rises with the square of air speed — so flow follows the square root. That one sensor means the box measures its own airflow, which is what makes everything else on the page possible. Duct static is measured out in the trunk for the fan — different sensor, different loop, different page.',
+        explain: 'The pickup compares upstream-facing ports against downstream-facing ones; the difference is velocity pressure, which rises with the square of air speed — so flow follows the square root: CFM = K × √VP. That one sensor means the box measures its own airflow, which is what makes everything else on the page possible. Duct static is measured out in the trunk for the fan — different sensor, different loop, different page.',
         learnMore: { href: '/education/vav-systems.html#box-anatomy', label: 'VAV Systems — Inside the Box' },
         tags: ['forced-air', 'vav', 'airflow']
     },
@@ -104,10 +104,10 @@ module.exports = [
         id: 'vav-neighbors',
         prompt: 'Mid-afternoon, half the building\'s boxes throttle back and the pressure at your box\'s inlet rises. Your zone\'s load hasn\'t changed. What does a pressure-independent box do?',
         choices: [
-            { id: 'a', text: 'Holds its airflow — the flow loop pinches the damper further closed until measured CFM is back on setpoint.', correct: true },
+            { id: 'a', text: 'Holds its airflow — the flow loop closes the damper until measured CFM is back on setpoint.', correct: true },
             { id: 'b', text: 'Delivers more air, since more pressure pushes more air through the same opening.' },
-            { id: 'c', text: 'Nothing — the damper holds the position it was commanded to.' },
-            { id: 'd', text: 'Trips its high-pressure safety and shuts.' }
+            { id: 'c', text: 'Nothing — the damper holds its commanded position, and that position fixes the zone\'s airflow.' },
+            { id: 'd', text: 'Trips its high-pressure safety and shuts until the inlet pressure falls back.' }
         ],
         explain: 'The zone loop asked for a CFM, not a degrees-open. When inlet pressure rises, the ring reads rising flow and the flow loop closes the damper until the reading sits back on setpoint — the disturbance dies at the box, before the zone feels it. Delivering more air and holding the commanded position both describe a pressure-<em>dependent</em> box: position fixed, airflow at the mercy of the neighbors. That machine needs rebalancing every time the building changes its mind.',
         learnMore: { href: '/education/vav-systems.html#pressure-independence', label: 'VAV Systems — Why the Box Chases Flow' },
@@ -144,10 +144,10 @@ module.exports = [
         id: 'vav-min-why',
         prompt: 'A zone has been satisfied all afternoon, yet its box never closes below 200 CFM (340 m³/h). What is the minimum there for?',
         choices: [
-            { id: 'a', text: 'Ventilation — the zone\'s share of the code-required fresh air rides the supply air, cooling call or not.', correct: true },
-            { id: 'b', text: 'To keep the damper from slamming shut and hammering the ductwork.' },
-            { id: 'c', text: 'The flow ring can\'t read velocity pressure below that flow.' },
-            { id: 'd', text: 'To keep the supply fan from overspeeding.' }
+            { id: 'a', text: 'Ventilation — the zone\'s share of code-required fresh air rides the supply air.', correct: true },
+            { id: 'b', text: 'Damper protection — closing fully would slam the blade and hammer the duct.' },
+            { id: 'c', text: 'Flow measurement — the ring can\'t read velocity pressure below that flow.' },
+            { id: 'd', text: 'Fan protection — without that floor, the supply fan would overspeed.' }
         ],
         explain: 'Fresh air arrives riding the supply air, so a box at zero starves the zone of ventilation even while the thermostat reads perfect — and the ventilation floor is not negotiable while the building is occupied. At the box scale, minimum CFM <em>is</em> that floor. It also creates the next problem: minimum air is still 55 °F (12.8 °C) air, arriving wanted or not — which is what reheat is for.',
         learnMore: { href: '/education/vav-systems.html#minimums', label: 'VAV Systems — The Floors' },
@@ -158,12 +158,12 @@ module.exports = [
         id: 'vav-reheat-seq',
         prompt: 'An interior conference room sits at minimum flow and keeps drifting colder. What does a proper reheat sequence do?',
         choices: [
-            { id: 'a', text: 'Hold airflow at minimum and open the reheat valve — warming the air on its way out, discharge capped near 90 °F (32.2 °C).', correct: true },
-            { id: 'b', text: 'Close the box below its minimum until the zone recovers.' },
-            { id: 'c', text: 'Raise the flow setpoint so the zone gets more supply air.' },
-            { id: 'd', text: 'Ask the air handler to raise its supply temperature.' }
+            { id: 'a', text: 'Hold airflow at minimum and open the reheat valve, warming the air on its way out.', correct: true },
+            { id: 'b', text: 'Close the box below its minimum, so less cold air reaches the room until it recovers.' },
+            { id: 'c', text: 'Raise the flow setpoint, since a zone off its setpoint calls for more supply air.' },
+            { id: 'd', text: 'Ask the air handler to raise its supply temperature until this zone warms back up.' }
         ],
-        explain: 'Flow stays on the ventilation floor; heat rides on top of it. The better sequences run it as a cascade — the zone loop asks for a discharge temperature and the DAT sensor closes that loop on the valve — with the cap keeping warm air mixing down into the room instead of pooling at the ceiling. Closing below minimum trades a comfort complaint for a ventilation violation; more 55 °F (12.8 °C) air makes a cold room colder; and the trunk serves twenty-nine other zones that didn\'t ask for warmer supply.',
+        explain: 'Flow stays on the ventilation floor; heat rides on top of it. The better sequences run it as a cascade — the zone loop asks for a discharge temperature and the DAT sensor closes that loop on the valve — with discharge capped near 90 °F (32.2 °C) so warm air mixes down into the room instead of pooling at the ceiling. Closing below minimum trades a comfort complaint for a ventilation violation; more 55 °F (12.8 °C) air makes a cold room colder; and the trunk serves twenty-nine other zones that didn\'t ask for warmer supply.',
         learnMore: { href: '/education/vav-systems.html#minimums', label: 'VAV Systems — The Floors' },
         tags: ['forced-air', 'vav', 'reheat']
     },
@@ -214,10 +214,10 @@ module.exports = [
         prompt: 'A mild-day service call on a packaged VAV unit: warm complaints from the few zones still calling. The trend tells the story — what is it?',
         snippet: '<pre class="quiz-snippet">MILD AFTERNOON   TREND · PACKAGED VAV UNIT\nTOTAL SUPPLY     7,600 CFM (12,900 m³/h) · design 30,000 (51,000)\nDX STAGE 1       RUNNING · suction pressure falling all hour\nZONES            27 of 30 satisfied · boxes at minimum</pre>',
         choices: [
-            { id: 'a', text: 'The boxes have throttled total airflow below the running stage\'s floor — the coil is starving and headed for ice.', correct: true },
+            { id: 'a', text: 'The boxes have throttled total airflow below the running stage\'s floor — the coil is starving.', correct: true },
             { id: 'b', text: 'The suction transducer is drifting — supply flow that low is impossible on a running unit.' },
             { id: 'c', text: 'The economizer is stuck open, flooding the coil with mild outside air.' },
-            { id: 'd', text: 'Loaded filters — change them and the suction will recover.' }
+            { id: 'd', text: 'Loaded filters — change them and the falling suction pressure will recover.' }
         ],
         explain: 'Every box is doing its job — that\'s the trap. Thirty minimums sum to a quarter of design flow, one stage is still running on somebody\'s cooling call, and a compressor moves refrigerant whether or not there\'s warm air to boil it: suction dives, the coil surface drops below freezing, and ice ratchets the airflow lower still. A DX-VAV design needs somewhere for that mismatch to go — generous minimums, staging interlocked to proven airflow, a bypass, or a dump zone. Flow collapsing on a trend while a stage keeps running is the fingerprint.',
         learnMore: { href: '/education/vav-systems.html#the-coil-floor', label: 'VAV Systems — The Machine Has a Minimum Too' },
@@ -230,10 +230,10 @@ module.exports = [
         id: 'vav-every-box',
         prompt: 'Six o\'clock: the building empties and all thirty boxes glide toward their minimums within the same half hour. What does the supply duct feel?',
         choices: [
-            { id: 'a', text: 'Static pressure climbs — the fan is still pushing into a duct that\'s closing like a fist.', correct: true },
-            { id: 'b', text: 'Static pressure falls, since less air is moving.' },
-            { id: 'c', text: 'Nothing — the boxes\' flow loops hold the duct pressure constant.' },
-            { id: 'd', text: 'The return duct pressurizes instead.' }
+            { id: 'a', text: 'Static pressure climbs — the fan is still pushing into a closing duct.', correct: true },
+            { id: 'b', text: 'Static pressure falls — less air is moving, so less pressure builds behind it.' },
+            { id: 'c', text: 'Nothing — each box\'s flow loop absorbs the change and holds duct pressure constant.' },
+            { id: 'd', text: 'The return duct pressurizes instead, while supply static holds steady.' }
         ],
         explain: 'Thirty throttles closing against a fan still pushing means trunk pressure rises — the loads throttled, and now the mover has to respond. How the fan finds out, and how gracefully it backs off, is duct static control — the next page of this chapter. The boxes are no help: each one holds its own zone\'s <em>flow</em>, and nobody at the box level is minding the trunk.',
         learnMore: { href: '/education/duct-static-control.html#the-signal', label: 'Duct Static Control — The Duct Answers for the Boxes' },

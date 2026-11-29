@@ -33,7 +33,7 @@ module.exports = [
         id: 'device-instance-unique',
         prompt: 'Which identifier must be globally unique across the entire BACnet internetwork?',
         choices: [
-            { id: 'a', text: 'The device instance number (e.g. <code>device:1001</code>)', correct: true },
+            { id: 'a', text: 'The device instance number', correct: true },
             { id: 'b', text: 'Each object\'s instance number' },
             { id: 'c', text: 'The object name string' },
             { id: 'd', text: 'The COV_Increment' }
@@ -50,7 +50,7 @@ module.exports = [
             { id: 'a', text: 'Binary (BI / BO / BV)' },
             { id: 'b', text: 'Analog (AI / AO / AV)' },
             { id: 'c', text: 'Multi-state (MSI / MSO / MSV)', correct: true },
-            { id: 'd', text: 'Schedule' }
+            { id: 'd', text: 'Schedule (the time-of-day family)' }
         ],
         explain: 'Three or more named states means multi-state. The state names live in the object\'s <code>State_Text</code> property and are addressed by a 1-based integer (1 = AUTO, 2 = HEAT, …). Binary objects hold exactly two states (ACTIVE / INACTIVE); analog objects hold a 32-bit float.',
         learnMore: { href: '/education/bacnet-basics.html#objects', label: 'BACnet Basics — Object families' },
@@ -116,9 +116,9 @@ module.exports = [
         prompt: 'A supply-air temperature on a graphic is fed by a <code>SubscribeCOV</code> subscription. It hasn\'t moved in hours — but a manual <code>ReadProperty</code> of the same point returns a fresh value, well past the <code>COV_Increment</code>. Most likely cause?',
         choices: [
             { id: 'a', text: 'The subscription\'s lifetime expired and the client never re-subscribed.', correct: true },
-            { id: 'b', text: 'The sensor has failed.' },
+            { id: 'b', text: 'The sensor has failed and the point froze at its last reading.' },
             { id: 'c', text: '<code>COV_Increment</code> is set too large, so the changes never trip a notification.' },
-            { id: 'd', text: 'Someone overrode the point at priority 8.' }
+            { id: 'd', text: 'Someone overrode the point at priority 8, pinning its value.' }
         ],
         explain: 'A COV subscription carries a lifetime, and when it lapses the device simply stops sending — nothing errors, the graphic just keeps the last value it was ever pushed. That\'s why the fresh manual read is the tell: the point is alive on the wire and frozen only on the subscription path. Well-behaved clients re-subscribe before the lifetime runs out. A too-large <code>COV_Increment</code> really does silence notifications — the value has to move that far before one fires — but the prompt rules it out: this point has drifted well past its increment and stayed silent anyway. The sensor-failure guess fails the freshness test — a dead input wouldn\'t return a fresh, moving value — and a priority-8 override would pin the value on a read too — the fresh <code>ReadProperty</code> rules that out.',
         learnMore: { href: '/education/bacnet-basics.html#services', label: 'BACnet Basics — The services you\'ll see' },
@@ -132,7 +132,7 @@ module.exports = [
         prompt: 'On a commandable AO, slot 8 (manual override) holds <code>0 %</code>, slot 16 (BMS sequence) holds <code>65 %</code>, and every other slot is null. What is the object\'s <code>Present_Value</code>?',
         choices: [
             { id: 'a', text: '65 % — the sequence at slot 16 wins.' },
-            { id: 'b', text: '0 % — the lowest-numbered non-null slot wins.', correct: true },
+            { id: 'b', text: '0 % — the lowest non-null slot wins.', correct: true },
             { id: 'c', text: 'The average of the two, 32.5 %.' },
             { id: 'd', text: 'Whichever was written most recently.' }
         ],
@@ -146,11 +146,11 @@ module.exports = [
         prompt: 'A damper is pinned by a months-old hand override at slot 8 while the sequence keeps writing slot 16. How do you hand control back to the sequence?',
         choices: [
             { id: 'a', text: 'Write the sequence\'s value into slot 8 too.' },
-            { id: 'b', text: 'Write <em>null</em> to slot 8.', correct: true },
-            { id: 'c', text: 'Write the new value at slot 1.' },
+            { id: 'b', text: 'Write <em>null</em> to slot 8 to release it.', correct: true },
+            { id: 'c', text: 'Write the new value at slot 1 to outrank slot 8.' },
             { id: 'd', text: 'Power-cycle the controller.' }
         ],
-        explain: 'Writing null to slot 8 <em>releases</em> it — the slot goes empty, the lowest non-null slot becomes slot 16, and the sequence takes over with nothing else changed. Writing a value (even the right one) into slot 8 just leaves the override in place at a different number. Forgetting to release is the most common way priority-array logic looks "broken": the graphic shows the resolved value, not what the sequence is writing.',
+        explain: 'Writing null to slot 8 <em>releases</em> it — the slot goes empty, the lowest non-null slot becomes slot 16, and the sequence takes over with nothing else changed. Writing a value (even the right one) into slot 8 just leaves the override in place at a different number. A write at slot 1 does outrank slot 8, but it simply becomes the new winner: the sequence at slot 16 is still outranked, now from the slot that convention reserves for life safety. Forgetting to release is the most common way priority-array logic looks "broken": the graphic shows the resolved value, not what the sequence is writing.',
         learnMore: { href: '/education/bacnet-basics.html#priority-array', label: 'BACnet Basics — The priority array' },
         tags: ['bacnet', 'priority-array', 'troubleshooting']
     },
@@ -172,7 +172,7 @@ module.exports = [
         snippet: '<pre class="quiz-snippet">source object:  MSV:4  Fan_Mode  (1=OFF, 2=LOW, 3=HIGH)\nmapped as:      BV:21  Fan_Cmd   (INACTIVE / ACTIVE)</pre>',
         choices: [
             { id: 'a', text: 'Nothing — a Binary Value can hold any number of states.' },
-            { id: 'b', text: 'A Binary Value only holds two states, so LOW and HIGH collapse into one — the third state is unreachable.', correct: true },
+            { id: 'b', text: 'A BV holds only two states, so LOW and HIGH collapse into one.', correct: true },
             { id: 'c', text: 'Multi-state objects can\'t be mapped across devices.' },
             { id: 'd', text: 'The instance numbers must match for the map to work.' }
         ],
@@ -188,8 +188,8 @@ module.exports = [
         choices: [
             { id: 'a', text: 'Nothing — 0, 1, and 2 are valid states for a three-state object.' },
             { id: 'b', text: 'The front end must write the state <em>names</em> ("OCCUPIED", "UNOCCUPIED", "STANDBY") — numbers are never valid.' },
-            { id: 'c', text: 'MSV objects aren\'t commandable, so none of the writes will take.' },
-            { id: 'd', text: 'Multi-state states are numbered 1 to N, so there is no state 0 — the OCCUPIED write fails, and the other two land one state low.', correct: true }
+            { id: 'c', text: 'MSV objects aren\'t commandable — only outputs are — so none of the writes will take.' },
+            { id: 'd', text: 'States are numbered 1 to N, so the write of 0 fails and the other two land one state low.', correct: true }
         ],
         explain: 'Multi-state <code>Present_Value</code> is a 1-based enumeration: a three-state object holds state 1, 2, or 3, and <em>there is no state 0</em>. <code>State_Text</code> entry 1 names state 1 — the names are labels, the integer is what you write. A map built on the 0-based habit fails twice: the write of 0 is rejected as out of range, and every remaining command lands one state low — writing 1 for UNOCCUPIED actually selects OCCUPIED, and 2 for STANDBY selects UNOCCUPIED, so STANDBY is unreachable. Off-by-one enum maps are a classic integration bug precisely because most of the writes "work"; the zone just does the wrong thing.',
         learnMore: { href: '/education/bacnet-basics.html#objects', label: 'BACnet Basics — Object families' },

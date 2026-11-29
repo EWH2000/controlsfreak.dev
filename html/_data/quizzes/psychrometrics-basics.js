@@ -33,10 +33,10 @@ module.exports = [
         id: 'psy-dew-point-condenses',
         prompt: 'When you\'re worried about water forming on a surface — a window, a duct in a humid ceiling, sweating chilled-water pipe — which property is the controlling number?',
         choices: [
-            { id: 'a', text: 'Relative humidity.' },
-            { id: 'b', text: 'Dew point — the temperature the air must cool to before vapor condenses. Any surface below it sweats.', correct: true },
-            { id: 'c', text: 'Wet-bulb temperature.' },
-            { id: 'd', text: 'Dry-bulb temperature.' }
+            { id: 'a', text: 'Relative humidity — how full the air is at its current temperature.' },
+            { id: 'b', text: 'Dew point — the temperature the air must cool to before vapor condenses.', correct: true },
+            { id: 'c', text: 'Wet-bulb temperature — what a thermometer reads under a wet sock.' },
+            { id: 'd', text: 'Dry-bulb temperature — the plain air temperature a duct probe reads.' }
         ],
         explain: 'Dew point is the property that condenses. The glass-of-ice-water model holds everywhere — any surface colder than the air\'s dew point grows water out of the air. RH only tells you condensation risk once you also know the temperature; dew point is the number you can act on directly.',
         learnMore: { href: '/education/psychrometrics-basics.html#properties', label: 'Psychrometrics Basics — The Seven Properties' },
@@ -47,10 +47,10 @@ module.exports = [
         id: 'psy-humidity-ratio',
         prompt: 'You need to compare the moisture in two airstreams at different temperatures, or balance a moisture load across a system. Which property is the right one — independent of temperature?',
         choices: [
-            { id: 'a', text: 'Relative humidity.' },
+            { id: 'a', text: 'Relative humidity (RH) — the percent almost every space sensor reports.' },
             { id: 'b', text: 'Humidity ratio (W) — mass of water vapor per unit mass of dry air.', correct: true },
-            { id: 'c', text: 'Dry-bulb temperature.' },
-            { id: 'd', text: 'Enthalpy.' }
+            { id: 'c', text: 'Dry-bulb temperature (DB) — the plain air temperature, no moisture correction.' },
+            { id: 'd', text: 'Enthalpy (h) — total heat, sensible plus latent, per pound of dry air.' }
         ],
         explain: 'Humidity ratio (W), in grains per pound (or g/kg), is the mass-balance quantity: when a coil dehumidifies it\'s what drops, when a humidifier runs it\'s what climbs. Unlike RH it doesn\'t depend on temperature, so it\'s the right number to compare two airstreams at different temperatures or to balance moisture across a system.',
         learnMore: { href: '/education/psychrometrics-basics.html#properties', label: 'Psychrometrics Basics — The Seven Properties' },
@@ -62,9 +62,9 @@ module.exports = [
         prompt: 'Specific volume (v, ft³ per pound of dry air) is the translator between which two ways of measuring flow?',
         choices: [
             { id: 'a', text: 'Static pressure and velocity pressure.' },
-            { id: 'b', text: 'Volumetric airflow (CFM, what the fan delivers) and mass flow (lb/h, what load calcs run on).', correct: true },
-            { id: 'c', text: 'Sensible heat and latent heat.' },
-            { id: 'd', text: 'Dry-bulb and wet-bulb.' }
+            { id: 'b', text: 'Volumetric airflow (CFM) and mass flow (lb/h).', correct: true },
+            { id: 'c', text: 'Sensible heat and latent (moisture) heat.' },
+            { id: 'd', text: 'Dry-bulb and wet-bulb — the sling-psychrometer pair.' }
         ],
         explain: 'Fans deliver volume (CFM); coils and energy balances run on mass (lb/h). Specific volume bridges them: ṁ = CFM · 60 / v. Warm, humid air has a larger specific volume, so the same CFM moves less mass on a hot day — one reason coil performance drops at design conditions.',
         learnMore: { href: '/education/psychrometrics-basics.html#properties', label: 'Psychrometrics Basics — The Seven Properties' },
@@ -78,7 +78,7 @@ module.exports = [
             { id: 'a', text: 'Dew point — the temperature where the air\'s vapor starts to condense.' },
             { id: 'b', text: 'Dry-bulb — the outdoor temperature the thermometer reads.' },
             { id: 'c', text: 'Relative humidity — the percent on the outdoor-air sensor.' },
-            { id: 'd', text: 'Wet-bulb — the evaporative limit of that air.', correct: true }
+            { id: 'd', text: 'Wet-bulb — the air\'s evaporative limit, read under a wet sock.', correct: true }
         ],
         explain: 'Wet-bulb is the evaporative-cooling floor: water evaporating off a wet sock pulls the thermometer down to the air\'s evaporative limit, and that is the lowest temperature you can ever cool water to with that air — the number the cooling-tower industry lives on. Dew point sits below wet-bulb in unsaturated air, which is what makes it the tempting wrong answer, but evaporation pulls water toward wet-bulb. WB equals DB only at saturation; the drier the air, the bigger the depression and the more cooling the air can do.',
         learnMore: { href: '/education/psychrometrics-basics.html#properties', label: 'Psychrometrics Basics — The Seven Properties' },
@@ -91,10 +91,10 @@ module.exports = [
         id: 'psy-degrees-of-freedom',
         prompt: 'At a fixed pressure, how many independent properties do you need to fix the complete state of moist air — pinning down all the others?',
         choices: [
-            { id: 'a', text: 'One.' },
-            { id: 'b', text: 'Two — pick any two independent properties and the other five fall out as arithmetic.', correct: true },
-            { id: 'c', text: 'Three.' },
-            { id: 'd', text: 'All seven, independently.' }
+            { id: 'a', text: 'One — dry-bulb, since every other property follows from it.' },
+            { id: 'b', text: 'Two — any two independent properties lock the other five.', correct: true },
+            { id: 'c', text: 'Three — dry-bulb, wet-bulb and RH, each one independent.' },
+            { id: 'd', text: 'All seven — each property has to be read on its own.' }
         ],
         explain: 'At a fixed pressure moist air has two degrees of freedom. Pick any two independent properties — DB and RH, say — and wet-bulb, dew point, humidity ratio, enthalpy, and specific volume all follow. That\'s why a psych chart is two-axis, and why the chart tool\'s "Define by" dropdown lets you pick whichever pair you actually have a reading for.',
         learnMore: { href: '/education/psychrometrics-basics.html#two-lock', label: 'Psychrometrics Basics — Two Properties Lock the Rest' },
@@ -108,7 +108,7 @@ module.exports = [
             { id: 'a', text: 'Dry-bulb, wet-bulb, and dew point are all equal.', correct: true },
             { id: 'b', text: 'Enthalpy and specific volume are equal.' },
             { id: 'c', text: 'Humidity ratio and relative humidity are equal.' },
-            { id: 'd', text: 'Nothing collapses; all seven stay independent.' }
+            { id: 'd', text: 'Nothing collapses; all seven still vary independently.' }
         ],
         explain: 'At saturation, DB = WB = DP — there\'s effectively one temperature, so the pair you\'d normally pick is degenerate. Above saturation isn\'t a valid state at all: the chart\'s heavy saturation curve is a hard ceiling. The drier the air, the further apart DB, WB, and DP spread.',
         learnMore: { href: '/education/psychrometrics-basics.html#two-lock', label: 'Psychrometrics Basics — Two Properties Lock the Rest' },
@@ -152,7 +152,7 @@ module.exports = [
         choices: [
             { id: 'a', text: 'Dry-bulb drops; humidity ratio and dew point hold steady while RH climbs.' },
             { id: 'b', text: 'Dry-bulb drops; humidity ratio rises as the wet coil adds moisture.' },
-            { id: 'c', text: 'Dry-bulb, humidity ratio and dew point all fall together.', correct: true },
+            { id: 'c', text: 'Dry-bulb drops; humidity ratio and dew point fall as moisture condenses out.', correct: true },
             { id: 'd', text: 'Dry-bulb holds steady while humidity ratio drops — the coil removes moisture only.' }
         ],
         explain: 'Below the entering dew point the coil condenses moisture out of the air and it drains away, so the leaving air carries less water — lower humidity ratio, lower dew point — as well as a lower dry-bulb. On the chart the path bends down-and-to-the-left toward the coil\'s apparatus dew point, the effective coil-surface temperature the leaving air is pulled toward. A steady humidity ratio is the sensible line, which only holds while the coil stays above the entering dew point.',
@@ -165,7 +165,7 @@ module.exports = [
         prompt: 'An evaporative (wetted-media) humidifier adds moisture to the airstream. Along what line does the state point move on the chart?',
         choices: [
             { id: 'a', text: 'A constant dry-bulb line (straight up).' },
-            { id: 'b', text: 'A constant wet-bulb line — W rises, DB drops, total enthalpy essentially unchanged.', correct: true },
+            { id: 'b', text: 'A constant wet-bulb line (up and left).', correct: true },
             { id: 'c', text: 'A constant humidity-ratio line (horizontal).' },
             { id: 'd', text: 'A constant dew-point line.' }
         ],
@@ -181,10 +181,10 @@ module.exports = [
         prompt: 'A pool-room spec reads "≤ 60 % RH at design conditions." A colleague says that fully defines the humidity target. What\'s the catch?',
         snippet: '<pre class="quiz-snippet">spec:   ≤ 60% RH at design\nclaim:  "that\'s the whole humidity target"\nmissing: the design dry-bulb it\'s at</pre>',
         choices: [
-            { id: 'a', text: 'Nothing — 60 % RH is a complete spec on its own.' },
-            { id: 'b', text: 'RH without a temperature is half a spec. 60 % RH at one dry-bulb is a different dew point than at another — the spec is really defending a dew-point ceiling, with RH as shorthand.', correct: true },
-            { id: 'c', text: 'The number should be wet-bulb, not RH.' },
-            { id: 'd', text: '60 % is too low to be achievable.' }
+            { id: 'a', text: 'Nothing — 60 % RH fixes the room\'s moisture, so the spec is complete.' },
+            { id: 'b', text: 'RH without a temperature is half a spec — it\'s shorthand for a dew-point ceiling.', correct: true },
+            { id: 'c', text: 'The number should be wet-bulb, read off a sling psychrometer, not RH.' },
+            { id: 'd', text: '60 % RH is too low for any pool room to hold at design conditions.' }
         ],
         explain: 'RH alone tells you nothing about absolute moisture or condensation risk until you know the dry-bulb. Two airstreams at 60 % RH but different DB carry different moisture and different dew points. When a pool engineer writes "≤ 60 % RH at design," they\'re defending a dew-point ceiling — keep the room\'s dew point below the coldest glazing surface — and RH is just the convenient way to write it.',
         learnMore: { href: '/education/psychrometrics-basics.html#gotchas', label: 'Psychrometrics Basics — Gotchas' },
@@ -195,12 +195,12 @@ module.exports = [
         id: 'psy-enthalpy-coil-capacity',
         prompt: 'Why is ṁ·Δh (enthalpy) the right basis for a cooling coil\'s capacity, rather than the sensible-only ṁ·Cp·ΔT?',
         choices: [
-            { id: 'a', text: 'Enthalpy is easier to measure than temperature.' },
-            { id: 'b', text: 'Sensible-only misses the latent (moisture) share, which can be the bulk of cooling-coil load on a humid day; Δh rolls sensible and latent into one number.', correct: true },
-            { id: 'c', text: 'They give identical answers, so either works.' },
-            { id: 'd', text: 'Δh applies only to heating coils.' }
+            { id: 'a', text: 'Enthalpy is easier to measure directly than dry-bulb temperature.' },
+            { id: 'b', text: 'Sensible-only misses the latent (moisture) share; Δh counts both in one number.', correct: true },
+            { id: 'c', text: 'They give identical answers, so the simpler ṁ·Cp·ΔT works just as well.' },
+            { id: 'd', text: 'Δh applies only to heating coils, where no moisture leaves the air.' }
         ],
-        explain: 'A cooling coil on a humid day does two jobs: drop the temperature (sensible) and wring out moisture (latent). ṁ·Cp·ΔT captures only the sensible part and undersizes the coil. Enthalpy bundles sensible and latent into one number, so ṁ·Δh gives the true total — and it\'s why an enthalpy economizer compares OA vs. RA on total heat, not dry-bulb alone (hot-but-dry air can carry less total heat than cool-but-wet air).',
+        explain: 'A cooling coil on a humid day does two jobs: drop the temperature (sensible) and wring out moisture (latent). ṁ·Cp·ΔT captures only the sensible part and undersizes the coil — the latent share can be the bulk of the load. Enthalpy bundles sensible and latent into one number, so ṁ·Δh gives the true total — and it\'s why an enthalpy economizer compares OA vs. RA on total heat, not dry-bulb alone (hot-but-dry air can carry less total heat than cool-but-wet air).',
         learnMore: { href: '/education/psychrometrics-basics.html#gotchas', label: 'Psychrometrics Basics — Gotchas' },
         tags: ['psychrometrics', 'enthalpy']
     },

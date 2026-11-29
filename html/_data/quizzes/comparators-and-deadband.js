@@ -53,12 +53,12 @@ module.exports = [
         id: 'cdb-chatter-mechanism',
         prompt: 'A cooling call is a single comparator: space temperature > setpoint. The space has settled right at the setpoint. Why does the output flip on and off, over and over?',
         choices: [
-            { id: 'a', text: 'The comparator block is faulty and needs replacing.' },
-            { id: 'b', text: 'The sheet re-evaluates several times a second, and sensor noise jitters the value back and forth across the line — each scan honestly re-answers the question, and the answer keeps changing.', correct: true },
-            { id: 'c', text: 'The setpoint constant is drifting.' },
-            { id: 'd', text: 'The comparator should have been A ≥ B instead of A > B.' }
+            { id: 'a', text: 'The comparator block is faulty and needs replacing — a healthy one would hold steady at setpoint.' },
+            { id: 'b', text: 'Sensor noise jitters the value back and forth across the line, and each scan re-answers the question.', correct: true },
+            { id: 'c', text: 'The setpoint constant is drifting, so the line keeps moving under a settled space temperature.' },
+            { id: 'd', text: 'The comparator should have been A ≥ B instead of A > B, so the boundary would be included.' }
         ],
-        explain: 'The comparator is doing its job: every scan it re-asks "above the line?", and a value riding the line with a few tenths of noise keeps changing the answer. The trap is structural — a controlled variable spends its life near its setpoint, so a single threshold at the setpoint guarantees the value hovers exactly where the comparison is least stable. The fix is a deadband, not a different comparator.',
+        explain: 'The comparator is doing its job: every scan — several times a second — it re-asks "above the line?", and a value riding the line with a few tenths of noise keeps changing the answer. The trap is structural — a controlled variable spends its life near its setpoint, so a single threshold at the setpoint guarantees the value hovers exactly where the comparison is least stable. The fix is a deadband, not a different comparator.',
         learnMore: { href: '/education/comparators-and-deadband.html#chatter', label: 'Comparators & Deadband — Chatter' },
         tags: ['comparators-and-deadband', 'logic', 'chatter']
     },
@@ -67,10 +67,10 @@ module.exports = [
         id: 'cdb-band-too-narrow',
         prompt: 'A tech tightens a compressor stage\'s deadband to 0.2 °F (0.1 °C) "for accuracy." What shows up next?',
         choices: [
-            { id: 'a', text: 'Nothing — a narrower band is strictly more accurate.' },
-            { id: 'b', text: 'Short-cycling: the band is now inside the sensor noise and the normal swing, so the compressor starts and stops constantly — contactor wear, inrush heating, no oil return.', correct: true },
-            { id: 'c', text: 'The space temperature drifts further from setpoint.' },
-            { id: 'd', text: 'The comparators stop evaluating.' }
+            { id: 'a', text: 'Nothing — a narrower band is strictly more accurate, so the space just holds closer to setpoint.' },
+            { id: 'b', text: 'Short-cycling: the band is now inside the sensor noise, so the compressor starts and stops constantly.', correct: true },
+            { id: 'c', text: 'The space temperature drifts further from setpoint, and the occupants ride a wider swing.' },
+            { id: 'd', text: 'The comparators stop evaluating once set and reset sit that close together.' }
         ],
         explain: 'A band narrower than the noise riding the signal is barely a band at all — set and reset sit close enough that ordinary jitter and the space\'s natural swing walk the value across both lines continuously. A compressor rated for a handful of starts an hour gets asked for far more, and every start is inrush current, contactor arcing, and an oil-return cycle that never completes. The anti-short-cycle timer will fight back, but a sequence that leans on the safety timer to clean up its own chatter has a bug in it.',
         learnMore: { href: '/education/comparators-and-deadband.html#chatter', label: 'Comparators & Deadband — Chatter' },
@@ -94,8 +94,8 @@ module.exports = [
         id: 'cdb-inside-band-memory',
         prompt: 'In the deadband thermostat (set above SP + ½ band, reset below SP − ½ band), the space temperature is sitting between the two lines. Both comparators read FALSE. Why doesn\'t the cooling call drop?',
         choices: [
-            { id: 'a', text: 'The comparators\' outputs are ignored inside the band.' },
-            { id: 'b', text: 'An SR latch that is neither being set nor reset simply holds its last state — inside the band the latch\'s memory is the deadband.', correct: true },
+            { id: 'a', text: 'The comparators\' outputs are ignored while the temperature is inside the band.' },
+            { id: 'b', text: 'An SR latch that is neither being set nor reset holds its last state.', correct: true },
             { id: 'c', text: 'The greater-than block keeps outputting TRUE until the less-than fires.' },
             { id: 'd', text: 'The binary output holds the value on its own.' }
         ],
@@ -108,10 +108,10 @@ module.exports = [
         id: 'cdb-reverse-acting',
         prompt: 'A thermostat\'s output rises when the measured temperature falls below the band and drops when it climbs above. What is that called?',
         choices: [
-            { id: 'a', text: 'Direct-acting — the output follows the measurement up.' },
-            { id: 'b', text: 'Reverse-acting — the output rises as the measurement falls. It is a heating thermostat.', correct: true },
-            { id: 'c', text: 'Fail-safe action.' },
-            { id: 'd', text: 'Proportional action.' }
+            { id: 'a', text: 'Direct-acting — the output follows the measurement up, as a cooling call does.' },
+            { id: 'b', text: 'Reverse-acting — the output rises as the measurement falls.', correct: true },
+            { id: 'c', text: 'Fail-safe action — the output goes to a defined state when the circuit fails.' },
+            { id: 'd', text: 'Proportional action — the output is proportional to the current error.' }
         ],
         explain: 'Output rising as the measurement falls is reverse-acting — heating. Output rising with the measurement is direct-acting — cooling. In the set/reset construction the difference is nothing but which comparator feeds S and which feeds R: under-temp sets a heating call, over-temp sets a cooling call. The comparators themselves never change.',
         learnMore: { href: '/education/comparators-and-deadband.html#deadband', label: 'Comparators & Deadband — Building the deadband' },
@@ -122,10 +122,10 @@ module.exports = [
         id: 'cdb-band-too-wide',
         prompt: 'A room thermostat\'s deadband gets widened to 6 °F (3.4 °C) total to "protect the equipment." The equipment is certainly resting now. What is the cost?',
         choices: [
-            { id: 'a', text: 'The sequence stops working entirely.' },
-            { id: 'b', text: 'Comfort: around a 72 °F (22.2 °C) setpoint the space free-floats between roughly 69 and 75 °F (20.5 and 23.9 °C), and the occupants feel the whole swing.', correct: true },
-            { id: 'c', text: 'The comparators chatter more.' },
-            { id: 'd', text: 'The latch loses its memory over a band that wide.' }
+            { id: 'a', text: 'The sequence stops working entirely — a band that wide never lets the call latch on.' },
+            { id: 'b', text: 'Comfort: the space free-floats across the whole band, and occupants ride the swing.', correct: true },
+            { id: 'c', text: 'The comparators chatter more, because the temperature spends longer inside the band.' },
+            { id: 'd', text: 'The latch loses its memory over a band that wide and drops the call mid-band.' }
         ],
         explain: 'Band width is a straight trade: narrow is tight comfort and busy equipment, wide is rested equipment and a swing the occupants ride. Six degrees centered on 72 °F puts the set line near 75 °F and the reset near 69 °F (22.2 ± 1.7 °C displayed-operand: 23.9 and 20.5 °C) — nobody\'s idea of comfort. Room stats usually land around 1–2 °F (0.6–1.2 °C) of total band; and the same trade repeats at plant scale in equipment staging\'s stage-up/stage-down gap.',
         learnMore: { href: '/education/comparators-and-deadband.html#deadband', label: 'Comparators & Deadband — Building the deadband' },
@@ -137,9 +137,9 @@ module.exports = [
         prompt: 'Reviewing a thermostat sheet, a tech flags a bug: "the latch is wired backwards — the under-temperature comparator hits SET and the over-temperature comparator hits RESET, the opposite of the cooling stat we just looked at." What\'s the verdict?',
         snippet: '<pre class="quiz-snippet">TEMP &gt; SP + DB  ──→  SR latch R (reset)\nTEMP &lt; SP − DB  ──→  SR latch S (set)\nSR latch Q      ──→  HEAT CALL (binary out)</pre>',
         choices: [
-            { id: 'a', text: 'Confirmed bug — set must always come from the greater-than.' },
-            { id: 'b', text: 'Not a bug. The output is a HEAT call: cold sets it, warm resets it — this is a reverse-acting heating thermostat, wired exactly as it should be.', correct: true },
-            { id: 'c', text: 'Both wires should feed S; R should be a manual reset.' },
+            { id: 'a', text: 'Confirmed bug — set must always come from the greater-than, as on the cooling stat.' },
+            { id: 'b', text: 'Not a bug — Q drives a HEAT call, so cold sets it and warm resets it.', correct: true },
+            { id: 'c', text: 'Both wires should feed S, and R should be a manual reset.' },
             { id: 'd', text: 'The comparators are swapped, not the latch wires.' }
         ],
         explain: 'Read the output before judging the latch. Q drives a HEAT call, so the space being cold is the reason to turn on — under-temperature is the set condition, over-temperature the reset. A "swapped-looking" S/R pair is simply what reverse action looks like in this construction; the Function-Block Editor\'s heating-thermostat example ships wired exactly this way, and it differs from the cooling example by nothing but those two wires. The bug hunt starts with "what does the output mean?", not with pattern-matching against the last sheet.',

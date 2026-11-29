@@ -10,8 +10,8 @@ module.exports = [
         prompt: 'You need to land a wire inside the disconnect on a packaged RTU. The right sequence is:',
         choices: [
             { id: 'a', text: 'Open the disconnect, verify the conductors are dead with a meter, do the work.' },
-            { id: 'b', text: 'Open the disconnect, lock it out, verify the meter on a <em>known-live</em> circuit first, verify the conductors dead, then do the work.', correct: true },
-            { id: 'c', text: 'Tell the GC the equipment is off; they\'ll deal with it.' },
+            { id: 'b', text: 'Open and lock out the disconnect, verify the meter on a <em>known-live</em> circuit, then verify the conductors dead.', correct: true },
+            { id: 'c', text: 'Tell the GC the equipment is off and leave the lockout to them; they\'ll deal with it.' },
             { id: 'd', text: 'Pull the breaker only at the main electrical panel — disconnects are belt-and-suspenders.' }
         ],
         explain: 'The OSHA LOTO sequence is <strong>open → lock → verify the meter on a known-live source → verify the conductors dead</strong>. The known-live step is the one juniors skip and the one that bites: if the meter is broken, a dead reading on dead conductors will lie to you and look identical to a dead reading on live conductors. Verifying the meter against a circuit you know is hot first is what catches a broken meter before it kills somebody.',
@@ -25,7 +25,7 @@ module.exports = [
         prompt: 'An outdoor-air-temperature sensor is wired as a 4-20 mA loop. The controller reads exactly <code>0 mA</code>. Most likely cause:',
         choices: [
             { id: 'a', text: 'The sensor is reading the bottom of its calibrated range.' },
-            { id: 'b', text: 'The loop wiring is broken, the sensor isn\'t powered, or the loop has no return path.', correct: true },
+            { id: 'b', text: 'A broken loop wire, lost loop power, or an open terminal.', correct: true },
             { id: 'c', text: 'The sensor needs to be recalibrated.' },
             { id: 'd', text: 'The controller\'s analog input is configured for 0-10V.' }
         ],
@@ -42,10 +42,10 @@ module.exports = [
         choices: [
             { id: 'a', text: 'DC voltage.' },
             { id: 'b', text: 'Resistance, low range.' },
-            { id: 'c', text: 'Continuity (the beeper icon).', correct: true },
+            { id: 'c', text: 'Continuity mode.', correct: true },
             { id: 'd', text: 'Capacitance.' }
         ],
-        explain: 'Continuity mode pushes a small test current through the leads and <em>beeps</em> when resistance is low enough to count as "continuous" (typically under ~50 Ω). You get an audible confirmation without looking at the screen — the right ergonomic for tracing wires in a panel when your eyes are on the conductors and one hand is on a ladder. Resistance mode works too, but you have to glance at the screen. Slower, and you lose the foot-on-ladder advantage.',
+        explain: 'Continuity mode (the beeper icon) pushes a small test current through the leads and <em>beeps</em> when resistance is low enough to count as "continuous" (typically under ~50 Ω). You get an audible confirmation without looking at the screen — the right ergonomic for tracing wires in a panel when your eyes are on the conductors and one hand is on a ladder. Resistance mode works too, but you have to glance at the screen. Slower, and you lose the foot-on-ladder advantage.',
         tags: ['tools', 'dmm']
     },
 
@@ -93,7 +93,7 @@ module.exports = [
         prompt: 'A VFD on a fan motor makes an audible whine whose pitch <em>doesn\'t</em> change with the motor speed. What is it?',
         choices: [
             { id: 'a', text: 'Motor bearings are failing — schedule a replacement.' },
-            { id: 'b', text: 'The VFD\'s switching carrier frequency exciting the motor windings — normal, and sometimes adjustable via a carrier-frequency parameter on the drive.', correct: true },
+            { id: 'b', text: 'The VFD\'s switching carrier frequency — normal.', correct: true },
             { id: 'c', text: 'Wrong supply voltage to the drive.' },
             { id: 'd', text: 'Static charge buildup in the line filter.' }
         ],
@@ -149,12 +149,12 @@ module.exports = [
         id: 'stuck-escalation',
         prompt: 'You\'ve been on the same problem for two hours — the sequence reads correct in the controller, but the equipment isn\'t responding the way it should. The best next move:',
         choices: [
-            { id: 'a', text: 'Stay solo — asking for help looks like you can\'t do the job.' },
-            { id: 'b', text: 'Pause, write out what you\'ve checked and what you expect vs. what\'s happening, then call your senior or open the project submittals.', correct: true },
+            { id: 'a', text: 'Stay solo and keep at it — asking for help this early looks like you can\'t do the job.' },
+            { id: 'b', text: 'Write out what you\'ve checked and what you expect, then call your senior.', correct: true },
             { id: 'c', text: 'Tell the customer there\'s nothing you can do and step away.' },
             { id: 'd', text: 'Reboot the controller and retry — sometimes that fixes it.' }
         ],
-        explain: 'Two hours on a stuck problem is the budget — past that, the odds of solving it solo without new information drop fast. Writing out what you\'ve checked is itself a debugging move: rubber-ducking surfaces assumptions you didn\'t realize you were making. Senior techs would <em>much</em> rather hear from you at hour 2 than at hour 8 — that\'s when they have time to help, instead of running damage control on a missed deadline. Reboot-and-retry without new information is the antipattern; you\'ll burn another two hours doing the same wrong thing.',
+        explain: 'Two hours on a stuck problem is the budget — past that, the odds of solving it solo without new information drop fast. Writing out what you\'ve checked, and what you expect against what\'s actually happening, is itself a debugging move: rubber-ducking surfaces assumptions you didn\'t realize you were making. Then go get the new information — call your senior, or open the project submittals. Senior techs would <em>much</em> rather hear from you at hour 2 than at hour 8 — that\'s when they have time to help, instead of running damage control on a missed deadline. Reboot-and-retry without new information is the antipattern; you\'ll burn another two hours doing the same wrong thing.',
         tags: ['workflow', 'escalation']
     }
 ];
