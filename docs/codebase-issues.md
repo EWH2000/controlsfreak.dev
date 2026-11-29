@@ -16925,8 +16925,8 @@ points are here; the lesson-side ones are content-audit #106.
   `shared-transformer-crossed-legs`, explanation only. It said "see
   the numeric question", which points at another question in a sampled
   bank that now holds two; it names the fault instead. Every other
-  change to the six banks' questions is an addition (two existing
-  header comment lines also changed).
+  change to the six banks' questions is an addition. The banks' header
+  comments were updated as well.
 - **`✓` in snippets** (ten questions site-wide, two of them new:
   `zero-ten-xmtr-unpowered`, `bi-floating-return`) is outside the
   bundled mono face, so it draws from the visitor's system font. In
