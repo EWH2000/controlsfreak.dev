@@ -193,7 +193,8 @@
     --amber-ink:    #e0a94a;   /* = --amber — dark amber already clears AA (4.86:1);
                                   light needs its own deeper step below */
     --amber-fill:   #e0a94a;   /* = --amber — NEVER FOR TEXT. Object paint for component
-                                  identity (a modulating damper's frame and blades); see
+                                  identity (a modulating damper's frame and blades) and the
+                                  quiz snippet's edge marker; see
                                   the family rule at --heat-fill. Dark rides --amber
                                   unchanged — 8.58:1 on --bg, 6.33:1 on --surface-2,
                                   2.1-2.9x the 3:1 non-text floor, and already the bright
@@ -3491,8 +3492,8 @@ p.quiz-progress-text {
    it ties and wins on source order. 1rem is 16px at the default root
    size, the size under which iOS Safari zooms the page when a field
    takes focus. No background or colour of its own: the box keeps the
-   global block's --bg well and --text-bright entry, the look of every
-   other field on the site. The :focus and .correct / .wrong rules below
+   global block's --bg well and --text-bright entry, the look that
+   block gives fields across the site. The :focus and .correct / .wrong rules below
    (0,2,0 and 0,3,0) still beat it. Its touch height is floored in the
    TOUCH-TARGET FLOOR block. */
 input.quiz-numeric-input {

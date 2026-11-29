@@ -7,7 +7,8 @@
 // block's single-class paragraph rules (0,1,0), and the global
 // `input[type="text"]` block (0,1,1) out-ranked `.quiz-numeric-input`.
 // So the progress line and the reveal status drew at 0.95rem where their
-// rules asked for 0.72rem / 0.78rem, the learn-more line and the results
+// rules asked for 0.72rem / 0.78rem (the progress line in --text where
+// its rule asks for --text-dim), the learn-more line and the results
 // sub-line lost size AND colour, and the answer box shipped at
 // width: 100% with a 0.9rem font — under 16px, so iOS Safari zoomed the
 // page whenever the box took focus. Nothing failed: every one of those
@@ -16,9 +17,10 @@
 // tests read the COMPUTED style, so a rule that stops winning goes red
 // here instead of quietly not applying.
 //
-// Expected values are derived, never hard-coded: px from the root font
-// size, colours from the token's value on <html>. A test therefore
-// follows a token retune and fails only when the rule loses the cascade.
+// Expected px are the rule's rem figure times the root font size, and
+// expected colours are the token's value on <html>, never a hex. A test
+// therefore follows a token retune, and fails when the rule loses the
+// cascade or its rem figure changes.
 //
 // The snippet marker. A snippet keeps its lines (white-space: pre), so a
 // wide one scrolls inside its box, and at 375px most do. A 3px bar marks

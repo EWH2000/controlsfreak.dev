@@ -16386,12 +16386,17 @@ against WCAG 1.4.11's 3:1, so the light figure has little room.
 snippet that fits. Left as built: glyphs that scroll under an edge are
 drawn over the bar; a browser without `background-attachment: local`
 shows no bar, which is the old look; and one layer paints both bars
-because `tests/fill-token-misuse.spec.js` counts one `-fill` reference
-per declaration, so a census that counted per match would allow a
-layer per side. **Still open, LOW:** no bank's snippet was re-wrapped.
+because `tests/fill-token-misuse.spec.js` counts every `-fill`
+reference while its sink classifier credits one use per declaration,
+so two references in one `background-image` fail it (a classifier
+that credited each reference would allow a layer per side). Two edges
+the blind review worked out from the rule, not measured on a screen:
+an overflow under 3px shows no bar, and the box's right padding counts
+as scrollable, so a line that overruns its content box by up to 16px
+shows a bar with every glyph already in view. **Still open, LOW:** no bank's snippet was re-wrapped.
 A prose note that would fit a phone after a hand re-wrap still scrolls,
-now with the bar. The owner was shown a before and after on the
-board.)*
+now with the bar. A before and after is on the board for the owner,
+as an optional look.)*
 
 ### 342. Leftovers from the first quiz run, collected *(noticed 2026-11-27, the blind reviews of PR #668, #669 and #670; each LOW, take opportunistically)*
 
@@ -16492,9 +16497,9 @@ rules are element-qualified (`p.quiz-progress-text`,
 `input.quiz-numeric-input`. The box is 9rem wide at 1rem and floored at
 44px in the TOUCH-TARGET FLOOR block (it measured 38px). Its own
 `background` and `color` declarations were removed, not made to win: it
-keeps the `--bg` well and `--text-bright` entry of every other field on
-the site, the assistant's choice from two rendered options, both shown
-to the owner. `tests/quiz-look.spec.js` pins computed size and colour
+keeps the `--bg` well and `--text-bright` entry the global field block
+gives, the assistant's choice from two rendered options; both are in
+the board's before and after. `tests/quiz-look.spec.js` pins computed size and colour
 inside the `.tool-card` where a quiz ships. The lane compared every
 declaration of every `.quiz-*` rule with the computed style in thirteen
 quiz states. Found and left: `p.quiz-reveal-status`'s own `color` never
