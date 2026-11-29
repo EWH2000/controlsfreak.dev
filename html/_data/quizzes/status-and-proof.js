@@ -64,7 +64,7 @@ module.exports = [
             { id: 'c', text: 'It reads amps as water — the current switch proves the motor draws current; proof of flow is a flow switch or a DP switch across the pump.', correct: true },
             { id: 'd', text: 'It cited one source — the starter aux contact and the current switch read together prove flow, and the note leaned on the current switch alone.' }
         ],
-        explain: 'The current switch clamps a motor lead, so its proof stops at the motor: <strong>the motor is drawing amps</strong> — real electrical work, but nothing on the far end of the shaft. On the water side, the rung that proves the delivered effect is a flow switch or a DP switch across the pump, the same rung a DP or paddle switch holds on a fan. Adding the aux contact stacks a weaker proof on a stronger one, and waiting out a proof window changes <em>when</em> a source reports, never what it can see.',
+        explain: 'The current switch clamps a motor lead, so its proof stops at the motor: <strong>the motor is drawing amps</strong> — real electrical work, but nothing on the far end of the shaft. On the water side, the rung that proves the delivered effect is a flow switch or a DP switch across the pump, the same rung a DP or paddle switch holds on a fan. Adding the aux contact stacks a weaker proof on a stronger one, and waiting out a proof window changes <em>when</em> the logic judges the status, never what the source can see.',
         learnMore: { href: '/education/status-and-proof.html#sap-sources', label: 'Status & Proof — the status-source menu' },
         tags: ['signals', 'status-and-proof', 'status-sources', 'current-switch']
     },
@@ -215,7 +215,7 @@ module.exports = [
         answer: 5,
         tolerance: 0.2,
         unit: 'A',
-        explain: 'A third of 15 A is <strong>5 A</strong> — the top of the band; a quarter would be 3.75 A. A motor that loses its load drops to its unloaded draw, and a trip below that draw "proves" the broken belt forever, so a trip set off the low end of the band (or its middle) still fails on a motor that happens to sit near the top. The ceiling is the 13 A running draw: a trip above 5 A and below 13 A sits inside the window that is the whole reason to buy a current switch instead of settling for an aux contact.',
+        explain: 'A third of 15 A is <strong>5 A</strong> — the top of the band; a quarter would be 3.75 A. A motor that loses its load drops to its unloaded draw, and a trip below that draw "proves" the broken belt forever, so a trip set off the low end of the band (or its middle) still fails on a motor that happens to sit near the top. The ceiling is the 13 A running draw: going by the rule of thumb (it describes what fan motors commonly draw, not this one), a trip above 5 A and below 13 A sits inside the window that is the whole reason to buy a current switch instead of settling for an aux contact.',
         learnMore: { href: '/education/status-and-proof.html#sap-signatures', label: 'Status & Proof — binary fault signatures' },
         tags: ['signals', 'status-and-proof', 'current-switch', 'broken-belt']
     },
