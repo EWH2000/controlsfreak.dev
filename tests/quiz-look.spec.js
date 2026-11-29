@@ -1,7 +1,7 @@
 // Pins how the quiz LOOKS where it ships: inside a practice page's
 // .tool-card .tool-body, which carries two broad rules that used to beat
-// the quiz block's own (codebase-issues #343), plus the edge marker on a
-// snippet that scrolls sideways (#341).
+// the quiz block's own (codebase-issues #343), plus the box and edge
+// marker of a snippet that scrolls sideways (#341, #349).
 //
 // Why this file exists. `.tool-body p` (0,1,1) out-ranked the quiz
 // block's single-class paragraph rules (0,1,0), and the global
@@ -22,16 +22,36 @@
 // therefore follows a token retune, and fails when the rule loses the
 // cascade or its rem figure changes.
 //
-// The snippet marker. A snippet keeps its lines (white-space: pre), so a
-// wide one scrolls inside its box, and at 375px most do. A 3px bar marks
-// each side with more to scroll to, painted from background layers on
-// .quiz-snippet (styles.css explains the layers). It is checked by
-// pixels, because what it does is paint: a strip of the snippet's inner
-// edge is screenshotted, then screenshotted again with the snippet's
-// background-image switched off — the PLAIN background, same scroll,
-// same text. Equal buffers mean no bar on that edge; different buffers
-// mean a bar. No PNG decoding is needed: the encoder is deterministic,
-// so identical pixels give identical bytes.
+// The snippet box. A snippet keeps its lines (white-space: pre), so a
+// wide one scrolls sideways, and at phone widths most do. Its box is the
+// engine's .quiz-snippet-slot (border, background, 1rem of side padding)
+// and the <pre class="quiz-snippet"> inside is a bare scroller with no
+// side padding, so the scroller clips its text 1rem in from the border
+// wherever the scroll stands. A 3px bar, the slot's ::before (left) or
+// ::after (right), marks each side with more to scroll to; quiz-engine.js
+// shows it by toggling .quiz-snippet-slot--more-left / --more-right.
+// styles.css explains why it takes two boxes: a scroll box clips at the
+// outside of its padding, so when the <pre> was both box and scroller its
+// letters ran to the border, and over the old bar there (#349).
+//
+// What the snippet tests read, on a REAL question with a wide snippet
+// (bacnet-basics / multistate-one-based, the one in the owner's report),
+// reached through the quiz's own settings, at rest, part-way and at the
+// end of the scroll:
+//   - geometry: a Range rect for every character of the snippet's text,
+//     cut to the scroller's clip, against the box (inside its border) and
+//     the bars (from the pseudo-elements' computed position). No drawn
+//     character may come nearer the border than the box's side padding,
+//     and none may overlap a bar.
+//   - pixels: the side padding on each side is screenshotted and decoded
+//     on a canvas. Every pixel there must be the box's background, except
+//     the bar's columns while it shows, which must be the bar's colour.
+//     Text drawn into the gap, a bar in the wrong place or a bar that does
+//     not paint all fail here, whatever the computed styles claim.
+//   - which bars show: right only at rest, both part-way, left only at the
+//     end, none on a snippet that fits.
+// Each state also proves the text really runs past the clip on the sides
+// it should, so the gap is never passed by a snippet that happened to fit.
 //
 // Same harness as quiz-numeric-input.spec.js: the BUILT engine on a real
 // practice page, fixture banks mounted with window.Quiz.mount into a
@@ -46,7 +66,15 @@ const HOST_PAGE = '/practice/modbus-decoding.html';
 const SLUG      = 'qlook-fixture';
 const MOUNT_ID  = 'qlook-fixture-mount';
 const HOST      = '#' + MOUNT_ID;
-const BAR_PX    = 3;   // the marker's width in styles.css (.quiz-snippet)
+const BAR_PX    = 3;   // the marker's width in styles.css (.quiz-snippet-slot::before / ::after)
+
+// The real wide snippet: its bank, read here so the question is found by
+// id and its position, text and the bank's length are never hard-coded.
+const BANK_SLUG = 'bacnet-basics';
+const BANK_PAGE = `/practice/${BANK_SLUG}.html`;
+const BANK      = require(`../html/_data/quizzes/${BANK_SLUG}.js`);
+const WIDE_ID   = 'multistate-one-based';
+const WIDE_AT   = BANK.findIndex((q) => q.id === WIDE_ID);
 
 const LEARN = { href: '/practice/modbus-decoding.html', label: 'Fixture lesson' };
 
@@ -299,116 +327,394 @@ test.describe('quiz look — the answer box on touch (hover: none, 320px)', () =
     });
 });
 
-test.describe('quiz look — the snippet edge marker at 375px', () => {
+// ── The snippet box and its edge marker (#341, #349) ─────────────────
+
+// A bar shows on a side exactly when the text runs past the scroller's
+// clip on that side.
+const BARS_AT = {
+    rest: { left: false, right: true },
+    mid:  { left: true,  right: true },
+    end:  { left: true,  right: false },
+};
+const NO_BARS = { left: false, right: false };
+
+// Everything that can still move a snippet settles first: the mount's
+// setTimeout(0) focus (it scrolls), a font face the new text is the first
+// to use (it reflows, and changes the scroll width), and the host card's
+// fade-up (styles.css, fadeUp), which repaints every pixel under it while
+// opacity moves. Then the box is scrolled into view instantly (<html>
+// scrolls smoothly site-wide; a shot taken mid-glide would clip the wrong
+// pixels) and held until it stands still for a frame.
+async function settleSnippet(page, slotSel) {
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    await page.evaluate(() => document.fonts.ready);
+    await page.evaluate(() => Promise.all(document.getAnimations()
+        .filter((a) => a.effect && a.effect.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished.catch(() => null))));
+    await page.evaluate(async (sel) => {
+        const slot = document.querySelector(sel);
+        document.documentElement.style.scrollBehavior = 'auto';
+        slot.scrollIntoView({ block: 'center' });
+        const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+        let last = NaN;
+        for (let i = 0; i < 60; i++) {
+            await frame();
+            const top = slot.getBoundingClientRect().top;
+            if (top === last) break;
+            last = top;
+        }
+    }, slotSel);
+}
+
+// Scroll the snippet to `where` ('rest' | 'mid' | 'end'), let the scroll
+// event land (it is dispatched on the next frame, and the bars follow it),
+// then read in viewport px: the box inside its border, the scroller's clip
+// (its padding box, where a scroll box clips), every drawn character cut
+// to that clip, and each bar from its pseudo-element's computed position.
+async function snippetAt(page, slotSel, where) {
+    await settleSnippet(page, slotSel);
+    return page.evaluate(async ({ sel, where }) => {
+        const slot = document.querySelector(sel);
+        const pre = slot.querySelector('.quiz-snippet');
+        const max = pre.scrollWidth - pre.clientWidth;
+        pre.scrollLeft = where === 'rest' ? 0 : where === 'mid' ? Math.round(max / 2) : max;
+        const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+        await frame();
+        await frame();
+
+        const inner = (el) => {
+            const r = el.getBoundingClientRect();
+            const cs = getComputedStyle(el);
+            return {
+                left: r.left + parseFloat(cs.borderLeftWidth),
+                right: r.right - parseFloat(cs.borderRightWidth),
+                top: r.top + parseFloat(cs.borderTopWidth),
+                bottom: r.bottom - parseFloat(cs.borderBottomWidth),
+            };
+        };
+        const box = inner(slot);
+        const clip = inner(pre);
+
+        // One Range per character. `runs*` counts characters reaching more
+        // than a pixel past the clip (the engine's own slack): hidden text,
+        // so the side has more to scroll to. `chars` keeps what is drawn.
+        const chars = [];
+        let runsLeft = 0;
+        let runsRight = 0;
+        const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            for (let i = 0; i < n.data.length; i++) {
+                if (/\s/.test(n.data[i])) continue;
+                const range = document.createRange();
+                range.setStart(n, i);
+                range.setEnd(n, i + 1);
+                const cr = range.getBoundingClientRect();
+                if (!(cr.width > 0)) continue;
+                if (cr.left < clip.left - 1) runsLeft++;
+                if (cr.right > clip.right + 1) runsRight++;
+                const c = {
+                    ch: n.data[i],
+                    left: Math.max(cr.left, clip.left),
+                    right: Math.min(cr.right, clip.right),
+                    top: Math.max(cr.top, clip.top),
+                    bottom: Math.min(cr.bottom, clip.bottom),
+                };
+                if (c.right > c.left && c.bottom > c.top) chars.push(c);
+            }
+        }
+
+        const bars = {};
+        for (const [side, pe] of [['left', '::before'], ['right', '::after']]) {
+            const c = getComputedStyle(slot, pe);
+            const shown = c.display !== 'none' && c.content !== 'none' && c.content !== 'normal';
+            let rect = null;
+            if (shown) {
+                const w = parseFloat(c.width);
+                const h = parseFloat(c.height);
+                const left = c.left !== 'auto' ? box.left + parseFloat(c.left) : box.right - parseFloat(c.right) - w;
+                const top = c.top !== 'auto' ? box.top + parseFloat(c.top) : box.bottom - parseFloat(c.bottom) - h;
+                rect = { left, right: left + w, top, bottom: top + h };
+            }
+            bars[side] = { shown, rect, position: c.position, color: c.backgroundColor };
+        }
+
+        const probe = (v) => {
+            const d = document.createElement('div');
+            d.style.color = v;
+            document.body.appendChild(d);
+            const out = getComputedStyle(d).color;
+            d.remove();
+            return out;
+        };
+        const pcs = getComputedStyle(pre);
+        return {
+            max, scrollLeft: pre.scrollLeft, box, clip, chars, runsLeft, runsRight, bars,
+            classes: {
+                left: slot.classList.contains('quiz-snippet-slot--more-left'),
+                right: slot.classList.contains('quiz-snippet-slot--more-right'),
+            },
+            slotPosition: getComputedStyle(slot).position,
+            boxBg: getComputedStyle(slot).backgroundColor,
+            barPaint: probe('var(--amber-fill)'),
+            text: pre.textContent,
+            whiteSpace: pcs.whiteSpace,
+            fontSize: parseFloat(pcs.fontSize),
+            rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+        };
+    }, { sel: slotSel, where });
+}
+
+// One side's padding zone, from the inside of the border to the scroller's
+// clip, screenshotted and decoded on a canvas in the page. Whole pixels
+// only: a row or column the zone covers in part could carry the border's
+// or the text's antialiasing.
+async function zonePixels(page, g, side) {
+    const left = Math.ceil(side === 'left' ? g.box.left : g.clip.right);
+    const right = Math.floor(side === 'left' ? g.clip.left : g.box.right);
+    const top = Math.ceil(g.box.top);
+    const bottom = Math.floor(g.box.bottom);
+    const png = await page.screenshot({ clip: { x: left, y: top, width: right - left, height: bottom - top } });
+    const img = await page.evaluate(async (b64) => {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+        const canvas = document.createElement('canvas');
+        canvas.width = bmp.width;
+        canvas.height = bmp.height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(bmp, 0, 0);
+        return { width: bmp.width, height: bmp.height, data: Array.from(ctx.getImageData(0, 0, bmp.width, bmp.height).data) };
+    }, png.toString('base64'));
+    expect(img.width, `${side} zone: one image pixel per CSS px`).toBe(right - left);
+    return { left, top, ...img };
+}
+
+// Every pixel of a zone is the box's background, except the columns the
+// bar covers while it shows, which are the bar's paint. A column the
+// bar's edge covers only in part is skipped. Returns the bar columns seen
+// and the first wrong pixel of each wrong column.
+function readZone(z, bar, boxBg, barPaint) {
+    const rgb = (s) => s.match(/\d+/g).slice(0, 3).map(Number);
+    const want = { background: rgb(boxBg), bar: rgb(barPaint) };
+    let barColumns = 0;
+    const wrong = [];
+    for (let i = 0; i < z.width; i++) {
+        const x0 = z.left + i;
+        const x1 = x0 + 1;
+        let kind;
+        if (bar && x0 >= bar.left - 0.01 && x1 <= bar.right + 0.01) kind = 'bar';
+        else if (!bar || x1 <= bar.left + 0.01 || x0 >= bar.right - 0.01) kind = 'background';
+        else continue;
+        if (kind === 'bar') barColumns++;
+        for (let j = 0; j < z.height; j++) {
+            const k = (j * z.width + i) * 4;
+            const got = [z.data[k], z.data[k + 1], z.data[k + 2]];
+            if (got.some((v, c) => Math.abs(v - want[kind][c]) > 2)) {
+                wrong.push(`(${x0}, ${z.top + j}) is rgb(${got}), the ${kind} is rgb(${want[kind]})`);
+                break;
+            }
+        }
+    }
+    return { barColumns, wrong };
+}
+
+// Outcomes (1) to (3) of #349 at one scroll position, in geometry and in
+// pixels. `want` names the sides that should carry a bar.
+async function expectSnippetEdges(page, slotSel, where, want, label) {
+    const g = await snippetAt(page, slotSel, where);
+    const at = `${label}, ${where}`;
+    expect(g.chars.length, `${at}: characters are drawn`).toBeGreaterThan(0);
+
+    // The case under test is real: text runs past the clip on exactly the
+    // sides that should have a bar.
+    expect(g.runsLeft > 0, `${at}: text runs past the left of the clip (${g.runsLeft} characters)`).toBe(want.left);
+    expect(g.runsRight > 0, `${at}: text runs past the right of the clip (${g.runsRight} characters)`).toBe(want.right);
+
+    // (1) The gap: the box's 1rem side padding. No drawn character comes
+    // nearer the border than that, on either side.
+    const gapLeft = Math.min(...g.chars.map((c) => c.left - g.box.left));
+    const gapRight = Math.min(...g.chars.map((c) => g.box.right - c.right));
+    expect(gapLeft, `${at}: nearest drawn character to the left border`).toBeGreaterThanOrEqual(g.rem - 0.5);
+    expect(gapRight, `${at}: nearest drawn character to the right border`).toBeGreaterThanOrEqual(g.rem - 0.5);
+
+    // (3) Which bars show — by the engine's classes and by computed style.
+    expect(g.classes, `${at}: the slot's state classes`).toEqual(want);
+    expect({ left: g.bars.left.shown, right: g.bars.right.shown }, `${at}: bars shown`).toEqual(want);
+
+    for (const side of ['left', 'right']) {
+        const bar = g.bars[side];
+        // The gap lies OUTSIDE the scroller, where no scroll can move text
+        // into it: a side padding between the border and the clip.
+        const zoneWidth = side === 'left' ? g.clip.left - g.box.left : g.box.right - g.clip.right;
+        expect(zoneWidth, `${at}: the ${side} side padding, between the border and the scroller's clip`)
+            .toBeGreaterThanOrEqual(g.rem - 0.5);
+        if (bar.shown) {
+            expect(bar.position, `${at}: the ${side} bar is placed on the box`).toBe('absolute');
+            expect(g.slotPosition, `${at}: the box is the bars' containing block`).not.toBe('static');
+            expect(bar.rect.right - bar.rect.left, `${at}: the ${side} bar's width`).toBeCloseTo(BAR_PX, 2);
+            expect(bar.color, `${at}: the ${side} bar is --amber-fill`).toBe(g.barPaint);
+            // In the side padding: between the inside of the border and the clip.
+            const zoneL = side === 'left' ? g.box.left : g.clip.right;
+            const zoneR = side === 'left' ? g.clip.left : g.box.right;
+            expect(bar.rect.left, `${at}: the ${side} bar starts inside the box`).toBeGreaterThanOrEqual(zoneL - 0.01);
+            expect(bar.rect.right, `${at}: the ${side} bar ends before the text's clip`).toBeLessThanOrEqual(zoneR + 0.01);
+            // (2) No drawn character overlaps it.
+            const over = g.chars.filter((c) => c.right > bar.rect.left + 0.01 && c.left < bar.rect.right - 0.01
+                && c.bottom > bar.rect.top + 0.01 && c.top < bar.rect.bottom - 0.01);
+            expect(over.map((c) => c.ch).join(''), `${at}: characters over the ${side} bar`).toBe('');
+        }
+        // The same three outcomes in paint: nothing but background in the
+        // gap, and the bar where it says it is, top to bottom.
+        const z = readZone(await zonePixels(page, g, side), bar.shown ? bar.rect : null, g.boxBg, g.barPaint);
+        expect(z.wrong.slice(0, 5), `${at}: the ${side} side padding holds only background${bar.shown ? ' and the bar' : ''}`).toEqual([]);
+        if (bar.shown) expect(z.barColumns, `${at}: the ${side} bar paints`).toBeGreaterThanOrEqual(BAR_PX - 1);
+    }
+    return g;
+}
+
+// The real question, reached the way a reader would: Questions set to
+// All and order Sequential, then Skip to it. A whole-bank run is never
+// sampled (quiz-engine.js, buildQueue), so it sits at its bank index.
+async function walkToWide(page) {
+    expect(WIDE_AT, `${WIDE_ID} is in the ${BANK_SLUG} bank`).toBeGreaterThanOrEqual(0);
+    await page.selectOption(`#quiz-${BANK_SLUG}-count`, 'all');
+    await expect(page.locator(`#quiz-${BANK_SLUG}-order`)).toHaveValue('sequential');
+    await page.locator('#quiz .quiz-restart-now').click();
+    for (let i = 0; i < WIDE_AT; i++) {
+        await page.locator('#quiz .quiz-action-secondary').click();   // Skip
+        await page.locator('#quiz .quiz-action-primary').click();     // Next question →
+    }
+    await expect(page.locator('#quiz .quiz-progress-text')).toHaveText(`Question ${WIDE_AT + 1} of ${BANK.length}`);
+}
+
+for (const width of [320, 412]) {
+    test.describe(`quiz look — the snippet box at ${width}px`, () => {
+        test.use({ viewport: { width, height: 900 } });
+
+        test.afterEach(async ({ page }) => { await cleanUp(page); });
+
+        for (const theme of ['dark', 'light']) {
+            test(`a wide snippet keeps its gap, and its bars clear of the text, all the way across (${theme})`, async ({ page }) => {
+                // A dozen Skips plus six decoded screenshots: measured at
+                // 13 to 20s on a loaded six-core box, so room over the 30s
+                // default.
+                test.setTimeout(60000);
+                await page.goto(BANK_PAGE);
+                await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
+                await setTheme(page, theme);
+                await walkToWide(page);
+                const slotSel = '#quiz .quiz-snippet-slot';
+
+                const rest = await expectSnippetEdges(page, slotSel, 'rest', BARS_AT.rest, `${width}px ${theme}`);
+                // The fix moves the box, not the type: the bank's own text,
+                // its lines and its size are what they were.
+                const bankText = await page.evaluate((html) => {
+                    const d = document.createElement('div');
+                    d.innerHTML = html;
+                    return d.textContent;
+                }, BANK[WIDE_AT].snippet);
+                expect(rest.text, 'the snippet is the bank\'s, character for character').toBe(bankText);
+                expect(rest.max, 'the snippet really overflows').toBeGreaterThan(50);
+                expect(rest.whiteSpace).toBe('pre');
+                expect(rest.fontSize).toBeCloseTo(0.82 * rest.rem, 2);
+                expect(rest.scrollLeft).toBe(0);
+
+                const mid = await expectSnippetEdges(page, slotSel, 'mid', BARS_AT.mid, `${width}px ${theme}`);
+                expect(mid.scrollLeft).toBeGreaterThan(0);
+                expect(mid.scrollLeft).toBeLessThan(mid.max);
+
+                const end = await expectSnippetEdges(page, slotSel, 'end', BARS_AT.end, `${width}px ${theme}`);
+                expect(end.scrollLeft).toBeGreaterThanOrEqual(end.max - 1);
+
+                // Still reachable by keyboard: the scroller itself is the
+                // next stop in the tab order after the settings row.
+                await page.locator(`#quiz-${BANK_SLUG}-reset-best`).focus();
+                await page.keyboard.press('Tab');
+                expect(await page.evaluate((sel) => document.activeElement === document.querySelector(sel + ' .quiz-snippet'), slotSel),
+                    'Tab from the settings row lands on the snippet').toBe(true);
+            });
+
+            test(`a snippet that fits shows no bar and sits where it always has (${theme})`, async ({ page }) => {
+                await openHost(page);
+                await setTheme(page, theme);
+                expect(await mountFixture(page, [SHORT])).toBe(true);
+                const g = await expectSnippetEdges(page, `${HOST} .quiz-snippet-slot`, 'rest', NO_BARS, `${width}px ${theme}, fits`);
+                expect(g.max, 'the short snippet fits').toBe(0);
+                // The look it had when the <pre> carried the padding: its
+                // text starts 1rem inside the left border.
+                const first = Math.min(...g.chars.map((c) => c.left));
+                expect(first - g.box.left, 'text inset from the left border').toBeCloseTo(g.rem, 1);
+            });
+        }
+    });
+}
+
+test.describe('quiz look — a snippet\'s bars and listeners end with its question', () => {
     test.use({ viewport: { width: 375, height: 900 } });
 
     test.beforeEach(async ({ page }) => { await openHost(page); });
     test.afterEach(async ({ page }) => { await cleanUp(page); });
 
-    // The snippet's geometry, viewport coordinates, after scrolling it to
-    // `where` ('start' | 'middle' | 'end').
-    async function scrollSnippet(page, where) {
-        // Everything that can still move the snippet settles first: the
-        // mount's setTimeout(0) focus (it scrolls), a font face the new
-        // text is the first to use (it reflows), and the host card's
-        // fade-up (styles.css, fadeUp), which repaints every pixel under
-        // it while opacity moves. Any of them lands between two strips
-        // and reads as a bar.
-        await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
-        await page.evaluate(() => document.fonts.ready);
-        await page.evaluate(() => Promise.all(document.getAnimations()
-            .filter((a) => a.effect && a.effect.getComputedTiming().endTime !== Infinity)
-            .map((a) => a.finished.catch(() => null))));
-        return page.evaluate(async ({ sel, where }) => {
-            const p = document.querySelector(sel);
-            // <html> scrolls smoothly site-wide; a shot taken mid-glide
-            // would clip the wrong pixels. Scroll instantly, then wait
-            // until the box holds still for a frame.
-            document.documentElement.style.scrollBehavior = 'auto';
-            p.scrollIntoView({ block: 'center' });
-            const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-            let last = NaN;
-            for (let i = 0; i < 60; i++) {
-                await frame();
-                const top = p.getBoundingClientRect().top;
-                if (top === last) break;
-                last = top;
-            }
-            const max = p.scrollWidth - p.clientWidth;
-            p.scrollLeft = where === 'start' ? 0 : where === 'middle' ? Math.round(max / 2) : max;
-            const r = p.getBoundingClientRect();
-            const cs = getComputedStyle(p);
-            return {
-                scrollLeft: p.scrollLeft, max,
-                left: r.left + parseFloat(cs.borderLeftWidth),
-                right: r.right - parseFloat(cs.borderRightWidth),
-                top: r.top + parseFloat(cs.borderTopWidth),
-                height: p.clientHeight,
-                whiteSpace: cs.whiteSpace,
-                fontSize: parseFloat(cs.fontSize),
-                rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
+    test('moving on drops the old scroller\'s listener and observer, and its bars', async ({ page }) => {
+        // Net scroll listeners and ResizeObserver observations per element,
+        // counted from here on.
+        await page.evaluate(() => {
+            const nets = new Map();
+            const bump = (el, key, d) => {
+                const r = nets.get(el) || { scroll: 0, observed: 0 };
+                r[key] += d;
+                nets.set(el, r);
             };
-        }, { sel: `${HOST} .quiz-snippet`, where });
-    }
-
-    // A strip as wide as the bar along one inner edge, as drawn and with
-    // the snippet's background-image off (the plain background).
-    async function strips(page, g, side) {
-        const clip = {
-            x: side === 'left' ? g.left : g.right - BAR_PX,
-            y: g.top,
-            width: BAR_PX,
-            height: g.height,
-        };
-        const drawn = await page.screenshot({ clip });
-        await page.locator(`${HOST} .quiz-snippet`).evaluate((p) => { p.style.backgroundImage = 'none'; });
-        const plain = await page.screenshot({ clip });
-        await page.locator(`${HOST} .quiz-snippet`).evaluate((p) => { p.style.backgroundImage = ''; });
-        return { drawn, plain };
-    }
-    const hasBar = (s) => !s.drawn.equals(s.plain);
-
-    for (const theme of ['dark', 'light']) {
-        test(`an overflowing snippet shows a bar on each side with more to scroll to (${theme})`, async ({ page }) => {
-            await setTheme(page, theme);
-            expect(await mountFixture(page, [WIDE])).toBe(true);
-
-            const start = await scrollSnippet(page, 'start');
-            expect(start.max, 'the wide snippet really overflows').toBeGreaterThan(50);
-            // The fix is a cue, not a reflow: the type and the line
-            // breaks are what they were.
-            expect(start.whiteSpace).toBe('pre');
-            expect(start.fontSize).toBeCloseTo(0.82 * start.rem, 2);
-            const startRight = await strips(page, start, 'right');
-            const startLeft = await strips(page, start, 'left');
-            expect(hasBar(startRight), 'at rest: a bar on the right').toBe(true);
-            expect(hasBar(startLeft), 'at rest: no bar on the left').toBe(false);
-
-            const mid = await scrollSnippet(page, 'middle');
-            expect(mid.scrollLeft).toBeGreaterThan(0);
-            expect(mid.scrollLeft).toBeLessThan(mid.max);
-            expect(hasBar(await strips(page, mid, 'left')), 'part-way: a bar on the left').toBe(true);
-            expect(hasBar(await strips(page, mid, 'right')), 'part-way: a bar on the right').toBe(true);
-
-            const end = await scrollSnippet(page, 'end');
-            expect(end.scrollLeft).toBe(end.max);
-            const endRight = await strips(page, end, 'right');
-            expect(endRight.drawn.equals(startRight.drawn), 'the right edge changes between rest and end').toBe(false);
-            expect(hasBar(endRight), 'at the end: the right edge is plain background').toBe(false);
-            expect(hasBar(await strips(page, end, 'left')), 'at the end: a bar on the left').toBe(true);
+            const add = EventTarget.prototype.addEventListener;
+            const remove = EventTarget.prototype.removeEventListener;
+            EventTarget.prototype.addEventListener = function (type, fn, opts) {
+                if (type === 'scroll' && this instanceof Element) bump(this, 'scroll', 1);
+                return add.call(this, type, fn, opts);
+            };
+            EventTarget.prototype.removeEventListener = function (type, fn, opts) {
+                if (type === 'scroll' && this instanceof Element) bump(this, 'scroll', -1);
+                return remove.call(this, type, fn, opts);
+            };
+            const observe = ResizeObserver.prototype.observe;
+            const unobserve = ResizeObserver.prototype.unobserve;
+            ResizeObserver.prototype.observe = function (el, opts) { bump(el, 'observed', 1); return observe.call(this, el, opts); };
+            ResizeObserver.prototype.unobserve = function (el) { bump(el, 'observed', -1); return unobserve.call(this, el); };
+            window.qlookNet = (el) => nets.get(el) || { scroll: 0, observed: 0 };
         });
-    }
+        expect(await mountFixture(page, [WIDE, NUMERIC, SHORT])).toBe(true);
+        const slotSel = `${HOST} .quiz-snippet-slot`;
+        const watched = { scroll: 1, observed: 1 };
+        const dropped = { scroll: 0, observed: 0 };
 
-    test('a snippet that fits shows no bar on either side', async ({ page }) => {
-        expect(await mountFixture(page, [SHORT])).toBe(true);
-        const g = await scrollSnippet(page, 'start');
-        expect(g.max, 'the short snippet fits').toBe(0);
-        expect(hasBar(await strips(page, g, 'left')), 'no bar on the left').toBe(false);
-        expect(hasBar(await strips(page, g, 'right')), 'no bar on the right').toBe(false);
+        await expectSnippetEdges(page, slotSel, 'mid', BARS_AT.mid, 'fixture, wide');
+        await page.evaluate((sel) => { window.qlookFirst = document.querySelector(sel + ' .quiz-snippet'); }, slotSel);
+        expect(await page.evaluate(() => window.qlookNet(window.qlookFirst)), 'the wide snippet is watched').toEqual(watched);
+
+        // A question with no snippet: the slot hides and carries no state.
+        await page.locator(`${HOST} .quiz-action-secondary`).click();
+        await page.locator(`${HOST} .quiz-action-primary`).click();
+        await expect(page.locator(`${HOST} .quiz-numeric`)).toBeVisible();
+        await expect(page.locator(slotSel)).toBeHidden();
+        await expect(page.locator(slotSel)).not.toHaveClass(/quiz-snippet-slot--more-/);
+        expect(await page.evaluate(() => window.qlookNet(window.qlookFirst)), 'the old scroller is let go').toEqual(dropped);
+
+        // A snippet that fits, after one that was scrolled part-way.
+        await page.locator(`${HOST} .quiz-action-secondary`).click();
+        await page.locator(`${HOST} .quiz-action-primary`).click();
+        const g = await expectSnippetEdges(page, slotSel, 'rest', NO_BARS, 'fixture, short after wide');
+        expect(g.max).toBe(0);
+        expect(await page.evaluate((sel) => window.qlookNet(document.querySelector(sel + ' .quiz-snippet')), slotSel),
+            'the new scroller is watched once').toEqual(watched);
+        expect(await page.evaluate(() => window.qlookNet(window.qlookFirst)), 'the old one stays let go').toEqual(dropped);
     });
+});
+
+test.describe('quiz look — the snippet bar colour', () => {
+    test.beforeEach(async ({ page }) => { await openHost(page); });
 
     // WCAG 1.4.11: drawn geometry needs 3:1 against what it sits on. The
-    // bar is --amber-fill (object paint, never ink) on the snippet's
+    // bar is --amber-fill (object paint, never ink) on the box's
     // --surface-3, measured from the tokens as they resolve in each theme.
     test('the bar colour clears 3:1 on the snippet background in both themes', async ({ page }) => {
         const seen = {};

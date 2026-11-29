@@ -88,6 +88,13 @@
 //     Identify choices by `id`, never by index.
 //   ── gotcha ── (mcq + snippet)
 //     snippet: inline HTML (typically a <pre class="quiz-snippet">)
+//     The engine puts it in div.quiz-snippet-slot, which is the BOX (the
+//     border, the background, the side padding); the .quiz-snippet inside
+//     is a bare sideways scroller, so its text always stops 1rem short of
+//     the border. The engine marks each side with more to scroll to by
+//     toggling .quiz-snippet-slot--more-left / --more-right, which show a
+//     bar in that side padding (styles.css; "Snippet edge marker" below).
+//     A snippet without .quiz-snippet still gets the box, but no bars.
 //   ── tf ──
 //     answer:  true | false
 //   ── numeric ──
@@ -696,6 +703,68 @@
             setNumericHint(NUMERIC_FOREIGN.test(normaliseNumericEntry(numericInput.value)));
         }
 
+        // ── Snippet edge marker (codebase-issues #341, #349) ──
+        // The slot is the snippet's box and the <pre class="quiz-snippet">
+        // inside it is a bare sideways scroller (styles.css, before
+        // .quiz-snippet-slot). The slot's ::before / ::after are 3px bars
+        // in its side padding, shown only while .quiz-snippet-slot--more-left
+        // / --more-right is set. These keep the two classes true to the
+        // scroller: a bar on each side with more to scroll to, none on a
+        // snippet that fits.
+        // Repainted on the scroller's scroll (passive), on its resize (a
+        // ResizeObserver: rotation, window width), on a web font finishing
+        // (which changes the text's width without resizing the box), and
+        // once per render. The scroll listener and the observation move to
+        // each new scroller and leave the old one, so nothing outlives its
+        // question. SNIPPET_SLACK_PX absorbs sub-pixel rounding: scrollLeft
+        // can be fractional while scrollWidth and clientWidth are rounded,
+        // so the end of the scroll can read half a pixel short of it.
+        const SNIPPET_SLACK_PX = 1;
+        let snippetScroller = null;
+        const snippetResize = typeof ResizeObserver === 'function'
+            ? new ResizeObserver(paintSnippetEdges)
+            : null;
+
+        function paintSnippetEdges() {
+            const p = snippetScroller;
+            let moreLeft = false;
+            let moreRight = false;
+            if (p && p.isConnected) {
+                const max = p.scrollWidth - p.clientWidth;
+                moreLeft = p.scrollLeft > SNIPPET_SLACK_PX;
+                moreRight = p.scrollLeft < max - SNIPPET_SLACK_PX;
+            }
+            snippetSlot.classList.toggle('quiz-snippet-slot--more-left', moreLeft);
+            snippetSlot.classList.toggle('quiz-snippet-slot--more-right', moreRight);
+        }
+
+        function watchSnippet(scroller) {
+            if (snippetScroller) {
+                snippetScroller.removeEventListener('scroll', paintSnippetEdges);
+                if (snippetResize) snippetResize.unobserve(snippetScroller);
+            }
+            snippetScroller = scroller;
+            if (scroller) {
+                scroller.addEventListener('scroll', paintSnippetEdges, { passive: true });
+                if (snippetResize) snippetResize.observe(scroller);
+            }
+            paintSnippetEdges();
+        }
+
+        // One listener per mount, not per question. It removes itself the
+        // first time it fires after this mount's slot has left the document
+        // (a re-mount into the same root empties it).
+        if (document.fonts && typeof document.fonts.addEventListener === 'function') {
+            const onFontsLoaded = function () {
+                if (!snippetSlot.isConnected) {
+                    document.fonts.removeEventListener('loadingdone', onFontsLoaded);
+                    return;
+                }
+                paintSnippetEdges();
+            };
+            document.fonts.addEventListener('loadingdone', onFontsLoaded);
+        }
+
         function markSettingsDirty() {
             if (state.phase === 'asking' || state.phase === 'revealed') {
                 state.settingsDirty = true;
@@ -794,7 +863,10 @@
                 figureSlot.hidden = true;
             }
 
-            // Snippet (gotcha only)
+            // Snippet (gotcha only). The slot is the box; the snippet's own
+            // .quiz-snippet is the scroller whose position the edge bars
+            // follow (watchSnippet, above). A question with no snippet
+            // drops the old scroller and clears both bars.
             snippetSlot.innerHTML = '';
             if (q.type === 'gotcha' && q.snippet) {
                 snippetSlot.innerHTML = q.snippet;
@@ -802,6 +874,7 @@
             } else {
                 snippetSlot.hidden = true;
             }
+            watchSnippet(snippetSlot.hidden ? null : snippetSlot.querySelector('.quiz-snippet'));
 
             // Choices vs numeric. The numeric widget is reused across
             // questions (and across restarts), so undo everything
