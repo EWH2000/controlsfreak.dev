@@ -2386,11 +2386,12 @@ input[type="range"]:focus-visible::-moz-range-thumb {
    .copy-btn (22px natively — the audit-2026-06 #24 measurement
    disproved this block's old "copy/submit buttons already clear 44px"
    claim), .filter-chip (28px), .quiz-action (39px), the fullscreen
-   button (26px), and the form-control family (#164 measured
+   button (26px), the form-control family (#164 measured
    input.ps-input AND select.ps-input at 29px and .field selects at
    38.6px — this block's old ".ps-input fields clear 44px natively"
    claim was equally false; #172 caught the .field INPUTS the #164
-   pass missed, at 38.6px). Like FOCUS INDICATORS above, this is
+   pass missed, at 38.6px), and the quiz answer box (38px, #343).
+   Like FOCUS INDICATORS above, this is
    the single consolidated home for the floor — add new interactives
    here rather than scattering per-component min-heights. Shared-class
    selectors only: widget INTERNALS with no shared class (e.g. the
@@ -2460,11 +2461,13 @@ input[type="range"]:focus-visible::-moz-range-thumb {
        .field, so the floor can't catch it, and `input` never matches
        the textareas — contact's message box and textarea.ps-input
        (duct-traverse readings) are multi-row and clear the floor
-       natively. */
+       natively. The quiz answer box joined at 38px (codebase-issues
+       #343, once its own 1rem font and padding applied). */
     .field input,
     .field select,
     input.ps-input,
-    select.ps-input { min-height: 44px; }
+    select.ps-input,
+    input.quiz-numeric-input { min-height: 44px; }
     /* Disclosure summaries get min-height ONLY — they're left-aligned text
        lines, so the group's center declaration would mis-align them. */
     .pid-spoiler > summary,
@@ -3293,7 +3296,13 @@ p.chip-row-preamble {
     gap: 0.35rem;
     margin-bottom: 1.4rem;
 }
-.quiz-progress-text {
+/* Element-qualified, like every quiz paragraph rule below (and the prose
+   utilities, p.ref-note): each quiz mounts inside .tool-card .tool-body,
+   where `.tool-body p` (0,1,1) out-ranks a single-class rule (0,1,0) and
+   would take this line's size and colour. As p.quiz-* (0,1,1) the two
+   tie and this later rule wins. State rules at (0,2,0) and above, like
+   .quiz-reveal--correct .quiz-reveal-status, still beat it. */
+p.quiz-progress-text {
     font-family: var(--mono);
     font-size: 0.72rem;
     text-transform: uppercase;
@@ -3432,24 +3441,28 @@ p.chip-row-preamble {
 }
 
 /* .quiz-numeric (no rule of its own) holds this box + unit row and, under
-   it, p.quiz-numeric-hint. The row carries the declarations .quiz-numeric
-   itself used to, unchanged: the hint must not reach its flex layout. That
-   rules out wrapping the hint inside the row — the global
-   input[type="text"] block sets the box to width: 100% (it out-specifies
-   .quiz-numeric-input's 9rem), so any wrapping row breaks the unit onto a
-   line of its own, and a smaller flex-basis on the box stops it squeezing
-   a two-word unit ("in. w.c.") the way it always has. Blockified as a
-   flex item of the pane, the old inline-flex already computed to flex. */
+   it, p.quiz-numeric-hint, which sits under the box and stays out of the
+   row's flex layout. The box is a fixed 9rem (input.quiz-numeric-input
+   below), so the unit label sits on the box's line, right after it: a
+   two-word unit ("in. w.c.") included, at 320px. */
 .quiz-numeric-row {
     display: flex;
     align-items: baseline;
     gap: 0.5rem;
 }
-.quiz-numeric-input {
+/* Element-qualified for the same reason as the quiz paragraphs: the
+   global input[type="text"] block (0,1,1) out-ranks a single-class rule,
+   and set this box to width: 100% at 0.9rem. As input.quiz-numeric-input
+   it ties and wins on source order. 1rem is 16px at the default root
+   size, the size under which iOS Safari zooms the page when a field
+   takes focus. No background or colour of its own: the box keeps the
+   global block's --bg well and --text-bright entry, the look of every
+   other field on the site. The :focus and .correct / .wrong rules below
+   (0,2,0 and 0,3,0) still beat it. Its touch height is floored in the
+   TOUCH-TARGET FLOOR block. */
+input.quiz-numeric-input {
     font-family: var(--mono);
     font-size: 1rem;
-    color: var(--text);
-    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: 0;
     padding: 0.5rem 0.75rem;
@@ -3545,7 +3558,7 @@ p.quiz-numeric-hint {
 .quiz-reveal:empty { padding: 0; border-left-color: transparent; }
 .quiz-reveal--correct { border-left-color: var(--accent); }
 .quiz-reveal--incorrect { border-left-color: var(--red); }
-.quiz-reveal-status {
+p.quiz-reveal-status {
     font-family: var(--mono);
     font-size: 0.78rem;
     text-transform: uppercase;
@@ -3555,7 +3568,7 @@ p.quiz-numeric-hint {
 }
 .quiz-reveal--correct .quiz-reveal-status { color: var(--accent); }
 .quiz-reveal--incorrect .quiz-reveal-status { color: var(--red); }
-.quiz-reveal-right {
+p.quiz-reveal-right {
     font-size: 0.9rem;
     color: var(--text);
     margin: 0 0 0.6rem;
@@ -3573,7 +3586,7 @@ p.quiz-numeric-hint {
     padding: 0.05em 0.35em;
     border-radius: 0;
 }
-.quiz-reveal-learn-more {
+p.quiz-reveal-learn-more {
     font-family: var(--mono);
     font-size: 0.78rem;
     margin-top: 0.7rem;
@@ -3600,7 +3613,7 @@ p.quiz-numeric-hint {
     margin: 0 0 0.35rem;
     font-variant-numeric: tabular-nums;
 }
-.quiz-results-sub {
+p.quiz-results-sub {
     font-family: var(--mono);
     font-size: 0.82rem;
     color: var(--text-dim);

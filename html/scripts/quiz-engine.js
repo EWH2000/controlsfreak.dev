@@ -1069,12 +1069,9 @@
             // How an ambiguous entry ("10,000", "47.808") was read — right
             // or wrong, so a reader whose browser language differs from
             // their own number habit can see why (header, numeric). It
-            // wears the "Right answer" line's class. Inside .tool-body,
-            // where every quiz ships, `.tool-body p` (0,1,1) out-specifies
-            // that single-class rule on colour and size, so the line
-            // renders in `.tool-body p`'s --text at 0.95rem with
-            // .quiz-reveal-right's margin — exactly what the "Right
-            // answer" line renders in — and needs no CSS of its own.
+            // wears the "Right answer" line's class, so p.quiz-reveal-right
+            // (styles.css) draws it exactly as it draws that line — size,
+            // colour and margin — and it needs no CSS of its own.
             // .quiz-reveal-read is the marker the specs find it by.
             if (!isSkip && numericRead && numericRead.ambiguous) {
                 const sepName = numericRead.sep === ',' ? 'comma' : 'period';
