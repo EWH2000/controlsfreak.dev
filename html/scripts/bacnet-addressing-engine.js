@@ -98,8 +98,7 @@
 //     master, and never polls above its own Max_Master
 //     (bacnet-mstp.html, "The token ring").
 // Nothing here says how a site should be numbered or what a technician
-// should do first: the site's owner has given no such advice, so the
-// tool reports what the list shows and stops.
+// should do first: the tool reports what the list shows and stops.
 //
 // ── READING RULES ────────────────────────────────────────────────────
 //   - Lines split on CRLF, CR or LF. A line break always ends a row,
@@ -118,6 +117,8 @@
 //     in a note, quoting that cell, because a typo in a first device row
 //     can look the same.
 // ──────────────────────────────────────────────────────────────────────
+
+'use strict';
 
 const BacnetAddressing = (function () {
     'use strict';
