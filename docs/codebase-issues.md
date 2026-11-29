@@ -16217,12 +16217,13 @@ numbers are as merged and will drift.
   lanes should use a detached checkout.
   *(fixed 2026-11-28 · PR #681: all five; a sixth the wave's own run
   found, a fixer that replaced a question leaving the next review a
-  stale id list; and four more the script's own blind review found,
-  where the lane took a reviewer's word for which commit it had read,
-  for its clean flag against its own must-fix list, for its id list
-  when that came back empty, and dropped a fixer's replacement
-  question from the result. The script now decides each of those
-  itself, and its header lists the ways a lane can end. The lane also
+  stale id list; and seven more the script's own two blind reviews
+  found, where the lane took a reviewer's word for which commit it had
+  read, for its clean flag against its own must-fix list and for its
+  list of new ids, dropped or mislabelled a question a fixer had
+  added, and never had an edit to an existing question read. The
+  script now decides each of those itself, and its header lists the
+  ways a lane can end. The lane also
   stops at a pushed branch per bank, with no pull request of its own,
   and its reviews run on Opus. The other bullets of this entry are
   open.)*
@@ -16824,8 +16825,9 @@ longer than every other choice. Chance would put that near a quarter. In
 The engine has shuffled choices since v3.93.1, so the letter no longer
 gives an answer away, but "pick the longest" still does. Every drafter
 in this wave reported it for the bank it was growing; the lane is
-add-only, so none could touch it. None of the wave's 27 new
-questions has the tell.
+add-only, so none could touch it. None of the wave's 13 new `mcq` and
+`gotcha` questions has the tell, so among the 361 that predate the wave
+it is the same 291.
 
 **Fix shape.** By hand, question by question: trim the keyed choice to
 what it must say, and give each wrong choice the reason a tech would
@@ -16850,10 +16852,12 @@ points are here; the lesson-side ones are content-audit #106.
   `dip-span-sits-high` (lines of 35 characters and more),
   `controller-wiring` / `bo-c-never-fed` (43), `temperature-sensors` /
   `wrong-curve-config` (a drafter measured it about 260px wider than its
-  box on a 375px screen). They
+  box on a 375px screen), `start-stop-commands` / `ir-coil-hot-wired`
+  and `pump-control` / `local-dp-hides-starvation` (54 each). They
   scroll, now with the marker of #341. A drafter also measured a
   33-character line overflowing by 5px, so the guide for new snippets
-  is 30.
+  is 30. Two new snippets run just past it and fit when rendered at
+  375px: `software-freeze-latch` (32) and `bi-floating-return` (31).
 - **Existing questions the add-only lane could not touch:**
   `start-stop-commands` / `copper-vs-code` says "many sequences have
   one" of a software freeze routine where the lesson says "Some";
@@ -16897,12 +16901,24 @@ points are here; the lesson-side ones are content-audit #106.
   pushed; the throwaway Playwright config and the `node_modules` link
   are ignored through this box's `.git/info/exclude`, not the tracked
   `.gitignore`.
-- **Practice pages say "Ten questions"** in their description and
-  intro. True of a run (`defaultCount` is 10), and it could now be read
+- **Practice pages say "ten questions"**: all six grown pages in
+  their intro, and three (`start-stop-commands`, `temperature-sensors`,
+  `pump-control`) in their description too. True of a run (`defaultCount` is 10), and it could now be read
   as the bank's size. Several drafters noted it; left as it is.
-- **Lessons with no anchor below section level:** the VFD paragraph of
-  `start-stop-commands`, the stroke-versus-flow paragraph of
-  `commanding-actuators`, "Tying It Together" in `pump-control`. New
-  questions link the parent section.
+- **Lesson text with no anchor of its own:** the VFD paragraph of
+  `start-stop-commands` and the stroke-versus-flow paragraph of
+  `commanding-actuators`; the new questions on them link the parent
+  section. Separately, `pump-control`'s closing "Tying It Together"
+  heading has no id at all, and no question in the bank targets it.
+- **One existing question was edited:** `controller-wiring` /
+  `shared-transformer-crossed-legs`, explanation only. It said "see
+  the numeric question", which points at another question in a sampled
+  bank that now holds two; it names the fault instead. Every other
+  change to the six banks is an addition.
+- **`✓` in snippets** (ten questions site-wide, two of them new:
+  `zero-ten-xmtr-unpowered`, `bi-floating-return`) is outside the
+  bundled mono face, so it draws from the visitor's system font. In
+  this box's test browser, which has no font with it, it is an empty
+  box (seen in the render of `bi-floating-return`).
 
 Open.

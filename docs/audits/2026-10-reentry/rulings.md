@@ -1007,8 +1007,11 @@ Dispositions (the assistant's, not his words):
   the parts it was planned as are done, and the assistant counted
   291 of the site's 374 multiple-choice questions whose keyed
   choice is the longest (codebase-issues #347), which the board states
-  beside the tick and lists on its menu. He has not been asked whether
-  the item should stay open, and has not said.
+  beside the tick and lists on its menu. He had not been asked before
+  the tick; the board invites him to say if the item should stay open.
+  One existing question was edited in this change, in the Controller
+  Wiring bank: its explanation pointed at "the numeric question", and
+  the bank now has two.
 - **The forum idea** is not taken up for the forum he named. That is
   the assistant's call, and it reads his rule as agreeing with it. That
   forum's robots file, read on 2026-11-28, has a group
