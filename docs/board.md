@@ -7,7 +7,7 @@
      "Shipped" lines go at the TOP, in plain language. -->
 
 **Week:** Nov 27 – Dec 3
-**Run:** done — The dead-trunk lesson, "Bus Section Isolation", is live, on your word (v3.94.0). It is in the Education menu and on the Education page, and the BACnet hub lists it as step 5, straight after MS/TP. More levels, with multiple floors and networks, are on the Menu below as a future item, as you asked. Nothing is waiting on you. Next, under your green light: six more quiz banks.
+**Run:** running — Six more quiz banks, on your green light, are in review: Start/Stop Commands, Status & Proof, Temperature Sensors, Commanding Actuators, Pump Control and Controller Wiring, each growing to 15 questions. The two look-and-feel fixes to the quiz pages are done (v3.94.1); a before and after is under Your turn. Started about 7:30 PM.
 
 ## The five
 
@@ -19,10 +19,11 @@
 
 ## Your turn
 
-Nothing is waiting on you.
+- Optional: look at the quiz pages' [before and after](https://command.home.arpa/cfboard/quiz-look/) and say so if you want any of it changed back. Nothing waits on it.
 
 ## Shipped
 
+- **Nov 28** — Two look-and-feel fixes on every quiz page (v3.94.1). A code box too wide for a phone used to be cut off mid-word with no sign that it scrolls; it now shows an amber bar on each side that has more. And the quiz's small print is drawn the way its own style rules always asked: the "Question 3 of 10" line, the "Correct." / "Not quite." line, the "Right answer" line, the "Learn more" line and the line under the final score are smaller, and three of them are grey. The box for a number answer is a fixed width with its unit beside it; it used to fill the row and push a two-word unit like "in. w.c." onto two lines. [Before and after](https://command.home.arpa/cfboard/quiz-look/) [#680](https://github.com/EWH2000/controlsfreak.dev/pull/680)
 - **Nov 28** — Launched, on your word: the dead-trunk lesson, "Bus Section Isolation" (v3.94.0). It is in the Education menu and on the Education page under Protocols. The BACnet hub lists it as step 5, straight after MS/TP. The BACnet MS/TP, BACnet Networking and Controller Wiring lessons and the MS/TP quiz link to it. It is in the sitemap now, so search engines can list it. You had played it on the floor plan and said: "The difficulty is good, still a bit easy for me but I'd hope so if I'm making this, and it fits good on a phone." [#679](https://github.com/EWH2000/controlsfreak.dev/pull/679)
 - **Nov 28** — The dead-trunk game is on a floor plan, after your second round of feedback: sixteen rooms around a corridor loop, with the stairs, the elevator, the restrooms and an electrical room in the middle, where the supervisor or router sits. The room numbers run right around the floor, so 201 and 216 are side by side on the plan, but they are the two ends of the trunk. In job 2 that is the catch: the offline rooms meet online rooms in two places on the plan, and the room numbers say which one is the break. On the deal job 2 opens with, a stop at 201 says so: "On the plan 201 is next to 216, but the trunk does not join them." The steps above the game now say "transmitting when it should not", and that highest-or-lowest is not a coin toss, both from your answers. It was still hidden then. [#678](https://github.com/EWH2000/controlsfreak.dev/pull/678)
 - **Nov 28** — The dead-trunk game now says why, after your feedback. Job 1, on a find: "Follow the drawn route from the supervisor or router: every controller as far as 209 is online, and every one from 210 to the end of the run is offline. On this floor a break cuts off everything past it on the trunk and nothing before it, so it had to be in the span between those two." A stop that misses says which way the break lies and why. Job 2 has no route drawn, so its reasons come from the offline list and from what each stop shows. Job 3 is unchanged. It was still hidden then. [#677](https://github.com/EWH2000/controlsfreak.dev/pull/677)
@@ -62,7 +63,6 @@ Nothing is waiting on you.
 - The number box reads an entry like "10,000" one way only. My first build counted it right if either reading fit; a reviewer ran that against the banks and it marked "5,000" right on the 5-ton question, so I rebuilt it before anything went live.
 - One kind of slip is left on purpose. If someone's number habit is the opposite of their browser's language, an entry like "5,000" or "5.000" is read the other way from what they meant. So a right answer can be marked wrong, and an answer a thousand times too high or too low can be marked right. The result line tells them how it was read. I chose going by the browser's language over always reading it the English way, which would mark a German reader in a German browser wrong for writing "5,000" to mean five.
 - The number box does not take calculator shorthand like "1e4" (10,000). No answer needs it.
-- Two look-and-feel fixes to the quiz pages wait for the six-bank run: snippets that run off a phone screen, and the quiz's progress and result lines and answer box, which are drawn larger or wider than their own style rules ask. I will show you a before and after of both.
 - On the privacy change I removed "no tracking" instead of swapping in a softer phrase, since a softer phrase would be a new promise you had not made. Say the words you want and I will put them in.
 - I added three sentences you did not ask for, in two spots on the privacy page. A reviewer found a second Cloudflare script in the pages it checked, its bot check, so the privacy page now names it and the cookie Cloudflare's documentation ties to it (cf_clearance). The page already said Cloudflare blocks abusive traffic and may set cookies for that. Say so if you want them out.
 - Your reason is on the page as "I use that data…". My first draft had "That data is used…", which would also promise what Cloudflare does with it, and that is theirs to say.
@@ -85,10 +85,14 @@ Nothing is waiting on you.
 - Three lessons and one quiz link back to it: BACnet MS/TP, BACnet Networking, Controller Wiring and the MS/TP quiz. BACnet Basics does not: it is the first step, and I left its links as they were. Say so if you want it added, or any of the others dropped.
 - The card for it on the Education page and on the BACnet hub is my wording: "Part of an MS/TP trunk is down — where do you go first? An order of attack in three steps, then three made-up jobs to work on a floor plan: a dead section with the bus layout, one without it, and a whole trunk gone flaky." Say so if you want it changed.
 - The home page's featured spot stays on Coil Freeze Protection for freeze season. The new lesson is not featured.
-- You wrote "You have my signature on the page". I took that as your sign-off and added nothing to the page for it.
+- You confirmed that "You have my signature on the page" was your green light, not a request to sign the page. Nothing was added to it.
 - At launch the lesson went through the three checks every listed page gets, for the first time: it loads without errors, it fits a phone-width screen, and its text has readable contrast in both the dark and the light theme. It passed all three as it was; nothing on the page was changed for them.
 - Lessons carry a "Previous lesson / Next lesson" link at the foot of the page, drawn from the lesson order. I put the new lesson after MS/TP in that order, so MS/TP's "Next lesson" now goes to it, and the new lesson's "Previous lesson" goes back to MS/TP.
 - At some screen widths, the widest and a narrow phone among them, the top line of the new lesson's card cuts its name short with "…". The full name is on the card just below. At the widest, the agent that built the launch measured twenty-five other lesson cards doing the same, so I logged it for the whole Education page (ledger #346) instead of inventing a shorter name for this one.
+- The marker on a wide code box is a solid amber bar, not a fade, to match the site's hard edges. I did not shrink the type or let the lines wrap, because tables and frames need their columns. Wide notes in the older banks are not re-wrapped; they scroll, with the bar.
+- For the number box I kept the darker well every other field on the site has, at the new fixed width. The other option painted the box in the card's own colour, and in the light theme that nearly hid it. Both are in the before and after.
+- The number box is 44 pixels tall on a touch screen now (it was 38), and its type is 16 pixels. iPhones zoom the page when you tap a field whose type is smaller than that, which is the reason for the size; I cannot test it on one.
+- Your idea of an agent reading forums such as hvac-talk for real stories: I read that forum's notice to automated readers first. It tells AI agents, by name, to stay out of the whole site. By your own rule ("even gets into a grey aera, it's not worth it") that is a no, so no agent went there. A suggestion in its place is on the Menu.
 
 ### Menu for the next five
 
@@ -100,3 +104,4 @@ Nothing is waiting on you.
 - Make the PID tuner's scenes behave like the loops they name. The fan scene first: it will not overshoot or keep cycling on gain or reset today, and you confirmed what can make a real one hunt (a noisy transducer, the boxes reacting or the drive's ramp; the drive probably least likely). Also "Decent PI" does not settle inside the chart on the opening scene.
 - A fresh Search Console export (your account, about ten minutes)
 - A public "What's new" page
+- My suggestion in place of the forum idea: fault patterns from documents that are published to be cited (manufacturer application guides and service bulletins, government and national-lab guides), each one cited, as raw material for questions. Your own stories stay the first source.
