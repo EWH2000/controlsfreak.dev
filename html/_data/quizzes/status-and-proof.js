@@ -64,7 +64,7 @@ module.exports = [
             { id: 'c', text: 'It reads amps as water — the current switch proves the motor draws current; proof of flow is a flow switch or a DP switch across the pump.', correct: true },
             { id: 'd', text: 'It cited one source — the starter aux contact and the current switch read together prove flow, and the note leaned on the current switch alone.' }
         ],
-        explain: 'The current switch clamps a motor lead, so its proof stops at the motor: <strong>the motor is drawing amps</strong> — real electrical work, but nothing on the far end of the shaft. On the water side, the rung that proves the delivered effect is a flow switch or a DP switch across the pump, the same rung a DP or paddle switch holds on a fan. Adding the aux contact stacks a weaker proof on a stronger one, and waiting out a proof window changes <em>when</em> the logic judges the status, never what the source can see.',
+        explain: 'The current switch clamps a motor lead, so its proof stops at the motor: <strong>the motor is drawing amps</strong> — real electrical work, but nothing on the far end of the shaft. On the water side, the rung that proves the delivered effect is a flow switch or a DP switch across the pump. Adding the aux contact stacks a weaker proof on a stronger one, and waiting out a proof window changes <em>when</em> the logic judges the status, never what the source can see.',
         learnMore: { href: '/education/status-and-proof.html#sap-sources', label: 'Status & Proof — the status-source menu' },
         tags: ['signals', 'status-and-proof', 'status-sources', 'current-switch']
     },
@@ -168,7 +168,7 @@ module.exports = [
             { id: 'c', text: 'No verdict at all — an inverted point is stuck, so the controller stops comparing it with the command until it is repaired.' },
             { id: 'd', text: 'Chatter — the backwards point flips between ON and OFF while the logic waits, so the alarm fires and clears over and over.' }
         ],
-        explain: 'An inverted point doesn\'t only cry wolf on healthy starts — it reads <strong>every</strong> state backwards, so it also blesses every real failure. The stopped fan\'s status device sits at rest, the backwards point reports rest as ON, and the comparison sees exactly the confirmation it was waiting for: proven, no fail-to-start. The point isn\'t stuck and it isn\'t chattering; it tracks faithfully, the wrong way round. That is why a status point is proven against the real contact before anyone trusts the logic built on it.',
+        explain: 'An inverted point doesn\'t only cry wolf on healthy starts — it reads <strong>every</strong> state backwards, so it also blesses every real failure. The stopped fan\'s status device sits at rest, the backwards point reports rest as ON, and the comparison sees exactly the confirmation it was waiting for: proven, no fail-to-start. Nothing about the fan changed, so nothing flips, and the controller has no way to know the value is backwards — it compares exactly as configured and finds no disagreement. That is why a status point is proven against the real contact before anyone trusts the logic built on it.',
         learnMore: { href: '/education/status-and-proof.html#sap-proof', label: 'Status & Proof — proof logic' },
         tags: ['signals', 'status-and-proof', 'proof-logic', 'polarity']
     },
