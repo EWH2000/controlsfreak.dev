@@ -1157,3 +1157,90 @@ Dispositions (the assistant's, not his words):
   the note on #347); the addressing planner's warning on a repeated
   name; and what was left alone and logged (codebase-issues #350,
   content-audit #107 and #108).
+
+---
+
+## 31. The two planners, one number that could be misread, and an outline for the bigger game *(2026-11-29, early afternoon)*
+
+Two messages from the owner, after the morning board (§30). The
+first, in full:
+
+> The PDF download works great, the info columns are the same as I
+> would have made, and the trend planner looks really good. The only
+> issue I could see is people seeing the capacity, in records number
+> and thinking that's the same number you see in Niagara when setting
+> up max logs per trend extension. I'm not sure if it needs a reword
+> or just a number that's more realistic for a supervisor and not
+> something that feels like a default foe one trend. Beyond that I'm
+> very impressed with both new pages. Let's go over the bigger dead
+> trunk game now, I was thinking one router with 2 to 4 networks off
+> of it. I just did a job with 3 MS/TP networks recently. In the
+> field, especially with retrofits, networks can get weird and go
+> from floor to floor. It could be because there's a east and west
+> wing design, or the retrofit just got that messy, maybe it even
+> drops down to a boiler room and back up. Also finding the break in
+> the bus can apply to IP with daisy chains where what is essentially
+> a 2 port switch on a controller fails, and everything downstream
+> goes dark too. I just don't want to give off this work is exclusive
+> to MS/TP, but should be much easier and more limited to IP. Also
+> CAT5 could be cut as you most likley already stated or inferred. If
+> that doesn't clear everything up, or leads to more questions, no
+> problem at all just let me know.
+
+The assistant replied that on the choice the page opens with, the
+number already is the limit of one log; that the select saying so sat
+under the number; and that it could not tell whether he had seen that
+select. It described the fix it was building. The second message, in
+full:
+
+> On #1, I did see the selector and I could fully understand it, I was
+> just putting myself in the shoes of a less capable user who may get
+> more easily confused. Fix sounds very good. Continuing to read your
+> reply.
+
+Dispositions (the assistant's, not his words):
+
+- **The addressing planner.** "The PDF download works great" and "the
+  info columns are the same as I would have made" answer two things
+  the board had asked (§30). The columns stay name, device instance,
+  network number, MAC address. He did not say what he tried it on,
+  whether the PDF is for paper or a file to send, or what the block
+  at the top should carry, and nothing is changed on those. He did
+  not say "launch". It stays a hidden page.
+- **The trend planner's capacity number.** He offered two fixes and
+  picked neither ("I'm not sure if it needs a reword or just a number
+  that's more realistic for a supervisor"). The assistant took the
+  reword, PR #691. The page asks "Which record limit" before it takes
+  the number, the number's label and hint follow the answer, and the
+  hint for a shared total says it is not the record count set on a
+  single trend. The choice the page opens with, its seeded example
+  and the arithmetic are unchanged. No supervisor-sized figure was
+  added: that would be a field number, and the board asks him whether
+  there is one. "Fix sounds very good" was said of the assistant's
+  description of the fix, before it was built. The page names no
+  vendor; his sentence does, and is quoted as he wrote it. He did not
+  say "launch". It stays a hidden page.
+- **The bigger dead-trunk game.** "Let's go over the bigger dead
+  trunk game now" is read as a wish to talk it through, not as a
+  go-ahead to build. The reading is the assistant's, and §29's "not
+  to start right now" stands until he says otherwise. Nothing is
+  built. His outline answers the question the board had put to him
+  (§30): the networks are several off one router ("one router with 2
+  to 4 networks off of it"), and a trunk does not always stay on one
+  floor ("networks can get weird and go from floor to floor"). He
+  added the IP daisy chain, which the board had not asked about, with
+  its limit: "should be much easier and more limited to IP".
+- **What the assistant proposed back** is in
+  `docs/site-ideas-and-friction.md`, under the Bus Section Isolation
+  lesson, and is marked there as a proposal: none of it is agreed.
+  One point of the earlier evaluation changed. §29 recorded that the
+  cost of building did not pick between a harder section in the
+  lesson and a separate page. His IP point does pick: the lesson asks
+  about an MS/TP trunk, so a game that also deals an IP chain is a
+  separate page.
+- **Questions.** He invited them again. The board carries three
+  lines, the most it holds: launch or change the planners; whether a
+  supervisor has one total to look up; and three field questions
+  about the bigger game (the IP chain, a trunk with no layout that
+  goes from floor to floor, and what the game should deal). None of
+  them holds a merge.

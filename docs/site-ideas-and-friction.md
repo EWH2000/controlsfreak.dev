@@ -6335,6 +6335,81 @@ refute:
   from the front end, and what each looks like there; whether on a
   real trunk he splits once or keeps halving.
 
+*2026-11-29.* His outline, from the message that is in full in
+`docs/audits/2026-10-reentry/rulings.md` §31: "I was thinking one
+router with 2 to 4 networks off of it. I just did a job with 3 MS/TP
+networks recently. In the field, especially with retrofits, networks
+can get weird and go from floor to floor. It could be because there's
+a east and west wing design, or the retrofit just got that messy,
+maybe it even drops down to a boiler room and back up. Also finding
+the break in the bus can apply to IP with daisy chains where what is
+essentially a 2 port switch on a controller fails, and everything
+downstream goes dark too. I just don't want to give off this work is
+exclusive to MS/TP, but should be much easier and more limited to IP.
+Also CAT5 could be cut as you most likley already stated or inferred."
+
+That answers the first thing on the list above and half of the
+second: how the MAC addresses run on a trunk that goes from floor to
+floor is still open (below). He asked to "go over" the game, and what
+follows is the assistant's proposal back to him. None of it is agreed
+and nothing is built.
+
+- **The home is picked now: a separate page.** The evaluation above
+  found that the cost of building does not pick between a harder
+  section in the lesson and a new page. His IP point does. The lesson
+  opens "Part of an MS/TP trunk is down. Where do you go first?", so
+  a game that also deals an IP daisy chain cannot sit inside it, and
+  its own name should not say MS/TP.
+- **One building, held as data.** One router, three trunks and one
+  short IP chain: a trunk that stays on one floor; a trunk that runs
+  up one wing across two floors; a trunk that crosses a floor, drops
+  to a boiler room and comes back up; and a chain of rooftop
+  controllers off a switch. The sizes are placeholders for a mockup.
+- **Where the difficulty comes from: the building, not new faults.**
+  In the proposed building, a break on a trunk that crosses floors
+  can put the offline rooms on two floors, and with several trunks
+  the game's first read would be which network the offline
+  controllers are on.
+- **The deal picks the kind of problem,** so the first move is naming
+  it from the pattern. Six patterns: part of one trunk dark from a
+  point on (a break); a whole trunk dark (a break at the router's
+  end); a whole trunk flaky (a controller transmitting when it should
+  not, and his midpoint split); one controller dark with live ones
+  past it (that controller, not the trunk); every trunk dark (the
+  router); the IP chain dark from a point on. The first and third are
+  what the lesson already deals, from his words. The second, fourth
+  and fifth follow from the lesson's rule that a break cuts off
+  everything past it and nothing before it. He has not said them, and
+  he is asked. This is the proposal's answer to the bullet above that
+  begins "The weak point of a first version."
+- **IP, kept small.** One chain, one kind of problem. One difference
+  from MS/TP that the page would teach only if he confirms it: MS/TP
+  controllers hang off the wire, so a break is in the wire or at a
+  landing; on a daisy chain the traffic passes through each
+  controller, so the controller is itself a suspect. A chain closed
+  into a ring would be out of scope, and the page would say so.
+- **Still nothing electrical.** No meter, no readings. A cut CAT5 and
+  a cut trunk are both a break. That keeps it apart from
+  `[future: bus simulator]`.
+- **Open, and it decides the deals with no layout:** whether MAC
+  addresses still follow the wire on a trunk that goes from floor to
+  floor. In the lesson they do, because the floor was made that way.
+- **Size.** A new engine that takes the building as data, a drawing
+  of several floors that fits a phone, and a reason sentence for
+  every result of every kind of deal. The lesson was built hidden
+  (PR #675) and reworked twice (PRs #677 and #678) before its launch.
+  First step, on his word only: a rough mockup of the building alone,
+  with no rules, for his phone.
+- **Asked of him, 2026-11-29:** on an IP chain, whether the
+  controller whose switch failed is itself still online, whether a
+  controller that only loses power drops everything behind it the
+  same way, and whether rings are common enough to matter; with no
+  layout, what he goes by when room numbers stop following the wire,
+  and whether the MAC addresses usually still follow it on a
+  retrofit; and for the deal, whether a whole trunk dark, one
+  controller dark with live ones past it, and everything dark at once
+  belong in it, and what is missing.
+
 ### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; not launched)*
 
 `[future: BACnet addressing planner and collision checker]` *(built
@@ -6414,6 +6489,22 @@ beyond the sentence above):
   inside the Android wrapper's web view.
 - *To ask him:* what columns his own address list carries; whether the
   PDF is for paper or a file to send; what the title block needs.
+
+**His answers, 2026-11-29** (rulings §31). Of the addressing planner:
+"The PDF download works great, the info columns are the same as I
+would have made". The columns question is closed. Whether the PDF is
+for paper or a file to send, and what the title block needs, were not
+answered. Of the trend planner: "looks really good", with one worry,
+"people seeing the capacity, in records number and thinking that's
+the same number you see in Niagara when setting up max logs per trend
+extension". He added that he had seen and understood the select
+himself and was "putting myself in the shoes of a less capable user
+who may get more easily confused". Of the two fixes he offered ("a
+reword or just a number that's more realistic for a supervisor") the
+assistant took the reword, PR #691: the page asks "Which record
+limit" first, and the number's label and hint follow the answer. No
+supervisor-sized example was added; that figure would have to be his.
+Neither planner is launched.
 
 ### Hover tooltips — a SITE-WIDE affordance question, deferred past go-live *(raised 2026-07-28 on the AHU graphic; RECLASSIFIED and deferred by owner ruling 2026-08-03; DECIDED as the next arc 2026-08-09 → arc opened 2026-08-10, plan in `docs/glossary-arc.md`)*
 

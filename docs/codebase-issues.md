@@ -17207,6 +17207,14 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   allows `'15'` wherever it appears, for `toPrecision(15)`, and
   "literals are stripped first", so a preset written as a quoted string
   would pass it.
+- **The capacity label and hint change length (since PR #691).** The
+  label and the hint of the capacity field now follow the select
+  above them. At 360px and at 390px wide "Records in the shared
+  total" takes two lines in the label column where "Records per log"
+  takes one, and the per-log hint is two lines longer than the shared
+  one. So changing the select moves the rows below it: by about 27px
+  at those two widths and about 40px at 1280px, measured on the built
+  page in the test browser. Nothing clips.
 
 **The BACnet addressing planner (#687), a hidden page.**
 

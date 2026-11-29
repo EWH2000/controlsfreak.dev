@@ -122,18 +122,18 @@ eleventyExcludeFromCollections: true
                 </div>
 
                 <h2 class="ps-section-label tcp-next">Capacity and target</h2>
-                <div class="ps-row">
-                    <label class="ps-label" for="tcp-capacity">Capacity, in records</label>
-                    <input class="ps-input" type="number" id="tcp-capacity" min="1" step="1" placeholder="1000" value="1000" aria-describedby="tcp-capacity-hint">
-                </div>
-                <p class="bit-hint tcp-hint" id="tcp-capacity-hint">Look this number up in the controller’s own documentation or its trend-log setup. This tool carries none.</p>
                 <div class="ps-row tcp-stack">
-                    <label class="ps-label" for="tcp-capacity-mode">What that number counts</label>
+                    <label class="ps-label" for="tcp-capacity-mode">Which record limit</label>
                     <select class="ps-input" id="tcp-capacity-mode">
-                        <option value="per-log" selected>Each log has its own buffer</option>
-                        <option value="shared">All logs share one pool</option>
+                        <option value="per-log" selected>Each log’s own limit</option>
+                        <option value="shared">One total all logs share</option>
                     </select>
                 </div>
+                <div class="ps-row">
+                    <label class="ps-label" for="tcp-capacity" id="tcp-capacity-label">Records per log</label>
+                    <input class="ps-input" type="number" id="tcp-capacity" min="1" step="1" placeholder="1000" value="1000" aria-describedby="tcp-capacity-hint">
+                </div>
+                <p class="bit-hint tcp-hint" id="tcp-capacity-hint">The most records one trend log keeps. If you set that count yourself on each trend, type the count you plan to set: “Capacity needed” shows the count that holds your target. If the controller fixes it, look it up in its documentation. The tool carries no device’s figure.</p>
                 <div class="ps-row">
                     <label class="ps-label" for="tcp-target">Retention target, in days</label>
                     <input class="ps-input" type="number" id="tcp-target" min="0" step="any" placeholder="30" value="30">
@@ -192,7 +192,7 @@ eleventyExcludeFromCollections: true
         <section class="tool-body-row">
             <h2 class="ps-section-label">Scope</h2>
             <p class="ref-note">
-                Every figure here is arithmetic on the numbers typed in, and nothing more. The change-of-value figure is only as good as the estimate behind it: a point that changes more often than estimated fills its log sooner than shown. The tool knows no controller, so the capacity has to be looked up for the one in front of you. In BACnet terms, a Trend Log’s Buffer_Size is the most records its buffer can hold, and its Stop_When_Full property decides what a full log does: stop logging, or carry on by overwriting its oldest record. Either way, the days shown are how long the records take to fill up — for a log that overwrites, how far back its history reaches; for one that stops, how long it records, from empty, before it stops.
+                Every figure here is arithmetic on the numbers typed in, and nothing more. The change-of-value figure is only as good as the estimate behind it: a point that changes more often than estimated fills its log sooner than shown. The tool knows no controller and no supervisor, so the record limit has to come from the one in front of you: looked up where the device fixes it, chosen where it is yours to set. In BACnet terms, a Trend Log’s Buffer_Size is the most records its buffer can hold, and its Stop_When_Full property decides what a full log does: stop logging, or carry on by overwriting its oldest record. Either way, the days shown are how long the records take to fill up — for a log that overwrites, how far back its history reaches; for one that stops, how long it records, from empty, before it stops.
             </p>
         </section>
     </div>
@@ -237,6 +237,15 @@ eleventyExcludeFromCollections: true
             targetDays:    'tcp-target',
         };
         const SELECTS = ['intervalUnit', 'mode'];
+
+        // The capacity field's caption and hint follow the mode select
+        // above it, so the number says what it counts. The per-log pair
+        // is also the static markup, which is what the first paint shows.
+        const CAPACITY_LABEL_PER_LOG = 'Records per log';
+        const CAPACITY_LABEL_SHARED = 'Records in the shared total';
+        const CAPACITY_HINT_PER_LOG = 'The most records one trend log keeps. If you set that count yourself on each trend, type the count you plan to set: “Capacity needed” shows the count that holds your target. If the controller fixes it, look it up in its documentation. The tool carries no device’s figure.';
+        const CAPACITY_HINT_SHARED = 'One total for the whole device, shared by every log on it. It is not the record count set on a single trend. Look it up in the device’s own documentation; the tool carries no device’s figure.';
+
         const VALUE_IDS = [
             'tcp-rate-interval', 'tcp-rate-cov', 'tcp-rate-all',
             'tcp-days-interval', 'tcp-days-cov', 'tcp-days-shared',
@@ -283,6 +292,11 @@ eleventyExcludeFromCollections: true
             const r = T.plan(input);
             const callout = $('tcp-callout');
             const verdict = $('tcp-verdict');
+
+            // Before the early return: the caption and hint follow the
+            // select even while another field is invalid.
+            $('tcp-capacity-label').textContent = shared ? CAPACITY_LABEL_SHARED : CAPACITY_LABEL_PER_LOG;
+            $('tcp-capacity-hint').textContent = shared ? CAPACITY_HINT_SHARED : CAPACITY_HINT_PER_LOG;
 
             // With per-log buffers the interval only reaches the interval
             // logs; with a shared capacity it holds the whole target.
