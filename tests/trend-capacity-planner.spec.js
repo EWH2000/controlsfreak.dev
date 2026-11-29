@@ -41,9 +41,9 @@ const CONTROLS = [
 const CAPACITY_TEXT = {
     'per-log': {
         label: 'Records per log',
-        hint: 'The most records one trend log keeps. A controller may fix that figure. ' +
-            'Where you set it yourself on each trend, type the one you plan to set: ' +
-            '“Capacity needed” shows the one that holds your target. The tool carries no device’s figure.',
+        hint: 'The most records one trend log keeps. If you set that count yourself on each trend, ' +
+            'type the count you plan to set: “Capacity needed” shows the count that holds your target. ' +
+            'If the controller fixes it, look it up in its documentation. The tool carries no device’s figure.',
     },
     shared: {
         label: 'Records in the shared total',

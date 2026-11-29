@@ -133,7 +133,7 @@ eleventyExcludeFromCollections: true
                     <label class="ps-label" for="tcp-capacity" id="tcp-capacity-label">Records per log</label>
                     <input class="ps-input" type="number" id="tcp-capacity" min="1" step="1" placeholder="1000" value="1000" aria-describedby="tcp-capacity-hint">
                 </div>
-                <p class="bit-hint tcp-hint" id="tcp-capacity-hint">The most records one trend log keeps. A controller may fix that figure. Where you set it yourself on each trend, type the one you plan to set: “Capacity needed” shows the one that holds your target. The tool carries no device’s figure.</p>
+                <p class="bit-hint tcp-hint" id="tcp-capacity-hint">The most records one trend log keeps. If you set that count yourself on each trend, type the count you plan to set: “Capacity needed” shows the count that holds your target. If the controller fixes it, look it up in its documentation. The tool carries no device’s figure.</p>
                 <div class="ps-row">
                     <label class="ps-label" for="tcp-target">Retention target, in days</label>
                     <input class="ps-input" type="number" id="tcp-target" min="0" step="any" placeholder="30" value="30">
@@ -243,7 +243,7 @@ eleventyExcludeFromCollections: true
         // is also the static markup, which is what the first paint shows.
         const CAPACITY_LABEL_PER_LOG = 'Records per log';
         const CAPACITY_LABEL_SHARED = 'Records in the shared total';
-        const CAPACITY_HINT_PER_LOG = 'The most records one trend log keeps. A controller may fix that figure. Where you set it yourself on each trend, type the one you plan to set: “Capacity needed” shows the one that holds your target. The tool carries no device’s figure.';
+        const CAPACITY_HINT_PER_LOG = 'The most records one trend log keeps. If you set that count yourself on each trend, type the count you plan to set: “Capacity needed” shows the count that holds your target. If the controller fixes it, look it up in its documentation. The tool carries no device’s figure.';
         const CAPACITY_HINT_SHARED = 'One total for the whole device, shared by every log on it. It is not the record count set on a single trend. Look it up in the device’s own documentation; the tool carries no device’s figure.';
 
         const VALUE_IDS = [
