@@ -18,8 +18,8 @@
 //     [mac-duplicate];
 //   - a network number carrying both MS/TP and BACnet/IP addresses
 //     [network-mixed];
-//   - a name on more than one row, matched without regard to case
-//     [name-duplicate];
+//   - a name on more than one row, spelled exactly the same (names that
+//     differ only in case are not matched) [name-duplicate];
 //   - a row with an empty cell among the four [missing-cell], or with a
 //     non-empty cell past the fourth [extra-cells];
 //   - a first line read as a header row and skipped [header-skipped];
@@ -623,14 +623,15 @@ const BacnetAddressing = (function () {
 
         // Repeated names — a warning, one per name. The rule it states is
         // conditional: the name column may hold the BACnet device name,
-        // or only the reader's own label.
+        // or only the reader's own label. Names are matched exactly, case
+        // included, so the rule the finding states is attached only to a
+        // name that repeats exactly.
         const byName = new Map();
         for (const d of devices) {
             const n = d.cells[0];
             if (n === '') continue;
-            const k = n.toLowerCase();
-            if (!byName.has(k)) byName.set(k, []);
-            byName.get(k).push(d);
+            if (!byName.has(n)) byName.set(n, []);
+            byName.get(n).push(d);
         }
         for (const group of byName.values()) {
             if (group.length < 2) continue;

@@ -414,10 +414,10 @@ test.describe('bacnet-addressing-engine: the checks, against hand-worked lists',
         expect(r.verdict).toBe('warn');
     });
 
-    test('a repeated name is a warning, with the reason, matched without regard to case', () => {
+    test('a repeated name is a warning, with the reason, matched exactly', () => {
         const why = ' If the name column holds the BACnet device name of each device (the Object_Name of its ' +
             'Device object), BACnet requires that name to be unique across the whole internetwork.';
-        const r = B.check('VAV-2-07,2007,2,8\nvav-2-07,2008,2,9');
+        const r = B.check('VAV-2-07,2007,2,8\nVAV-2-07,2008,2,9');
         expect(plain(find(r, 'name-duplicate'))).toEqual([{
             severity: 'warning', code: 'name-duplicate', lines: [1, 2],
             text: 'The name VAV-2-07 is on 2 rows: line 1 and line 2.' + why,
@@ -429,7 +429,7 @@ test.describe('bacnet-addressing-engine: the checks, against hand-worked lists',
         expect(r.devices.map((d) => d.status)).toEqual(['Warning: name used on 2 rows', 'Warning: name used on 2 rows']);
 
         // One finding per repeated name, each naming its own lines.
-        const two = B.check('A,1,1,1\nB,2,1,2\na,3,1,3\nB,4,1,4\nB,5,1,5\nC,6,1,6');
+        const two = B.check('A,1,1,1\nB,2,1,2\nA,3,1,3\nB,4,1,4\nB,5,1,5\nC,6,1,6');
         expect(plain(find(two, 'name-duplicate'))).toEqual([
             { severity: 'warning', code: 'name-duplicate', lines: [1, 3],
                 text: 'The name A is on 2 rows: line 1 and line 3.' + why },
@@ -442,6 +442,21 @@ test.describe('bacnet-addressing-engine: the checks, against hand-worked lists',
             expect(f.text.split('unique').length - 1).toBe(1);
             expect(f.text).toContain(' If the name column holds ');
         }
+
+        // Names that differ only in case are not matched, so a case-only
+        // pair never gets the BACnet rule sentence.
+        const cased = B.check('VAV-2-07,2007,2,8\nvav-2-07,2008,2,9\nAhu-1,1,1,1\nAHU-1,2,1,2\nahu-1,3,1,3');
+        expect(find(cased, 'name-duplicate')).toEqual([]);
+        for (const f of cased.findings) expect(f.text).not.toContain('BACnet requires');
+        expect(cased.devices.map((d) => d.status)).toEqual(['OK', 'OK', 'OK', 'OK', 'OK']);
+        // A name that repeats exactly beside a case variant: only the exact
+        // pair is matched, and the finding quotes that one spelling.
+        const mixed = B.check('VAV-2-07,2007,2,8\nvav-2-07,2008,2,9\nVAV-2-07,2009,2,10');
+        expect(plain(find(mixed, 'name-duplicate'))).toEqual([
+            { severity: 'warning', code: 'name-duplicate', lines: [1, 3],
+                text: 'The name VAV-2-07 is on 2 rows: line 1 and line 3.' + why },
+        ]);
+        expect(mixed.devices[1].status).toBe('OK');
     });
 
     test('a network mixing MS/TP and BACnet/IP addresses is a warning, and gets no MS/TP note', () => {
