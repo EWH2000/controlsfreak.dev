@@ -27,12 +27,42 @@ const URL_PATH = '/tools/trend-capacity-planner.html';
 const SITE = path.join(__dirname, '..', '_site');
 const BUILT = path.join(SITE, 'tools', 'trend-capacity-planner.html');
 
-// The eight controls, in form (and tab) order.
+// The eight controls, in form (and tab) order. The mode select comes
+// before the capacity number: the reader says which record limit the
+// number is before typing it.
 const CONTROLS = [
     'tcp-interval-count', 'tcp-interval', 'tcp-interval-unit',
     'tcp-cov-count', 'tcp-cov-rate',
-    'tcp-capacity', 'tcp-capacity-mode', 'tcp-target',
+    'tcp-capacity-mode', 'tcp-capacity', 'tcp-target',
 ];
+
+// The capacity field's caption and hint in each mode, typed here, never
+// read off the page. The per-log pair is also the static markup.
+const CAPACITY_TEXT = {
+    'per-log': {
+        label: 'Records per log',
+        hint: 'The most records one trend log keeps. A controller may fix that figure. ' +
+            'Where you set it yourself on each trend, type the one you plan to set: ' +
+            '“Capacity needed” shows the one that holds your target. The tool carries no device’s figure.',
+    },
+    shared: {
+        label: 'Records in the shared total',
+        hint: 'One total for the whole device, shared by every log on it. ' +
+            'It is not the record count set on a single trend. ' +
+            'Look it up in the device’s own documentation; the tool carries no device’s figure.',
+    },
+};
+
+// The caption and hint follow the select, and the hint stays attached to
+// the field (its accessible description), in whichever mode is asked.
+async function expectCapacityText(page, mode, why) {
+    const t = CAPACITY_TEXT[mode];
+    await expect(page.locator('#tcp-capacity-mode'), why).toHaveValue(mode);
+    await expect(page.locator('#tcp-capacity-label'), why).toHaveText(t.label);
+    await expect(page.locator('#tcp-capacity-hint'), why).toHaveText(t.hint);
+    await expect(page.locator('#tcp-capacity'), why).toHaveAccessibleName(t.label);
+    await expect(page.locator('#tcp-capacity'), why).toHaveAccessibleDescription(t.hint);
+}
 const FIELD = {
     intervalCount: '#tcp-interval-count', intervalValue: '#tcp-interval', intervalUnit: '#tcp-interval-unit',
     covCount: '#tcp-cov-count', covRate: '#tcp-cov-rate',
@@ -383,6 +413,54 @@ test.describe('trend capacity planner: validate-and-mute', () => {
 });
 
 // ══════════════════════════════════════════════════════════════════════
+test.describe('trend capacity planner: which record limit, asked first', () => {
+
+    test('the built page carries the per-log caption and hint, the select first', () => {
+        // First paint, before any script runs: the static markup must
+        // already match the default option.
+        const html = fs.readFileSync(BUILT, 'utf8');
+        const label = /<label\b[^>]*\bid="tcp-capacity-label"[^>]*>([\s\S]*?)<\/label>/.exec(html);
+        expect(label, 'the capacity label carries id="tcp-capacity-label"').not.toBeNull();
+        expect(label[0]).toContain('for="tcp-capacity"');
+        expect(label[1].trim()).toBe(CAPACITY_TEXT['per-log'].label);
+        const hint = /<p\b[^>]*\bid="tcp-capacity-hint"[^>]*>([\s\S]*?)<\/p>/.exec(html);
+        expect(hint, 'the capacity hint').not.toBeNull();
+        expect(hint[1].trim()).toBe(CAPACITY_TEXT['per-log'].hint);
+        expect(html).toContain('<option value="per-log" selected>');
+        const select = html.indexOf('id="tcp-capacity-mode"');
+        const number = html.indexOf('id="tcp-capacity"');
+        expect(select, 'sanity: the select is in the page').toBeGreaterThan(-1);
+        expect(number, 'sanity: the number is in the page').toBeGreaterThan(-1);
+        expect(select, 'the select comes before the number').toBeLessThan(number);
+        expect(number, 'the hint follows the number').toBeLessThan(hint.index);
+    });
+
+    test('the caption and hint switch with the select, and switch back', async ({ page }) => {
+        await open(page);
+        await expectCapacityText(page, 'per-log', 'seeded');
+        await set(page, { mode: 'shared' });
+        await expectCapacityText(page, 'shared', 'switched to shared');
+        // the arithmetic itself is untouched: the seeded figures, shared
+        expect((await screen(page)).daysShared).toBe('0.3 days (9.0 hours)'); // 1000 ÷ 2640 = 0.378 d = 9.09 h
+        await set(page, { mode: 'per-log' });
+        await expectCapacityText(page, 'per-log', 'switched back');
+        expect((await screen(page)).daysInterval).toBe('10.4 days');
+    });
+
+    test('they follow the select while a different field is invalid', async ({ page }) => {
+        await open(page);
+        await set(page, { covRate: '' });
+        await expect(page.locator('#tcp-callout')).toHaveText('Enter your estimate of changes per hour, per point.');
+        await set(page, { mode: 'shared' });
+        await expect(page.locator('#tcp-callout'), 'still invalid').toBeVisible();
+        await expectCapacityText(page, 'shared', 'shared, another field invalid');
+        await set(page, { mode: 'per-log' });
+        await expect(page.locator('#tcp-callout'), 'still invalid').toBeVisible();
+        await expectCapacityText(page, 'per-log', 'per-log, another field invalid');
+    });
+});
+
+// ══════════════════════════════════════════════════════════════════════
 test.describe('trend capacity planner: labels and keyboard', () => {
 
     test('every control has a label, and the visible captions are the ones named', async ({ page }) => {
@@ -405,8 +483,8 @@ test.describe('trend capacity planner: labels and keyboard', () => {
             ['combobox', 'Logging interval unit', 'tcp-interval-unit'],
             ['spinbutton', 'Change-of-value points', 'tcp-cov-count'],
             ['spinbutton', 'Changes per hour, per point (your estimate)', 'tcp-cov-rate'],
-            ['spinbutton', 'Capacity, in records', 'tcp-capacity'],
-            ['combobox', 'What that number counts', 'tcp-capacity-mode'],
+            ['combobox', 'Which record limit', 'tcp-capacity-mode'],
+            ['spinbutton', CAPACITY_TEXT['per-log'].label, 'tcp-capacity'],
             ['spinbutton', 'Retention target, in days', 'tcp-target'],
         ];
         for (const [role, name, id] of named) {
@@ -414,7 +492,15 @@ test.describe('trend capacity planner: labels and keyboard', () => {
         }
         // The capacity hint is attached to its field, not just near it.
         await expect(page.locator('#tcp-capacity')).toHaveAttribute('aria-describedby', 'tcp-capacity-hint');
-        await expect(page.locator('#tcp-capacity-hint')).toContainText('This tool carries none.');
+        await expectCapacityText(page, 'per-log', 'seeded');
+        // The number's name follows the select; the select's own name does not move.
+        await set(page, { mode: 'shared' });
+        await expect(page.getByRole('spinbutton', { name: CAPACITY_TEXT.shared.label, exact: true }))
+            .toHaveAttribute('id', 'tcp-capacity');
+        await expect(page.getByRole('spinbutton', { name: CAPACITY_TEXT['per-log'].label, exact: true })).toHaveCount(0);
+        await expect(page.getByRole('combobox', { name: 'Which record limit', exact: true }))
+            .toHaveAttribute('id', 'tcp-capacity-mode');
+        await expectCapacityText(page, 'shared', 'shared');
     });
 
     test('Tab reaches every control in order, and typing recalculates', async ({ page }) => {
@@ -427,20 +513,25 @@ test.describe('trend capacity planner: labels and keyboard', () => {
         }
         expect(reached).toEqual(CONTROLS);
 
-        // Keyboard only: Shift+Tab back to the capacity field, retype it.
+        // Keyboard only: Shift+Tab back to the capacity field (the hint
+        // under it takes no focus), retype it.
         await page.focus('#tcp-target');
-        await page.keyboard.press('Shift+Tab');
         await page.keyboard.press('Shift+Tab');
         expect(await page.evaluate(() => document.activeElement.id)).toBe('tcp-capacity');
         await page.keyboard.press('Control+A');
         await page.keyboard.type('3000');
         await expect(page.locator('#tcp-days-interval')).toHaveText('31.2 days');
-        // A select is operable from the keyboard too.
-        await page.keyboard.press('Tab');
+        // A select is operable from the keyboard too: one more Shift+Tab
+        // reaches the mode select above the number.
+        await page.keyboard.press('Shift+Tab');
         expect(await page.evaluate(() => document.activeElement.id)).toBe('tcp-capacity-mode');
         await page.keyboard.press('ArrowDown');
         await expect(page.locator('#tcp-capacity-mode')).toHaveValue('shared');
         await expect(page.locator('#tcp-days-shared')).toHaveText('1.1 days (27.2 hours)'); // 3000 ÷ 2640 = 1.136 d = 27.27 h
+        await expectCapacityText(page, 'shared', 'changed from the keyboard');
+        // and Tab leads from the select to the number it describes
+        await page.keyboard.press('Tab');
+        expect(await page.evaluate(() => document.activeElement.id)).toBe('tcp-capacity');
     });
 });
 
@@ -509,8 +600,10 @@ test.describe('trend capacity planner: phone width', () => {
     for (const theme of ['dark', 'light']) {
         test(`${theme}: nothing scrolls sideways at 360px, in any state`, async ({ page }) => {
             await open(page, { theme, width: 360, height: 740 });
+            await expectCapacityText(page, 'per-log', 'seeded');              // both modes' captions and hints are measured
             expect(await offenders(page), 'seeded').toEqual([]);
             await set(page, { mode: 'shared', capacity: 10000 });            // the long "None:" sentence
+            await expectCapacityText(page, 'shared', 'shared');
             expect(await offenders(page), 'shared, no interval fits').toEqual([]);
             await set(page, { mode: 'per-log', intervalCount: 1, intervalValue: 1, covCount: 0, capacity: 2000, targetDays: 2 });
             expect(await offenders(page), 'days and hours').toEqual([]);
@@ -623,12 +716,14 @@ test.describe('trend capacity planner: the ink is readable in both themes', () =
                     }
                 }
             };
+            await expectCapacityText(page, 'per-log', 'seeded');
             await take('seeded, falls short (.error)');
             await set(page, { capacity: 3000 });
             await take('mixed (.warn)');
             await set(page, { capacity: 5000 });
             await take('holds (.ok)');
             await set(page, { mode: 'shared', capacity: 10000 });
+            await expectCapacityText(page, 'shared', 'shared');
             await take('shared, no interval fits');
             await set(page, { capacity: '' });
             await take('muted, failure callout');
@@ -639,7 +734,7 @@ test.describe('trend capacity planner: the ink is readable in both themes', () =
             // Sanity floors: the walk reached every surface it exists for.
             for (const id of ['tcp-verdict', 'tcp-formula', 'tcp-callout', 'tcp-days-interval', 'tcp-days-shared',
                 'tcp-need-capacity', 'tcp-need-interval', 'tcp-need-interval-note', 'tcp-capacity-hint', 'tcp-capacity',
-                'tcp-capacity-mode']) {
+                'tcp-capacity-mode', 'tcp-capacity-label']) {
                 expect(seen.has(id), 'measured ' + id).toBe(true);
             }
             expect(measured).toBeGreaterThan(150);
