@@ -690,11 +690,11 @@ test.describe('quiz engine — numeric answer box', () => {
     // On its own line, about 0.4rem under the box, moving nothing in the
     // box + unit row when it appears or goes. Document coordinates, so a
     // scroll between measurements cannot fake a shift. The row's own
-    // shape is pinned too — the unit on the box's line at the row's far
-    // end — because the global input[type="text"] block makes the box
-    // width: 100%, so a row that WRAPS drops the unit onto a line of its
-    // own in both states, which the before/after comparison alone would
-    // not see.
+    // shape is pinned too — the unit on the box's line, one row gap after
+    // it — because a row that WRAPS drops the unit onto a line of its own
+    // in both states, which the before/after comparison alone would not
+    // see. (tests/quiz-look.spec.js pins the box's 9rem width and the
+    // two-word unit at 320px.)
     test('the hint sits ~0.4rem under the box and moves nothing in the row', async ({ page }) => {
         expect(await mountFixture(page, [Q_10K])).toBe(true);
         await box(page).focus();
@@ -732,8 +732,9 @@ test.describe('quiz engine — numeric answer box', () => {
         expect(before.unit.right - before.unit.left, 'the unit label has a box').toBeGreaterThan(0);
         expect(before.unit.top, 'the unit sits on the box\'s line').toBeGreaterThan(before.input.top);
         expect(before.unit.bottom, 'the unit sits on the box\'s line').toBeLessThan(before.input.bottom);
-        expect(Math.abs(before.unit.right - before.row.right), 'the unit ends the row').toBeLessThanOrEqual(0.5);
         expect(before.unit.left, 'the unit follows the box').toBeGreaterThan(before.input.right);
+        expect(Math.abs(before.unit.left - before.input.right - 0.5 * before.rem),
+            'the unit sits one 0.5rem row gap after the box').toBeLessThanOrEqual(0.5);
 
         await box(page).pressSequentially('abc');
         await expect(hint(page)).toBeVisible();

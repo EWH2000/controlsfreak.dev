@@ -974,7 +974,8 @@ section headers).
   compact. When adding a new *chrome-level* interactive (nav,
   toggle, tab, settings control), add its selector here rather than
   setting a per-component `min-height`. The form-control family
-  (`.field` inputs + selects, `.ps-input`) and the measured-short
+  (`.field` inputs + selects, `.ps-input`, the quiz answer box
+  `input.quiz-numeric-input`) and the measured-short
   buttons (`.copy-btn`, `.quiz-action`) are in the block too —
   successive measurement passes (audit-2026-06 #24, codebase-issues
   #164 / #172) disproved the old "already clear 44px" claims; only

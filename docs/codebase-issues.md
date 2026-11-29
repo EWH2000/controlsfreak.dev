@@ -16353,7 +16353,7 @@ carries the correction. No page text PR #663 shipped makes the
 whole-range claim.
 Open, MEDIUM.
 
-### 341. Quiz snippets wider than about 33 characters run off a phone screen *(noticed 2026-11-27, rendering PR #662's question at 375 px)*
+### 341. Quiz snippets wider than about 33 characters run off a phone screen *(noticed 2026-11-27, rendering PR #662's question at 375 px)* *(marker shipped 2026-11-28 · PR #680; the hand re-wrap is open)*
 
 `.quiz-snippet` is `white-space: pre; overflow-x: auto` (`styles.css`),
 so a long line does not wrap; it scrolls sideways inside its box. At
@@ -16374,6 +16374,29 @@ with a look to judge, and each run carried its one shared-code change
 already — the shuffle, then the number box. Next: with the six-bank
 run, whose new snippets it also constrains, in one stylesheet change
 with #343. The owner is shown a before and after.)*
+
+*(2026-11-28 · PR #680: the marker shipped. A snippet that overflows
+shows a solid 3px `--amber-fill` bar on each side that has more to
+scroll to; one that fits shows none. It is three background layers on
+`.quiz-snippet`: two covers in the snippet's own colour attached
+`local`, over one layer attached `scroll` that paints both bars. The
+bar measures 8.10:1 on `--surface-3` in dark and 3.10:1 in light,
+against WCAG 1.4.11's 3:1, so the light figure has little room.
+`tests/quiz-look.spec.js` pins the bar at rest, at the end and on a
+snippet that fits. Left as built: glyphs that scroll under an edge are
+drawn over the bar; a browser without `background-attachment: local`
+shows no bar, which is the old look; and one layer paints both bars
+because `tests/fill-token-misuse.spec.js` counts every `-fill`
+reference while its sink classifier credits one use per declaration,
+so two references in one `background-image` fail it (a classifier
+that credited each reference would allow a layer per side). Two edges
+the blind review worked out from the rule, not measured on a screen:
+an overflow under 3px shows no bar, and the box's right padding counts
+as scrollable, so a line that overruns its content box by up to 16px
+shows a bar with every glyph already in view. **Still open, LOW:** no bank's snippet was re-wrapped.
+A prose note that would fit a phone after a hand re-wrap still scrolls,
+now with the bar. A before and after is on the board for the owner,
+as an optional look.)*
 
 ### 342. Leftovers from the first quiz run, collected *(noticed 2026-11-27, the blind reviews of PR #668, #669 and #670; each LOW, take opportunistically)*
 
@@ -16429,7 +16452,7 @@ and took the two items marked below; #341 moved to the six-bank run.)*
 
 Open, LOW.
 
-### 343. Quiz paragraph and input rules lose to two broader selectors, so several of their declarations do not apply *(noticed 2026-11-27, the number-box lane and its blind reviews; pre-existing, LOW)*
+### 343. Quiz paragraph and input rules lose to two broader selectors, so several of their declarations do not apply *(noticed 2026-11-27, the number-box lane and its blind reviews; pre-existing, LOW)* *(cascade fixed 2026-11-28 · PR #680; the smaller items are open)*
 
 Every quiz mounts inside `.tool-card > .tool-body`. Two general rules
 out-rank the quiz block's single-class rules there, whatever the source
@@ -16466,6 +16489,27 @@ six-bank run. Two smaller items from the same lane: the engine's
 with `setAttribute`; the helper is unchanged); and a reveal-panel
 locator on `.quiz-reveal-right` can now match two paragraphs, because
 the read line reuses that class. Open, LOW.
+
+*(2026-11-28 · PR #680: the cascade is fixed. The five paragraph
+rules are element-qualified (`p.quiz-progress-text`,
+`p.quiz-reveal-status`, `p.quiz-reveal-right`,
+`p.quiz-reveal-learn-more`, `p.quiz-results-sub`) and the answer box is
+`input.quiz-numeric-input`. The box is 9rem wide at 1rem and floored at
+44px in the TOUCH-TARGET FLOOR block (it measured 38px). Its own
+`background` and `color` declarations were removed, not made to win: it
+keeps the `--bg` well and `--text-bright` entry the global field block
+gives, the assistant's choice from two rendered options; both are in
+the board's before and after. `tests/quiz-look.spec.js` pins computed size and colour
+inside the `.tool-card` where a quiz ships. The lane compared every
+declaration of every `.quiz-*` rule with the computed style in thirteen
+quiz states. Found and left: `p.quiz-reveal-status`'s own `color` never
+applies, because every reveal carries a state class; `.quiz-next-link`'s
+colour loses to `.tool-body a` at the same value; none of the five
+paragraphs declares a `line-height`, so `.tool-body p`'s 1.8 still sets
+it; and an `explain` that ever held a `<p>` would draw at 0.95rem, not
+the explain block's 0.92rem (no bank has one today). The two smaller
+items above, the `el()` helper and the `.quiz-reveal-right` locator, are
+unchanged. Open for those, LOW.)*
 
 ### 344. Cloudflare injects its Web Analytics beacon at the edge; the privacy page says there are no analytics *(noticed 2026-11-27, a real-browser check of production after PR #672; owner's to settle — the Cloudflare dashboard is his)* *(addressed 2026-11-27 · PR #674, merged)*
 
