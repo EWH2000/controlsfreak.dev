@@ -15,15 +15,23 @@
 //
 // THE SCRIPT, NOT THE REVIEWER, DECIDES WHAT A REVIEW COUNTS FOR. A
 // review counts only for the commit the script asked it to read (its
-// `headSha` must name that commit), `clean` is its own flag AND an empty
-// must-fix list AND an evidence row for every new id, and a verdict that
-// disagrees with itself ends the lane unclean. `status` says how a lane
-// ended: 'reviewed' (read `clean`), 'draft-failed', 'review-failed',
+// `headSha` must name that commit). The lane keeps its own list of the
+// questions it added (the drafter's ids, less what a fixer cut, plus
+// what a fixer added); a review that leaves one of them out of `newIds`
+// is incomplete, and an id the reviewer finds that the lane did not
+// know is kept and must be evidenced like the rest. `clean` is the
+// reviewer's flag AND an empty must-fix list AND an evidence row for
+// every one of those ids; a verdict that disagrees with itself ends the
+// lane unclean. `status` says how a lane ended: 'reviewed' (read
+// `clean`), 'nothing-added', 'draft-failed', 'review-failed',
 // 'review-sha-mismatch', 'review-inconsistent', 'review-incomplete',
-// 'fix-failed', 'lane-threw'. `open` is the must-fix list of the last
-// review that returned (null if none did); that review read
-// `lastReviewedSha`, and when that is not `headSha` a fixer has run
-// since and nobody has read its work.
+// 'fix-failed', 'lane-threw'. `reviewedFinalHead` says a review that
+// named the final head returned; `clean` says its verdict was also
+// accepted. `open` is the must-fix list of the last review that returned
+// for the commit it was asked to read (null if none did), and
+// `lastReviewedSha` is that commit. When `reviewedFinalHead` is false a
+// fixer may have moved the branch: after 'fix-failed', `headSha` is the
+// last head the script knows, not necessarily the branch tip.
 //
 // NO PR PER BANK (since 2026-11-28). The orchestrator keeps a run to a
 // few pull requests, so the lanes stop at a pushed branch and the
@@ -36,13 +44,16 @@
 // the cited source file (grep the quote; a quote that only matches a
 // comment does not count), and each new question rendered once. A bank
 // that is still not clean after the third review has the offending
-// question CUT, not argued, or is left out of the PR. A bank file the
+// question CUT, not argued, or is left out of the PR. A lane that ended
+// any other way (a failed draft, review or fixer, a verdict the script
+// rejected, a stage that threw) is left out. A bank file the
 // orchestrator changes after the lane's last review (a cut, a narrowed
 // sentence) no longer matches its reviewed head: that change is read by
 // the PR's blind review of the final head instead.
 //
-// MODELS (owner rule, 2026-11-28): drafts, reviews and fixes are all
-// Opus. Every agent() call names its model, because a call that does not
+// MODELS: drafts, reviews and fixes are all Opus. That is the
+// assistant's reading of the owner's rule of 2026-11-28 on agent models
+// (CLAUDE.md §Workflow has his words and the tiers). Every agent() call names its model, because a call that does not
 // inherits the session's.
 //
 // args.banks        required — bank slugs (html/_data/quizzes/<slug>.js), or
@@ -126,7 +137,7 @@ QUESTION SCHEMA (from html/scripts/quiz-engine.js's header — the bank is 'modu
   A numeric answer is typed into a text box the engine parses itself. A comma or a point may be read as the decimal mark, so never write a question whose answer times or divided by 1000 is also a believable answer, keep the tolerance tight, and never expect a typed unit or an exponent ('1e4').
 `
 
-const OWNER_STANCES = `OWNER STANCES (docs/audits/2026-10-reentry/rulings.md §18 and the 2026-11-26 rulings — honour them in prompts and explains): derivative has limited use in HVAC (most programmers leave it at zero) and is never the first knob on a lagging coil; a coil or terminal valve may be two-way OR three-way (mixing or diverting); say "modulating" before you imply a 0–100 % command, because two-position valves exist; 'deadband' has two senses — disambiguate; the house spelling in visible text is "freeze stat" (two words); mixed-air temperature is not a fast loop; no vendor product names; never the phrase 'plain English'; no coming-soon promises; the practice landing's pills describe the RUN (defaultCount), not the bank, so do not touch them. Every fact in a prompt, a choice or an explain must be in the source lesson, above all every number, threshold, "first suspect" and trend snippet — never invent a field figure; if the lesson does not carry it, the question does not either. Where the lesson hedges ('most often', 'some', 'commonly'), a question says that or LESS, never more: several of those hedges are the owner's own field statements. An explain never tells the reader what ANOTHER page or tool will show when they try it ("the tuner shows…", "open the simulator and watch…"): nobody drove that page for this bank, and one such sentence shipped the opposite of what the page does.`
+const OWNER_STANCES = `OWNER STANCES (docs/audits/2026-10-reentry/rulings.md §18 and the 2026-11-26 rulings — honour them in prompts and explains): derivative has limited use in HVAC (most programmers leave it at zero) and is never the first knob on a lagging coil; a coil or terminal valve may be two-way OR three-way (mixing or diverting); say "modulating" before you imply a 0–100 % command, because two-position valves exist; 'deadband' has two senses — disambiguate; the house spelling in visible text is "freeze stat" (two words); mixed-air temperature is not a fast loop; no vendor product names; never the phrase 'plain English'; no coming-soon promises; the practice landing's pills describe the RUN (defaultCount), not the bank, so do not touch them. Every fact in a prompt, a choice or an explain must be in the source lesson (or, for a neighbouring fact, in the lesson the explain names), above all every number, threshold, "first suspect" and trend snippet — never invent a field figure; if the lesson does not carry it, the question does not either. Where the lesson hedges ('most often', 'some', 'commonly'), a question says that or LESS, never more: several of those hedges are the owner's own field statements. An explain never tells the reader what ANOTHER page or tool will show when they try it ("the tuner shows…", "open the simulator and watch…"): nobody drove that page for this bank, and one such sentence shipped the opposite of what the page does.`
 
 const WRITER_RULES = `
 GROUND RULES: you are worktree-isolated — run 'git rev-parse --show-toplevel' and 'git worktree list' first and never touch the primary checkout (the first line of 'git worktree list'). A fresh worktree has no node_modules: link the primary checkout's, 'ln -s <primary>/node_modules node_modules' (this box ignores it through .git/info/exclude; never stage it; run 'npm ci' only if that directory does not exist). 'git fetch origin' first. Absolute paths; no 'cd' in compound commands. Stage files BY NAME — never 'git add -A' or 'git add .'. Ports 8000–8099 and 9474–9498 are taken on this box; use only the PORT given. Any throwaway Playwright config is named 'playwright.local.config.js' (ignored the same way), lives in your worktree root and is never staged or committed; it requires the repo's playwright.config.js, sets use.baseURL to http://localhost:<PORT>, testDir to your worktree's tests dir, and webServer { command: 'npm run build && python3 -m http.server <PORT> --directory _site', url: 'http://localhost:<PORT>/sitemap.xml', cwd: <worktree>, reuseExistingServer: false }. ${LOCK} Run Playwright in the foreground. Leave no server running ('pgrep -af "http.server <PORT>"' empty) when you finish. Never force-push, never rebase a pushed branch, never use sudo. You open NO pull request and you never merge: the orchestrator assembles the banks into one PR. Do not delete your worktree.
@@ -166,14 +177,14 @@ You change no file and need no worktree, no build and no browser. 'git cat-file 
 You review BLIND: judge only that diff and the source pages. Do NOT read commit messages, 'git log', any pull request, or any earlier review or fix note — what the author says the change does is not evidence.
 ${OWNER_STANCES}
 ${SCHEMA}
-The new question ids, as far as the lane knows: ${JSON.stringify(ids)}. A fixer may have replaced or cut one, so the DIFF is the authority: review every question the diff adds, and return their ids as newIds.
-For EACH new question in ${b.file}, check against the source lesson(s) (html${b.lesson}, or the pages the practice page points at for a drill) and your own domain knowledge of building controls / HVAC (domain knowledge may REFUTE a question; it never stands in for a source the lesson does not carry):
+The new question ids, as far as the lane knows: ${JSON.stringify(ids)}. A fixer may have replaced or cut one, so the DIFF is the authority: review every question the diff adds and return ALL their ids as newIds (the script rejects a review that leaves out one the lane knows it added), and return the ids of existing questions the diff changes as editedExistingIds (an empty list if none).
+For EACH new question in ${b.file}, and for any EXISTING question the diff changes (an earlier fix round may have edited one because a reviewer asked for it: judge the edited text exactly as you would new text), check against the source lesson(s) (html${b.lesson}, or the pages the practice page points at for a drill) and your own domain knowledge of building controls / HVAC (domain knowledge may REFUTE a question; it never stands in for a source the lesson does not carry):
 1. Is the keyed answer actually correct? Could a competent tech defend a different choice? (A defensible alternative = must-fix: reword or re-key.)
 2. Does the explain contradict the lesson, the site's other lessons, physics, or the OWNER STANCES above? Any number wrong? Any °F figure with no metric parenthetical, any parenthetical mis-rounded, or a delta not computed from the displayed operands? Does any fact, number, threshold, "first suspect" or trend snippet appear that the source lesson does not carry (an invented field figure = must-fix: remove it)? Does anything say MORE than the lesson where the lesson hedges (must-fix: use the lesson's hedge)? Does any explain say what another page or tool will show?
 3. Does the prompt leak the answer, or does a 'gotcha' name the trap in the prompt? Does the question duplicate an existing one in this bank or a neighbouring bank in substance, or does an existing question in this bank give it away? Is the keyed choice the longest? Does anything cite a choice by letter or position, or use "all / none of the above"? For a numeric: is the tolerance tight, and is the answer times or divided by 1000 clearly not believable? A remedy targets the NEW question (move it, reword it, cut it); name an edit to an existing question only when nothing else can work, and say in the fix that it is one.
 4. Does the learnMore anchor exist as an id in the lesson source ('grep -n' it), and is it the RIGHT section?
 5. Vendor product names, 'plain English', coming-soon promises, 'deadband' used ambiguously, a spelling other than "freeze stat" in visible text, HTML in prompts or explains beyond ${INLINE_HTML}? (Advisory only: a new snippet line over 30 characters that is not a table needing its columns.)
-6. Did the header's coverage sentence stay countable-but-uncounted? Was an existing question changed, or anything outside the bank file ('git diff origin/main...${head} --stat' must list ${b.file} and nothing else)?
+6. Did the header's coverage sentence stay countable-but-uncounted? Was an existing question changed? An edit confined to what a give-away or a contradiction needs, and sound under items 1 to 5, is acceptable; any other change to an existing question is a must-fix (restore it). Was anything outside the bank file touched ('git diff origin/main...${head} --stat' must list ${b.file} and nothing else)?
 Return mustFix (question id, exact problem, exact fix) and advisory (style nits); clean=true only when mustFix is empty (the script rejects a verdict whose flag and list disagree). Also return evidence: for EVERY new question, at least one row whose id is that question's id (the script rejects a clean verdict that leaves a new id without one), giving the one sentence in the source that makes its keyed answer correct — claim (what the question asserts), file (repo-relative path), line (number), quote (copied VERBATIM from that line of rendered prose or code, not from a comment, short enough to grep). The orchestrator greps each quote; a quote it cannot find counts against the question. And headSha: the commit you reviewed, in full ('git rev-parse ${head}').`
 }
 
@@ -183,24 +194,25 @@ const REVIEW_SCHEMA = {
     clean: { type: 'boolean' },
     headSha: { type: 'string' },
     newIds: { type: 'array', items: { type: 'string' } },
+    editedExistingIds: { type: 'array', items: { type: 'string' } },
     mustFix: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, problem: { type: 'string' }, fix: { type: 'string' } }, required: ['id', 'problem', 'fix'] } },
     advisory: { type: 'array', items: { type: 'string' } },
     evidence: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, claim: { type: 'string' }, file: { type: 'string' }, line: { type: 'integer' }, quote: { type: 'string' } }, required: ['id', 'claim', 'file', 'quote'] } },
   },
-  required: ['clean', 'headSha', 'newIds', 'mustFix', 'advisory', 'evidence'],
+  required: ['clean', 'headSha', 'newIds', 'editedExistingIds', 'mustFix', 'advisory', 'evidence'],
 }
 
 function fixPrompt(b, head, v) {
   return `${WRITER_RULES}
 Fix the '${b.slug}' bank per the reviewer. The branch '${b.branch}' is checked out in the drafter's worktree, so do NOT check it out by name: in your own worktree run 'git fetch origin' then 'git checkout --detach ${head}'. PORT ${b.port + 2}. Apply EXACTLY these must-fix items to ${b.file}:
 ${JSON.stringify(v.mustFix, null, 2)}
-Keep ids stable unless a fix says to re-key; a question you REPLACE with a different one gets a new id, named in your notes. If a fix cannot be made without inventing a number or a claim the source lesson does not carry, CUT the question instead (the bank then ships one short of ${TARGET}) and list its id in cutIds. Touch no other file, and edit an EXISTING question only when a must-fix item names that edit (say so in notes). Re-run tests/quiz-banks.spec.js, tests/metric-spans.spec.js and tests/link-integrity.spec.js. Commit ('quiz: review fixes to the ${b.slug} bank', the body naming each fix) and push with 'git push origin HEAD:refs/heads/${b.branch}' (a plain fast-forward; never force). Return headSha ('git rev-parse HEAD' after the push), cutIds (the ids you cut, or an empty list) and notes.`
+Keep ids stable unless a fix says to re-key; a question you REPLACE with a different one gets a new id: list the old id in cutIds and the new one in addedIds. If a fix cannot be made without inventing a number or a claim the source lesson does not carry, CUT the question instead (the bank then ships one short of ${TARGET}) and list its id in cutIds. Touch no other file, and edit an EXISTING question only when a must-fix item names that edit (say so in notes). Re-run tests/quiz-banks.spec.js, tests/metric-spans.spec.js and tests/link-integrity.spec.js. Commit ('quiz: review fixes to the ${b.slug} bank', the body naming each fix) and push with 'git push origin HEAD:refs/heads/${b.branch}' (a plain fast-forward; never force). Return headSha ('git rev-parse HEAD' after the push), cutIds (the ids you cut or replaced, or an empty list), addedIds (the ids of questions you added, or an empty list) and notes.`
 }
 
 const FIX_SCHEMA = {
   type: 'object',
-  properties: { headSha: { type: 'string' }, cutIds: { type: 'array', items: { type: 'string' } }, notes: { type: 'string' } },
-  required: ['headSha', 'cutIds'],
+  properties: { headSha: { type: 'string' }, cutIds: { type: 'array', items: { type: 'string' } }, addedIds: { type: 'array', items: { type: 'string' } }, notes: { type: 'string' } },
+  required: ['headSha', 'cutIds', 'addedIds'],
 }
 const MAX_REVIEWS = 3
 
@@ -213,10 +225,14 @@ const results = await pipeline(
   (b) => agent(draftPrompt(b), { label: `draft:${b.slug}`, phase: 'Draft', model: 'opus', isolation: 'worktree', schema: DRAFT_SCHEMA }),
   async (d, b) => {
     if (!d || !d.headSha) return { slug: b.slug, status: 'draft-failed', branch: b.branch, file: b.file, clean: false, reviewedFinalHead: false }
+    if (d.newQuestions.length === 0) return { slug: b.slug, status: 'nothing-added', branch: b.branch, file: b.file, headSha: d.headSha, clean: false, reviewedFinalHead: false, notes: d.notes }
     // review → fix → review → fix → review. The lane can only end clean on
     // an accepted REVIEW of `head`; a fixer that fails, or that pushed
     // something no review has read, leaves reviewedFinalHead false.
     let head = d.headSha
+    // `ids` is the lane's own list of the questions it added: the drafter's,
+    // less what a fixer cut, plus what a fixer or a reviewer adds to it. A
+    // reviewer can add to it, never take from it.
     let ids = d.newQuestions.map((q) => q.id)
     const cut = []
     const fixNotes = []
@@ -229,13 +245,17 @@ const results = await pipeline(
       const v = await agent(reviewPrompt(b, head, ids, round), { label: `review:${b.slug}:r${round}`, phase: 'Review', model: 'opus', schema: REVIEW_SCHEMA })
       if (!v) { status = 'review-failed'; break }
       if (!sameCommit(v.headSha, head)) { status = 'review-sha-mismatch'; break }
+      // A review read this commit. Whether its verdict is accepted is
+      // decided below and reported as `clean`.
       last = v; lastSha = head; reviewedFinalHead = true
-      // The diff, not the drafter's list, says which questions are new: a
-      // fixer may have replaced one under a new id.
-      ids = v.newIds
+      // The review must cover every question the lane knows it added; one
+      // the reviewer found in the diff that the lane did not know is kept.
+      const unread = ids.filter((id) => !v.newIds.includes(id))
+      ids = ids.concat(v.newIds.filter((id) => !ids.includes(id)))
+      if (unread.length) { status = 'review-incomplete'; break }
       // The script decides what clean means, not the reviewer's flag alone.
       if (v.clean !== (v.mustFix.length === 0)) { status = 'review-inconsistent'; break }
-      if (v.clean && !(ids.length > 0 && ids.every((id) => v.evidence.some((e) => e.id === id)))) { status = 'review-incomplete'; break }
+      if (v.clean && !ids.every((id) => v.evidence.some((e) => e.id === id))) { status = 'review-incomplete'; break }
       isClean = v.clean
       if (isClean || round === MAX_REVIEWS) break
       // From here the branch may move, so nothing is "reviewed" until the
@@ -246,14 +266,16 @@ const results = await pipeline(
       head = f.headSha
       if (f.notes) fixNotes.push(`r${round}: ${f.notes}`)
       for (const id of f.cutIds || []) { cut.push(id); ids = ids.filter((x) => x !== id) }
+      for (const id of f.addedIds || []) { if (!ids.includes(id)) ids.push(id) }
     }
     return {
       slug: b.slug, status, branch: b.branch, file: b.file, headSha: head, fromCount: d.fromCount,
-      // newIds and newQuestions always list the same questions; one a fixer
-      // added is not in the drafter's list, so it carries a placeholder.
+      // newIds and newQuestions always list the same questions; one that is
+      // not in the drafter's list (a fixer's replacement, or a question the
+      // drafter did not report) carries a placeholder that says only that.
       newIds: ids,
-      newQuestions: ids.map((id) => d.newQuestions.find((q) => q.id === id) || { id, type: null, anchor: null, section: 'added by a fixer: see fixNotes' }),
-      cutIds: cut,
+      newQuestions: ids.map((id) => d.newQuestions.find((q) => q.id === id) || { id, type: null, anchor: null, section: "not in the drafter's list" }),
+      cutIds: cut, editedExistingIds: last ? last.editedExistingIds : [],
       clean: isClean && reviewedFinalHead, reviewedFinalHead, reviewedSha: reviewedFinalHead ? head : null, lastReviewedSha: lastSha,
       open: last ? last.mustFix : null, advisory: last ? last.advisory : [], evidence: last ? last.evidence : [],
       specsRun: d.specsRun, notes: d.notes, fixNotes,
@@ -262,5 +284,5 @@ const results = await pipeline(
 )
 // A lane whose stage threw comes back null; report it, never drop it.
 const done = results.map((r, i) => r || { slug: BANKS[i].slug, status: 'lane-threw', branch: BANKS[i].branch, file: BANKS[i].file, clean: false, reviewedFinalHead: false })
-log(`${done.length} bank lane(s) finished; ${done.filter((r) => r.clean).length} clean on their final head — the orchestrator assembles those into one PR, greps the evidence quotes, renders the new questions once, and merges on green CI`)
+log(`${done.length} bank lane(s) finished; ${done.filter((r) => r.clean).length} clean on their final head — the orchestrator assembles those into one PR (a bank left unclean only by a question it then cuts may join; a lane that ended any other way is left out), greps the evidence quotes, renders the new and edited questions once, and merges on green CI`)
 return { results: done }
