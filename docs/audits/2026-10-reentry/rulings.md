@@ -1033,3 +1033,74 @@ Dispositions (the assistant's, not his words):
   published to be cited (manufacturer application guides and service
   bulletins, government and national-laboratory guides), each cited,
   never their wording. His own stories stay the first source.
+
+## 29. The next five, a PDF wish, and where a bigger bus game belongs *(2026-11-28, night)*
+
+Two messages from the owner, after the quiz-banks run and his note
+about the quiz code box (codebase-issues #349). The first, in full:
+
+> So to be clear we have finished all goals and are ready to start a
+> new arc?
+
+The assistant answered yes, with one qualifier (item 3 of the week's
+five was ticked on the assistant's call, see §28). The qualifier
+ended: "If you'd rather that item stay open until the longest-answer
+problem is fixed, say so and it becomes the first item of the next
+five." The assistant then suggested a next five in these words: "For the next five, my suggestion is those
+first three plus two new builds from your field list: the BACnet
+addressing planner and the trend capacity planner. Tell me to go with
+that, or name your own five or a theme, and I'll put it on the board."
+"Those first three" were the code box edge gap, the longest-answer
+rework and the Pump Control lesson fix.
+
+The second, in full:
+
+> I think that's a really good theme, I really like the addressing
+> planner. I don't know if we can do export to PDF on that but I know
+> that would be useful. Also I've been thinking about and using the
+> bus page and I'm debating on if the extra levels should go in that
+> page, or if a sim page with the more complex bus and randomized
+> issues is worth it, I think so, but not to start right now. I'd be
+> interested to hear your evaluation. Also I know these replies are
+> both dense and broad in topic so if you need clarification on
+> anything, let me know.
+
+Dispositions (the assistant's, not his words):
+
+- **The five.** "I think that's a really good theme" is read as his
+  yes to the five that were suggested. The reading is the
+  assistant's, and the board says so and invites him to correct it.
+  The board carries the five, unticked, in the order they were
+  listed. The name of the five ("Quiz cleanup and two planners") and
+  its two-week dating are the assistant's. No run has started: a run
+  still takes his word, one item at a time.
+- **"I really like the addressing planner."** Recorded as said. It is
+  not read as an instruction to build it first; the board asks which
+  item he wants first.
+- **Item 3 of the closed week** stays ticked. He did not raise it.
+  That is recorded as nothing raised, not as his approval of the
+  tick. The part it left undone is item 2 of the new five.
+- **PDF export.** His sentence is a wish and a doubt, not a
+  specification: he did not say what the PDF is for, and the board
+  asks. What the assistant found and plans is in
+  `docs/site-ideas-and-friction.md`, under the two planners: no page
+  has a print button or a download today; the plan is the browser's own print
+  dialog over a print layout written for that page, with a CSV
+  download and a Copy button beside it. None of it has been tried in
+  a browser.
+- **The bus question.** He asked for an evaluation and said "not to
+  start right now". Nothing is started, and it is not on the five.
+  The evaluation is the assistant's and is in the same file, under
+  the Bus Section Isolation lesson: a separate simulator page, later,
+  with the lesson left as it is. That agrees with his "I think so".
+  A second read was set to refute it, and it stood on narrower
+  grounds than the first read gave (a bigger
+  building needs a new engine in either home, so the cost of building
+  does not pick between them). It names what would change the
+  answer, and what to ask him before anything is built.
+- **Questions.** He invited them. Three are on the board, the most it
+  holds: which item to run first; what columns his own address list
+  carries and what the PDF is for; and what "networks" means for the
+  bigger game, with how a trunk runs between floors. None of them
+  holds a merge. The board gives a default for which item runs first
+  and for the planner's columns.

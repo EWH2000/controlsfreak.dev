@@ -1,4 +1,4 @@
-# Freeze season
+# Quiz cleanup and two planners
 
 <!-- The owner's one-screen board. Rendered to the home hub by `npm run board`
      (format and rules: .github/scripts/build-board.mjs header). Keep it to
@@ -6,20 +6,22 @@
      anything that needs him is a "Your turn" line, three at most. New
      "Shipped" lines go at the TOP, in plain language. -->
 
-**Week:** Nov 27 – Dec 3
-**Run:** done — Six quiz banks grew, on your green light: Start/Stop Commands, Status & Proof, Temperature Sensors, Commanding Actuators and Controller Wiring are at 15 questions, and Pump Control is at 13. The two look-and-feel fixes to the quiz pages are live (v3.94.1). You looked at the before and after and reported this: in a code box that scrolls, the text has no gap at the box's edge and runs onto the amber bar. That is logged, not fixed, and on the Menu. One thing to know: across the site, the right answer is the longest choice in about four of every five multiple-choice questions. Shuffling does not hide that. Fixing it is on the Menu, for you to pick.
+**Week:** Nov 29 – Dec 12
+**Run:** idle — Nothing is running. The five I suggested are below; I read your reply of Nov 28 as a yes to them. A run starts when you say "run it".
 
 ## The five
 
-- [x] Clear the 15 waiting changes
-- [x] Coil Freeze Protection quiz
-- [x] Quizzes you can't game (done as planned: the shuffle, the number box, six more banks, with Pump Control at 13 of 15; found on the way and not fixed: in most older questions the right answer is the longest choice, now on the Menu)
-- [x] Freeze-season loose ends
-- [x] Finding a break in a dead trunk (live: the lesson "Bus Section Isolation", launched Nov 28 on your word)
+- [ ] Give the quiz code box a gap at its edges, so the text never touches the border or sits on the amber bar (you reported it on Nov 28; you get a before and after)
+- [ ] Rework the older multiple-choice questions so the right answer is not the longest choice, and add a test that holds new questions to it (several runs)
+- [ ] Fix the Pump Control lesson's paragraph on constant-speed pumps and the older quiz explanation that repeats it, and bring back the question that was cut
+- [ ] BACnet addressing planner and collision checker (a new tool, built hidden; it goes public only on your yes)
+- [ ] Trend capacity planner: how many days of history a controller really holds (a new tool, built hidden; it goes public only on your yes)
 
 ## Your turn
 
-Nothing is waiting on you.
+- Say "run it" and name an item. With no name I start at the top, with the quiz code box.
+- For the addressing planner: what columns does your own address list carry, and is the PDF for paper or a file you send to someone? If you would rather just see one, I start from name, device instance, MAC and network.
+- No hurry, for the bigger dead-trunk game: by "networks" do you mean several MS/TP trunks off one router, or several routers? And does a trunk usually stay on one floor, or run from floor to floor?
 
 ## Shipped
 
@@ -45,6 +47,18 @@ Nothing is waiting on you.
 - **Nov 26** — The psych chart labels its mixed-air input by mass and corrects a mix that fogs (v3.92.0); the Workbench filter rack is drawn as pleated media; `main` is locked behind a passing test run. [#651](https://github.com/EWH2000/controlsfreak.dev/pull/651) [#652](https://github.com/EWH2000/controlsfreak.dev/pull/652) [#647](https://github.com/EWH2000/controlsfreak.dev/pull/647) [#657](https://github.com/EWH2000/controlsfreak.dev/pull/657)
 
 ### Calls I made
+
+- I read "I think that's a really good theme" as your yes to the five I suggested, and put them on the board in the order I listed them. Say so if I read too much into it, or if you want the addressing planner first.
+- The name of this five and its dates are mine. I dated it two weeks because, at one item per run, I expect it to take more runs than the last five did: the longest-answer rework is several runs on its own, and each planner is a new page.
+- Last week's item 3 (quizzes you can't game) stays ticked. I said it would become the first item of the next five if you wanted it kept open, and you did not raise it. The part it left undone is item 2 here.
+- PDF export for the addressing planner, which you said would be useful: my plan is a "Print / Save as PDF" button that opens the browser's own print dialog over a layout made for paper, with a CSV download and a Copy button beside it. No page on the site has a print button or a download today (any page can still be printed from the browser's menu), so the addressing planner would be the first. I have not tried it in a browser or on a phone.
+- More levels in the lesson, or a separate simulator page: my evaluation is that the separate page is the better home, later, and that the lesson stays as it is. It is on the Menu, not on this five, since you said not to start it now. The reasoning is in `docs/site-ideas-and-friction.md`, under the Bus Section Isolation lesson.
+
+### Closed weeks
+
+- **Freeze season** (Nov 27 – Dec 3) — all five ticked by Nov 28: clear the 15 waiting changes; the Coil Freeze Protection quiz; quizzes you can't game; freeze-season loose ends; finding a break in a dead trunk, live as the lesson "Bus Section Isolation".
+
+### Calls from Freeze season (Nov 27 – Dec 3)
 
 - Standing from the catch-up night: tests run on a pinned Node version, and editing a PR's title or body re-runs them; `main` takes changes by pull request only, after the tests pass, for you too; no nightly timer (nothing runs unless you say "run it"); the psych engine's two defaults ship as built; Economizers calls the cold-end lockout "low-limit or mixed-air"; October's handoff and dashboard are retired.
 - I merged the 15 without the October walk, each after a second agent reviewed its final version. Those reviews caught a real problem in three of them (Economizers, BACnet Networking, the Duct Static quiz), fixed before merge. What they raised and I left alone is in the ledgers; the loose-ends run took the ones scheduled for it.
@@ -95,22 +109,17 @@ Nothing is waiting on you.
 - The number box is held to at least 44 pixels tall on a touch screen (it would be 38 without that), and its type is 16 pixels. iPhones zoom the page when you tap a field whose type is smaller than that, which is the reason for the size; I cannot test it on one.
 - Your idea of an agent reading forums such as hvac-talk for real stories: I read that forum's notice to automated readers first. It tells AI agents, by name, to stay out of the whole site. I took that as a no: reading a site against its stated wishes is at least the grey area your message names ("If this breaks any copyright rules or even gets into a grey aera, it's not worth it"). No agent read the forum; that notice is all that was fetched. A suggestion in its place is on the Menu.
 - The six banks were my pick: five that sit near freeze season, and Controller Wiring because the new trunk lesson links to it. 24 of the 42 quizzes are still under 15 questions.
-- Pump Control stopped at 13, not 15. Two of its five new questions still drew objections after three reviews, and my rule there is to cut, not argue. One of the two cut questions was correct. The trouble is the Pump Control lesson, which says two different things about a constant-speed pump when the valves throttle: one paragraph says it "keeps pushing the same volume at the same head", and the section after it says "flow drops, but head climbs hard". The second is right. The quiz already carries both versions, in two older questions that can come up back to back. Fixing the paragraph and the older explanation is on the Menu, and the cut question can come back with it.
+- Pump Control stopped at 13, not 15. Two of its five new questions still drew objections after three reviews, and my rule there is to cut, not argue. One of the two cut questions was correct. The trouble is the Pump Control lesson, which says two different things about a constant-speed pump when the valves throttle: one paragraph says it "keeps pushing the same volume at the same head", and the section after it says "flow drops, but head climbs hard". The second is right. The quiz already carries both versions, in two older questions that can come up back to back. Fixing the paragraph and the older explanation is now item 3 of the current five, and the cut question can come back with it.
 - All six banks went into one pull request instead of six, to stay inside my own limit of three pull requests a run. Each bank was still drafted by one agent and checked by another that had not seen the first one's notes.
-- I ticked item 3, because the parts it was planned as are done. Its name promises more than they deliver. While checking the new questions I counted every multiple-choice question on the site: in 291 of the 374 (78%), the right answer is the longest choice. Shuffling hides the letter, not the length. None of the 13 new multiple-choice questions has that tell. Fixing the old ones is hand work, question by question, so it is on the Menu as its own item. Say so if you would rather item 3 stay open until that is done.
+- I ticked item 3, because the parts it was planned as are done. Its name promises more than they deliver. While checking the new questions I counted every multiple-choice question on the site: in 291 of the 374 (78%), the right answer is the longest choice. Shuffling hides the letter, not the length. None of the 13 new multiple-choice questions has that tell. Fixing the old ones is hand work, question by question, so it is its own item, now item 2 of the current five.
 - After the last reviews I narrowed six sentences in the new questions that said a little more than their lessons. One rested on your words: a new explanation said "The field runs the other way" about which safeties the controller sees, where the lesson, from your answer, says "Most often" and "more common". It now says "More often it runs the other way". One sentence in an older Controller Wiring question changed too: it pointed at "the numeric question", and the bank now has two.
 
 ### Menu for the next five
 
-- Give the quiz code box a gap at its edges, so the text never touches the border or sits on the amber bar. You reported it on Nov 28. It is a small change to the look of every quiz page, so you would get a before and after.
-- Rework the older multiple-choice questions so the right answer is not the longest choice, and add a test that holds new questions to it.
-- Fix the Pump Control lesson's paragraph on constant-speed pumps and the older quiz explanation that repeats it, and bring back the question that was cut.
 - More quiz banks: 24 quizzes are still under 15 questions.
-- More levels for the dead-trunk game, with multiple floors and networks. You called it "very enticing" and asked for it to go on the list of future items, not to be worked on now.
-- BACnet addressing planner and collision checker (a small tool)
-- Trend capacity planner (how many days of history a controller really holds)
+- A bigger dead-trunk game, with multiple floors and networks. You called more levels "very enticing" and asked for it to go on the list of future items. On Nov 28 you added: "I'm debating on if the extra levels should go in that page, or if a sim page with the more complex bus and randomized issues is worth it, I think so, but not to start right now." My evaluation: the separate page, later. Before any build it needs a few answers from you on how real trunks run.
 - Schedules, calendars and exceptions (lesson, drill, and a "which entry won" simulator)
-- The MS/TP bus simulator
+- The MS/TP bus simulator: wiring a trunk (polarity, termination, addressing) and watching its token ring re-form and degrade. As I see it, a different thing from the bigger game above, which so far has nothing electrical in it.
 - Make the PID tuner's scenes behave like the loops they name. The fan scene first: it will not overshoot or keep cycling on gain or reset today, and you confirmed what can make a real one hunt (a noisy transducer, the boxes reacting or the drive's ramp; the drive probably least likely). Also "Decent PI" does not settle inside the chart on the opening scene.
 - A fresh Search Console export (your account, about ten minutes)
 - A public "What's new" page
