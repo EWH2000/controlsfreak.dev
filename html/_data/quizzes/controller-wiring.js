@@ -17,6 +17,27 @@
 // leg (which terminal and why), wet vs dry contacts, and the
 // output-side power-vs-signal traps. Don't drift questions across
 // that line when editing either bank.
+//
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset (buildQueue() in quiz-engine.js), and 'sequential'
+// restores bank order inside the draw. Coverage tracks the lesson's
+// sections — power and the shared common (the COM row, the blown fuse
+// as a message, the out-of-phase transformer pair, crossed legs on one
+// shared secondary), the input landings (UI vs BI, the unpolarized
+// thermistor, the 2-wire loop, the three-wire 0-10 V transmitter, the
+// BI contact whose far leg floats, wet vs dry contacts), and the
+// output landings (signal vs power, the unfed BO-C, triacs, floating
+// actuators). The whole-controller section (#putting-together) has no
+// question of its own: its prose is the two output traps put back
+// together, so a capstone there could only repeat what the explains of
+// those two questions already state.
+// Placement breaks the lesson walk in two spots on purpose, because
+// an explain earlier in the walk would otherwise answer a later
+// question: the dead-short and out-of-phase questions sit AHEAD of the
+// crossed-legs pair, whose explains name the blown fuse's message and
+// the 48 V figure; and the 0-10 V gotcha sits AFTER the 2-wire loop
+// question, because its explain says what LOOP+ feeds.
 
 module.exports = [
     // ── Power & the shared common ─────────────────────────
@@ -36,6 +57,31 @@ module.exports = [
     },
     {
         type: 'mcq',
+        id: 'secondary-dead-short-fuse',
+        prompt: 'You energize a panel and the 24 VAC control transformer\'s fuse blows instantly. What is the panel telling you?',
+        choices: [
+            { id: 'a', text: 'The fuse was a dud — fit an identical one and power up again before you start pulling wires.' },
+            { id: 'b', text: 'The fuse is the weak link in the panel — a larger one would let it run, so upsize it.' },
+            { id: 'c', text: 'The circuit is wrong — likely a dead short, hot tied straight to COM with no load between.', correct: true },
+            { id: 'd', text: 'Normal on a brand-new panel\'s first power-up — fit a fresh fuse and it will settle and run.' }
+        ],
+        explain: 'A fuse that blows the instant power lands is the panel telling you, loudly, that <strong>the circuit is wrong</strong> — the textbook case is a dead short across the secondary, hot tied straight to COM with no load between. That\'s by design: the fuse is cheaper than the controller, so it is the part that gives way. An identical fuse into the same short just blows again, a bigger one argues with the message instead of reading it, and an instant blow at power-up is never normal start-up behavior. Find the short before the next fuse goes in.',
+        learnMore: { href: '/education/controller-wiring.html#power', label: 'Controller Wiring — power & the shared common' },
+        tags: ['signals', 'controller-wiring', 'power']
+    },
+    {
+        type: 'numeric',
+        id: 'out-of-phase-transformers-voltage',
+        prompt: 'Two controllers in one panel each run off their <strong>own</strong> 24 VAC transformer, and the two transformers are wired out of phase. At worst, about how many volts can sit between the two devices\' "commons"?',
+        answer: 48,
+        tolerance: 2,
+        unit: 'V',
+        explain: 'Close to <strong>48 V</strong> — the famous <em>"almost 48 volts"</em> war story. With <strong>two separate transformers</strong> wired out of phase, the two "commons" really can sit nearly twice the secondary voltage apart. The fix is the phasing rule: phase them, or fuse and separate them.',
+        learnMore: { href: '/education/controller-wiring.html#power', label: 'Controller Wiring — power & the shared common' },
+        tags: ['signals', 'controller-wiring', 'power']
+    },
+    {
+        type: 'mcq',
         id: 'shared-transformer-crossed-legs',
         prompt: 'Two controllers share one 24 VAC transformer to save space and VA. Controller A\'s 24COM lands on one secondary leg; controller B\'s 24COM lands on the other. Each controller powers up and runs fine on its own bench test. What\'s waiting to happen in the panel?',
         choices: [
@@ -44,7 +90,7 @@ module.exports = [
             { id: 'c', text: 'Both controllers see 48 VAC and burn out the moment power is applied.' },
             { id: 'd', text: 'The controllers run normally, but every analog reading on both is inverted.' }
         ],
-        explain: 'It\'s true that neither AC leg is "positive" — but many controllers <strong>half-wave rectify</strong> their 24 VAC internally, which makes them polarity-sensitive: whichever leg lands on 24COM becomes that device\'s 0 V. Cross the legs between two devices and their two "commons" sit a full 24 V apart, so the first genuinely shared conductor completes a short across the secondary. The blown fuse is the panel telling you, loudly, that the circuit is wrong — by design, since the fuse is cheaper than the controller. The rule is simple and absolute: <strong>on a shared transformer, every COM lands on the same leg.</strong> (The 48 V answer belongs to a different fault — see the numeric question.)',
+        explain: 'It\'s true that neither AC leg is "positive" — but many controllers <strong>half-wave rectify</strong> their 24 VAC internally, which makes them polarity-sensitive: whichever leg lands on 24COM becomes that device\'s 0 V. Cross the legs between two devices and their two "commons" sit a full 24 V apart, so the first genuinely shared conductor completes a short across the secondary. The blown fuse is the panel telling you, loudly, that the circuit is wrong — by design, since the fuse is cheaper than the controller. The rule is simple and absolute: <strong>on a shared transformer, every COM lands on the same leg.</strong> (The famous 48 V figure belongs to a different fault: two separate transformers wired out of phase.)',
         learnMore: { href: '/education/controller-wiring.html#power', label: 'Controller Wiring — power & the shared common' },
         tags: ['signals', 'controller-wiring', 'power']
     },
@@ -76,6 +122,15 @@ module.exports = [
         tags: ['signals', 'controller-wiring', 'inputs']
     },
     {
+        type: 'tf',
+        id: 'thermistor-no-polarity',
+        prompt: 'A 10K thermistor has to be landed with the right polarity — one lead is + and must go on the UI, the other on COM.',
+        answer: false,
+        explain: 'A 10K thermistor is the simplest input on the controller: <strong>two leads, no polarity, no power.</strong> One lead lands on the UI and the other on COM, either way round — the controller, configured for resistance, pushes its own tiny known current through the element and measures the voltage drop. What does matter is that the return actually reaches COM. Polarity and power are the powered transmitters\' worries, not a passive resistance\'s.',
+        learnMore: { href: '/education/controller-wiring.html#inputs', label: 'Controller Wiring — inputs' },
+        tags: ['signals', 'controller-wiring', 'inputs']
+    },
+    {
         type: 'mcq',
         id: 'two-wire-loop-terminal',
         prompt: 'You\'re landing a 2-wire 4-20 mA transmitter on a controller. Which terminal should feed the transmitter\'s + lead, and why that one?',
@@ -88,6 +143,36 @@ module.exports = [
         explain: 'A 2-wire transmitter regulates the current flowing through the loop it sits in, and because its own electronics ride on that loop, the loop must be powered with <strong>DC</strong> — typically 12–30 VDC from the controller\'s loop-power terminal or a separate 24 VDC supply. The path: DC out of <strong>LOOP+</strong>, into the transmitter\'s +, through the transmitter, and back into the input (configured for current) on the − side, where a small internal resistor turns the current into a voltage read against COM. Land the + on the AC hot leg instead and there\'s no DC to regulate — the point reads 0 mA, dead, exactly as if you\'d never powered it at all.',
         learnMore: { href: '/education/controller-wiring.html#inputs', label: 'Controller Wiring — inputs' },
         tags: ['signals', 'controller-wiring', 'inputs', 'loop-power']
+    },
+    {
+        type: 'gotcha',
+        id: 'zero-ten-xmtr-unpowered',
+        prompt: 'A freshly landed 0-10 V transmitter reads 0 and sits there, no matter what it is measuring. The landing sheet reads:',
+        snippet: '<pre class="quiz-snippet">UI2 set for voltage        ✓\nxmtr OUT  → UI2            ✓\nxmtr COM  → COM            ✓\nxmtr PWR  → (nothing landed)\nUI2 reads 0 V, flat</pre>',
+        choices: [
+            { id: 'a', text: 'The transmitter is dead — signal and common are both landed, which is a complete circuit, so swap the device.' },
+            { id: 'b', text: 'It\'s a three-wire device: no power, no signal. That 0 is an unpowered transmitter, not a real low reading.', correct: true },
+            { id: 'c', text: 'The reading is genuine — whatever it measures really is sitting at the very bottom of the transmitter\'s range.' },
+            { id: 'd', text: 'It wants DC loop power from LOOP+ on its signal wire, the same way a 2-wire 4-20 mA transmitter does.' }
+        ],
+        explain: 'A 0–10 V transmitter needs <strong>three</strong> conductors: power (often 24 V from the same control transformer), the 0–10 V signal out to the UI, and its own common back to COM so the controller reads that signal against the same reference. Signal and common alone look complete on a landing sheet, but with no power there is no signal — the point reads 0 and sits there looking like a sensor pegged at the bottom of its range. So don\'t condemn the device or believe the reading until the power terminal is fed. LOOP+ belongs to the 2-wire 4–20 mA loop, where there is no separate signal wire and the loop itself carries the transmitter\'s supply.',
+        learnMore: { href: '/education/controller-wiring.html#inputs', label: 'Controller Wiring — inputs' },
+        tags: ['signals', 'controller-wiring', 'inputs']
+    },
+    {
+        type: 'gotcha',
+        id: 'bi-floating-return',
+        prompt: 'A fan\'s proof-of-flow paddle is landed on BI1. The fan is running and you can see the paddle has swung over, yet BI1 shows OPEN and stays there. The landing sheet reads:',
+        snippet: '<pre class="quiz-snippet">paddle leg 1 → BI1          ✓\npaddle leg 2 → (nothing landed)\nfan running, paddle swung over\nBI1 reads OPEN, every time</pre>',
+        choices: [
+            { id: 'a', text: 'Leg 2 never reaches COM, so the paddle has no circuit to complete — BI1 reads OPEN whatever the fan does.', correct: true },
+            { id: 'b', text: 'The paddle switch has failed inside — it swung over but its contacts aren\'t making, so replace it.' },
+            { id: 'c', text: 'The landing is fine — one leg on BI1 is all a binary input needs, so OPEN means the fan really is moving no air.' },
+            { id: 'd', text: 'Move leg 1 to a UI — a universal input can read a contact with only one leg landed.' }
+        ],
+        explain: 'A BI reads a contact as a circuit: one leg on the BI terminal, the other on <strong>COM</strong>, and the contact either completes that path (CLOSED) or doesn\'t (OPEN). With the far leg landed nowhere there is no path to complete — the paddle can swing all it likes and the input reads <strong>OPEN no matter what the equipment does</strong>. A perfectly good switch reads exactly the same way, so don\'t condemn it, or believe the OPEN, until that leg lands on COM. A UI is no way round it: every input measures between its own terminal and COM, and a return that never reaches COM leaves it nothing to read.',
+        learnMore: { href: '/education/controller-wiring.html#inputs', label: 'Controller Wiring — inputs' },
+        tags: ['signals', 'controller-wiring', 'inputs']
     },
     {
         type: 'tf',
