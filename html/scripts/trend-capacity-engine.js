@@ -125,12 +125,16 @@
 // the target figure: ⌊10d⌋/10 ≤ d < target. What would meet the target
 // is rounded UP (capacity to a whole record, interval to a whole
 // second), so the figure shown always does meet it.
-// One concession to binary floating point: 86400 / 900 × 30 should be
-// 2880 and can come out 2880.0000000000005. Every comparison and every
-// floor/ceil therefore treats a value within a relative EPS (1e-9) of a
-// whole number — or of the target — as equal to it. That is float-noise
-// cleanup at the ninth significant digit, not display rounding, and the
-// spec pins both directions of it at the exact boundary.
+// One concession to binary floating point: 0.7 changes an hour should
+// be 0.7 × 24 = 16.8 records a day, but comes out 16.799999999999997,
+// so 30 days of it is 503.9999999999999 where 504 is meant. Every
+// comparison and every floor/ceil therefore treats a value within a
+// relative EPS (1e-9) of a whole number — or of the target — as equal
+// to it. That is float-noise cleanup at the ninth significant digit,
+// not display rounding. The spec's grid sweeps are what pin it (that
+// 0.7 rate is in the grid): with EPS at 0, the capacity-needed and
+// shortest-interval sweeps fail. The exact-boundary test does not touch
+// it, because its arithmetic is exact.
 // ──────────────────────────────────────────────────────────────────────
 
 'use strict';
@@ -281,7 +285,15 @@ const TrendCapacity = (function () {
     // operands (never a rounded intermediate), so each step closes. A
     // result is joined by '=' only when the figure shown is the exact
     // value; anything rounded (days down, needs up) is joined by '≈'.
+    // The interval is the one operand that may not be a typed number. In
+    // seconds it IS the reader's number, echoed by formatExact like every
+    // other. Converted from min or h, the product carries binary float
+    // noise (0.03 × 60 comes out 1.7999999999999998), so it is rounded
+    // at the 15th significant digit: that recovers the true product
+    // whenever it has 15 digits or fewer, and stays far inside EPS when
+    // it has more.
     function exactRel(raw, shown) { return snap(raw) === shown ? '=' : '≈'; }
+    function near(a, b) { return atLeast(a, b) && atLeast(b, a); }
     function daysRel(d) {
         const text = formatDays(d);
         if (/^under/.test(text)) return 'is ' + text;
@@ -294,14 +306,15 @@ const TrendCapacity = (function () {
         const hasI = r.perPoint.interval !== null;
         const hasC = r.perPoint.cov !== null;
         const I = r.intervalSeconds;
-        const IS = formatNumber(I);
+        const shownI = input.intervalUnit === 's' ? I : Number(I.toPrecision(15));
+        const IS = X(shownI);
         const cap = X(input.capacity);
         const T = X(input.targetDays);
         const iRate = '86,400 ÷ ' + IS;                                  // one interval point, records/day
         const cRate = X(input.covRate) + ' × 24';                         // one change-of-value point
         const parts = [];
         if (hasI && input.intervalUnit !== 's') {
-            parts.push(X(input.intervalValue) + ' ' + input.intervalUnit + ' ' + exactRel(I, Number(IS.replace(/,/g, ''))) + ' ' + IS + ' s.');
+            parts.push(X(input.intervalValue) + ' ' + input.intervalUnit + ' ' + (near(I, shownI) ? '=' : '≈') + ' ' + IS + ' s.');
         }
         if (r.mode === 'per-log') {
             if (hasI) parts.push('Interval log: ' + cap + ' ÷ (' + iRate + ') ' + daysRel(r.days.interval) + '.');

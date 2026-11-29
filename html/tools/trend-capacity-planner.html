@@ -178,9 +178,10 @@ eleventyExcludeFromCollections: true
                     <span class="ps-value muted" id="tcp-need-capacity">—</span>
                 </div>
                 <div class="ps-row" id="tcp-row-need-interval">
-                    <span class="ps-label">Shortest logging interval that holds it</span>
+                    <span class="ps-label" id="tcp-need-interval-label">Shortest interval for the interval logs</span>
                     <span class="ps-value muted" id="tcp-need-interval">—</span>
                 </div>
+                <p class="bit-hint tcp-hint" id="tcp-need-interval-note" hidden>No logging interval changes a change-of-value log, so those logs fall short at any interval; the capacity needed above holds them.</p>
                 <p class="bit-hint tcp-hint">Days and hours are rounded down; the capacity and interval needed are rounded up.</p>
 
                 <div class="result-formula wrap" id="tcp-formula"></div>
@@ -283,6 +284,13 @@ eleventyExcludeFromCollections: true
             const callout = $('tcp-callout');
             const verdict = $('tcp-verdict');
 
+            // With per-log buffers the interval only reaches the interval
+            // logs; with a shared capacity it holds the whole target.
+            $('tcp-need-interval-label').textContent = shared
+                ? 'Shortest logging interval that holds it'
+                : 'Shortest interval for the interval logs';
+            $('tcp-need-interval-note').hidden = true;
+
             if (!r.ok) {
                 VALUE_IDS.forEach((id) => {
                     const el = $(id);
@@ -339,6 +347,7 @@ eleventyExcludeFromCollections: true
                     setLive('tcp-need-interval', intervalText(s.seconds));
                 }
             }
+            $('tcp-need-interval-note').hidden = !(!shared && hasI && r.holds.cov === false);
 
             $('tcp-formula').textContent = r.formula;
         }

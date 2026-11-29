@@ -91,7 +91,8 @@ test.describe('trend-capacity engine: shape and purity', () => {
 
     test('carries no capacity or preset of its own', () => {
         // The only numbers in the code are the day/hour/unit constants,
-        // the float tolerance and small formatting constants. A preset
+        // the float tolerance and small formatting constants (15 is the
+        // significant-digit cleanup of a converted interval). A preset
         // would arrive as a literal record count; none may. String
         // literals are stripped first (the formula's '86,400' is text).
         const code = fs.readFileSync(ENGINE, 'utf8')
@@ -100,7 +101,7 @@ test.describe('trend-capacity engine: shape and purity', () => {
         const literals = new Set((code.match(/\b\d+(\.\d+)?(e-?\d+)?\b/g) || []));
         expect(literals.has('86400'), 'sanity: the scan sees the code').toBe(true);
         for (const n of literals) {
-            expect(['0', '1', '2', '3', '10', '24', '60', '3600', '86400', '1e-9', '0.01'],
+            expect(['0', '1', '2', '3', '10', '15', '24', '60', '3600', '86400', '1e-9', '0.01'],
                 'unexpected numeric literal ' + n).toContain(n);
         }
     });
@@ -243,6 +244,38 @@ test.describe('trend-capacity engine: worked cases (by hand)', () => {
         const exact = plain(E.plan(Object.assign({}, base, { capacity: 2880 })));
         expect(exact.verdict).toEqual({ state: 'ok', text: 'Holds the target of 30 days.' });
         expect(exact.formula).toContain('= 30.0 days');
+    });
+
+    // The formula prints the interval operand exactly, never rounded to
+    // two decimals, so every '=' it shows still closes.
+    test('the formula prints a fractional interval exactly', () => {
+        const E = loadEngine();
+        const one = { intervalCount: 1, intervalUnit: 's', covCount: 0, covRate: 0, mode: 'per-log', targetDays: 30 };
+        // 0.125 s: 86400 ÷ 0.125 = 691,200 records/day; 30 × 691,200 = 20,736,000.
+        // 1000 ÷ 691,200 = 0.0014 days = 0.035 hours. 30 × 86400 ÷ 1000 = 2592.
+        const eighth = plain(E.plan(Object.assign({}, one, { intervalValue: 0.125, capacity: 1000 })));
+        expect(eighth.formula).toBe('Interval log: 1,000 ÷ (86,400 ÷ 0.125) is under 0.1 days (under 0.1 hours). ' +
+            'Capacity needed: 30 × (86,400 ÷ 0.125) = 20,736,000 records per log. ' +
+            'Shortest interval: 30 × 86,400 ÷ 1,000 = 2,592 s.');
+        // 1.004 s: 2,160,000 ÷ (86400 ÷ 1.004) = 25 × 1.004 = 25.1 days exactly.
+        // 30 × 86400 ÷ 1.004 = 2,581,673.3, up to 2,581,674.
+        // 30 × 86400 ÷ 2,160,000 = 1.2 s, up to 2.
+        const odd = plain(E.plan(Object.assign({}, one, { intervalValue: 1.004, capacity: 2160000 })));
+        expect(odd.formula).toBe('Interval log: 2,160,000 ÷ (86,400 ÷ 1.004) = 25.1 days. ' +
+            'Capacity needed: 30 × (86,400 ÷ 1.004) ≈ 2,581,674 records per log. ' +
+            'Shortest interval: 30 × 86,400 ÷ 2,160,000 ≈ 2 s.');
+    });
+
+    test('a converted interval prints the true product, not its float noise', () => {
+        // 0.03 min = 0.03 × 60 = 1.8 s exactly (the double product is
+        // 1.7999999999999998). 86400 ÷ 1.8 = 48,000 records/day;
+        // 1000 ÷ 48,000 = 0.0208 days = 0.5 hours; 30 × 48,000 = 1,440,000.
+        const r = plain(loadEngine().plan({ intervalCount: 1, intervalValue: 0.03, intervalUnit: 'min',
+            covCount: 0, covRate: 0, capacity: 1000, mode: 'per-log', targetDays: 30 }));
+        expect(r.formula).toBe('0.03 min = 1.8 s. ' +
+            'Interval log: 1,000 ÷ (86,400 ÷ 1.8) is under 0.1 days (0.5 hours). ' +
+            'Capacity needed: 30 × (86,400 ÷ 1.8) = 1,440,000 records per log. ' +
+            'Shortest interval: 30 × 86,400 ÷ 1,000 = 2,592 s.');
     });
 
     test('a target of one day reads "1 day"', () => {

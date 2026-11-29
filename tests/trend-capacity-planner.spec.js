@@ -73,6 +73,10 @@ const SEED = {
     covCount: 5, covRate: 6, capacity: 1000, mode: 'per-log', targetDays: 30,
 };
 
+// Per-log buffers only: the interval cannot help a change-of-value log.
+const COV_NOTE = 'No logging interval changes a change-of-value log, so those logs fall short at any interval; ' +
+    'the capacity needed above holds them.';
+
 // Every output, as the reader sees it. A hidden row reads as null.
 async function screen(page) {
     return page.evaluate(() => {
@@ -95,6 +99,8 @@ async function screen(page) {
             verdictClass: pill.hidden ? null : pill.className,
             needCapacity: text('tcp-need-capacity'),
             needInterval: text('tcp-need-interval'),
+            needIntervalLabel: text('tcp-need-interval-label'),
+            needIntervalNote: text('tcp-need-interval-note'),
             formula: document.getElementById('tcp-formula').textContent.trim(),
             callout: callout.hidden ? null : callout.textContent.trim(),
         };
@@ -219,6 +225,10 @@ test.describe('trend capacity planner: the arithmetic on screen (worked by hand)
             verdictClass: 'status-pill error',
             needCapacity: '4,320 records per log',  // 30 × 144 (the faster-filling kind)
             needInterval: '43 min 12 s (2,592 s)',  // 30 × 86400 ÷ 1000 = 2592 = 43 × 60 + 12
+            // per-log: that interval fixes only the interval logs, and the
+            // change-of-value logs (6.9 days) fall short at any interval
+            needIntervalLabel: 'Shortest interval for the interval logs',
+            needIntervalNote: COV_NOTE,
             formula: '15 min = 900 s. Interval log: 1,000 ÷ (86,400 ÷ 900) ≈ 10.4 days. ' +
                 'Change-of-value log: 1,000 ÷ (6 × 24) ≈ 6.9 days. ' +
                 'Capacity needed: 30 × (6 × 24) = 4,320 records per log. ' +
@@ -245,6 +255,8 @@ test.describe('trend capacity planner: the arithmetic on screen (worked by hand)
             // change-of-value share 7 × 10 × 48 = 3360, leaving 46,640;
             // 20 × 86400 × 7 ÷ 46640 = 259.35 s, rounded up to 260 = 4 × 60 + 20
             needInterval: '4 min 20 s (260 s)',
+            needIntervalLabel: 'Shortest logging interval that holds it', // shared: it holds the whole target
+            needIntervalNote: null,
             formula: '5 min = 300 s. All logs: 50,000 ÷ (20 × 86,400 ÷ 300 + 10 × 2 × 24) ≈ 8.0 days. ' +
                 'Capacity needed: 7 × (20 × 86,400 ÷ 300 + 10 × 2 × 24) = 43,680 records in all. ' +
                 'Shortest interval: 20 × 86,400 × 7 ÷ (50,000 − 7 × 10 × 2 × 24) ≈ 260 s.',
@@ -261,6 +273,14 @@ test.describe('trend capacity planner: the arithmetic on screen (worked by hand)
         expect(s.verdict).toBe('Interval logs hold it, change-of-value logs fall short: 20.8 days of the 30 asked for.');
         expect(s.verdictClass).toBe('status-pill warn');
         expect(s.needInterval).toBe('14 min 24 s (864 s)'); // 30 × 86400 ÷ 3000 = 864
+        expect(s.needIntervalLabel).toBe('Shortest interval for the interval logs');
+        expect(s.needIntervalNote, 'the change-of-value logs fall short at any interval').toBe(COV_NOTE);
+        // 5000 records: 5000 ÷ 96 = 52.1 and 5000 ÷ 144 = 34.7 days, both
+        // past 30, so the note goes
+        await set(page, { capacity: 5000 });
+        const t = await screen(page);
+        expect(t.verdict).toBe('Holds the target of 30 days.');
+        expect(t.needIntervalNote).toBeNull();
     });
 
     test('case 4, shared: the change-of-value points alone overrun the capacity', async ({ page }) => {
@@ -273,6 +293,7 @@ test.describe('trend capacity planner: the arithmetic on screen (worked by hand)
         expect(s.needCapacity).toBe('79,200 records in all'); // 30 × 2640
         // 30 × 5 × 144 = 21,600 records over the target, against 10,000
         expect(s.needInterval).toBe('None: change-of-value points alone need 21,600 of the 10,000 records');
+        expect(s.needIntervalNote, 'the per-log note stays out of shared mode').toBeNull();
     });
 
     test('case 5, under two days: hours too, and a zero count drops its rows', async ({ page }) => {
@@ -287,6 +308,7 @@ test.describe('trend capacity planner: the arithmetic on screen (worked by hand)
         expect(s.needCapacity).toBe('2,880 records per log');    // 2 × 1440
         expect(s.needInterval).toBe('1 min 27 s (87 s)');        // 2 × 86400 ÷ 2000 = 86.4, up to 87
         expect(s.formula).not.toContain('Change-of-value');
+        expect(s.needIntervalNote, 'no change-of-value logs, no note').toBeNull();
         // and the interval side drops the same way
         await set(page, { intervalCount: 0, covCount: 5 });
         const t = await screen(page);
@@ -616,7 +638,8 @@ test.describe('trend capacity planner: the ink is readable in both themes', () =
             expect(failures).toEqual([]);
             // Sanity floors: the walk reached every surface it exists for.
             for (const id of ['tcp-verdict', 'tcp-formula', 'tcp-callout', 'tcp-days-interval', 'tcp-days-shared',
-                'tcp-need-capacity', 'tcp-need-interval', 'tcp-capacity-hint', 'tcp-capacity', 'tcp-capacity-mode']) {
+                'tcp-need-capacity', 'tcp-need-interval', 'tcp-need-interval-note', 'tcp-capacity-hint', 'tcp-capacity',
+                'tcp-capacity-mode']) {
                 expect(seen.has(id), 'measured ' + id).toBe(true);
             }
             expect(measured).toBeGreaterThan(150);
