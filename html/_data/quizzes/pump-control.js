@@ -11,40 +11,47 @@
 // The bank is deliberately larger than the page's defaultCount (10):
 // the engine samples an overflowing bank, so each run draws a
 // different subset (buildQueue() in quiz-engine.js). Coverage tracks
-// the lesson's sections — constant-speed pumps (the constant-flow loop
-// a fixed-speed pump suits, and the deadhead guard), the operating
-// point where the pump and system curves cross, the affinity laws (the
-// scaling itself, the cube-law power and half-speed head arithmetic,
-// and the open-loop static-head caveat), DP-based control (local versus
-// remote sensing, and why a loop holding setpoint proves nothing about
-// its transducer's calibration), DP setpoint reset (why the valves end
-// up wider open, the most-open-valve target, and the part-load waste it
-// removes), and lead/lag on parallel pumps.
+// the lesson's sections — constant-speed pumps (the head a fixed-speed
+// pump climbs as its two-way valves throttle, and the deadhead guard),
+// the operating point where the pump and system curves cross, the
+// affinity laws (the scaling itself, the cube-law power and half-speed
+// head arithmetic, and the open-loop static-head caveat), DP-based
+// control (local versus remote sensing, and why a loop holding
+// setpoint proves nothing about its transducer's calibration), DP
+// setpoint reset (why the valves end up wider open, the most-open-valve
+// target, and the part-load waste it removes), and lead/lag on
+// parallel pumps.
 //
-// Order is load-bearing in two places. The page runs in sequential
-// order, which keeps a sampled subset in bank order, so a question
-// whose answer an earlier reveal would hand over sits AHEAD of that
-// question: affinity-open-loop-static before affinity-head-squared
-// (whose explain names the missing static term), and
+// Order is load-bearing. The page runs in sequential order, which
+// keeps a sampled subset in bank order, so a question whose answer an
+// earlier reveal would hand over sits AHEAD of that question:
+// constant-speed-part-load-climb before operating-point-crossing
+// (whose explain says closing the valves moves the crossing left and
+// up), affinity-open-loop-static before affinity-head-squared (whose
+// explain names the missing static term), and
 // dp-reset-valves-open-wider before dp-reset-target (whose explain says
 // the other valves open wider). Keep them ahead if the bank is
 // reordered.
 
 module.exports = [
     // ── Constant-speed pumps ──────────────────────────────
+    // constant-speed-part-load-climb stays ahead of
+    // operating-point-crossing — see the header. Its explain never says
+    // where the operating point sits, and never names the bypass valve
+    // or deadhead, so it hands nothing to either question after it.
     {
         type: 'mcq',
-        id: 'constant-speed-three-way-match',
-        prompt: 'A constant-speed pump gives the BMS one binary point — start it or stop it. Which loop is a sensible match for one?',
+        id: 'constant-speed-part-load-climb',
+        prompt: 'A constant-speed pump serves a building with a modulating two-way valve at every load. Through a mild afternoon the valves throttle back. What happens at the pump?',
         choices: [
-            { id: 'a', text: 'A loop with a three-way valve at every load, so system flow holds constant by design.', correct: true },
-            { id: 'b', text: 'A building with two-way valves at every load, provided the pump is sized for design-day flow.' },
-            { id: 'c', text: 'A loop running DP setpoint reset to trim pressure at part load.' },
-            { id: 'd', text: 'A variable-flow loop where most valves sit throttled most of the day.' }
+            { id: 'a', text: 'Flow drops but head climbs, as the operating point walks up and to the left.', correct: true },
+            { id: 'b', text: 'Flow and head both drop together, just the way they would if the pump had slowed.' },
+            { id: 'c', text: 'Flow holds steady at its design value, and the surplus water goes around the loads.' },
+            { id: 'd', text: 'Head holds steady at its design value, while the flow through the pump drops off.' }
         ],
-        explain: 'A constant-speed pump has one fixed curve, so it holds one operating point only while the system curve holds still — and holding system flow constant is the whole point of a three-way valve at each load. On two-way valves the loads throttle back but the pump has no way to answer: it just rides its one curve, and the excess pressure dumps across the nearly-closed valves as noise and wear. Sizing it for the design day doesn\'t change that. DP reset has nothing to work on either: a constant-speed pump has no speed reference and no setpoint.',
-        learnMore: { href: '/education/pump-control.html#constant-speed', label: 'Pump Control — Constant-speed pumps' },
-        tags: ['pump', 'constant-speed']
+        explain: 'Locked at 60 Hz, the pump has one curve to live on, and on that curve less flow means more head: head is highest at zero flow and falls as flow opens up. As the valves throttle, the same flow takes more head to push through, so the operating point walks up and to the left along that one curve — flow drops, but head climbs hard. That\'s the constant-speed-pump problem: the pump doesn\'t care that the building stopped asking, it just pushes against the new resistance. Flow and head falling together is what a pump does when it <em>slows</em>, a move this one can\'t make. Sending surplus water around the load is a three-way valve\'s job; a two-way valve can only throttle. And on one fixed curve, head can\'t hold steady while flow changes.',
+        learnMore: { href: '/education/pump-control.html#operating-point', label: 'Pump Control — The operating point' },
+        tags: ['pump', 'constant-speed', 'operating-point']
     },
     {
         type: 'tf',
@@ -190,7 +197,7 @@ module.exports = [
         id: 'dp-reset-valves-open-wider',
         prompt: 'At the same part load, DP setpoint reset leaves the building\'s modulating valves further closed than fixed-DP control would.',
         answer: false,
-        explain: 'False — reset leaves them <em>wider</em> open. With less pressure across them, each valve has to open further to pass the flow its load needs, so the throttling moves off the valves and onto the pump, which simply runs slower. Higher valve positions at the same load are the sign the reset is doing its job, not a loop losing control.',
+        explain: 'False — reset leaves them <em>wider</em> open. With less pressure across them, each valve has to open further to pass the flow its load needs, so the throttling moves off the valves and onto the pump, which simply runs slower.',
         learnMore: { href: '/education/pump-control.html#dp-reset', label: 'Pump Control — DP setpoint reset' },
         tags: ['pump', 'dp-reset', 'energy']
     },
