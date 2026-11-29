@@ -45,9 +45,9 @@ module.exports = [
         prompt: 'A boiler reset schedule runs 190 °F (87.8 °C) water at −5 °F (−20.6 °C) outdoors and 130 °F (54.4 °C) at 55 °F (12.8 °C). What is the slope of the schedule?',
         choices: [
             { id: 'a', text: '−1.0 — the setpoint drops one degree of water per degree of outdoor rise.', correct: true },
-            { id: 'b', text: '+1.0 — the setpoint climbs one degree per degree of outdoor rise.' },
-            { id: 'c', text: '−0.5 — half a degree of water per outdoor degree.' },
-            { id: 'd', text: '−60 — the full water span.' }
+            { id: 'b', text: '+1.0 — the setpoint climbs one degree of water per degree of outdoor rise.' },
+            { id: 'c', text: '−0.5 — the setpoint drops half a degree of water per degree of outdoor rise.' },
+            { id: 'd', text: '−60 — the full change in water temperature between the two design endpoints.' }
         ],
         explain: 'Rise over run: m = (130 − 190) ÷ (55 − (−5)) = −60 ÷ 60 = −1.0. Watch the run when an endpoint is negative — 55 − (−5) is 60, not 50. The sign is the sanity check: water slides down as outdoor air climbs, so a reset slope is negative. (A slope of −1 is one of the few that reads the same in metric: −33.4 ÷ 33.4 °C is −1.0 too, because it is a ratio of deltas.)',
         learnMore: { href: '/education/setpoint-math-reset.html#reset', label: 'Setpoint Math — The Linear Reset' },
@@ -60,10 +60,10 @@ module.exports = [
         id: 'smr-chain-roles',
         prompt: 'In the reset chain <code>AI → MUL → ADD → LIMIT → AO</code>, what does the ADD block contribute?',
         choices: [
-            { id: 'a', text: 'The intercept b — it shifts the sloped value up to the schedule\'s anchor so the line passes through the design endpoints.', correct: true },
-            { id: 'b', text: 'The slope m — it scales the outdoor temperature.' },
-            { id: 'c', text: 'The clamp — it keeps the result inside the design band.' },
-            { id: 'd', text: 'It averages the outdoor sensor with the setpoint.' }
+            { id: 'a', text: 'The intercept b — it shifts the sloped value so the line passes through the design endpoints.', correct: true },
+            { id: 'b', text: 'The slope m — it scales the outdoor temperature by the schedule\'s rise over run.' },
+            { id: 'c', text: 'The clamp — it keeps the computed setpoint inside the design band at both ends.' },
+            { id: 'd', text: 'An average — it combines the outdoor reading with the setpoint before the clamp.' }
         ],
         explain: 'The chain is y = mx + b read left to right: the MUL applies the slope m to the outdoor temperature, the ADD adds the intercept b, and the LIMIT clamps the result to the design band. Without the ADD, the sheet computes m × OAT alone — a line through zero that has nothing to do with the design water temperatures.',
         learnMore: { href: '/education/setpoint-math-reset.html#reset', label: 'Setpoint Math — The Linear Reset' },
@@ -74,10 +74,10 @@ module.exports = [
         id: 'smr-limit-cold-snap',
         prompt: 'The lesson\'s schedule (180 °F at 0 °F outdoors, slope −0.667) is running WITHOUT its LIMIT block. A cold snap drops the outdoor air to −10 °F (−23.3 °C). What does the chain command?',
         choices: [
-            { id: 'a', text: 'About 186.7 °F (85.9 °C) — the line keeps extrapolating past the design endpoint, and the deeper the cold, the hotter the request.', correct: true },
-            { id: 'b', text: '180 °F — a reset schedule stops at its endpoints on its own.' },
-            { id: 'c', text: '140 °F — the schedule fails to its low end.' },
-            { id: 'd', text: 'The MUL block errors out on the negative input.' }
+            { id: 'a', text: 'About 186.7 °F (85.9 °C) — the line keeps extrapolating past the design endpoint.', correct: true },
+            { id: 'b', text: '180 °F — a reset schedule stops at its design endpoints on its own, without a clamp.' },
+            { id: 'c', text: '140 °F — past its design range, the schedule falls back to its low endpoint.' },
+            { id: 'd', text: 'No value — the MUL block errors out when the outdoor reading goes negative.' }
         ],
         explain: 'A straight line doesn\'t know where the design range ends: −0.667 × (−10) + 180 = 6.7 + 180 = 186.7 °F (85.9 °C), and colder weather asks for more still. The endpoints live only in the LIMIT block — that clamp is what keeps a math chain from commanding water the boiler, piping, and high-limit were never sized for. Negative numbers are ordinary inputs to a MUL; nothing errors.',
         learnMore: { href: '/education/setpoint-math-reset.html#reset', label: 'Setpoint Math — The Linear Reset' },
@@ -90,10 +90,10 @@ module.exports = [
         id: 'smr-offset-follows',
         prompt: 'A sheet computes its unoccupied heating setpoint as occupied SP 70 °F (21.1 °C) minus a 5 °F (2.8 °C) setback constant, through a SUB block — rather than storing 65 °F (18.3 °C) as its own constant. What does the computed version buy?',
         choices: [
-            { id: 'a', text: 'One edit updates every mode — change the occupied setpoint and the setback value follows automatically.', correct: true },
-            { id: 'b', text: 'The SUB block evaluates faster than a constant.' },
-            { id: 'c', text: 'Nothing — the two are identical in every way.' },
-            { id: 'd', text: 'It lets the setpoint go below the controller\'s minimum.' }
+            { id: 'a', text: 'One edit updates every mode — change the occupied setpoint and the setback follows.', correct: true },
+            { id: 'b', text: 'Speed — the SUB block evaluates faster than a stored constant on every scan.' },
+            { id: 'c', text: 'Nothing — both put the same setpoint on the wire, so the two are identical in every way.' },
+            { id: 'd', text: 'Range — it lets the unoccupied setpoint go below the controller\'s minimum.' }
         ],
         explain: 'Maintenance arithmetic: one number should drive many decisions. When "make it a degree warmer" arrives, the computed sheet takes one constant edit and every derived value — band edges, setbacks, mode setpoints — follows. Two independent constants drift apart the first time someone edits one and forgets the other. The outputs are numerically identical today; the difference shows up at the next change.',
         learnMore: { href: '/education/setpoint-math-reset.html#offsets', label: 'Setpoint Math — Setpoints Are Computed, Not Typed' },
@@ -105,9 +105,9 @@ module.exports = [
         prompt: 'Five zone controllers each publish a heating demand (this hour: 20%, 45%, 30%, 65%, 10%), and the plant setpoint should satisfy the neediest zone. Separately, a computed setpoint must never exceed a hard equipment ceiling. Which blocks do those two jobs?',
         choices: [
             { id: 'a', text: 'MAX for the neediest zone (high-select), MIN against the ceiling (low-select).', correct: true },
-            { id: 'b', text: 'MIN for the neediest zone, MAX against the ceiling.' },
-            { id: 'c', text: 'ADD for the zones, SUB for the ceiling.' },
-            { id: 'd', text: 'A SELECT block for both.' }
+            { id: 'b', text: 'MIN for the neediest zone (low-select), MAX against the ceiling (high-select).' },
+            { id: 'c', text: 'ADD to total the zone demands, SUB to take the ceiling off the setpoint.' },
+            { id: 'd', text: 'A SELECT block for both, since a high-select and a low-select are both selects.' }
         ],
         explain: 'Ask what should win. Across zone demands the biggest request must win so every zone is satisfied — MAX passes the 65%: a high-select. Against a ceiling the limit must win — MIN of the computed value and the ceiling constant can never output more than the ceiling: a low-select. Swap them and the plant serves the laziest zone while the "ceiling" waves everything through.',
         learnMore: { href: '/education/setpoint-math-reset.html#offsets', label: 'Setpoint Math — Setpoints Are Computed, Not Typed' },
@@ -130,10 +130,10 @@ module.exports = [
         prompt: 'A hot-water reset chain reads as below on an 85 °F (29.4 °C) summer afternoon, and the boiler loop is holding its maximum water temperature on the hottest day of the year. What went wrong?',
         snippet: '<pre class="quiz-snippet">OAT (analog in):      85\nslope constant:       +0.667\nMUL out (m × OAT):    56.7\nintercept constant:   180\nADD out:              236.7\nLIMIT 140–180 out:    180\nHW setpoint (AO):     180</pre>',
         choices: [
-            { id: 'a', text: 'The LIMIT\'s high clamp is set too low for summer.' },
-            { id: 'b', text: 'The slope\'s sign is flipped — at +0.667 the setpoint climbs as the outdoor air warms, so summer asks for the hottest water and the LIMIT pins it at 180.', correct: true },
-            { id: 'c', text: 'The intercept should be 140, not 180.' },
-            { id: 'd', text: 'The outdoor sensor must be reading in °C.' }
+            { id: 'a', text: 'The LIMIT\'s high clamp is set too low for summer, so it pins the output at 180.' },
+            { id: 'b', text: 'The slope\'s sign is flipped — at +0.667 the setpoint climbs as the outdoor air warms.', correct: true },
+            { id: 'c', text: 'The intercept is wrong — it should be 140, not 180, so the ADD lands too high.' },
+            { id: 'd', text: 'The outdoor sensor must be reading in °C, so the MUL is fed the wrong value.' }
         ],
         explain: 'A reset slope is negative — water slides DOWN as outdoor air rises. With +0.667 the line runs the wrong direction: 85 × 0.667 + 180 = 236.7, and the LIMIT does its job on a bad request, clamping to 180 — which is why the symptom is "pinned at max," not "reads 236.7." The tell is the season: max heat on a design cooling day. Check the sign before you suspect the clamp; the LIMIT masked the bug, it didn\'t cause it.',
         learnMore: { href: '/education/setpoint-math-reset.html#reset', label: 'Setpoint Math — The Linear Reset' },

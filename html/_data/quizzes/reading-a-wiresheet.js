@@ -39,9 +39,9 @@ module.exports = [
         prompt: 'Tracing backward from an OFF heat output, you reach the gate AND. Its permit leg reads TRUE; its call leg reads FALSE. Where does the trace go next?',
         choices: [
             { id: 'a', text: 'Up the permit leg — verify every proof in the permissive chain individually.' },
-            { id: 'b', text: 'Up the FALSE call leg — the TRUE permit leg just retired its whole upstream chain in one glance.', correct: true },
-            { id: 'c', text: 'Back to the physical inputs to rule out sensors first.' },
-            { id: 'd', text: 'Both legs, in parallel, to be thorough.' }
+            { id: 'b', text: 'Up the FALSE call leg — the TRUE permit leg clears its whole chain in one look.', correct: true },
+            { id: 'c', text: 'Back to the physical inputs on the left, to rule out the sensors before any logic.' },
+            { id: 'd', text: 'Up both legs in parallel, so neither side of the gate goes unchecked.' }
         ],
         explain: 'The AND is honest — given TRUE and FALSE, FALSE is the right output — so the fault is upstream of one of its legs. A TRUE leg makes sense, which retires the entire subtree that built it: the permissive chain is cleared without being walked. The FALSE leg is the one that fails to match what the sequence needs (there is a call for heat), so the trace follows it. Backward tracing is a pruning strategy — the sheet gets smaller at every hop.',
         learnMore: { href: '/education/reading-a-wiresheet.html#raw-worked', label: 'Reading a Wiresheet — the worked trace' },
@@ -54,10 +54,10 @@ module.exports = [
         id: 'raw-latch-s-false',
         prompt: 'A live sheet shows an SR latch with Q reading TRUE while its S input reads FALSE. Is the latch broken?',
         choices: [
-            { id: 'a', text: 'Yes — an output cannot be TRUE with nothing setting it.' },
-            { id: 'b', text: 'No — Q is state: S only needed to be TRUE once, possibly thousands of scans ago, and the latch has held since.', correct: true },
-            { id: 'c', text: 'Yes — S and Q must always match on a healthy latch.' },
-            { id: 'd', text: 'Only if R is also FALSE.' }
+            { id: 'a', text: 'Yes — the output is on with nothing turning it on, so the latch has stuck.' },
+            { id: 'b', text: 'No — Q is state; S only needed to be TRUE once, possibly thousands of scans ago.', correct: true },
+            { id: 'c', text: 'Yes — on a healthy latch Q follows S, so a TRUE Q over a FALSE S has to be a fault.' },
+            { id: 'd', text: 'Only if R is also FALSE — then nothing would be holding Q on.' }
         ],
         explain: 'A latch remembering is the idiom working, not a fault. Q is state, held across scans; S is a momentary cause that may be long gone. At a stateful block the hop question shifts tense: not "given these inputs, is this output right?" but "given these inputs and a legitimate past, is it right?" — so you ask what could have fired S, not just what S says now. A latched trip whose cause has cleared looks exactly like this, on purpose, until someone resets it.',
         learnMore: { href: '/education/reading-a-wiresheet.html#raw-scan', label: 'Reading a Wiresheet — feedback and state' },
@@ -89,10 +89,10 @@ module.exports = [
         id: 'raw-force-ripple',
         prompt: 'You suspect a fault somewhere between a temperature input and the heat output, several blocks deep. What is the fastest experiment a live sheet offers?',
         choices: [
-            { id: 'a', text: 'Swap the temperature sensor for a known-good one and watch for a change.' },
-            { id: 'b', text: 'Force the temperature input to a value that should demand heat and watch the ripple — every downstream block confesses within a scan.', correct: true },
+            { id: 'a', text: 'Swap the temperature sensor for a known-good one and watch the sheet for a change.' },
+            { id: 'b', text: 'Force the temperature input to a value that should demand heat and watch the ripple.', correct: true },
             { id: 'c', text: 'Wait for the space to drift to a value that exercises the logic naturally.' },
-            { id: 'd', text: 'Download a fresh copy of the program.' }
+            { id: 'd', text: 'Download a fresh copy of the program and see whether the fault goes away.' }
         ],
         explain: 'Because the whole sheet settles every scan, a forced input ripples through everything downstream before the next repaint — comparators, latch, gate, and output all answer at once. A yes moves the fault upstream of your force; a no keeps it downstream — a binary search that converges in a few forces. The discipline that keeps it safe is commissioning\'s override rulebook: log every force, clear every force. A forgotten force is a live hazard wearing a disguise.',
         learnMore: { href: '/education/reading-a-wiresheet.html#raw-scan', label: 'Reading a Wiresheet — forcing an input' },
@@ -114,10 +114,10 @@ module.exports = [
         id: 'raw-idiom-reset-chain',
         prompt: 'An unfamiliar sheet shows the outdoor-air temperature feeding a MULTIPLY with a negative constant, then an ADD, then a LIMIT clamped between two values, and out to a hot-water setpoint. What are you looking at?',
         choices: [
-            { id: 'a', text: 'A band-edge cluster — a deadband built around the setpoint.' },
+            { id: 'a', text: 'A band-edge cluster — math blocks building the deadband edges around a setpoint.' },
             { id: 'b', text: 'A reset chain — a setpoint computed from a condition: y = mx + b with a clamp.', correct: true },
-            { id: 'c', text: 'A mode switch — two setpoints selected by a boolean.' },
-            { id: 'd', text: 'A proof window — a patience timer on an honest start.' }
+            { id: 'c', text: 'A mode switch — a boolean picking which of two setpoints flows on to the output.' },
+            { id: 'd', text: 'A proof window — a patience timer on a start, alarming only when a failure outlasts it.' }
         ],
         explain: 'MUL → ADD → LIMIT fed by a condition is the reset chain: the multiply is the slope, the add is the intercept, and the limit clamps the line to a sane band — a hot-water setpoint that slides down as the day warms. Recognize it and the trace collapses: if the setpoint looks wrong, check the input, the two constants, and the clamp values — four numbers, not four blocks of mystery. A setpoint that appears typed-in but keeps moving is almost always one of these.',
         learnMore: { href: '/education/reading-a-wiresheet.html#raw-idioms', label: 'Reading a Wiresheet — idiom recognition' },
@@ -128,10 +128,10 @@ module.exports = [
         id: 'raw-idiom-band-edge',
         prompt: 'On an unfamiliar sheet you find: an ADD and a SUBTRACT building setpoint-plus and setpoint-minus values, a greater-than and a less-than comparing the space temperature against them, and an SR latch fed by both comparators. What are you looking at?',
         choices: [
-            { id: 'a', text: 'A reset chain — a setpoint computed from a condition.' },
-            { id: 'b', text: 'A band-edge cluster — a deadband thermostat that switches once per crossing instead of chattering.', correct: true },
-            { id: 'c', text: 'A permissive chain — proofs ANDed into a run permit.' },
-            { id: 'd', text: 'A proof window — a fail-to-start alarm with a patience timer.' }
+            { id: 'a', text: 'A reset chain — an ADD and a SUBTRACT computing a setpoint from a condition.' },
+            { id: 'b', text: 'A band-edge cluster — a thermostat that switches once per crossing instead of chattering.', correct: true },
+            { id: 'c', text: 'A permissive chain — two comparator proofs that must both be TRUE to make a run permit.' },
+            { id: 'd', text: 'A proof window — a fail-to-start alarm, latched once a failure outlasts its timer.' }
         ],
         explain: 'SP ± DB → GT/LT → SR latch is the band-edge cluster: math builds the two edges, the comparators watch them, and the latch holds between crossings — hysteresis built from stock blocks. Naming it collapses five blocks into one word, and the word tells you what every pin should be doing: set fires past one edge, reset past the other, and anything else is your NO. Reading idioms first means the trace hops between patterns, not between blocks.',
         learnMore: { href: '/education/reading-a-wiresheet.html#raw-idioms', label: 'Reading a Wiresheet — idiom recognition' },
@@ -145,10 +145,10 @@ module.exports = [
         prompt: 'A mixed-air low-limit should trip when the mixed-air temperature falls below 45 °F (7.2 °C). The live sheet reads as below — and the unit is tripped on a healthy 55 °F (12.8 °C) morning. Which block is lying?',
         snippet: '<pre class="quiz-snippet">MA TEMP (analog in):   55\nLIMIT SP (constant):   45\ncomparator  A > B:     TRUE\nLOW LIMIT TRIP (BO):   ON</pre>',
         choices: [
-            { id: 'a', text: 'The analog input — 55 must be a bad reading.' },
-            { id: 'b', text: 'The comparator — every value on the sheet is honest arithmetic, but its sentence is backwards: the low-limit needs A < B.', correct: true },
-            { id: 'c', text: 'The binary output — it should not repeat a TRUE input.' },
-            { id: 'd', text: 'Nothing — the sheet is behaving correctly.' }
+            { id: 'a', text: 'The analog input — the unit is tripped, so the 55 must be a bad reading.' },
+            { id: 'b', text: 'The comparator — its arithmetic is honest, but the low-limit needs A < B.', correct: true },
+            { id: 'c', text: 'The binary output — it should not repeat a TRUE input while the air is warm.' },
+            { id: 'd', text: 'Nothing — every value on the sheet is honest arithmetic, so the sheet is correct.' }
         ],
         explain: 'Walk it backward: the BO honestly repeats its TRUE input; the comparator honestly computes 55 > 45 = TRUE. The first hop where an output stops matching what the sequence needs is the comparator — a low-limit must answer "has the temperature fallen BELOW the limit?", which is A < B. Someone configured a greater-than where a less-than belongs, so the trip is on whenever the air is comfortably warm and would clear in a freeze — the exact backwards behavior a swapped comparison always produces. The config is the lie; the arithmetic never was.',
         learnMore: { href: '/education/reading-a-wiresheet.html#raw-worked', label: 'Reading a Wiresheet — cornering a config lie' },

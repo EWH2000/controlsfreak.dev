@@ -47,7 +47,7 @@ module.exports = [
         prompt: 'An air handler brings in outside air at its minimum damper position even on a freezing January morning, when that air costs real heating energy. Why?',
         choices: [
             { id: 'a', text: 'To keep the mixed-air temperature from rising too high.' },
-            { id: 'b', text: 'Ventilation — the code-required fresh-air dose for the people in the building.', correct: true },
+            { id: 'b', text: 'Ventilation — the code-required fresh-air dose for occupants.', correct: true },
             { id: 'c', text: 'Free cooling — outdoor air is cheaper than running the coil.' },
             { id: 'd', text: 'To keep positive pressure on the outside-air damper blades.' }
         ],
@@ -61,9 +61,9 @@ module.exports = [
         prompt: 'If an air handler pulls in outside air but the building has no working relief or exhaust path, what happens?',
         choices: [
             { id: 'a', text: 'Nothing — the return duct absorbs the difference.' },
-            { id: 'b', text: 'The building pressurizes — doors stand open and push back against their closers, because more air is coming in than leaving.', correct: true },
-            { id: 'c', text: 'The supply fan speeds up to compensate.' },
-            { id: 'd', text: 'The outside-air damper closes automatically.' }
+            { id: 'b', text: 'The building pressurizes — doors stand open on their own.', correct: true },
+            { id: 'c', text: 'The supply fan\'s VFD speeds it up to compensate.' },
+            { id: 'd', text: 'The outside-air damper closes automatically until the flows balance.' }
         ],
         explain: 'Air is a mass balance: what comes in must go out, through relief dampers, exhaust fans, or — when those fail — door cracks and elevator shafts. A building with intake and no relief inflates until leakage balances it, and the doors tell you first. How buildings manage that ledger is the Building Pressure page of this chapter.',
         learnMore: { href: '/education/air-handlers.html#mixing-box', label: 'Air Handlers — The Mixing Box' },
@@ -86,10 +86,10 @@ module.exports = [
         prompt: 'A winter service call. The BMS shows the readings below. What\'s the story?',
         snippet: '<pre class="quiz-snippet">RA-T          72.1 °F  (22.3 °C)\nOA-T          20.4 °F  (−6.4 °C)\nMA-T          24.9 °F  (−3.9 °C)\nOA DAMPER CMD   20 %</pre>',
         choices: [
-            { id: 'a', text: 'MA-T sensor has failed low — replace it.' },
+            { id: 'a', text: 'The MA-T sensor has failed low — replace it.' },
             { id: 'b', text: 'Normal winter operation for a 20 % minimum.' },
-            { id: 'c', text: 'The OA damper is physically wide open despite the 20 % command — the mix is almost all outdoor air.', correct: true },
-            { id: 'd', text: 'OA-T is miswired and reading the mixed-air plenum.' }
+            { id: 'c', text: 'The OA damper is wide open despite the 20 % command.', correct: true },
+            { id: 'd', text: 'The OA-T sensor is miswired and reading the mixed-air plenum.' }
         ],
         explain: 'At a true 20 % outside air the mix should read about 0.8 × 72.1 + 0.2 × 20.4 ≈ 61.8 °F (16.6 °C). An MA-T of 24.9 °F sits nearly on top of OA-T — the blend is almost pure outdoor air, which means the damper isn\'t where the command says it is. Linkage, actuator, or a stripped coupling: go look. The command is a wish; MA-T is the witness.',
         learnMore: { href: '/education/air-handlers.html#mixing-box', label: 'Air Handlers — The Mixing Box' },
@@ -103,11 +103,11 @@ module.exports = [
         prompt: 'Why does the filter sit upstream of the coils instead of after them?',
         choices: [
             { id: 'a', text: 'So the fan can pull harder across the coils.' },
-            { id: 'b', text: 'To protect the coils — dust packed into tight fin spacing wrecks heat transfer and pressure drop.', correct: true },
+            { id: 'b', text: 'To protect the coils, whose tight fins load up with dust.', correct: true },
             { id: 'c', text: 'Because filters only work on unconditioned air.' },
-            { id: 'd', text: 'To keep condensate off the filter media.' }
+            { id: 'd', text: 'To keep cooling-coil condensate off the filter media.' }
         ],
-        explain: 'A coil is a dense stack of thin fins — exactly the geometry that loads up with dust and is miserable to clean. The filter takes the dirt hit first so the expensive heat-transfer surfaces stay clear. Everything about filter placement follows from "cheap sacrificial surface before expensive permanent one."',
+        explain: 'A coil is a dense stack of thin fins — exactly the geometry that loads up with dust and is miserable to clean, and a loaded coil\'s heat transfer collapses while its pressure drop climbs. The filter takes the dirt hit first so the expensive heat-transfer surfaces stay clear. Everything about filter placement follows from "cheap sacrificial surface before expensive permanent one."',
         learnMore: { href: '/education/air-handlers.html#filter-coils', label: 'Air Handlers — Filter, Then Coils' },
         tags: ['forced-air', 'filters']
     },
@@ -117,7 +117,7 @@ module.exports = [
         prompt: 'The ΔP reading across a filter bank has been creeping upward for weeks. What is it telling you?',
         choices: [
             { id: 'a', text: 'Airflow through the unit is increasing.' },
-            { id: 'b', text: 'The filter is loading up with dirt — its flow resistance is rising.', correct: true },
+            { id: 'b', text: 'The filter is loading up with dirt.', correct: true },
             { id: 'c', text: 'The supply fan is slowing down.' },
             { id: 'd', text: 'The sensor is drifting and needs recalibration.' }
         ],
@@ -165,9 +165,9 @@ module.exports = [
         id: 'ah-fan-moves-not-cools',
         prompt: 'What does the supply fan itself contribute to the air passing through it?',
         choices: [
-            { id: 'a', text: 'Movement, plus a slight temperature rise — the motor\'s work ends up in the airstream.', correct: true },
+            { id: 'a', text: 'Movement, plus a slight temperature rise.', correct: true },
             { id: 'b', text: 'Movement and a slight cooling effect from the moving air.' },
-            { id: 'c', text: 'Nothing — the fan is thermally neutral.' },
+            { id: 'c', text: 'Movement only — the fan is thermally neutral.' },
             { id: 'd', text: 'Dehumidification, from the pressure rise across the wheel.' }
         ],
         explain: 'The fan is the only mover in the box, and it isn\'t free: the work it does on the air becomes heat, so discharge air runs about 1 °F (0.6 °C) warmer than the air leaving the coil. That\'s why DA-T never quite matches the coil math — the difference is the fan announcing itself.',
@@ -223,7 +223,7 @@ module.exports = [
         id: 'ah-rtu-same-drawing',
         prompt: 'How does a packaged rooftop unit (RTU) relate to the built-up air-handler drawing in the lesson?',
         choices: [
-            { id: 'a', text: 'Same air path in a weatherproof box — with a DX coil and its own refrigerant cycle instead of plant-fed water coils.', correct: true },
+            { id: 'a', text: 'The same air path, folded into a weatherproof box on the roof.', correct: true },
             { id: 'b', text: 'An RTU has no mixing box — it runs 100 % outside air.' },
             { id: 'c', text: 'An RTU reverses the order: coils before the filter.' },
             { id: 'd', text: 'They\'re unrelated equipment families with different air paths.' }

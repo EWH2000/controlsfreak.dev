@@ -31,10 +31,10 @@ module.exports = [
         id: 'superheat-formula',
         prompt: 'How do you compute superheat from field readings?',
         choices: [
-            { id: 'a', text: 'Measured suction-line temperature minus the saturation (dew) temperature for the suction pressure.', correct: true },
-            { id: 'b', text: 'Saturation temperature minus the measured line temperature.' },
-            { id: 'c', text: 'Suction pressure minus discharge pressure.' },
-            { id: 'd', text: 'Liquid-line temperature minus suction-line temperature.' }
+            { id: 'a', text: 'Suction-line temperature minus the saturation (dew) temperature at the suction pressure.', correct: true },
+            { id: 'b', text: 'Saturation (dew) temperature at the suction pressure minus the suction-line temperature.' },
+            { id: 'c', text: 'Suction pressure minus the discharge pressure leaving the compressor.' },
+            { id: 'd', text: 'Liquid-line temperature minus the suction-line temperature leaving the evaporator.' }
         ],
         explain: 'superheat = line T − dew T. Take the suction-line pressure, look up its saturation temperature (the dew column, because it\'s vapor), and subtract that from the measured suction-line temperature. A healthy system reads a positive number — the vapor is warmer than saturation.',
         learnMore: { href: '/education/superheat-subcooling.html#definitions', label: 'Superheat & Subcooling — Two measurements' },
@@ -56,10 +56,10 @@ module.exports = [
         id: 'subcooling-formula',
         prompt: 'Subcooling measures how many degrees the refrigerant is below saturation. On which line, and which way does the subtraction go?',
         choices: [
-            { id: 'a', text: 'On the suction line: dew T minus line T.' },
+            { id: 'a', text: 'On the suction line: dew (saturation) T minus the measured line T.' },
             { id: 'b', text: 'On the liquid line: bubble (saturation) T minus the measured line T.', correct: true },
-            { id: 'c', text: 'On the discharge line: line T minus bubble T.' },
-            { id: 'd', text: 'On the liquid line: line T minus bubble T.' }
+            { id: 'c', text: 'On the discharge line: the measured line T minus bubble (saturation) T.' },
+            { id: 'd', text: 'On the liquid line: the measured line T minus bubble (saturation) T.' }
         ],
         explain: 'subcooling = bubble T − line T, on the liquid line leaving the condenser. It\'s how many degrees cooler the liquid is than its saturation temperature (the bubble column, because it\'s liquid). Healthy systems read positive on both: vapor warmer than saturation (superheat), liquid cooler than saturation (subcooling).',
         learnMore: { href: '/education/superheat-subcooling.html#definitions', label: 'Superheat & Subcooling — Two measurements' },
@@ -82,12 +82,12 @@ module.exports = [
         prompt: 'A running unit shows a superheat of 50 °F (27.8 °C) — far above any normal target. The subcooling is also low. Which direction does this point?',
         snippet: '<pre class="quiz-snippet">superheat:   50 °F / 27.8 °C   (target ~ 10 °F / 5.6 °C)\nsubcooling:  low\nsymptom:     unit underperforming</pre>',
         choices: [
-            { id: 'a', text: 'Overcharge — too much refrigerant in the system.' },
-            { id: 'b', text: 'A starved evaporator — not enough refrigerant reaching the coil. With low subcooling too, undercharge is the leading suspect.', correct: true },
-            { id: 'c', text: 'Floodback — liquid reaching the compressor.' },
+            { id: 'a', text: 'Overcharge — the condenser holding more liquid than it should be.' },
+            { id: 'b', text: 'A starved evaporator — not enough refrigerant reaching the coil.', correct: true },
+            { id: 'c', text: 'Floodback — liquid refrigerant making it past the evaporator.' },
             { id: 'd', text: 'Nothing — 50 °F (27.8 °C) superheat is normal at light load.' }
         ],
-        explain: 'High superheat means the coil is starved: too little refrigerant boiling in the evaporator, so most of the coil carries superheated vapor instead of boiling liquid. Causes are undercharge, a restricted liquid line (clogged filter-drier), or a metering device underfeeding. Low subcooling alongside it tilts the read toward undercharge — you\'d confirm with discharge pressure before adding refrigerant.',
+        explain: 'High superheat means the coil is starved: too little refrigerant boiling in the evaporator, so most of the coil carries superheated vapor instead of boiling liquid. Causes are undercharge, a restricted liquid line (clogged filter-drier), or a metering device underfeeding. Low subcooling alongside it tilts the read toward undercharge — you\'d confirm with discharge pressure before adding refrigerant. Overcharge would push subcooling the other way, up.',
         learnMore: { href: '/education/superheat-subcooling.html#abnormal', label: 'Superheat & Subcooling — What abnormal readings tell you' },
         tags: ['refrigeration', 'superheat', 'troubleshooting']
     },
@@ -96,10 +96,10 @@ module.exports = [
         id: 'negative-superheat-floodback',
         prompt: 'Why is a low or negative superheat reading on a running system treated as an emergency direction?',
         choices: [
-            { id: 'a', text: 'It means the condenser is overheating.' },
-            { id: 'b', text: 'It means liquid refrigerant may be reaching the compressor (floodback) — and compressors pump vapor, not liquid, so it kills them.', correct: true },
+            { id: 'a', text: 'It means the condenser is overheating and not rejecting enough heat.' },
+            { id: 'b', text: 'It means liquid may be reaching the compressor (floodback).', correct: true },
             { id: 'c', text: 'It means the system is overcharged but otherwise fine.' },
-            { id: 'd', text: 'It means the metering device is feeding too little.' }
+            { id: 'd', text: 'It means the metering device is feeding too little refrigerant to the coil.' }
         ],
         explain: 'Negative superheat means liquid is surviving past the evaporator into the suction line. Liquid reaching the compressor — floodback — damages it, because a compressor is a vapor pump and liquid doesn\'t compress. The usual cause is a metering device feeding too much, or the evaporator load dropping faster than the valve can throttle back. Even a chronically low reading (under ~5 °F on most equipment) is asking for trouble.',
         learnMore: { href: '/education/superheat-subcooling.html#abnormal', label: 'Superheat & Subcooling — What abnormal readings tell you' },
@@ -110,10 +110,10 @@ module.exports = [
         id: 'low-subcooling-undercharge',
         prompt: 'A system that otherwise looks healthy reads a consistently low subcooling. What does that most commonly mean?',
         choices: [
-            { id: 'a', text: 'It\'s overcharged.' },
-            { id: 'b', text: 'It probably needs more refrigerant — undercharge, or a condenser not rejecting enough heat.', correct: true },
+            { id: 'a', text: 'It\'s probably overcharged and needs refrigerant taken out.' },
+            { id: 'b', text: 'It\'s probably undercharged and needs more refrigerant.', correct: true },
             { id: 'c', text: 'The compressor is failing.' },
-            { id: 'd', text: 'The suction line is restricted.' }
+            { id: 'd', text: 'The suction line is restricted leaving the evaporator.' }
         ],
         explain: 'Low subcooling means too little liquid cooling below saturation — there isn\'t a solid column of subcooled liquid leaving the condenser. On an otherwise healthy system that usually means undercharge. The other cause is a condenser not rejecting enough heat (dirty coil, weak fan, bypass air, high outdoor temperature). Negative subcooling is worse: flash gas in the liquid line, which the metering device can\'t handle correctly.',
         learnMore: { href: '/education/superheat-subcooling.html#abnormal', label: 'Superheat & Subcooling — What abnormal readings tell you' },
@@ -125,12 +125,12 @@ module.exports = [
         prompt: 'A unit shows HIGH subcooling together with HIGH discharge (head) pressure. What\'s the classic signature here?',
         snippet: '<pre class="quiz-snippet">subcooling:        high\ndischarge press:   high\nsuperheat:         high (starved coil)</pre>',
         choices: [
-            { id: 'a', text: 'Undercharge.' },
-            { id: 'b', text: 'A restricted liquid line — the restriction backs liquid up into the condenser (raising subcooling and head pressure) while starving the coil downstream.', correct: true },
-            { id: 'c', text: 'A loose sensing bulb.' },
+            { id: 'a', text: 'Undercharge — too little refrigerant, starving the coil.' },
+            { id: 'b', text: 'A restricted liquid line downstream of the condenser.', correct: true },
+            { id: 'c', text: 'A loose TXV sensing bulb, so the valve isn\'t getting the data it needs.' },
             { id: 'd', text: 'Normal operation on a cold day.' }
         ],
-        explain: 'High discharge pressure alongside high subcooling is the restricted-liquid-line signature. A restriction downstream of the condenser (a plugged filter-drier is classic) backs liquid up into the condenser, which raises subcooling and head pressure — while the coil downstream goes hungry, driving superheat up too. Overcharge also raises subcooling, but it doesn\'t starve the evaporator the same way; the high head + high subcooling + high superheat combination points at the restriction.',
+        explain: 'High discharge pressure alongside high subcooling is the restricted-liquid-line signature. A restriction downstream of the condenser (a plugged filter-drier is classic) backs liquid up into the condenser, which raises subcooling and head pressure — while the coil downstream goes hungry, driving superheat up too. Overcharge also raises subcooling, but it doesn\'t starve the evaporator the same way; the high head + high subcooling + high superheat combination points at the restriction. Undercharge starves the coil too, but it pulls subcooling down, not up.',
         learnMore: { href: '/education/superheat-subcooling.html#abnormal', label: 'Superheat & Subcooling — What abnormal readings tell you' },
         tags: ['refrigeration', 'subcooling', 'troubleshooting']
     },
@@ -141,10 +141,10 @@ module.exports = [
         id: 'metering-holds-superheat',
         prompt: 'A TXV or EEV reacts to a high superheat differently than a fixed orifice or capillary tube does. How?',
         choices: [
-            { id: 'a', text: 'A TXV/EEV actively modulates to hold a target superheat; a fixed orifice has no feedback and runs whatever superheat conditions force on it.', correct: true },
-            { id: 'b', text: 'A fixed orifice holds superheat tighter than a TXV.' },
-            { id: 'c', text: 'They behave identically — both are just restrictions.' },
-            { id: 'd', text: 'A TXV controls subcooling, not superheat.' }
+            { id: 'a', text: 'A TXV/EEV modulates to hold a target superheat; a fixed orifice has no feedback.', correct: true },
+            { id: 'b', text: 'A fixed orifice holds its target superheat tighter than a TXV or EEV does.' },
+            { id: 'c', text: 'They behave identically — both are just restrictions feeding the evaporator.' },
+            { id: 'd', text: 'A TXV/EEV modulates to hold a target subcooling, not a superheat.' }
         ],
         explain: 'A TXV and an EEV are feedback elements — they modulate their opening to keep evaporator-outlet superheat at a target as the cycle moves. So a chronically high superheat on a TXV system usually means the valve isn\'t getting what it needs (loose or lost-charge bulb) or can\'t keep up. A fixed orifice or cap tube has no such feedback; its superheat just floats with outdoor temperature, indoor load, and design assumptions. Page 3 of the chapter opens up that mechanism.',
         learnMore: { href: '/education/superheat-subcooling.html#abnormal', label: 'Superheat & Subcooling — What abnormal readings tell you' },

@@ -68,8 +68,8 @@ module.exports = [
         prompt: 'On a pump-curve / system-curve chart, where does the pump actually run?',
         choices: [
             { id: 'a', text: 'Wherever the engineer sets the speed reference.' },
-            { id: 'b', text: 'Where the pump curve and the system curve cross — the operating point.', correct: true },
-            { id: 'c', text: 'At the pump\'s shutoff head.' },
+            { id: 'b', text: 'Where the pump curve and the system curve cross.', correct: true },
+            { id: 'c', text: 'At the pump\'s shutoff head, its maximum pressure.' },
             { id: 'd', text: 'At the far right of the pump curve (maximum flow).' }
         ],
         explain: 'The operating point is where the two curves intersect — it\'s not a number anyone picks, it\'s where physics settles. Open the valves and the system curve flattens, so the intersection slides right and down (more flow, less head); close them and it climbs left and up. The pump rides its curve as the building demands.',
@@ -81,10 +81,10 @@ module.exports = [
         id: 'pump-has-a-curve',
         prompt: 'Why is "a 100-GPM pump" a misleading way to describe a centrifugal pump?',
         choices: [
-            { id: 'a', text: 'Pumps are rated in head, never in flow.' },
-            { id: 'b', text: 'A pump has a whole curve — the flow it delivers depends on the system resistance in front of it, not a single rating.', correct: true },
-            { id: 'c', text: 'Real pumps never reach their rated flow.' },
-            { id: 'd', text: 'The rating only applies at shutoff head.' }
+            { id: 'a', text: 'Pumps are rated by the head they make, never by the flow they move.' },
+            { id: 'b', text: 'It has a whole curve, and its flow depends on the system in front of it.', correct: true },
+            { id: 'c', text: 'Real pumps never reach their rated flow, so the figure always overstates it.' },
+            { id: 'd', text: 'The rating only applies at shutoff head, the pump\'s maximum pressure.' }
         ],
         explain: 'A pump produces a curve of head-versus-flow, from shutoff head at zero flow down to runout at the right. It can sit anywhere along that line; what it actually delivers is set by where the system curve crosses it. "100 GPM at this specific curve and this specific system" is the honest statement — change the system resistance and the same pump delivers a different flow.',
         learnMore: { href: '/education/pump-control.html#operating-point', label: 'Pump Control — Pump curve vs system curve' },
@@ -111,8 +111,8 @@ module.exports = [
         choices: [
             { id: 'a', text: 'Head with speed squared, power with speed cubed.', correct: true },
             { id: 'b', text: 'Head with speed cubed, power with speed squared.' },
-            { id: 'c', text: 'Both scale directly with speed.' },
-            { id: 'd', text: 'Both scale with speed squared.' }
+            { id: 'c', text: 'Head and power both scale directly with speed.' },
+            { id: 'd', text: 'Head and power both scale with speed squared.' }
         ],
         explain: 'Flow ∝ N, head ∝ N², power ∝ N³. The cube law on power is the entire energy case for variable-speed pumping — and it works cleanly on a closed loop because the head is all friction (which itself scales as flow²), with no static elevation term to spoil the math.',
         learnMore: { href: '/education/pump-control.html#affinity-laws', label: 'Pump Control — Affinity laws' },
@@ -148,10 +148,10 @@ module.exports = [
         prompt: 'A variable-speed pump holds its DP setpoint perfectly and the pump-mounted gauge reads dead-on — but the offices at the far end of the building can\'t hold temperature. The DP sensor is wired across the pump\'s own discharge and suction. What\'s the problem?',
         snippet: '<pre class="quiz-snippet">DP sensor location:  at the pump (discharge − suction)\nDP setpoint:         held on target ✓\nFar-end loads:        starving ✗</pre>',
         choices: [
-            { id: 'a', text: 'The DP setpoint is set too low; raise it.' },
-            { id: 'b', text: 'Local (at-pump) DP measures pump head, not what the far loads feel — loop friction can climb while local DP looks fine. Move the sensor to the hydraulically most-remote point.', correct: true },
-            { id: 'c', text: 'The pump is undersized and must be replaced.' },
-            { id: 'd', text: 'The far loads need three-way valves.' }
+            { id: 'a', text: 'The DP setpoint is set too low; raise it at the pump controller.' },
+            { id: 'b', text: 'The sensor reads pump head, not what the far loads feel; move it to the far end of the loop.', correct: true },
+            { id: 'c', text: 'The pump is undersized for the building and must be replaced with a larger one.' },
+            { id: 'd', text: 'The far loads need three-way valves to keep a constant flow out at the far end.' }
         ],
         explain: 'A local DP sensor reads pump discharge minus suction — basically the head the pump is making — and says nothing about the far end of the loop. If loop friction rises (dirty strainer, valves throttling) the worst-case load starves while local DP looks perfect. A <em>remote</em> DP sensor wired across supply and return beyond the last big load measures the pressure the worst-case load actually has, which is the variable that matters.',
         learnMore: { href: '/education/pump-control.html#dp-control', label: 'Pump Control — DP-based control' },
@@ -162,12 +162,12 @@ module.exports = [
         id: 'remote-dp-placement',
         prompt: 'On anything bigger than a small system, where is the better place to wire the differential-pressure sensor that controls pump speed?',
         choices: [
-            { id: 'a', text: 'Across the pump\'s discharge and suction.' },
-            { id: 'b', text: 'At the hydraulically most-remote point — across supply and return beyond the last big load.', correct: true },
-            { id: 'c', text: 'At the boiler or chiller outlet.' },
-            { id: 'd', text: 'Anywhere convenient; placement doesn\'t affect control.' }
+            { id: 'a', text: 'Across the pump\'s discharge and suction, wired back to the pump panel.' },
+            { id: 'b', text: 'At the hydraulically most-remote point, across supply and return.', correct: true },
+            { id: 'c', text: 'At the boiler or chiller outlet, where supply water leaves the plant.' },
+            { id: 'd', text: 'Anywhere convenient on the loop; placement doesn\'t affect control.' }
         ],
-        explain: 'Remote DP makes the pump\'s job "give the worst-case load at least this much pressure," which is what the building actually cares about. Local (at-pump) DP is cheaper — no field wiring beyond the panel — but it can\'t see far-end starvation. Almost always worth the field-mounted remote sensor on a system of any size.',
+        explain: 'The hydraulically most-remote point is across the supply and return mains at the far end of the loop, usually beyond the last big load. Remote DP makes the pump\'s job "give the worst-case load at least this much pressure," which is what the building actually cares about. Local (at-pump) DP is cheaper — no field wiring beyond the panel — but it can\'t see far-end starvation. Almost always worth the field-mounted remote sensor on a system of any size.',
         learnMore: { href: '/education/pump-control.html#dp-control', label: 'Pump Control — DP sensor placement' },
         tags: ['pump', 'dp-control']
     },
@@ -190,9 +190,9 @@ module.exports = [
         prompt: 'DP setpoint reset (most-open-valve reset) walks the DP setpoint downward until what condition is met?',
         choices: [
             { id: 'a', text: 'Every valve in the building is at least 50 % open.' },
-            { id: 'b', text: 'The most-open valve in the building reaches about 95 % open.', correct: true },
+            { id: 'b', text: 'The most-open valve reaches about 95 % open.', correct: true },
             { id: 'c', text: 'The pump reaches its minimum-speed floor.' },
-            { id: 'd', text: 'All valves are fully closed.' }
+            { id: 'd', text: 'Every valve in the building has throttled fully closed.' }
         ],
         explain: 'The sequence reads back every modulating valve\'s position and drops the DP setpoint until the most-open valve sits near 95 % — meaning that valve is barely throttling and the pump is making just enough pressure for the worst-case load <em>right now</em>. Every other valve opens wider, the pump slows, and the cube law cuts power again. (Floors apply: the setpoint can\'t go below what pushes design flow through pipe friction, and a minimum holds so the loop never deadheads.)',
         learnMore: { href: '/education/pump-control.html#dp-reset', label: 'Pump Control — DP setpoint reset' },
@@ -214,10 +214,10 @@ module.exports = [
         id: 'parallel-pumps-same-speed',
         prompt: 'Two variable-speed pumps run in parallel on a single DP control loop. How are they driven, and when does the second one come on?',
         choices: [
-            { id: 'a', text: 'Each runs its own DP loop; the second starts on a schedule.' },
-            { id: 'b', text: 'Both run from the same speed reference; the lag pump stages on when the lead runs near full speed for an extended period.', correct: true },
-            { id: 'c', text: 'The lead runs full speed and the lag trims the remainder.' },
-            { id: 'd', text: 'They alternate every few minutes regardless of load.' }
+            { id: 'a', text: 'Each runs its own DP loop; the second starts on a time schedule, whatever the load.' },
+            { id: 'b', text: 'Same speed reference; the lag stages on when the lead runs near full speed for an extended period.', correct: true },
+            { id: 'c', text: 'The lead runs at full speed while the lag modulates on the DP loop to trim the remainder.' },
+            { id: 'd', text: 'They alternate every few minutes regardless of load, which keeps their runtime even.' }
         ],
         explain: 'Parallel variable-speed pumps share one DP loop and one speed reference — two motors, same command. A staging sequence brings the lag pump online when the lead has been near full speed long enough that one pump can\'t keep up, and rotates the lead over time for even wear. The staging logic itself is sequencing, covered by the equipment-staging lesson.',
         learnMore: { href: '/education/pump-control.html#lead-lag', label: 'Pump Control — Lead/lag and parallel pumps' },
