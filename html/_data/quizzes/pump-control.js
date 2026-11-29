@@ -7,6 +7,26 @@
 // kebab-case and stable across edits — they namespace the
 // cf_quiz_pump-control_* localStorage keys. Pairs with the Pump Control
 // lesson; learnMore hrefs deep-link its <h2> anchors.
+//
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset (buildQueue() in quiz-engine.js). Coverage tracks
+// the lesson's sections — constant-speed pumps (the deadhead guard),
+// the operating point where the pump and system curves cross, the
+// affinity laws (the scaling itself, the cube-law power and half-speed
+// head arithmetic, and the open-loop static-head caveat), DP-based
+// control (local versus remote sensing), DP setpoint reset (why the
+// valves end up wider open, the most-open-valve target, and the
+// part-load waste it removes), and lead/lag on parallel pumps.
+//
+// Order is load-bearing. The page runs in sequential order, which
+// keeps a sampled subset in bank order, so a question whose answer an
+// earlier reveal would hand over sits AHEAD of that question:
+// affinity-open-loop-static before affinity-head-squared (whose
+// explain names the missing static term), and
+// dp-reset-valves-open-wider before dp-reset-target (whose explain says
+// the other valves open wider). Keep them ahead if the bank is
+// reordered.
 
 module.exports = [
     // ── Constant-speed pumps ──────────────────────────────
@@ -51,6 +71,18 @@ module.exports = [
     },
 
     // ── Affinity laws ─────────────────────────────────────
+    // affinity-open-loop-static stays ahead of affinity-head-squared —
+    // see the header. Its own prompt and explain deliberately name no
+    // exponent, so it hands nothing to the question after it.
+    {
+        type: 'tf',
+        id: 'affinity-open-loop-static',
+        prompt: 'Slowing a cooling-tower pump saves energy along exactly the same affinity-law curve as slowing a closed-loop heating pump — whether the water has to climb makes no difference to the savings.',
+        answer: false,
+        explain: 'False. On a closed loop the water gives back on the way down whatever it climbs, so the only head left is friction, and slowing the pump walks the operating point neatly down the system curve — the affinity-law savings land. An open loop such as a cooling tower carries a fixed static head the affinity laws don\'t reduce: the pump still has to climb that elevation however slowly it turns, so the savings shape changes. Same pump laws, different system curve.',
+        learnMore: { href: '/education/pump-control.html#affinity-laws', label: 'Pump Control — Affinity laws' },
+        tags: ['pump', 'affinity-laws', 'energy']
+    },
     {
         type: 'mcq',
         id: 'affinity-head-squared',
@@ -75,6 +107,17 @@ module.exports = [
         explain: 'Power scales with the cube of speed: 0.70³ ≈ 0.343, so about 34 %. Flow only drops to 70 % and head to about 49 % (0.70²), but power collapses — which is why trimming a little speed off a pump saves a lot of energy.',
         learnMore: { href: '/education/pump-control.html#affinity-laws', label: 'Pump Control — Affinity laws' },
         tags: ['pump', 'affinity-laws', 'cube-law']
+    },
+    {
+        type: 'numeric',
+        id: 'affinity-head-half-speed',
+        prompt: 'A closed-loop pump runs at its design point: 100 GPM (6.3 L/s) against 50 ft (15.2 m) of head at 60 Hz. Leave every valve where it is and slow the drive to 30 Hz — half speed. By the affinity laws, what head does the pump make now? Enter the answer in ft.',
+        answer: 12.5,
+        tolerance: 0.5,
+        unit: 'ft',
+        explain: 'Head scales with speed squared: 50 × 0.5² = 50 × 0.25 = 12.5 ft (in SI: 15.2 × 0.25 = 3.8 m). It lands that cleanly because a closed loop\'s head is all friction, so with the valves unchanged the operating point walks down the same system curve — flow halves, head drops to a quarter. 25 ft is the straight-line guess, which is how <em>flow</em> scales; 6.25 ft would be the cube, which is power\'s law.',
+        learnMore: { href: '/education/pump-control.html#affinity-laws', label: 'Pump Control — Affinity laws' },
+        tags: ['pump', 'affinity-laws']
     },
 
     // ── DP-based control ──────────────────────────────────
@@ -109,6 +152,17 @@ module.exports = [
     },
 
     // ── DP setpoint reset ─────────────────────────────────
+    // dp-reset-valves-open-wider stays ahead of dp-reset-target — see
+    // the header.
+    {
+        type: 'tf',
+        id: 'dp-reset-valves-open-wider',
+        prompt: 'At the same part load, DP setpoint reset leaves the building\'s modulating valves further closed than fixed-DP control would.',
+        answer: false,
+        explain: 'False — reset leaves them <em>wider</em> open. With less pressure across them, each valve has to open further to pass the flow its load needs, so the throttling moves off the valves and onto the pump, which simply runs slower.',
+        learnMore: { href: '/education/pump-control.html#dp-reset', label: 'Pump Control — DP setpoint reset' },
+        tags: ['pump', 'dp-reset', 'energy']
+    },
     {
         type: 'mcq',
         id: 'dp-reset-target',

@@ -8,8 +8,25 @@
 // cf_quiz_status-and-proof_* localStorage keys. Pairs with the
 // Status & Proof lesson; learnMore hrefs deep-link its <h2> anchors.
 // Sequential order is the lesson walk: the status-source menu →
-// proof logic → binary fault signatures (the gotcha closes as the
-// capstone).
+// proof logic → binary fault signatures (the polarity-config gotcha
+// closes as the capstone).
+//
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset, presented in bank order (buildQueue() in
+// quiz-engine.js). Coverage tracks the lesson's sections — the
+// status-source menu (what the aux contact, current switch and DP
+// switch each prove, the water-side rung that proves flow, the
+// broken-belt bracket, and why the strongest proof is the touchiest
+// to set up), proof logic (the proof-window trade-off, latching the
+// command off after a fail-to-start, both directions of disagreement,
+// and the backwards point that blesses a real failure), and the
+// binary fault signatures (inverted polarity, chatter, and where a
+// current-switch trip belongs against the unloaded band). Placement
+// is deliberate: the pump gotcha sits ahead of heater-interlock-source,
+// and the blesses-a-failure item ahead of the signatures block,
+// because those later explains spell out the reasoning the earlier
+// items test.
 //
 // Deliberate scope split: controller-wiring owns the LANDINGS (shared
 // COM, wetting current, wet vs dry contacts, LOOP+); the
@@ -35,6 +52,21 @@ module.exports = [
         explain: 'The aux contact is a spare contact ganged to the contactor\'s armature: coil pulls in, poles close, aux closes with them. It proves a real hardware fact — <strong>the starter answered</strong> — which already catches a dead coil, a blown control fuse, or a switch left OFF, so it\'s one honest step above echoing the command (that\'s why "nothing" is wrong). But its knowledge stops at the contactor: an open motor lead or a failed winding draws nothing behind perfectly closed poles, and a snapped belt moves no air behind a perfectly running motor. Contactor closed ≠ motor drawing amps ≠ air moving — the aux proves only the first claim.',
         learnMore: { href: '/education/status-and-proof.html#sap-sources', label: 'Status & Proof — the status-source menu' },
         tags: ['signals', 'status-and-proof', 'status-sources']
+    },
+    {
+        type: 'gotcha',
+        id: 'pump-current-switch-not-flow',
+        prompt: 'A heating-water pump shows ON on the graphic, and a tech has closed the work order with the note below. What, if anything, does the note get wrong?',
+        snippet: '<pre class="quiz-snippet">HWP-1   heating-water pump\nCMD     ON\nSTS     ON   (current switch)\nnote:   "pump proven ON —\n         water is flowing,\n         closing the call."</pre>',
+        choices: [
+            { id: 'a', text: 'Nothing — a motor drawing real amps is turning its impeller, and on the water side a turning impeller always means water is moving.' },
+            { id: 'b', text: 'It skipped the wait — once the proof window has run out with the current switch still ON, that is proof of flow; before then it is not.' },
+            { id: 'c', text: 'It reads amps as water — the current switch proves the motor draws current; proof of flow is a flow switch or a DP switch across the pump.', correct: true },
+            { id: 'd', text: 'It cited one source — the starter aux contact and the current switch read together prove flow, and the note leaned on the current switch alone.' }
+        ],
+        explain: 'The current switch clamps a motor lead, so its proof stops at the motor: <strong>the motor is drawing amps</strong> — real electrical work, but nothing on the far end of the shaft. On the water side, the rung that proves the delivered effect is a flow switch or a DP switch across the pump. Adding the aux contact stacks a weaker proof on a stronger one, and waiting out a proof window changes <em>when</em> the logic judges the status, never what the source can see.',
+        learnMore: { href: '/education/status-and-proof.html#sap-sources', label: 'Status & Proof — the status-source menu' },
+        tags: ['signals', 'status-and-proof', 'status-sources', 'current-switch']
     },
     {
         type: 'mcq',
@@ -64,6 +96,15 @@ module.exports = [
         learnMore: { href: '/education/status-and-proof.html#sap-sources', label: 'Status & Proof — the status-source menu' },
         tags: ['signals', 'status-and-proof', 'status-sources', 'broken-belt']
     },
+    {
+        type: 'tf',
+        id: 'strongest-proof-touchiest',
+        prompt: 'A DP or paddle switch proves the delivered effect itself, so as well as being the strongest status source it is also the most forgiving one to set up.',
+        answer: false,
+        explain: 'False — on the status menu the strongest proof is also the touchiest. An aux contact simply follows the contactor; a DP or paddle switch makes its call on a <em>live physical quantity</em> — the fan\'s pressure rise, or moving air pushing a sail — and that quantity moves with the system. So a DP switch\'s trip has to be placed against the pressure the fan actually runs at, and a careless setting costs it the honesty that made it worth choosing. Proving air is worth it; it just isn\'t free.',
+        learnMore: { href: '/education/status-and-proof.html#sap-sources', label: 'Status & Proof — the status-source menu' },
+        tags: ['signals', 'status-and-proof', 'status-sources']
+    },
 
     // ── Proof logic ───────────────────────────────────────
     {
@@ -77,6 +118,15 @@ module.exports = [
             { id: 'd', text: 'There is no trade-off — the window should always be as short as the controller\'s scan rate allows.' }
         ],
         explain: 'A real fan takes seconds to pull in, come up to speed, and build enough pressure to close a DP switch — a window shorter than that alarms on every legitimate start, and an operator who sees enough false fail-to-starts stops believing the real ones. But every second of window is also a second of blindness: a start that truly failed runs unalarmed until the timer expires, and any interlock waiting on "proven" waits just as long. The rule: as long as the slowest honest start, and no longer. The window changes <em>whether and when</em> the alarm fires — it isn\'t cosmetic, and neither length stresses the hardware.',
+        learnMore: { href: '/education/status-and-proof.html#sap-proof', label: 'Status & Proof — proof logic' },
+        tags: ['signals', 'status-and-proof', 'proof-logic']
+    },
+    {
+        type: 'tf',
+        id: 'fail-to-start-latches-off',
+        prompt: 'When a fan\'s proof window expires with the command ON and the status still OFF, the usual sequence raises the alarm and keeps holding the start command ON, so the fan picks up by itself the moment the fault clears.',
+        answer: false,
+        explain: 'False. That expiry is a <strong>fail-to-start</strong>, and most sequences answer it twice: they raise the alarm <em>and</em> latch the command back off. There is no point holding a start signal into a fault, and some failures get worse if you keep trying. A latched-off command stays off until the latch is reset, so the fan doesn\'t restart itself into whatever stopped it the first time.',
         learnMore: { href: '/education/status-and-proof.html#sap-proof', label: 'Status & Proof — proof logic' },
         tags: ['signals', 'status-and-proof', 'proof-logic']
     },
@@ -107,6 +157,20 @@ module.exports = [
         explain: 'Commanded OFF with status ON means the machine is running and the controller isn\'t the one running it — which quietly defeats every schedule, interlock, and safety the sequence thinks it\'s enforcing. The suspects are the paths that bypass the program: a hand-off-auto switch in HAND, contactor poles welded closed, a troubleshooting jumper nobody removed. Proof windows are measured in seconds, not hours; a broken belt makes status prove <em>less</em> than commanded, not more; and a good sequence compares both directions precisely because this direction is the more urgent one.',
         learnMore: { href: '/education/status-and-proof.html#sap-proof', label: 'Status & Proof — proof logic' },
         tags: ['signals', 'status-and-proof', 'proof-logic']
+    },
+    {
+        type: 'mcq',
+        id: 'inverted-point-blesses-failure',
+        prompt: 'A fan\'s status point has inverted polarity — it reads backwards. One morning the fan is commanded ON and genuinely fails to start: the starter never pulls in and the fan never turns. What does the command-versus-status comparison see when the proof window expires?',
+        choices: [
+            { id: 'a', text: 'A fail-to-start — a start that never happened leaves the status where it was, and an unchanged status always trips the alarm.' },
+            { id: 'b', text: 'Command ON, status ON — proof satisfied, no fail-to-start alarm: the backwards point reports the stopped fan as running.', correct: true },
+            { id: 'c', text: 'No verdict at all — an inverted point is stuck, so the controller stops comparing it with the command until it is repaired.' },
+            { id: 'd', text: 'Chatter — the backwards point flips between ON and OFF while the logic waits, so the alarm fires and clears over and over.' }
+        ],
+        explain: 'An inverted point doesn\'t only cry wolf on healthy starts — it reads <strong>every</strong> state backwards, so it also blesses every real failure. The stopped fan\'s status device sits at rest, the backwards point reports rest as ON, and the comparison sees exactly the confirmation it was waiting for: proven, no fail-to-start. Nothing about the fan changed, so nothing flips, and the controller has no way to know the value is backwards — it compares exactly as configured and finds no disagreement. That is why a status point is proven against the real contact before anyone trusts the logic built on it.',
+        learnMore: { href: '/education/status-and-proof.html#sap-proof', label: 'Status & Proof — proof logic' },
+        tags: ['signals', 'status-and-proof', 'proof-logic', 'polarity']
     },
 
     // ── Binary fault signatures ───────────────────────────
@@ -141,6 +205,17 @@ module.exports = [
         tolerance: 0.5,
         unit: 'A',
         explain: 'A motor that loses its load does not stop drawing current — most of an unloaded induction motor\'s draw is magnetizing current, roughly a quarter to a third of nameplate, so a 10 A nameplate leaves about <strong>3 A</strong> humming through a motor doing no useful work. That number is why current-switch trip points matter: a trip set below 3 A still "proves" this dead fan ON forever, and a trip at or above the 8 A running draw never proves (or chatters) on a healthy one. The trip belongs in the window between the unloaded draw (~3 A) and the running draw (8 A) — above the lie, below the truth.',
+        learnMore: { href: '/education/status-and-proof.html#sap-signatures', label: 'Status & Proof — binary fault signatures' },
+        tags: ['signals', 'status-and-proof', 'current-switch', 'broken-belt']
+    },
+    {
+        type: 'numeric',
+        id: 'current-switch-trip-floor',
+        prompt: 'A belt-driven fan motor has a nameplate full-load current of 15 A and runs loaded at 13 A. Nobody has measured its unloaded draw — all you have is the rule of thumb that an unloaded fan motor draws a quarter to a third of nameplate. To be sure a snapped belt opens the current switch wherever this motor falls in that band, the trip must sit above how many amps?',
+        answer: 5,
+        tolerance: 0.2,
+        unit: 'A',
+        explain: 'A third of 15 A is <strong>5 A</strong> — the top of the band; a quarter would be 3.75 A. A motor that loses its load drops to its unloaded draw, and a trip below that draw "proves" the broken belt forever, so a trip set off the low end of the band (or its middle) still fails on a motor that happens to sit near the top. The ceiling is the 13 A running draw: going by the rule of thumb (it describes what fan motors commonly draw, not this one), a trip above 5 A and below 13 A sits inside the window that is the whole reason to buy a current switch instead of settling for an aux contact.',
         learnMore: { href: '/education/status-and-proof.html#sap-signatures', label: 'Status & Proof — binary fault signatures' },
         tags: ['signals', 'status-and-proof', 'current-switch', 'broken-belt']
     },

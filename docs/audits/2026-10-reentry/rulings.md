@@ -998,6 +998,20 @@ Dispositions (the assistant's, not his words):
   #341 and #343), offered to him on the board as a before and after:
   an optional look that nothing waits on. The banks follow in their own
   pull request, which carries their record.
+- **The banks, as merged** (PR #681). Start/Stop Commands, Status &
+  Proof, Temperature Sensors, Commanding Actuators and Controller
+  Wiring are at 15 questions; Pump Control is at 13, after two
+  questions that were still not clean at their third review were cut.
+  Which six banks, and that they went into one pull request instead of
+  six, were the assistant's calls. So is ticking item 3 on the board:
+  the parts it was planned as are done, and the assistant counted
+  291 of the site's 374 multiple-choice questions whose keyed
+  choice is the longest (codebase-issues #347), which the board states
+  beside the tick and lists on its menu. He had not been asked before
+  the tick; the board invites him to say if the item should stay open.
+  One existing question was edited in this change, in the Controller
+  Wiring bank: its explanation pointed at "the numeric question", and
+  the bank now has two.
 - **The forum idea** is not taken up for the forum he named. That is
   the assistant's call, and it reads his rule as agreeing with it. That
   forum's robots file, read on 2026-11-28, has a group

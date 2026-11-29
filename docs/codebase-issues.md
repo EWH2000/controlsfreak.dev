@@ -16215,6 +16215,20 @@ numbers are as merged and will drift.
   at one site and not at two others; a cut question's id stays in
   `newQuestions`; `git checkout -B` in a fresh worktree is refused, so
   lanes should use a detached checkout.
+  *(fixed 2026-11-28 · PR #681: all five; a sixth the wave's own run
+  found, a fixer that replaced a question leaving the next review a
+  stale id list; and more that the blind reviews of the script found
+  in this change. The lane took a reviewer's word for which commit it
+  had read, for its clean flag against its own must-fix list, for its
+  list of new ids, and for a clean verdict with no evidence behind it;
+  it dropped, then mislabelled, a question a fixer had added; no brief
+  had an edit to an existing question read; and its closing log line
+  left the blind review of the final head out of the merge condition.
+  Each of these is fixed in the script or in its briefs, and the header
+  lists the ways a lane can end. The lane also
+  stops at a pushed branch per bank, with no pull request of its own,
+  and its reviews run on Opus. The other bullets of this entry are
+  open.)*
 
 Open.
 
@@ -16391,9 +16405,10 @@ reference while its sink classifier credits one use per declaration,
 so two references in one `background-image` fail it (a classifier
 that credited each reference would allow a layer per side). Two edges
 the blind review worked out from the rule, not measured on a screen:
-an overflow under 3px shows no bar, and the box's right padding counts
-as scrollable, so a line that overruns its content box by up to 16px
-shows a bar with every glyph already in view. **Still open, LOW:** no bank's snippet was re-wrapped.
+an overflow under 3px shows no bar and one of 3 to 6px shows part of
+one, and the box's right padding counts as scrollable, so a line that
+overruns its content box by 3 to 16px shows a bar with every glyph
+already in view. **Still open, LOW:** no bank's snippet was re-wrapped.
 A prose note that would fit a phone after a hand re-wrap still scrolls,
 now with the bar. A before and after is on the board for the owner,
 as an optional look.)*
@@ -16499,7 +16514,10 @@ rules are element-qualified (`p.quiz-progress-text`,
 `background` and `color` declarations were removed, not made to win: it
 keeps the `--bg` well and `--text-bright` entry the global field block
 gives, the assistant's choice from two rendered options; both are in
-the board's before and after. `tests/quiz-look.spec.js` pins computed size and colour
+the board's before and after. The change merged before the owner
+looked at it, which is the assistant's call under the 2026-11-26 merge
+rule; the before and after stays on the board so he can ask for any of
+it back. `tests/quiz-look.spec.js` pins computed size and colour
 inside the `.tool-card` where a quiz ships. The lane compared every
 declaration of every `.quiz-*` rule with the computed style in thirteen
 quiz states. Found and left: `p.quiz-reveal-status`'s own `color` never
@@ -16800,3 +16818,120 @@ for the whole landing, not one card: let the titlebar wrap, shrink
 its type at that width, or drop the `LESSON ::` prefix. The other
 landings were not measured. Open, LOW.
 
+### 347. In most multiple-choice questions the keyed choice is the longest one *(measured 2026-11-28, the fourth bank wave, PR #681; MEDIUM — it is the tell the shuffle does not hide)*
+
+Counted over every bank at this change's head: of 374 `mcq` and
+`gotcha` questions, 291 (78%) have a keyed choice that is strictly
+longer than every other choice. Chance would put that near a quarter. In
+14 banks it is every such question (`analog-sensing`, `balancing`, `controller-swap`, `controls-commissioning`, `economizers`, `equipment-staging`, `field-wiring-sensors`, `metering-devices-txv-eev`, `sequencing-scenarios`, `setpoint-math-reset`, `timers-and-delays`, `troubleshooting`, `vfds`, `wiresheet-traces`).
+The engine has shuffled choices since v3.93.1, so the letter no longer
+gives an answer away, but "pick the longest" still does. Every drafter
+in this wave reported it for the bank it was growing; the lane is
+add-only, so none could touch it. None of the wave's 13 new `mcq` and
+`gotcha` questions has the tell, so among the 361 that predate the wave
+it is the same 291.
+
+**Fix shape.** By hand, question by question: trim the keyed choice to
+what it must say, and give each wrong choice the reason a tech would
+believe it, at about the same length. It is a rewrite of choices on a
+few hundred shipped questions, so it wants the bank lane's shape (draft,
+blind review against the lesson, one bank at a time) and not a sweep.
+Then a guard in `tests/quiz-banks.spec.js`: fail when a NEW question's
+keyed choice is the strictly longest, with the existing questions
+listed until they are fixed, the list only ever shrinking. Open.
+
+### 348. Leftovers from the fourth bank wave, collected *(noticed 2026-11-28, the drafters and blind reviewers of PR #681; each LOW, take opportunistically)*
+
+What the wave's agents raised and the merge did not need. Bank-side
+points are here; the lesson-side ones are content-audit #106.
+
+- **Placement only protects a Sequential run.** Every grown bank's
+  header orders questions so that no earlier explanation hands over a
+  later answer. The page also offers a Random order, and there the
+  give-away explanation can come first. Several reviewers named it. No
+  fix short of rewriting the explanations that leak.
+- **Wide snippets in existing questions:** `commanding-actuators` /
+  `dip-span-sits-high` (lines of 35 characters and more),
+  `controller-wiring` / `bo-c-never-fed` (43), `temperature-sensors` /
+  `wrong-curve-config` (a drafter measured it about 260px wider than its
+  box on a 375px screen), `start-stop-commands` / `ir-coil-hot-wired`
+  and `pump-control` / `local-dp-hides-starvation` (54 each). They
+  scroll, now with the marker of #341. A drafter also measured a
+  33-character line overflowing by 5px, so the guide for new snippets
+  is 30. Two new snippets run just past it and fit when rendered at
+  375px: `software-freeze-latch` (32) and `bi-floating-return` (31).
+- **Existing questions the add-only lane could not touch:**
+  `start-stop-commands` / `copper-vs-code` says "many sequences have
+  one" of a software freeze routine where the lesson says "Some";
+  `commanding-actuators` / `actuator-direction-vs-loop-action` sends
+  loop action to PID Basics where the lesson sends it to Comparators &
+  Deadband; `temperature-sensors` / `ntc-rtd-direction` and
+  `shunted-10k-room-reading` between them half-answer the new
+  `balco-or-pt1000`; `pump-control` / `constant-speed-deadhead` opens
+  with the sentence content-audit #106 is about.
+- **New questions, advisories left alone:** three `controller-wiring`
+  gotchas now show the fault as an explicit "(nothing landed)" row;
+  `zero-ten-xmtr-unpowered` mirrors the existing `ao-signal-not-power`
+  on the input side; `start-stop-commands` / `software-freeze-latch`
+  can be answered by matching its snippet's last line to the keyed
+  choice, and `vfd-keeps-the-shape`'s keyed choice is the only one
+  without an em dash; `status-and-proof` / `current-switch-trip-floor`
+  sits close to `unloaded-motor-draw`; `commanding-actuators` /
+  `stroke-is-not-flow` says "guarantees", which cues False;
+  `pump-control` / `affinity-head-half-speed` lands on 12.5, the same
+  number as the `vfds` bank's half-speed power question;
+  `temperature-sensors`' header says which questions open and close
+  the bank, which the next growth will falsify.
+- **From the final review of the six bank files:** in
+  `controller-wiring`, the existing `shared-transformer-crossed-legs`
+  explanation says the two commons "sit a full 24 V apart", which is
+  the answer to `crossed-commons-voltage`, the next question in bank
+  order; `temperature-sensors` / `balco-or-pt1000` gives "70 °F" once
+  without its metric figure before giving it with one.
+- **From the last review of the look-and-feel change (PR #680):**
+  `tests/quiz-look.spec.js`'s header says a test fails when a rule's
+  rem figure changes, but the answer box's type is checked as a floor
+  of 16px, so a larger figure would pass; its 3:1 test measures the two
+  tokens, and nothing pins that the bar is painted in `--amber-fill`;
+  `CLAUDE.md`'s touch-target sentence cites the older measurement
+  entries and not #343.
+- **The workflow script, left from its review:** a drafter's reported
+  branch name is never compared with the one the lane pushes fixes to;
+  for a field drill, a comma-separated `lesson` list gets the `html`
+  prefix on its first path only; after a failed fixer the result's
+  `headSha` is the head before the fix, though the fixer may have
+  pushed; the throwaway Playwright config and the `node_modules` link
+  are ignored through this box's `.git/info/exclude`, not the tracked
+  `.gitignore`. From its third review: the reviewer's brief accepts a
+  confined edit to an existing question even in the first round, when
+  only a fixer may make one; an edited existing question needs no
+  evidence row; a cut a fixer reports is not checked against the next
+  review's list; the script takes a fixer's word for the commit it
+  pushed (the orchestrator's byte-identity check is the backstop);
+  and "Keep ids stable unless a fix says to re-key" can be read as
+  leave to change an id. From the review after that: the header's
+  definition of `clean` does not say that a lane with no question left
+  is never clean, which the code enforces.
+- **Practice pages say "ten questions"**: all six grown pages in
+  their intro, and three (`start-stop-commands`, `temperature-sensors`,
+  `pump-control`) in their description too. True of a run (`defaultCount` is 10), and it could now be read
+  as the bank's size. Several drafters noted it; left as it is.
+- **Lesson text with no anchor of its own:** the VFD paragraph of
+  `start-stop-commands` and the stroke-versus-flow paragraph of
+  `commanding-actuators`; the new questions on them link the parent
+  section. Separately, `pump-control`'s closing "Tying It Together"
+  heading has no id at all, and no question in the bank targets it.
+- **One existing question was edited:** `controller-wiring` /
+  `shared-transformer-crossed-legs`, explanation only. It said "see
+  the numeric question", which points at another question in a sampled
+  bank that now holds two; it names the fault instead. Every other
+  change to the six banks' questions is an addition. The banks' header
+  comments were updated as well.
+- **`✓` in snippets** (ten questions site-wide, two of them new:
+  `zero-ten-xmtr-unpowered`, `bi-floating-return`) is outside the
+  bundled mono face, so it draws from the visitor's system font. In
+  this box's test browser, which has no font with it, it is an empty
+  box (seen in the render of `bi-floating-return`). `→` in the same
+  snippets is outside the face's range too.
+
+Open.

@@ -18,6 +18,29 @@
 // direction, fail posture, feedback disagreement, floating drift and
 // re-sync. Don't drift questions across that line when editing
 // either bank.
+//
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset, and 'sequential' keeps the bank's own order inside
+// it (buildQueue() in quiz-engine.js). Coverage tracks the lesson's
+// sections — the command spans (span math both ways, the live zero,
+// the floor-wide offset, the crossed-span capstone), direction at the
+// actuator (the collision with loop action, reverse-acting span math),
+// fail posture (the normally-open hot-water valve, the spring as
+// hardware rather than software, the non-spring actuator that stops
+// where it was), feedback in both directions (agreement that proves
+// only the actuator turned, the disagreement fork), the floating
+// actuator (its run-time position estimate and the morning re-sync),
+// and the lesson's closing boundary that stroke is not flow. That
+// closing paragraph has no anchor of its own, so its question
+// deep-links the parent section, #feedback-and-floating.
+//
+// Two questions sit out of lesson order on purpose, so an earlier
+// explain never hands a later question its answer in a sequential run:
+// the non-spring gotcha follows the hot-water-valve and software
+// questions (its explain settles both), and the feedback-agreement
+// question comes BEFORE the disagreement fork, whose explain names the
+// slipped linkage.
 
 module.exports = [
     // ── Command spans ─────────────────────────────────────
@@ -88,6 +111,17 @@ module.exports = [
         tags: ['signals', 'commanding-actuators', 'direction']
     },
     {
+        type: 'numeric',
+        id: 'reverse-acting-four-volts',
+        prompt: 'A modulating valve actuator is configured for a 2-10 V input, <strong>reverse acting</strong>. The AO puts 4.0 V on the wire. What stroke does the actuator drive to, in percent?',
+        answer: 75,
+        tolerance: 0.5,
+        unit: '%',
+        explain: 'Two translations, applied in turn. The span first: 4.0 V sits (4.0 − 2) ÷ (10 − 2) = 25% of the way up a 2–10 V span. Then the direction: a reverse-acting actuator runs that same span backwards — full signal, zero stroke — so 2 V is 100% and 10 V is 0%, and a quarter of the way up the span is 100 − 25 = <strong>75%</strong> stroke. An answer of 25% applied the span and forgot the direction; 60% (a straight 0–10 V reading, reversed) forgot the 2 V offset.',
+        learnMore: { href: '/education/commanding-actuators.html#direction-and-fail', label: 'Commanding Actuators — direction and fail posture' },
+        tags: ['signals', 'commanding-actuators', 'spans', 'direction']
+    },
+    {
         type: 'mcq',
         id: 'no-hot-water-valve-power-loss',
         prompt: 'An AHU\'s hot-water heating valve is specified as normally open (NO), spring return. The building loses power on a January night. What does the valve do — and why was it specified that way?',
@@ -110,8 +144,37 @@ module.exports = [
         learnMore: { href: '/education/commanding-actuators.html#direction-and-fail', label: 'Commanding Actuators — direction and fail posture' },
         tags: ['signals', 'commanding-actuators', 'fail-posture']
     },
+    {
+        type: 'gotcha',
+        id: 'non-spring-stays-put',
+        prompt: 'January, mid-afternoon, and the building has lost power. Walking the mechanical room with a flashlight, the tech finds the air handler\'s outdoor-air damper standing part open — right where it was before the outage — and wants to replace the actuator: "the spring failed." The actuator schedule reads:',
+        snippet: '<pre class="quiz-snippet">AHU-1 ACTUATORS\nTAG    SERVICE     TYPE\nOAD-1  OA damper   non-spring\nHWV-1  HW valve    spring, NO\nDURING THE OUTAGE\nOAD-1  part open, unmoved\nHWV-1  full open</pre>',
+        choices: [
+            { id: 'a', text: 'The actuator has failed — every healthy damper actuator drives itself to a safe end the moment its power drops, and this one never moved at all.' },
+            { id: 'b', text: 'The controller lost its program in the outage; once the program is reloaded, the damper\'s power-loss position will start working again.' },
+            { id: 'c', text: 'Nothing failed — a non-spring actuator stops where power left it. Closing on power loss takes a fail-closed actuator (spring or capacitor).', correct: true },
+            { id: 'd', text: 'Its direction switch is set to reverse acting, and that also reverses where the actuator goes when power drops.' }
+        ],
+        explain: 'Read the schedule before blaming the spring: OAD-1 <em>has</em> no spring. A non-spring (fail-in-place) actuator just stops wherever it was when the power went — part open going in, part open now — while HWV-1, a spring-return normally-open valve, did exactly what its spring is for and drove full open. Where a device lands on power loss is decided when the hardware is picked, and it happens precisely when the software is gone, so a program reload can\'t reach it — and neither can the direction switch, which maps signal to stroke, and with the power out there is no signal to map. If this damper has to close when control disappears — the posture the freeze-protection convention gives an outdoor-air damper — the remedy is a fail-closed actuator — spring-return, or the capacitor-backed electronic fail-safe kind: a selection, not a repair.',
+        learnMore: { href: '/education/commanding-actuators.html#direction-and-fail', label: 'Commanding Actuators — direction and fail posture' },
+        tags: ['signals', 'commanding-actuators', 'fail-posture', 'gotcha']
+    },
 
     // ── Feedback & floating ───────────────────────────────
+    {
+        type: 'mcq',
+        id: 'feedback-agrees-nothing-moves',
+        prompt: 'A modulating heating-valve actuator was commanded to 100% an hour ago, and its position-feedback AI has read 100% ever since. The discharge air temperature hasn\'t moved. What should that agreement make you suspect?',
+        choices: [
+            { id: 'a', text: 'Nothing at the valve — command and feedback agreeing proves the stem moved, so skip the valve and go after the hot-water plant.' },
+            { id: 'b', text: 'A slipped linkage or a loose hub — the actuator turned, but the valve shaft may not have.', correct: true },
+            { id: 'c', text: 'Transit — actuators are slow on purpose, so give it one more full stroke time before trusting any reading.' },
+            { id: 'd', text: 'A motor stalled at its torque limit against a seized valve stem, short of where it was sent.' }
+        ],
+        explain: 'Feedback reports what the <em>actuator</em> did, so agreement proves only that the actuator turned. A slipped linkage or a loose hub lets it sweep its whole stroke while the valve shaft stays put — the lesson\'s inverse tell: command and feedback agreeing beautifully while the temperature never moves. A motor stalled against a seized stem would leave the feedback short of the command, not matching it, and feedback that has read 100% for an hour finished its trip long ago, so this isn\'t transit. Calling the valve proven skips the one link the feedback can\'t see — the coupling between actuator and shaft.',
+        learnMore: { href: '/education/commanding-actuators.html#feedback-and-floating', label: 'Commanding Actuators — position feedback' },
+        tags: ['signals', 'commanding-actuators', 'feedback', 'diagnosis']
+    },
     {
         type: 'mcq',
         id: 'feedback-disagrees-fork',
@@ -127,6 +190,17 @@ module.exports = [
         tags: ['signals', 'commanding-actuators', 'feedback', 'diagnosis']
     },
     {
+        type: 'numeric',
+        id: 'floating-estimate-run-time',
+        prompt: 'A floating (tri-state) damper actuator has a 120-second full stroke. The controller\'s estimate says the damper sits at 30% open; the controller then drives the open output for 18 seconds. What position does the controller now show, in percent?',
+        answer: 45,
+        tolerance: 0.5,
+        unit: '%',
+        explain: 'The controller integrates its own pulses against the stroke time: 18 s of a 120 s stroke is 18 ÷ 120 = 15% of travel, so the estimate steps from 30% to <strong>45%</strong> — the same arithmetic as the lesson\'s 12 seconds of a 120-second stroke buying 10%. Notice what that number is. A floating actuator carries no position input and, typically, no feedback, so the 45% on the graphics is arithmetic, not measurement: the controller knows what it drove, not where the blades went.',
+        learnMore: { href: '/education/commanding-actuators.html#feedback-and-floating', label: 'Commanding Actuators — floating actuators' },
+        tags: ['signals', 'commanding-actuators', 'floating']
+    },
+    {
         type: 'mcq',
         id: 'floating-morning-full-travel',
         prompt: 'A floating-actuator damper drives fully closed every morning at schedule start, then reopens to its normal position. The mechanic wants to replace "the failing actuator." What\'s actually happening?',
@@ -139,6 +213,15 @@ module.exports = [
         explain: 'A floating actuator is command without position: two outputs inch it open and closed, and the controller\'s "position" is arithmetic — seconds driven versus stroke time. Pulses round off, power blips restart the count, manual cranks never report themselves, so assumed and actual position walk apart. The cure is built in: periodically overdrive toward one end for longer than the full stroke, land on a hard stop the controller can trust as 0%, and start the count clean. Schedule start is the classic moment. Drift is the disease, the morning full-travel drive is the medicine — and neither one is a broken actuator. (How the two triacs are landed is the wiring lesson\'s ground.)',
         learnMore: { href: '/education/commanding-actuators.html#feedback-and-floating', label: 'Commanding Actuators — floating actuators' },
         tags: ['signals', 'commanding-actuators', 'floating']
+    },
+    {
+        type: 'tf',
+        id: 'stroke-is-not-flow',
+        prompt: 'A modulating valve\'s actuator answers a 50% command with exactly 50% stroke — spans matched, feedback agreeing. That guarantees the coil is now getting about half of the valve\'s full flow.',
+        answer: false,
+        explain: 'Stroke is position; flow is what that position buys, and the lesson is blunt that fifty percent stroke is rarely fifty percent flow. How much a given stroke passes is valve sizing and authority — how much of the branch\'s pressure drop the valve has to own — and that math lives in the Valve Cv Sizing and Valve Authority tools, deliberately outside this lesson. Matched spans and a sound linkage get you an honest <em>stroke</em>; they can\'t make stroke and flow the same number.',
+        learnMore: { href: '/education/commanding-actuators.html#feedback-and-floating', label: 'Commanding Actuators — the closing boundary' },
+        tags: ['signals', 'commanding-actuators', 'feedback']
     },
 
     // ── Gotcha capstone ───────────────────────────────────
