@@ -16936,7 +16936,7 @@ points are here; the lesson-side ones are content-audit #106.
 
 Open.
 
-### 349. A quiz snippet that scrolls has no gap between its text and the box's edge, and the scroll marker sits under the letters there *(reported 2026-11-28 by the owner, from the before-and-after page of PR #680 on his phone; measured the same day; cosmetic, on every snippet wide enough to scroll)*
+### 349. A quiz snippet that scrolls has no gap between its text and the box's edge, and the scroll marker sits under the letters there *(reported 2026-11-28 by the owner, from the before-and-after page of PR #680 on his phone; measured the same day; cosmetic, on every snippet wide enough to scroll)* *(fixed 2026-11-29 · v3.94.2)*
 
 The owner's message, in full: "Something small I found looking at the
 quiz question preview. That box text has no padding from the edges, and
@@ -16989,7 +16989,7 @@ as #680 had. Two things to solve:
 `tests/quiz-look.spec.js` pins the marker on `.quiz-snippet` and will
 have to follow whatever the fix does.
 
-Open.
+Open until the fix below.
 
 *(Fixed 2026-11-29, branch `fix/quiz-snippet-edge-gap`, v3.94.2, by
 the wrapper route above. `div.quiz-snippet-slot` is the box now: the
