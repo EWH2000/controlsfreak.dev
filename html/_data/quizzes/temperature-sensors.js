@@ -11,13 +11,48 @@
 // different angle — R→T instead of T→R, consequence instead of purpose,
 // localization instead of signature. Zero clones by design.
 //
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset (buildQueue() in quiz-engine.js), and 'sequential'
+// keeps bank order inside the draw. Coverage tracks the lesson's
+// sections — why the software has to be told the curve at all, the
+// RTD's standardized defining point and the Balco cousin that shares a
+// Pt1000's neighborhood, and on the meter side the verdict when the
+// sensor proves honest plus the one thing the check cannot see,
+// placement. The Pt100 estimate is T→R, but for the RTD's 32 °F
+// defining point and straight-line slope — not a clone of the drill's
+// 10K defining-point lookup.
+//
+// Placement follows the giveaways, not the lesson's order:
+// input-cannot-pick-curve opens the bank because wrong-curve-config's
+// explain ("the wire can't do it for you") answers it;
+// meter-clears-the-sensor sits after wrong-curve-config because its
+// explain would spoil that question's offset trap; and the two RTD
+// identification questions close the bank, after ntc-rtd-direction,
+// whose answer both of their explanations state — the Pt100 estimate
+// first, since the Balco explain states the Pt1000's defining point.
+//
 // Curve numbers verified against /scripts/thermistor-data.js (10K
 // Type II β=3900, Type III β=3600, JCI 10K + 8.7 kΩ shunt, Pt100 per
 // IEC 60751): Type II reads 20.0 kΩ at 50 °F; a Type III part on a
 // Type II config reads ≈35.2 °F at a true 32 °F; Pt100 moves
-// ≈0.22 Ω/°F; 18 AWG ≈ 6.4 Ω per 1000 ft of conductor.
+// ≈0.22 Ω/°F; 18 AWG ≈ 6.4 Ω per 1000 ft of conductor. Pt100 at 42 °F
+// interpolates to ≈102.1 Ω, against the straight-line 102.2; at 70 °F
+// a Type II reads 11.9 kΩ, a Pt1000 ≈1,082 Ω and a 1K Balco 1,000 Ω.
 
 module.exports = [
+    // ── Curves: why the software has to be told ───────────
+    {
+        type: 'tf',
+        id: 'input-cannot-pick-curve',
+        prompt: 'A universal input in resistance mode can work out on its own whether a 10K Type II or a 10K Type III is landed on it, because the two curves read different resistances at every temperature except 77 °F (25.0 °C).',
+        answer: false,
+        explain: 'False — the premise is true and the conclusion is not. The input measures one number, ohms, and has no second source for the true temperature, so any reading off 10 kΩ fits both curves, each at its own temperature. That is why the controller asks you to pick: the label on the box is a name, the curve selected in the software is a decision, and nothing in the wiring forces the two to agree. A tech with a reference thermometer beside the sensor has the second witness the input lacks.',
+        learnMore: { href: '/education/temperature-sensors.html#curve-families', label: 'Temperature Sensors — One Name, Several Curves' },
+        tags: ['temperature-sensors', 'curves', 'configuration']
+    },
+
+
     // ── Curves: the wrong-pick symptom ────────────────────
     {
         type: 'mcq',
@@ -141,6 +176,39 @@ module.exports = [
         tags: ['temperature-sensors', 'curves', 'configuration']
     },
 
+    // ── Gotcha: the meter clears the sensor ───────────────
+    {
+        type: 'gotcha',
+        id: 'meter-clears-the-sensor',
+        prompt: 'A zone graphic and a reference thermometer disagree, and the tech on site wants to swap the sensor. You run the meter check first. Here is what it found. What does the evidence say?',
+        snippet: '<pre class="quiz-snippet">label:     10K NTC, Type II\ngraphic:   80 °F (26.7 °C)\nmeter:     11.9 kΩ\n           (disconnected)\nR/T table: Type II, 11.9 kΩ\n           = 70 °F (21.1 °C)\nreference: 70.0 °F (21.1 °C)\n           (at the sensor)</pre>',
+        choices: [
+            { id: 'a', text: 'The sensor has failed — the graphic and the reference disagree, and the sensor is the part that reports temperature.' },
+            { id: 'b', text: 'The sensor has drifted high — trim the point with a calibration offset until the graphic matches the thermometer.' },
+            { id: 'c', text: 'The sensor is honest. The fault is inside — the input or the configuration, starting with the curve selection.', correct: true },
+            { id: 'd', text: 'The reference thermometer is the suspect — the graphic has trended steadily for weeks without a single alarm.' }
+        ],
+        explain: 'Steps three and four of the workflow decide it: 11.9 kΩ through the Type II table is 70 °F (21.1 °C), the same as the thermometer at the sensor — two independent witnesses agree, and the graphic is the odd one out. So the suspicion moves inside, to the input or, more often, the configuration, starting with which curve the point has selected, because checking that is free. A failed or drifted sensor would show up at the meter, and this one meters true: a swap fits an identical good part and fixes nothing, and an offset hides the inside fault instead of finding it. A steady, alarm-free trend vouches for nothing — a wrong configuration trends just as smoothly.',
+        learnMore: { href: '/education/temperature-sensors.html#verification', label: 'Temperature Sensors — reading the verdict' },
+        tags: ['temperature-sensors', 'verification', 'configuration']
+    },
+
+    // ── Verification: what the meter cannot prove ─────────
+    {
+        type: 'mcq',
+        id: 'meter-cannot-see-placement',
+        prompt: 'A 10K discharge-air sensor on a big air handler passes the whole meter check: disconnected, its ohms through the right R/T table match a reference thermometer held at its probe, and once it is re-landed the graphic agrees with that thermometer too. The unit still steers as if it were misinformed. What has the check left completely untested?',
+        choices: [
+            { id: 'a', text: 'Whether the element has drifted off its curve in the years since it was installed.' },
+            { id: 'b', text: 'Whether lead resistance on the field run is adding ohms that read as a colder temperature.' },
+            { id: 'c', text: 'Whether the input is turning the sensor\'s ohms into the right number of degrees.' },
+            { id: 'd', text: 'Whether the probe is measuring the right air — its placement and any stratification.', correct: true }
+        ],
+        explain: 'The meter check proves the sensor tells the truth about the air at its own probe: its ohms match the thermometer, so the element has not drifted, and the graphic matches too, so the input and its curve are doing their job at this temperature. Lead resistance was already in circuit when you metered at the input, and the reading still matched; on a 10K thermistor a few ohms of copper is thousandths of a degree anyway. What no meter can prove is that the probe sits in the air the sequence needs — in a big, stratified duct one honest probe can report a layer that is not the average, which is why big ducts get averaging elements.',
+        learnMore: { href: '/education/temperature-sensors.html#verification', label: 'Temperature Sensors — Prove It With a Meter' },
+        tags: ['temperature-sensors', 'verification']
+    },
+
     // ── Curves: the shunted vendor conventions ────────────
     {
         type: 'mcq',
@@ -166,5 +234,34 @@ module.exports = [
         explain: 'True — and it\'s a free identification trick. NTC means <em>negative temperature coefficient</em>: resistance falls as temperature rises, steeply. RTDs run the other way — platinum and Balco both rise with temperature, and nearly linearly. With an unlabeled sensor on the bench, warming it by hand and watching which way the ohms walk sorts the family in ten seconds; the resistance neighborhood (10-ish kΩ vs ≈100 / ≈1,000 Ω at room temperature) then narrows the type before the R/T table settles it.',
         learnMore: { href: '/education/temperature-sensors.html#rtds-vs-thermistors', label: 'Temperature Sensors — RTDs, the Other Family' },
         tags: ['temperature-sensors', 'rtd', 'thermistors']
+    },
+
+    // ── RTDs: the standard curve by hand ──────────────────
+    {
+        type: 'numeric',
+        id: 'pt100-chilled-water-ohms',
+        prompt: 'A Pt100 sits in a chilled-water supply well at <strong>42 °F (5.6 °C)</strong>. Starting from the Pt100\'s standard defining point, with the element moving about 0.22 Ω per °F, what should it meter? Enter the answer in Ω.',
+        answer: 102.2,
+        tolerance: 0.3,
+        unit: 'Ω',
+        explain: 'A Pt100 is defined as 100.0 Ω at 32.0 °F (0.0 °C) on the standard IEC 60751 curve, and an RTD rises nearly linearly from there: 42 − 32 = 10 °F above the defining point, × 0.22 Ω per °F = 2.2 Ω, so it should meter about <strong>102.2 Ω</strong> (in SI: 5.6 °C × 0.39 Ω per °C ≈ 2.2 Ω). Two slips give the wrong number: starting from 77 °F (25.0 °C), which is a 10K thermistor\'s defining point and not an RTD\'s, or subtracting because a thermistor falls as it warms. That near-linear, standardized curve is what makes a hand estimate honest — every Pt100 follows it, where thermistor curves are vendor conventions.',
+        learnMore: { href: '/education/temperature-sensors.html#rtds-vs-thermistors', label: 'Temperature Sensors — RTDs, the Other Family' },
+        tags: ['temperature-sensors', 'rtd', 'lookup']
+    },
+
+    // ── RTDs: the Balco cousin ────────────────────────────
+    {
+        type: 'mcq',
+        id: 'balco-or-pt1000',
+        prompt: 'On an air handler you find an unlabeled sensor. With a reference thermometer reading 70.0 °F (21.1 °C) beside it, it meters <strong>1,000 Ω</strong>, give or take a few ohms, and the ohms climb when you warm it in your hand. What is it most likely?',
+        choices: [
+            { id: 'a', text: 'A Pt1000 — a platinum RTD, and 1,000 Ω is right in its name.' },
+            { id: 'b', text: 'A Balco — a nickel-iron RTD, roughly linear like a platinum one.', correct: true },
+            { id: 'c', text: 'A 10K thermistor failing toward a short, far below its usual ohms.' },
+            { id: 'd', text: 'A shunted 10K vendor convention, built to read low at room temperature.' }
+        ],
+        explain: 'Climbing ohms put it in the RTD family, and 1,000 Ω narrows it to two names. A Pt1000 is the Pt100 curve scaled ten times — 1,000 Ω at 32 °F (0.0 °C), rising about 2.2 Ω per °F — so by 70 °F it already reads roughly 1,080 Ω; the element that reads about 1,000 Ω at 70 °F (21.1 °C) is the Balco, the nickel-iron cousin common on older gear. The thermistor stories fail the hand test, since an NTC\'s ohms fall as it warms — and a shunted 10K reads about 4.7–5.2 kΩ at 77 °F (25.0 °C), nowhere near 1,000 Ω.',
+        learnMore: { href: '/education/temperature-sensors.html#rtds-vs-thermistors', label: 'Temperature Sensors — RTDs, the Other Family' },
+        tags: ['temperature-sensors', 'rtd']
     }
 ];
