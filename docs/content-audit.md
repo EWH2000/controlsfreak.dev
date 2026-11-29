@@ -3839,6 +3839,21 @@ brief; none made a merged sentence false. One needs the owner.
   section says (same speed, so the pump rides up its own curve as the
   valves close: less flow, more head), reword the existing
   explanation's first sentence to match, then restore the question.
+  **Fixed 2026-11-29.** The
+  constant-speed section now says the pump has one curve, the one it
+  makes at 60 Hz, and that on two-way valves flow falls as they close
+  while head climbs back up that curve; the three-way sentence (one
+  operating point all day) stands. The `constant-speed-deadhead`
+  explanation's first sentence now says the same, and
+  `constant-speed-part-load-climb` is restored ahead of it, its text as
+  at `ddfe3ef` except in its prompt and its explanation. In the
+  explanation, "one curve to live on" is now "one curve", and the
+  answer to the surplus-water choice now rests on the lesson's
+  three-way and two-way sentences. Its prompt now says
+  the building has "no bypass anywhere", the lesson's own phrase, so
+  the surplus-water choice cannot be argued from a bypass the reader
+  assumed. The bank holds 14.
+  `operating-point-crossing` was already right and is unchanged.
 - **The same lesson on deadhead.** A note under the constant-speed
   section says a variable-flow system "carries the same deadhead risk"
   and needs a minimum-flow bypass, while the existing
@@ -3846,7 +3861,15 @@ brief; none made a merged sentence false. One needs the owner.
   and the widget's zero-demand note ("With proper DP control or a DPBV
   at the far end, the pump catches it") can be read as variable speed
   alone preventing it. One drafter held back a minimum-flow-bypass
-  question for that reason.
+  question for that reason. The review of the 2026-11-29 fix found
+  two more sentences on the same point: the reset section says "the
+  BMS holds a small minimum setpoint so the loop never deadheads",
+  and the `dp-reset-target` explanation repeats it ("a minimum holds
+  so the loop never deadheads"). The same reset sentence calls the
+  setpoint's floor "an upper limit". Separately, a code comment in
+  `load-piping.html`'s widget says the constant-speed operating point
+  "walks up the system curve"; it walks up the pump curve, and the
+  widget's arithmetic is right.
 - **Owner-to-supply anecdote slots still empty:** `status-and-proof`
   (a status point that lied in the field) and `commanding-actuators`
   (a fail-posture story). No question draws on either.
