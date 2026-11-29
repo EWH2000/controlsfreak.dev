@@ -164,7 +164,7 @@ module.exports = [
         prompt: 'A fan\'s status point has inverted polarity — it reads backwards. One morning the fan is commanded ON and genuinely fails to start: the starter never pulls in and the fan never turns. What does the command-versus-status comparison see when the proof window expires?',
         choices: [
             { id: 'a', text: 'A fail-to-start — a start that never happened leaves the status where it was, and an unchanged status always trips the alarm.' },
-            { id: 'b', text: 'Command ON, status ON — proof satisfied and no alarm, because the backwards point reports the stopped fan as running.', correct: true },
+            { id: 'b', text: 'Command ON, status ON — proof satisfied, no fail-to-start alarm: the backwards point reports the stopped fan as running.', correct: true },
             { id: 'c', text: 'No verdict at all — an inverted point is stuck, so the controller stops comparing it with the command until it is repaired.' },
             { id: 'd', text: 'Chatter — the backwards point flips between ON and OFF while the logic waits, so the alarm fires and clears over and over.' }
         ],

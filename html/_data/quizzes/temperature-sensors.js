@@ -244,7 +244,7 @@ module.exports = [
         answer: 102.2,
         tolerance: 0.3,
         unit: 'Ω',
-        explain: 'A Pt100 is defined as 100.0 Ω at 32.0 °F (0.0 °C) on the standard IEC 60751 curve, and an RTD rises nearly linearly from there: 42 − 32 = 10 °F above the defining point, × 0.22 Ω per °F = 2.2 Ω, so it should meter about <strong>102.2 Ω</strong> (in SI: 5.6 °C × 0.39 Ω per °C ≈ 2.2 Ω). Two slips give the wrong number: starting from 77 °F (25.0 °C), which is a 10K thermistor\'s defining point and not an RTD\'s, or subtracting because a thermistor falls as it warms. That near-linear, standardized curve is what makes a hand estimate honest — every Pt100 follows it, where thermistor curves are vendor conventions.',
+        explain: 'A Pt100 is defined as 100.0 Ω at 32.0 °F (0.0 °C) on the standard IEC 60751 curve, and an RTD rises nearly linearly from there: 42 − 32 = 10 °F above the defining point, × 0.22 Ω per °F = 2.2 Ω, so it should meter about <strong>102.2 Ω</strong> (in SI: 5.6 °C × 0.39 Ω per °C ≈ 2.2 Ω). Two slips give the wrong number: starting from 77 °F (25.0 °C), which is a 10K thermistor\'s defining point and not an RTD\'s, or subtracting because a thermistor falls as it warms. That near-linear, standardized curve is what makes a hand estimate honest — a Pt100 on that standard curve follows it, where thermistor curves are vendor conventions.',
         learnMore: { href: '/education/temperature-sensors.html#rtds-vs-thermistors', label: 'Temperature Sensors — RTDs, the Other Family' },
         tags: ['temperature-sensors', 'rtd', 'lookup']
     },
