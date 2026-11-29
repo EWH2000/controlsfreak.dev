@@ -1160,7 +1160,7 @@ Dispositions (the assistant's, not his words):
 
 ---
 
-## 31. The planners tried, one number that could be misread, and an outline for the bigger game *(2026-11-29, early afternoon)*
+## 31. The two planners, one number that could be misread, and an outline for the bigger game *(2026-11-29, early afternoon)*
 
 Two messages from the owner, after the morning board (§30). The
 first, in full:

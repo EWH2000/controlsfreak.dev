@@ -6348,9 +6348,11 @@ downstream goes dark too. I just don't want to give off this work is
 exclusive to MS/TP, but should be much easier and more limited to IP.
 Also CAT5 could be cut as you most likley already stated or inferred."
 
-That answers the first two things on the list above. He asked to "go
-over" the game, and what follows is the assistant's proposal back to
-him. None of it is agreed and nothing is built.
+That answers the first thing on the list above and half of the
+second: how the MAC addresses run on a trunk that goes from floor to
+floor is still open (below). He asked to "go over" the game, and what
+follows is the assistant's proposal back to him. None of it is agreed
+and nothing is built.
 
 - **The home is picked now: a separate page.** The evaluation above
   found that the cost of building does not pick between a harder
@@ -6364,9 +6366,10 @@ him. None of it is agreed and nothing is built.
   to a boiler room and comes back up; and a chain of rooftop
   controllers off a switch. The sizes are placeholders for a mockup.
 - **Where the difficulty comes from: the building, not new faults.**
-  A break on a trunk that crosses floors puts the offline rooms on
-  two floors, and with several trunks the first read is which network
-  the offline controllers are on.
+  In the proposed building, a break on a trunk that crosses floors
+  can put the offline rooms on two floors, and with several trunks
+  the game's first read would be which network the offline
+  controllers are on.
 - **The deal picks the kind of problem,** so the first move is naming
   it from the pattern. Six patterns: part of one trunk dark from a
   point on (a break); a whole trunk dark (a break at the router's
@@ -6381,7 +6384,7 @@ him. None of it is agreed and nothing is built.
   begins "The weak point of a first version."
 - **IP, kept small.** One chain, one kind of problem. One difference
   from MS/TP that the page would teach only if he confirms it: MS/TP
-  controllers hang off the wire, so the fault is in the wire or at a
+  controllers hang off the wire, so a break is in the wire or at a
   landing; on a daisy chain the traffic passes through each
   controller, so the controller is itself a suspect. A chain closed
   into a ring would be out of scope, and the page would say so.
@@ -6401,8 +6404,11 @@ him. None of it is agreed and nothing is built.
   controller whose switch failed is itself still online, whether a
   controller that only loses power drops everything behind it the
   same way, and whether rings are common enough to matter; with no
-  layout, what he goes by when room numbers stop following the wire;
-  and which of the six patterns belong in the deal.
+  layout, what he goes by when room numbers stop following the wire,
+  and whether the MAC addresses usually still follow it on a
+  retrofit; and for the deal, whether a whole trunk dark, one
+  controller dark with live ones past it, and everything dark at once
+  belong in it, and what is missing.
 
 ### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; not launched)*
 
