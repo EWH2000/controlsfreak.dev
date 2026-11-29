@@ -3810,3 +3810,36 @@ brief; none made a merged sentence false. One needs the owner.
     name"*, is followed by the common cases before the no-input case it
     is about.
 
+### 106. pump-control.html says two things about a constant-speed pump on throttling valves; other lesson-side notes from the fourth bank wave *(flagged 2026-11-28, the blind reviews of PR #681)*
+
+- **`education/pump-control.html`, the constant-speed section.** The
+  paragraph on what constant-speed pumping does in a variable-flow
+  building says "every valve throttling closed at part load, and the
+  pump keeps pushing the same volume at the same head into a system
+  that doesn't want it". The operating-point section, which follows it,
+  says the opposite, and is the one the page's own widget shows: "with
+  the pump at 60 Hz and the valves closing, the operating point walks
+  up and left — flow drops, but head climbs hard". The paragraph before
+  it has the same looseness ("no curve to live on", "its single fixed
+  operating point"), which holds only for the constant-flow loop the
+  next sentence describes. The quiz bank's existing
+  `constant-speed-deadhead` explanation repeats the first version ("A
+  constant-speed pump pushes the same volume at the same head all
+  day."). A new question that taught the second version was correct
+  and was cut from PR #681 because the bank would then contradict
+  itself one reveal apart. **Fix shape:** reword the two sentences of
+  the constant-speed section so they say what the operating-point
+  section says (same speed, so the pump rides up its own curve as the
+  valves close: less flow, more head), reword the existing
+  explanation's first sentence to match, then restore the question.
+- **The same lesson on deadhead.** A note under the constant-speed
+  section says a variable-flow system "carries the same deadhead risk"
+  and needs a minimum-flow bypass, while the existing
+  `constant-speed-deadhead` question and the lesson's zero-demand
+  anecdote read as if variable speed alone prevents it. One drafter
+  held back a minimum-flow-bypass question for that reason.
+- **Owner-to-supply anecdote slots still empty:** `status-and-proof`
+  (a status point that lied in the field) and `commanding-actuators`
+  (a fail-posture story). No question draws on either.
+
+Open.

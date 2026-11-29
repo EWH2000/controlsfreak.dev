@@ -7,13 +7,13 @@
      "Shipped" lines go at the TOP, in plain language. -->
 
 **Week:** Nov 27 – Dec 3
-**Run:** running — Six more quiz banks, on your green light, are in review: Start/Stop Commands, Status & Proof, Temperature Sensors, Commanding Actuators, Pump Control and Controller Wiring, each growing to 15 questions. The two look-and-feel fixes to the quiz pages are done (v3.94.1); a before and after is under Your turn. Started about 7:30 PM.
+**Run:** done — Six quiz banks grew, on your green light: Start/Stop Commands, Status & Proof, Temperature Sensors, Commanding Actuators and Controller Wiring are at 15 questions, and Pump Control is at 13. The two look-and-feel fixes to the quiz pages are live (v3.94.1); the before and after is under Your turn. One thing to know: across the site, the right answer is the longest choice in about four of every five multiple-choice questions. Shuffling does not hide that. Fixing it is on the Menu, on your word.
 
 ## The five
 
 - [x] Clear the 15 waiting changes
 - [x] Coil Freeze Protection quiz
-- [ ] Quizzes you can't game (the shuffle and the number box are done; six more banks to go)
+- [x] Quizzes you can't game (done as planned: the shuffle, the number box, six more banks; found on the way and not fixed: in most older questions the right answer is the longest choice, now on the Menu)
 - [x] Freeze-season loose ends
 - [x] Finding a break in a dead trunk (live: the lesson "Bus Section Isolation", launched Nov 28 on your word)
 
@@ -23,6 +23,7 @@
 
 ## Shipped
 
+- **Nov 28** — Six quizzes grew: Start/Stop Commands (11 to 15 questions), Status & Proof, Temperature Sensors, Commanding Actuators and Controller Wiring (10 to 15 each), and Pump Control (10 to 13). Twenty-seven new questions, each drawn from its own lesson. One rests on your answer of Nov 27 in the Start/Stop lesson: the duct smoke detector is the trip the controller more commonly does not know about. [#681](https://github.com/EWH2000/controlsfreak.dev/pull/681)
 - **Nov 28** — Two look-and-feel fixes on every quiz page (v3.94.1). A code box too wide for a phone used to be cut off mid-word with no sign that it scrolls; it now shows an amber bar on each side that has more. And the quiz's small print is drawn the way its own style rules always asked: the "Question 3 of 10" line, the "Correct." / "Not quite." line, the "Right answer" line, the "Learn more" line and the line under the final score are smaller, and three of them are grey. The box for a number answer is a fixed width with its unit beside it; it used to fill the row and push a two-word unit like "in. w.c." onto two lines. [Before and after](https://command.home.arpa/cfboard/quiz-look/) [#680](https://github.com/EWH2000/controlsfreak.dev/pull/680)
 - **Nov 28** — Launched, on your word: the dead-trunk lesson, "Bus Section Isolation" (v3.94.0). It is in the Education menu and on the Education page under Protocols. The BACnet hub lists it as step 5, straight after MS/TP. The BACnet MS/TP, BACnet Networking and Controller Wiring lessons and the MS/TP quiz link to it. It is in the sitemap now, so search engines can list it. You had played it on the floor plan and said: "The difficulty is good, still a bit easy for me but I'd hope so if I'm making this, and it fits good on a phone." [#679](https://github.com/EWH2000/controlsfreak.dev/pull/679)
 - **Nov 28** — The dead-trunk game is on a floor plan, after your second round of feedback: sixteen rooms around a corridor loop, with the stairs, the elevator, the restrooms and an electrical room in the middle, where the supervisor or router sits. The room numbers run right around the floor, so 201 and 216 are side by side on the plan, but they are the two ends of the trunk. In job 2 that is the catch: the offline rooms meet online rooms in two places on the plan, and the room numbers say which one is the break. On the deal job 2 opens with, a stop at 201 says so: "On the plan 201 is next to 216, but the trunk does not join them." The steps above the game now say "transmitting when it should not", and that highest-or-lowest is not a coin toss, both from your answers. It was still hidden then. [#678](https://github.com/EWH2000/controlsfreak.dev/pull/678)
@@ -93,9 +94,17 @@
 - For the number box I kept the darker background the site's form fields share, at the new fixed width. The other option painted the box in the card's own colour, and in the light theme that nearly hid it. Both are in the before and after.
 - The number box is held to at least 44 pixels tall on a touch screen (it would be 38 without that), and its type is 16 pixels. iPhones zoom the page when you tap a field whose type is smaller than that, which is the reason for the size; I cannot test it on one.
 - Your idea of an agent reading forums such as hvac-talk for real stories: I read that forum's notice to automated readers first. It tells AI agents, by name, to stay out of the whole site. I took that as a no: reading a site against its stated wishes is at least the grey area your message names ("If this breaks any copyright rules or even gets into a grey aera, it's not worth it"). No agent read the forum; that notice is all that was fetched. A suggestion in its place is on the Menu.
+- The six banks were my pick: five that sit near freeze season, and Controller Wiring because the new trunk lesson links to it. 24 of the 42 quizzes are still under 15 questions.
+- Pump Control stopped at 13, not 15. Two of its five new questions still drew objections after three reviews, and the rule there is to cut, not argue. One of the two was right. The trouble is the Pump Control lesson, which says two different things about a constant-speed pump when the valves throttle: one paragraph says it "keeps pushing the same volume at the same head", and the section after it says "flow drops, but head climbs hard". The second is right. Fixing the paragraph is on the Menu, and the question can come back with it.
+- All six banks went into one pull request instead of six, to stay inside three pull requests a run. Each bank was still written by one agent and checked by another that had not seen the first one's notes.
+- I ticked item 3, because the parts it was planned as are done. Its name promises more than they deliver. While checking the new questions I counted the old ones: in 291 of the 374 multiple-choice questions on the site (78%), the right answer is the longest choice. Shuffling hides the letter, not the length. None of the 27 new questions has that tell. Fixing the old ones is hand work, question by question, so it is on the Menu as its own item. Say so if you would rather item 3 stay open until that is done.
+- After the last reviews I narrowed six sentences in the new questions that said a little more than their lessons. One rested on your words: a new explanation said "The field runs the other way" about which safeties the controller sees, where the lesson, from your answer, says "Most often" and "more common". It now says "More often it runs the other way".
 
 ### Menu for the next five
 
+- Rework the older multiple-choice questions so the right answer is not the longest choice, and add a test that holds new questions to it.
+- Fix the Pump Control lesson's paragraph on constant-speed pumps, and bring back the question that was cut.
+- More quiz banks: 24 quizzes are still under 15 questions.
 - More levels for the dead-trunk game, with multiple floors and networks. You called it "very enticing" and asked for it to go on the list of future items, not to be worked on now.
 - BACnet addressing planner and collision checker (a small tool)
 - Trend capacity planner (how many days of history a controller really holds)
