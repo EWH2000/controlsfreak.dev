@@ -16854,7 +16854,7 @@ a keyed choice that stood out by its shape); an edit that a second
 review flagged went back to the reviewed text.
 
 What changed besides length. No prompt, id, key, type, tag or link
-changed, and no figure a question already carried was altered. Some
+changed, and no number a question already carried was altered. Some
 explanations gained a sentence saying why a wrong choice is wrong.
 Two explanations said something their own question contradicts, and
 were corrected:
@@ -16873,7 +16873,7 @@ were corrected:
 A third, `start-stop-commands` / `why-interposing-relay`, had its
 rebuttal of the redundancy choice rewritten: the BO "drives the
 relay's coil" and is not in series with its contact. And these
-gained a figure their question did not carry before:
+gained a number their question did not carry before:
 `bacnet-networking` / `mstp-mac-size` (a wrong choice, "0 to
 4,194,302"), `controller-wiring` / `ui-vs-bi-roles` and
 `field-wiring-sensors` / `ai-vs-ao-direction` (wrong choices that now

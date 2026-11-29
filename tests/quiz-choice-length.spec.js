@@ -166,12 +166,14 @@ test('the measure still bites (anti-vacuity, #347)', () => {
     expect(problems(measure(five([60, 60, 55, 58])))).toEqual([]);
     expect(problems(measure(five([55, 55, 60, 58])))).toEqual([]);
 
-    // The cap rounds DOWN: 40% of six is 2.4, so two keyed-longest
-    // questions pass and three do not.
+    // The cap rounds DOWN: 40% of seven is 2.8, so two keyed-longest
+    // questions pass and three do not. (Rounding to the nearest whole
+    // number would allow three; a bank of six could not tell the two
+    // apart, since 2.4 rounds to 2 either way.)
     const longest = i => fake(`l${i}`, [62, 58, 60, 60]);
     const neither = i => fake(`n${i}`, [60, 62, 58, 61]);
-    expect(problems(measure([1, 2].map(longest).concat([1, 2, 3, 4].map(neither))))).toEqual([]);
-    onlyProblem([1, 2, 3].map(longest).concat([1, 2, 3].map(neither)), 'is the longest in 3 of 6');
+    expect(problems(measure([1, 2].map(longest).concat([1, 2, 3, 4, 5].map(neither))))).toEqual([]);
+    onlyProblem([1, 2, 3].map(longest).concat([1, 2, 3, 4].map(neither)), 'is the longest in 3 of 7');
     // ...and never under one: in a bank of two, one keyed-longest passes.
     expect(problems(measure([longest(1), neither(1)]))).toEqual([]);
 

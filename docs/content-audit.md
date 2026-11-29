@@ -3946,7 +3946,8 @@ before the rework as after it.
   `analog-sensing.html` hedges the same point: controllers and front
   ends may clamp "an under-range point at range-min instead of
   displaying the negative — some flag a fault status, some do not".
-  The explanation says more than the lesson.
+  The explanation says more than the lesson, and the keyed choice makes
+  the same claim.
 - `field-wiring-sensors`, `sourcing-sinking-input`. The keyed concept
   is carried by the explanation: a sinking "input expects the field
   device to pull the terminal toward the common/0 V rail". The linked
@@ -3969,17 +3970,21 @@ before the rework as after it.
   `modbus-basics.html`, which the question links, illustrates 0x02
   with another case, "A vendor manual that documents holding registers
   0–127 and a client asking for register 200 produces this.", and does
-  not mention the off-by-one: `grep -ni 'off-by-one'` on
-  `html/education/modbus-basics.html` returns nothing. The ranking
-  says more than the lesson.
+  not use the term: `grep -ni 'off-by-one'` on
+  `html/education/modbus-basics.html` returns nothing. The site does
+  carry the off-by-one itself (`modbus-decoding.html`: "The off-by-one
+  is real"); what no lesson carries is "most often". The ranking says
+  more than the lessons.
 - `modbus-decoding`, `exception-illegal-address` and
   `fc03-vs-fc04-poll`. The `exception-illegal-address` explanation
   says "The most common cause on a freshly-integrated device is
   reading" 40050 as wire address 50, and the `fc03-vs-fc04-poll`
   explanation ranks causes, "#1 being the 5-digit off-by-one above".
   Each links `modbus-basics.html`, where `grep -ni 'off-by-one'` on
-  `html/education/modbus-basics.html` returns nothing. The rankings
-  say more than the lesson, and "above" points at another question by
+  `html/education/modbus-basics.html` returns nothing. The bank's own
+  lesson, `modbus-decoding.html`, teaches the off-by-one ("The
+  off-by-one is real") without ranking it. The rankings say more than
+  the lessons, and "above" points at another question by
   position, which the quiz's Random order (`['random', 'Random']` in
   `html/scripts/quiz-engine.js`) can put after this one.
 - `pump-control`, `local-dp-hides-starvation` and
