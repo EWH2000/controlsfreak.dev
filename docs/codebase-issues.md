@@ -16935,3 +16935,58 @@ points are here; the lesson-side ones are content-audit #106.
   snippets is outside the face's range too.
 
 Open.
+
+### 349. A quiz snippet that scrolls has no gap between its text and the box's edge, and the scroll marker sits under the letters there *(reported 2026-11-28 by the owner, from the before-and-after page of PR #680 on his phone; measured the same day; cosmetic, on every snippet wide enough to scroll)*
+
+The owner's message, in full: "Something small I found looking at the
+quiz question preview. That box text has no padding from the edges, and
+with the bar it even gets blocked. Can we add that to the problems
+list. Here's screenshots." His two screenshots show one snippet zoomed
+in, once with the scroll marker and once without. They are not in the
+repository.
+
+**Measured** on the built site at `f6b1474`, dark theme, on
+`bacnet-basics` / `multistate-one-based` (its snippet is the one in his
+screenshots), at 375 px and at 412 px wide, with the same result at
+both. The gap is the distance from the nearest visible letter to the
+inside of the box's border:
+
+| scroll position | gap, left | gap, right |
+|---|---|---|
+| at rest | 16 px | 0 |
+| part-way | 0 | 0 |
+| at the end | 0 | 16 px |
+
+Wherever the gap is 0, letters are cut by the box's edge and drawn over
+the 3 px marker stripe on that side.
+
+**Why.** `.quiz-snippet` is itself the scroll box and carries the
+padding (`padding: 0.85rem 1rem` and `overflow-x: auto` in
+`styles.css`). A scroll box clips its content at the outside of its
+padding, not the inside, so a line that overflows by more than the
+padding runs through it to the border. The padding shows only at the end the scroll has reached. This
+is older than PR #680: the rule had the same padding and overflow
+before it, and the owner's screenshot without the marker shows the same
+flush text. What #680 added is the marker, a background stripe at that
+same edge.
+Text is painted over a background, so the letters at the edge sit on
+top of the stripe.
+
+**Fix shape (not designed, not done).** One stylesheet change, so a
+version bump and the full suite, with a before and after for the owner
+as #680 had. Two things to solve:
+
+- The gap cannot come from the scroll box's own padding. One place for
+  it is the wrapper: `quiz-engine.js` already wraps every snippet in a
+  `div.quiz-snippet-slot`, which could carry the border, the background
+  colour and the side padding, with the `pre` a bare scroller inside
+  it.
+- The marker then has to be kept clear of the letters. Its cover layers
+  rely on `background-attachment: local`, which works on the scroll box
+  itself, so moving the box's paint to the wrapper does not move the
+  marker with it.
+
+`tests/quiz-look.spec.js` pins the marker on `.quiz-snippet` and will
+have to follow whatever the fix does.
+
+Open.
