@@ -165,7 +165,7 @@ module.exports = [
         prompt: 'A fan\'s proof-of-flow paddle is landed on BI1. The fan is running and you can see the paddle has swung over, yet BI1 shows OPEN and stays there. The landing sheet reads:',
         snippet: '<pre class="quiz-snippet">paddle leg 1 → BI1          ✓\npaddle leg 2 → (nothing landed)\nfan running, paddle swung over\nBI1 reads OPEN, every time</pre>',
         choices: [
-            { id: 'a', text: 'Leg 2 never reaches COM, so the paddle has no circuit to complete — BI1 reads OPEN whatever the fan does. Land that leg on COM.', correct: true },
+            { id: 'a', text: 'Leg 2 never reaches COM, so the paddle has no circuit to complete — BI1 reads OPEN whatever the fan does.', correct: true },
             { id: 'b', text: 'The paddle switch has failed inside — it swung over but its contacts aren\'t making, so replace it.' },
             { id: 'c', text: 'The landing is fine — one leg on BI1 is all a binary input needs, so OPEN means the fan really is moving no air.' },
             { id: 'd', text: 'Move leg 1 to a UI — a universal input can read a contact with only one leg landed.' }
