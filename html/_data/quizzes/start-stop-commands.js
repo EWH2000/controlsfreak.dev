@@ -164,7 +164,7 @@ module.exports = [
     {
         type: 'gotcha',
         id: 'software-freeze-latch',
-        prompt: 'The morning after a very cold night, a supply fan won\'t run, and the tech is already heading back up to meter the safety string. Going by the notes below, what is actually holding the fan off?',
+        prompt: 'The morning after a very cold night, a supply fan won\'t run. Going by the notes below, what is holding the fan off?',
         snippet: '<pre class="quiz-snippet">AT THE UNIT\n  freeze stat        not tripped\n  HOA in HAND        fan runs\n  HOA in AUTO        fan dead\nFRONT END\n  SF-1 schedule      occupied\n  SF-1 command       OFF\n  SW freeze protect  LATCHED</pre>',
         choices: [
             { id: 'a', text: 'The freeze stat — it trips and clears with the cold, so the string still needs metering contact by contact at the unit.' },
@@ -231,7 +231,7 @@ module.exports = [
     {
         type: 'mcq',
         id: 'vfd-keeps-the-shape',
-        prompt: 'A supply fan\'s starter is replaced with a VFD, and the fan\'s run command stays hardwired from the BMS. What happens to the command path?',
+        prompt: 'A supply fan\'s starter is replaced with a VFD, and the BMS keeps controlling the fan through hardwired points rather than a network connection. What happens to the command path?',
         choices: [
             { id: 'a', text: 'Nothing changes — the contactor still switches the motor, and the drive only trims the speed once the fan is running.' },
             { id: 'b', text: 'The safety string retires — the drive has its own fault trips, so the freeze stat and firestat have nothing left to do.' },
