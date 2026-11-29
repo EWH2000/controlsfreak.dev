@@ -3846,9 +3846,10 @@ brief; none made a merged sentence false. One needs the owner.
   operating point all day) stands. The `constant-speed-deadhead`
   explanation's first sentence now says the same, and
   `constant-speed-part-load-climb` is restored ahead of it, its text as
-  at `ddfe3ef` except in its explanation: "one curve to live on" is now
-  "one curve", and the answer to the surplus-water choice now rests on
-  the lesson's three-way and two-way sentences. Its prompt now says
+  at `ddfe3ef` except in its prompt and its explanation. In the
+  explanation, "one curve to live on" is now "one curve", and the
+  answer to the surplus-water choice now rests on the lesson's
+  three-way and two-way sentences. Its prompt now says
   the building has "no bypass anywhere", the lesson's own phrase, so
   the surplus-water choice cannot be argued from a bypass the reader
   assumed. The bank holds 14.
