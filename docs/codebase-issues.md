@@ -16447,7 +16447,8 @@ and took the two items marked below; #341 moved to the six-bank run.)*
   (rulings §23).
 - **Over-long keys are still a bank-by-bank matter** (from #335): where
   the keyed choice is the longest, the shuffle moves it but does not
-  hide it.
+  hide it. *(The banks were rebalanced and held to a per-bank test
+  2026-11-29: #347, PR #688.)*
 - **`modbus-decoding` / `fc03-vs-fc04-poll`'s explanation says "#1 being
   the 5-digit off-by-one above".** That points at another question, and
   dangles when the reader picks Random order.
@@ -17048,7 +17049,8 @@ same edge.
 Text is painted over a background, so the letters at the edge sit on
 top of the stripe.
 
-**Fix shape (not designed, not done).** One stylesheet change, so a
+**Fix shape (as sketched before the fix; the note at the end says
+what was done).** One stylesheet change, so a
 version bump and the full suite, with a before and after for the owner
 as #680 had. Two things to solve:
 
@@ -17095,3 +17097,221 @@ screenshots, nothing but background in either side padding except a
 showing bar. It also pins a snippet that fits (no bar, text 1rem from
 the left border) and that moving to the next question drops the old
 snippet's scroll listener, its observation and its bars.)*
+
+### 350. Leftovers from the overnight run, collected *(noticed 2026-11-29, the builders and blind reviewers of PR #685, #686, #687 and #688; each LOW, take opportunistically)*
+
+Things the merges did not need, logged so they are not lost. The
+first three groups were checked against the code at `8829b8b`, the
+merge of #687; the last against `2b0a1b1`, the merge of #688.
+
+**The quiz code box (#685).**
+
+- **The side strips sit outside the scroller.** In `html/styles.css`
+  the slot carries the side padding (`padding: 0 1rem;`) and the `<pre>`
+  inside it has `padding: 0.85rem 0;`. So a swipe or a sideways wheel
+  that starts in a strip starts on the slot, which does not scroll; a
+  classic desktop scrollbar spans the scroller, 1rem in from each side;
+  and the browser's focus ring on the scroller is drawn inside the gap.
+  Not tried on a phone, or on a desktop with classic scrollbars.
+- **The resize and font repaints have no test.**
+  `html/scripts/quiz-engine.js` repaints on
+  `new ResizeObserver(paintSnippetEdges)` and on
+  `document.fonts.addEventListener('loadingdone', onFontsLoaded);` as
+  well as once per render. `tests/quiz-look.spec.js` waits for
+  `document.fonts.ready`, and
+  `git grep -l -e setViewportSize -e loadingdone -- tests/` lists no
+  quiz spec, so a break in either path would pass.
+- **The leak test counts calls.** "moving on drops the old scroller"
+  wraps `EventTarget.prototype.removeEventListener` and runs
+  `bump(this, 'scroll', -1)` whatever function is passed, so a removal
+  handed a different function would net to zero and pass. The engine is
+  right today: it adds and removes the same `paintSnippetEdges`.
+- **The character checks follow from the zone checks.** Each
+  character's rect is cut to the scroller's clip first
+  (`left: Math.max(cr.left, clip.left),`), so the "nearest drawn
+  character" and "characters over the" bar assertions cannot fail
+  unless the side-padding width or bar-position assertions do. The
+  decoded pixels (`zonePixels(page, g, side)`) are the independent
+  guard. The test "shows no bar and sits where it always has" pins the
+  left inset, not the 0.85rem top inset that `html/styles.css` also
+  claims ("A snippet that fits has its text 1rem from the left border
+  and 0.85rem from the top").
+- **Comments a little broader than the code.** In
+  `html/scripts/quiz-engine.js` the listener and the observation move
+  "so nothing outlives its" question. That holds from one question to
+  the next, but `watchSnippet` is called from
+  `function showQuestion()`, not from `function finish()`, so the last
+  snippet stays watched behind the results card until a restart.
+  In `html/styles.css`, "Without the script neither class is set and no
+  bar shows: the snippet still has its gap and still scrolls." describes
+  a page with no slot to style, since the script builds it
+  (`const snippetSlot = el('div', { class: 'quiz-snippet-slot' });`).
+  "one that overflows shows the right bar at rest" is true of an
+  overflow wider than `const SNIPPET_SLACK_PX = 1;`. And
+  `moreLeft = p.scrollLeft > SNIPPET_SLACK_PX;` reads `scrollLeft` as
+  growing to the right, the left-to-right case;
+  `git grep -e 'dir="rtl"' -e 'direction: rtl' -- html/` prints
+  nothing.
+
+**The trend capacity planner (#686), a hidden page.**
+
+- **A dead branch in the formula line.** In
+  `html/scripts/trend-capacity-engine.js` the unit-conversion step
+  prints `(near(I, shownI) ? '=' : '≈')`, where `shownI` is
+  `Number(I.toPrecision(15))`. Rounding at the 15th significant digit
+  moves a value far less than `const EPS = 1e-9;` allows, so the `'≈'`
+  arm cannot be reached: 1.234567890123456 min prints as
+  74.0740734074074 s, joined by `=`, where the product is
+  74.07407340740736. The comment above says a result is "joined by '='
+  only when the figure shown is the exact" value.
+- **Rounding at absurd sizes.** `snap(x)` compares against a tolerance
+  relative to the value, so from about 5e8 records "rounded UP" turns
+  into plain rounding: one point at 1 s against 5787.03704 days asks for
+  500,000,000 records where the exact need is 500,000,000.256, and that
+  capacity then reads as holding. A capacity of 9,007,199,254,740,991
+  at 1 s prints 104,249,991,374.3 days joined by `=`; the exact figure
+  is 104,249,991,374.317. With change-of-value points alone, a rate of
+  1e-12 an hour gives a capacity needed of 0, which the engine refuses
+  as an input ("Enter a capacity greater than 0 records."), against the
+  header's "so the figure shown always does meet it". The too-large
+  path, `return fail([], TOO_LARGE);`, names no field to fix.
+- **Days shown against a target in hundredths.** One point at 900 s,
+  2,876 records and a 29.95-day target shows 29.9 days beside "Holds the
+  target of" 29.95 days. The page does say "Days and hours are rounded
+  down; the capacity and interval needed are rounded up."
+- **The 1-second floor.** The shortest interval goes through
+  `Math.max(1, ceilWhole(`, so one point, 1,000,000 records and a 1-day
+  target join 1 × 86,400 ÷ 1,000,000 (0.0864 s) to 1 s with `≈`. The
+  interval field takes fractions of a second
+  (`id="tcp-interval" min="0" step="any"`).
+- **The per-log note reads wider than the model.**
+  `html/tools/trend-capacity-planner.html` says "No logging interval
+  changes a change-of-value log", which can read as a statement about
+  controllers. It is true of the tool's model, where a change-of-value
+  log's rate is `input.covRate * HOURS_PER_DAY` and has no interval
+  term.
+- **The scope note's property names.** The page names `Buffer_Size` and
+  `Stop_When_Full`. The BACnet reference it links lists `Record_Count`
+  and `Total_Record_Count` (`html/_data/bacnetEnums.js`) but neither of
+  those, and
+  `git grep -il -e Buffer_Size -e Stop_When_Full -- html/` lists this
+  page alone.
+- **Spec text and scans.** In `tests/trend-capacity-planner.spec.js`
+  the comment `` selectOption() fires `change` `` does not match the
+  page, which recalculates on
+  `$(FIELD_IDS[key]).addEventListener('input', calc);`. Its contrast
+  walk reads `el.matches('input, select') ? el.value : el.textContent`,
+  so placeholders and pseudo-element text go unmeasured, though its
+  header says the file "carries the checks those sweeps would have
+  made". In `tests/trend-capacity-engine.spec.js` the no-preset scan
+  allows `'15'` wherever it appears, for `toPrecision(15)`, and
+  "literals are stripped first", so a preset written as a quoted string
+  would pass it.
+
+**The BACnet addressing planner (#687), a hidden page.**
+
+- **One note was a defect, and is fixed (PR #689).** A list whose
+  every line ended in its delimiter, with the other delimiter inside
+  its names (`Fan, roof;1001;1;5;`), was split on the wrong one: the
+  first row was skipped as a header and the rows after it got
+  device-instance errors. `detectDelimiter` now counts a line as a
+  four-cell row when it has four cells or more and nothing in the
+  cells past the fourth. A side effect: a line that the OTHER
+  delimiter splits into five cells or more, the ones past the fourth
+  empty (`Fan, roof;1001;1;5,,,`), now counts for that delimiter too,
+  and a tie goes to comma. Before the fix that took exactly four cells
+  (`Fan, roof;1001;1;5,,`). The notes below were checked before the
+  fix; it touched none of the lines they quote.
+- **Reading the list.** In `html/scripts/bacnet-addressing-engine.js`
+  the first non-blank line is skipped as a header when its instance
+  cell fails `NUMBERISH`. A first instance cell of 0x10 is then reported
+  as one that "is not a number.", the wording the value checks dropped
+  for "not written as a whole number in plain digits"; the page's rule
+  says the same ("A first line whose device-instance cell is not a
+  number is read as a header row"). A typo in a first device row drops
+  that device to a note, as the header allows ("because a typo in a
+  first device row"). The plain-digits wording is a little narrower
+  than `const WHOLE = /^[+-]?\d+$/;`, which reads +5 as instance 5.
+  The header says a line number "matches what the reader sees in the
+  box"; the `<textarea class="ps-input" id="bap-list" rows="12"` has no
+  line numbers, and a row that wraps on screen still counts as one
+  line.
+- **What it does not flag.** Names that match except for letter case
+  raise no finding, as the header says ("differ only in case are not
+  matched"). The generated-list test "duplicates match a nested-loop
+  oracle" checks `got('instance-duplicate')` and `got('mac-duplicate')`
+  but not names, though its generator emits `'VAV-1', 'vav-1'`. A
+  BACnet/IP address passes when
+  `octets.every((o) => o <= 255) && port <= PORT_MAX`, so port 0,
+  0.0.0.0 and 255.255.255.255 raise no finding, while the hex form the
+  site's converter shows ("C0A80164BAC0",
+  `html/tools/bacnet-ip-converter.html`) is reported as not recognised.
+  "the same IP and port on two network numbers" is not a finding
+  either, as `tests/bacnet-addressing-engine.spec.js` notes.
+- **Exports.** The CSV and the copied table now open with a Line column
+  (`['Line', 'Name', 'Device instance'`), so pasting a copied table
+  back into the box reads the line numbers as names and the names as
+  instances. Download CSV and Copy table return without a word on an
+  empty list (`if (report.empty) return;`). Copy goes through the
+  shared `copyText` in `html/scripts/ui.js`, older than this work, which
+  runs `btn.classList.add('copied');` and then
+  `navigator.clipboard.writeText(text)` unguarded. Where
+  `navigator.clipboard` is undefined, as browsers leave it on an
+  insecure page, that call throws before its `.catch(` and the button
+  stays latched, though the comment says it "Fails QUIETLY on clipboard
+  rejection — insecure" context. Not tried in a browser; the page spec
+  stubs `navigator.clipboard.writeText = () => Promise.resolve();`.
+- **On each keystroke.** `listEl.addEventListener('input', render);`
+  re-runs the check, rebuilds the table
+  (`rowsEl.replaceChildren(...rows);`) and rewrites the
+  `role="status"` verdict
+  (`verdictEl.textContent = report.verdictText;`), with no debounce.
+  "Load example" replaces the box
+  (`listEl.value = BacnetAddressing.EXAMPLE;`) without asking. Not tried
+  with a screen reader or a long list.
+- **Print, download and copy were not tried outside the build machine's
+  test browser.** The button runs
+  `printBtn.addEventListener('click', () => window.print());` under a
+  note that "Print / Save as PDF opens the browser" print dialog; inside
+  an app's web view `window.print()` may do nothing. The print-date
+  refresh,
+  `window.addEventListener('beforeprint', updatePrintHead);`, is not
+  driven by the page spec, which switches with
+  `await page.emulateMedia({ media: 'print' });`
+  (`grep -c beforeprint tests/bacnet-addressing-planner.spec.js` prints
+  0).
+- **Spec text.** In `tests/bacnet-addressing-engine.spec.js` the block
+  "every BACnet fact is one the site already carries" and the header
+  line "The engine's header names the page that carries each BACnet"
+  are wider than the engine, whose header cites "(the standard's rule)"
+  and the standard's ranges with no page. The header test's guard,
+  `expect(head).not.toMatch(/\bevery\b[^.;]*\bproblem/i);`, catches the
+  old wording and would miss the same promise worded another way.
+
+**The choice-length test (#688).**
+
+- **Its self-check has no `gotcha` question.** In
+  `tests/quiz-choice-length.spec.js` the fixture builder makes only
+  `type: 'mcq',` questions. With `gotcha` taken out of
+  `if (q.type !== 'mcq' && q.type !== 'gotcha') continue;` the
+  self-check still passes, and one bank test fails
+  (`temperature-sensors.js`), which is the data's doing, not the
+  test's.
+- **The ratio limits are pinned only loosely.** The self-check's two
+  ratio fixtures sit at 0.67 and 1.18, so `const RATIO_MIN = 0.85;`
+  changed to 0.7, or `const RATIO_MAX = 1.15;` changed to 1.17, leaves
+  every test in the file green. The header's "never widen a target"
+  rests on someone reading the diff.
+- **Two edges of the length measure.** `.replace(/&nbsp;/g, ' ')` runs
+  before whitespace is collapsed, so an `&nbsp;` beside a space counts
+  as nothing; no choice has one today. And the header says to write
+  `&lt;` in choice text, where two choices carry a bare `<`:
+  `comparators-and-deadband` / `cdb-which-comparator` ("A < B — TRUE
+  below the line.") and `reading-a-wiresheet` / `raw-gotcha-low-limit`.
+  Neither has a `>` after it, so both are measured correctly.
+- **Two ways of finding the keyed choice.** This spec takes the first
+  truthy `correct` (`choices.findIndex(c => c && c.correct)`), and
+  `tests/quiz-banks.spec.js` wants `c.correct === true`. Harmless while
+  the second holds.
+
+Open.
