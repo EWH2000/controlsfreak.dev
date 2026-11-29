@@ -3375,12 +3375,47 @@ p.quiz-progress-text {
 }
 
 .quiz-snippet-slot { margin: 0; }
+/* A snippet keeps its lines (white-space: pre): frames, trend rows and
+   tables need their columns, so a line wider than the box scrolls
+   sideways instead of wrapping. At 375px about 33 characters fit and most
+   snippets are wider, so a solid 3px --amber-fill bar marks each side
+   that has more to scroll to (codebase-issues #341). A snippet that fits
+   shows no bar; one that overflows shows the right bar at rest, both
+   while scrolled part-way, and only the left bar at the end.
+   How, in CSS alone, top layer first:
+   1-2. Two covers in the snippet's own colour, one per side, attached
+        `local`: they ride with the content, so a cover sits over its
+        bar only while that end of the content is in view. Each is
+        twice the bar's width and 2px taller than the box, centred, so
+        neither an antialiased edge of the bar nor a sub-pixel row where
+        the two attachments round differently shows past one.
+   3.   The bars, attached `scroll` (fixed to the box). ONE layer paints
+        both: a repeating gradient whose period is the box width less
+        the bar, so the 3px stripe lands on the left edge and again on
+        the right. It is one layer, not one per side, because
+        tests/fill-token-misuse.spec.js counts every -fill reference and
+        needs each one in a declaration of its own; two bar layers would
+        put two in this background-image.
+   Backgrounds paint under text, so glyphs that scroll under an edge are
+   drawn over its bar. --amber-fill is object paint, never ink (the -fill
+   family rule): it measures 8.10:1 on --surface-3 dark and 3.10:1 light,
+   over WCAG 1.4.11's 3:1. A browser without `local` attachment keeps the
+   covers at the edges, which hides both bars: the snippet looks as it
+   did before the marker. */
 .quiz-snippet {
     font-family: var(--mono);
     font-size: 0.82rem;
     line-height: 1.55;
     color: var(--text);
-    background: var(--surface-3);
+    background-color: var(--surface-3);
+    background-image:
+        linear-gradient(var(--surface-3) 0 0),
+        linear-gradient(var(--surface-3) 0 0),
+        repeating-linear-gradient(to right, var(--amber-fill) 0 3px, transparent 3px calc(100% - 3px));
+    background-position: left center, right center, left center;
+    background-size: 6px calc(100% + 2px), 6px calc(100% + 2px), 100% 100%;
+    background-repeat: no-repeat;
+    background-attachment: local, local, scroll;
     border: 1px solid var(--border);
     border-radius: 0;
     padding: 0.85rem 1rem;
