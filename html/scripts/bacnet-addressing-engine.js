@@ -137,10 +137,11 @@
 //     unclosed quote runs to the end of its line).
 //   - The delimiter is chosen once per text: tab if any line has a tab
 //     outside quotes (a spreadsheet paste); otherwise comma or semicolon,
-//     whichever splits more lines into exactly four cells (then whichever
-//     appears on more lines; a tie goes to comma). Empty cells at the end
-//     of a line are left out of that count, so a list whose every line
-//     ends in its delimiter is still read by that delimiter.
+//     whichever splits more lines into a four-cell row (then whichever
+//     appears on more lines; a tie goes to comma). A line is a four-cell
+//     row when it has four cells or more and nothing in the cells past
+//     the fourth, so a delimiter closing each line does not count
+//     against it.
 //   - A field that opens with a double quote is a quoted field: the
 //     delimiter inside it is text and "" is one quote.
 //   - A line whose cells are all blank is skipped (a spreadsheet's empty
@@ -276,13 +277,12 @@ const BacnetAddressing = (function () {
             for (const l of lines) {
                 const cells = splitCells(l, ch);
                 if (cells.length > 1) any++;
-                // Empty cells at the end are a trailing delimiter, not
-                // data (the same rule the extra-cell check uses). Without
-                // this, "Fan, roof;1;1;1;" on every line splits into five
-                // cells by semicolon, and the commas in the names win.
-                let used = cells.length;
-                while (used > 0 && cells[used - 1] === '') used--;
-                if (cells.length === 4 || used === 4) four++;
+                // Four cells or more, with nothing in the cells past the
+                // fourth: the rule parse() uses for extra cells. Counting
+                // exactly four cells would score "Fan, roof;1;1;1;" as no
+                // row at all by semicolon (it is five cells, the last one
+                // empty), and the commas in the names would win.
+                if (cells.length >= 4 && cells.slice(4).every((c) => c === '')) four++;
             }
             if (any === 0) continue;
             if (best === null || four > bestFour || (four === bestFour && any > bestAny)) {

@@ -153,13 +153,19 @@ test.describe('bacnet-addressing-engine: reading a pasted list', () => {
         expect(closedReport.counts.error).toBe(0);
         expect(closedReport.counts.warning).toBe(0);
         expect(closedReport.devices.length).toBe(3);
-        // The mirror image: semicolons in the names, a comma closing every line.
-        const mirror = B.parse('Fan; roof,1001,1,5,\nPump; east,1002,1,6,');
+        // The same again with every MAC blank: five cells by semicolon,
+        // the last two empty.
+        expect(B.parse('Fan, roof;1001;1;;\nPump, east;1002;1;;').delimiter).toBe('semicolon');
+        // The mirror image: three semicolons in each name (so semicolon
+        // splits every line into four cells too, wrongly), and a comma
+        // closing every line.
+        const mirror = B.parse('A; b; c; d,1001,1,5,\nE; f; g; h,1002,1,6,');
         expect(mirror.delimiter).toBe('comma');
-        expect(plain(mirror.rows[1].cells)).toEqual(['Pump; east', '1002', '1', '6']);
-        // A line that is three cells and a trailing delimiter still counts
-        // as it did: by comma it has four cells, the last one empty.
-        expect(B.parse('A,1,2,\nB,4,5,').delimiter).toBe('comma');
+        expect(plain(mirror.rows[1].cells)).toEqual(['E; f; g; h', '1002', '1', '6']);
+        // A line of three cells and its delimiter is four cells, the last
+        // one empty, and still counts as it did before trailing cells were
+        // allowed: without it the commas in these names would win.
+        expect(B.parse('Fan, roof;1;2;\nPump, east;3;4;').delimiter).toBe('semicolon');
         // A tie on four-cell lines goes to the one on more lines, then to comma.
         expect(B.parse('A,1,2,3').delimiter).toBe('comma');
         // Nothing to split on: one cell per line.
