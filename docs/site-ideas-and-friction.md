@@ -6508,6 +6508,23 @@ the reply he answered, and he did not comment on any level.
   evidence on it and no rules. It is the screen least likely to fit.
   His green light is read as covering the mockup and nothing past
   it.
+- **The mockup, 2026-11-30 evening.** Three layouts of the fifth
+  level's screen are on the owner's hub (`cfboard/bigger-game/`):
+  "stacked" (three plan bands in one drawing), "floors" (one level
+  at a time) and "riser" (a riser diagram). They are not on the
+  site and not in the repository; the hidden page that rulings §32
+  planned for the mockup was not built, because a screen with no
+  rules did not need to be public. He had said "Check on compute
+  headroom and if we have it feel free to use it", so three agents
+  drew the one screen three ways, and a second agent checked each
+  against one list of rooms, MAC addresses and routes. The
+  building is the assistant's and made up: two floors and a
+  basement, twenty controllers on the trunk, a retrofit spliced
+  into the original run, rooms 201 to 209 offline, two prints that
+  disagree and one line from the building owner. The assistant's
+  pick is "stacked". None was looked at on a real phone. He is
+  asked which drawing he would rather read, whether the evidence
+  is enough, and whether the type is readable.
 
 ### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; shipped 2026-11-30)*
 

@@ -1366,3 +1366,25 @@ Dispositions (the assistant's, not his words):
   agreement to every level, or as a go-ahead to build the game. The
   mockup is a rough hidden page of the fifth level's screen for his
   phone, with no rules. Nothing of it is built in this PR.
+
+*Later the same day (PR #693).* One more message, in full:
+
+> Check on compute headroom and if we have it feel free to use it.
+> 42k to autocompact
+
+Dispositions (the assistant's, not his words):
+
+- **Three layouts, not one.** The assistant checked the box, found
+  room, and had three agents draw the fifth level's screen three
+  ways, each checked by a second agent against one list of rooms,
+  MAC addresses and routes. "feel free to use it" is read as leave
+  to use more agents on the mockup, and as nothing wider.
+- **On his hub, not on the site.** The hidden page this section
+  planned for the mockup was not built. The three layouts are on
+  his hub, linked from the board, and are not in the repository.
+  The building in them is made up and is the assistant's; its
+  outline is in `docs/site-ideas-and-friction.md`, under the Bus
+  Section Isolation lesson.
+- **Asked of him,** on the board: which drawing he would rather
+  read, whether the evidence is enough to work out the route, and
+  whether the type is readable on his phone.
