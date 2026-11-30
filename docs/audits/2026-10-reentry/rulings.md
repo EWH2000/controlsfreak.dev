@@ -1415,3 +1415,37 @@ Dispositions (the assistant's, not his words):
   of layout for the mockup, and as nothing wider.
 - **Asked of him,** on the board: whether this is the screen to
   build from, and which view should open first.
+
+*That night (PR #695).* His reply to the fourth layout, in full:
+
+> I just reviewed the 4th mock up and I really like it. My only
+> issue is the layout feels mobile-centric, I think it needs a
+> desktop rework to prevent 2/3rds of the page from being dead
+> space.
+
+He sent a screenshot of it in a desktop window with that reply; it
+is not in the repository. The assistant described a three-pane
+desktop layout to him. Two parts of his next message (he also gave
+a reason for the first, which is not recorded here):
+
+> we are being plenty conservative with dispatching other Fable
+> agents, you can actually go a bit looser
+
+> I like the plan for the desktop layout.
+
+Dispositions (the assistant's, not his words):
+
+- **A desktop layout for the same mockup.** One file serves both:
+  the phone layout unchanged below 700 px, and from 1100 px the
+  overview, the open level's plan and the evidence on one screen.
+  The pane arrangement and the breakpoints are the assistant's. It
+  is on his hub at the link he already had, and not in the
+  repository.
+- **What the reply is not read as.** "I really like it" is read as
+  liking the mockup's screen, and not as a go-ahead to build the
+  game. The board asks him for that word.
+- **Agents on the session's model.** "go a bit looser" is read as:
+  such an agent may also take a lane where judgement is most of the
+  work. Mechanical work still goes to Sonnet, and Opus stays the
+  default when unsure. `CLAUDE.md` §*Workflow* gains one sentence
+  for it in PR #695. §26 holds the rule this loosens.

@@ -1471,9 +1471,11 @@ under *Git conventions*). Stage specific file lists, not
   little to no judgement "can be Opus or even Sonnet": an exact fix
   list, renames, rewraps and quote checks go to Sonnet. Builds, fix
   rounds, reviews and sweeps go to Opus, the default when unsure. The
-  session's own model is for a small, hard call. A Workflow `agent()`
-  call inherits the session's model unless `model:` is written, so
-  write it on every call.
+  session's own model is for a small, hard call and, since he
+  loosened the rule on 2026-11-30 ("you can actually go a bit
+  looser"), for a lane where judgement is most of the work. A
+  Workflow `agent()` call inherits the session's model unless
+  `model:` is written, so write it on every call.
 
 CI on every PR runs `npm test` (`.github/workflows/test.yml`);
 Cloudflare Workers Build deploys `_site/` ~60s after merge. A separate
