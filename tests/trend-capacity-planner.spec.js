@@ -266,7 +266,7 @@ test.describe('trend capacity planner: listed', () => {
         const needle = `href="${URL_PATH}"`;
         const linkedIn = {};
         for (const p of builtPages()) {
-            const main = /<main\b[\s\S]*?<\/main>/.exec(fs.readFileSync(p, 'utf8'));
+            const main = /<main id="main"[\s\S]*?<\/main>/.exec(fs.readFileSync(p, 'utf8'));
             if (!main) continue;
             const n = main[0].split(needle).length - 1;
             if (n) linkedIn[path.relative(SITE, p)] = n;

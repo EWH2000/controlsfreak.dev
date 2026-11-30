@@ -1247,8 +1247,7 @@ Dispositions (the assistant's, not his words):
 
 ## 32. "Let's launch those tools", and the bigger game gets a shape *(2026-11-30, afternoon)*
 
-Four messages from the owner, the afternoon after §31. The first, in
-full:
+Four messages from the owner, the day after §31. The first, in full:
 
 > Let's launch those tools, and don't worry about that trend capacity
 > concern. The numbers vary so much having it as is I think is best
@@ -1314,22 +1313,25 @@ Dispositions (the assistant's, not his words):
   "The numbers vary so much". No supervisor-sized figure is added.
 - **"the launch workflow"** is read as the work of launching, not as
   a request for the multi-agent Workflow tool. One agent did the
-  listing work and a second, which had not written it, reviewed the
-  final version.
+  listing work. A second, which had not written it, reviewed the
+  change and then re-read what was fixed after its review.
 - **Where they sit, and what the cards say.** Both are under
   Protocols on the Tools page and in the Tools menu. The addressing
   planner is also on the BACnet hub; the trend planner is not,
-  because the page is arithmetic on the reader's numbers and names
-  no protocol. The card titles are "Addressing" and "Trend Logs",
-  with the full names on the cards under them: the agent that built
-  the launch measured "BACnet Addressing" and "Trend Capacity" being
-  cut short on the cards at the widest layout. The cards' wording is
-  the assistant's. Each of these is on the board with an invitation
-  to overrule it.
-- **The manufacturer.** No page names a make, and nothing he said
-  about that make's controllers is used as a statement about it. The
-  game would say only what a controller without power does to the
-  network it is on.
+  because the page is arithmetic on the reader's numbers and brings
+  BACnet up only in its scope note. The card titles are "Addressing"
+  and "Trend Logs", with the full names on the cards under them. The
+  agent that built the launch measured "BACnet Addressing" being cut
+  short on its card at the widest layout, and "Trend Capacity"
+  fitting with nothing to spare in one browser setting and cut in
+  the other (codebase-issues #351 has the figures). The last launch
+  went the other way and kept a full name that is cut
+  (codebase-issues #346); the board asks him which he prefers. The
+  cards' wording is the assistant's. Each of these is on the board
+  with an invitation to overrule it.
+- **The manufacturer.** Nothing he said about that make's
+  controllers is used on a page. The game would say only what a
+  controller without power does to the network it is on.
 - **What his answers settle for the bigger game.** A controller that
   loses power: on MS/TP "it would simply act as a splice point and
   the network stays up". On an IP chain, §31 has his words for a
@@ -1347,13 +1349,14 @@ Dispositions (the assistant's, not his words):
   for the evidence is his sentence: "everything should be honest,
   just not the whole picture."
 - **"RS/TP"** is read as RSTP. The reading is the assistant's.
-- **"With 3.3 I'll let you decide."** "3.3" is read as the third
+- **"With 3.3 I'll let you decide".** "3.3" is read as the third
   question, the two deals. The assistant decided that both are in, a
   whole trunk dark and everything dark at once, as easy early reads.
 - **The design is the assistant's.** The six levels and the way of
   checking them are in `docs/site-ideas-and-friction.md`, under the
-  Bus Section Isolation lesson, marked as the assistant's. He saw
-  them in the reply and did not comment on any level. "you can
+  Bus Section Isolation lesson, marked as the assistant's. They
+  were in the reply he answered, and he did not comment on any
+  level. "you can
   simulate different skill levels" is his; turning it into three
   scripted players and a few agent playthroughs is the assistant's
   reading.

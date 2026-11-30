@@ -153,9 +153,10 @@ Calculators, converters, and lookups — open one, get an answer.
   interval, points logged on change of value at an estimated rate per
   hour, a record limit (each log's own, or one total all logs share;
   the page asks which first) and a retention target in days. It shows
-  records per day, days of history, a verdict against the target, and
-  the capacity and shortest interval that would meet it, with the
-  arithmetic written out. No device figures and no presets: the record
+  records per day, days of history, a verdict against the target, the
+  capacity that would meet it and, where an interval can, the
+  shortest logging interval that would, with the arithmetic written
+  out. No device figures and no presets: the record
   limit is looked up where the controller fixes it, or chosen where it
   is the reader's to set.
 - **Psychrometric Chart** — walk an air handler through its

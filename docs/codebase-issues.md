@@ -17352,5 +17352,10 @@ Open.
   protocol tool is added. Another test
   in the file reads its number from the chip
   (`chip.locator('.filter-chip-count')`), which does not drift.
+- **The BACnet hub's intro still describes its tools as decoders
+  only.** `html/bacnet/index.html` says "Jump to the tools: paste the
+  number a controller reported and get its meaning." The hub now
+  also holds the addressing planner, which takes a device list. Not
+  false, incomplete. Noticed by the blind reviewer of this PR.
 
 Open, LOW.

@@ -6420,8 +6420,9 @@ manufacturer; the record leaves the name out):
   the network stays up". He calls that "the biggest downfall of IP vs
   MSTP". The assistant put it back to him as one event with three
   pictures (on an MS/TP trunk only that controller is dark; on an IP
-  chain it and everything behind it; on an IP ring only it), and he
-  answered "2 is all clear".
+  chain it and everything behind it; on an IP ring only it). His "2
+  is all clear" is read as his yes to them; the reading is the
+  assistant's.
 - **Power before the cable.** "I would check the power before the
   cable at the dead controller."
 - **Rings.** "rings are decently common and that's a big reason why."
@@ -6429,7 +6430,7 @@ manufacturer; the record leaves the name out):
   possible for 2 to go down creating a dead section, or worst of all
   someone who didn't know RS/TP may have had a failed network config
   and turned the whole thing into 2 daisy chains, I've seen it." This
-  reverses the proposal above, which left a ring out of scope.
+  reverses the 2026-11-29 proposal, which left a ring out of scope.
 - **No prints.** "When you have no prints, and the network jumps, it
   is very hard to figure out where to go, I'd say that's the biggest
   time sink for me on real calls." He was asked what he goes by and
@@ -6440,12 +6441,13 @@ manufacturer; the record leaves the name out):
   And, after the assistant proposed that nothing in the game lie: "I
   agree everything should be honest, just not the whole picture."
 - **Left to the assistant.** Whether a whole trunk dark and
-  everything dark at once are dealt ("With 3.3 I'll let you decide"),
-  and the build-up: "I think you can design a good difficulty build
-  up since you can simulate different skill levels."
+  everything dark at once are dealt: "With 3.3 I'll let you decide",
+  "3.3" being read by the assistant as that question. And the
+  build-up: "I think you can design a good difficulty build up since
+  you can simulate different skill levels."
 
-**The design after his answers.** It is the assistant's. He saw it in
-the reply and did not comment on any level.
+**The design after his answers.** It is the assistant's. It was in
+the reply he answered, and he did not comment on any level.
 
 - **The puzzle moves** from where the break is to where the wire
   goes. In the lesson the route is drawn or follows the room numbers.
@@ -6463,17 +6465,25 @@ the reply and did not comment on any level.
 - **Both deals are in,** a whole trunk dark and everything dark at
   once, as easy reads early on. They teach naming the problem from
   the list before walking anywhere.
-- **Six levels, each adding one thing.** (1) Which network: three
-  trunks and the IP run, full prints, one break. (2) Name it first:
-  a break, one controller without power, a controller transmitting
-  when it should not, a whole trunk dark, everything dark. (3) The
-  IP run: a chain dark from a point on, with power checked before
-  the cable, and a ring with one dark controller. (4) The trunk that
-  jumps: a trunk up a wing, and one down to the boiler room and
-  back, prints given, so neighbours on the plan are not neighbours
-  on the wire. (5) Not the whole picture: the evidence above, and no
-  complete print. (6) Rings that do not behave: two down, and a ring
-  that acts as two chains.
+- **Six levels, each with one new idea.**
+  (1) Which network. Three trunks and the IP run, full prints, one
+  break. New: reading which network the offline list is on.
+  (2) Name it first. The deal is a break, one controller without
+  power, a controller transmitting when it should not, a whole trunk
+  dark, or everything dark. New: the pattern names the problem.
+  (3) The IP run. A chain dark from a point on, and a ring with one
+  dark controller. New: the same loss of power gives different
+  pictures. At the dead controller the order is his, power before
+  the cable.
+  (4) The trunk that jumps. A trunk up a wing, and one down to the
+  boiler room and back, prints given. New: neighbours on the plan
+  are not neighbours on the wire.
+  (5) Not the whole picture. Two sets of prints that disagree, MAC
+  addresses with some semblance of order, the owner's line, and no
+  complete print. New: working out the route.
+  (6) Rings that do not behave. Two down, and a ring that acts as
+  two chains. New: the print is right about the cable and not about
+  how it behaves.
 - **How the build-up is checked** (the assistant's reading of "you
   can simulate different skill levels"). Three scripted players run
   every deal the game can make: one walks the wire from the router,
@@ -6489,8 +6499,9 @@ the reply and did not comment on any level.
   into 2 daisy chains" is the made-up building's rule, stated as
   that. "RS/TP" is read as RSTP; the reading is the assistant's, and
   the page explains no protocol from it.
-- **Still no meter and no readings.** That still keeps it apart from
-  `[future: bus simulator]`.
+- **Still no meter and no readings.** Whether a controller has power
+  is something a stop tells the player; nothing is measured. That
+  still keeps it apart from `[future: bus simulator]`.
 - **First step, on his word** ("Green light for that mock-up as
   suggested after the launch is in."): a rough hidden mockup of the
   fifth level's screen for his phone, the plan with one trunk's
@@ -6498,11 +6509,11 @@ the reply and did not comment on any level.
   His green light is read as covering the mockup and nothing past
   it.
 
-### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; launched 2026-11-30)*
+### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; shipped 2026-11-30)*
 
 `[future: BACnet addressing planner and collision checker]` *(built
 hidden 2026-11-29, `html/tools/bacnet-addressing-planner.html`;
-launched 2026-11-30)* — a small client-side tool. The reader pastes or
+shipped 2026-11-30)* — a small client-side tool. The reader pastes or
 types a device list; the tool was scoped to flag duplicate device
 instances, duplicate MAC addresses within a network, duplicate network
 numbers and out-of-range values. The owner, 2026-11-28: "I really like
@@ -6510,7 +6521,7 @@ the addressing planner. I don't know if we can do export to PDF on
 that but I know that would be useful."
 
 `[future: trend capacity planner]` *(built hidden 2026-11-29,
-`html/tools/trend-capacity-planner.html`; launched 2026-11-30)* — how
+`html/tools/trend-capacity-planner.html`; shipped 2026-11-30)* — how
 many days of history a controller really holds, from the point count,
 the logging mode, the retention target and a device capacity the
 reader types in. No vendor presets. A change-of-value rate is the
