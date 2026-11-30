@@ -178,7 +178,7 @@ test.describe('bacnet addressing planner: listed', () => {
     // Where the page is linked from, in page content (inside <main>; the
     // nav menu on every page is the test above). A page may grow a link
     // later, so this is "at least these", not "only these".
-    test('linked from the Tools landing, filed under Protocols, and from the BACnet hub', () => {
+    test('linked from the Tools landing, filed under Protocols, the BACnet hub and the pages it pairs with', () => {
         const needle = `href="${URL_PATH}"`;
         const linkedIn = {};
         for (const p of walk(SITE)) {
@@ -190,6 +190,14 @@ test.describe('bacnet addressing planner: listed', () => {
         const expected = {
             'tools/index.html': 1,     // the landing card
             'bacnet/index.html': 1,    // the hub's card, under Addresses & commands
+            // The related-tools column of the pages that teach or quiz the
+            // addressing it checks, and of the other address tool.
+            'tools/bacnet-ip-converter.html': 1,
+            'education/bacnet-basics.html': 1,
+            'education/bacnet-networking.html': 1,
+            'education/bacnet-mstp.html': 1,
+            'practice/bacnet-networking.html': 1,
+            'practice/bacnet-mstp.html': 1,
         };
         for (const [file, n] of Object.entries(expected)) {
             expect(linkedIn[file], `${file} links the tool in its content`).toBe(n);

@@ -262,7 +262,7 @@ test.describe('trend capacity planner: listed', () => {
     // Where the page is linked from, in page content (inside <main>; the
     // nav menu on every page is the test above). A page may grow a link
     // later, so this is "at least these", not "only these".
-    test('linked from the Tools landing, filed under Protocols', () => {
+    test('linked from the Tools landing, filed under Protocols, and from the commissioning lesson', () => {
         const needle = `href="${URL_PATH}"`;
         const linkedIn = {};
         for (const p of builtPages()) {
@@ -273,6 +273,10 @@ test.describe('trend capacity planner: listed', () => {
         }
         const expected = {
             'tools/index.html': 1,     // the landing card
+            // Its related-tools column: the lesson whose trend-logs section
+            // stands up change-of-value or short-interval logs and reads
+            // them back across real operating swings.
+            'education/controls-commissioning.html': 1,
         };
         for (const [file, n] of Object.entries(expected)) {
             expect(linkedIn[file], `${file} links the tool in its content`).toBe(n);
