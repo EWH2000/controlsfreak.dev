@@ -6527,11 +6527,13 @@ the reply he answered, and he did not comment on any level.
   is enough, and whether the type is readable.
 - **His reply and a fourth mockup, 2026-11-30 evening.** His words
   on the three: "You got the level of clues just right", "Text is
-  all readable on my phone", and, between the first two, "I almost
-  think we should go 2 with an "all floors" tab that shows 1" and
-  "similar to a floorplan where you can click on areas to zoom
-  in". A fourth layout on his hub (`cfboard/bigger-game/combined/`)
-  does that: four tabs, "All floors" open first and drawn as
+  all readable on my phone", and, on picking between 1 and 2, "I
+  almost think we should go 2 with an "all floors" tab that shows
+  1" and "similar to a floorplan where you can click on areas to
+  zoom in". His "1" and "2" are read as the hub page's numbered
+  cards, "stacked" and "floors". A fourth layout on his hub
+  (`cfboard/bigger-game/combined/`) joins them: four tabs, "All
+  floors" open first (the assistant's choice) and drawn as
   "stacked"; a tap on a floor there opens that floor's larger plan
   from "floors", where a tap on a room shows its controller. The
   assistant's choices in it: one set of line styles in every view

@@ -1389,8 +1389,8 @@ Dispositions (the assistant's, not his words):
   read, whether the evidence is enough to work out the route, and
   whether the type is readable on his phone.
 
-*Later again the same day (PR #694).* His reply after opening the
-three layouts, in full:
+*Later again the same day (PR #694).* His reply to the three
+layouts, in full:
 
 > You got the level of clues just right, I'm having trouble picking
 > between 1 and 2, and I almost think we should go 2 with an "all
