@@ -22,7 +22,7 @@ PID Tuner to tune one yourself.
 
 The **BACnet reference hub** at `/bacnet/` is a topic pillar — one page
 that gathers the whole BACnet cluster (the lessons in a start-here
-reading order, plus the decoders and reference tools) so the deepest
+reading order, plus the field tools) so the deepest
 BACnet content is reachable from a single entry point. Every BACnet page
 links back to it via the "Part of" slot in the related-links block.
 
@@ -135,6 +135,30 @@ Calculators, converters, and lookups — open one, get an answer.
   reservation table — manual/auto life-safety, critical-equipment,
   minimum on/off, manual operator — cross-checked against ASHRAE 135
   command-prioritization references.
+- **BACnet Addressing Planner** — paste or type a device list (name,
+  device instance, network number, MAC address; split on tabs, commas
+  or semicolons, so a spreadsheet paste works) and it is checked as
+  you type: a device instance on more than one row, a MAC address
+  repeated on one network, a network number carrying both MS/TP and
+  BACnet/IP addresses, a name repeated exactly, and instances, network
+  numbers and MAC addresses outside their ranges, each finding naming
+  its line. Per MS/TP network it notes the lowest and highest address
+  in use and the unused addresses from 0 up to the highest one in use
+  from 0 to 127. Print the report, with
+  optional job, building and prepared-by lines, or save it as a PDF
+  from the print dialog; download the checked list as CSV, or copy it
+  as a table. It checks only the list it is given and cannot see the
+  network.
+- **Trend Capacity Planner** — how many days of history a set of
+  trend logs holds, from the reader's own numbers: points logged on an
+  interval, points logged on change of value at an estimated rate per
+  hour, a record limit (each log's own, or one total all logs share;
+  the page asks which first) and a retention target in days. It shows
+  records per day, days of history, a verdict against the target, and
+  the capacity and shortest interval that would meet it, with the
+  arithmetic written out. No device figures and no presets: the record
+  limit is looked up where the controller fixes it, or chosen where it
+  is the reader's to set.
 - **Psychrometric Chart** — walk an air handler through its
   psychrometric processes on an altitude-adjustable ASHRAE IP-unit
   chart: mix outdoor and return air, then cool, heat, and humidify.

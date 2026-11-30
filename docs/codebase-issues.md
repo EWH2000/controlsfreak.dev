@@ -17153,7 +17153,8 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   `git grep -e 'dir="rtl"' -e 'direction: rtl' -- html/` prints
   nothing.
 
-**The trend capacity planner (#686), a hidden page.**
+**The trend capacity planner (#686), built hidden, launched
+2026-11-30.**
 
 - **A dead branch in the formula line.** In
   `html/scripts/trend-capacity-engine.js` the unit-conversion step
@@ -17201,12 +17202,14 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   page, which recalculates on
   `$(FIELD_IDS[key]).addEventListener('input', calc);`. Its contrast
   walk reads `el.matches('input, select') ? el.value : el.textContent`,
-  so placeholders and pseudo-element text go unmeasured, though its
-  header says the file "carries the checks those sweeps would have
-  made". In `tests/trend-capacity-engine.spec.js` the no-preset scan
-  allows `'15'` wherever it appears, for `toPrecision(15)`, and
-  "literals are stripped first", so a preset written as a quoted string
-  would pass it.
+  so placeholders and pseudo-element text go unmeasured in the states
+  it drives. (Its header no longer says the file "carries the checks
+  those sweeps would have made": since the launch,
+  `tests/contrast-sweep.spec.js` walks the page too, and measures both,
+  but only as it loads.) In `tests/trend-capacity-engine.spec.js` the
+  no-preset scan allows `'15'` wherever it appears, for
+  `toPrecision(15)`, and "literals are stripped first", so a preset
+  written as a quoted string would pass it.
 - **The capacity label and hint change length (since PR #691).** The
   label and the hint of the capacity field now follow the select
   above them. At 360px and at 390px wide "Records in the shared
@@ -17216,7 +17219,8 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   at those two widths and about 40px at 1280px, measured on the built
   page in the test browser. Nothing clips.
 
-**The BACnet addressing planner (#687), a hidden page.**
+**The BACnet addressing planner (#687), built hidden, launched
+2026-11-30.**
 
 - **One note was a defect, and is fixed (PR #689).** A list whose
   every line ended in its delimiter, with the other delimiter inside

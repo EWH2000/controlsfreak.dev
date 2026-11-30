@@ -6410,33 +6410,33 @@ and nothing is built.
   controller dark with live ones past it, and everything dark at once
   belong in it, and what is missing.
 
-### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; not launched)*
+### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; launched 2026-11-30)*
 
 `[future: BACnet addressing planner and collision checker]` *(built
-hidden 2026-11-29, `html/tools/bacnet-addressing-planner.html`; not
-launched)* — a small client-side tool. The reader pastes or types a
-device list; the tool was scoped to flag duplicate device instances,
-duplicate MAC addresses within a network, duplicate network numbers and
-out-of-range values. The owner, 2026-11-28: "I really like the
-addressing planner. I don't know if we can do export to PDF on that
-but I know that would be useful."
+hidden 2026-11-29, `html/tools/bacnet-addressing-planner.html`;
+launched 2026-11-30)* — a small client-side tool. The reader pastes or
+types a device list; the tool was scoped to flag duplicate device
+instances, duplicate MAC addresses within a network, duplicate network
+numbers and out-of-range values. The owner, 2026-11-28: "I really like
+the addressing planner. I don't know if we can do export to PDF on
+that but I know that would be useful."
 
 `[future: trend capacity planner]` *(built hidden 2026-11-29,
-`html/tools/trend-capacity-planner.html`; not launched)* — how many
-days of history a controller really holds, from the point count, the
-logging mode, the retention target and a device capacity the reader
-types in. No vendor presets. A change-of-value rate is the reader's
-estimate, and the tool labels it as one.
+`html/tools/trend-capacity-planner.html`; launched 2026-11-30)* — how
+many days of history a controller really holds, from the point count,
+the logging mode, the retention target and a device capacity the
+reader types in. No vendor presets. A change-of-value rate is the
+reader's estimate, and the tool labels it as one.
 
 Both are new pages: built hidden, merged hidden, public only on his
 yes. The scopes above are the assistant's starting points, not his
 rulings.
 
 **As built, 2026-11-29** (the assistant's calls, made while he was
-away). Each is a hidden page: `noindex`, no `canonical`,
-out of the collections, no card on the Tools landing. The launch for
-either is the *Adding a new tool* checklist in CLAUDE.md, after his
-yes.
+away). Each was built as a hidden page: `noindex`, no `canonical`,
+out of the collections, no card on the Tools landing. Both were
+launched on 2026-11-30 through the *Adding a new tool* checklist in
+CLAUDE.md, after his yes.
 
 - *The addressing planner* reads four columns: name, device instance,
   network number, MAC address. The checks it makes are listed, with
@@ -6504,7 +6504,9 @@ reword or just a number that's more realistic for a supervisor") the
 assistant took the reword, PR #691: the page asks "Which record
 limit" first, and the number's label and hint follow the answer. No
 supervisor-sized example was added; that figure would have to be his.
-Neither planner is launched.
+Neither planner was launched then. Both were on 2026-11-30, on his
+word ("Let's launch those tools"), the trend planner as PR #691 left
+it.
 
 ### Hover tooltips — a SITE-WIDE affordance question, deferred past go-live *(raised 2026-07-28 on the AHU graphic; RECLASSIFIED and deferred by owner ruling 2026-08-03; DECIDED as the next arc 2026-08-09 → arc opened 2026-08-10, plan in `docs/glossary-arc.md`)*
 
