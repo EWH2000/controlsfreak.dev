@@ -6531,7 +6531,8 @@ the reply he answered, and he did not comment on any level.
   almost think we should go 2 with an "all floors" tab that shows
   1" and "similar to a floorplan where you can click on areas to
   zoom in". His "1" and "2" are read as the hub page's numbered
-  cards, "stacked" and "floors". A fourth layout on his hub
+  cards, which link to the layouts this file calls "stacked" and
+  "floors". A fourth layout on his hub
   (`cfboard/bigger-game/combined/`) joins them: four tabs, "All
   floors" open first (the assistant's choice) and drawn as
   "stacked"; a tap on a floor there opens that floor's larger plan
