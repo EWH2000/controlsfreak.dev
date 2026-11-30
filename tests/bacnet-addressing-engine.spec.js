@@ -1,5 +1,5 @@
 // Engine-direct tests for /scripts/bacnet-addressing-engine.js — the checks
-// behind the hidden /tools/bacnet-addressing-planner.html. Lives under
+// behind /tools/bacnet-addressing-planner.html. Lives under
 // tests/*.spec.js so the same `npm test` (Playwright) runner picks it up:
 // Playwright workers are Node processes, and the `page` fixture is simply
 // unused here. Same vm loader as bus-isolation-engine.spec.js — the engine

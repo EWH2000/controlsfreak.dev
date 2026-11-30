@@ -93,7 +93,7 @@ keywords: bacnet reference hub tools lessons object model services bibbs mstp ne
 
     <h2 class="hub-group">The tools</h2>
     <p class="hub-group-intro">
-        Six field utilities — each one a table or resolver that turns a number a device reported into something you can read. No login, nothing to install.
+        Field utilities — tables and resolvers that turn a number a device reported into something you can read, plus a planner that checks the addressing of a whole device list. No login, nothing to install.
     </p>
 
     <h3 class="hub-sub">Decoders — a device reported a number; what is it?</h3>
@@ -133,6 +133,14 @@ keywords: bacnet reference hub tools lessons object model services bibbs mstp ne
             titleFull:  'BACnet/IP Hex Converter',
             desc:       'The hex address strings EBO shows for BACnet/IP devices ↔ dotted-decimal IP and UDP port, both directions, plus an Object ID tab that packs and unpacks the 10-bit type and 22-bit instance.',
             pills:      ['BACnet/IP', 'UDP 47808', 'Hex ↔ Dec']
+        }) }}
+        {{ navCard({
+            section:    'tools',
+            href:       '/tools/bacnet-addressing-planner.html',
+            titleShort: 'Addressing',
+            titleFull:  'BACnet Addressing Planner',
+            desc:       'Paste a device list from a spreadsheet — name, device instance, network number, MAC address — and it flags repeated device instances, a MAC address used more than once on one network, and out-of-range numbers, naming each device by its line. Print the report, save the checked list as CSV, or copy it as a table.',
+            pills:      ['Device Instance', 'MAC Address', 'CSV / Print']
         }) }}
         {{ navCard({
             section:    'tools',

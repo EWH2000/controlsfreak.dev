@@ -21,13 +21,13 @@ nav: tools
 
     <div class="filter-chips" role="group" aria-label="Filter tools by category">
         <button type="button" class="filter-chip active" data-category="all" aria-pressed="true">
-            All <span class="filter-chip-count">32</span>
+            All <span class="filter-chip-count">34</span>
         </button>
         <button type="button" class="filter-chip" data-category="hvac" aria-pressed="false">
             HVAC <span class="filter-chip-count">8</span>
         </button>
         <button type="button" class="filter-chip" data-category="protocols" aria-pressed="false">
-            Protocols <span class="filter-chip-count">8</span>
+            Protocols <span class="filter-chip-count">10</span>
         </button>
         <button type="button" class="filter-chip" data-category="signals" aria-pressed="false">
             Signals <span class="filter-chip-count">3</span>
@@ -141,6 +141,24 @@ nav: tools
             titleFull:  'BACnet Priority Array',
             desc:       'Set a value or NULL in any of the 16 command slots and watch Present_Value resolve to the lowest non-null slot — the priority stack, Relinquish_Default, and why writing NULL releases an override.',
             pills:      ['BACnet', 'Priority_Array', 'Present_Value', 'Override'],
+            category:   'protocols'
+        }) }}
+        {{ navCard({
+            section:    'tools',
+            href:       '/tools/bacnet-addressing-planner.html',
+            titleShort: 'Addressing',
+            titleFull:  'BACnet Addressing Planner',
+            desc:       'Paste a device list from a spreadsheet — name, device instance, network number, MAC address — and it flags repeated device instances, a MAC address used more than once on one network, and out-of-range numbers, naming each device by its line. Print the report, save the checked list as CSV, or copy it as a table.',
+            pills:      ['BACnet', 'Device Instance', 'MAC Address', 'CSV / Print'],
+            category:   'protocols'
+        }) }}
+        {{ navCard({
+            section:    'tools',
+            href:       '/tools/trend-capacity-planner.html',
+            titleShort: 'Trend Logs',
+            titleFull:  'Trend Capacity Planner',
+            desc:       'How many days of history your trend logs hold, from your point counts, logging interval, change-of-value estimate and record limit — and the capacity or interval that would hold a retention target. Arithmetic on your numbers only; it carries no device\'s figures.',
+            pills:      ['Days of History', 'Interval / COV', 'Record Limit', 'Retention'],
             category:   'protocols'
         }) }}
         {{ navCard({

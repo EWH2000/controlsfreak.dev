@@ -21,6 +21,8 @@ const PAGES = [
     { name: 'bacnet units decoder',   url: '/tools/bacnet-units.html' },
     { name: 'bacnet error decoder',   url: '/tools/bacnet-error-codes.html' },
     { name: 'bacnet priority array',  url: '/tools/bacnet-priority.html' },
+    { name: 'bacnet addressing planner', url: '/tools/bacnet-addressing-planner.html' },
+    { name: 'trend capacity planner', url: '/tools/trend-capacity-planner.html' },
     { name: 'psychrometric chart',    url: '/tools/psychrometric-chart.html' },
     { name: 'economizer ratio',       url: '/tools/economizer-ratio.html' },
     { name: 'air mixing',             url: '/tools/air-mixing.html' },

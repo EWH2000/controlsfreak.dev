@@ -1,17 +1,21 @@
 // The BACnet addressing planner, driven on the built page.
 //
-// THIS PAGE IS HIDDEN, AND THAT IS WHY THIS FILE EXISTS. It carries
-// `noindex: true`, `eleventyExcludeFromCollections: true` and no
-// `canonical`, so it is absent from the sitemap and therefore from
-// tests/pages.js — the manifest smoke.spec.js, responsive.spec.js and
-// contrast-sweep.spec.js walk. None of them will ever render it (CLAUDE.md,
-// Gotchas: "Any new hidden page needs its own hand-written spec"). So this
-// file does their jobs for it: the page loads with a clean console, nothing
-// scrolls sideways at 360px, the findings and the table clear WCAG AA in
-// both themes, and every control is reachable by keyboard and labelled. It
-// also pins the hidden status itself, from the build output, so a later
-// edit cannot quietly pull the page into the sitemap, the search index or
-// the nav before the owner launches it.
+// WHY A FILE OF ITS OWN: the page is a LISTED tool (a `canonical`, in the
+// sitemap, the search index and the Tools menu under Protocols, with a
+// card on the Tools landing and on the BACnet hub), so it is in
+// tests/pages.js, and smoke.spec.js, responsive.spec.js and
+// contrast-sweep.spec.js walk it like every other page: a load and
+// console check, an overflow check at 375px and the blocking contrast
+// sweep in both themes. Those sweeps see the page as it loads, though,
+// with the box empty. The findings, the checked table and the exports
+// exist only once a list is in the box, so they are reached only here:
+// a clean console through every control, nothing scrolling sideways at
+// 360px with the example loaded, the findings and the table clearing
+// WCAG AA in both themes, and every control reachable by keyboard and
+// labelled. The page's listed state is pinned in the first block below,
+// from the build output: one clean canonical, the structured data
+// head.njk emits for a tool, its place in the sitemap, the search index,
+// the manifest and the menu, and the pages that link to it.
 //
 // The checks and every sentence the page shows are the engine's
 // (tests/bacnet-addressing-engine.spec.js holds those to an oracle). This
@@ -25,6 +29,11 @@ const vm   = require('node:vm');
 const { test, expect } = require('@playwright/test');
 
 const URL_PATH = '/tools/bacnet-addressing-planner.html';
+const SLUG = 'bacnet-addressing-planner';
+// The canonical as the frontmatter writes it (.html, the source of truth)
+// and as head.njk, the sitemap and the JSON-LD render it (clean).
+const SOURCE_URL = 'https://controlsfreak.dev' + URL_PATH;
+const CLEAN_URL = SOURCE_URL.replace(/\.html$/, '');
 const ROOT = path.join(__dirname, '..');
 const SITE = path.join(ROOT, '_site');
 const SOURCE = path.join(ROOT, 'html', 'tools', 'bacnet-addressing-planner.html');
@@ -52,7 +61,7 @@ async function open(page, opts) {
 const loadExample = (page) => page.locator('#bap-example').click();
 
 // ══════════════════════════════════════════════════════════════════════
-test.describe('bacnet addressing planner: hidden until launched', () => {
+test.describe('bacnet addressing planner: listed', () => {
 
     function walk(dir) {
         const out = [];
@@ -63,63 +72,131 @@ test.describe('bacnet addressing planner: hidden until launched', () => {
         }
         return out;
     }
+    const navOf = (html) => {
+        const m = /<nav class="site-nav"[\s\S]*?<\/nav>/.exec(html);
+        return m ? m[0] : '';
+    };
+    const frontmatter = () => /^---\n([\s\S]*?)\n---/.exec(fs.readFileSync(SOURCE, 'utf8'))[1];
 
-    test('the source frontmatter is the hidden-page shape', () => {
-        const fm = /^---\n([\s\S]*?)\n---/.exec(fs.readFileSync(SOURCE, 'utf8'))[1];
+    test('the source frontmatter is the listed-page shape', () => {
+        const fm = frontmatter();
+        // The canonical keeps the .html form: it is the source of truth,
+        // and only the rendered crawl signals are clean.
+        expect(fm.split('\n')).toContain('canonical: ' + SOURCE_URL);
         expect(fm).toMatch(/^nav: tools$/m);
         expect(fm).toMatch(/^category: protocols$/m);
-        expect(fm).toMatch(/^noindex: true$/m);
-        expect(fm).toMatch(/^eleventyExcludeFromCollections: true$/m);
-        expect(fm).not.toMatch(/^canonical:/m);
-        // The description guard never sees an excluded page, so its
-        // 140–160 rule is held here instead.
+        expect(fm).toMatch(/^keywords: \S/m);
+        expect(fm).not.toMatch(/^noindex:/m);
+        expect(fm).not.toMatch(/^eleventyExcludeFromCollections:/m);
+        // descriptionLengthGuard now reaches the page through the
+        // collections as well; the rule stays pinned here, on the page.
         const desc = /^description: (.*)$/m.exec(fm)[1];
         expect(desc.length).toBeGreaterThanOrEqual(140);
         expect(desc.length).toBeLessThanOrEqual(160);
     });
 
-    test('it is built, noindex, with no canonical, og:url or structured data', () => {
-        const built = path.join(SITE, 'tools', 'bacnet-addressing-planner.html');
+    // What head.njk emits for a listed tool: one canonical and one og:url,
+    // both in the clean form, no robots meta, and two JSON-LD blocks — a
+    // BreadcrumbList (Home, Tools, the page) and a SoftwareApplication —
+    // each addressed by the clean canonical.
+    test('it is built with one clean canonical, no noindex, and the JSON-LD head.njk emits for a tool', () => {
+        const built = path.join(SITE, 'tools', SLUG + '.html');
         expect(fs.existsSync(built)).toBe(true);
         const html = fs.readFileSync(built, 'utf8');
-        expect(html).toContain('<meta name="robots" content="noindex">');
-        expect(html).not.toContain('rel="canonical"');
-        expect(html).not.toContain('og:url');
-        expect(html).not.toContain('application/ld+json');
+        const all = (re) => [...html.matchAll(re)].map((m) => m[1]);
+        // head.njk passes the canonical through cleanCanonical, so the
+        // crawl-facing address has no .html (CLAUDE.md, Conventions).
+        expect(all(/<link rel="canonical" href="([^"]*)">/g)).toEqual([CLEAN_URL]);
+        expect(all(/<meta property="og:url" content="([^"]*)">/g)).toEqual([CLEAN_URL]);
+        expect(html).not.toContain('name="robots"');
+        // `keywords` feeds the search index only, never a meta tag.
+        expect(html).not.toContain('name="keywords"');
+
+        const blocks = all(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g).map((s) => JSON.parse(s));
+        expect(blocks.map((b) => b['@type'])).toEqual(['BreadcrumbList', 'SoftwareApplication']);
+        const [crumb, app] = blocks;
+        expect(crumb.itemListElement.map((i) => [i.position, i.name, i.item])).toEqual([
+            [1, 'Home', 'https://controlsfreak.dev/'],
+            [2, 'Tools', 'https://controlsfreak.dev/tools/'],
+            [3, 'BACnet Addressing Planner', CLEAN_URL],
+        ]);
+        expect(app.name).toBe('BACnet Addressing Planner');
+        expect(app.description).toBe(/^description: (.*)$/m.exec(frontmatter())[1]);
+        expect(app.url).toBe(CLEAN_URL);
+        expect(app.applicationCategory).toBe('UtilityApplication');
+        expect(app.operatingSystem).toBe('Web');
+        expect(app.offers).toEqual({ '@type': 'Offer', price: '0', priceCurrency: 'USD' });
     });
 
-    test('it is in no sitemap, no search index, no nav dropdown and no page link', () => {
+    test('in the sitemap, the search index, the page manifest and the Tools menu under Protocols', () => {
+        // The sitemap carries the clean form; the search index the .html
+        // form (client-side navigation, not a crawl signal).
         const sitemap = fs.readFileSync(path.join(SITE, 'sitemap.xml'), 'utf8');
-        expect(sitemap, 'sanity: the sitemap lists the BACnet tools').toContain('/tools/bacnet-ip-converter');
-        expect(sitemap).not.toContain('bacnet-addressing-planner');
+        const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+        expect(locs.length, 'sanity: the sitemap was read').toBeGreaterThan(100);
+        expect(locs.filter((u) => u === CLEAN_URL), 'one sitemap entry, clean form').toHaveLength(1);
+        expect(locs.filter((u) => u.includes(SLUG)), 'no second form of the address').toHaveLength(1);
 
         const index = JSON.parse(fs.readFileSync(path.join(SITE, 'search-index.json'), 'utf8'));
-        const urls = index.map((e) => e.url);
-        expect(urls, 'sanity: the search index lists the BACnet tools').toContain('/tools/bacnet-ip-converter.html');
-        expect(urls.filter((u) => u.includes('bacnet-addressing-planner'))).toEqual([]);
+        const hits = index.filter((e) => e.url.includes(SLUG));
+        expect(hits, 'one search-index entry').toHaveLength(1);
+        expect(hits[0].url).toBe(URL_PATH);
+        expect(hits[0].title).toBe('BACnet Addressing Planner');
+        expect(hits[0].section).toBe('tools');
+        expect(hits[0].keywords, 'the search-only keywords reach the index').toContain('max_master');
 
+        // The manifest holds { name, url } objects, so the address is
+        // compared. Being in it is what puts the page through smoke,
+        // responsive and contrast-sweep.
+        const PAGES = require('./pages');
+        expect(PAGES.length, 'sanity: the manifest was loaded').toBeGreaterThan(100);
+        expect(PAGES.filter((p) => p.url === URL_PATH), 'tests/pages.js lists the page once').toHaveLength(1);
+
+        // The menu is built from the collections into every page's nav, so
+        // every built page that has a nav carries the entry: once, filed
+        // under Protocols, named by its title.
+        const entry = new RegExp(`<a class="nav-menu-item" href="${URL_PATH.replace(/\./g, '\\.')}">([^<]*)</a>`, 'g');
         const pages = walk(SITE);
         expect(pages.length, 'sanity: the build has pages').toBeGreaterThan(100);
-        const navOf = (html) => {
-            const m = /<nav class="site-nav"[\s\S]*?<\/nav>/.exec(html);
-            return m ? m[0] : '';
-        };
-        const toolsNav = navOf(fs.readFileSync(path.join(SITE, 'tools', 'index.html'), 'utf8'));
-        expect(toolsNav, 'sanity: the Tools dropdown lists the BACnet tools').toContain('/tools/bacnet-ip-converter.html');
-        const linking = [];
+        let navs = 0;
+        const wrong = [];
         for (const p of pages) {
-            const html = fs.readFileSync(p, 'utf8');
-            if (navOf(html).includes('bacnet-addressing-planner')) linking.push('nav on ' + path.relative(SITE, p));
-            if (html.includes('href="/tools/bacnet-addressing-planner')) linking.push('link on ' + path.relative(SITE, p));
+            const nav = navOf(fs.readFileSync(p, 'utf8'));
+            if (!nav) continue;
+            navs += 1;
+            const sub = (/<div class="nav-submenu" id="nav-tools-protocols-sub"[^>]*>([\s\S]*?)<\/div>/.exec(nav) || [])[1] || '';
+            const inNav = [...nav.matchAll(entry)].map((m) => m[1]);
+            const inSub = [...sub.matchAll(entry)].map((m) => m[1]);
+            if (inNav.length !== 1 || inSub.length !== 1 || inSub[0] !== 'BACnet Addressing Planner') {
+                wrong.push(`${path.relative(SITE, p)}: ${inNav.length} in the nav, ${inSub.length} under Protocols`);
+            }
         }
-        expect(linking).toEqual([]);
+        expect(navs, 'sanity: the nav was found on the pages').toBeGreaterThan(100);
+        expect(wrong).toEqual([]);
+    });
 
-        // No landing card, and no entry in the shared manifest — the
-        // omission from tests/pages.js is correct and must not be "fixed".
-        const landing = fs.readFileSync(path.join(ROOT, 'html', 'tools', 'index.html'), 'utf8');
-        expect(landing).not.toContain('bacnet-addressing-planner');
-        const PAGES = require('./pages');
-        expect(PAGES.filter((p) => p.url.includes('bacnet-addressing-planner'))).toEqual([]);
+    // Where the page is linked from, in page content (inside <main>; the
+    // nav menu on every page is the test above). A page may grow a link
+    // later, so this is "at least these", not "only these".
+    test('linked from the Tools landing, filed under Protocols, and from the BACnet hub', () => {
+        const needle = `href="${URL_PATH}"`;
+        const linkedIn = {};
+        for (const p of walk(SITE)) {
+            const main = /<main\b[\s\S]*?<\/main>/.exec(fs.readFileSync(p, 'utf8'));
+            if (!main) continue;
+            const n = main[0].split(needle).length - 1;
+            if (n) linkedIn[path.relative(SITE, p)] = n;
+        }
+        const expected = {
+            'tools/index.html': 1,     // the landing card
+            'bacnet/index.html': 1,    // the hub's card, under Addresses & commands
+        };
+        for (const [file, n] of Object.entries(expected)) {
+            expect(linkedIn[file], `${file} links the tool in its content`).toBe(n);
+        }
+        // The landing card carries the category its filter chip counts.
+        const landing = fs.readFileSync(path.join(SITE, 'tools', 'index.html'), 'utf8');
+        expect(landing).toContain(`data-category="protocols" href="${URL_PATH}"`);
     });
 });
 
@@ -358,9 +435,10 @@ test.describe('bacnet addressing planner: the ink is readable in both themes', (
     // Measured the way contrast-sweep.spec.js and bus-section-isolation.spec.js
     // measure: opacity composited up the ancestor chain, backdrop found by
     // walking out from the element itself to the first opaque background.
-    // The shared contrast sweep never reaches this page (it is hidden), so
-    // this is the only measurement its findings and table get. At 360px the
-    // stacked table's ::before cell labels are text too, and are measured.
+    // The shared contrast-sweep.spec.js walks this page too, but only as it
+    // loads, with the box empty; this is the only measurement its findings
+    // and table get. At 360px the stacked table's ::before cell labels are
+    // text too, and are measured.
     async function sweep(page) {
         return page.evaluate(async () => {
             await Promise.all(document.getAnimations()
