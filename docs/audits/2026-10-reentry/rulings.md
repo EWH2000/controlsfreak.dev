@@ -1388,3 +1388,30 @@ Dispositions (the assistant's, not his words):
 - **Asked of him,** on the board: which drawing he would rather
   read, whether the evidence is enough to work out the route, and
   whether the type is readable on his phone.
+
+*Later again the same day (PR #694).* His reply after opening the
+three layouts, in full:
+
+> You got the level of clues just right, I'm having trouble picking
+> between 1 and 2, and I almost think we should go 2 with an "all
+> floors" tab that shows 1, I know it's more work, but I think it
+> could be nice, similar to a floorplan where you can click on areas
+> to zoom in. Text is all readable on my phone.
+
+Dispositions (the assistant's, not his words):
+
+- **Two questions closed.** The amount of evidence and the type
+  sizes are not asked about again.
+- **"1" and "2"** are read as the numbered cards on the hub page
+  that links the layouts: "Stacked" and "One floor at a time".
+- **A fourth layout, on his hub.** It has four tabs. "All floors"
+  opens first and is the stacked drawing; a tap on a floor there
+  opens that floor's larger plan. The assistant chose one set of
+  line styles for every view, and dropped the strip of levels that
+  the one-floor layout had under its plan. It is not in the
+  repository.
+- **What the reply is not read as.** A go-ahead to build the game
+  or its page. "I almost think we should go 2" is read as a choice
+  of layout for the mockup, and as nothing wider.
+- **Asked of him,** on the board: whether this is the screen to
+  build from, and which view should open first.
