@@ -7,7 +7,7 @@
      "Shipped" lines go at the TOP, in plain language. -->
 
 **Week:** Nov 29 – Dec 12
-**Run:** done — Nov 30, afternoon: on your word, both planners are public (v3.95.0). Neither tool changed. Your bus answers are in, and my build-up for the bigger dead-trunk game is under Calls I made. Next, on your green light: a rough mockup of one screen of it for your phone. The next five are yours to pick from the Menu.
+**Run:** done — Nov 30, evening: on your word, both planners are public (v3.95.0). After your bus answers and your green light, three rough mockups of one screen of the bigger dead-trunk game are [on your hub](https://command.home.arpa/cfboard/bigger-game/). The next five are yours to pick from the Menu.
 
 ## The five
 
@@ -20,7 +20,7 @@
 ## Your turn
 
 - Both planners are public: the [addressing planner](https://controlsfreak.dev/tools/bacnet-addressing-planner.html) and the [trend capacity planner](https://controlsfreak.dev/tools/trend-capacity-planner.html). Their cards on the [Tools page](https://controlsfreak.dev/tools/#protocols) are titled "Addressing" and "Trend Logs" so that each fits on one line, with the full name under it. Say if either title, or the wording on a card, should read differently.
-- The bigger dead-trunk game: the six levels under Calls I made are mine. Say where one is off, or wait for the mockup and say it then.
+- The bigger dead-trunk game: [three mockups of one screen](https://command.home.arpa/cfboard/bigger-game/) are on your hub, the same made-up building drawn three ways. Which drawing would you rather read on a call? Are the two prints and the owner's line enough to work out the route, too little, or too much? Is the type readable on your phone? The six levels under Calls I made are still mine, and still open to correction.
 - The next five are not set. Pick from the Menu, or name your own.
 
 ## Shipped
@@ -56,6 +56,9 @@
 ### Calls I made
 
 - Everything under this heading is a call I made without you. The newest come first. Tell me where I got one wrong.
+- Nov 30, evening. The mockup is three layouts, not one. You said "Check on compute headroom and if we have it feel free to use it", and the box had room, so three agents each drew the same screen a different way, and a second agent checked each one against the same list of rooms, MAC addresses and routes. My pick is "Stacked": it is the only one that shows the floor plan and the whole trunk at once. I looked at them in a test browser at phone width, not on a phone.
+- The mockups are on your hub only, not on the site and not in the repository. Earlier the same day I had written that the mockup would be a hidden page on the site. A rough screen with no rules did not need to be public.
+- The building in the mockups and its one job are made up, and mine: two floors and a basement, twenty controllers on the trunk, rooms 201 to 209 offline, an original drawing from before a retrofit, a retrofit sketch that does not say where it was tied in, and one line from the building owner: "The east wing boxes went in the same winter as the new boilers. Same crew did both." None of it is a statement about a real building.
 - Nov 30, afternoon. The two cards are titled "Addressing" and "Trend Logs". The agent that built the launch measured "BACnet Addressing" being cut short with "…" at the widest layout, and "Trend Capacity" fitting with nothing to spare in one browser setting and cut in the other, so I took titles that fit; the full names are on the cards under them. That is the opposite of what I did for the Bus Section Isolation card, where I kept the full name and let it be cut. Say which you prefer and I will make the cards agree. The words on both cards are mine.
 - Both planners sit under Protocols. The trend planner is not on the BACnet hub: the page is arithmetic on your numbers, and BACnet comes up only in its scope note and its one related-tool link. Say so if you would file it somewhere else.
 - These pages now link to the addressing planner: the BACnet Basics, BACnet MS/TP and BACnet Networking lessons, the BACnet MS/TP and BACnet Networking quizzes, and the BACnet/IP Hex tool. The Controls Commissioning lesson links to the trend planner. Say so if you want one dropped or another added.
@@ -148,7 +151,7 @@
 ### Menu for the next five
 
 - More quiz banks: 24 quizzes are still under 15 questions.
-- A bigger dead-trunk game. You called more levels "very enticing" and asked for it to go on the list of future items. On Nov 28 you added: "I'm debating on if the extra levels should go in that page, or if a sim page with the more complex bus and randomized issues is worth it, I think so, but not to start right now." On Nov 29 you gave an outline: "one router with 2 to 4 networks off of it"; networks that "can get weird and go from floor to floor"; and the same search on an IP daisy chain, because "I just don't want to give off this work is exclusive to MS/TP". On Nov 30 you answered my questions and gave the green light for a mockup. My evaluation: a separate page. The mockup is the next run; the game itself is not started.
+- A bigger dead-trunk game. You called more levels "very enticing" and asked for it to go on the list of future items. On Nov 28 you added: "I'm debating on if the extra levels should go in that page, or if a sim page with the more complex bus and randomized issues is worth it, I think so, but not to start right now." On Nov 29 you gave an outline: "one router with 2 to 4 networks off of it"; networks that "can get weird and go from floor to floor"; and the same search on an IP daisy chain, because "I just don't want to give off this work is exclusive to MS/TP". On Nov 30 you answered my questions and gave the green light for a mockup. My evaluation: a separate page. Three mockups of one screen are on your hub (Nov 30); the game itself is not started.
 - Schedules, calendars and exceptions (lesson, drill, and a "which entry won" simulator)
 - The MS/TP bus simulator: wiring a trunk (polarity, termination, addressing) and watching its token ring re-form and degrade. As I see it, a different thing from the bigger dead-trunk game, which has no wiring and no meter in it.
 - Make the PID tuner's scenes behave like the loops they name. The fan scene first: it will not overshoot or keep cycling on gain or reset today, and you confirmed what can make a real one hunt (a noisy transducer, the boxes reacting or the drive's ramp; the drive probably least likely). Also "Decent PI" does not settle inside the chart on the opening scene.
