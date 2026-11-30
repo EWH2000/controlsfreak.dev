@@ -2496,6 +2496,18 @@ only Medium and Slow are warming loops (°F). All three ARE
 reverse-acting (more output raises PV), so the shipped aside names
 reverse action and drops the "heating loops" wording.
 
+### PID tuner — a continuous graph and a "disturb load" control *(idea, owner 2026-11-30; third of the board's next five, a mockup first)*
+
+His words: "The main idea is instead of a looping graph, a
+continuous graph would feel more realistic, there would be a
+"add/subtract load" or just "disturb load"". He said he "may want
+to revisit the PID tuner as stated on the menu" and "may want
+additional rework there". What the board's menu had stated: make
+the tuner's scenes behave like the loops they name, the fan scene
+first (codebase-issues #340 has the measurements). Nothing is
+designed yet. The assistant's plan is a rough
+mockup for him before any change to the live simulator.
+
 ### PID tuner — live process visualization + tune-it-blind spoiler *(shipped 2026-06-08)*
 *The interactive home hero sells a live loop, then links to the tuner —
 which by contrast drew a **static** step-response chart and showed none
@@ -6562,6 +6574,11 @@ the reply he answered, and he did not comment on any level.
   file is kept on the hub as `combined/v1.html`. He is asked
   whether it uses his window the way he wanted, and whether to
   start the game as a hidden page.
+- **His word to build it, 2026-11-30 night.** Of the desktop
+  mockup he said "that looks great", and then "Let's add building
+  that game to the next 5". The game is first of the board's next
+  five: a hidden page, six levels, on the screen of the hub
+  mockup. No run has started; he is asked which item goes first.
 
 ### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; shipped 2026-11-30)*
 
