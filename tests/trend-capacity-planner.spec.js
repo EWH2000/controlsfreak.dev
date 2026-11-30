@@ -1,19 +1,22 @@
-// Trend Capacity Planner — the page's own coverage, because no shared
-// sweep reaches it.
+// Trend Capacity Planner — the page's own coverage.
 //
-// THE PAGE IS HIDDEN (CLAUDE.md "Gotchas"): `noindex`, no `canonical`,
-// `eleventyExcludeFromCollections`. So it is absent from the sitemap and
-// therefore from tests/pages.js, which is the manifest smoke.spec.js,
-// responsive.spec.js and contrast-sweep.spec.js walk. A green suite would
-// otherwise prove nothing about it. This file names the URL directly and
-// carries the checks those sweeps would have made — a clean load, no
-// sideways scroll at phone width, AA contrast in both themes — plus what
-// only a behavioural spec can: every control labelled and reachable by
-// keyboard, the arithmetic on screen for cases worked by hand here, the
-// validate-and-mute path, and that the page writes nothing to the
-// reader's device. The first block pins the hidden shape itself, so a
-// half-graduation (a canonical added, a collection rejoined) fails here
-// rather than drifting.
+// WHY A FILE OF ITS OWN: the page is a LISTED tool (a `canonical`, in the
+// sitemap, the search index and the Tools menu under Protocols, with a
+// card on the Tools landing), so it is in tests/pages.js, and
+// smoke.spec.js, responsive.spec.js and contrast-sweep.spec.js walk it
+// like every other page: a load and console check, an overflow check at
+// 375px and the blocking contrast sweep in both themes. Those sweeps see
+// the page as it loads, with the seeded example on screen. This file
+// drives it through every state the inputs can put it in — no sideways
+// scroll at phone width and AA contrast in both themes, in each verdict
+// state and in the failure callout — plus what only a behavioural spec
+// can: every control labelled and reachable by keyboard, the arithmetic
+// on screen for cases worked by hand here, the validate-and-mute path,
+// and that the page writes nothing to the reader's device. The first
+// block pins the listed state, from the build output: one clean
+// canonical, the structured data head.njk emits for a tool, its place in
+// the sitemap, the search index, the manifest and the menu, and the
+// landing card that links to it.
 //
 // The figures in the worked cases are computed in the comments beside
 // them from 86,400 seconds and 24 hours a day — never by calling the
@@ -24,8 +27,14 @@ const path = require('node:path');
 const { test, expect } = require('@playwright/test');
 
 const URL_PATH = '/tools/trend-capacity-planner.html';
+const SLUG = 'trend-capacity-planner';
+// The canonical as the frontmatter writes it (.html, the source of truth)
+// and as head.njk, the sitemap and the JSON-LD render it (clean).
+const SOURCE_URL = 'https://controlsfreak.dev' + URL_PATH;
+const CLEAN_URL = SOURCE_URL.replace(/\.html$/, '');
 const SITE = path.join(__dirname, '..', '_site');
-const BUILT = path.join(SITE, 'tools', 'trend-capacity-planner.html');
+const BUILT = path.join(SITE, 'tools', SLUG + '.html');
+const SOURCE = path.join(__dirname, '..', 'html', 'tools', SLUG + '.html');
 
 // The eight controls, in form (and tab) order. The mode select comes
 // before the capacity number: the reader says which record limit the
@@ -138,26 +147,9 @@ async function screen(page) {
 }
 
 // ══════════════════════════════════════════════════════════════════════
-test.describe('trend capacity planner: built hidden', () => {
+test.describe('trend capacity planner: listed', () => {
 
-    test('the page is built, and stays out of the sitemap, search index and nav', () => {
-        expect(fs.existsSync(BUILT), 'built at _site/tools/trend-capacity-planner.html').toBe(true);
-        const html = fs.readFileSync(BUILT, 'utf8');
-        expect(html).toContain('<meta name="robots" content="noindex">');
-        expect(html, 'no canonical link').not.toMatch(/rel="canonical"/);
-        expect(html, 'no og:url').not.toMatch(/property="og:url"/);
-
-        const sitemap = fs.readFileSync(path.join(SITE, 'sitemap.xml'), 'utf8');
-        expect(sitemap, 'sanity: the sitemap lists tools').toContain('/tools/signal-scaling');
-        expect(sitemap).not.toContain('trend-capacity');
-
-        const index = JSON.parse(fs.readFileSync(path.join(SITE, 'search-index.json'), 'utf8'));
-        expect(index.length, 'sanity: the search index has entries').toBeGreaterThan(50);
-        expect(index.filter((e) => /trend-capacity/.test(e.url) || /Trend Capacity/i.test(e.title))).toEqual([]);
-
-        // The nav dropdowns are rendered into every page; read the nav
-        // block of each built page, including this one and the tools
-        // landing (which must also carry no card for it).
+    const builtPages = () => {
         const pages = [];
         const walk = (dir) => {
             for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -167,19 +159,131 @@ test.describe('trend capacity planner: built hidden', () => {
             }
         };
         walk(SITE);
+        return pages;
+    };
+    const frontmatter = () => /^---\n([\s\S]*?)\n---/.exec(fs.readFileSync(SOURCE, 'utf8'))[1];
+
+    test('the source frontmatter is the listed-page shape', () => {
+        const fm = frontmatter();
+        // The canonical keeps the .html form: it is the source of truth,
+        // and only the rendered crawl signals are clean.
+        expect(fm.split('\n')).toContain('canonical: ' + SOURCE_URL);
+        expect(fm).toMatch(/^nav: tools$/m);
+        expect(fm).toMatch(/^category: protocols$/m);
+        expect(fm).toMatch(/^keywords: \S/m);
+        expect(fm).not.toMatch(/^noindex:/m);
+        expect(fm).not.toMatch(/^eleventyExcludeFromCollections:/m);
+        // descriptionLengthGuard reaches the page through the collections
+        // now; the rule is pinned here on the page as well.
+        const desc = /^description: (.*)$/m.exec(fm)[1];
+        expect(desc.length).toBeGreaterThanOrEqual(140);
+        expect(desc.length).toBeLessThanOrEqual(160);
+    });
+
+    // What head.njk emits for a listed tool: one canonical and one og:url,
+    // both in the clean form, no robots meta, and two JSON-LD blocks — a
+    // BreadcrumbList (Home, Tools, the page) and a SoftwareApplication —
+    // each addressed by the clean canonical.
+    test('the page is built with one clean canonical, no noindex, and the JSON-LD head.njk emits for a tool', () => {
+        expect(fs.existsSync(BUILT), 'built at _site/tools/trend-capacity-planner.html').toBe(true);
+        const html = fs.readFileSync(BUILT, 'utf8');
+        const all = (re) => [...html.matchAll(re)].map((m) => m[1]);
+        // head.njk passes the canonical through cleanCanonical, so the
+        // crawl-facing address has no .html (CLAUDE.md, Conventions).
+        expect(all(/<link rel="canonical" href="([^"]*)">/g)).toEqual([CLEAN_URL]);
+        expect(all(/<meta property="og:url" content="([^"]*)">/g)).toEqual([CLEAN_URL]);
+        expect(html).not.toContain('name="robots"');
+        // `keywords` feeds the search index only, never a meta tag.
+        expect(html).not.toContain('name="keywords"');
+
+        const blocks = all(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g).map((s) => JSON.parse(s));
+        expect(blocks.map((b) => b['@type'])).toEqual(['BreadcrumbList', 'SoftwareApplication']);
+        const [crumb, app] = blocks;
+        expect(crumb.itemListElement.map((i) => [i.position, i.name, i.item])).toEqual([
+            [1, 'Home', 'https://controlsfreak.dev/'],
+            [2, 'Tools', 'https://controlsfreak.dev/tools/'],
+            [3, 'Trend Capacity Planner', CLEAN_URL],
+        ]);
+        expect(app.name).toBe('Trend Capacity Planner');
+        expect(app.description).toBe(/^description: (.*)$/m.exec(frontmatter())[1]);
+        expect(app.url).toBe(CLEAN_URL);
+        expect(app.applicationCategory).toBe('UtilityApplication');
+        expect(app.operatingSystem).toBe('Web');
+        expect(app.offers).toEqual({ '@type': 'Offer', price: '0', priceCurrency: 'USD' });
+    });
+
+    test('in the sitemap, the search index, the page manifest and the Tools menu under Protocols', () => {
+        // The sitemap carries the clean form; the search index the .html
+        // form (client-side navigation, not a crawl signal).
+        const sitemap = fs.readFileSync(path.join(SITE, 'sitemap.xml'), 'utf8');
+        const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+        expect(locs.length, 'sanity: the sitemap was read').toBeGreaterThan(100);
+        expect(locs.filter((u) => u === CLEAN_URL), 'one sitemap entry, clean form').toHaveLength(1);
+        expect(locs.filter((u) => u.includes(SLUG)), 'no second form of the address').toHaveLength(1);
+
+        const index = JSON.parse(fs.readFileSync(path.join(SITE, 'search-index.json'), 'utf8'));
+        const hits = index.filter((e) => e.url.includes(SLUG));
+        expect(hits, 'one search-index entry').toHaveLength(1);
+        expect(hits[0].url).toBe(URL_PATH);
+        expect(hits[0].title).toBe('Trend Capacity Planner');
+        expect(hits[0].section).toBe('tools');
+        expect(hits[0].keywords, 'the search-only keywords reach the index').toContain('retention');
+
+        // The manifest holds { name, url } objects, so the address is
+        // compared. Being in it is what puts the page through smoke,
+        // responsive and contrast-sweep.
+        const PAGES = require('./pages');
+        expect(PAGES.length, 'sanity: the manifest was loaded').toBeGreaterThan(100);
+        expect(PAGES.filter((p) => p.url === URL_PATH), 'tests/pages.js lists the page once').toHaveLength(1);
+
+        // The menu is built from the collections into every page's nav, so
+        // every built page that has a nav carries the entry: once, filed
+        // under Protocols, named by its title.
+        const entry = new RegExp(`<a class="nav-menu-item" href="${URL_PATH.replace(/\./g, '\\.')}">([^<]*)</a>`, 'g');
+        const pages = builtPages();
         expect(pages.length, 'sanity: the built site has pages').toBeGreaterThan(100);
         let navs = 0;
+        const wrong = [];
         for (const p of pages) {
-            const src = fs.readFileSync(p, 'utf8');
-            const m = /<nav class="site-nav"[\s\S]*?<\/nav>/.exec(src);
+            const m = /<nav class="site-nav"[\s\S]*?<\/nav>/.exec(fs.readFileSync(p, 'utf8'));
             if (!m) continue;
             navs += 1;
-            expect(m[0].includes('trend-capacity'), 'nav on ' + path.relative(SITE, p)).toBe(false);
+            const sub = (/<div class="nav-submenu" id="nav-tools-protocols-sub"[^>]*>([\s\S]*?)<\/div>/.exec(m[0]) || [])[1] || '';
+            const inNav = [...m[0].matchAll(entry)].map((x) => x[1]);
+            const inSub = [...sub.matchAll(entry)].map((x) => x[1]);
+            if (inNav.length !== 1 || inSub.length !== 1 || inSub[0] !== 'Trend Capacity Planner') {
+                wrong.push(`${path.relative(SITE, p)}: ${inNav.length} in the nav, ${inSub.length} under Protocols`);
+            }
         }
         expect(navs, 'sanity: the nav was found on the pages').toBeGreaterThan(100);
+        expect(wrong).toEqual([]);
+    });
+
+    // Where the page is linked from, in page content (inside <main>; the
+    // nav menu on every page is the test above). A page may grow a link
+    // later, so this is "at least these", not "only these".
+    test('linked from the Tools landing, filed under Protocols, and from the commissioning lesson', () => {
+        const needle = `href="${URL_PATH}"`;
+        const linkedIn = {};
+        for (const p of builtPages()) {
+            const main = /<main id="main"[\s\S]*?<\/main>/.exec(fs.readFileSync(p, 'utf8'));
+            if (!main) continue;
+            const n = main[0].split(needle).length - 1;
+            if (n) linkedIn[path.relative(SITE, p)] = n;
+        }
+        const expected = {
+            'tools/index.html': 1,     // the landing card
+            // Its related-tools column: the lesson whose trend-logs section
+            // stands up change-of-value or short-interval logs and reads
+            // them back across real operating swings.
+            'education/controls-commissioning.html': 1,
+        };
+        for (const [file, n] of Object.entries(expected)) {
+            expect(linkedIn[file], `${file} links the tool in its content`).toBe(n);
+        }
+        // The landing card carries the category its filter chip counts.
         const landing = fs.readFileSync(path.join(SITE, 'tools', 'index.html'), 'utf8');
-        expect(landing).toContain('/tools/signal-scaling.html');
-        expect(landing).not.toContain('trend-capacity');
+        expect(landing).toContain(`data-category="protocols" href="${URL_PATH}"`);
     });
 
     test('the page links only to pages that exist', () => {
@@ -205,7 +309,7 @@ test.describe('trend capacity planner: loads clean', () => {
             await expect(page.locator('h1.tool-card-title')).toContainText('Trend Capacity Planner');
             await expect(page.locator('.section-label').first()).toHaveText('Tools · Trend Capacity Planner');
             await expect(page.locator('main#main')).toHaveCount(1);
-            // nav: tools marks the Tools link active, though no dropdown lists the page
+            // nav: tools marks the Tools link active
             await expect(page.locator('.site-nav-links a.active')).toHaveAttribute('href', '/tools/');
             await expect(page.locator('a.back-link')).toHaveAttribute('href', '/tools/');
             await expect(page.locator('.tcp-card p.ref-note')).toHaveCount(1);
@@ -538,9 +642,9 @@ test.describe('trend capacity planner: labels and keyboard', () => {
 // ══════════════════════════════════════════════════════════════════════
 test.describe('trend capacity planner: phone width', () => {
 
-    // Same clipping test as responsive.spec.js, which never reaches this
-    // page: the document must not scroll sideways, and no element may
-    // clip content it was not designed to clip.
+    // Same clipping test as responsive.spec.js, which checks this page
+    // only as it loads, at 375px: the document must not scroll sideways,
+    // and no element may clip content it was not designed to clip.
     const INTENTIONAL = 'input, textarea, select, .sr-only';
     async function offenders(page) {
         return page.evaluate((intentional) => {
@@ -622,8 +726,8 @@ test.describe('trend capacity planner: the ink is readable in both themes', () =
     // field's typed value, measured the way contrast-sweep.spec.js and
     // bus-section-isolation.spec.js measure: opacity composited up the
     // ancestor chain, backdrop found by walking out to the first opaque
-    // background. contrast-sweep.spec.js never loads this page, and
-    // would only see it as it loads; this walks every verdict state.
+    // background. contrast-sweep.spec.js sees this page only as it
+    // loads; this walks every verdict state.
     async function sweep(page) {
         return page.evaluate(async () => {
             // Settle first: the card fades in on load, and a sample taken

@@ -17153,7 +17153,8 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   `git grep -e 'dir="rtl"' -e 'direction: rtl' -- html/` prints
   nothing.
 
-**The trend capacity planner (#686), a hidden page.**
+**The trend capacity planner (#686), built hidden, launched
+2026-11-30.**
 
 - **A dead branch in the formula line.** In
   `html/scripts/trend-capacity-engine.js` the unit-conversion step
@@ -17201,12 +17202,14 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   page, which recalculates on
   `$(FIELD_IDS[key]).addEventListener('input', calc);`. Its contrast
   walk reads `el.matches('input, select') ? el.value : el.textContent`,
-  so placeholders and pseudo-element text go unmeasured, though its
-  header says the file "carries the checks those sweeps would have
-  made". In `tests/trend-capacity-engine.spec.js` the no-preset scan
-  allows `'15'` wherever it appears, for `toPrecision(15)`, and
-  "literals are stripped first", so a preset written as a quoted string
-  would pass it.
+  so placeholders and pseudo-element text go unmeasured in the states
+  it drives. (Its header no longer says the file "carries the checks
+  those sweeps would have made": since the launch,
+  `tests/contrast-sweep.spec.js` walks the page too, and measures both,
+  but only as it loads.) In `tests/trend-capacity-engine.spec.js` the
+  no-preset scan allows `'15'` wherever it appears, for
+  `toPrecision(15)`, and "literals are stripped first", so a preset
+  written as a quoted string would pass it.
 - **The capacity label and hint change length (since PR #691).** The
   label and the hint of the capacity field now follow the select
   above them. At 360px and at 390px wide "Records in the shared
@@ -17216,7 +17219,8 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   at those two widths and about 40px at 1280px, measured on the built
   page in the test browser. Nothing clips.
 
-**The BACnet addressing planner (#687), a hidden page.**
+**The BACnet addressing planner (#687), built hidden, launched
+2026-11-30.**
 
 - **One note was a defect, and is fixed (PR #689).** A list whose
   every line ended in its delimiter, with the other delimiter inside
@@ -17323,3 +17327,35 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   the second holds.
 
 Open.
+
+### 351. Leftovers from the planners' launch *(noticed 2026-11-30 by the launch builder and the blind reviewer, PR #692; each LOW)*
+
+- **Card titles are cut short on the Tools and Simulators landings
+  too.** #346 measured the Education landing and ends "The other
+  landings were not measured." The builder of this launch measured
+  `.nav-card-titlebar > span:first-child` at 1920px and reports these
+  as wider than their box. On Tools: "BACnet Vendor IDs" (180 against
+  159), "Modbus Registers", "Economizer Ratio" and "Coil Freeze Risk"
+  (173 against 159) and "BACnet Priority" (166 against 159). On
+  Simulators: "Staging Sequencer" and "Controller Wiring" (173
+  against 166). The figures are from its report and were not measured
+  again. For the two new cards it tried "BACnet Addressing" (180
+  against 159) and "Trend Capacity" (159 against 159 in a browser
+  started with `--font-render-hinting=none`, 161 against 159 without
+  it), and shipped "Addressing" and "Trend Logs", which it reports
+  fitting at 1920px and at 360px. Same fix shape as #346: one look to
+  judge, for every landing.
+- **One smoke test hardcodes the Protocols count.** In
+  `tests/smoke.spec.js` the test "tools landing — URL hash deep-links
+  to a category on initial load" counts the visible cards and ends
+  that line `.count()).toBe(10);`, so it has to be edited whenever a
+  protocol tool is added. Another test
+  in the file reads its number from the chip
+  (`chip.locator('.filter-chip-count')`), which does not drift.
+- **The BACnet hub's intro still describes its tools as decoders
+  only.** `html/bacnet/index.html` says "Jump to the tools: paste the
+  number a controller reported and get its meaning." The hub now
+  also holds the addressing planner, which takes a device list. Not
+  false, incomplete. Noticed by the blind reviewer of this PR.
+
+Open, LOW.

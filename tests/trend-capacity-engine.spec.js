@@ -1,5 +1,5 @@
 // Engine-direct tests for /scripts/trend-capacity-engine.js — the
-// arithmetic behind the hidden /tools/trend-capacity-planner.html. Lives
+// arithmetic behind /tools/trend-capacity-planner.html. Lives
 // under tests/*.spec.js so the same `npm test` (Playwright) runner picks
 // it up: Playwright workers are Node processes, and the `page` fixture is
 // simply unused here. Same vm loader as psychro-engine.spec.js — the

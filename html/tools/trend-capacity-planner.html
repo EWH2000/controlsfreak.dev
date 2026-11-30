@@ -1,25 +1,15 @@
 ---
 title: Trend Capacity Planner — controlsfreak.dev
 description: How many days of history a set of trend logs holds, from your point counts, logging interval, change-of-value estimate and record capacity, against a target.
+canonical: https://controlsfreak.dev/tools/trend-capacity-planner.html
 nav: tools
 category: protocols
 keywords: trend log history retention buffer size records capacity logging interval change of value cov days
-noindex: true
-eleventyExcludeFromCollections: true
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
 
 {#
-    HIDDEN PAGE — built hidden, not launched. `noindex` + no `canonical`
-    + `eleventyExcludeFromCollections`, the shape CLAUDE.md "Gotchas"
-    describes: absent from the sitemap, the search index, the nav
-    dropdowns and tests/pages.js, so no shared sweep reaches it.
-    tests/trend-capacity-planner.spec.js names the URL directly and
-    carries its own load, overflow, contrast, label/keyboard and
-    arithmetic checks. Graduating it (canonical, tools card, home
-    counts, README, PAGES, version bump) is the owner's call.
-
     ARITHMETIC ONLY. Every figure comes from /scripts/trend-capacity-engine.js
     on the numbers the reader types; the page carries no controller's
     capacity and no preset of any kind.

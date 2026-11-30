@@ -173,7 +173,7 @@ Frontmatter:
   **not** check uniqueness: a lane proved that by shipping a
   byte-identical description on two pages through a green build.
   "Never reused" is therefore authorial convention, not a build gate —
-  it holds today (140 distinct descriptions across the 140 source
+  it holds today (142 distinct descriptions across the 142 source
   pages that carry one, derived)
   purely by hand, so a duplicate will not fail CI. Renders
   HTML-autoescaped, so rephrase to avoid `'` and `<` if clean

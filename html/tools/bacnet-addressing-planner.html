@@ -1,18 +1,11 @@
 ---
 title: BACnet Addressing Planner — controlsfreak.dev
 description: Check a pasted BACnet device list for repeated device instances, MAC collisions on one network and out-of-range numbers, then print it or save it as CSV.
+canonical: https://controlsfreak.dev/tools/bacnet-addressing-planner.html
 nav: tools
 category: protocols
-noindex: true
-eleventyExcludeFromCollections: true
+keywords: duplicate device instance device id conflict mac address collision network number ms/tp mstp bacnet/ip max_master address list spreadsheet csv pdf
 ---
-{#- HIDDEN PAGE (built, not launched). noindex + no canonical +
-    eleventyExcludeFromCollections keeps it out of the sitemap, the search
-    index and the nav dropdowns, and no landing card points at it. The
-    owner launches it; until then it is reachable by URL only, and
-    tests/bacnet-addressing-planner.spec.js is the only spec that renders
-    it (no shared sweep reaches a page that is absent from tests/pages.js —
-    CLAUDE.md, Gotchas). -#}
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
 

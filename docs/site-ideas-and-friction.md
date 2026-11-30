@@ -6410,33 +6410,132 @@ and nothing is built.
   controller dark with live ones past it, and everything dark at once
   belong in it, and what is missing.
 
-### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; not launched)*
+*2026-11-30.* His answers, from two messages that are in full in
+`docs/audits/2026-10-reentry/rulings.md` §32 (he named one
+manufacturer; the record leaves the name out):
+
+- **A controller that loses power.** On an IP chain: "If a
+  controllers switch fails, it's most likley the whole controller
+  lost power". On MS/TP: "it would simply act as a splice point and
+  the network stays up". He calls that "the biggest downfall of IP vs
+  MSTP". The assistant put it back to him as one event with three
+  pictures (on an MS/TP trunk only that controller is dark; on an IP
+  chain it and everything behind it; on an IP ring only it). His "2
+  is all clear" is read as his yes to them; the reading is the
+  assistant's.
+- **Power before the cable.** "I would check the power before the
+  cable at the dead controller."
+- **Rings.** "rings are decently common and that's a big reason why."
+  A call on one: "most of the time it's just the one, but yes it's
+  possible for 2 to go down creating a dead section, or worst of all
+  someone who didn't know RS/TP may have had a failed network config
+  and turned the whole thing into 2 daisy chains, I've seen it." This
+  reverses the 2026-11-29 proposal, which left a ring out of scope.
+- **No prints.** "When you have no prints, and the network jumps, it
+  is very hard to figure out where to go, I'd say that's the biggest
+  time sink for me on real calls." He was asked what he goes by and
+  named no method.
+- **The evidence.** "In the game MAC address should have some
+  semblance, but I wouldn't mind something fun like a fake building
+  owner quote, or multiple sets of prints you have to deduce from."
+  And, after the assistant proposed that nothing in the game lie: "I
+  agree everything should be honest, just not the whole picture."
+- **Left to the assistant.** Whether a whole trunk dark and
+  everything dark at once are dealt: "With 3.3 I'll let you decide",
+  "3.3" being read by the assistant as that question. And the
+  build-up: "I think you can design a good difficulty build up since
+  you can simulate different skill levels."
+
+**The design after his answers.** It is the assistant's. It was in
+the reply he answered, and he did not comment on any level.
+
+- **The puzzle moves** from where the break is to where the wire
+  goes. In the lesson the route is drawn or follows the room numbers.
+  Here the route is what the player works out, because that is what
+  he says costs him the most time. The page claims no method for it:
+  it hands over evidence and counts the stops.
+- **The evidence, all of it honest and none of it complete:** the
+  offline list; MAC addresses in sequence along the original run and
+  out of sequence where controllers were added later (how the
+  sequence breaks is the assistant's; his words are "some
+  semblance"); two sets of prints that disagree because each was
+  right on the day it was drawn, shown as overlays on one plan so
+  they fit a phone; one line from the building owner, vague and not
+  wrong.
+- **Both deals are in,** a whole trunk dark and everything dark at
+  once, as easy reads early on. They teach naming the problem from
+  the list before walking anywhere.
+- **Six levels, each with one new idea.**
+  (1) Which network. Three trunks and the IP run, full prints, one
+  break. New: reading which network the offline list is on.
+  (2) Name it first. The deal is a break, one controller without
+  power, a controller transmitting when it should not, a whole trunk
+  dark, or everything dark. New: the pattern names the problem.
+  (3) The IP run. A chain dark from a point on, and a ring with one
+  dark controller. New: the same loss of power gives different
+  pictures. At the dead controller the order is his, power before
+  the cable.
+  (4) The trunk that jumps. A trunk up a wing, and one down to the
+  boiler room and back, prints given. New: neighbours on the plan
+  are not neighbours on the wire.
+  (5) Not the whole picture. Two sets of prints that disagree, MAC
+  addresses with "some semblance", the owner's line, and no complete
+  print. New: working out the route.
+  (6) Rings that do not behave. Two down, and a ring that acts as
+  two chains. New: the print is right about the cable and not about
+  how it behaves.
+- **How the build-up is checked** (the assistant's reading of "you
+  can simulate different skill levels"). Three scripted players run
+  every deal the game can make: one walks the wire from the router,
+  one uses the lesson's method, one uses all the evidence. The
+  ladder is right when the third can always reason to a best first
+  stop, with no coin toss, which is the test for "honest", and when
+  the gap between the first and the third widens level by level.
+  Then a few agents play the page as written, briefed as a
+  first-year tech and as an experienced one, to catch wording that
+  confuses.
+- **Field statements stay capped at his words.** How a ring behaves
+  in the game once a failed configuration has "turned the whole thing
+  into 2 daisy chains" is the made-up building's rule, stated as
+  that. "RS/TP" is read as RSTP; the reading is the assistant's, and
+  the page explains no protocol from it.
+- **Still no meter and no readings.** Whether a controller has power
+  is something a stop tells the player; nothing is measured. That
+  still keeps it apart from `[future: bus simulator]`.
+- **First step, on his word** ("Green light for that mock-up as
+  suggested after the launch is in."): a rough hidden mockup of the
+  fifth level's screen for his phone, the plan with one trunk's
+  evidence on it and no rules. It is the screen least likely to fit.
+  His green light is read as covering the mockup and nothing past
+  it.
+
+### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; shipped 2026-11-30)*
 
 `[future: BACnet addressing planner and collision checker]` *(built
-hidden 2026-11-29, `html/tools/bacnet-addressing-planner.html`; not
-launched)* — a small client-side tool. The reader pastes or types a
-device list; the tool was scoped to flag duplicate device instances,
-duplicate MAC addresses within a network, duplicate network numbers and
-out-of-range values. The owner, 2026-11-28: "I really like the
-addressing planner. I don't know if we can do export to PDF on that
-but I know that would be useful."
+hidden 2026-11-29, `html/tools/bacnet-addressing-planner.html`;
+shipped 2026-11-30)* — a small client-side tool. The reader pastes or
+types a device list; the tool was scoped to flag duplicate device
+instances, duplicate MAC addresses within a network, duplicate network
+numbers and out-of-range values. The owner, 2026-11-28: "I really like
+the addressing planner. I don't know if we can do export to PDF on
+that but I know that would be useful."
 
 `[future: trend capacity planner]` *(built hidden 2026-11-29,
-`html/tools/trend-capacity-planner.html`; not launched)* — how many
-days of history a controller really holds, from the point count, the
-logging mode, the retention target and a device capacity the reader
-types in. No vendor presets. A change-of-value rate is the reader's
-estimate, and the tool labels it as one.
+`html/tools/trend-capacity-planner.html`; shipped 2026-11-30)* — how
+many days of history a controller really holds, from the point count,
+the logging mode, the retention target and a device capacity the
+reader types in. No vendor presets. A change-of-value rate is the
+reader's estimate, and the tool labels it as one.
 
 Both are new pages: built hidden, merged hidden, public only on his
 yes. The scopes above are the assistant's starting points, not his
 rulings.
 
 **As built, 2026-11-29** (the assistant's calls, made while he was
-away). Each is a hidden page: `noindex`, no `canonical`,
-out of the collections, no card on the Tools landing. The launch for
-either is the *Adding a new tool* checklist in CLAUDE.md, after his
-yes.
+away). Each was built as a hidden page: `noindex`, no `canonical`,
+out of the collections, no card on the Tools landing. Both were
+launched on 2026-11-30 through the *Adding a new tool* checklist in
+CLAUDE.md, after his yes.
 
 - *The addressing planner* reads four columns: name, device instance,
   network number, MAC address. The checks it makes are listed, with
@@ -6504,7 +6603,9 @@ reword or just a number that's more realistic for a supervisor") the
 assistant took the reword, PR #691: the page asks "Which record
 limit" first, and the number's label and hint follow the answer. No
 supervisor-sized example was added; that figure would have to be his.
-Neither planner is launched.
+Neither planner was launched then. Both were on 2026-11-30, on his
+word ("Let's launch those tools"), the trend planner as PR #691 left
+it.
 
 ### Hover tooltips — a SITE-WIDE affordance question, deferred past go-live *(raised 2026-07-28 on the AHU graphic; RECLASSIFIED and deferred by owner ruling 2026-08-03; DECIDED as the next arc 2026-08-09 → arc opened 2026-08-10, plan in `docs/glossary-arc.md`)*
 
