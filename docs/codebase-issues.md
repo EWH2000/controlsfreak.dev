@@ -16819,6 +16819,10 @@ for the whole landing, not one card: let the titlebar wrap, shrink
 its type at that width, or drop the `LESSON ::` prefix. The other
 landings were not measured. Open, LOW.
 
+*2026-11-30.* The owner kept short titles on the two planner cards
+(#351 has their measurements). That does not settle this entry: its
+fix shape is unchanged, and it is offered on the board's menu.
+
 ### 347. In most multiple-choice questions the keyed choice is the longest one *(measured 2026-11-28, the fourth bank wave, PR #681; MEDIUM — it is the tell the shuffle does not hide)* *(fixed 2026-11-29 · PR #688)*
 
 Counted over every bank at this change's head: of 374 `mcq` and
@@ -17344,7 +17348,8 @@ Open.
   started with `--font-render-hinting=none`, 161 against 159 without
   it), and shipped "Addressing" and "Trend Logs", which it reports
   fitting at 1920px and at 360px. Same fix shape as #346: one look to
-  judge, for every landing.
+  judge, for every landing. *2026-11-30:* the owner kept the two short
+  titles (rulings §32).
 - **One smoke test hardcodes the Protocols count.** In
   `tests/smoke.spec.js` the test "tools landing — URL hash deep-links
   to a category on initial load" counts the visible cards and ends
