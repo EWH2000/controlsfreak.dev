@@ -17328,7 +17328,7 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
 
 Open.
 
-### 351. Leftovers from the planners' launch *(noticed 2026-11-30 by the launch builder, PR #692; each LOW)*
+### 351. Leftovers from the planners' launch *(noticed 2026-11-30 by the launch builder and the blind reviewer, PR #692; each LOW)*
 
 - **Card titles are cut short on the Tools and Simulators landings
   too.** #346 measured the Education landing and ends "The other

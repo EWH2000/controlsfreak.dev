@@ -6479,8 +6479,8 @@ the reply he answered, and he did not comment on any level.
   boiler room and back, prints given. New: neighbours on the plan
   are not neighbours on the wire.
   (5) Not the whole picture. Two sets of prints that disagree, MAC
-  addresses with some semblance of order, the owner's line, and no
-  complete print. New: working out the route.
+  addresses with "some semblance", the owner's line, and no complete
+  print. New: working out the route.
   (6) Rings that do not behave. Two down, and a ring that acts as
   two chains. New: the print is right about the cable and not about
   how it behaves.

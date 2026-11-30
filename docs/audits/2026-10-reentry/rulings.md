@@ -1314,18 +1314,18 @@ Dispositions (the assistant's, not his words):
 - **"the launch workflow"** is read as the work of launching, not as
   a request for the multi-agent Workflow tool. One agent did the
   listing work. A second, which had not written it, reviewed the
-  change and then re-read what was fixed after its review.
-- **Where they sit, and what the cards say.** Both are under
-  Protocols on the Tools page and in the Tools menu. The addressing
-  planner is also on the BACnet hub; the trend planner is not,
-  because the page is arithmetic on the reader's numbers and brings
-  BACnet up only in its scope note. The card titles are "Addressing"
-  and "Trend Logs", with the full names on the cards under them. The
-  agent that built the launch measured "BACnet Addressing" being cut
-  short on its card at the widest layout, and "Trend Capacity"
-  fitting with nothing to spare in one browser setting and cut in
-  the other (codebase-issues #351 has the figures). The last launch
-  went the other way and kept a full name that is cut
+  change, and then reviewed the fixes made after that review.
+- **Where they sit, and what the cards say.** Both are under Protocols
+  on the Tools page and in the Tools menu. The addressing planner is
+  also on the BACnet hub; the trend planner is not, because the page
+  is arithmetic on the reader's numbers and brings BACnet up only in
+  its scope note and its one related-tool link. The card titles are
+  "Addressing" and "Trend Logs", with the full names on the cards
+  under them. The agent that built the launch measured "BACnet
+  Addressing" being cut short on its card at the widest layout, and
+  "Trend Capacity" fitting with nothing to spare in one browser
+  setting and cut in the other (codebase-issues #351 has the figures).
+  The last launch went the other way and kept a full name that is cut
   (codebase-issues #346); the board asks him which he prefers. The
   cards' wording is the assistant's. Each of these is on the board
   with an invitation to overrule it.
