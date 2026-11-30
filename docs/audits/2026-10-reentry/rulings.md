@@ -1244,3 +1244,122 @@ Dispositions (the assistant's, not his words):
   about the bigger game (the IP chain, a trunk with no layout that
   goes from floor to floor, and what the game should deal). None of
   them holds a merge.
+
+## 32. "Let's launch those tools", and the bigger game gets a shape *(2026-11-30, afternoon)*
+
+Four messages from the owner, the afternoon after §31. The first, in
+full:
+
+> Let's launch those tools, and don't worry about that trend capacity
+> concern. The numbers vary so much having it as is I think is best
+> actually. Then I'll explain the answers to the bus questions while
+> the launch workflow is going
+
+The second, in full but for one manufacturer's name. He named the
+make; this repository is public, so the assistant has put a bracket
+in its place:
+
+> If a controllers switch fails, it's most likley the whole controller
+> lost power, at least with [one manufacturer's] controllers. This is
+> the biggest downfall of IP vs MSTP as if the same happend to an MSTP
+> controller it would simply act as a splice point and the network
+> stays up. So yes, rings are decently common and that's a big reason
+> why. When you have no prints, and the network jumps, it is very hard
+> to figure out where to go, I'd say that's the biggest time sink for
+> me on real calls. In the game MAC address should have some
+> semblance, but I wouldn't mind something fun like a fake building
+> owner quote, or multiple sets of prints you have to deduce from. We
+> can iron out the details once you let me know if that helps with the
+> overall concept.
+
+The assistant replied with three numbered changes to its proposal.
+The second was a controller losing power as a deal of its own, with
+three pictures: on an MS/TP trunk only that controller goes dark, on
+an IP chain it and everything behind it, on an IP ring only it. The
+reply proposed that nothing in the game lie, and closed with three
+numbered questions: what a call on a ring looks like; whether he
+checks power before the cable on an IP chain that is dark from a
+point on; and whether a whole trunk dark and everything dark at once
+are dealt. The third message, in full:
+
+> I agree everything should be honest, just not the whole picture. 2
+> is all clear. With rings, most of the time it's just the one, but
+> yes it's possible for 2 to go down creating a dead section, or worst
+> of all someone who didn't know RS/TP may have had a failed network
+> config and turned the whole thing into 2 daisy chains, I've seen it.
+> I would check the power before the cable at the dead controller.
+> With 3.3 I'll let you decide, since I just gave you even more
+> scenarios and I think you can design a good difficulty build up
+> since you can simulate different skill levels. If you don't have
+> enough clarity to work off of, no problem I can be more specific.
+
+The assistant answered with a build-up of six levels and a way to
+check it, and said the first run would be a mockup of the fifth
+level's screen, started on his word once the launch was in. The
+fourth message, in full:
+
+> Green light for that mock-up as suggested after the launch is in.
+
+Dispositions (the assistant's, not his words):
+
+- **Launched, both, PR #692.** The BACnet Addressing Planner and the
+  Trend Capacity Planner each have a canonical address, are in the
+  sitemap, the search index and the Tools menu, have a card on the
+  Tools page, and ship as version 3.95.0. Neither tool's behaviour
+  nor the wording inside it changed. That is the yes §31 was waiting
+  for, for both.
+- **The trend planner's number stays as built.** "don't worry about
+  that trend capacity concern" closes the question §31 left on the
+  board, whether a supervisor has one total to look up. His reason:
+  "The numbers vary so much". No supervisor-sized figure is added.
+- **"the launch workflow"** is read as the work of launching, not as
+  a request for the multi-agent Workflow tool. One agent did the
+  listing work and a second, which had not written it, reviewed the
+  final version.
+- **Where they sit, and what the cards say.** Both are under
+  Protocols on the Tools page and in the Tools menu. The addressing
+  planner is also on the BACnet hub; the trend planner is not,
+  because the page is arithmetic on the reader's numbers and names
+  no protocol. The card titles are "Addressing" and "Trend Logs",
+  with the full names on the cards under them: the agent that built
+  the launch measured "BACnet Addressing" and "Trend Capacity" being
+  cut short on the cards at the widest layout. The cards' wording is
+  the assistant's. Each of these is on the board with an invitation
+  to overrule it.
+- **The manufacturer.** No page names a make, and nothing he said
+  about that make's controllers is used as a statement about it. The
+  game would say only what a controller without power does to the
+  network it is on.
+- **What his answers settle for the bigger game.** A controller that
+  loses power: on MS/TP "it would simply act as a splice point and
+  the network stays up". On an IP chain, §31 has his words for a
+  controller's switch failing ("everything downstream goes dark
+  too"), and he now says that failure is "most likley the whole
+  controller lost power". "2 is all clear" is read as his yes to the
+  three pictures;
+  that "2" means the second change in the reply, and not the second
+  question, is the assistant's reading, and his answers to the first
+  two questions follow it in the same message. Rings are in scope:
+  "decently common". The order at a dead controller is his: "I would
+  check the power before the cable". For the case with no prints he
+  was asked what he goes by and named no method ("it is very hard to
+  figure out where to go"), so the page will claim none. The rule
+  for the evidence is his sentence: "everything should be honest,
+  just not the whole picture."
+- **"RS/TP"** is read as RSTP. The reading is the assistant's.
+- **"With 3.3 I'll let you decide."** "3.3" is read as the third
+  question, the two deals. The assistant decided that both are in, a
+  whole trunk dark and everything dark at once, as easy early reads.
+- **The design is the assistant's.** The six levels and the way of
+  checking them are in `docs/site-ideas-and-friction.md`, under the
+  Bus Section Isolation lesson, marked as the assistant's. He saw
+  them in the reply and did not comment on any level. "you can
+  simulate different skill levels" is his; turning it into three
+  scripted players and a few agent playthroughs is the assistant's
+  reading.
+- **The green light.** "Green light for that mock-up as suggested
+  after the launch is in" is read as lifting §29's "not to start
+  right now" for the mockup, and for nothing else: it is not read as
+  agreement to every level, or as a go-ahead to build the game. The
+  mockup is a rough hidden page of the fifth level's screen for his
+  phone, with no rules. Nothing of it is built in this PR.

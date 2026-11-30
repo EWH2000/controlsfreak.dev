@@ -143,12 +143,11 @@ Calculators, converters, and lookups — open one, get an answer.
   BACnet/IP addresses, a name repeated exactly, and instances, network
   numbers and MAC addresses outside their ranges, each finding naming
   its line. Per MS/TP network it notes the lowest and highest address
-  in use and the unused addresses from 0 up to the highest one in use
-  from 0 to 127. Print the report, with
-  optional job, building and prepared-by lines, or save it as a PDF
-  from the print dialog; download the checked list as CSV, or copy it
-  as a table. It checks only the list it is given and cannot see the
-  network.
+  in use, and the unused addresses from 0 up to the highest one in
+  use at or below 127. Print the report, with optional job, building
+  and prepared-by lines, or save it as a PDF from the print dialog;
+  download the checked list as CSV, or copy it as a table. It checks
+  only the list it is given and cannot see the network.
 - **Trend Capacity Planner** — how many days of history a set of
   trend logs holds, from the reader's own numbers: points logged on an
   interval, points logged on change of value at an estimated rate per

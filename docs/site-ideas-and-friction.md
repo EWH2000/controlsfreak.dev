@@ -6410,6 +6410,94 @@ and nothing is built.
   controller dark with live ones past it, and everything dark at once
   belong in it, and what is missing.
 
+*2026-11-30.* His answers, from two messages that are in full in
+`docs/audits/2026-10-reentry/rulings.md` §32 (he named one
+manufacturer; the record leaves the name out):
+
+- **A controller that loses power.** On an IP chain: "If a
+  controllers switch fails, it's most likley the whole controller
+  lost power". On MS/TP: "it would simply act as a splice point and
+  the network stays up". He calls that "the biggest downfall of IP vs
+  MSTP". The assistant put it back to him as one event with three
+  pictures (on an MS/TP trunk only that controller is dark; on an IP
+  chain it and everything behind it; on an IP ring only it), and he
+  answered "2 is all clear".
+- **Power before the cable.** "I would check the power before the
+  cable at the dead controller."
+- **Rings.** "rings are decently common and that's a big reason why."
+  A call on one: "most of the time it's just the one, but yes it's
+  possible for 2 to go down creating a dead section, or worst of all
+  someone who didn't know RS/TP may have had a failed network config
+  and turned the whole thing into 2 daisy chains, I've seen it." This
+  reverses the proposal above, which left a ring out of scope.
+- **No prints.** "When you have no prints, and the network jumps, it
+  is very hard to figure out where to go, I'd say that's the biggest
+  time sink for me on real calls." He was asked what he goes by and
+  named no method.
+- **The evidence.** "In the game MAC address should have some
+  semblance, but I wouldn't mind something fun like a fake building
+  owner quote, or multiple sets of prints you have to deduce from."
+  And, after the assistant proposed that nothing in the game lie: "I
+  agree everything should be honest, just not the whole picture."
+- **Left to the assistant.** Whether a whole trunk dark and
+  everything dark at once are dealt ("With 3.3 I'll let you decide"),
+  and the build-up: "I think you can design a good difficulty build
+  up since you can simulate different skill levels."
+
+**The design after his answers.** It is the assistant's. He saw it in
+the reply and did not comment on any level.
+
+- **The puzzle moves** from where the break is to where the wire
+  goes. In the lesson the route is drawn or follows the room numbers.
+  Here the route is what the player works out, because that is what
+  he says costs him the most time. The page claims no method for it:
+  it hands over evidence and counts the stops.
+- **The evidence, all of it honest and none of it complete:** the
+  offline list; MAC addresses in sequence along the original run and
+  out of sequence where controllers were added later (how the
+  sequence breaks is the assistant's; his words are "some
+  semblance"); two sets of prints that disagree because each was
+  right on the day it was drawn, shown as overlays on one plan so
+  they fit a phone; one line from the building owner, vague and not
+  wrong.
+- **Both deals are in,** a whole trunk dark and everything dark at
+  once, as easy reads early on. They teach naming the problem from
+  the list before walking anywhere.
+- **Six levels, each adding one thing.** (1) Which network: three
+  trunks and the IP run, full prints, one break. (2) Name it first:
+  a break, one controller without power, a controller transmitting
+  when it should not, a whole trunk dark, everything dark. (3) The
+  IP run: a chain dark from a point on, with power checked before
+  the cable, and a ring with one dark controller. (4) The trunk that
+  jumps: a trunk up a wing, and one down to the boiler room and
+  back, prints given, so neighbours on the plan are not neighbours
+  on the wire. (5) Not the whole picture: the evidence above, and no
+  complete print. (6) Rings that do not behave: two down, and a ring
+  that acts as two chains.
+- **How the build-up is checked** (the assistant's reading of "you
+  can simulate different skill levels"). Three scripted players run
+  every deal the game can make: one walks the wire from the router,
+  one uses the lesson's method, one uses all the evidence. The
+  ladder is right when the third can always reason to a best first
+  stop, with no coin toss, which is the test for "honest", and when
+  the gap between the first and the third widens level by level.
+  Then a few agents play the page as written, briefed as a
+  first-year tech and as an experienced one, to catch wording that
+  confuses.
+- **Field statements stay capped at his words.** How a ring behaves
+  in the game once a failed configuration has "turned the whole thing
+  into 2 daisy chains" is the made-up building's rule, stated as
+  that. "RS/TP" is read as RSTP; the reading is the assistant's, and
+  the page explains no protocol from it.
+- **Still no meter and no readings.** That still keeps it apart from
+  `[future: bus simulator]`.
+- **First step, on his word** ("Green light for that mock-up as
+  suggested after the launch is in."): a rough hidden mockup of the
+  fifth level's screen for his phone, the plan with one trunk's
+  evidence on it and no rules. It is the screen least likely to fit.
+  His green light is read as covering the mockup and nothing past
+  it.
+
 ### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; launched 2026-11-30)*
 
 `[future: BACnet addressing planner and collision checker]` *(built
