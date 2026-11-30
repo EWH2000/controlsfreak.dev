@@ -6544,6 +6544,24 @@ the reply he answered, and he did not comment on any level.
   level. His reply is read as asking to see the two joined, not as
   a go-ahead to build the game. He is asked whether this is the
   screen to build from and which view should open first.
+- **His reply to the fourth, and a desktop layout, 2026-11-30
+  night.** His words: "I really like it", and "the layout feels
+  mobile-centric, I think it needs a desktop rework to prevent
+  2/3rds of the page from being dead space". The same hub file now
+  serves both. Below 700 px it is the phone layout, unchanged: a
+  test compared full-page phone screenshots of the old and new
+  files and found them identical. From 1100 px it is a workstation
+  screen: the job card and the "All floors" overview on the left,
+  always visible; the open level's plan drawn large in the middle,
+  with tabs for the three levels (the "All floors" tab is hidden
+  there) and Floor 2 open first; the print chips, the supervisor's
+  lists and the review-only toggle on the right, or under the plan
+  between 1100 and 1279 px. He had read that plan in words and
+  said "I like the plan for the desktop layout". The pane
+  arrangement and the breakpoints are the assistant's. The earlier
+  file is kept on the hub as `combined/v1.html`. He is asked
+  whether it uses his window the way he wanted, and whether to
+  start the game as a hidden page.
 
 ### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; shipped 2026-11-30)*
 
