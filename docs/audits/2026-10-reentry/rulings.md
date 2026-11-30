@@ -1449,3 +1449,32 @@ Dispositions (the assistant's, not his words):
   work. Mechanical work still goes to Sonnet, and Opus stays the
   default when unsure. `CLAUDE.md` §*Workflow* gains one sentence
   for it in PR #695. §26 holds the rule this loosens.
+
+*Later that night (PR #696).* One more message, in full:
+
+> I just took a look at the desktop mockup and that looks great. For
+> the two planner cards, keep the short names, unless that's also the
+> name for SEO, in which case go with the longer ones. I will look at
+> the board for the next 5 now.
+
+Dispositions (the assistant's, not his words):
+
+- **The planner cards keep "Addressing" and "Trend Logs".** His
+  condition was checked against the code. A card's short title is
+  rendered only in its titlebar (`html/_includes/nav-card.njk`,
+  `opts.titleShort`); the full name is rendered in the card's body,
+  inside the same link (`opts.titleFull`). The menu links
+  (`html/_includes/nav-dropdown.njk`) and each page's own title and
+  heading carry the full name too. So the short title is not read
+  as "the name for SEO", and nothing on the site changed.
+- **The Bus Section Isolation card is left as it is.** The board
+  had said the cards would be made to agree once he chose. That
+  card keeps its full name, cut short at some widths: no shorter
+  trade name for it is known, and codebase-issues #346 records
+  other lesson cards cut the same way. Fitting them is a change to
+  how a card's titlebar is drawn, and is offered on the board's
+  menu.
+- **"that looks great"** is read as settling the mockup's screen,
+  and not as the word to build the game. The board still asks for
+  that word.
+- **The next five** stay his to pick.
