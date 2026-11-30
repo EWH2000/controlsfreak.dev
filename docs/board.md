@@ -7,7 +7,7 @@
      "Shipped" lines go at the TOP, in plain language. -->
 
 **Week:** Dec 1 – Dec 14
-**Run:** idle — Nov 30, late: the last five are all done and both planners are public (v3.95.0). You set the next ones: build the bigger dead-trunk game, grow the quiz banks, and maybe the PID tuner after that. Nothing is running. Say which one I start with.
+**Run:** running — Nov 30, night: part one of the bigger dead-trunk game, its engine and first two levels, as a hidden page. You set the next items (the game, the quiz bank, and maybe the PID tuner after that) and agreed to start with the game, "no set timeline".
 
 ## The five
 
@@ -17,7 +17,6 @@
 
 ## Your turn
 
-- Say which of the three I start with, and when. I work one per run. My suggestion is the game: its engine and the first two levels, so you have something to play early.
 - The six levels for the game are mine, and still open to correction. They are under "Calls from Quiz cleanup and two planners", in the line that begins "The bigger dead-trunk game, after your answers". Say where one is off, before the build or while you play it.
 
 ## Shipped
@@ -53,13 +52,16 @@
 ### Calls I made
 
 - Everything under this heading is a call I made without you. The newest come first. Tell me where I got one wrong.
+- Nov 30, night. You said "I would agree to start with the game, no set timeline". I read "no set timeline" as no deadline, and not as a reason to wait, so I started. Part one is the game's engine and its first two levels, as a hidden page for you to play. I work in bounded runs and stop when a part is done.
+- You said "You took all ambiguous wording correctly". I take that to cover my three readings of your message before it: that it was your word to build the game, that "improving the quiz bank" means growing the short quizzes, and that the PID tuner comes third with a mockup first.
+- One of the 24 short quizzes, Modbus Decoding, I will leave at 10 questions for now: one of the site's tests plays through that quiz, and growing it means reworking that test with it.
 - Nov 30, late. You named three things, and I listed them in your order: the game, the quiz banks, the PID tuner. There is no fourth or fifth: you said "that should be plenty of content for us to work towards next".
 - I read "Let's add building that game to the next 5" as your word to build it. It will be a hidden page until you say launch. What it is, from your outline of Nov 29: "one router with 2 to 4 networks off of it"; networks that "can get weird and go from floor to floor"; and the same search on an IP daisy chain, because "I just don't want to give off this work is exclusive to MS/TP".
-- I read "improving the quiz bank" as what the Menu offered: growing the quizzes that are still under 15 questions. Say if you meant something else, such as reworking questions that are already there.
+- I read "improving the quiz bank" as what the Menu offered: growing the quizzes that are still under 15 questions. I asked you to say if you meant something else, such as reworking questions that are already there.
 - The PID tuner is third. You said: "From there I may want to revisit the PID tuner as stated on the menu plus I may want additional rework there. The main idea is instead of a looping graph, a continuous graph would feel more realistic, there would be a "add/subtract load" or just "disturb load"." What the Menu stated: make the tuner's scenes behave like the loops they name. The fan scene first: it will not overshoot or keep cycling on gain or reset today, and you confirmed what can make a real one hunt (a noisy transducer, the boxes reacting or the drive's ramp; the drive probably least likely). Also "Decent PI" does not settle inside the chart on the opening scene. I will put a rough mockup of the continuous graph on your hub before I change the live tuner.
 - The card titles that are cut short stay as they are, the Bus Section Isolation card among them. You said "leave the bus section iso card as is for now, we'll batch fix later on", and why: "I have found the best way to get around the site is searching so I suspect most traffic arrives at the page via external or internal searches, or breadcrumbs". The Menu line for it now says it waits for that batch.
 - I dated this stretch Dec 1 to Dec 14 and closed the last one, whose five were all done by Nov 30.
-- Setting the five is not a start. Nothing is running. I work one item per run, on your word.
+- Setting the five was not a start. I asked which item goes first and waited for your word.
 
 ### Closed weeks
 
@@ -105,8 +107,8 @@
 - Small things the reviews left on the code box, the two planners and the new quiz test are logged (ledger #350). None of them held a merge. One of them was a real bug in the addressing planner, and I fixed it the same night: a list with a semicolon closing every line and commas in its names was read as comma-separated, so its first row was skipped as a header and every row after it got a false error. [#689](https://github.com/EWH2000/controlsfreak.dev/pull/689)
 - I read "I think that's a really good theme" as your yes to the five I suggested. Say so if I read too much into it.
 - The name of this five and its dates are mine. I had dated it two weeks, at one item per run; it closed in one night on your go-ahead.
-- Last week's item 3 (quizzes you can't game) stays ticked. I said it would become the first item of the next five if you wanted it kept open, and you did not raise it. The part it left undone is item 2 here.
-- More levels in the lesson, or a separate simulator page: my evaluation is that the separate page is the better home, later, and that the lesson stays as it is. It is on the Menu, not on this five, since you said not to start it now. The reasoning is in `docs/site-ideas-and-friction.md`, under the Bus Section Isolation lesson.
+- Last week's item 3 (quizzes you can't game) stays ticked. I said it would become the first item of the next five if you wanted it kept open, and you did not raise it. The part it left undone became item 2 of the "Quiz cleanup and two planners" five.
+- More levels in the lesson, or a separate simulator page: my evaluation is that the separate page is the better home, later, and that the lesson stays as it is. It was on the Menu then, not on that five, since you said not to start it now. The reasoning is in `docs/site-ideas-and-friction.md`, under the Bus Section Isolation lesson.
 
 ### Calls from Freeze season (Nov 27 – Dec 3)
 

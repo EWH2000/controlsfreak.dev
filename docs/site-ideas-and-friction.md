@@ -6578,7 +6578,9 @@ the reply he answered, and he did not comment on any level.
   mockup he said "that looks great", and then "Let's add building
   that game to the next 5". The game is first of the board's next
   five: a hidden page, six levels, on the screen of the hub
-  mockup. No run has started; he is asked which item goes first.
+  mockup. Asked which item goes first, he wrote: "I would agree to
+  start with the game, no set timeline". Part one, the engine and
+  the first two levels as a hidden page, was started that night.
 
 ### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; shipped 2026-11-30)*
 

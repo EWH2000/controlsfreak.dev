@@ -1515,7 +1515,25 @@ Dispositions (the assistant's, not his words):
 - **The cut-short card titles are put off, by him.** Nothing changes
   on the Bus Section Isolation card or the others (codebase-issues
   #346, #351) until he calls for the batch.
-- **Not a start.** Setting the five does not begin a run. The board
-  asks him which item to start with.
+- **Not a start.** Setting the five did not begin a run. The board
+  asked him which item to start with.
 - **The dates.** The assistant closed the stretch that ended with
   the planners' launch and dated the new one Dec 1 to Dec 14.
+
+*His reply, a little later, in full:*
+
+> You took all ambiguous wording correctly. I would agree to start
+> with the game, no set timeline.
+
+Dispositions (the assistant's, not his words):
+
+- **The readings above stand.** "all ambiguous wording" is taken to
+  cover the three readings of the message before it: the word to
+  build the game, the quiz bank as growth of the short banks, and
+  the PID tuner third with a mockup first.
+- **The game is started.** "no set timeline" is read as no deadline,
+  and not as a reason to wait. Part one is the engine and the first
+  two levels, built as a hidden page; the work goes in bounded runs.
+- **One short bank is left alone for now.** `modbus-decoding` stays
+  at 10 questions: `tests/smoke.spec.js` plays through that quiz,
+  and growing the bank means reworking that test in the same change.
