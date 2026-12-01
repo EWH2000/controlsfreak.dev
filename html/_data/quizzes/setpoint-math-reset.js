@@ -34,8 +34,6 @@
 // ahead of the cold-snap question, whose explain says where the
 // endpoints live. The MIN/MAX question sits ahead of the high/low-
 // select one, and its explain never says which block passes which.
-// The intercept numeric reuses the slope question's boiler schedule
-// and sits after it, so it can state the slope without giving it away.
 
 module.exports = [
     // ── The linear reset — interpolation ───────────────────
@@ -78,11 +76,11 @@ module.exports = [
     {
         type: 'numeric',
         id: 'smr-intercept-off-zero',
-        prompt: 'A boiler reset schedule runs 190 °F (87.8 °C) water at −5 °F (−20.6 °C) outdoors and 130 °F (54.4 °C) at 55 °F (12.8 °C), a slope of −1.0. What intercept b completes its line, <code>SP = m × OAT + b</code>, on a sheet that computes in °F? Enter b in °F.',
-        answer: 185,
+        prompt: 'A boiler reset schedule runs 180 °F (82.2 °C) water at −10 °F (−23.3 °C) outdoors and 120 °F (48.9 °C) at 50 °F (10.0 °C), a slope of −1.0. What intercept b completes its line, <code>SP = m × OAT + b</code>, on a sheet that computes in °F? Enter b in °F.',
+        answer: 170,
         tolerance: 0.5,
         unit: '°F',
-        explain: 'Anchor the line from either endpoint: b = 190 − (−1.0 × (−5)) = 190 − 5 = 185, and the warm end agrees: 130 − (−1.0 × 55) = 130 + 55 = 185. The intercept is the setpoint the line computes at 0 °F outdoors, so it equals the cold endpoint only when that endpoint sits at 0 °F, as the lesson\'s 180-at-0 schedule does. Copying the 190 skips that step, and 195 is the sign slip: −1.0 times −5 is +5, and it comes off the 190. (A °C sheet would carry 87.8 − 20.6 = 67.2 here, not 185 converted, because b is the setpoint at that scale\'s zero.)',
+        explain: 'Anchor the line from either endpoint: b = 180 − (−1.0 × (−10)) = 180 − 10 = 170, and the warm end agrees: 120 − (−1.0 × 50) = 120 + 50 = 170. The intercept is the setpoint the line computes at 0 °F (−17.8 °C) outdoors, so it equals the cold endpoint only when that endpoint sits at 0 °F, as the lesson\'s 180-at-0 schedule does. Copying the 180 skips that step, and 190 is the sign slip: −1.0 times −10 is +10, and it comes off the 180. (A °C sheet would carry 82.2 − 23.3 = 58.9 here, not 170 converted, because b is the setpoint at that scale\'s zero.)',
         learnMore: { href: '/education/setpoint-math-reset.html#reset', label: 'Setpoint Math — The Linear Reset' },
         tags: ['setpoint-math-reset', 'programming', 'reset', 'intercept']
     },
