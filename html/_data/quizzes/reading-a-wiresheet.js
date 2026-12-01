@@ -191,7 +191,7 @@ module.exports = [
             { id: 'a', text: 'Yes — grey means no signal, so the branch has lost a wire somewhere.' },
             { id: 'b', text: 'No — grey only means FALSE, and nothing on it reaches the heat output.', correct: true },
             { id: 'c', text: 'Yes — the NOT should pass the freeze stat\'s OK straight through to the lamp.' },
-            { id: 'd', text: 'Maybe — clear every wire on it before going back to the heat path.' }
+            { id: 'd', text: 'No — the lamp is honest, but clear the branch before the heat path.' }
         ],
         explain: 'Grey only means FALSE, and FALSE is exactly what a healthy trip lamp shows: the freeze stat reads OK, the NOT turns that into "not tripped", and the lamp is honestly off. More to the point, nothing on the branch reaches the heat output, so the backward trace owes it nothing however suspicious it looks. A NOT that passed OK straight through would light the trip lamp with the freeze stat reading OK; and stopping to clear the branch spends a glance on something that, for this trace, does not exist.',
         learnMore: { href: '/education/reading-a-wiresheet.html#raw-worked', label: 'Reading a Wiresheet — what the trace never touched' },
@@ -221,7 +221,7 @@ module.exports = [
         tolerance: 0,
         unit: '°F',
         inputmode: 'numeric',
-        explain: '68 − 5 = 63. The worked sheet\'s space, at 65 °F (18.3 °C), now sits inside the band, above the 63 °F (17.2 °C) lower edge, so the corrected set leg honestly answers FALSE and no heat call sets on a cool space. Trace it backward and every block is honest — the gate, the latch, the comparator — until the lie retreats all the way to a number somebody typed. Faults don\'t always live in the logic; sometimes the block that\'s lying is a constant.',
+        explain: '68 − 5 = 63. A space at 65 °F (18.3 °C) now sits inside the band, above the 63 °F (17.2 °C) lower edge, so the corrected set leg honestly answers FALSE — and once the latch has released, no heat call sets again on a space that cool. Trace that quiet heat backward and every block is honest — the gate, the latch, the comparator — until the lie retreats all the way to a number somebody typed. Faults don\'t always live in the logic; sometimes the block that\'s lying is a constant.',
         learnMore: { href: '/education/reading-a-wiresheet.html#raw-try-it', label: 'Reading a Wiresheet — break one yourself' },
         tags: ['reading-a-wiresheet', 'logic', 'trace']
     },
