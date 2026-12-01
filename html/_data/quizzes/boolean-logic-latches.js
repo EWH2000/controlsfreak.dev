@@ -17,11 +17,14 @@
 // the lesson's sections — the permissive chain (AND, OR and NOT,
 // two-input ANDs chained into one permit, fail-safe normally closed
 // wiring and the NOT that fixes a trip-sense signal), the SR latch
-// (why a safety latches and comfort logic usually doesn't,
-// set-dominance, the manual-reset idiom, and a reset-dominant latch
-// behind a reset switch left in RESET), and the small idioms (XOR on
-// command versus status, the damper end-switch pair where XOR TRUE is
-// health, and the feedback wire's one-scan memory). The end-switch
+// (why a safety gets a manual reset and comfort logic usually doesn't,
+// set-dominance, the manual-reset idiom, a reset-dominant latch
+// behind a reset switch left in RESET, and the fan that takes Q
+// through a NOT), and the small idioms (XOR on command versus status
+// and the damper end-switch pair where XOR TRUE is health). The
+// fan-is-NOT-Q question sits last because its explanation names what
+// restores the fan, which would answer the manual-reset questions in
+// a sequential run. The end-switch
 // gotcha sits AHEAD of the command/status XOR question on purpose:
 // that question's explanation mentions pairs that must never read
 // alike, which would hint the gotcha in a sequential run.
@@ -127,9 +130,9 @@ module.exports = [
     {
         type: 'tf',
         id: 'bll-comfort-logic-forgets',
-        prompt: 'Combinational logic has no memory, so good practice is to run comfort logic through SR latches too — a zone\'s cooling call should hold until someone resets it.',
+        prompt: 'A safety latch holds its trip until a person resets it. Good practice is to give comfort logic the same manual reset — a zone\'s cooling call should hold until someone resets it.',
         answer: false,
-        explain: 'False. For comfort logic, forgetting is usually exactly what you want: the zone got warm, the zone cooled off, move on — an output that follows the inputs right now is the point. The latch earns its place on a safety, where the fault clearing is not the same thing as the problem being fixed, so the trip must stand until a person acknowledges it. Latch the safeties; comfort logic can usually just follow its inputs.',
+        explain: 'False. For comfort logic, moving on by itself is usually what you want: the zone got warm, the zone cooled off, move on. The manual reset earns its place on a safety, where the fault clearing is not the same thing as the problem being fixed, so the trip must stand until a person acknowledges it. Comfort logic can still use a latch — the deadband thermostat in the comparators lesson runs its cooling call through one — but there a comparator resets it, not a person.',
         learnMore: { href: '/education/boolean-logic-latches.html#sr-latch', label: 'Boolean Logic & Latches — The SR latch' },
         tags: ['boolean-logic-latches', 'logic', 'latch']
     },
@@ -200,7 +203,7 @@ module.exports = [
             { id: 'c', text: 'The XOR should be an AND, so the alarm needs both end switches TRUE to sound.' },
             { id: 'd', text: 'This pair should always disagree, so XOR TRUE is health — the alarm wants its FALSE.', correct: true }
         ],
-        explain: 'Command versus status is a pair that should agree, so there an <code>XOR</code> TRUE is the alarm. A two-position damper\'s end switches are the other kind of pair: one should always read TRUE and the other FALSE, so <code>XOR</code> TRUE is health, and FALSE means a switch — or the actuator — is lying. The alarm belongs on the <code>XOR</code>\'s FALSE, through a <code>NOT</code>. The switches here are telling the truth, a delay can\'t help a damper that is sitting still, and an <code>AND</code> would catch both switches reading TRUE but miss both reading FALSE.',
+        explain: 'A two-position damper\'s end switches should always disagree — one TRUE, the other FALSE — so <code>XOR</code> TRUE is health, and FALSE means a switch, or the actuator, is lying. This alarm is wired to the health signal: it belongs on the <code>XOR</code>\'s FALSE, through a <code>NOT</code>, and like any mismatch alarm it waits a few seconds so the damper has time to actually move. The switches here are telling the truth, a delay alone can\'t clear an alarm on a damper that is sitting still, and an <code>AND</code> would catch both switches reading TRUE but miss both reading FALSE.',
         learnMore: { href: '/education/boolean-logic-latches.html#idioms', label: 'Boolean Logic & Latches — Small idioms' },
         tags: ['boolean-logic-latches', 'logic', 'xor', 'gotcha']
     },
@@ -218,18 +221,15 @@ module.exports = [
         learnMore: { href: '/education/boolean-logic-latches.html#idioms', label: 'Boolean Logic & Latches — Small idioms' },
         tags: ['boolean-logic-latches', 'logic', 'xor']
     },
+
+    // ── The SR latch, output side (last on purpose — see header) ──
     {
-        type: 'mcq',
-        id: 'bll-feedback-wire-memory',
-        prompt: 'The SR latch is the one block in the boolean family with memory: Q can sit TRUE with both inputs FALSE. Where does that memory come from?',
-        choices: [
-            { id: 'a', text: 'The trip stays TRUE in the alarm log, and the latch keeps reading it.' },
-            { id: 'b', text: 'The controller re-runs the latch each scan until Q settles, then keeps it.' },
-            { id: 'c', text: 'A hidden timer keeps Q TRUE after S drops, until R cancels the timer.' },
-            { id: 'd', text: 'Its output feeds back into its own decision, carrying last scan\'s value.', correct: true }
-        ],
-        explain: 'A latch is secretly a loop: its output feeds back into its own decision, and a sheet resolves any feedback wire by letting it carry last scan\'s value. So each scan the latch decides from its own last-scan output, and that one-scan memory is exactly what lets Q hold. Nothing reads the trip back out of an alarm log, no timer is running, and the loop is not re-run until it settles: the feedback wire simply carries the previous scan\'s value.',
-        learnMore: { href: '/education/boolean-logic-latches.html#idioms', label: 'Boolean Logic & Latches — Small idioms' },
+        type: 'tf',
+        id: 'bll-fan-is-not-q',
+        prompt: 'In the latch + manual-reset idiom, the fan command is wired straight from the latch\'s Q, so the fan runs while Q is TRUE.',
+        answer: false,
+        explain: 'False. Q TRUE means the trip is latched, so the fan takes Q through a <code>NOT</code>: the trip and the latch rise together and the fan drops the same scan, and the fan comes back only when a reset drops Q.',
+        learnMore: { href: '/education/boolean-logic-latches.html#sr-latch', label: 'Boolean Logic & Latches — The SR latch' },
         tags: ['boolean-logic-latches', 'logic', 'latch']
     }
 ];
