@@ -14,6 +14,28 @@
 // figures are static parentheticals (the units walker doesn't reach
 // engine-painted prompts), one decimal, per the worked-example rounding
 // policy.
+//
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset, kept in bank order under the page's 'sequential'
+// default (buildQueue() in quiz-engine.js). Coverage tracks the
+// lesson's sections — computed offsets and the MIN/MAX picks (and how
+// a pick differs from building a new number), the linear reset
+// (interpolation, the slope, the intercept off a design day that is
+// not 0 °F, what each block in the chain does, the rounded slope
+// constant, the clamp at either end), the SELECT block and what may
+// ride into its inputs, and the capstone's reading of the ADD wire
+// against the clamped output. That warm-end clamp gotcha deep-links
+// #capstone, the section whose walk-through reads those two wires;
+// its 70 °F afternoon is also the floor example in #reset.
+//
+// Placement is deliberate where one question's reveal would answer
+// another drawn later in the same run. The warm-end clamp gotcha sits
+// ahead of the cold-snap question, whose explain says where the
+// endpoints live. The MIN/MAX question sits ahead of the high/low-
+// select one, and its explain never says which block passes which.
+// The intercept numeric reuses the slope question's boiler schedule
+// and sits after it, so it can state the slope without giving it away.
 
 module.exports = [
     // ── The linear reset — interpolation ───────────────────
@@ -53,6 +75,17 @@ module.exports = [
         learnMore: { href: '/education/setpoint-math-reset.html#reset', label: 'Setpoint Math — The Linear Reset' },
         tags: ['setpoint-math-reset', 'programming', 'reset', 'slope']
     },
+    {
+        type: 'numeric',
+        id: 'smr-intercept-off-zero',
+        prompt: 'A boiler reset schedule runs 190 °F (87.8 °C) water at −5 °F (−20.6 °C) outdoors and 130 °F (54.4 °C) at 55 °F (12.8 °C), a slope of −1.0. What intercept b completes its line, <code>SP = m × OAT + b</code>, on a sheet that computes in °F? Enter b in °F.',
+        answer: 185,
+        tolerance: 0.5,
+        unit: '°F',
+        explain: 'Anchor the line from either endpoint: b = 190 − (−1.0 × (−5)) = 190 − 5 = 185, and the warm end agrees: 130 − (−1.0 × 55) = 130 + 55 = 185. The intercept is the setpoint the line computes at 0 °F outdoors, so it equals the cold endpoint only when that endpoint sits at 0 °F, as the lesson\'s 180-at-0 schedule does. Copying the 190 skips that step, and 195 is the sign slip: −1.0 times −5 is +5, and it comes off the 190. (A °C sheet would carry 87.8 − 20.6 = 67.2 here, not 185 converted, because b is the setpoint at that scale\'s zero.)',
+        learnMore: { href: '/education/setpoint-math-reset.html#reset', label: 'Setpoint Math — The Linear Reset' },
+        tags: ['setpoint-math-reset', 'programming', 'reset', 'intercept']
+    },
 
     // ── The chain, block by block ──────────────────────────
     {
@@ -68,6 +101,30 @@ module.exports = [
         explain: 'The chain is y = mx + b read left to right: the MUL applies the slope m to the outdoor temperature, the ADD adds the intercept b, and the LIMIT clamps the result to the design band. Without the ADD, the sheet computes m × OAT alone — a line through zero that has nothing to do with the design water temperatures.',
         learnMore: { href: '/education/setpoint-math-reset.html#reset', label: 'Setpoint Math — The Linear Reset' },
         tags: ['setpoint-math-reset', 'programming', 'reset', 'blocks']
+    },
+    {
+        type: 'gotcha',
+        id: 'smr-limit-warm-floor',
+        prompt: 'Commissioning a hot-water reset on a 70 °F (21.1 °C) afternoon, a tech reads the wire values below and writes the LIMIT block up as faulty, because its output doesn\'t match the value wired into it. What is actually going on?',
+        snippet: '<pre class="quiz-snippet">OAT (analog in):      70\nslope constant:       −0.667\nMUL out (m × OAT):    −46.7\nintercept constant:   180\nADD out:              133.3\nLIMIT 140–180 out:    140\nHW setpoint (AO):     140</pre>',
+        choices: [
+            { id: 'a', text: 'The LIMIT is faulty — a clamp should pass the ADD\'s value through to its output unchanged.' },
+            { id: 'b', text: 'Nothing is broken — the line asks for 133.3, under the 140 floor, so the clamp holds 140.', correct: true },
+            { id: 'c', text: 'The slope\'s sign is flipped — a negative slope is what drags the ADD below the design band.' },
+            { id: 'd', text: 'The intercept is set too low — with the right b, the ADD would never read below 140.' }
+        ],
+        explain: 'The LIMIT is doing its job. The line computes −0.667 × 70 + 180 = 133.3, less than the 140 °F (60.0 °C) design minimum, and outside the 140–180 band the clamp holds the nearer endpoint — the floor that keeps the loop hot enough to do its job. On any day past a design endpoint the ADD wire shows what the line asks for and the LIMIT output shows what the sheet commands, so the two are meant to differ. The negative slope and the 180 intercept are both right: this is the lesson\'s own schedule, running warmer than its 60 °F (15.6 °C) endpoint.',
+        learnMore: { href: '/education/setpoint-math-reset.html#capstone', label: 'Setpoint Math — Load It and Watch the Clamp Catch' },
+        tags: ['setpoint-math-reset', 'programming', 'reset', 'limit', 'gotcha']
+    },
+    {
+        type: 'tf',
+        id: 'smr-rounded-slope-normal',
+        prompt: 'A hot-water reset sheet stores its slope constant as −0.667, the rounded −40/60. On a 30 °F (−1.1 °C) day the raw sum comes out 159.99 instead of 160, so the constant is mis-entered and has to be corrected to the exact fraction before the sheet can be trusted.',
+        answer: false,
+        explain: 'False. −0.667 × 30 = −20.01, and 180 − 20.01 = 159.99: at this point the rounded constant lands a hundredth of a degree off the exact −40/60 line, the one that puts the middle point on exactly 160. A slope constant living slightly off its exact fraction is normal on real sheets. The check a reset slope has to pass is its sign — negative, so the water slides down as the outdoor air warms.',
+        learnMore: { href: '/education/setpoint-math-reset.html#reset', label: 'Setpoint Math — The Linear Reset' },
+        tags: ['setpoint-math-reset', 'programming', 'reset', 'slope']
     },
     {
         type: 'mcq',
@@ -101,6 +158,20 @@ module.exports = [
     },
     {
         type: 'mcq',
+        id: 'smr-min-max-pick',
+        prompt: 'What is true of the number that comes out of a <code>MIN</code> or <code>MAX</code> block on a setpoint sheet?',
+        choices: [
+            { id: 'a', text: 'It is always one of the values on its inputs — the block picks one and builds nothing new.', correct: true },
+            { id: 'b', text: 'It is a new value computed from its inputs, the way a setback is subtracted from a setpoint.' },
+            { id: 'c', text: 'It is the average of its inputs, so every input pulls the result part of the way to it.' },
+            { id: 'd', text: 'It is its input held inside a fixed band, so the result can never leave the design range.' }
+        ],
+        explain: 'MIN and MAX compute a setpoint by choosing among values that already exist, so what comes out is always one of the numbers going in — never a blend, a sum or a clamped copy. Building a new number is the job of ADD and SUB — the 65 °F (18.3 °C) unoccupied setpoint is 70 minus a 5 setback — and holding a value inside a band is the LIMIT\'s. Which input wins depends on the block, so ask what should win before you wire one.',
+        learnMore: { href: '/education/setpoint-math-reset.html#offsets', label: 'Setpoint Math — Setpoints Are Computed, Not Typed' },
+        tags: ['setpoint-math-reset', 'programming', 'offsets', 'select']
+    },
+    {
+        type: 'mcq',
         id: 'smr-high-low-select',
         prompt: 'Five zone controllers each publish a heating demand (this hour: 20%, 45%, 30%, 65%, 10%), and the plant setpoint should satisfy the neediest zone. Separately, a computed setpoint must never exceed a hard equipment ceiling. Which blocks do those two jobs?',
         choices: [
@@ -119,6 +190,15 @@ module.exports = [
         prompt: 'A SELECT block has the unoccupied setpoint 65 °F (18.3 °C) on one analog input, the occupied setpoint 72 °F (22.2 °C) on the other, and the occupancy schedule bit on its boolean selector. While the schedule bit is TRUE (occupied), the block\'s output is 72.',
         answer: true,
         explain: 'True — that\'s the whole block: two analog inputs, one boolean selector, and the selector picks which input passes through. When the schedule drops to FALSE the output snaps to 65 on the next scan, and the comparator or PID downstream just sees its setpoint wire change value. Chain two SELECTs and two boolean wires walk the output through three modes.',
+        learnMore: { href: '/education/setpoint-math-reset.html#select', label: 'Setpoint Math — Switching Setpoints' },
+        tags: ['setpoint-math-reset', 'programming', 'select']
+    },
+    {
+        type: 'tf',
+        id: 'smr-select-computed-input',
+        prompt: 'A SELECT block\'s two analog inputs have to be typed-in constants, so a sheet can\'t use one to switch between a computed value, such as a reset schedule\'s output, and a fixed setback.',
+        answer: false,
+        explain: 'False. A SELECT\'s inputs are ordinary analog wires, so they don\'t have to be constants: a computed value can ride into one input and a fixed setback into the other, with the boolean selector picking which one passes through. The block never asks where a number came from, and downstream the comparator or PID holding the loop just sees its setpoint wire change value on one scan.',
         learnMore: { href: '/education/setpoint-math-reset.html#select', label: 'Setpoint Math — Switching Setpoints' },
         tags: ['setpoint-math-reset', 'programming', 'select']
     },
