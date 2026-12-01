@@ -228,9 +228,9 @@ module.exports = [
     {
         type: 'tf',
         id: 'txv-needle-motion',
-        prompt: 'On a load drop, a TXV tightens its port by rotating its needle a little further into the seat.',
+        prompt: 'As a TXV modulates, it moves its port by rotating its needle a little further into or out of the seat.',
         answer: false,
-        explain: 'False. The needle hangs off the diaphragm and slides straight up and down with it; nothing in that stroke rotates. When the bulb cools, the diaphragm rises a little, the needle rides up with it — a sliver of lift out of its total travel — and the port tightens. "Turns" belong to the adjustment screw, a tech\'s wrench job, not part of the valve\'s own modulating.',
+        explain: 'False. The needle hangs off the diaphragm and slides straight up and down with it; nothing in that stroke rotates. As the force balance shifts, the diaphragm moves a little and the needle rides with it — a sliver of lift out of its total travel. "Turns" belong to the adjustment screw, a tech\'s wrench job, not part of the valve\'s own modulating.',
         learnMore: { href: '/education/metering-devices-txv-eev.html#worked-example', label: 'TXVs vs. EEVs — A worked example' },
         tags: ['refrigeration', 'metering', 'txv']
     }
