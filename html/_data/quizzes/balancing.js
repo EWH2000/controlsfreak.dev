@@ -217,9 +217,9 @@ module.exports = [
             { id: 'a', text: 'An undersized pump: fit a bigger pump or a larger impeller.' },
             { id: 'b', text: 'Wrong flow distribution: walk the loop and re-balance its valves.', correct: true },
             { id: 'c', text: 'A DP setpoint set too high: lower it to take the pump off its limit.' },
-            { id: 'd', text: 'A speed limit set too low: raise the VFD\'s high-speed limit.' }
+            { id: 'd', text: 'An oversized pump: trim its impeller to bring it off its limit.' }
         ],
-        explain: 'A pump flat out while the index circuit still can\'t make setpoint, with comfort split zone by zone, is the lesson\'s pattern for wrong flow distribution: the pump can\'t deliver the design Δp everywhere because the water is going to the wrong places. A bigger pump, a larger impeller or a higher speed limit all treat the pump, and fixing the pump won\'t fix it. Lowering the DP setpoint is backwards on CBVs, which can\'t hold design flow at low Δp, so the branches already short would lose more. The answer is balancing — start with a manometer at the balance valves\' P/T ports.',
+        explain: 'A pump flat out while the index circuit still can\'t make setpoint, with comfort split zone by zone, is the lesson\'s pattern for wrong flow distribution: the pump can\'t deliver the design Δp everywhere because the water is going to the wrong places. A bigger pump or a larger impeller treats the pump, and fixing the pump won\'t fix it; trimming the impeller goes the other way, taking head from a pump that already can\'t make setpoint. Lowering the DP setpoint is backwards on CBVs, which can\'t hold design flow at low Δp, so the branches already short would lose more. The answer is balancing — start with a manometer at the balance valves\' P/T ports.',
         learnMore: { href: '/education/balancing.html#diagnose', label: 'Hydronic Balancing — When the loop isn\'t balanced' },
         tags: ['hydronics', 'balancing', 'troubleshooting']
     }
