@@ -1142,7 +1142,8 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         // for the split marks under it.
         await expectLegend(page, 2, true, 'Level 2 dealt');
 
-        // The opening call is one controller without power, so a break is wrong.
+        // The opening call is one controller offline on its own (room 105,
+        // without power), so a break is wrong.
         let r = await pressName(page, m, 'break');
         expect([r.code, r.counted]).toEqual(['name-wrong', true]);
         await expectPageShows(page, m, r.text, 'a wrong name');
@@ -1157,11 +1158,11 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await expectPageShows(page, m, r.text, 'the same wrong name again');
         await expect(page.locator('#nfi-moves')).toHaveText('Moves on this call: 1. This shift: 1.');
 
-        r = await pressName(page, m, 'unpowered');
+        r = await pressName(page, m, 'alone');
         expect([r.code, r.counted]).toEqual(['name-right', false]);
         await expectPageShows(page, m, r.text, 'the right name');
-        await expect(page.locator('#nfi-name-unpowered')).toHaveText('Yes. One controller without power');
-        await expect(page.locator('#nfi-name-unpowered')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('#nfi-name-alone')).toHaveText('Yes. One controller offline on its own');
+        await expect(page.locator('#nfi-name-alone')).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#nfi-act')).not.toHaveText('Name the problem first');
         await pick(page, m, '105');
         await expect(page.locator('#nfi-act')).toHaveText('Stop at 105');
@@ -2044,7 +2045,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await once(r.text, 'a wrong name');
         r = await pressName(page, m, 'break');
         await once(r.text, 'the same wrong name');
-        r = await pressName(page, m, 'unpowered');
+        r = await pressName(page, m, 'alone');
         await once(r.text, 'the right name');
         await play(page, m, { after: async (res) => { await once(res.text, 'a move'); } });
         expect(await result()).toContain('Shift done');

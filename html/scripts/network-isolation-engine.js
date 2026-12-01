@@ -91,20 +91,26 @@
 //               of the run, offline.
 //   trunk-dark  on A, B or C, at 0. The span between the router and
 //               route[0] is broken. The whole trunk, offline.
-//   unpowered   on A, B or C, at 0..n-2. route[at] has no power.
-//               route[at] only, offline.
+//   unpowered   on A, B or C, at 0..n-2. route[at] has no power, and the
+//               trunk passes through it. route[at] only, offline.
+//   card        on A, B or C, at 0..n-2. route[at] has power, its comm
+//               card has failed quietly, and the trunk passes through it.
+//               route[at] only, offline. Its picture is unpowered's ON
+//               PURPOSE: the list cannot tell the two apart, and only a
+//               stop at the controller can.
 //   talker      on A, B or C, at 0..n-1. route[at] is transmitting when it
 //               should not. The whole trunk, flaky.
 //   router      net null, at null. The router has no power. Trunks A, B
 //               and C, offline.
 //
 // "Who drops" is the made-up building's rule for an MS/TP trunk and for a
-// break on a chain. It is not a rule for a controller without power on an
+// break on a chain. It is not a rule for a lone offline controller on an
 // IP run, which this part never deals. The ranges are what keep every
-// picture honest: a break at n-1, or a controller without power at n-1,
+// picture honest: a break at n-1, or a lone offline controller at n-1,
 // would each leave one controller offline at the end of a run, the same
 // picture as the other, so neither is ever dealt. One offline controller
-// with online controllers past it is always a controller without power,
+// with online controllers past it is always one controller offline on
+// its own (without power, or with power and a quietly failed comm card),
 // and an offline stretch of two or more that runs to the end of the run
 // is always a break. Level 2 never puts a fault on an IP run, and Level 1
 // never puts its break on the IP ring. The rules tell the player all
@@ -120,12 +126,19 @@
 //
 // A SHIFT is six calls dealt from one seed. DECKS holds the six cards of
 // each level. newShift() shuffles them with five draws, then takes two
-// draws a card, used or not: 17 draws a shift, in a fixed order. Two loops
-// repair a clash (a repeated `at` at Level 1, a trunk already used by the
-// same kind at Level 2), and both really run. deals(level) is DERIVED from
+// draws a card, used or not, then one more draw, used or not: 18 draws a
+// shift, in a fixed order. The last draw is the lone-controller card's
+// kind ('unpowered' below one half, 'card' from one half), and it comes
+// after every draw that sets a net or an `at`, so adding it moved no
+// other card: every (kind, net, at) a seed dealt before the comm card
+// existed it deals still, but the lone card's kind. Two loops repair a
+// clash (a repeated `at` at Level 1, a trunk already used by the same
+// kind at Level 2), and both really run. deals(level) is DERIVED from
 // DECKS and is never a second hand-written list: 34 faults at Level 1,
-// 109 at Level 2. LEVELS is the level table: each row's title, button,
-// names, chip, evidence, intro and rules, every string exact.
+// 144 at Level 2 (the 109 there were before, and the 35 comm card
+// faults, one for each controller without power). LEVELS is the level
+// table: each row's title, button, names, chip, evidence, intro and
+// rules, every string exact.
 //
 // ── THE LEVELS ───────────────────────────────────────────────────────
 //   Level 1, Which network   six breaks: two on Trunk A, two on Trunk B,
@@ -139,10 +152,15 @@
 //                            there.
 //   Level 2, Name it first   two breaks, one whole trunk offline (a
 //                            'trunk-dark' break next to the router), one
-//                            controller without power, one talker and the
-//                            router without power, on trunks A, B and C
-//                            only. The player names the problem from the
-//                            list and the drawings before any move.
+//                            controller offline on its own (without power
+//                            or with a quietly failed comm card, about
+//                            half and half), one talker and the router
+//                            without power, on trunks A, B and C only.
+//                            The player names the problem from the list
+//                            and the drawings before any move. Four
+//                            names cover its six fault kinds: 'break' is
+//                            the right name for 'break' and 'trunk-dark',
+//                            and 'alone' for 'unpowered' and 'card'.
 // A level row's `names` (empty on Level 1) is what every rule asks where
 // it depends on naming, never "is this Level 2".
 //
@@ -175,16 +193,18 @@
 // spot costs one move, and a stop at a spot already visited is free.
 //
 // A FIND closes the call. A break is found from the controller on either
-// side of it (or the router, for a trunk-dark break), a controller
-// without power from itself, the router from the router, and a talker by
+// side of it (or the router, for a trunk-dark break), a lone offline
+// controller from itself, the router from the router, and a talker by
 // the split that leaves one suspect. A find at a controller the list
 // shows offline opens with its power line: "has power" before a break,
-// "has no power" for a controller without power. A find at an online
-// controller or at the router has no power line. The find says why the
-// list had to look the way it did, as this building's rule. `found` is
-// one of { type: 'break', net, up, down } (up is 'ROUTER' for a
-// trunk-dark break), { type: 'unpowered', net, device }, { type:
-// 'router', device } and { type: 'talker', net, device }.
+// "has no power" for a controller without power, and "has power, and the
+// trunk is live on both sides of it" for a quietly failed comm card,
+// power first in every case. A find at an online controller or at the
+// router has no power line. The find says why the list had to look the
+// way it did, as this building's rule. `found` is one of { type:
+// 'break', net, up, down } (up is 'ROUTER' for a trunk-dark break), {
+// type: 'unpowered', net, device }, { type: 'card', net, device }, {
+// type: 'router', device } and { type: 'talker', net, device }.
 //
 // A SPLIT, act(shift, id) while the unit is 'split' (a talker call), is
 // the lesson's rule on the flaky trunk: the controller split past and
@@ -237,22 +257,27 @@
 //             the evidence player does.
 //   evidence  uses all the evidence: names what read() reads, stops at
 //             read()'s first, and splits at the middle of the suspects.
-// read(view) takes a route only from a print the view offers that
-// printComplete passes, never from BUILDING.nets[].route, so it knows a
-// route only when a drawing on offer shows it. Levels 1 and 2 offer a
-// complete print of every net, so today it knows every route. Its talker
-// case also covers a split that leaves nothing flaky (the troublemaker
-// cut off), by the suspects the view already shows.
+// read(view) names 'alone' for one controller offline on its own, never
+// guessing which of the two causes: the view cannot say. It takes a route
+// only from a print the view offers that printComplete passes, never from
+// BUILDING.nets[].route, so it knows a route only when a drawing on offer
+// shows it. Levels 1 and 2 offer a complete print of every net, so today
+// it knows every route. Its talker case also covers a split that leaves
+// nothing flaky (the troublemaker cut off), by the suspects the view
+// already shows.
 //
 // THE VIEW is the hiding boundary. view(shift) is everything the page
 // draws, built fresh as plain data on each call. Before a call is closed
 // it holds no fault and no `at`, its `marks` list is empty and no device
-// is marked found (suspects are marked), and two talker calls on one
-// trunk open on deep-equal views. The page never reads a shift's own
-// fields. Every result is { code, counted, text, reason }: `reason` is a
-// word-for-word piece of `text` (or ''), and `counted` is true exactly
-// when the move cost one. act()'s results also carry `device`, `moves`
-// (the call's total so far) and `solved`.
+// is marked found (suspects are marked), two talker calls on one trunk
+// open on deep-equal views, and a controller without power and one with
+// a quietly failed comm card give deep-equal views, readouts and words
+// at every move short of the stop at that controller, which closes the
+// call. The page never reads a shift's own fields. Every result is {
+// code, counted, text, reason }: `reason` is a word-for-word piece of
+// `text` (or ''), and `counted` is true exactly when the move cost one.
+// act()'s results also carry `device`, `moves` (the call's total so far)
+// and `solved`.
 //
 // ── THE EVIDENCE ─────────────────────────────────────────────────────
 // The owner's rule: "everything should be honest, just not the whole
@@ -286,22 +311,33 @@
 // WHAT THE MODEL LEAVES OUT, on purpose: a real trunk can carry more than
 // one fault at once, and a real break also leaves the still-connected
 // section without the terminator that sat at the far end. Neither is
-// modelled. Nothing electrical is beyond "has power" and "has no power":
-// no meter, no reading. Only four things can ever be wrong, where a real
-// call has causes this page does not model. No fault is dealt on an IP
-// run beyond Level 1's break on the chain, the ring is always healthy,
-// and no level offers a drawing that is out of date or partial.
+// modelled. Nothing electrical is beyond "has power" and "has no power",
+// and a comm card is only "failed quietly": no meter, no reading, no
+// lights. Level 2 offers four names for five faults (a break, which a
+// whole trunk offline is too, one controller without power, one with a
+// quietly failed comm card, a troublemaker, the router without power),
+// and nothing else can ever be wrong, where a real call has causes this
+// page does not model. No fault is dealt on an IP run beyond Level 1's
+// break on the chain, the ring is always healthy, and no level offers a
+// drawing that is out of date or partial.
 //
 // Every sentence about how a network behaves is said as this made-up
 // building's rule, never as a fact about real equipment. Some rest on the
-// owner's own words or on a lesson already on the site. Five are rules
-// made up for this building with no source in the field: the router and
+// owner's own words or on a lesson already on the site. Five were made up
+// for this building with no source in the field, and the owner agreed
+// all five as this building's rules on 2026-12-01
+// (docs/audits/2026-10-reentry/rulings.md, section 35): the router and
 // the switch are not on the list, every trunk offline is read as the
 // router, the IP runs stay online while the router has no power, a whole
 // trunk offline is read as a break next to the router, and one offline
-// controller is read as a controller without power. A troublemaker that
-// takes nothing offline is the lesson's picture, kept as a choice made
-// for this building. Never invent a new one.
+// controller is read as one controller offline on its own. That last
+// rule now carries his own fact from the field: a controller can have
+// power and still be offline on its own, because its comm card failed
+// quietly. So a lone offline controller is either one without power or
+// one with a quietly failed comm card, the list never says which, and a
+// stop at it does, power first. A troublemaker that takes nothing
+// offline is the lesson's picture, kept as a choice made for this
+// building. Never invent a new one.
 //
 // ── API (window.NetworkIsolation) ────────────────────────────────────
 //
@@ -339,7 +375,10 @@
 //     nextShift(level, seed, prev) → newShift(level, seed) when prev is
 //                                  null. Otherwise steps the seed by one,
 //                                  up to 64 times, while the first fault
-//                                  equals prev's first fault. The shift it
+//                                  opens on prev's first picture: the same
+//                                  fault, with 'unpowered' and 'card' at
+//                                  one controller counted as the same,
+//                                  since they look the same. The shift it
 //                                  returns carries the seed it was really
 //                                  dealt from.
 //     shiftFrom(level, calls)    → shift with chosen faults, one list a
@@ -646,7 +685,7 @@ const NetworkIsolation = (function () {
               'Looking is free. A stop at a new spot costs one move.',
           ] },
         { id: 2, title: 'Name it first', button: 'Level 2 · Name it first',
-          names: ['break', 'unpowered', 'talker', 'router'],
+          names: ['break', 'alone', 'talker', 'router'],
           chip: 'Offline and flaky',
           evidence: ['list', 'addresses', 'asbuilt-a', 'asbuilt-b', 'asbuilt-c', 'ip'],
           intro: 'Six calls, and not all of them are breaks. One thing is wrong on each call, and it is one of four things. ' +
@@ -661,16 +700,17 @@ const NetworkIsolation = (function () {
                   'In this building room numbers run odd along the north side of a wing and even along the south, ' +
                   'and a controller\'s MAC goes up with its room number. ' +
                   'Neither says where a controller sits on the wire: only the drawing shows that.',
-              'One of four things is wrong on a call: a break in a cable, one controller without power, ' +
+              'One of four things is wrong on a call: a break in a cable, one controller offline on its own, ' +
                   'a controller transmitting when it should not (the troublemaker), or the router without power. ' +
                   'The fault is never on an IP run. ' +
                   'Name it first, from the list and the drawings. The right name is free and a wrong name costs one move.',
               'In this building a break takes every controller past it on its trunk offline, and none before it. ' +
-                  'Here a controller without power passes the trunk through, so only that controller is offline. ' +
+                  'A controller offline on its own either has no power, or has power and a comm card that has failed quietly. ' +
+                  'Either way the trunk passes through it here, so only that controller is offline. A stop there says which. ' +
                   'No call starts with only the last controller on a trunk offline.',
               'In this building a troublemaker makes every controller on its trunk flaky and takes none offline. ' +
                   'Every trunk in this building starts at the router, and with the router without power the trunks are offline and the IP runs are online.',
-              'For a break, a controller without power or the router, you make stops. ' +
+              'For a break, a controller offline on its own or the router, you make stops. ' +
                   'A stop is one trip to one controller, or to the router or the switch. ' +
                   'It finds a break when the break is in the cable between that spot and the next device, on either side. ' +
                   'When it does not, it shows the trunk on both sides as far as the next device each way: ' +
@@ -688,18 +728,20 @@ const NetworkIsolation = (function () {
     ]);
 
     // The four names a level with a naming step offers, in button order.
-    // The right name for a 'trunk-dark' fault is 'break'.
+    // The right name for a 'trunk-dark' fault is 'break', and for an
+    // 'unpowered' or a 'card' fault 'alone': the list cannot tell those
+    // two apart, so no name may.
     const NAMES = deepFreeze([
-        { id: 'break',     label: 'A break in the cable' },
-        { id: 'unpowered', label: 'One controller without power' },
-        { id: 'talker',    label: 'A controller transmitting when it should not' },
-        { id: 'router',    label: 'The router without power' },
+        { id: 'break',  label: 'A break in the cable' },
+        { id: 'alone',  label: 'One controller offline on its own' },
+        { id: 'talker', label: 'A controller transmitting when it should not' },
+        { id: 'router', label: 'The router without power' },
     ]);
     const NAME_IDS = NAMES.map((n) => n.id);
 
     // The seed each level opens on. Chosen, not drawn: Level 1 opens on
     // the break between 212 and 211 on Trunk B, and Level 2 on room 105
-    // without power. Pinned by the engine spec.
+    // offline on its own. Pinned by the engine spec.
     const OPENING = deepFreeze({ 1: 36, 2: 291 });
 
     function levelRow(level) {
@@ -975,26 +1017,36 @@ const NetworkIsolation = (function () {
 
     // ── Faults, deals and shifts ─────────────────────────────────────
     const TRUNKS = ['A', 'B', 'C'];
+    // The lone-controller card ('alone') deals one of these two kinds,
+    // chosen by the shift's last draw. Both take one controller offline
+    // and pass the trunk through, so both have unpowered's picture.
+    const ALONE = ['unpowered', 'card'];
+    const isAlone = (kind) => ALONE.indexOf(kind) !== -1;
     const DECKS = {
         1: [{ kind: 'break', net: 'A' }, { kind: 'break', net: 'A' }, { kind: 'break', net: 'B' },
             { kind: 'break', net: 'B' }, { kind: 'break', net: 'C' }, { kind: 'break', net: 'IPC' }],
         2: [{ kind: 'break', net: 'trunk' }, { kind: 'break', net: 'trunk' }, { kind: 'trunk-dark', net: 'trunk' },
-            { kind: 'unpowered', net: 'trunk' }, { kind: 'talker', net: 'trunk' }, { kind: 'router', net: null }],
+            { kind: 'alone', net: 'trunk' }, { kind: 'talker', net: 'trunk' }, { kind: 'router', net: null }],
     };
     function range(kind, net) {                 // inclusive [lo, hi], or null
         if (kind === 'router') return null;
         const n = routeOf(net).length;
         if (kind === 'break') return [1, n - 2];
         if (kind === 'trunk-dark') return [0, 0];
-        if (kind === 'unpowered') return [0, n - 2];
+        if (kind === 'alone' || isAlone(kind)) return [0, n - 2];
         return [0, n - 1];                      // talker
     }
     const sameFault = (a, b) => a.kind === b.kind && a.net === b.net && a.at === b.at;
+    // The same opening picture: the same fault, with the two lone kinds
+    // at one controller counted as one, since nothing shows them apart.
+    const pictureKind = (kind) => (isAlone(kind) ? 'alone' : kind);
+    const samePicture = (a, b) => pictureKind(a.kind) === pictureKind(b.kind) && a.net === b.net && a.at === b.at;
 
     // Every fault the level can deal, derived from DECKS: the level's
     // cards in deck order, a card that repeats an earlier one (same kind
-    // and net) dropped, a 'trunk' card made three (A, B and C in that
-    // order), and each given every `at` in range(kind, net) ascending.
+    // and net) dropped, the 'alone' card made its two kinds ('unpowered',
+    // then 'card'), a 'trunk' card made three (A, B and C in that order),
+    // and each given every `at` in range(kind, net) ascending.
     function deals(level) {
         levelRow(level);
         const out = [];
@@ -1002,11 +1054,14 @@ const NetworkIsolation = (function () {
         DECKS[level].forEach((card) => {
             if (seen.some((c) => c.kind === card.kind && c.net === card.net)) return;
             seen.push(card);
+            const kinds = card.kind === 'alone' ? ALONE : [card.kind];
             const nets = card.net === 'trunk' ? TRUNKS : [card.net];
-            nets.forEach((net) => {
-                const rg = range(card.kind, net);
-                if (!rg) { out.push({ kind: card.kind, net: net, at: null }); return; }
-                for (let at = rg[0]; at <= rg[1]; at++) out.push({ kind: card.kind, net: net, at: at });
+            kinds.forEach((kind) => {
+                nets.forEach((net) => {
+                    const rg = range(kind, net);
+                    if (!rg) { out.push({ kind: kind, net: net, at: null }); return; }
+                    for (let at = rg[0]; at <= rg[1]; at++) out.push({ kind: kind, net: net, at: at });
+                });
             });
         });
         return out;
@@ -1058,7 +1113,9 @@ const NetworkIsolation = (function () {
 
     // Six calls dealt from one seed, by the fixed algorithm the specs'
     // pinned numbers come from: five draws for the shuffle, then two
-    // draws a card, used or not.
+    // draws a card, used or not, then the lone card's kind from one last
+    // draw, used or not (Level 1 has no lone card). The last draw comes
+    // after all the others, so it moves no other card's net or `at`.
     function newShift(level, seed) {
         levelRow(level);
         const s = seed >>> 0;
@@ -1072,7 +1129,7 @@ const NetworkIsolation = (function () {
         const used = {};                                      // kind -> trunks already used
         for (const card of deck) {
             const r1 = next();                                // always two draws a card,
-            const r2 = next();                                // used or not: 17 draws a shift
+            const r2 = next();                                // used or not: draws 6 to 17
             let net = card.net;
             if (card.net === 'trunk') {
                 let k = Math.floor(r1 * 3);
@@ -1090,18 +1147,22 @@ const NetworkIsolation = (function () {
             }
             faults.push({ kind: card.kind, net, at });
         }
+        const r3 = next();                                    // draw 18: the lone card's kind
+        faults.forEach((f) => { if (f.kind === 'alone') f.kind = ALONE[r3 < 0.5 ? 0 : 1]; });
         return build(level, faults.map(f => [f]), s);
     }
 
     // "New shift" never opens on the call the player just saw first: the
-    // seed steps by one, up to 64 times, while the first fault is the same
-    // as prev's. The shift returned carries the seed it was really dealt
+    // seed steps by one, up to 64 times, while the first fault opens on
+    // the same picture as prev's (a controller without power and one with
+    // a failed comm card at the same spot look the same, so they count as
+    // the same). The shift returned carries the seed it was really dealt
     // from, so a caller that wants it again uses that seed.
     function nextShift(level, seed, prev) {
         let shift = newShift(level, seed);
         if (prev === null || prev === undefined) return shift;
         const first = prev.calls[0].faults[0];
-        for (let step = 0; step < 64 && sameFault(shift.calls[0].faults[0], first); step++) {
+        for (let step = 0; step < 64 && samePicture(shift.calls[0].faults[0], first); step++) {
             shift = newShift(level, (shift.seed + 1) >>> 0);
         }
         return shift;
@@ -1169,7 +1230,7 @@ const NetworkIsolation = (function () {
         const i = routeOf(f.net).indexOf(c.id);
         if (f.kind === 'break') return i >= f.at ? 'offline' : 'online';
         if (f.kind === 'trunk-dark') return 'offline';
-        if (f.kind === 'unpowered') return i === f.at ? 'offline' : 'online';
+        if (isAlone(f.kind)) return i === f.at ? 'offline' : 'online';
         if (split === null) return 'flaky';
         if (i > split) return 'offline';
         return f.at <= split ? 'flaky' : 'online';
@@ -1238,7 +1299,7 @@ const NetworkIsolation = (function () {
         const route = f.net === null ? null : routeOf(f.net);
         if (f.kind === 'break') return { type: 'break', net: f.net, up: route[f.at - 1], down: route[f.at] };
         if (f.kind === 'trunk-dark') return { type: 'break', net: f.net, up: 'ROUTER', down: route[0] };
-        if (f.kind === 'unpowered') return { type: 'unpowered', net: f.net, device: route[f.at] };
+        if (isAlone(f.kind)) return { type: f.kind, net: f.net, device: route[f.at] };
         if (f.kind === 'router') return { type: 'router', device: 'ROUTER' };
         return { type: 'talker', net: f.net, device: route[f.at] };
     }
@@ -1246,6 +1307,7 @@ const NetworkIsolation = (function () {
     function summaryOf(found) {
         if (found.type === 'break') return 'Break between ' + DEVICE[found.up].short + ' and ' + DEVICE[found.down].short;
         if (found.type === 'unpowered') return DEVICE[found.device].short + ' without power';
+        if (found.type === 'card') return DEVICE[found.device].short + ' with a failed comm card';
         if (found.type === 'router') return 'The router without power';
         return DEVICE[found.device].short + ' transmitting when it should not';
     }
@@ -1258,8 +1320,10 @@ const NetworkIsolation = (function () {
     // split's. A break found AT a controller the list shows offline opens
     // with that controller's power line, power before the cable at the
     // dead controller as the owner does it. A find at an online controller
-    // or at the router has no power line. A controller without power is
-    // found at itself, and its find already opens with "has no power".
+    // or at the router has no power line. A lone offline controller is
+    // found at itself, and its find opens with its power line too: "has no
+    // power" without power, and "has power, and the trunk is live on both
+    // sides of it" before a comm card that has failed quietly.
     function foundWords(f, found, d) {
         const power = !isHead(d) && statusOf(f, null, d) === 'offline' ? d.short + ' has power. ' : '';
         if (f.kind === 'break') {
@@ -1284,6 +1348,13 @@ const NetworkIsolation = (function () {
             const reason = 'In this building a controller without power on a trunk still passes the trunk through, so only ' +
                 short + ' is offline.';
             return { text: 'Found it. ' + short + ' has no power. ' + reason, reason: reason };
+        }
+        if (f.kind === 'card') {
+            const short = DEVICE[found.device].short;
+            const reason = 'In this building a controller whose comm card fails that way drops off the list alone and ' +
+                'still passes the trunk through, so only ' + short + ' is offline.';
+            return { text: 'Found it. ' + short + ' has power, and the trunk is live on both sides of it. ' +
+                'Its comm card has failed quietly. ' + reason, reason: reason };
         }
         const reason = 'Every trunk in this building starts at the router, so trunks A, B and C are all offline.';
         return { text: 'Found it. The router has no power. ' + reason, reason: reason };
@@ -1341,15 +1412,23 @@ const NetworkIsolation = (function () {
     }
 
     // ── Names ────────────────────────────────────────────────────────
-    function rightName(f) { return f.kind === 'trunk-dark' ? 'break' : f.kind; }
+    function rightName(f) {
+        if (f.kind === 'trunk-dark') return 'break';
+        return isAlone(f.kind) ? 'alone' : f.kind;
+    }
 
+    // The right name's words, by the fault's kind. A controller without
+    // power and one with a failed comm card share theirs word for word:
+    // a name cannot tell them apart, and only the stop at it can.
+    const ALONE_RIGHT = ['One controller is offline, and the controllers past it on its trunk are online.',
+        'Of the four, that is one controller offline on its own. Go and check it.'];
     const RIGHT = {
         'break': ['The offline controllers run to the end of their trunk on its drawing, with nothing online past them.',
             'Of the four, that is a break. Go and find it.'],
         'trunk-dark': ['Every controller on one trunk is offline and the other trunks are online.',
             'Of the four, that is a break. Go and find it.'],
-        'unpowered': ['One controller is offline, and the controllers past it on its trunk are online.',
-            'Of the four, that is one controller without power. Go and check it.'],
+        'unpowered': ALONE_RIGHT,
+        'card': ALONE_RIGHT,
         'talker': ['Nothing is offline, and every controller on one trunk is flaky.',
             'Of the four, that is a controller transmitting when it should not. Split the trunk to find it.'],
         'router': ['Trunks A, B and C are all offline, and the IP runs are online.',
@@ -1365,21 +1444,21 @@ const NetworkIsolation = (function () {
         let why;
         if (picked === 'break') {
             not = 'Not a break';
-            if (f.kind === 'unpowered') {
+            if (isAlone(f.kind)) {
                 why = 'In this building a break takes every controller past it offline, and the controllers past the offline one on its trunk are online.';
             } else if (f.kind === 'talker') {
                 why = 'In this building a break takes controllers offline, and nothing is offline. A whole trunk is flaky.';
             } else {
                 why = 'A break is on one trunk, and controllers on three trunks are offline.';
             }
-        } else if (picked === 'unpowered') {
+        } else if (picked === 'alone') {
             if (f.kind === 'talker') {
-                not = 'Not a controller without power';
+                not = 'Not one controller offline on its own';
                 why = flakyOnly;
             } else {
                 not = 'Not one controller';
                 why = countStatus(f, null, 'offline') + ' controllers are offline, and in this building a controller ' +
-                    'without power on a trunk takes only itself offline.';
+                    'without power or with a quietly failed comm card on a trunk takes only itself offline.';
             }
         } else if (picked === 'talker') {
             not = 'Not a controller transmitting when it should not';
@@ -1445,7 +1524,7 @@ const NetworkIsolation = (function () {
         const i = routeOf(f.net).indexOf(d.id);
         if (f.kind === 'break') return i === f.at || i === f.at - 1;
         if (f.kind === 'trunk-dark') return i === 0;
-        if (f.kind === 'unpowered') return i === f.at;
+        if (isAlone(f.kind)) return i === f.at;
         return false;
     }
 
@@ -1492,7 +1571,7 @@ const NetworkIsolation = (function () {
             code = isTrunk(d.net) ? 'router-dark' : 'other-network';
         } else if (d.net !== f.net) {
             code = 'other-network';
-        } else if (f.kind === 'unpowered') {
+        } else if (isAlone(f.kind)) {
             code = 'not-this-one';
         } else {
             code = routeOf(f.net).indexOf(d.id) < f.at ? 'upstream' : 'downstream';
@@ -1879,7 +1958,8 @@ const NetworkIsolation = (function () {
     //      ROUTER.
     //   3. Exactly one net has offline controllers, and a complete print
     //      of it is in the offer. Take the offline ones in that print's
-    //      order. One, and not the last on the run: unpowered, first that
+    //      order. One, and not the last on the run: alone (one controller
+    //      offline on its own, whichever its cause), first that
     //      controller. Two or more running unbroken to the end of the run:
     //      break, first the first of them.
     //   4. Anything else: null.
@@ -1929,7 +2009,7 @@ const NetworkIsolation = (function () {
         if (!run) return null;
         const dark = run.ids.filter((id) => status[id] === 'offline');
         const last = run.ids[run.ids.length - 1];
-        if (dark.length === 1 && dark[0] !== last) return { name: 'unpowered', first: dark[0] };
+        if (dark.length === 1 && dark[0] !== last) return { name: 'alone', first: dark[0] };
         if (dark.length >= 2 && dark.length === run.ids.length - run.ids.indexOf(dark[0])) {
             return { name: 'break', first: dark[0] };
         }
