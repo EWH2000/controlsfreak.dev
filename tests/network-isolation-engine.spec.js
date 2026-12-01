@@ -14,7 +14,8 @@
 // THE NUMBERS. Tests are numbered as the build spec's engine-test table
 // numbers them, so each build step adds its own in order. The pinned
 // figures (34 and 109 deals, the opening shifts, the repair-loop counts,
-// the reach seeds, the largest step) are the build spec's. Where a test
+// the reach seeds, the largest step, and section 6.2's totals for the
+// three scripted players) are the build spec's. Where a test
 // re-derives something, it does so from the spec's own rules written out
 // here, never by calling back into the function under test.
 //
@@ -541,7 +542,9 @@ function sweepNames() {
     return out;
 }
 
-// For the evidence player's play (6.1), once step 3 adds player().
+// ── Step 3: the scripted players (6.1) ─────────────────────────────────
+// A call is played through view() only: the player is handed the view and
+// nothing else, exactly as the build spec's helper does it.
 function playCall(kind, shift, opts) {          // until the call in play is closed
     for (let guard = 0; guard < 500; guard++) {
         const v = NI.view(shift);
@@ -551,6 +554,118 @@ function playCall(kind, shift, opts) {          // until the call in play is clo
     }
     throw new Error('player never closed the call');
 }
+
+// playCall with a log of every move: the move, its result, and from the
+// view it was made on only the unit and the offline ids (whole views would
+// cost a few hundred megabytes over every deal and player).
+function playLogged(kind, shift, opts) {
+    const log = [];
+    for (let guard = 0; guard < 500; guard++) {
+        const v = NI.view(shift);
+        if (v.phase === 'closed' || v.phase === 'done') return { v, log };
+        const m = NI.player(kind, v, opts);
+        const r = m.type === 'name' ? NI.name(shift, m.id) : NI.act(shift, m.device);
+        log.push({ m, r, unit: v.unit, offline: v.devices.filter((d) => d.status === 'offline').map((d) => d.id) });
+    }
+    throw new Error('player never closed the call');
+}
+
+// The four players 6.2 compares: the walker, the walker with Level 1's
+// idea, the lesson's method and the one who uses all the evidence.
+const PLAYERS = [
+    { key: 'walker',      kind: 'walker',   opts: undefined },
+    { key: 'walkerReads', kind: 'walker',   opts: { readsNetwork: true } },
+    { key: 'method',      kind: 'method',   opts: undefined },
+    { key: 'evidence',    kind: 'evidence', opts: undefined },
+];
+
+// Every player on every deal, each deal a one-call shift from shiftFrom
+// (6.2's "all deals"). "Moves" is view().shift.moves once the shift is
+// done. Worked out once a worker and never changed by a test: the records
+// are read-only, so sharing them cannot couple two tests.
+let PLAYS = null;
+function allPlays() {
+    if (PLAYS) return PLAYS;
+    PLAYS = { 1: [], 2: [] };
+    for (const level of [1, 2]) {
+        for (const f of NI.deals(level)) {
+            const by = {};
+            for (const p of PLAYERS) {
+                const { v, log } = playLogged(p.kind, NI.shiftFrom(level, [[f]]), p.opts);
+                by[p.key] = {
+                    phase: v.phase, moves: v.shift.moves, wrong: v.moves.wrongNames, stops: v.moves.stops,
+                    splits: v.moves.splits, par: v.shift.par, target: v.shift.target,
+                    score: v.score, text: v.shift.text, log,
+                };
+            }
+            PLAYS[level].push({ f, key: faultText(f), by });
+        }
+    }
+    return PLAYS;
+}
+
+// A player's moves on a call depend only on the call's fault, so the seed
+// sweeps play each player once a deal, keep the counts in a map keyed by
+// the fault, and sum them per seed (10.1, Cost). Test 23 replays whole
+// shifts on a slice of seeds to prove that premise rather than assume it.
+function playsByFault(level) {
+    const map = {};
+    allPlays()[level].forEach((p) => { map[p.key] = p.by; });
+    return map;
+}
+function seedSums(level) {
+    const map = playsByFault(level);
+    const out = [];
+    for (let seed = 0; seed < SEEDS; seed++) {
+        const faults = NI.newShift(level, seed).calls.map((k) => k.faults[0]);
+        const sum = { seed, faults, par: 0, target: 0, clean: true };
+        PLAYERS.forEach((p) => { sum[p.key] = 0; });
+        for (const f of faults) {
+            const by = map[faultText(f)];
+            PLAYERS.forEach((p) => { sum[p.key] += by[p.key].moves; });
+            sum.par += by.evidence.par;
+            sum.target += by.evidence.target;
+            sum.clean = sum.clean && by.evidence.score.every((s) => s.clean);
+        }
+        out.push(sum);
+    }
+    return out;
+}
+
+// 6.1's walk order, written out from its sentence: the router, Trunk A's
+// route, Trunk B's, Trunk C's, the switch, the IP chain's route and the
+// IP ring's.
+const SPEC_WALK = ['ROUTER'].concat(routeOf('A'), routeOf('B'), routeOf('C'), ['SWITCH'], routeOf('IPC'), routeOf('IPR'));
+
+// A copy of a view with one more controller offline, its row, its spoken
+// name and both list groups made to agree, so a reading taken from either
+// the rows or the lists sees the doctoring.
+function doctorOffline(view, id) {
+    const v = plain(view);
+    const d = v.devices.find((x) => x.id === id);
+    d.status = 'offline';
+    d.aria = d.label + ', ' + d.address + ', offline';
+    const items = v.devices.filter((x) => x.status === 'offline').map((x) => ({ id: x.id, short: ROW[x.id].short, address: x.address }));
+    v.lists.offline = { head: 'Supervisor: offline now (' + items.length + ')', items };
+    v.lists.online = v.devices.filter((x) => x.status === 'online').length + ' controllers are online.';
+    return v;
+}
+
+function deepFreeze(o) {
+    if (o && typeof o === 'object' && !Object.isFrozen(o)) {
+        Object.keys(o).forEach((k) => deepFreeze(o[k]));
+        Object.freeze(o);
+    }
+    return o;
+}
+
+// The result codes of 4.4, 4.5, 4.7 (nextCall) and 4.10, table by table.
+const CODE_TABLES = {
+    name:  ['done', 'no-names', 'named-already', 'name-repeat', 'name-right', 'name-wrong'],
+    stop:  ['done', 'name-first', 'repeat', 'found', 'head-fine', 'other-network', 'upstream', 'downstream', 'not-this-one', 'router-dark'],
+    next:  ['next', 'not-yet', 'shift-done'],
+    split: ['done', 'split-at-head', 'repeat', 'split-steady', 'nothing-past', 'cut-off-part', 'known-stable', 'connected-part', 'known-flaky', 'found'],
+};
 
 test.describe('network-isolation engine', () => {
 
@@ -1886,8 +2001,8 @@ test.describe('network-isolation engine', () => {
         expect(v.score.map((s) => s.clean)).toEqual([true, false]);
 
         // The Level 2 opening shift read right and split at the middle, by
-        // hand: 9 moves, par 10, target 9, a clean shift. (The evidence
-        // player plays the same shift in the next test.)
+        // hand: 9 moves, par 10, target 9, a clean shift. The evidence
+        // player plays the same shift below.
         const best = NI.newShift(2, NI.OPENING[2]);
         for (let i = 0; i < 6; i++) {
             const f = NI.truth(best)[0];
@@ -1908,6 +2023,25 @@ test.describe('network-isolation engine', () => {
         v = plain(NI.view(best));
         expect(v.shift).toEqual({ moves: 9, done: true, clean: 6, par: 10, target: 9, text: 'Shift done: 6 calls in 9 moves. That is a clean shift.' });
 
+        // The Level 2 opening shift played by the evidence player: 9 moves,
+        // shift.par 10, shift.target 9, a clean shift. Its score and shift
+        // line are the ones played by hand above (by hand a break was found
+        // from the controller before it, the player finds it from the first
+        // one offline, so the stops differ by device and by nothing else).
+        const played = NI.newShift(2, NI.OPENING[2]);
+        for (let i = 0; i < 6; i++) {
+            playCall('evidence', played);
+            NI.nextCall(played);
+        }
+        const vp = plain(NI.view(played));
+        expect(vp.shift.moves).toBe(9);
+        expect(vp.shift.par).toBe(10);
+        expect(vp.shift.target).toBe(9);
+        expect(vp.shift.text.endsWith('That is a clean shift.')).toBe(true);
+        expect(vp.shift).toEqual(v.shift);
+        expect(vp.score).toEqual(v.score);
+        expect(NI.player('evidence', NI.view(played)), 'a done shift has no next move').toBe(null);
+
         // nextCall's three codes.
         const nc = NI.newShift(2, NI.OPENING[2]);
         expect(plain(NI.nextCall(nc))).toEqual({ code: 'not-yet', counted: false, text: 'Close this call first.', reason: '' });
@@ -1926,19 +2060,464 @@ test.describe('network-isolation engine', () => {
         expect(NI.againText(14, 9)).toBe('Last time on this shift: 9 moves. This time: 14.');
     });
 
-    // Waits for step 3's player(): the rest of test 19, the Level 2
-    // opening shift played by the evidence player.
-    test.fixme('19: scores, the evidence player on the Level 2 opening shift', () => {
-        const shift = NI.newShift(2, NI.OPENING[2]);
-        for (let i = 0; i < 6; i++) {
-            playCall('evidence', shift);
-            NI.nextCall(shift);
+    // ── 20 ─────────────────────────────────────────────────────────────
+    test('20: honest, no coin toss', () => {
+        test.setTimeout(30000);
+        const plays = allPlays();
+        const c = checker();
+        let nonTalker = 0;
+        let firstStopFinds = 0;
+        let level2 = 0;
+        let talkers = 0;
+        const needs = { A: [], B: [], C: [] };
+        for (const level of [1, 2]) {
+            for (const { f, by } of plays[level]) {
+                const e = by.evidence;
+                const where = () => 'L' + level + ' ' + faultText(f) + ', evidence player';
+                c.check(e.phase === 'done' && e.score.length === 1, () => where() + ': the call never closed');
+                // H2: on all 109 Level 2 deals, never a name-wrong.
+                if (level === 2) {
+                    level2 += 1;
+                    c.check(e.wrong === 0 && e.log.every((x) => x.r.code !== 'name-wrong'), () => where() + ': a wrong name');
+                    c.check(e.log[0].m.type === 'name' && e.log[0].r.code === 'name-right', () => where() + ': the first move is not the right name');
+                }
+                if (f.kind !== 'talker') {
+                    // H1: the first act is a find. One stop, every time.
+                    nonTalker += 1;
+                    const acts = e.log.filter((x) => x.m.type === 'act');
+                    if (c.check(acts.length === 1 && acts[0].r.code === 'found' && e.stops === 1 && e.moves === 1,
+                        () => where() + ': ' + acts.map((x) => x.m.device + ' ' + x.r.code).join(', '))) firstStopFinds += 1;
+                } else {
+                    // H3: closed in at most splitsFor(n) splits.
+                    talkers += 1;
+                    const bound = NI.splitsFor(routeOf(f.net).length);
+                    c.check(e.splits <= bound && e.moves === e.splits && e.stops === 0, () => where() + ': ' + e.splits + ' splits against ' + bound);
+                    needs[f.net].push(e.splits);
+                }
+                // H5 on every deal: moves equal the target, the row is clean,
+                // and the shift line says so.
+                c.check(e.moves === e.target && e.score.every((s) => s.clean) && e.text.endsWith('That is a clean shift.'),
+                    () => where() + ': ' + e.moves + ' moves, target ' + e.target + ', ' + e.text);
+            }
         }
-        const v = plain(NI.view(shift));
-        expect(v.shift.moves).toBe(9);
-        expect(v.shift.par).toBe(10);
-        expect(v.shift.target).toBe(9);
-        expect(v.shift.text.endsWith('That is a clean shift.')).toBe(true);
+        finish(c);
+        expect(nonTalker, '34 at Level 1 and 71 at Level 2').toBe(105);
+        expect(firstStopFinds).toBe(105);
+        expect(level2).toBe(109);
+        expect(talkers).toBe(38);
+        // H3's second half: on each trunk some talker needs exactly the bound.
+        expect([needs.A.length, needs.B.length, needs.C.length]).toEqual([12, 20, 6]);
+        expect([Math.max(...needs.A), Math.max(...needs.B), Math.max(...needs.C)])
+            .toEqual([NI.splitsFor(12), NI.splitsFor(20), NI.splitsFor(6)]);
+        expect([Math.max(...needs.A), Math.max(...needs.B), Math.max(...needs.C)]).toEqual([4, 5, 3]);
+
+        // H5 on every seed from 0 to 1999, through the map: the evidence
+        // player's moves are the shift's target, and every call is clean.
+        const h5 = checker();
+        for (const level of [1, 2]) {
+            for (const s of seedSums(level)) {
+                h5.check(s.evidence === s.target && s.clean, () => 'L' + level + ' seed ' + s.seed + ': ' + s.evidence + ' moves, target ' + s.target);
+            }
+        }
+        finish(h5, 2 * SEEDS);
+
+        // H5 on whole shifts, read off view() itself: the opening shifts and
+        // seeds 0 to 199 on both levels, played call by call.
+        const whole = checker();
+        for (const level of [1, 2]) {
+            const seeds = [NI.OPENING[level]];
+            for (let seed = 0; seed < 200; seed++) seeds.push(seed);
+            for (const seed of seeds) {
+                const shift = NI.newShift(level, seed);
+                for (let i = 0; i < 6; i++) {
+                    playCall('evidence', shift);
+                    NI.nextCall(shift);
+                }
+                const v = NI.view(shift);
+                whole.check(v.phase === 'done' && v.shift.done && v.shift.moves === v.shift.target && v.score.length === 6 &&
+                    v.score.every((s) => s.clean) && v.shift.clean === 6 && v.shift.text.endsWith('That is a clean shift.'),
+                () => 'L' + level + ' seed ' + seed + ': ' + v.shift.moves + ' moves, target ' + v.shift.target + ', ' + v.shift.text);
+            }
+        }
+        finish(whole, 2 * 201);
+    });
+
+    // ── 21 ─────────────────────────────────────────────────────────────
+    test("21: Level 1's idea", () => {
+        const plays = allPlays();
+        // The devices the walk order holds on nets ahead of the faulted one:
+        // everything before the net's last controller that is neither on its
+        // route nor its head (with readsNetwork the walker keeps the head).
+        const ahead = (net) => {
+            const route = routeOf(net);
+            const end = SPEC_WALK.indexOf(route[route.length - 1]);
+            return SPEC_WALK.slice(0, end + 1).filter((id) => id !== NETS[net].head && route.indexOf(id) === -1).length;
+        };
+        const AHEAD = { A: ahead('A'), B: ahead('B'), C: ahead('C'), IPC: ahead('IPC') };
+        expect(AHEAD).toEqual({ A: 0, B: 12, C: 32, IPC: 39 });
+
+        // L1a: walker minus walker with readsNetwork is exactly that, deal by deal.
+        const c = checker();
+        let above = 0;
+        for (const { f, by } of plays[1]) {
+            const d = by.walker.moves - by.walkerReads.moves;
+            c.check(d === AHEAD[f.net], () => faultText(f) + ': walker ' + by.walker.moves + ', with readsNetwork ' + by.walkerReads.moves);
+            c.check(by.walker.phase === 'done' && by.walkerReads.phase === 'done', () => faultText(f) + ': a walker never closed the call');
+            if (d > 0) above += 1;
+        }
+        finish(c, 34 * 2);
+        expect(above).toBe(24);
+
+        // L1b: on every seed the Level 1 shift costs the walker exactly 95
+        // more: two calls on Trunk B, one on Trunk C, one on the IP chain.
+        expect(AHEAD.A * 2 + AHEAD.B * 2 + AHEAD.C + AHEAD.IPC).toBe(95);
+        const b = checker();
+        for (const s of seedSums(1)) {
+            b.check(s.walker - s.walkerReads === 95, () => 'seed ' + s.seed + ': walker ' + s.walker + ', with readsNetwork ' + s.walkerReads);
+        }
+        finish(b, SEEDS);
+
+        // L1c: the evidence and method players never stop on a net with
+        // nothing offline. Checked on every stop they make on either level.
+        const stops = checker();
+        let level1Stops = 0;
+        for (const level of [1, 2]) {
+            for (const { f, by } of plays[level]) {
+                for (const key of ['method', 'evidence']) {
+                    for (const x of by[key].log) {
+                        if (x.m.type !== 'act' || x.unit !== 'stop') continue;
+                        const id = x.m.device;
+                        const nets = isHeadId(id) ? NI.BUILDING.nets.filter((n) => n.head === id).map((n) => n.id) : [ROW[id].net];
+                        const offNets = new Set(x.offline.map((o) => ROW[o].net));
+                        stops.check(nets.some((n) => offNets.has(n)), () => 'L' + level + ' ' + faultText(f) + ', ' + key + ' stopped at ' + id);
+                        if (level === 1) level1Stops += 1;
+                    }
+                }
+            }
+        }
+        finish(stops, 2 * 105);
+        expect(level1Stops, 'one stop each, both players, all 34 deals').toBe(68);
+    });
+
+    // ── 22 ─────────────────────────────────────────────────────────────
+    test("22: Level 2's idea", () => {
+        const plays = allPlays();
+        // L2a: method minus evidence is the method player's wrong names.
+        const c = checker();
+        const buckets = {};
+        for (const { f, by } of plays[2]) {
+            const d = by.method.moves - by.evidence.moves;
+            c.check(d === by.method.wrong, () => faultText(f) + ': method ' + by.method.moves + ', evidence ' + by.evidence.moves + ', ' + by.method.wrong + ' wrong');
+            const want = f.kind === 'unpowered' ? 1 : f.kind === 'router' ? 3 : 0;
+            c.check(by.method.wrong === want, () => faultText(f) + ': ' + by.method.wrong + ' wrong names');
+            buckets[d] = (buckets[d] || 0) + 1;
+        }
+        finish(c, 109 * 2);
+        expect(buckets, '35 unpowered, the router, the other 73').toEqual({ 0: 73, 1: 35, 3: 1 });
+        expect(plays[2].filter((p) => p.f.kind === 'unpowered')).toHaveLength(35);
+
+        // L2b: on every seed the Level 2 shift costs the method player
+        // exactly 4 more than the evidence player, and the Level 1 shift
+        // costs them the same.
+        const s = checker();
+        for (const level of [1, 2]) {
+            for (const x of seedSums(level)) {
+                s.check(x.method - x.evidence === (level === 2 ? 4 : 0), () => 'L' + level + ' seed ' + x.seed + ': method ' + x.method + ', evidence ' + x.evidence);
+            }
+        }
+        finish(s, 2 * SEEDS);
+    });
+
+    // ── 23 ─────────────────────────────────────────────────────────────
+    test('23: the pinned totals', () => {
+        test.setTimeout(30000);
+        const plays = allPlays();
+        const total = (level, fn) => plays[level].reduce((a, p) => a + fn(p), 0);
+        const totals = (level) => ({
+            deals: plays[level].length,
+            walker: total(level, (p) => p.by.walker.moves),
+            walkerReads: total(level, (p) => p.by.walkerReads.moves),
+            method: total(level, (p) => p.by.method.moves),
+            evidence: total(level, (p) => p.by.evidence.moves),
+            par: total(level, (p) => p.by.evidence.par),
+            wrong: ['walker', 'method', 'evidence'].map((k) => total(level, (p) => p.by[k].wrong)),
+        });
+        expect(totals(1)).toEqual({ deals: 34, walker: 695, walkerReads: 273, method: 34, evidence: 34, par: 34, wrong: [0, 0, 0] });
+        expect(totals(2)).toEqual({ deals: 109, walker: 2162, walkerReads: 998, method: 257, evidence: 219, par: 237, wrong: [114, 38, 0] });
+        // Every player closed every call, and the par is every player's.
+        const closed = checker();
+        for (const level of [1, 2]) {
+            for (const p of plays[level]) {
+                for (const { key } of PLAYERS) {
+                    closed.check(p.by[key].phase === 'done' && p.by[key].par === p.by.evidence.par && p.by[key].score.length === 1,
+                        () => 'L' + level + ' ' + p.key + ' ' + key + ': ' + p.by[key].phase + ', par ' + p.by[key].par);
+                }
+            }
+        }
+        finish(closed, 143 * PLAYERS.length);
+
+        const seedTotals = (level) => {
+            const out = { walker: 0, method: 0, evidence: 0, par: 0, target: 0, under: 0, byTarget: {} };
+            for (const s of seedSums(level)) {
+                out.walker += s.walker;
+                out.method += s.method;
+                out.evidence += s.evidence;
+                out.par += s.par;
+                out.target += s.target;
+                if (s.target < s.par) out.under += 1;
+                out.byTarget[s.target] = (out.byTarget[s.target] || 0) + 1;
+            }
+            return out;
+        };
+        expect(seedTotals(1)).toEqual({ walker: 270170, method: 12000, evidence: 12000, par: 12000, target: 12000, under: 0, byTarget: { 6: 2000 } });
+        expect(seedTotals(2)).toEqual({ walker: 189137, method: 25226, evidence: 17226, par: 18046, target: 17226, under: 820,
+            byTarget: { 7: 208, 8: 641, 9: 868, 10: 283 } });
+
+        // The first seed by which every deal has been dealt.
+        for (const [level, want] of [[1, 37], [2, 171]]) {
+            const left = new Set(NI.deals(level).map(faultText));
+            let seed = 0;
+            for (; seed < SEEDS; seed++) {
+                NI.newShift(level, seed).calls.forEach((k) => left.delete(faultText(k.faults[0])));
+                if (left.size === 0) break;
+            }
+            expect(seed, 'level ' + level).toBe(want);
+        }
+
+        // The premise behind the map: whole shifts played call by call cost
+        // each player exactly the sum of its one-call deals, and the shift's
+        // own par and target are the sums too. Seeds 0 to 24, both levels.
+        const premise = checker();
+        for (const level of [1, 2]) {
+            const sums = seedSums(level);
+            for (let seed = 0; seed < 25; seed++) {
+                for (const p of PLAYERS) {
+                    const shift = NI.newShift(level, seed);
+                    for (let i = 0; i < 6; i++) {
+                        playCall(p.kind, shift, p.opts);
+                        NI.nextCall(shift);
+                    }
+                    const v = NI.view(shift);
+                    premise.check(v.shift.done && v.shift.moves === sums[seed][p.key] && v.shift.par === sums[seed].par &&
+                        v.shift.target === sums[seed].target,
+                    () => 'L' + level + ' seed ' + seed + ' ' + p.key + ': ' + v.shift.moves + ' against ' + sums[seed][p.key]);
+                }
+            }
+        }
+        finish(premise, 2 * 25 * PLAYERS.length);
+
+        // The order between the players. method never costs less than
+        // evidence. walker never does on a call that is not a talker. On
+        // talkers it holds in total but not deal by deal: the walker's very
+        // first split finds the talker at Trunk A's first controller, 3
+        // moves against 4.
+        const order = checker();
+        const walkerUnder = [];
+        let talkerWalker = 0;
+        let talkerEvidence = 0;
+        for (const level of [1, 2]) {
+            for (const { f, key, by } of plays[level]) {
+                order.check(by.method.moves >= by.evidence.moves, () => 'L' + level + ' ' + key + ': method under evidence');
+                if (f.kind !== 'talker') {
+                    order.check(by.walker.moves >= by.evidence.moves, () => 'L' + level + ' ' + key + ': walker under evidence');
+                } else {
+                    talkerWalker += by.walker.moves;
+                    talkerEvidence += by.evidence.moves;
+                    if (by.walker.moves < by.evidence.moves) walkerUnder.push(key + ': ' + by.walker.moves + ' against ' + by.evidence.moves);
+                }
+            }
+        }
+        finish(order, 143 + 105);
+        expect(talkerWalker).toBeGreaterThan(talkerEvidence);
+        expect(walkerUnder).toHaveLength(1);
+        expect(walkerUnder).toEqual(['talker A 0: 3 against 4']);
+        expect(routeOf('A')[0]).toBe('112');
+    });
+
+    // ── 24 ─────────────────────────────────────────────────────────────
+    test('24: probes', () => {
+        test.setTimeout(30000);
+        const plays = allPlays();
+
+        // Probe 1: the reading discriminates. Each unpowered deal's opening
+        // view reads unpowered. The same view with the next controller along
+        // the trunk offline as well must not: break when the doctored
+        // stretch runs to the end of the run, null otherwise.
+        const p1 = checker();
+        const outcomes = { 'break': 0, 'null': 0 };
+        for (const f of NI.deals(2).filter((x) => x.kind === 'unpowered')) {
+            const route = routeOf(f.net);
+            const v = NI.view(NI.shiftFrom(2, [[f]]));
+            p1.check(canon(plain(NI.read(v))) === canon({ name: 'unpowered', first: route[f.at] }), () => faultText(f) + ': ' + canon(NI.read(v)));
+            const doctored = doctorOffline(v, route[f.at + 1]);
+            const got = NI.read(doctored);
+            const toEnd = f.at + 1 === route.length - 1;
+            const want = toEnd ? { name: 'break', first: route[f.at] } : null;
+            p1.check(canon(plain(got)) === canon(want), () => faultText(f) + ' doctored: ' + canon(got) + ', want ' + canon(want));
+            outcomes[got === null ? 'null' : got.name] = (outcomes[got === null ? 'null' : got.name] || 0) + 1;
+        }
+        finish(p1, 35 * 2);
+        expect(outcomes, 'one stretch to the end of the run on each trunk').toEqual({ 'break': 3, 'null': 32 });
+        // And the half of rule 3 no deal reaches: one controller offline at
+        // the end of a run (a break or a controller without power, never
+        // dealt) is no reading at all.
+        for (const net of TRUNKS) {
+            const route = routeOf(net);
+            const healthy = plain(NI.view(NI.shiftFrom(2, [[fault('talker', net, 0)]])));
+            healthy.devices.forEach((d) => { if (d.status === 'flaky') d.status = 'online'; });
+            healthy.lists.flaky = { head: '', items: [] };
+            expect(NI.read(doctorOffline(healthy, route[route.length - 1])), net + ': one offline at the end').toBe(null);
+            expect(plain(NI.read(doctorOffline(healthy, route[route.length - 2]))), net + ': one offline before the end')
+                .toEqual({ name: 'unpowered', first: route[route.length - 2] });
+        }
+
+        // Probe 3: the players are blind to the fault. Talker deals on one
+        // trunk open on deep-equal views, and every player's moves agree up
+        // to and including its first act. A player handed a deep-frozen
+        // plain copy of a view moves as it does on the view itself, so it
+        // reads only that data and writes none of it. And reading or
+        // playing never changes a shift.
+        const p3 = checker();
+        for (const net of TRUNKS) {
+            const deals = NI.deals(2).filter((x) => x.kind === 'talker' && x.net === net);
+            const views = new Set(deals.map((f) => canon(plain(NI.view(NI.shiftFrom(2, [[f]]))))));
+            p3.check(views.size === 1, () => net + ': ' + views.size + ' different opening views');
+            for (const p of PLAYERS) {
+                const seqs = new Set(deals.map((f) => {
+                    const shift = NI.shiftFrom(2, [[f]]);
+                    const moves = [];
+                    for (let guard = 0; guard < 10; guard++) {
+                        const v = NI.view(shift);
+                        const m = NI.player(p.kind, v, p.opts);
+                        moves.push(canon(plain(m)));
+                        if (m.type === 'act') break;
+                        NI.name(shift, m.id);
+                    }
+                    return moves.join(' ');
+                }));
+                p3.check(seqs.size === 1, () => net + ' ' + p.key + ': first moves differ: ' + [...seqs].join(' | '));
+            }
+        }
+        let blind = 0;
+        for (const level of [1, 2]) {
+            for (const f of NI.deals(level)) {
+                const shift = NI.shiftFrom(level, [[f]]);
+                for (let step = 0; step < 3; step++) {
+                    const v = NI.view(shift);
+                    if (v.phase === 'done') break;
+                    const before = canon(shift);
+                    const viewBefore = canon(plain(v));
+                    const frozen = deepFreeze(plain(v));
+                    p3.check(canon(plain(NI.read(v))) === canon(plain(NI.read(frozen))), () => faultText(f) + ': read differs on a copy');
+                    for (const p of PLAYERS) {
+                        p3.check(canon(plain(NI.player(p.kind, v, p.opts))) === canon(plain(NI.player(p.kind, frozen, p.opts))),
+                            () => faultText(f) + ' ' + p.key + ': a different move on a copy');
+                    }
+                    p3.check(canon(shift) === before && canon(plain(v)) === viewBefore, () => faultText(f) + ': read or player changed something');
+                    blind += 1;
+                    const m = NI.player('evidence', v);
+                    if (m.type === 'name') NI.name(shift, m.id); else NI.act(shift, m.device);
+                }
+            }
+        }
+        finish(p3, 3 + 3 * PLAYERS.length + blind * (2 + PLAYERS.length));
+        expect(blind).toBeGreaterThan(143);
+        // The source of the players reads no shift, no call and no fault.
+        const start = src.indexOf('// ── The scripted players');
+        const end = src.indexOf('\n    return {\n', start);           // the module's own return
+        expect(start).toBeGreaterThan(0);
+        expect(end).toBeGreaterThan(start);
+        const playerCode = src.slice(start, end).split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
+        expect(playerCode).toContain('function read(view)');
+        expect(playerCode).toContain('function player(kind, view, opts)');
+        for (const word of ['truth', 'shift', 'faults', 'faultOf', 'callOf', 'checkShift', 'statusOf', '.calls', 'solved', '.found']) {
+            expect(playerCode.includes(word), 'the players must not touch ' + word).toBe(false);
+        }
+
+        // Probe 4: the sweeps counted something, and between them every
+        // result code of 4.4, 4.5, 4.7 and 4.10 turned up.
+        const seen = { name: new Set(), stop: new Set(), next: new Set(), split: new Set() };
+        const tally = { deals: { 1: 0, 2: 0 }, firstStopFinds: 0, talkerCalls: 0, stopActs: 0, pairActs: 0, names: 0, extras: 0 };
+        // (a) every player on every deal.
+        for (const level of [1, 2]) {
+            for (const { f, by } of plays[level]) {
+                tally.deals[level] += 1;
+                if (f.kind === 'talker') tally.talkerCalls += 1;
+                for (const { key } of PLAYERS) {
+                    for (const x of by[key].log) seen[x.m.type === 'name' ? 'name' : x.unit].add(x.r.code);
+                }
+                if (f.kind !== 'talker') {
+                    const first = by.evidence.log.find((x) => x.m.type === 'act');
+                    if (first && first.r.code === 'found') tally.firstStopFinds += 1;
+                }
+            }
+        }
+        // (b) test 15's sweep: every device as a first stop, then again.
+        for (const { first, second } of sweepStops()) {
+            seen.stop.add(first.code);
+            seen.stop.add(second.code);
+            tally.stopActs += 2;
+        }
+        // (c) test 16's sweep of every ordered pair of splits: the only home
+        // of known-stable and known-flaky.
+        for (const { results } of sweepSplitPairs()) {
+            results.forEach(({ got }) => { seen.split.add(got.code); tally.pairActs += 1; });
+        }
+        // (d) test 17's names: each name twice, an act before the right
+        // name, then a name on the closed call.
+        for (const { f, picked, first, again, shift } of sweepNames()) {
+            seen.name.add(first.code);
+            seen.name.add(again.code);
+            tally.names += 2;
+            if (!shift.calls[0].named) {
+                seen.stop.add(NI.act(shift, '101').code);
+                NI.name(shift, specRightName(f));
+            }
+            if (f.kind === 'talker') {
+                seen.split.add(NI.act(shift, 'ROUTER').code);
+                playCall('evidence', shift);
+                seen.split.add(NI.act(shift, routeOf(f.net)[f.at]).code);
+            } else {
+                playCall('evidence', shift);
+            }
+            seen.name.add(NI.name(shift, picked).code);
+        }
+        for (const f of NI.deals(1)) {
+            seen.name.add(NI.name(NI.shiftFrom(1, [[f]]), 'break').code);
+            tally.extras += 1;
+        }
+        // (e) test 19's nextCall codes, on both opening shifts.
+        const nextCodes = { 'next': 0, 'not-yet': 0, 'shift-done': 0 };
+        for (const level of [1, 2]) {
+            const shift = NI.newShift(level, NI.OPENING[level]);
+            for (let i = 0; i < 6; i++) {
+                const early = NI.nextCall(shift);
+                nextCodes[early.code] += 1;
+                playCall('evidence', shift);
+                nextCodes[NI.nextCall(shift).code] += 1;
+            }
+        }
+        Object.keys(nextCodes).forEach((code) => { if (nextCodes[code]) seen.next.add(code); });
+
+        expect(tally).toEqual({ deals: { 1: 34, 2: 109 }, firstStopFinds: 105, talkerCalls: 38,
+            stopActs: 105 * 48 * 2, pairActs: 19888, names: 109 * 4 * 2, extras: 34 });
+        expect(nextCodes).toEqual({ 'next': 10, 'not-yet': 12, 'shift-done': 2 });
+        for (const table of Object.keys(CODE_TABLES)) {
+            expect([...seen[table]].sort(), table).toEqual(CODE_TABLES[table].slice().sort());
+        }
+        const union = new Set([].concat(...Object.values(CODE_TABLES)));
+        expect(union.size).toBe(25);
+        expect(new Set([].concat(...Object.values(seen).map((s) => [...s]))).size).toBe(25);
+
+        // Probe 5: the idea is not free. L1a's difference is zero on the 10
+        // Trunk A deals and above zero on the other 24, so a test comparing a
+        // player with itself would fail here.
+        const zero = plays[1].filter((p) => p.by.walker.moves === p.by.walkerReads.moves);
+        const above = plays[1].filter((p) => p.by.walker.moves > p.by.walkerReads.moves);
+        expect(zero.map((p) => p.f.net)).toEqual(Array(10).fill('A'));
+        expect(above).toHaveLength(24);
+        expect(above.every((p) => p.f.net !== 'A')).toBe(true);
+        expect(zero.length + above.length).toBe(34);
     });
 
     // ── 25 ─────────────────────────────────────────────────────────────

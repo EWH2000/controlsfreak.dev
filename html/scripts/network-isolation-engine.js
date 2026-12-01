@@ -174,6 +174,31 @@
 // the shift is done, since before then they would say which trunk a
 // talker still to come is on.
 //
+// THE PLAYERS are three scripted skill levels the specs use to prove the
+// levels build on each other. player(kind, view, opts) takes a view and
+// never a shift, so a player cannot see a fault even by mistake: it reads
+// the view, the building's fixed data and the prints the view offers,
+// and nothing else.
+//   walker    walks the wire from the router: the router, Trunk A's
+//             route, Trunk B's, Trunk C's, the switch, the IP chain's
+//             route, the IP ring's. He names with the first open name,
+//             stops at the first device on his walk not yet stopped at,
+//             and splits past the next controller on his walk. He never
+//             reads the list. With opts.readsNetwork his walk keeps only
+//             the nets with a controller not online, each with its head:
+//             the walker plus Level 1's idea and nothing else.
+//   method    the lesson's method. Names talker when anything is flaky
+//             and break otherwise (the lesson has those two kinds of
+//             job), then the first open name when that is wrong. Acts as
+//             the evidence player does.
+//   evidence  uses all the evidence: names what read() reads, stops at
+//             read()'s first, and splits at the middle of the suspects.
+// read(view) takes a route only from a print the view offers that
+// printComplete passes, never from BUILDING.nets[].route. In this part
+// those are the same, and at a later level they will not be. Its talker
+// case also covers a split that leaves nothing flaky (the troublemaker
+// cut off), by the suspects the view already shows.
+//
 // THE VIEW is the hiding boundary. view(shift) is everything the page
 // draws, built fresh as plain data on each call. Before a call is closed
 // it holds no fault, no `at` and no mark, and two talker calls on one
@@ -286,10 +311,20 @@
 //   A level that is not 1 or 2, an unknown device id or an unknown name
 //   id throws an Error that names the bad value.
 //
-//   Still to come in this file, from the build spec's later steps (the
-//   step that adds them removes this paragraph): read and player.
+//   The scripted players (specs). Each takes a view, never a shift.
+//     read(view)                 → { name, first }, the reading the
+//                                  evidence supports, or null
+//     player(kind, view, opts)   → the next move: { type: 'name', id },
+//                                  { type: 'act', device }, { type:
+//                                  'next' } on a closed call, or null
+//                                  when the shift is done. kind is
+//                                  'walker', 'method' or 'evidence';
+//                                  opts.readsNetwork narrows the walker.
+//   An unknown player kind, or a value that is not a view, throws.
 //
 // Consumers: simulators/network-fault-isolation.html (a hidden page).
+// deals, shiftFrom, read, player and truth are for the specs only, and
+// the page's spec fails if its inline script names any of them.
 // Tests: tests/network-isolation-engine.spec.js (pure-Node vm loader).
 // ──────────────────────────────────────────────────────────────────────
 
@@ -1650,6 +1685,194 @@ const NetworkIsolation = (function () {
         };
     }
 
+    // ── The scripted players (6.1), for the specs ────────────────────
+    // Everything below takes a VIEW, never a shift, so a player cannot see
+    // a fault even by mistake. A player reads the view it is given, the
+    // building's fixed data and the prints in view.evidence, and nothing
+    // else. Nothing below reads a shift, a call or a fault.
+    const PLAYER_KINDS = ['walker', 'method', 'evidence'];
+
+    // The walk order over the named nets: port order, each net's head
+    // before it wherever the head changes. Over every net that is the
+    // router, Trunk A's route, Trunk B's, Trunk C's, the switch, the IP
+    // chain's route and the IP ring's. The walker follows the wire itself,
+    // so his order is the real route.
+    function walkOrder(netIds) {
+        const out = [];
+        let head = null;
+        BUILDING.nets.forEach((n) => {
+            if (netIds.indexOf(n.id) === -1) return;
+            if (n.head !== head) { head = n.head; out.push(head); }
+            n.route.forEach((id) => out.push(id));
+        });
+        return out;
+    }
+    const WALK = walkOrder(BUILDING.nets.map((n) => n.id));
+
+    // Each print's runs as drawn, when the print is complete: the run's
+    // net and its controllers in drawn order. null for a print that is
+    // not complete. read() takes a route only from here, never from
+    // BUILDING.nets[].route: in this part the two are the same thing, and
+    // at a later level they will not be. Prints are frozen, so this is
+    // worked out once.
+    const DRAWN = {};
+    Object.keys(BUILDING.prints).forEach((id) => {
+        DRAWN[id] = printComplete(id)
+            ? BUILDING.prints[id].runs.map((run) => ({
+                net: run.net,
+                ids: run.stations.filter((s) => isDeviceStation(s) && !isHead(DEVICE[s])),
+            }))
+            : null;
+    });
+
+    function checkView(v) {
+        if (!v || typeof v !== 'object' || !Array.isArray(v.devices) || !Array.isArray(v.evidence) || !Array.isArray(v.names)) {
+            throw new Error('NetworkIsolation: not a view: ' + String(v));
+        }
+        return v;
+    }
+
+    function statusesOf(v) {
+        const status = {};
+        v.devices.forEach((d) => { status[d.id] = d.status; });
+        return status;
+    }
+
+    // The reading the evidence supports: { name, first }, or null.
+    //   1. Any controller flaky, or suspects already narrowed by a split
+    //      (under an open split with the troublemaker cut off, nothing on
+    //      the list is flaky, and view.suspects is set only on a
+    //      troublemaker's call): talker. The suspects are view.suspects
+    //      when set, otherwise the flaky net's controllers in the order of
+    //      its complete print in the offer. first is their middle.
+    //   2. Every controller on trunks A, B and C offline: router, first
+    //      ROUTER.
+    //   3. Exactly one net has offline controllers, and a complete print
+    //      of it is in the offer. Take the offline ones in that print's
+    //      order. One, and not the last on the run: unpowered, first that
+    //      controller. Two or more running unbroken to the end of the run:
+    //      break, first the first of them.
+    //   4. Anything else: null.
+    function read(view) {
+        const v = checkView(view);
+        if (v.suspects !== null && v.suspects !== undefined && !Array.isArray(v.suspects)) {
+            throw new Error('NetworkIsolation: not a view: suspects is ' + String(v.suspects));
+        }
+        const status = statusesOf(v);
+        const runs = [];
+        v.evidence.forEach((e) => {
+            if (Object.prototype.hasOwnProperty.call(DRAWN, e) && DRAWN[e]) DRAWN[e].forEach((r) => runs.push(r));
+        });
+        // The one offered run that holds every id given, or null when an id
+        // is on no complete print in the offer or the ids span two nets.
+        const oneRun = (ids) => {
+            let run = null;
+            for (const id of ids) {
+                const r = runs.find((x) => x.ids.indexOf(id) !== -1);
+                if (!r || (run && r.net !== run.net)) return null;
+                if (!run) run = r;
+            }
+            return run;
+        };
+        const ids = (word) => v.devices.filter((d) => d.status === word).map((d) => d.id);
+
+        const flaky = ids('flaky');
+        const narrowed = Array.isArray(v.suspects) && v.suspects.length > 0;
+        if (flaky.length || narrowed) {
+            let suspects = narrowed ? v.suspects : null;
+            if (!suspects) {
+                const run = oneRun(flaky);
+                if (!run) return null;
+                suspects = run.ids;
+            }
+            return { name: 'talker', first: suspects[Math.floor((suspects.length - 1) / 2)] };
+        }
+
+        const trunkRuns = TRUNKS.map((t) => runs.find((r) => r.net === t));
+        if (trunkRuns.every((r) => r && r.ids.every((id) => status[id] === 'offline'))) {
+            return { name: 'router', first: 'ROUTER' };
+        }
+
+        const offline = ids('offline');
+        if (!offline.length) return null;
+        const run = oneRun(offline);
+        if (!run) return null;
+        const dark = run.ids.filter((id) => status[id] === 'offline');
+        const last = run.ids[run.ids.length - 1];
+        if (dark.length === 1 && dark[0] !== last) return { name: 'unpowered', first: dark[0] };
+        if (dark.length >= 2 && dark.length === run.ids.length - run.ids.indexOf(dark[0])) {
+            return { name: 'break', first: dark[0] };
+        }
+        return null;
+    }
+
+    function firstOpen(v) {
+        const row = v.names.find((n) => n.state === 'open');
+        if (!row) throw new Error('NetworkIsolation: no open name left in this view');
+        return row.id;
+    }
+
+    function readingFor(kind, v) {
+        const r = read(v);
+        if (!r) throw new Error('NetworkIsolation: the ' + kind + ' player finds no reading in this view');
+        return r;
+    }
+
+    // Naming (Level 2). walker: the first open name. method: talker when
+    // anything is flaky, otherwise break (the lesson has two kinds of
+    // job), and the first open name when that is wrong. evidence: what
+    // read() reads.
+    function nameFor(kind, v) {
+        if (kind === 'walker') return firstOpen(v);
+        if (kind === 'evidence') return readingFor(kind, v).name;
+        const guess = v.devices.some((d) => d.status === 'flaky') ? 'talker' : 'break';
+        const row = v.names.find((n) => n.id === guess);
+        return row && row.state === 'open' ? guess : firstOpen(v);
+    }
+
+    // The walker's act. He never reads the list, except that with
+    // readsNetwork the walk order keeps only the nets that have a
+    // controller not online, each with its head: the walker plus Level
+    // 1's idea and nothing else. Stop: the first device in the walk order
+    // whose row is not stopped. Split: the next controller in the walk
+    // order after view.last.device, or the first controller when
+    // view.last is null or has no device (the first act after a name).
+    function walkerAct(v, readsNetwork) {
+        let order = WALK;
+        if (readsNetwork) {
+            const status = statusesOf(v);
+            order = walkOrder(BUILDING.nets.filter((n) => n.route.some((id) => status[id] !== 'online')).map((n) => n.id));
+        }
+        if (v.unit === 'split') {
+            const from = v.last && typeof v.last.device === 'string' ? order.indexOf(v.last.device) : -1;
+            const ahead = order.slice(from + 1).concat(order.slice(0, from + 1));
+            const next = ahead.find((id) => !isHead(DEVICE[id]));
+            if (next === undefined) throw new Error('NetworkIsolation: the walker has no controller to split past');
+            return next;
+        }
+        const stopped = {};
+        v.devices.forEach((d) => { if (d.stopped) stopped[d.id] = true; });
+        const next = order.find((id) => !stopped[id]);
+        if (next === undefined) throw new Error('NetworkIsolation: the walker has stopped at every device on his walk');
+        return next;
+    }
+
+    // The next move for the call in play: { type: 'name', id },
+    // { type: 'act', device }, { type: 'next' } when the call is closed,
+    // or null when the shift is done.
+    function player(kind, view, opts) {
+        if (PLAYER_KINDS.indexOf(kind) === -1) {
+            throw new Error('NetworkIsolation: no player ' + String(kind) + ' in this game');
+        }
+        const v = checkView(view);
+        if (v.phase === 'done') return null;
+        if (v.phase === 'closed') return { type: 'next' };
+        if (v.phase === 'name') return { type: 'name', id: nameFor(kind, v) };
+        if (v.phase !== 'work') throw new Error('NetworkIsolation: no phase ' + String(v.phase) + ' in a view');
+        if (kind === 'walker') return { type: 'act', device: walkerAct(v, !!(opts && opts.readsNetwork)) };
+        return { type: 'act', device: readingFor(kind, v).first };
+    }
+
     return {
         BUILDING: BUILDING,
         LEVELS: LEVELS,
@@ -1674,6 +1897,8 @@ const NetworkIsolation = (function () {
         act: act,
         nextCall: nextCall,
         againText: againText,
+        read: read,
+        player: player,
         truth: truth,
     };
 })();
