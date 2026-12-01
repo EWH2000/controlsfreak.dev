@@ -17442,3 +17442,54 @@ Open, LOW.
   level passed as a string prints it without quotes.
 
 Open, LOW.
+
+### 353. Leftovers from the fifth bank wave, collected *(noticed 2026-12-01 by the drafters and blind reviewers of PR #699; each LOW, take opportunistically)*
+
+What the wave's agents raised and the merge did not need. The
+lesson-side point is content-audit #109.
+
+- **Two cut questions, kept for a top-up.** `comparators-and-deadband`
+  ships at 13. `cdb-modulating-gets-pid` and
+  `cdb-centered-or-one-sided` were cut after the third review,
+  because each could be answered from its own prompt. Their text is
+  in commit `243e8fd`. The reviewer's way back for the first is to
+  drop the prompt's opening sentence, which states the rule under
+  test. For the second it is to show the one-sided sheet as a
+  snippet and ask where the cooling call drops, so that the reader
+  has to work out that the setpoint is an edge.
+- **True/false answers lean False.** On `main` before this wave 56
+  of the 92 true/false questions were keyed False. All eight that
+  this wave drafted were too, and three were rewritten as true
+  statements before the merge. After it the count is 61 of 100, and
+  `duct-static-control` and `status-and-proof` each have three
+  true/false questions, every one False. No test sees it. A per-bank
+  check beside `tests/quiz-choice-length.spec.js`, and a line in the
+  growth workflow's drafter and reviewer prompts, would hold it.
+- **More give-aways under Random order.** #348 says that bank order
+  only protects a Sequential run. The reviewers named new pairs:
+  `tdl-tof-instant-rise`'s explanation hands over
+  `tdl-tof-et-remaining`; `smr-intercept-off-zero`'s prompt states
+  the slope that `smr-derive-slope` asks for; the snippet of
+  `fb-pid-output-command` labels its setpoint a constant, which
+  `fb-constant-block` asks about.
+- **Tells the reviewers classed as advisory.** In
+  `bll-reset-dominant-maintained` the keyed choice is the only one
+  that does not begin "It holds". The stem of `smr-limit-warm-floor`
+  has a tech write the LIMIT up as faulty and then asks what is
+  really going on, which rules out the faulty-block choice before
+  the snippet is read. In `cdb-db-constant-is-half` two choices give
+  the same figure, and the snippet contradicts the reason one of
+  them gives. In `raw-gotcha-grey-branch` the snippet's last line
+  says that no wire runs to the heat output, which is half of the
+  keyed reason.
+- **A number can part from its unit at a line end.** The banks
+  write `1 °F (0.6 °C)` with ordinary spaces, never a no-break
+  space, so on a phone a line can end between the figure and its
+  unit. Seen on several of the new questions when they were
+  rendered. Cosmetic.
+- **A code chip stands apart from its plural.** "an AND of ANDs"
+  with the block names as code chips renders as "AND s", because
+  the chip has padding. The lesson's own sentence renders the same
+  way.
+
+Open, LOW.

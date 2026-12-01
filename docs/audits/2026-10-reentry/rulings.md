@@ -1537,3 +1537,41 @@ Dispositions (the assistant's, not his words):
 - **One short bank is left alone for now.** `modbus-decoding` stays
   at 10 questions: `tests/smoke.spec.js` plays through that quiz,
   and growing the bank means reworking that test in the same change.
+
+## 34. "Very impressed", time to think, and the word to start the quiz banks *(2026-12-01, midday)*
+
+After he played part one of the network game he wrote, in full:
+
+> I just played it on my lunch break and I'm very impressed, but
+> I'll need some time to think on the questions. Most of everything
+> you stated I agree with here, not because I'm nodding along, but
+> your takes are genuinely either similar to mine or better 95% of
+> the time recently. I still review, but it has become more
+> confirmation and less change. I assume this is a combo of your
+> knowledge in .mds of me and BMS plus model improvement. Anyway,
+> let me think on open questions and you're clear to work on quiz
+> banks in the meantime.
+
+Dispositions (the assistant's, not his words):
+
+- **Not a launch.** "very impressed" is about part one as he
+  played it. He did not say to make the page public, so it stays
+  hidden. Launching stays his, as `CLAUDE.md` §*Workflow* has it.
+- **The questions stay open.** "the questions" and "open
+  questions" are read as the board's *Your turn* lines about the
+  game. They stay on the board as they were asked. Nothing in the
+  game changes while they wait, and no new line joins them.
+- **Agreement with most is not a ruling on each.** "Most of
+  everything you stated I agree with" names no single call. No call
+  in the game is recorded as approved because of it. Each stays on
+  the board as the assistant's, and he can reverse any of them. It
+  changes nothing about what the assistant may merge or launch.
+- **The quiz banks are started.** "you're clear to work on quiz
+  banks" is read as his word to start the item on the board that
+  grows the quizzes still under 15 questions. The first wave is the
+  Programming chapter's six quizzes. `modbus-decoding` stays at 10,
+  for the reason section 33 gives.
+- **One wave, not a standing order.** The assistant took his word
+  as covering one wave, because its runs go one item at a time. The
+  board tells him so and asks him to say if he meant all of the
+  short quizzes.

@@ -4090,3 +4090,21 @@ pointing at the MS/TP lesson. Not changed here: the planner is hidden,
 and the lesson's sentence is true of the devices it is about.
 
 Open.
+
+### 109. An older setpoint-math explanation calls −1 "one of the few" slopes that read the same in metric *(flagged 2026-12-01, a blind reviewer of PR #699; LOW)*
+
+`html/_data/quizzes/setpoint-math-reset.js`, question
+`smr-derive-slope`, ends its explanation: "(A slope of −1 is one of
+the few that reads the same in metric: −33.4 ÷ 33.4 °C is −1.0 too,
+because it is a ratio of deltas.)" A slope of one temperature
+against another is the same number in °F and in °C whatever its
+value, because both deltas scale by the same factor. What differs on
+this site is the displayed arithmetic: the lesson's own line shows
+−0.667 in °F and −0.665 from its rounded °C operands. So the
+sentence is true of the displayed figures, and it can be read as a
+claim about slopes in general. One way out is to say that the
+rounded metric figures happen to give −1.0 exactly here. Not changed
+in PR #699: the question is older than that wave, which added
+questions and changed no existing one.
+
+Open.
