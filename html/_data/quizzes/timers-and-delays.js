@@ -18,8 +18,8 @@
 // the engine samples an overflowing bank, so each run draws a
 // different subset (buildQueue() in quiz-engine.js), kept in bank
 // order on a sequential run. Coverage tracks the lesson's sections —
-// TON and TOF (which edge each delays, what clears ET, and reading a
-// climbing ET on a live sheet), the proof window (why a sheet needs
+// TON and TOF (which edge each delays, what clears ET, and reading
+// ET on a live sheet), the proof window (why a sheet needs
 // time at all, sizing the window, the latch, debounce), and minimum
 // run and off (the starts budget, each rule as a TON per state, the
 // band the timers should rarely have to overrule, and interval time
@@ -61,7 +61,7 @@ module.exports = [
     {
         type: 'numeric',
         id: 'tdl-tof-et-remaining',
-        prompt: 'You\'re online with a running sheet. A TOF with a 10 s preset shows its ET at 4 s and climbing. If its input doesn\'t change, how many more seconds until the TOF\'s output drops?',
+        prompt: 'You\'re online with a running sheet. A TOF with a 10 s preset shows its ET at 4 s. If its input doesn\'t change, how many more seconds until the TOF\'s output drops?',
         answer: 6,
         tolerance: 0,
         unit: 's',
