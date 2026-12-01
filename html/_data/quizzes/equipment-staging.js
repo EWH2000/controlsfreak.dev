@@ -79,7 +79,7 @@ module.exports = [
     {
         type: 'tf',
         id: 'es-same-sequence-chillers',
-        prompt: 'The staging logic for parallel pumps doesn\'t carry over to a plant of lead/lag chillers; chillers need a different kind of sequence.',
+        prompt: 'The staging logic for parallel pumps doesn\'t carry over to a chiller plant; chillers need a different kind of sequence.',
         answer: false,
         explain: 'False. A central plant stages lead/lag boilers and lead/lag chillers on the identical pattern. What changes is the staging signal — plant heating or cooling load stands in for how hard the building is working — and the timers, which are tuned to the equipment. Deciding how many units run, and which ones, is the same sequence; pumps are only the lesson\'s worked example.',
         learnMore: { href: '/education/equipment-staging.html#rotation', label: 'Equipment Staging — Lead/lag and rotation' },

@@ -205,7 +205,7 @@ module.exports = [
             { id: 'c', text: 'Both coils are starved, because the pump is short of head.' },
             { id: 'd', text: 'The near coil is over-pumped, and the far coil is the starved one.', correct: true }
         ],
-        explain: 'A collapsed ΔT — supply hot, return almost as hot — is the over-pumped signature: water passes through faster than it can give up its heat, typically at a near load getting more than design. The wide ΔT on a coil whose space still under-performs is the starved one: too little water gives up all its heat and then sits there, typically at the far end. So opening the near valve feeds the hog, and a near coil with water to spare is no sign of a pump short of head. Confirm with a flow measurement at each branch, compared to design.',
+        explain: 'A collapsed ΔT — supply hot, return almost as hot — usually means the coil is over-pumped: water passes through faster than it can give up its heat, typically at a near load getting more than design. The wide ΔT on a coil whose space still under-performs is usually the starved one: too little water gives up all its heat and then sits there, typically at the far end. So opening the near valve feeds the hog, and a near coil with water to spare is no sign of a pump short of head. Confirm with a flow measurement at each branch, compared to design.',
         learnMore: { href: '/education/balancing.html#diagnose', label: 'Hydronic Balancing — When the loop isn\'t balanced' },
         tags: ['hydronics', 'balancing', 'troubleshooting']
     },

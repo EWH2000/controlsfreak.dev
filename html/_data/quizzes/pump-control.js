@@ -34,8 +34,8 @@
 // before affinity-head-squared (whose explain names the missing static
 // term), local-dp-hides-starvation and remote-dp-placement before
 // dp-sensor-drift-check (whose snippet puts the sensor at the far end,
-// and whose explain says the pump's own gauge reads the head the pump
-// makes), and dp-reset-valves-open-wider before dp-reset-target (whose
+// and whose explain says the DP sensor at the pump reads the head the
+// pump makes), and dp-reset-valves-open-wider before dp-reset-target (whose
 // explain says the other valves open wider). Keep them ahead if the
 // bank is reordered.
 
@@ -183,15 +183,15 @@ module.exports = [
     {
         type: 'gotcha',
         id: 'dp-sensor-drift-check',
-        prompt: 'Second-year tune-up on a variable-speed system pump. The tech pulls the remote DP sensor\'s trend, sees the loop has held setpoint all season, and wants to skip calibrating the transducer. What\'s the right call?',
+        prompt: 'Second-year tune-up on a variable-speed system pump. The tech pulls the remote DP sensor\'s trend, sees the loop has held setpoint all season, and wants to skip checking the transducer. What\'s the right call?',
         snippet: '<pre class="quiz-snippet">Sensor:   remote DP, far end\nTrend:    on setpoint ✓\nHunting:  none\nLast cal: commissioning</pre>',
         choices: [
             { id: 'a', text: 'Check it with a hand gauge: the loop holds the sensor\'s own reading on setpoint, drifted or not.', correct: true },
             { id: 'b', text: 'Skip it: a drifted transducer would leave the loop hunting, and this trend shows none of that.' },
             { id: 'c', text: 'Skip it: the transducer was proven at commissioning, and that check holds for its service life.' },
-            { id: 'd', text: 'Check it against the pump\'s own gauge: that one reads the same loop pressure, right at the pump.' }
+            { id: 'd', text: 'Check it against the DP sensor at the pump: it reads the same loop pressure, right at the pump.' }
         ],
-        explain: 'The pump PID holds DP <em>measured</em> equal to setpoint, so it can only hold what the transducer reports. A drifted transducer still sends a steady reading, just a wrong one, so the loop settles on it as calmly as on a true one: no hunting, a dead-on trend, and a pump holding the wrong real pressure — the slow leak in performance nobody notices for a season. Transducers drift, so the hand-gauge check made at commissioning is repeated at the second-year tune-up rather than trusted for life. The pump\'s own gauge is no reference either: it reads discharge minus suction, the head the pump makes, not the pressure at the far end of the loop.',
+        explain: 'The pump PID holds DP <em>measured</em> equal to setpoint, so it can only hold what the transducer reports. A drifted transducer still sends a steady reading, just a wrong one, so the loop settles on it as calmly as on a true one: no hunting, a dead-on trend, and a pump holding the wrong real pressure — the slow leak in performance nobody notices for a season. Transducers drift, so the hand-gauge check made at commissioning is repeated at the second-year tune-up rather than trusted for life. The DP sensor at the pump is no reference either: it reads discharge minus suction, the head the pump makes, not the pressure at the far end of the loop.',
         learnMore: { href: '/education/pump-control.html#dp-control', label: 'Pump Control — DP-based control' },
         tags: ['pump', 'dp-control', 'troubleshooting']
     },

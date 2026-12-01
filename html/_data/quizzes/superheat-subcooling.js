@@ -105,7 +105,7 @@ module.exports = [
         id: 'one-lookup-per-pressure',
         prompt: 'A tech who has looked up the saturation temperature at the suction pressure can reuse that same figure as the reference when working out the liquid-line subcooling.',
         answer: false,
-        explain: 'False. The suction line lives on the low side and the liquid line on the high side, so the two readings sit at different pressures, and every point on the saturation curve has its own temperature. In the lesson\'s R-410A example the suction side\'s dew temperature is about 40 °F (4.4 °C) at 118 psig (814 kPag), while the liquid side\'s bubble temperature is about 105 °F (40.6 °C) at 340 psig (2344 kPag). Subcooling needs its own lookup at the liquid-line pressure, which is why the diagram draws its two examples at different heights on the curve.',
+        explain: 'False. The suction line lives on the low side and the liquid line on the high side, so the two readings sit at different pressures, and every point on the saturation curve has its own temperature. In the lesson\'s R-410A example the suction side\'s dew temperature is about 40 °F (4.4 °C) at 118 psig (814 kPag), while the liquid side\'s bubble temperature is about 105 °F (40.6 °C) at 340 psig (2344 kPag). Subcooling needs its own lookup at the liquid-line pressure, which is why the lesson\'s diagram draws its two examples at different heights on the curve.',
         learnMore: { href: '/education/superheat-subcooling.html#curve', label: 'Superheat & Subcooling — Where they sit on the curve' },
         tags: ['refrigeration', 'superheat', 'subcooling']
     },

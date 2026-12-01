@@ -18,11 +18,11 @@
 // and its weak spots against the TXV, and the worked example's
 // superheat arithmetic and needle motion. The needle-motion
 // question sits in the worked-example section its learnMore names,
-// after the spring question. Its prompt no longer echoes the spring
-// question's explain (no turns, no data sheet), and its explain ties
-// "turns" to the adjustment screw without naming the spring or the
-// target superheat the spring question asks about, so neither hands
-// the other its answer in sequential or random order.
+// after the spring question. The two are written apart on purpose:
+// its prompt says nothing of turns or a data sheet, and its explain
+// ties "turns" to the adjustment screw without naming the spring or
+// the target superheat the spring question asks about, so neither
+// hands the other its answer in sequential or random order.
 //
 // Quiz prose is painted post-load (the units walker doesn't reach it),
 // so temperatures carry static metric parentheticals per the
