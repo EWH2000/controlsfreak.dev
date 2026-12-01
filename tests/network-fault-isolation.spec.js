@@ -12,7 +12,7 @@
 // index or the nav before the owner launches it.
 //
 // THE MIRROR. Every rule and every sentence the game says is the engine's
-// (/scripts/network-isolation-engine.js, held to the build spec by
+// (/scripts/network-isolation-engine.js, held to a written-out copy by
 // tests/network-isolation-engine.spec.js). This file loads the same engine
 // in Node, plays each move on the page AND on that copy, and then holds the
 // page to the copy's view() with expectPageShows(): the result line, the
@@ -22,14 +22,11 @@
 // word with `data-nfi-of="<device id>"`, which is how a check here knows
 // which box a mark is on, rather than only how many there are.
 //
-// THE NUMBERS. Tests are numbered and named as the build spec's page-test
-// table (section 10.2) numbers and names them, in its order, with its
-// section 15.6 rulings applied (tests 16, 19, 27 and 28) and its 15.7
-// rulings on the page's own words and the level-dependent legend (tests
-// 6, 9, 10, 20, 25, 26 and 30). The few strings written out here are the
-// ones the build spec gives the page itself (section 7.2, as 15.7 words
-// them) or pins as a fact of the opening shift; everything else is read
-// from the engine.
+// THE NUMBERS. Tests are numbered and named 1 to 31 in a fixed order,
+// and comments refer to them by number. The few strings written out here
+// are the page's own (its intro, chips heading, legend rows, scope note,
+// readout hints and frontmatter) or facts of the opening shift;
+// everything else is read from the engine.
 //
 // The theme comes from prefers-color-scheme, which the head bootstrap
 // uses when nothing is stored, so no test writes cf_theme and the storage
@@ -77,14 +74,14 @@ const lower = (s) => s.toLowerCase();
 const devSel = (id) => '#nfi-dev-' + lower(id);
 const tabSel = (v) => (v === 'ALL' ? '#nfi-tab-all' : '#nfi-tab-' + lower(v));
 
-// The strings the build spec gives the page itself (7.2), and section 9's
-// frontmatter, written out so the page is held to the spec, not to itself.
+// The strings the page owns, and its hidden-page frontmatter, written out
+// so the page is held to them, not to itself.
 const HINT_ALL = (verb) => verb + ' a floor to open it.';
 const HINT_LEVEL = (verb, L) => verb + (L === 'R' ? ' a unit to see its controller.'
     : L === 'B' ? ' a panel to see its controller.' : ' a room to see its controller.');
-// 15.7's page-owned strings: the intro, the chips heading, the scope note,
-// the fixed legend row (its words and its swatches depend on the level)
-// and the second fixed row, Level 2 only.
+// More of the page's own strings: the intro, the chips heading, the
+// scope note, the fixed legend row (its words and its swatches depend on
+// the level) and the second fixed row, Level 2 only.
 const INTRO = 'A made-up building with one router, three trunks and two IP runs. Calls come in. Read what is offline ' +
     'against the drawings, decide where to go, and see how few moves a shift takes you.';
 const CHIPS_HEAD = 'Show on the plan';
@@ -105,7 +102,7 @@ const FRONTMATTER = [
     'eleventyExcludeFromCollections: true',
 ].join('\n');
 const HIDDEN_COMMENT = "{# HIDDEN: noindex, no canonical, excluded from collections. Do not add to tests/pages.js. Launch is the owner's call. #}";
-// The button over each head is its room, not its box (7.4).
+// The button over each head is its room, not its box.
 const HEAD_HIT = { ROUTER: [120, 16, 48, 70], SWITCH: [120, 16, 96, 70] };
 
 const SOURCE_TEXT = fs.readFileSync(SOURCE, 'utf8');
@@ -237,7 +234,7 @@ async function open(page, opts) {
 }
 
 // ── The mirror: the engine's shift, and the page state the page should
-// hold (7.3), kept move for move beside the page ─────────────────────
+// hold, kept move for move beside the page ───────────────────────────
 function mirror(width, level, seed) {
     const lv = level || 1;
     return {
@@ -270,7 +267,7 @@ async function pick(page, m, id) {
 }
 
 // After a name, an act or a Next call: the page stores the count of a
-// shift just finished (7.3).
+// shift just finished.
 function settle(m, wasDone) {
     const v = NI.view(m.shift);
     if (v.shift.done && !wasDone) {
@@ -753,13 +750,13 @@ const depth = (a, b) => Math.min(Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a
     Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]));
 const fmt = (b) => '[' + b.map((n) => Math.round(n * 100) / 100).join(', ') + ']';
 // The words a mark may not touch: every id and tag, the router and switch
-// labels, and the headings (15.6).
+// labels, and the headings.
 const isMarkWord = (w) => (w.of && /\bnfi-t-(id|tag)\b/.test(w.cls)) ||
     /^(router|switch|Router|Switch)$/.test(w.text) || /\bnfi-t-(hd|hd2|band)\b/.test(w.cls);
 // How far a word's box goes into a mark, 0 when it is clear. A mark that
 // encloses the words (selection, suspect, found box) is measured by its
-// stroke band, as four edge strips of the stroke's width (15.6); the
-// stopped square and the cross by "that mark's box" (10.2), its getBBox.
+// stroke band, as four edge strips of the stroke's width; the stopped
+// square and the cross by the mark's whole box, its getBBox.
 const ENCLOSING = new Set(['sel', 'sus', 'found']);
 function markContact(mk, w) {
     if (ENCLOSING.has(mk.kind)) {
@@ -773,15 +770,16 @@ function markContact(mk, w) {
     }
     return overlaps(w.box, mk.box) ? depth(w.box, mk.box) : 0;
 }
-// The contacts this test names. The first is section 15.6's own. The other
-// three were measured by this test (at 360; none of them at 1440 but E2)
-// and are not in the build spec: each is a heading or a head's label
-// against the stroke band of a mark that encloses words, by line box.
-// They are escalated, not fixed here: E2 cannot be cleared by any remedy
-// 7.4 gives the builder (the heading's line box reaches into the rooms
-// themselves), and E3 and E4 would each need a mark inset moved. Each one
-// carries the largest depth measured as its bound, and each must still
-// occur, so an entry cannot decay into a silent permanent exemption.
+// The contacts this test names, each accepted after review. The first
+// was found when the page was reviewed; the other three were measured by
+// this test (at 360; none of them at 1440 but E2), and each is a heading
+// or a head's label against the stroke band of a mark that encloses
+// words, by line box. E2 cannot be cleared by moving a mark's
+// inset or shrinking the unit ids (the heading's line box reaches into
+// the rooms themselves), and E3 and E4 would each need a mark inset
+// moved. Each one carries the largest depth measured as its bound, and
+// each must still occur, so an entry cannot decay into a silent
+// permanent exemption.
 const NAMED_CONTACTS = [
     { id: 'E1', bound: 1.0,
       why: 'on All floors, the cross of a horizontal break in a north row meets the next room\'s tag box by about one unit',
@@ -798,7 +796,9 @@ const NAMED_CONTACTS = [
       test: (c) => c.view === 'ALL' && c.mk.kind === 'found' && c.mk.of === 'ROUTER' && c.w.text === 'Router' },
 ];
 
-// ── The contrast helper (the model spec's, extended as 10.2 asks) ──────
+// ── The contrast helper ────────────────────────────────────────────────
+// The helper the other hidden-page specs use (trend-capacity-planner and
+// bacnet-addressing-planner), extended to the drawings.
 async function contrastSweep(page) {
     return page.evaluate(async () => {
         await Promise.all(document.getAnimations()
@@ -948,7 +948,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         const desc = /^description: (.*)$/m.exec(fm[1])[1];
         expect(desc.length).toBeGreaterThanOrEqual(140);
         expect(desc.length).toBeLessThanOrEqual(160);
-        // The comment at the top of the content block (section 9).
+        // The HIDDEN comment at the top of the content block.
         const content = SOURCE_TEXT.split('{% block content %}')[1];
         expect(content.trimStart().startsWith(HIDDEN_COMMENT), 'the HIDDEN comment opens the content block').toBe(true);
     });
@@ -1045,7 +1045,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await expect(page.locator('#nfi-next')).toHaveAttribute('aria-disabled', 'true');
         await expect(page.locator('#nfi-again')).toHaveAttribute('aria-disabled', 'true');
         await expectPageShows(page, m, '', 'opening');
-        // The page's own words (15.7), and the Level 1 legend: no flaky
+        // The page's own words, and the Level 1 legend: no flaky
         // words, no flaky swatch, no row for the split marks.
         await expect(page.locator('#nfi-card p.page-intro')).toHaveText(INTRO);
         await expect(page.locator('#nfi-chips-hd')).toHaveText(CHIPS_HEAD);
@@ -1431,7 +1431,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await expect(page.locator('.nfi-band[aria-current]')).toHaveCount(1);
         await show(page, m, 'F2');
 
-        // 15.6: scrollIntoView() on #nfi-game honours its scroll-margin-top.
+        // scrollIntoView() on #nfi-game honours its scroll-margin-top.
         // Instant, so the boxes are read where the scroll ends, not on the
         // way there (the site scrolls smoothly).
         await page.locator('#nfi-game').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
@@ -1562,7 +1562,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
                         }
                         for (const p of g.pats) {
                             for (const w of g.words) {
-                                if (/\bnfi-t-end\b/.test(w.cls)) continue;      // END sits on its own opaque box (15.6)
+                                if (/\bnfi-t-end\b/.test(w.cls)) continue;      // END sits on its own opaque box
                                 counts.patterns += 1;
                                 if (overlaps(p.box, w.box)) failures.push(`${where}: ${p.of}'s pattern ${fmt(p.box)} meets "${w.text}" ${fmt(w.box)}`);
                             }

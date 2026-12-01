@@ -562,15 +562,12 @@ const NetworkIsolation = (function () {
 
     // ── The level table ──────────────────────────────────────────────
     // The strings are exact. The engine spec deep-compares rules and
-    // intro with the build spec's listing: 3.5, with Level 1's rule 2,
-    // Level 2's intro and Level 2's rules 2 and 5 as 15.2 words them, and
-    // Level 1's rules 1, 3 and 4 and Level 2's rules 1, 3, 4, 6, 7 and 8
-    // as 15.7 words them. From here on this table is the source of truth
-    // for them. Three of the rules are claims about what the game deals
-    // (Level 1's rule 3: no break on the IP ring. Level 2's rule 3: no
-    // fault on an IP run. Level 2's rule 4: no call opens with only the
-    // last controller on a trunk offline), and the engine spec proves
-    // each over every deal.
+    // intro with its own written-out copy of them, and from here on this
+    // table is the source of truth for them. Three of the rules are
+    // claims about what the game deals (Level 1's rule 3: no break on the
+    // IP ring. Level 2's rule 3: no fault on an IP run. Level 2's rule 4:
+    // no call opens with only the last controller on a trunk offline),
+    // and the engine spec proves each over every deal.
     const LEVELS = deepFreeze([
         { id: 1, title: 'Which network', button: 'Level 1 · Which network',
           names: [],
@@ -879,7 +876,7 @@ const NetworkIsolation = (function () {
     // print with nothing on the level and nothing passing through it says
     // so once. The words call a storey a floor ("nothing on this floor",
     // "only passes through the riser on this floor"), as the page's tabs
-    // do: the page keeps "Level" for the game's levels (15.7).
+    // do: the page keeps "Level" for the game's levels.
     function notes(levelId, printIds) {
         buildingLevel(levelId);
         if (!Array.isArray(printIds)) throw new Error('NetworkIsolation: notes takes an array of print ids, not ' + String(printIds));
@@ -999,9 +996,9 @@ const NetworkIsolation = (function () {
         };
     }
 
-    // Six calls dealt from one seed. This is exactly the build spec's
-    // algorithm, the one its pinned numbers came from: five draws for the
-    // shuffle, then two draws a card, used or not.
+    // Six calls dealt from one seed, by the fixed algorithm the specs'
+    // pinned numbers come from: five draws for the shuffle, then two
+    // draws a card, used or not.
     function newShift(level, seed) {
         levelRow(level);
         const s = seed >>> 0;
@@ -1100,7 +1097,8 @@ const NetworkIsolation = (function () {
     const copy = (v) => JSON.parse(JSON.stringify(v));
     const isTrunk = (netId) => TRUNKS.indexOf(netId) !== -1;
 
-    // What the supervisor reports for one controller: 3.4's table. `split`
+    // What the supervisor reports for one controller: the FAULT table in
+    // the header, where each kind says who goes offline or flaky. `split`
     // is the route index the talker's trunk is split past, or null. Under
     // an open split the lesson's rule holds on that trunk: everything past
     // the split is offline, and the connected part is flaky when the
@@ -1195,13 +1193,12 @@ const NetworkIsolation = (function () {
         return { code: 'done', counted: false, text: 'This call is closed. ' + summaryOf(call.found) + '.', reason: '' };
     }
 
-    // The find's words for a stop at device d (4.6). The talker's are the
+    // The find's words for a stop at device d. The talker's are the
     // split's. A break found AT a controller the list shows offline opens
     // with that controller's power line, power before the cable at the
-    // dead controller as the owner does it (15.1). A find at an online
-    // controller or at the router has no power line. A controller without
-    // power is found at itself, and its find already opens with "has no
-    // power".
+    // dead controller as the owner does it. A find at an online controller
+    // or at the router has no power line. A controller without power is
+    // found at itself, and its find already opens with "has no power".
     function foundWords(f, found, d) {
         const power = !isHead(d) && statusOf(f, null, d) === 'offline' ? d.short + ' has power. ' : '';
         if (f.kind === 'break') {
@@ -1282,7 +1279,7 @@ const NetworkIsolation = (function () {
         return shift.index === shift.calls.length - 1 ? text + ' ' + shiftDoneText(shift) : text;
     }
 
-    // ── Names (4.4) ──────────────────────────────────────────────────
+    // ── Names ────────────────────────────────────────────────────────
     function rightName(f) { return f.kind === 'trunk-dark' ? 'break' : f.kind; }
 
     const RIGHT = {
@@ -1365,7 +1362,7 @@ const NetworkIsolation = (function () {
         return result;
     }
 
-    // ── A stop (4.5) ─────────────────────────────────────────────────
+    // ── A stop ───────────────────────────────────────────────────────
     // Span j of a route joins route[j - 1] (the head when j is 0) to
     // route[j]. A ring also has span n, from its last controller back to
     // its head. On the faulted net of a break or a trunk-dark fault at b:
@@ -1475,14 +1472,14 @@ const NetworkIsolation = (function () {
         return { code: miss.code, counted: true, text: miss.text, reason: miss.reason };
     }
 
-    // ── A split (4.10) ───────────────────────────────────────────────
+    // ── A split ──────────────────────────────────────────────────────
     // The lesson's arithmetic on the flaky trunk: stable means the talker
     // is past the split, and raises lo to the index + 1; flaky lowers hi
     // to the index. Solved when lo === hi. Only one split is open at a
     // time, so apart from the lesson's clause "May still hold the fault",
     // no split sentence says "still", "stays" or "went". The main split
-    // sentence is 15.3's: "{Net} split past {short}. Connected: ... Cut
-    // off: ... {verdict}".
+    // sentence reads "{Net} split past {short}. Connected: ... Cut off:
+    // ... {verdict}".
     function suspectRange(call, f) {
         return call.suspects ? { lo: call.suspects.lo, hi: call.suspects.hi } : { lo: 0, hi: routeOf(f.net).length - 1 };
     }
@@ -1601,7 +1598,7 @@ const NetworkIsolation = (function () {
         return 'Last time on this shift: ' + before + ' moves. This time: ' + moves + '.' + (moves < before ? ' Better.' : '');
     }
 
-    // ── The view: the hiding boundary (3.6) ──────────────────────────
+    // ── The view: the hiding boundary ────────────────────────────────
     // Building order with each head first on its own level: SWITCH, the
     // roof units, 301..312, 201..212, ROUTER, 101..112, B-1, B-2.
     const DEVICE_ORDER = [];
@@ -1707,7 +1704,7 @@ const NetworkIsolation = (function () {
         };
     }
 
-    // ── The readout for the selected device (3.7) ────────────────────
+    // ── The readout for the selected device ──────────────────────────
     function describe(shift, deviceId) {
         const row = checkShift(shift);
         const call = callOf(shift);
@@ -1747,7 +1744,7 @@ const NetworkIsolation = (function () {
         };
     }
 
-    // ── The scripted players (6.1), for the specs ────────────────────
+    // ── The scripted players, for the specs ──────────────────────────
     // Everything below takes a VIEW, never a shift, so a player cannot see
     // a fault even by mistake. A player reads the view it is given, the
     // building's fixed data and the prints in view.evidence, and nothing
