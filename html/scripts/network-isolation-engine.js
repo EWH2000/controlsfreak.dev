@@ -35,7 +35,12 @@
 //   levels       top to bottom: Roof R, Floor 3 F3, Floor 2 F2, Floor 1
 //                F1, Basement B. Floors 1 to 3 share one plate, a West and
 //                an East wing of six rooms either side of a core with one
-//                riser.
+//                riser. Rooms are numbered the way real corridors are: odd
+//                along the north row of a wing and even along the south,
+//                counting out from the core (West 01, 03, 05 north and 02,
+//                04, 06 south, East 07, 09, 11 north and 08, 10, 12 south).
+//                A controller's place is its wing, row and col (col 0
+//                nearest the core), never its number.
 //   heads        ROUTER (Floor 1) starts trunks A, B and C. SWITCH (the
 //                roof) starts the two IP runs.
 //   nets         in port order: Trunk A (Floor 1 East, up the riser to
@@ -47,8 +52,8 @@
 //                wire, head end first. A chain ends open after its last
 //                controller. A ring's last controller is also cabled back
 //                to its head.
-//   controllers  46 rows in building order (levels top to bottom), which
-//                is deliberately not wire order.
+//   controllers  46 rows in building order (levels top to bottom, then
+//                ascending id), which is deliberately not wire order.
 //   prints       the drawings, as evidence (below).
 //   quotes       things a person in the made-up building said (below).
 //
@@ -59,13 +64,25 @@
 // `era` is the last era its route changed in, and `history[e]` is its
 // route in era e where that differs. routeAt(net, era) reads them.
 //
-// Addresses repeat across trunks ON PURPOSE: MAC 3 is room 110, room 103
-// and room 303. A MAC alone never says which trunk, and a room on a
-// drawing does. That is Level 1's whole idea. Trunk A's MACs follow its
-// wire, which reaches Floor 1 East at room 112 first, so 112 is MAC 1 and
-// 107 is MAC 6. Trunk B reads 1 to 6, 30, 31, 18 down to 13, then 7 to 12
-// along its wire. Do not tidy any of it. The 10.0.9.x addresses are made
-// up for the page and stand for nothing.
+// Addresses repeat across trunks ON PURPOSE: MAC 3 is room 109 on Trunk
+// A, room 103 on Trunk B and room 303 on Trunk C. A MAC alone never says
+// which trunk, and a room on a drawing does. That is Level 1's whole
+// idea. On each trunk a controller's MAC goes up with its room number,
+// not along its wire: Trunk A has 107 to 112 as MAC 1 to 6 and 307 to
+// 312 as MAC 7 to 12, Trunk B has 101 to 106 as 1 to 6, 201 to 206 as 7
+// to 12, 207 to 212 as 13 to 18 and its boiler panels as 30 and 31, and
+// Trunk C has 301 to 306 as 1 to 6. Neither the numbers nor the MACs say
+// where a controller sits on the wire, so the drawing is the only thing
+// that does (the engine spec's "no one-glance rule beats the drawing"
+// holds that to measured bounds). Do not tidy any of it. The 10.0.9.x
+// addresses are made up for the page and stand for nothing.
+//
+// The OFFLINE LIST, and every sentence that names a set of controllers
+// (listText), runs in ROOM ORDER: rooms by ascending number, then the
+// rooftop units, air handlers and boiler panels in building order. A
+// sentence that gives the wire's order (printText, and a break's find,
+// "every controller as far as X is online, and every one from Y to the
+// end of the run is offline") keeps the wire's order.
 //
 // A FAULT is { kind, net, at }, `at` an index into the net's route:
 //
@@ -308,8 +325,11 @@
 //     notes(levelId, printIds)   → strings, what each print does at the
 //                                  riser on that level, worded "on this
 //                                  floor"
-//     listText(ids)              → ids as a list inside a sentence:
-//                                  '209 to 207 and 201 to 206'
+//     listText(ids)              → ids as a set inside a sentence, in
+//                                  room order, any order given:
+//                                  ['209', '207', '201', '203', '205',
+//                                  '206', '204', '202'] reads '201 to
+//                                  207 and 209'
 //
 //   Faults, deals and shifts
 //     deals(level)               → every fault the level can deal (specs)
@@ -401,21 +421,24 @@ const NetworkIsolation = (function () {
         // port order. This is the order the walker works in.
         nets: [
             { id: 'A',   kind: 'mstp', topology: 'chain', head: 'ROUTER', title: 'Trunk A',  name: 'Trunk A',      wire: 'trunk', era: 1,
-              route: ['112', '111', '110', '109', '108', '107', '307', '308', '309', '310', '311', '312'], history: {} },
+              route: ['108', '110', '112', '111', '109', '107', '307', '309', '311', '312', '310', '308'], history: {} },
             { id: 'B',   kind: 'mstp', topology: 'chain', head: 'ROUTER', title: 'Trunk B',  name: 'Trunk B',      wire: 'trunk', era: 2,
-              route: ['101', '102', '103', '104', '105', '106', 'B-1', 'B-2',
-                      '212', '211', '210', '209', '208', '207', '201', '202', '203', '204', '205', '206'],
-              history: { 1: ['101', '102', '103', '104', '105', '106', '201', '202', '203', '204', '205', '206'] } },
+              route: ['101', '103', '105', '106', '104', '102', 'B-1', 'B-2',
+                      '208', '210', '212', '211', '209', '207', '201', '203', '205', '206', '204', '202'],
+              history: { 1: ['101', '103', '105', '106', '104', '102', '201', '203', '205', '206', '204', '202'] } },
             { id: 'C',   kind: 'mstp', topology: 'chain', head: 'ROUTER', title: 'Trunk C',  name: 'Trunk C',      wire: 'trunk', era: 1,
-              route: ['301', '302', '303', '304', '305', '306'], history: {} },
+              route: ['301', '303', '305', '306', '304', '302'], history: {} },
             { id: 'IPC', kind: 'ip',   topology: 'chain', head: 'SWITCH', title: 'IP chain', name: 'the IP chain', wire: 'cable', era: 1,
               route: ['RTU-1', 'RTU-2', 'RTU-3', 'RTU-4'], history: {} },
             { id: 'IPR', kind: 'ip',   topology: 'ring',  head: 'SWITCH', title: 'IP ring',  name: 'the IP ring',  wire: 'cable', era: 1,
               route: ['AHU-1', 'AHU-2', 'AHU-3', 'AHU-4'], history: {} },
         ],
-        // building order: levels top to bottom, then the order shown. This
-        // is the order of view().devices, of the lists and of the buttons
-        // in the page. It is deliberately not wire order.
+        // building order: levels top to bottom, then ascending id. This is
+        // the order of view().devices and of the buttons in the page (the
+        // lists run in room order, LIST_ORDER below). It is deliberately
+        // not wire order. A room's place is its wing, row and col: odd
+        // numbers on the north row, even on the south, col 0 nearest the
+        // core.
         controllers: [
             { id: 'RTU-1', net: 'IPC', level: 'R',  wing: 'W', row: 'N', col: 0, kind: 'unit',  label: 'RTU-1',     short: 'RTU-1', address: '10.0.9.11', tag: '.11',    added: 1 },
             { id: 'RTU-2', net: 'IPC', level: 'R',  wing: 'W', row: 'N', col: 1, kind: 'unit',  label: 'RTU-2',     short: 'RTU-2', address: '10.0.9.12', tag: '.12',    added: 1 },
@@ -426,41 +449,41 @@ const NetworkIsolation = (function () {
             { id: 'AHU-3', net: 'IPR', level: 'R',  wing: 'E', row: 'S', col: 1, kind: 'unit',  label: 'AHU-3',     short: 'AHU-3', address: '10.0.9.23', tag: '.23',    added: 1 },
             { id: 'AHU-4', net: 'IPR', level: 'R',  wing: 'E', row: 'S', col: 0, kind: 'unit',  label: 'AHU-4',     short: 'AHU-4', address: '10.0.9.24', tag: '.24',    added: 1 },
             { id: '301',   net: 'C',   level: 'F3', wing: 'W', row: 'N', col: 0, kind: 'room',  label: 'Room 301',  short: '301',   address: 'MAC 1',     tag: 'MAC 1',  added: 1 },
-            { id: '302',   net: 'C',   level: 'F3', wing: 'W', row: 'N', col: 1, kind: 'room',  label: 'Room 302',  short: '302',   address: 'MAC 2',     tag: 'MAC 2',  added: 1 },
-            { id: '303',   net: 'C',   level: 'F3', wing: 'W', row: 'N', col: 2, kind: 'room',  label: 'Room 303',  short: '303',   address: 'MAC 3',     tag: 'MAC 3',  added: 1 },
-            { id: '304',   net: 'C',   level: 'F3', wing: 'W', row: 'S', col: 2, kind: 'room',  label: 'Room 304',  short: '304',   address: 'MAC 4',     tag: 'MAC 4',  added: 1 },
-            { id: '305',   net: 'C',   level: 'F3', wing: 'W', row: 'S', col: 1, kind: 'room',  label: 'Room 305',  short: '305',   address: 'MAC 5',     tag: 'MAC 5',  added: 1 },
-            { id: '306',   net: 'C',   level: 'F3', wing: 'W', row: 'S', col: 0, kind: 'room',  label: 'Room 306',  short: '306',   address: 'MAC 6',     tag: 'MAC 6',  added: 1 },
+            { id: '302',   net: 'C',   level: 'F3', wing: 'W', row: 'S', col: 0, kind: 'room',  label: 'Room 302',  short: '302',   address: 'MAC 2',     tag: 'MAC 2',  added: 1 },
+            { id: '303',   net: 'C',   level: 'F3', wing: 'W', row: 'N', col: 1, kind: 'room',  label: 'Room 303',  short: '303',   address: 'MAC 3',     tag: 'MAC 3',  added: 1 },
+            { id: '304',   net: 'C',   level: 'F3', wing: 'W', row: 'S', col: 1, kind: 'room',  label: 'Room 304',  short: '304',   address: 'MAC 4',     tag: 'MAC 4',  added: 1 },
+            { id: '305',   net: 'C',   level: 'F3', wing: 'W', row: 'N', col: 2, kind: 'room',  label: 'Room 305',  short: '305',   address: 'MAC 5',     tag: 'MAC 5',  added: 1 },
+            { id: '306',   net: 'C',   level: 'F3', wing: 'W', row: 'S', col: 2, kind: 'room',  label: 'Room 306',  short: '306',   address: 'MAC 6',     tag: 'MAC 6',  added: 1 },
             { id: '307',   net: 'A',   level: 'F3', wing: 'E', row: 'N', col: 0, kind: 'room',  label: 'Room 307',  short: '307',   address: 'MAC 7',     tag: 'MAC 7',  added: 1 },
-            { id: '308',   net: 'A',   level: 'F3', wing: 'E', row: 'N', col: 1, kind: 'room',  label: 'Room 308',  short: '308',   address: 'MAC 8',     tag: 'MAC 8',  added: 1 },
-            { id: '309',   net: 'A',   level: 'F3', wing: 'E', row: 'N', col: 2, kind: 'room',  label: 'Room 309',  short: '309',   address: 'MAC 9',     tag: 'MAC 9',  added: 1 },
-            { id: '310',   net: 'A',   level: 'F3', wing: 'E', row: 'S', col: 2, kind: 'room',  label: 'Room 310',  short: '310',   address: 'MAC 10',    tag: 'MAC 10', added: 1 },
-            { id: '311',   net: 'A',   level: 'F3', wing: 'E', row: 'S', col: 1, kind: 'room',  label: 'Room 311',  short: '311',   address: 'MAC 11',    tag: 'MAC 11', added: 1 },
-            { id: '312',   net: 'A',   level: 'F3', wing: 'E', row: 'S', col: 0, kind: 'room',  label: 'Room 312',  short: '312',   address: 'MAC 12',    tag: 'MAC 12', added: 1 },
+            { id: '308',   net: 'A',   level: 'F3', wing: 'E', row: 'S', col: 0, kind: 'room',  label: 'Room 308',  short: '308',   address: 'MAC 8',     tag: 'MAC 8',  added: 1 },
+            { id: '309',   net: 'A',   level: 'F3', wing: 'E', row: 'N', col: 1, kind: 'room',  label: 'Room 309',  short: '309',   address: 'MAC 9',     tag: 'MAC 9',  added: 1 },
+            { id: '310',   net: 'A',   level: 'F3', wing: 'E', row: 'S', col: 1, kind: 'room',  label: 'Room 310',  short: '310',   address: 'MAC 10',    tag: 'MAC 10', added: 1 },
+            { id: '311',   net: 'A',   level: 'F3', wing: 'E', row: 'N', col: 2, kind: 'room',  label: 'Room 311',  short: '311',   address: 'MAC 11',    tag: 'MAC 11', added: 1 },
+            { id: '312',   net: 'A',   level: 'F3', wing: 'E', row: 'S', col: 2, kind: 'room',  label: 'Room 312',  short: '312',   address: 'MAC 12',    tag: 'MAC 12', added: 1 },
             { id: '201',   net: 'B',   level: 'F2', wing: 'W', row: 'N', col: 0, kind: 'room',  label: 'Room 201',  short: '201',   address: 'MAC 7',     tag: 'MAC 7',  added: 1 },
-            { id: '202',   net: 'B',   level: 'F2', wing: 'W', row: 'N', col: 1, kind: 'room',  label: 'Room 202',  short: '202',   address: 'MAC 8',     tag: 'MAC 8',  added: 1 },
-            { id: '203',   net: 'B',   level: 'F2', wing: 'W', row: 'N', col: 2, kind: 'room',  label: 'Room 203',  short: '203',   address: 'MAC 9',     tag: 'MAC 9',  added: 1 },
-            { id: '204',   net: 'B',   level: 'F2', wing: 'W', row: 'S', col: 2, kind: 'room',  label: 'Room 204',  short: '204',   address: 'MAC 10',    tag: 'MAC 10', added: 1 },
-            { id: '205',   net: 'B',   level: 'F2', wing: 'W', row: 'S', col: 1, kind: 'room',  label: 'Room 205',  short: '205',   address: 'MAC 11',    tag: 'MAC 11', added: 1 },
-            { id: '206',   net: 'B',   level: 'F2', wing: 'W', row: 'S', col: 0, kind: 'room',  label: 'Room 206',  short: '206',   address: 'MAC 12',    tag: 'MAC 12', added: 1 },
+            { id: '202',   net: 'B',   level: 'F2', wing: 'W', row: 'S', col: 0, kind: 'room',  label: 'Room 202',  short: '202',   address: 'MAC 8',     tag: 'MAC 8',  added: 1 },
+            { id: '203',   net: 'B',   level: 'F2', wing: 'W', row: 'N', col: 1, kind: 'room',  label: 'Room 203',  short: '203',   address: 'MAC 9',     tag: 'MAC 9',  added: 1 },
+            { id: '204',   net: 'B',   level: 'F2', wing: 'W', row: 'S', col: 1, kind: 'room',  label: 'Room 204',  short: '204',   address: 'MAC 10',    tag: 'MAC 10', added: 1 },
+            { id: '205',   net: 'B',   level: 'F2', wing: 'W', row: 'N', col: 2, kind: 'room',  label: 'Room 205',  short: '205',   address: 'MAC 11',    tag: 'MAC 11', added: 1 },
+            { id: '206',   net: 'B',   level: 'F2', wing: 'W', row: 'S', col: 2, kind: 'room',  label: 'Room 206',  short: '206',   address: 'MAC 12',    tag: 'MAC 12', added: 1 },
             { id: '207',   net: 'B',   level: 'F2', wing: 'E', row: 'N', col: 0, kind: 'room',  label: 'Room 207',  short: '207',   address: 'MAC 13',    tag: 'MAC 13', added: 2 },
-            { id: '208',   net: 'B',   level: 'F2', wing: 'E', row: 'N', col: 1, kind: 'room',  label: 'Room 208',  short: '208',   address: 'MAC 14',    tag: 'MAC 14', added: 2 },
-            { id: '209',   net: 'B',   level: 'F2', wing: 'E', row: 'N', col: 2, kind: 'room',  label: 'Room 209',  short: '209',   address: 'MAC 15',    tag: 'MAC 15', added: 2 },
-            { id: '210',   net: 'B',   level: 'F2', wing: 'E', row: 'S', col: 2, kind: 'room',  label: 'Room 210',  short: '210',   address: 'MAC 16',    tag: 'MAC 16', added: 2 },
-            { id: '211',   net: 'B',   level: 'F2', wing: 'E', row: 'S', col: 1, kind: 'room',  label: 'Room 211',  short: '211',   address: 'MAC 17',    tag: 'MAC 17', added: 2 },
-            { id: '212',   net: 'B',   level: 'F2', wing: 'E', row: 'S', col: 0, kind: 'room',  label: 'Room 212',  short: '212',   address: 'MAC 18',    tag: 'MAC 18', added: 2 },
+            { id: '208',   net: 'B',   level: 'F2', wing: 'E', row: 'S', col: 0, kind: 'room',  label: 'Room 208',  short: '208',   address: 'MAC 14',    tag: 'MAC 14', added: 2 },
+            { id: '209',   net: 'B',   level: 'F2', wing: 'E', row: 'N', col: 1, kind: 'room',  label: 'Room 209',  short: '209',   address: 'MAC 15',    tag: 'MAC 15', added: 2 },
+            { id: '210',   net: 'B',   level: 'F2', wing: 'E', row: 'S', col: 1, kind: 'room',  label: 'Room 210',  short: '210',   address: 'MAC 16',    tag: 'MAC 16', added: 2 },
+            { id: '211',   net: 'B',   level: 'F2', wing: 'E', row: 'N', col: 2, kind: 'room',  label: 'Room 211',  short: '211',   address: 'MAC 17',    tag: 'MAC 17', added: 2 },
+            { id: '212',   net: 'B',   level: 'F2', wing: 'E', row: 'S', col: 2, kind: 'room',  label: 'Room 212',  short: '212',   address: 'MAC 18',    tag: 'MAC 18', added: 2 },
             { id: '101',   net: 'B',   level: 'F1', wing: 'W', row: 'N', col: 0, kind: 'room',  label: 'Room 101',  short: '101',   address: 'MAC 1',     tag: 'MAC 1',  added: 1 },
-            { id: '102',   net: 'B',   level: 'F1', wing: 'W', row: 'N', col: 1, kind: 'room',  label: 'Room 102',  short: '102',   address: 'MAC 2',     tag: 'MAC 2',  added: 1 },
-            { id: '103',   net: 'B',   level: 'F1', wing: 'W', row: 'N', col: 2, kind: 'room',  label: 'Room 103',  short: '103',   address: 'MAC 3',     tag: 'MAC 3',  added: 1 },
-            { id: '104',   net: 'B',   level: 'F1', wing: 'W', row: 'S', col: 2, kind: 'room',  label: 'Room 104',  short: '104',   address: 'MAC 4',     tag: 'MAC 4',  added: 1 },
-            { id: '105',   net: 'B',   level: 'F1', wing: 'W', row: 'S', col: 1, kind: 'room',  label: 'Room 105',  short: '105',   address: 'MAC 5',     tag: 'MAC 5',  added: 1 },
-            { id: '106',   net: 'B',   level: 'F1', wing: 'W', row: 'S', col: 0, kind: 'room',  label: 'Room 106',  short: '106',   address: 'MAC 6',     tag: 'MAC 6',  added: 1 },
-            { id: '107',   net: 'A',   level: 'F1', wing: 'E', row: 'N', col: 0, kind: 'room',  label: 'Room 107',  short: '107',   address: 'MAC 6',     tag: 'MAC 6',  added: 1 },
-            { id: '108',   net: 'A',   level: 'F1', wing: 'E', row: 'N', col: 1, kind: 'room',  label: 'Room 108',  short: '108',   address: 'MAC 5',     tag: 'MAC 5',  added: 1 },
-            { id: '109',   net: 'A',   level: 'F1', wing: 'E', row: 'N', col: 2, kind: 'room',  label: 'Room 109',  short: '109',   address: 'MAC 4',     tag: 'MAC 4',  added: 1 },
-            { id: '110',   net: 'A',   level: 'F1', wing: 'E', row: 'S', col: 2, kind: 'room',  label: 'Room 110',  short: '110',   address: 'MAC 3',     tag: 'MAC 3',  added: 1 },
-            { id: '111',   net: 'A',   level: 'F1', wing: 'E', row: 'S', col: 1, kind: 'room',  label: 'Room 111',  short: '111',   address: 'MAC 2',     tag: 'MAC 2',  added: 1 },
-            { id: '112',   net: 'A',   level: 'F1', wing: 'E', row: 'S', col: 0, kind: 'room',  label: 'Room 112',  short: '112',   address: 'MAC 1',     tag: 'MAC 1',  added: 1 },
+            { id: '102',   net: 'B',   level: 'F1', wing: 'W', row: 'S', col: 0, kind: 'room',  label: 'Room 102',  short: '102',   address: 'MAC 2',     tag: 'MAC 2',  added: 1 },
+            { id: '103',   net: 'B',   level: 'F1', wing: 'W', row: 'N', col: 1, kind: 'room',  label: 'Room 103',  short: '103',   address: 'MAC 3',     tag: 'MAC 3',  added: 1 },
+            { id: '104',   net: 'B',   level: 'F1', wing: 'W', row: 'S', col: 1, kind: 'room',  label: 'Room 104',  short: '104',   address: 'MAC 4',     tag: 'MAC 4',  added: 1 },
+            { id: '105',   net: 'B',   level: 'F1', wing: 'W', row: 'N', col: 2, kind: 'room',  label: 'Room 105',  short: '105',   address: 'MAC 5',     tag: 'MAC 5',  added: 1 },
+            { id: '106',   net: 'B',   level: 'F1', wing: 'W', row: 'S', col: 2, kind: 'room',  label: 'Room 106',  short: '106',   address: 'MAC 6',     tag: 'MAC 6',  added: 1 },
+            { id: '107',   net: 'A',   level: 'F1', wing: 'E', row: 'N', col: 0, kind: 'room',  label: 'Room 107',  short: '107',   address: 'MAC 1',     tag: 'MAC 1',  added: 1 },
+            { id: '108',   net: 'A',   level: 'F1', wing: 'E', row: 'S', col: 0, kind: 'room',  label: 'Room 108',  short: '108',   address: 'MAC 2',     tag: 'MAC 2',  added: 1 },
+            { id: '109',   net: 'A',   level: 'F1', wing: 'E', row: 'N', col: 1, kind: 'room',  label: 'Room 109',  short: '109',   address: 'MAC 3',     tag: 'MAC 3',  added: 1 },
+            { id: '110',   net: 'A',   level: 'F1', wing: 'E', row: 'S', col: 1, kind: 'room',  label: 'Room 110',  short: '110',   address: 'MAC 4',     tag: 'MAC 4',  added: 1 },
+            { id: '111',   net: 'A',   level: 'F1', wing: 'E', row: 'N', col: 2, kind: 'room',  label: 'Room 111',  short: '111',   address: 'MAC 5',     tag: 'MAC 5',  added: 1 },
+            { id: '112',   net: 'A',   level: 'F1', wing: 'E', row: 'S', col: 2, kind: 'room',  label: 'Room 112',  short: '112',   address: 'MAC 6',     tag: 'MAC 6',  added: 1 },
             { id: 'B-1',   net: 'B',   level: 'B',  wing: 'W', row: 'S', col: 0, kind: 'panel', label: 'Panel B-1', short: 'B-1',   address: 'MAC 30',    tag: 'MAC 30', added: 2 },
             { id: 'B-2',   net: 'B',   level: 'B',  wing: 'E', row: 'S', col: 0, kind: 'panel', label: 'Panel B-2', short: 'B-2',   address: 'MAC 31',    tag: 'MAC 31', added: 2 },
         ],
@@ -468,25 +491,25 @@ const NetworkIsolation = (function () {
         // { open: text } (the drawing stops here and says so).
         prints: {
             'asbuilt-a': { title: 'Trunk A drawing', legend: 'Trunk A, as built', style: 'a', drawnIn: 1,
-                runs: [{ net: 'A', stations: ['ROUTER', '112', '111', '110', '109', '108', '107',
-                                              '307', '308', '309', '310', '311', '312', 'END'] }] },
+                runs: [{ net: 'A', stations: ['ROUTER', '108', '110', '112', '111', '109', '107',
+                                              '307', '309', '311', '312', '310', '308', 'END'] }] },
             'asbuilt-b': { title: 'Trunk B drawing', legend: 'Trunk B, as built after the east wing job', style: 'b', drawnIn: 2,
-                runs: [{ net: 'B', stations: ['ROUTER', '101', '102', '103', '104', '105', '106', 'B-1', 'B-2',
-                                              '212', '211', '210', '209', '208', '207',
-                                              '201', '202', '203', '204', '205', '206', 'END'] }] },
+                runs: [{ net: 'B', stations: ['ROUTER', '101', '103', '105', '106', '104', '102', 'B-1', 'B-2',
+                                              '208', '210', '212', '211', '209', '207',
+                                              '201', '203', '205', '206', '204', '202', 'END'] }] },
             'asbuilt-c': { title: 'Trunk C drawing', legend: 'Trunk C, as built', style: 'c', drawnIn: 1,
-                runs: [{ net: 'C', stations: ['ROUTER', '301', '302', '303', '304', '305', '306', 'END'] }] },
+                runs: [{ net: 'C', stations: ['ROUTER', '301', '303', '305', '306', '304', '302', 'END'] }] },
             'ip':        { title: 'IP drawing', legend: 'IP chain and IP ring, as built', style: 'ip', drawnIn: 1,
                 runs: [{ net: 'IPC', stations: ['SWITCH', 'RTU-1', 'RTU-2', 'RTU-3', 'RTU-4', 'END'] },
                        { net: 'IPR', stations: ['SWITCH', 'AHU-1', 'AHU-2', 'AHU-3', 'AHU-4', 'SWITCH'] }] },
             // Not offered by Levels 1 and 2. They are here to prove the
             // honesty model on real routes.
             'orig-b':    { title: 'Original drawing', legend: 'Original controls drawing (before the east wing job)', style: 'orig', drawnIn: 1,
-                runs: [{ net: 'B', stations: ['ROUTER', '101', '102', '103', '104', '105', '106',
-                                              '201', '202', '203', '204', '205', '206', 'END'] }] },
+                runs: [{ net: 'B', stations: ['ROUTER', '101', '103', '105', '106', '104', '102',
+                                              '201', '203', '205', '206', '204', '202', 'END'] }] },
             'retro-b':   { title: 'Retrofit sketch', legend: 'Retrofit sketch (east wing and boiler room)', style: 'retro', drawnIn: 2,
                 runs: [{ net: 'B', stations: [{ open: 'from existing trunk' }, 'B-1', 'B-2',
-                                              '212', '211', '210', '209', '208', '207', { open: 'to existing trunk' }] }] },
+                                              '208', '210', '212', '211', '209', '207', { open: 'to existing trunk' }] }] },
         },
         quotes: {
             'owner-east-wing': {
@@ -572,6 +595,22 @@ const NetworkIsolation = (function () {
         };
     }
 
+    // ── Room order ───────────────────────────────────────────────────
+    // The order of the supervisor's lists and of every set of controllers
+    // a sentence names: rooms by ascending number, then the rest (the
+    // rooftop units, the air handlers, the boiler panels) in building
+    // order. Never wire order, and never a place.
+    const LIST_ORDER = BUILDING.controllers.filter((c) => /^\d+$/.test(c.id))
+        .sort((a, b) => Number(a.id) - Number(b.id))
+        .concat(BUILDING.controllers.filter((c) => !/^\d+$/.test(c.id)))
+        .map((c) => c.id);
+    const LIST_RANK = {};
+    LIST_ORDER.forEach((id, i) => { LIST_RANK[id] = i; });
+    function inRoomOrder(ids) {
+        ids.forEach(controllerOf);
+        return ids.slice().sort((a, b) => LIST_RANK[a] - LIST_RANK[b]);
+    }
+
     // ── The level table ──────────────────────────────────────────────
     // The strings are exact. The engine spec deep-compares rules and
     // intro with its own written-out copy of them, and from here on this
@@ -592,7 +631,10 @@ const NetworkIsolation = (function () {
                   'MAC is a controller\'s address on its own trunk, and two trunks in this building can use the same number. ' +
                   'The router and the switch are not on the list.',
               'Every network has a drawing of its route, and every drawing is complete and right. ' +
-                  'Turn a drawing on to see its line.',
+                  'Turn a drawing on to see its line. ' +
+                  'In this building room numbers run odd along the north side of a wing and even along the south, ' +
+                  'and a controller\'s MAC goes up with its room number. ' +
+                  'Neither says where a controller sits on the wire: only the drawing shows that.',
               'In this building every run starts at the router or the switch, ' +
                   'and a break takes every controller past it on its run offline, and none before it. ' +
                   'The break is never on the IP ring.',
@@ -615,7 +657,10 @@ const NetworkIsolation = (function () {
                   'MAC is a controller\'s address on its own trunk, and two trunks in this building can use the same number. ' +
                   'The router and the switch are not on the list.',
               'Every network has a drawing of its route, and every drawing is complete and right. ' +
-                  'Turn a drawing on to see its line.',
+                  'Turn a drawing on to see its line. ' +
+                  'In this building room numbers run odd along the north side of a wing and even along the south, ' +
+                  'and a controller\'s MAC goes up with its room number. ' +
+                  'Neither says where a controller sits on the wire: only the drawing shows that.',
               'One of four things is wrong on a call: a break in a cable, one controller without power, ' +
                   'a controller transmitting when it should not (the troublemaker), or the router without power. ' +
                   'The fault is never on an IP run. ' +
@@ -653,7 +698,7 @@ const NetworkIsolation = (function () {
     const NAME_IDS = NAMES.map((n) => n.id);
 
     // The seed each level opens on. Chosen, not drawn: Level 1 opens on
-    // the break between 210 and 209 on Trunk B, and Level 2 on room 103
+    // the break between 212 and 211 on Trunk B, and Level 2 on room 105
     // without power. Pinned by the engine spec.
     const OPENING = deepFreeze({ 1: 36, 2: 291 });
 
@@ -703,10 +748,13 @@ const NetworkIsolation = (function () {
         return pieces;
     }
 
-    // The pieces of runs() joined for a sentence: commas and a final ' and '.
+    // A set of controllers for a sentence: put in room order, as pieces of
+    // runs(), joined with commas and a final ' and '. Every caller names a
+    // set (the suspects, the connected part, the part cut off), never the
+    // wire's order, which printText and a break's find keep instead.
     function listText(ids) {
         if (!Array.isArray(ids)) throw new Error('NetworkIsolation: listText takes an array of ids, not ' + String(ids));
-        const pieces = runs(ids);
+        const pieces = runs(inRoomOrder(ids));
         if (pieces.length <= 1) return pieces.join('');
         return pieces.slice(0, -1).join(', ') + ' and ' + pieces[pieces.length - 1];
     }
@@ -1614,7 +1662,9 @@ const NetworkIsolation = (function () {
 
     // ── The view: the hiding boundary ────────────────────────────────
     // Building order with each head first on its own level: SWITCH, the
-    // roof units, 301..312, 201..212, ROUTER, 101..112, B-1, B-2.
+    // roof units, 301..312, 201..212, ROUTER, 101..112, B-1, B-2. This is
+    // the order of view().devices. The lists in the view run in room order
+    // (LIST_ORDER) instead.
     const DEVICE_ORDER = [];
     BUILDING.levels.forEach((l) => {
         BUILDING.heads.forEach((h) => { if (h.level === l.id) DEVICE_ORDER.push(h.id); });
@@ -1657,6 +1707,12 @@ const NetworkIsolation = (function () {
             return { id: id, kind: d.kind, level: d.level, label: d.label, address: address,
                 status: status, stopped: stopped, mark: mark, aria: aria };
         });
+        // The lists run in room order, not building order: building order
+        // put the bottom of a list on a break's first offline controller on
+        // half of Level 2's breaks (the engine spec measures it).
+        const byRoom = (a, b) => LIST_RANK[a.id] - LIST_RANK[b.id];
+        offline.sort(byRoom);
+        flaky.sort(byRoom);
 
         const t = shiftTotals(shift);
         const score = [];

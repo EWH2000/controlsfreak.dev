@@ -972,30 +972,32 @@ eleventyExcludeFromCollections: true
             });
             return Object.assign({ print: print, net: net, pts: pts, ids: ids }, extra || {});
         }
-        const run = (a, b) => {
-            const out = [];
-            for (let k = a; a <= b ? k <= b : k >= b; k += a <= b ? 1 : -1) out.push(String(k));
-            return out;
-        };
+        // A net's stretch on one level: its route's controllers there, in
+        // wire order. Every line below takes its device stops from the
+        // engine's routes, never from room numbers, so a renumbering can
+        // never move a line.
+        const NET_ROUTE = {};
+        BLD.nets.forEach((n) => { NET_ROUTE[n.id] = n.route; });
+        const part = (net, L) => NET_ROUTE[net].filter((id) => DEV[id].level === L);
         const LV_LINES = {
             R: [
-                line(LG, 'ip', 'IPC', [[148, 54], 'RTU-1', 'RTU-2', 'RTU-3', 'RTU-4', [108, 190]], { end: true }),
-                line(LG, 'ip', 'IPR', [[188, 54], 'AHU-1', 'AHU-2', 'AHU-3', 'AHU-4', [236, 140], [202, 140], [202, 60], [188, 60]]),
+                line(LG, 'ip', 'IPC', [[148, 54]].concat(part('IPC', 'R'), [[108, 190]]), { end: true }),
+                line(LG, 'ip', 'IPR', [[188, 54]].concat(part('IPR', 'R'), [[236, 140], [202, 140], [202, 60], [188, 60]])),
             ],
             F3: [
-                line(LG, 'asbuilt-c', 'C', [[161, 96], [100, 96]].concat(run(301, 306), [[108, 190]]), { end: true }),
-                line(LG, 'asbuilt-a', 'A', [[175, 96], [236, 96]].concat(run(307, 312), [[228, 190]]), { end: true }),
+                line(LG, 'asbuilt-c', 'C', [[161, 96], [100, 96]].concat(part('C', 'F3'), [[108, 190]]), { end: true }),
+                line(LG, 'asbuilt-a', 'A', [[175, 96], [236, 96]].concat(part('A', 'F3'), [[228, 190]]), { end: true }),
             ],
             F2: [
-                line(LG, 'asbuilt-b', 'B', [[175, 96], [236, 96]].concat(run(212, 207), run(201, 206), [[108, 190]]), { end: true }),
+                line(LG, 'asbuilt-b', 'B', [[175, 96], [236, 96]].concat(part('B', 'F2'), [[108, 190]]), { end: true }),
             ],
             F1: [
-                line(LG, 'asbuilt-b', 'B', [[130, 54]].concat(run(101, 106), [[100, 96], [161, 96]])),
-                line(LG, 'asbuilt-a', 'A', [[150, 67], [150, 130], [236, 130]].concat(run(112, 107), [[236, 96], [175, 96]])),
+                line(LG, 'asbuilt-b', 'B', [[130, 54]].concat(part('B', 'F1'), [[100, 96], [161, 96]])),
+                line(LG, 'asbuilt-a', 'A', [[150, 67], [150, 130], [236, 130]].concat(part('A', 'F1'), [[236, 96], [175, 96]])),
                 line(LG, 'asbuilt-c', 'C', [[158, 60], [168, 60], [168, 87]]),
             ],
             B: [
-                line(LG, 'asbuilt-b', 'B', [[161, 96], [100, 96], 'B-1', 'B-2', [236, 96], [175, 96]], { arrow: [[100, 150], [100, 120]] }),
+                line(LG, 'asbuilt-b', 'B', [[161, 96], [100, 96]].concat(part('B', 'B'), [[236, 96], [175, 96]]), { arrow: [[100, 150], [100, 120]] }),
             ],
         };
 
@@ -1011,23 +1013,21 @@ eleventyExcludeFromCollections: true
                 return { box: [x, 476, 36, 40], cx: x + 18, dot: [x + 18, 509], idY: 489, tagY: 500,
                     pat: [x + 0.5, 505, 35, 10.5] };
             }
+            // Every place below comes from the device's wing, row and col
+            // (col 0 nearest the core), never from its number. The roof
+            // units stand in one row here, out from the core: the north
+            // row's two, then the south row's two coming back.
             if (d.kind === 'unit') {
                 const parts = d.id.split('-');
-                const k = Number(parts[1]);
-                const x = parts[0] === 'RTU' ? 4 + 28.5 * (4 - k) : 210 + 28.5 * (k - 1);
+                const p = d.row === 'N' ? d.col : 3 - d.col;
+                const x = d.wing === 'W' ? 89.5 - 28.5 * p : 210 + 28.5 * p;
                 return { box: [x, 20, 28.5, 40], cx: x + 14.25, dot: [x + 14.25, 54], kindY: 33, numY: 46,
                     unitKind: parts[0], unitNum: parts[1], pat: [x + 0.5, 52, 27.5, 7.5] };
             }
-            const k = Number(d.id) % 100;
             const n = AFN[d.level];
             const s = n + 56;
-            let x;
-            let north;
-            if (k <= 3) { x = AWX[3 - k]; north = true; }
-            else if (k <= 6) { x = AWX[k - 4]; north = false; }
-            else if (k <= 9) { x = AEX[k - 7]; north = true; }
-            else { x = AEX[12 - k]; north = false; }
-            if (north) {
+            const x = d.wing === 'W' ? AWX[2 - d.col] : AEX[d.col];
+            if (d.row === 'N') {
                 return { box: [x, n, 38, 40], cx: x + 19, dot: [x + 19, n + 33], idY: n + 13, tagY: n + 24,
                     pat: [x + 0.5, n + 29, 37, 10.5] };
             }
@@ -1037,13 +1037,13 @@ eleventyExcludeFromCollections: true
         const AG = {};
         Object.keys(DEV).forEach((id) => { AG[id] = allGeom(DEV[id]); });
         const AL_LINES = [
-            line(AG, 'asbuilt-b', 'B', [[121, 373]].concat(run(101, 106), [[159, 403], [159, 472], [75, 472], [75, 509], 'B-1', 'B-2',
-                [169, 509], [169, 275]], run(212, 207), run(201, 206), [[110, 275]]), { end: true }),
-            line(AG, 'asbuilt-a', 'A', [[150, 379], [150, 388], [229, 388]].concat(run(112, 107), [[164, 373], [164, 117]],
-                run(307, 312), [[218, 147]]), { end: true }),
-            line(AG, 'asbuilt-c', 'C', [[155, 366], [159, 366], [159, 117]].concat(run(301, 306), [[110, 147]]), { end: true }),
-            line(AG, 'ip', 'IPC', [[125, 49], [125, 54], 'RTU-1', 'RTU-2', 'RTU-3', 'RTU-4', [8, 54]], { end: true }),
-            line(AG, 'ip', 'IPR', [[151, 49], [151, 54], 'AHU-1', 'AHU-2', 'AHU-3', 'AHU-4', [319, 54], [319, 58], [146, 58], [146, 49]]),
+            line(AG, 'asbuilt-b', 'B', [[121, 373]].concat(part('B', 'F1'), [[159, 403], [159, 472], [75, 472], [75, 509]], part('B', 'B'),
+                [[169, 509], [169, 275]], part('B', 'F2'), [[110, 275]]), { end: true }),
+            line(AG, 'asbuilt-a', 'A', [[150, 379], [150, 388], [229, 388]].concat(part('A', 'F1'), [[164, 373], [164, 117]],
+                part('A', 'F3'), [[218, 147]]), { end: true }),
+            line(AG, 'asbuilt-c', 'C', [[155, 366], [159, 366], [159, 117]].concat(part('C', 'F3'), [[110, 147]]), { end: true }),
+            line(AG, 'ip', 'IPC', [[125, 49], [125, 54]].concat(part('IPC', 'R'), [[8, 54]]), { end: true }),
+            line(AG, 'ip', 'IPR', [[151, 49], [151, 54]].concat(part('IPR', 'R'), [[319, 54], [319, 58], [146, 58], [146, 49]])),
         ];
         // bands and the open-level box, as viewBox y ranges
         const A_TOP = -4;
