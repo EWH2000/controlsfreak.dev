@@ -18,10 +18,12 @@
 // and its weak spots against the TXV, the two surfaces and the first
 // thing to check on a TXV running the wrong superheat, and the worked
 // example's superheat arithmetic and needle motion. The needle-motion
-// question tests a sentence in the worked example but sits with the
-// TXV questions, ahead of the spring question whose explain ties
-// "turns" to the adjustment screw, so sequential order can't hand it
-// over; its learnMore still deep-links #worked-example.
+// question sits in the worked-example section its learnMore names,
+// after the spring question. Its prompt no longer echoes the spring
+// question's explain (no turns, no data sheet), and its explain ties
+// "turns" to the adjustment screw without naming the spring or the
+// target superheat the spring question asks about, so neither hands
+// the other its answer in sequential or random order.
 //
 // Quiz prose is painted post-load (the units walker doesn't reach it),
 // so temperatures carry static metric parentheticals per the
@@ -85,15 +87,6 @@ module.exports = [
         ],
         explain: 'Less load means less boiling per pound of liquid fed, so liquid lingers and the suction line at the bulb runs cooler. The bulb charge cools with it, its pressure falls, the spring and evaporator pressure push the diaphragm up, and the port closes a touch — until the coil catches up and superheat settles back near its target with a smaller mass flow. Lingering liquid is a sign of too much feed, not too little; suction pressure changes only slightly on a load drop, so it is the bulb that tips the balance; and a warmer bulb would open the port, not close it.',
         learnMore: { href: '/education/metering-devices-txv-eev.html#txv', label: 'TXVs vs. EEVs — The TXV' },
-        tags: ['refrigeration', 'metering', 'txv']
-    },
-    {
-        type: 'tf',
-        id: 'txv-needle-motion',
-        prompt: 'On a load drop, a TXV tightens its port by turning its needle a fraction of a turn — the same turns a data sheet rates in degrees of superheat.',
-        answer: false,
-        explain: 'False. The needle hangs off the diaphragm and slides straight up and down with it; nothing in the valve rotates. When the bulb cools, the diaphragm rises a little, the needle rides up with it — a sliver of lift out of its total travel — and the port tightens. "Turns" belong to the adjustment screw, which re-sets the spring and with it the target superheat: a tech\'s wrench job, not part of the valve\'s own modulating.',
-        learnMore: { href: '/education/metering-devices-txv-eev.html#worked-example', label: 'TXVs vs. EEVs — A worked example' },
         tags: ['refrigeration', 'metering', 'txv']
     },
     {
@@ -212,10 +205,10 @@ module.exports = [
         choices: [
             { id: 'a', text: 'The stepper — the position it reports to the BMS.' },
             { id: 'b', text: 'The setpoint — the target held in the controller.' },
-            { id: 'c', text: 'The head pressure — one of the valve\'s three forces.' },
+            { id: 'c', text: 'The trend — valve position against superheat.' },
             { id: 'd', text: 'The bulb — its strap, its insulation, its charge.', correct: true }
         ],
-        explain: 'When a TXV system runs the wrong superheat, the bulb\'s spot on the suction line is one of the first things to check — a loose strap, missing insulation and a lost bulb charge are all common. The whole force balance starts at the bulb, which is meant to settle to the suction line\'s temperature; turning the screw moves the target, not what the bulb reads. A stepper position and a controller setpoint belong to the EEV\'s surface (a TXV puts neither on a network), and the three forces on the diaphragm are bulb, spring and evaporator pressure, not head pressure.',
+        explain: 'When a TXV system runs the wrong superheat, the bulb\'s spot on the suction line is one of the first things to check — a loose strap, missing insulation and a lost bulb charge are all common. The whole force balance starts at the bulb, which is meant to settle to the suction line\'s temperature; turning the screw moves the target, not what the bulb reads. A stepper position, a controller setpoint and a valve-position trend all belong to the EEV\'s surface — a TXV puts none of them on a network.',
         learnMore: { href: '/education/metering-devices-txv-eev.html#surfaces', label: 'TXVs vs. EEVs — Same job, two different surfaces' },
         tags: ['refrigeration', 'metering', 'txv', 'field', 'troubleshooting']
     },
@@ -231,5 +224,14 @@ module.exports = [
         explain: 'The controller subtracts: superheat = 47 − 40 = 7 °F (in SI: 8.3 − 4.4 = 3.9 °C), which is 10 − 7 = 3 °F below setpoint (in SI: 5.6 − 3.9 = 1.7 °C). Superheat below setpoint means the coil is being fed more than it can boil, so the algorithm decrements the port-position command a few steps, the stepper drives the needle in, and superheat climbs back to setpoint. Reading falling superheat as a call for more feed gets the direction backwards.',
         learnMore: { href: '/education/metering-devices-txv-eev.html#worked-example', label: 'TXVs vs. EEVs — A worked example' },
         tags: ['refrigeration', 'metering', 'eev']
+    },
+    {
+        type: 'tf',
+        id: 'txv-needle-motion',
+        prompt: 'On a load drop, a TXV tightens its port by rotating its needle a little further into the seat.',
+        answer: false,
+        explain: 'False. The needle hangs off the diaphragm and slides straight up and down with it; nothing in that stroke rotates. When the bulb cools, the diaphragm rises a little, the needle rides up with it — a sliver of lift out of its total travel — and the port tightens. "Turns" belong to the adjustment screw, a tech\'s wrench job, not part of the valve\'s own modulating.',
+        learnMore: { href: '/education/metering-devices-txv-eev.html#worked-example', label: 'TXVs vs. EEVs — A worked example' },
+        tags: ['refrigeration', 'metering', 'txv']
     }
 ];
