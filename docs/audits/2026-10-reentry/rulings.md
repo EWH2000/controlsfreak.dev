@@ -1478,3 +1478,62 @@ Dispositions (the assistant's, not his words):
   and not as the word to build the game. The board still asks for
   that word.
 - **The next five** stay his to pick.
+
+## 33. The next five: the game, the quiz banks, and maybe the PID tuner *(2026-11-30, night)*
+
+Later the same night he wrote, in full:
+
+> Let's add building that game to the next 5, leave the bus section
+> iso card as is for now, we'll batch fix later on, I have found the
+> best way to get around the site is searching so I suspect most
+> traffic arrives at the page via external or internal searches, or
+> breadcrumbs. We don't need to get deep into it, I just wanted to
+> give why I want to put it off. Let's also work on improving the
+> quiz bank. From there I may want to revisit the PID tuner as stated
+> on the menu plus I may want additional rework there. The main idea
+> is instead of a looping graph, a continuous graph would feel more
+> realistic, there would be a "add/subtract load" or just "disturb
+> load". I think that should be plenty of content for us to work
+> towards next.
+
+Dispositions (the assistant's, not his words):
+
+- **Three items, in his order.** The board's five now lists the
+  bigger dead-trunk game, the quiz banks, and the PID tuner. He
+  named no others and called it "plenty".
+- **"Let's add building that game to the next 5"** is read as his
+  word to build it. It is built and merged as a hidden page; making
+  it public stays his, as `CLAUDE.md` §*Workflow* has it.
+- **The PID tuner is conditional.** His words are "I may want to
+  revisit" it. It is listed third. The assistant will show him a
+  rough mockup of the continuous graph and the load control before
+  the live simulator changes. What "as stated on the menu" points
+  at is codebase-issues #340.
+- **"improving the quiz bank"** is read as what the board's menu
+  offered: growing the banks that are under 15 questions. The board
+  asked him to say if he meant something else.
+- **The cut-short card titles are put off, by him.** Nothing changes
+  on the Bus Section Isolation card or the others (codebase-issues
+  #346, #351) until he calls for the batch.
+- **Not a start.** Setting the five did not begin a run. The board
+  asked him which item to start with.
+- **The dates.** The assistant closed the stretch that ended with
+  the planners' launch and dated the new one Dec 1 to Dec 14.
+
+*His reply, a little later, in full:*
+
+> You took all ambiguous wording correctly. I would agree to start
+> with the game, no set timeline.
+
+Dispositions (the assistant's, not his words):
+
+- **The three readings stand.** "all ambiguous wording" is taken to
+  cover the three readings of the message before it: the word to
+  build the game, the quiz bank as growth of the short banks, and
+  the PID tuner third with a mockup first.
+- **The game is started.** "no set timeline" is read as no deadline,
+  and not as a reason to wait. Part one is the engine and the first
+  two levels, built as a hidden page; the work goes in bounded runs.
+- **One short bank is left alone for now.** `modbus-decoding` stays
+  at 10 questions: `tests/smoke.spec.js` plays through that quiz,
+  and growing the bank means reworking that test in the same change.

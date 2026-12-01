@@ -1,4 +1,4 @@
-# Quiz cleanup and two planners
+# The trunk game and the quiz banks
 
 <!-- The owner's one-screen board. Rendered to the home hub by `npm run board`
      (format and rules: .github/scripts/build-board.mjs header). Keep it to
@@ -6,27 +6,24 @@
      anything that needs him is a "Your turn" line, three at most. New
      "Shipped" lines go at the TOP, in plain language. -->
 
-**Week:** Nov 29 – Dec 12
-**Run:** done — Nov 30, evening: on your word, both planners are public (v3.95.0). After your bus answers and your green light, three rough mockups of one screen of the bigger dead-trunk game went on your hub. You answered, and a fourth that joins the two you were choosing between went up. You asked for a desktop layout of it, and that is at [the same link](https://command.home.arpa/cfboard/bigger-game/combined/) now. You looked at it and said it "looks great". The next five are yours to pick from the Menu.
+**Week:** Dec 1 – Dec 14
+**Run:** running — Nov 30, night: part one of the bigger dead-trunk game, its engine and first two levels, as a hidden page. You set the next items (the game, the quiz bank, and maybe the PID tuner after that) and agreed to start with the game, "no set timeline".
 
 ## The five
 
-- [x] Give the quiz code box a gap at its edges, so the text never touches the border or sits on the amber bar (you reported it on Nov 28; you get a before and after)
-- [x] Rework the older multiple-choice questions so the right answer is not the longest choice, and add a test that holds new questions to it
-- [x] Fix the Pump Control lesson's paragraph on constant-speed pumps and the older quiz explanation that repeats it, and bring back the question that was cut
-- [x] BACnet addressing planner and collision checker (a new tool, built hidden; launched Nov 30 on your word)
-- [x] Trend capacity planner: how many days of history a controller really holds (a new tool, built hidden; launched Nov 30 on your word)
+- [ ] Build the bigger dead-trunk game as a hidden page, on the screen of the mockup you said "looks great": six levels, each adding one thing (you play it before it goes public)
+- [ ] Grow the quizzes that are still under 15 questions (24 of the 42 today; Modbus Decoding stays at 10)
+- [ ] The PID tuner, which you said you "may want" to revisit: first a rough mockup on your hub of your idea (a continuous graph instead of a looping one, with a "disturb load" control); the live tuner changes after you have seen it
 
 ## Your turn
 
-- The bigger dead-trunk game: you said the desktop mockup "looks great", so I am treating [that mockup](https://command.home.arpa/cfboard/bigger-game/combined/) as the screen. Building the game itself still needs your word: put it in the next five, or say go, and it starts as a hidden page. The six levels under Calls I made are still mine, and still open to correction.
-- The next five are not set. Pick from the Menu, or name your own.
+- The six levels for the game are mine, and still open to correction. They are under "Calls from Quiz cleanup and two planners", in the line that begins "The bigger dead-trunk game, after your answers". Say where one is off, before the levels are built or while you play them.
 
 ## Shipped
 
 - **Nov 30** — Launched, on your word ("Let's launch those tools"): the BACnet Addressing Planner and the Trend Capacity Planner (v3.95.0). Both are on the Tools page and in the Tools menu, under Protocols, and the addressing planner is on the BACnet hub as well. They are in the sitemap now, so search engines can list them. Neither tool changed. The trend planner's number stays as built, as you said: "The numbers vary so much having it as is I think is best actually." [#692](https://github.com/EWH2000/controlsfreak.dev/pull/692)
 - **Nov 29** — The trend capacity planner asks which record limit you have before it takes the number. Your worry was "people seeing the capacity, in records number and thinking that's the same number you see in Niagara when setting up max logs per trend extension". The page used to take "Capacity, in records" first and ask what that number counts underneath. It now asks "Which record limit" first, with two choices: "Each log’s own limit" and "One total all logs share". The number's label follows the choice ("Records per log" or "Records in the shared total"), and so does the hint under it. For each log's own limit the hint says that if you set that count yourself on each trend, you type the count you plan to set, and "Capacity needed" shows the count that holds your target. For a shared total it says: "It is not the record count set on a single trend." The page still opens on each log's own limit with 1,000 records as its example, and the arithmetic did not change. It was still a hidden page then. [#691](https://github.com/EWH2000/controlsfreak.dev/pull/691)
-- **Nov 29** — The right answer in a quiz is no longer the longest choice. Before the rework it was the longest in 291 of the site's 375 multiple-choice questions; now it is in 80, about one in five. The answer choices in 41 of the 42 quizzes were reworked: the right answer cut down to the claim itself, its reasoning moved into the explanation you see after answering where the explanation did not already carry it, and the wrong answers given the same weight. No question changed, the right answer is still the same choice in every one, and no number a question already had was altered. One right answer, in Wiresheet Traces, lost a clause that was wrong, and two older explanations that were wrong are corrected; they are under Calls I made, in the line that begins "Two older explanations". A new test holds every quiz to it from here on. [#688](https://github.com/EWH2000/controlsfreak.dev/pull/688)
+- **Nov 29** — The right answer in a quiz is no longer the longest choice. Before the rework it was the longest in 291 of the site's 375 multiple-choice questions; now it is in 80, about one in five. The answer choices in 41 of the 42 quizzes were reworked: the right answer cut down to the claim itself, its reasoning moved into the explanation you see after answering where the explanation did not already carry it, and the wrong answers given the same weight. No question changed, the right answer is still the same choice in every one, and no number a question already had was altered. One right answer, in Wiresheet Traces, lost a clause that was wrong, and two older explanations that were wrong are corrected; they are under "Calls from Quiz cleanup and two planners", in the line that begins "Two older explanations". A new test holds every quiz to it from here on. [#688](https://github.com/EWH2000/controlsfreak.dev/pull/688)
 - **Nov 29** — Built, not yet public: the BACnet addressing planner and collision checker. You paste a device list from a spreadsheet, or type one: name, device instance, network number, MAC address. It tells you in words, by line number and device name, about a device instance used twice anywhere in the list, a MAC used twice on one network, numbers out of range, MS/TP addresses 128 and up, a network that mixes MS/TP and IP addresses, and a name used twice. It shows the checked list as a table, and has three buttons: Print / Save as PDF (the browser's own print dialog over a layout made for paper, with Job, Building, Prepared by and the date at the top), Download CSV, and Copy table. It went on the site as a hidden page: no link on the site, no menu entry, not in search, though anyone who had [its address](https://controlsfreak.dev/tools/bacnet-addressing-planner.html) could open it. [#687](https://github.com/EWH2000/controlsfreak.dev/pull/687)
 - **Nov 29** — Built, not yet public: the trend capacity planner. You type how many points log on an interval and how often, how many log on change of value with your own estimate of changes per hour, the capacity in records (each log's own buffer, or one pool they share) and how many days of history you want. It answers with records per day, days of history, whether that holds your target, and the capacity or the logging interval that would. It is arithmetic on the numbers you type: no controller's capacity is built in. It went on the site as a hidden page: no link on the site, no menu entry, not in search, though anyone who had [its address](https://controlsfreak.dev/tools/trend-capacity-planner.html) could open it. [#686](https://github.com/EWH2000/controlsfreak.dev/pull/686)
 - **Nov 29** — The quiz code box has a gap at its edges (v3.94.2). When a box is too wide for a phone and scrolls, its text now stops short of the border on both sides, and the amber bars sit in that gap, not under the letters. A box that fits looks the way it did. One thing I expect changed, from reading the styles, and have not tried on a phone: a swipe that starts in the thin strip at either edge of the box no longer scrolls it. [Before and after](https://command.home.arpa/cfboard/code-box/) [#685](https://github.com/EWH2000/controlsfreak.dev/pull/685)
@@ -55,6 +52,24 @@
 ### Calls I made
 
 - Everything under this heading is a call I made without you. The newest come first. Tell me where I got one wrong.
+- Nov 30, night. You said "I would agree to start with the game, no set timeline". I read "no set timeline" as no deadline, and not as a reason to wait, so I started. Part one is the game's engine and its first two levels, as a hidden page for you to play. I work in bounded runs and stop when a part is done.
+- You said "You took all ambiguous wording correctly". I take that to cover my three readings of your message before it: that it was your word to build the game, that "improving the quiz bank" means growing the short quizzes, and that the PID tuner comes third with a mockup first.
+- One of the 24 short quizzes, Modbus Decoding, I will leave at 10 questions for now: one of the site's tests plays through that quiz, and growing it means reworking that test with it.
+- Nov 30, late. You named three things, and I listed them in your order: the game, the quiz banks, the PID tuner. There is no fourth or fifth: you said "that should be plenty of content for us to work towards next".
+- I read "Let's add building that game to the next 5" as your word to build it. It will be a hidden page until you say launch. What it is, from your outline of Nov 29: "one router with 2 to 4 networks off of it"; networks that "can get weird and go from floor to floor"; and the same search on an IP daisy chain, because "I just don't want to give off this work is exclusive to MS/TP".
+- I read "improving the quiz bank" as what the Menu offered: growing the quizzes that are still under 15 questions. I asked you to say if you meant something else, such as reworking questions that are already there.
+- The PID tuner is third. You said: "From there I may want to revisit the PID tuner as stated on the menu plus I may want additional rework there. The main idea is instead of a looping graph, a continuous graph would feel more realistic, there would be a "add/subtract load" or just "disturb load"." What the Menu stated: make the tuner's scenes behave like the loops they name. The fan scene first: it will not overshoot or keep cycling on gain or reset today, and you confirmed what can make a real one hunt (a noisy transducer, the boxes reacting or the drive's ramp; the drive probably least likely). Also "Decent PI" does not settle inside the chart on the opening scene. I will put a rough mockup of the continuous graph on your hub before I change the live tuner.
+- The card titles that are cut short stay as they are, the Bus Section Isolation card among them. You said "leave the bus section iso card as is for now, we'll batch fix later on", and why: "I have found the best way to get around the site is searching so I suspect most traffic arrives at the page via external or internal searches, or breadcrumbs". The Menu line for it now says it waits for that batch.
+- I dated this stretch Dec 1 to Dec 14 and closed the last one, whose five were all done by Nov 30.
+- Setting the five was not a start. I asked which item goes first and waited for your word.
+
+### Closed weeks
+
+- **Quiz cleanup and two planners** (Nov 29 – Dec 12) — all five ticked by Nov 30: the quiz code box's edges; right answers that are no longer the longest choice; the Pump Control paragraph and its question; the BACnet addressing planner; the trend capacity planner. Both planners went public on Nov 30, and four mockups of one screen of the bigger dead-trunk game went on your hub.
+- **Freeze season** (Nov 27 – Dec 3) — all five ticked by Nov 28: clear the 15 waiting changes; the Coil Freeze Protection quiz; quizzes you can't game; freeze-season loose ends; finding a break in a dead trunk, live as the lesson "Bus Section Isolation".
+
+### Calls from Quiz cleanup and two planners (Nov 29 – Dec 12)
+
 - Nov 30, late. The two planner cards keep their short titles, "Addressing" and "Trend Logs". You said "keep the short names, unless that's also the name for SEO, in which case go with the longer ones". I checked, and it is not: a card's short title is only the label in its top bar. The full name is in the card's body inside the same link, in the menu links, and in each page's own title and heading. Nothing on the site changed.
 - I had said I would make the cards agree once you chose, meaning the Bus Section Isolation card, whose full name is cut short at some widths. I am not renaming that one: no shorter trade name for it is known, and other lesson cards are cut the same way (ledger #346). Making them fit is a change to how a card's top bar is drawn, and it is on the Menu.
 - You said the desktop mockup "looks great". I read that as settling the screen, and not as the word to build the game.
@@ -92,12 +107,8 @@
 - Small things the reviews left on the code box, the two planners and the new quiz test are logged (ledger #350). None of them held a merge. One of them was a real bug in the addressing planner, and I fixed it the same night: a list with a semicolon closing every line and commas in its names was read as comma-separated, so its first row was skipped as a header and every row after it got a false error. [#689](https://github.com/EWH2000/controlsfreak.dev/pull/689)
 - I read "I think that's a really good theme" as your yes to the five I suggested. Say so if I read too much into it.
 - The name of this five and its dates are mine. I had dated it two weeks, at one item per run; it closed in one night on your go-ahead.
-- Last week's item 3 (quizzes you can't game) stays ticked. I said it would become the first item of the next five if you wanted it kept open, and you did not raise it. The part it left undone is item 2 here.
-- More levels in the lesson, or a separate simulator page: my evaluation is that the separate page is the better home, later, and that the lesson stays as it is. It is on the Menu, not on this five, since you said not to start it now. The reasoning is in `docs/site-ideas-and-friction.md`, under the Bus Section Isolation lesson.
-
-### Closed weeks
-
-- **Freeze season** (Nov 27 – Dec 3) — all five ticked by Nov 28: clear the 15 waiting changes; the Coil Freeze Protection quiz; quizzes you can't game; freeze-season loose ends; finding a break in a dead trunk, live as the lesson "Bus Section Isolation".
+- Last week's item 3 (quizzes you can't game) stays ticked. I said it would become the first item of the next five if you wanted it kept open, and you did not raise it. The part it left undone became item 2 of the "Quiz cleanup and two planners" five.
+- More levels in the lesson, or a separate simulator page: my evaluation is that the separate page is the better home, later, and that the lesson stays as it is. It was on the Menu then, not on that five, since you said not to start it now. The reasoning is in `docs/site-ideas-and-friction.md`, under the Bus Section Isolation lesson.
 
 ### Calls from Freeze season (Nov 27 – Dec 3)
 
@@ -157,12 +168,9 @@
 
 ### Menu for the next five
 
-- More quiz banks: 24 quizzes are still under 15 questions.
-- Card titles that are cut short with "…" on the landing pages (ledger #346 and #351 have the measurements). The fix is in how a card's top bar is drawn: let it wrap, shrink its type, or drop the "LESSON ::" prefix. Small, with before-and-after pictures for you to choose from.
-- A bigger dead-trunk game. You called more levels "very enticing" and asked for it to go on the list of future items. On Nov 28 you added: "I'm debating on if the extra levels should go in that page, or if a sim page with the more complex bus and randomized issues is worth it, I think so, but not to start right now." On Nov 29 you gave an outline: "one router with 2 to 4 networks off of it"; networks that "can get weird and go from floor to floor"; and the same search on an IP daisy chain, because "I just don't want to give off this work is exclusive to MS/TP". On Nov 30 you answered my questions and gave the green light for a mockup. My evaluation: a separate page. Four mockups of one screen are on your hub (Nov 30), the fourth joining the two you were choosing between and now with a desktop layout, which you said "looks great"; the game itself is not started and waits for your word.
 - Schedules, calendars and exceptions (lesson, drill, and a "which entry won" simulator)
 - The MS/TP bus simulator: wiring a trunk (polarity, termination, addressing) and watching its token ring re-form and degrade. As I see it, a different thing from the bigger dead-trunk game, which has no wiring and no meter in it.
-- Make the PID tuner's scenes behave like the loops they name. The fan scene first: it will not overshoot or keep cycling on gain or reset today, and you confirmed what can make a real one hunt (a noisy transducer, the boxes reacting or the drive's ramp; the drive probably least likely). Also "Decent PI" does not settle inside the chart on the opening scene.
 - A fresh Search Console export (your account, about ten minutes)
 - A public "What's new" page
 - My suggestion in place of the forum idea: fault patterns from documents that are published to be cited (manufacturer application guides and service bulletins, government and national-lab guides), each one cited, as raw material for questions. Your own stories stay the first source.
+- Later, as one batch (you said "we'll batch fix later on"): card titles that are cut short with "…" on the landing pages. Ledger #346 and #351 have the measurements. The fix is in how a card's top bar is drawn: let it wrap, shrink its type, or drop the "LESSON ::" prefix.
