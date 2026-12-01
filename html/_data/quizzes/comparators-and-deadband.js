@@ -178,9 +178,9 @@ module.exports = [
     {
         type: 'tf',
         id: 'cdb-differential-many-senses',
-        prompt: 'In controls work, the word <em>differential</em> most often means the gap between the value that turns an output on and the value that turns it off.',
-        answer: false,
-        explain: 'False — the word moves. A thermostat\'s differential is its deadband, the gap between set and reset; a mechanical switch\'s is the spread between the value that trips it and the one that lets it go; a zone\'s is the separation held between the heating and cooling setpoints. And most days it means none of those — just a difference between two measured quantities, like the differential pressure across a fan or a pump. Find the two values the number lives between and take the meaning from those, not from the label.',
+        prompt: 'A value labeled <em>differential</em> is best read by finding the two values the number lives between, not by trusting the label.',
+        answer: true,
+        explain: 'True — the word moves. A thermostat\'s differential is its deadband, the gap between set and reset; a mechanical switch\'s is the spread between the value that trips it and the one that lets it go; a zone\'s is the separation held between the heating and cooling setpoints. And most days it means none of those — just a difference between two measured quantities, like the differential pressure across a fan or a pump. Find the two values the number lives between and take the meaning from those, not from the label.',
         learnMore: { href: '/education/comparators-and-deadband.html#which-sense', label: 'Comparators & Deadband — Building the deadband: which sense' },
         tags: ['comparators-and-deadband', 'logic', 'deadband', 'terminology']
     },

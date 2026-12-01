@@ -70,9 +70,9 @@ module.exports = [
     {
         type: 'tf',
         id: 'raw-lie-is-config',
-        prompt: 'When a backward trace corners the block that is lying, the usual culprit is broken math — a block that no longer computes its own function correctly.',
-        answer: false,
-        explain: 'False — broken math is the rare way a block lies; blocks compute what they are told with total reliability. The common way is the wrong sentence configured into it: a comparator pointed the wrong direction, a missing inversion, a constant somebody typed wrong, a swapped pair of wires. A block like that answers its own question faithfully, forever, which is why the hop question asks what the sequence needs the output to say, not merely what the block\'s label computes.',
+        prompt: 'When a backward trace corners the block that is lying, the usual culprit is how the block was configured, not broken math inside it.',
+        answer: true,
+        explain: 'True — broken math is the rare way a block lies; blocks compute what they are told with total reliability. The common way is the wrong sentence configured into it: a comparator pointed the wrong direction, a missing inversion, a constant somebody typed wrong, a swapped pair of wires. A block like that answers its own question faithfully, forever, which is why the hop question asks what the sequence needs the output to say, not merely what the block\'s label computes.',
         learnMore: { href: '/education/reading-a-wiresheet.html#raw-backward', label: 'Reading a Wiresheet — two ways a block lies' },
         tags: ['reading-a-wiresheet', 'logic', 'method']
     },
