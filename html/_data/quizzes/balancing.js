@@ -14,8 +14,8 @@
 // the lesson's sections — CBVs (the square-root law, proportional
 // balancing, and how a P/T-port reading becomes a flow number), ABVs
 // and their compensation range, PICVs (the DP-reset pairing, how the
-// actuator scales the cartridge's design flow, and why they are
-// usually overkill on three-way systems), and the diagnostic table
+// actuator scales the cartridge's design flow, and why a fouled
+// cartridge is hard to find), and the diagnostic table
 // (a system curve that moved, a collapsed versus a wide coil ΔT, and a
 // pump pinned at its speed limit). The PICV numeric borrows the
 // side-by-side widget's 30 GPM branch size; that section has no id,
@@ -171,10 +171,10 @@ module.exports = [
     },
     {
         type: 'tf',
-        id: 'picv-three-way-overkill',
-        prompt: 'On a constant-flow (three-way) system, PICVs at the branches are worth their premium, because that loop\'s Δp swings all day as the loads modulate.',
+        id: 'picv-fouling-hard-to-find',
+        prompt: 'A fouled PICV cartridge is quicker to track down than a fouled ABV cartridge, because the PICV\'s actuator and BMS signal point straight at the fault.',
         answer: false,
-        explain: 'False. Three-way loads hold the system loop at constant Δp by design, so the swing a PICV\'s cartridge is built to absorb mostly isn\'t there. The lesson calls PICVs usually overkill on these systems: an ABV — or even a well-set CBV — does the same job for less money. The all-day Δp swing belongs to variable-flow (two-way) systems, and new ones are where PICVs have become the default.',
+        explain: 'False. Cartridge fouling hits a PICV the same as an ABV, and it is harder to diagnose on the PICV: the body looks like a control valve, so the natural assumption is to chase the actuator or the BMS signal. A flow meter on the branch is the diagnostic of last resort, and it is rarely installed for ongoing use.',
         learnMore: { href: '/education/balancing.html#picv', label: 'Hydronic Balancing — Pressure-independent control valves' },
         tags: ['hydronics', 'balancing', 'picv']
     },
@@ -197,7 +197,7 @@ module.exports = [
     {
         type: 'gotcha',
         id: 'diagnose-collapsed-dt',
-        prompt: 'Two heating coils on the same CBV-balanced loop, read on a cold morning. The near coil\'s return comes back almost as hot as its supply, and the tech on site reads that as a coil that isn\'t getting enough water. What do the readings actually say?',
+        prompt: 'Two heating coils on the same CBV-balanced loop, read on a cold morning. What do these readings most likely point to?',
         snippet: '<pre class="quiz-snippet">COIL  SUPPLY  RETURN\nnear  hot     almost as hot\nfar   hot     cold\nfar zone: can\'t keep up</pre>',
         choices: [
             { id: 'a', text: 'The near coil is starved and needs its balancing valve opened up.' },
