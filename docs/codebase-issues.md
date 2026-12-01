@@ -17553,8 +17553,8 @@ What the wave's agents raised and the merge did not need.
   `inverted-polarity-easy-to-spot` follows the Status & Proof
   lesson's "tracks perfectly, inverted". The workflow's own rule
   says a True statement that repeats a lesson sentence tests little.
-  The second one's id now says the opposite of its prompt, and keeps
-  its name because question ids stay stable across edits.
+  The second one's id names a claim its prompt no longer makes, and
+  keeps its name because question ids stay stable across edits.
 - **A check mark in a snippet drew as an empty box** when the
   wave's questions were rendered in headless Chromium. The new
   question's mark was removed. Seven banks still carry one in a

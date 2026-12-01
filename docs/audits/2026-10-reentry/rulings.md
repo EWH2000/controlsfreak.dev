@@ -1667,9 +1667,10 @@ Dispositions (the assistant's, not his words):
 
 - **The board stops asking these questions cold.** "I'm struggling
   to answer them" is read as a fault in the questions, not in him.
-  Each open question becomes a default the assistant has taken and
-  he can overrule, and the board says so. None of them is recorded
-  as answered.
+  Three of the four open questions become defaults the assistant
+  has taken and he can overrule. The fourth, what reads wrong,
+  stays an open invitation for when he plays. The board says so.
+  None of the four is recorded as answered.
 - **On the numbers, agreement with the idea and not a verdict.** "I
   think the "bit easy for me" concern has mainly been addressed by
   changing numbers around" was written while the renumbered game was
