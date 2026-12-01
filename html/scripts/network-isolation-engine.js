@@ -112,7 +112,7 @@
 //                            controller without power, one talker and the
 //                            router without power, on trunks A, B and C
 //                            only. The player names the problem from the
-//                            list before any move.
+//                            list and the drawings before any move.
 // A level row's `names` (empty on Level 1) is what every rule asks where
 // it depends on naming, never "is this Level 2".
 //
