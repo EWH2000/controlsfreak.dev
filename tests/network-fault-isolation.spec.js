@@ -26,7 +26,7 @@
 // `data-nfi-of="<device id>"`, which is how a check here knows which box
 // a mark is on, rather than only how many there are.
 //
-// THE NUMBERS. Tests are numbered and named 1 to 31 in a fixed order,
+// THE NUMBERS. Tests are numbered and named 1 to 32 in a fixed order,
 // and comments refer to them by number. The strings written out here are
 // of three kinds. The page's own: its headings, intro, the legend's fixed
 // rows, scope note, readout hints, moves line, the "No. " and "Yes. " it
@@ -253,9 +253,27 @@ async function open(page, opts) {
 
 // ── The mirror: the engine's shift, and the page state the page should
 // hold, kept move for move beside the page ───────────────────────────
+// Where a level opens, written out from the page's rule: a level that
+// offers one drawing opens on the floor where that drawing's run starts
+// (Level 1: Trunk A starts at the router, on Floor 1), on a phone also
+// moving a floor already open there. A level that offers more drawings
+// leaves the floor open as it is (Floor 2 before any level is applied).
+const OPEN_FLOOR = {};
+NI.LEVELS.forEach((row) => {
+    const ids = PRINTS_OF[row.id];
+    if (ids.length !== 1) return;
+    const net = BLD.nets.find((n) => n.id === BLD.prints[ids[0]].runs[0].net);
+    OPEN_FLOOR[row.id] = LEVEL_OF[net.head];
+});
+function openFloor(m, level) {
+    const L = OPEN_FLOOR[level];
+    if (!L) return;
+    m.lvl = L;
+    if (m.view !== 'ALL') m.view = L;
+}
 function mirror(width, level, seed) {
     const lv = level || 1;
-    return {
+    const m = {
         desk: width >= DESK,
         level: lv,
         shift: NI.newShift(lv, seed === undefined ? NI.OPENING[lv] : seed),
@@ -267,6 +285,8 @@ function mirror(width, level, seed) {
         last: {},
         again: '',
     };
+    openFloor(m, lv);
+    return m;
 }
 const shownOf = (m) => (m.desk ? m.lvl : m.view);
 
@@ -325,6 +345,7 @@ async function pressNext(page, m) {
 }
 async function pressLevel(page, m, level) {
     await page.locator('#nfi-level-' + level).click();
+    if (m.level !== level) openFloor(m, level);
     m.level = level;
     m.shift = NI.newShift(level, NI.OPENING[level]);
     m.sel = null;
@@ -1094,9 +1115,11 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await expect(page.locator('#nfi-offl-hd')).toHaveText('Supervisor: offline now (9)');
         await expect(page.locator('#nfi-offl li')).toHaveCount(9);
         // The nine offline rooms are washed on All floors, on Floors 1 and 3.
-        // Floor 2 is open on a desktop window, and nothing on it is washed.
-        await expect(page.locator('#nfi-devs-f2')).toBeVisible();
-        expect(await page.$$eval('#nfi-lvl-g .nfi-wash', (els) => els.length)).toBe(0);
+        // Floor 1 is open on a desktop window (Level 1 opens where Trunk A
+        // starts), and its three offline rooms are washed there.
+        await expect(page.locator('#nfi-devs-f1')).toBeVisible();
+        expect(await page.$$eval('#nfi-lvl-g .nfi-wash', (els) => els.map((e) => e.getAttribute('data-nfi-of')).sort()))
+            .toEqual(['107', '109', '111']);
         const washed = await page.$$eval('#nfi-all-g .nfi-wash', (els) => els.map((e) => e.getAttribute('data-nfi-of')).sort());
         expect(washed).toEqual(v.lists.offline.items.map((it) => it.id).sort());
         expect(washed).toHaveLength(9);
@@ -1120,10 +1143,13 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await expect(page.locator('.nfi-outro p.ref-note')).toHaveText(SCOPE);
         await expectLegend(page, 1, true, 'Level 1 opening');
 
-        // Level 2 opens on the break between 212 and 211 on Trunk B: its
-        // nine offline rooms are on Floor 2, open on a desktop window, and
-        // its four drawings each have a chip.
+        // Level 2 opens on the break between 212 and 211 on Trunk B. Its
+        // button leaves the floor open as it is (Floor 1 here); its nine
+        // offline rooms are on Floor 2, and its four drawings each have a
+        // chip.
         await pressLevel(page, m, 2);
+        await expect(page.locator('#nfi-tab-f1')).toHaveAttribute('aria-selected', 'true');
+        await show(page, m, 'F2');
         const v2 = NI.view(m.shift);
         const washed2 = await page.$$eval('#nfi-lvl-g .nfi-wash', (els) => els.map((e) => e.getAttribute('data-nfi-of')).sort());
         expect(washed2).toEqual(v2.lists.offline.items.map((it) => it.id).sort());
@@ -1573,7 +1599,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await expect(page.locator('#nfi-tab-all')).toBeHidden();
         expect(await page.evaluate(() => document.getElementById('nfi-ov-frame').contains(document.getElementById('nfi-view-all')))).toBe(true);
         await expect(page.locator('#nfi-view-all')).toBeVisible();
-        await expect(page.locator('#nfi-band-f2')).toHaveAttribute('aria-current', 'true');
+        await expect(page.locator('#nfi-band-f1')).toHaveAttribute('aria-current', 'true');
         await expect(page.locator('.nfi-band[aria-current]')).toHaveCount(1);
         await show(page, m, 'F3');
         await expect(page.locator('#nfi-band-f3')).toHaveAttribute('aria-current', 'true');
@@ -1975,10 +2001,12 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             }
             throw new Error('focus never reached #' + id);
         }
-        // Level 2 (its opening break is on Floor 2). Tab to the plan: the
-        // roving stop starts at the first device in reading order, 205 on
-        // Floor 2 (the north row's far west room).
+        // Level 2, and Floor 2 where its opening break is (the level button
+        // leaves Floor 1 open). Tab to the plan: the roving stop starts at
+        // the first device in reading order, 205 on Floor 2 (the north
+        // row's far west room).
         const start = await pressLevel(page, m, 2);
+        await show(page, m, 'F2');
         await tabTo('nfi-dev-205');
         // The loop's twelve is a guard only. The exact path below pins both
         // how many presses it took and that the last one landed on 211.
@@ -2590,5 +2618,83 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             }
         }
         expect(errors).toEqual([]);
+    });
+
+    test('32 where each level opens', async ({ page }) => {
+        // Level 1 opens with the stage on Floor 1: Trunk A starts at the
+        // router there, and its opening call's first offline controller
+        // (111) is there. Levels 2 and 3 leave the floor open as it is, as
+        // they always have. Next call, New shift and Same shift again
+        // never move the floor.
+        expect(OPEN_FLOOR).toEqual({ 1: 'F1' });
+        const { m, errors } = await open(page, { width: 1280, height: 800 });
+        const floorOpen = async (L, where, mm = m) => {
+            await expect(page.locator(tabSel(L)), where).toHaveAttribute('aria-selected', 'true');
+            await expect(page.locator('#nfi-devs-' + lower(L)), where).toBeVisible();
+            await expect(page.locator('#nfi-band-' + lower(L)), where).toHaveAttribute('aria-current', 'true');
+            expect(shownOf(mm), where + ': the mirror').toBe(L);
+        };
+        await floorOpen('F1', 'Level 1 on load');
+        await page.locator('#nfi-game').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+        await expect(page.locator('#nfi-dev-111')).toBeVisible();
+        await expect(page.locator('#nfi-dev-111')).toBeInViewport();
+        await expect(page.locator('#nfi-dev-111')).toHaveAttribute('aria-label', 'Room 111, MAC 5, offline');
+        expect(await page.$$eval('#nfi-lvl-g rect.nfi-room[data-nfi-of="111"]', (els) => els.length)).toBe(1);
+        await expectPageShows(page, m, '', 'Level 1 on load');
+
+        // Levels 2 and 3 open where the floor already is; Level 1's button
+        // lands on Floor 1 again, from wherever.
+        await pressLevel(page, m, 2);
+        await floorOpen('F1', 'Level 2 from Level 1');
+        await show(page, m, 'F3');
+        await pressLevel(page, m, 3);
+        await floorOpen('F3', 'Level 3 from Floor 3');
+        await pressLevel(page, m, 1);
+        await floorOpen('F1', 'back to Level 1');
+        await show(page, m, 'B');
+        await pressLevel(page, m, 2);
+        await floorOpen('B', 'Level 2 from the basement');
+        await pressLevel(page, m, 1);
+        await floorOpen('F1', 'Level 1 from the basement');
+        await expectPageShows(page, m, NI.view(m.shift).startText, 'Level 1 again');
+
+        // On Level 1 the player's own floor stays open through Next call,
+        // New shift and Same shift again: none of them jumps to Floor 2 or
+        // back to Floor 1.
+        let r = await stopAt(page, m, '111');
+        expect(r.code).toBe('found');
+        await show(page, m, 'F3');
+        r = await pressNext(page, m);
+        await floorOpen('F3', 'after Next call');
+        await expectPageShows(page, m, r.text, 'after Next call');
+        let start = await pressNew(page, m, 5);
+        await floorOpen('F3', 'after New shift');
+        await expectPageShows(page, m, start, 'after New shift');
+        await play(page, m);
+        await show(page, m, 'R');
+        start = await pressAgain(page, m);
+        await floorOpen('R', 'after Same shift again');
+        await expectPageShows(page, m, start, 'after Same shift again');
+
+        // A phone opens on All floors, with Floor 1 the floor behind it: the
+        // stage a wider window shows. A floor open on a phone moves to Floor
+        // 1 when Level 1 opens, and stays when Level 2 or 3 does.
+        const phone = await open(page, { width: 360, height: 740 });
+        const p = phone.m;
+        await expect(page.locator('#nfi-tab-all')).toHaveAttribute('aria-selected', 'true');
+        expect([p.view, p.lvl]).toEqual(['ALL', 'F1']);
+        await expectPageShows(page, p, '', 'a phone on load');
+        await show(page, p, 'F3');
+        await pressLevel(page, p, 2);
+        await expect(page.locator('#nfi-tab-f3')).toHaveAttribute('aria-selected', 'true');
+        await pressLevel(page, p, 1);
+        await expect(page.locator('#nfi-tab-f1')).toHaveAttribute('aria-selected', 'true');
+        await expectPageShows(page, p, NI.view(p.shift).startText, 'a phone back on Level 1');
+        await page.setViewportSize({ width: 1280, height: 800 });
+        p.desk = true;
+        await expect(page.locator('#nfi-ov-frame > #nfi-view-all')).toBeVisible();
+        await floorOpen('F1', 'the phone widened', p);
+        await expectPageShows(page, p, NI.view(p.shift).startText, 'the phone widened');
+        expect(errors.concat(phone.errors)).toEqual([]);
     });
 });

@@ -858,7 +858,7 @@ eleventyExcludeFromCollections: true
             level: 1,
             shift: null,
             view: 'ALL',        // what a phone shows
-            lvl: 'F2',          // the last level opened, and what the desktop stage shows
+            lvl: 'F2',          // the last level opened, and what the desktop stage shows (see openFloor)
             sel: null,
             prints: {},         // print id -> true when its chip is on
             off: true,          // the Offline chip
@@ -1674,6 +1674,24 @@ eleventyExcludeFromCollections: true
             say(r.text);
         });
 
+        // Where a level opens. A level that offers one drawing (Level 1,
+        // Trunk A's) opens on the floor where that drawing's run starts,
+        // the floor its every call begins on: the router's, Floor 1. On a
+        // phone the floor behind All floors is set the same way, and a
+        // floor already open there moves to it. A level that offers more
+        // drawings leaves the floor open as it is. Read from the level's
+        // evidence and the building, never from a level number. New shift,
+        // Same shift again and Next call never move the floor.
+        function openFloor(v) {
+            const ids = v.evidence.filter((id) => BLD.prints[id]);
+            if (ids.length !== 1) return;
+            const netId = BLD.prints[ids[0]].runs[0].net;
+            const net = BLD.nets.find((n) => n.id === netId);
+            const L = DEV[net.head].level;
+            state.lvl = L;
+            if (state.view !== 'ALL') state.view = L;
+        }
+
         NI.LEVELS.forEach((row) => {
             $('nfi-level-' + row.id).textContent = '';
             appendDotted($('nfi-level-' + row.id), row.button);
@@ -1686,6 +1704,7 @@ eleventyExcludeFromCollections: true
                 state.level = row.id;
                 const shift = NI.newShift(row.id, NI.OPENING[row.id]);
                 const v = NI.view(shift);
+                openFloor(v);
                 buildEvidence(v);
                 applyLevel(v);
                 deal(shift);
@@ -1798,6 +1817,7 @@ eleventyExcludeFromCollections: true
 
         // ══ Start: Level 1's opening shift, no result line yet ══════════
         state.shift = NI.newShift(1, NI.OPENING[1]);
+        openFloor(v0);
         buildEvidence(v0);
         applyLevel(v0);
         place();
