@@ -116,6 +116,108 @@ const INLINE_SCRIPT = (() => {
     return m[1];
 })();
 
+// The engine members the page's inline script uses today, and the only
+// ones it may use (test 12). The specs-only members are never on it.
+const PAGE_ENGINE_MEMBERS = ['BUILDING', 'LEVELS', 'OPENING', 'act', 'againText', 'describe', 'name', 'newShift',
+    'nextCall', 'nextShift', 'notes', 'printText', 'view'];
+const SPEC_ONLY_MEMBERS = ['deals', 'shiftFrom', 'read', 'player', 'truth'];
+
+// A script with its comments and the text of its string and template
+// literals blanked out, so a search of what is left sees code only. A
+// template's ${...} parts are code and stay. A `/` after an operator, an
+// opening bracket or a keyword starts a regex literal.
+function codeOnly(src) {
+    let i = 0;
+    let out = '';
+    let last = '';
+    const regexMayFollow = () => last === '' || /[(,=:[!&|?{};+\-*%<>~^]/.test(last) ||
+        /\b(return|typeof|case|of|in|void|delete|throw|new)\s*$/.test(out);
+    function template() {
+        while (i < src.length) {
+            const c = src[i];
+            if (c === '\\') { i += 2; continue; }
+            if (c === '`') { i += 1; return; }
+            if (c === '$' && src[i + 1] === '{') { i += 2; out += ' ('; last = '('; code(true); out += ') '; continue; }
+            i += 1;
+        }
+    }
+    function code(untilBrace) {
+        let depth = 0;
+        while (i < src.length) {
+            const c = src[i];
+            const n = src[i + 1];
+            if (c === '/' && n === '/') { while (i < src.length && src[i] !== '\n') i += 1; out += ' '; continue; }
+            if (c === '/' && n === '*') { const j = src.indexOf('*/', i + 2); i = j < 0 ? src.length : j + 2; out += ' '; continue; }
+            if (c === '"' || c === "'") {
+                i += 1;
+                while (i < src.length && src[i] !== c) i += src[i] === '\\' ? 2 : 1;
+                i += 1;
+                out += ' "" ';
+                last = '"';
+                continue;
+            }
+            if (c === '`') { i += 1; template(); out += ' "" '; last = '"'; continue; }
+            if (c === '/' && regexMayFollow()) {
+                let inClass = false;
+                i += 1;
+                while (i < src.length && src[i] !== '\n') {
+                    const ch = src[i];
+                    if (ch === '\\') { i += 2; continue; }
+                    if (ch === '[') inClass = true;
+                    else if (ch === ']') inClass = false;
+                    else if (ch === '/' && !inClass) { i += 1; break; }
+                    i += 1;
+                }
+                while (i < src.length && /[a-z]/i.test(src[i])) i += 1;
+                out += ' /r/ ';
+                last = '/';
+                continue;
+            }
+            if (c === '{') depth += 1;
+            if (c === '}') {
+                if (untilBrace && depth === 0) { i += 1; return; }
+                depth -= 1;
+            }
+            out += c;
+            if (!/\s/.test(c)) last = c;
+            i += 1;
+        }
+    }
+    code(false);
+    return out;
+}
+
+// Every use of the engine in a script's code. The global is reached once,
+// as `const NI = window.NetworkIsolation;`, and every other NI must be a
+// member access, NI.name. Anything else (NI['read'], an alias such as
+// `= NI`, a destructuring from NI, NI passed along) is reported as bad,
+// since it could reach a member the list below never sees.
+function engineUses(script) {
+    const code = codeOnly(script);
+    const bad = [];
+    const members = new Set();
+    let uses = 0;
+    const globals = (code.match(/NetworkIsolation/g) || []).length;
+    const bind = /\bconst NI = window\.NetworkIsolation;/.exec(code);
+    if (globals !== 1 || !bind) bad.push('the engine global is named ' + globals + ' times, not once as const NI = window.NetworkIsolation;');
+    if (/\b(window|globalThis|self)\s*\[/.test(code)) bad.push('bracket access on the global object');
+    const declAt = bind ? bind.index + 'const '.length : -1;
+    for (const mm of code.matchAll(/(?<![\w$.])NI(?![\w$])/g)) {
+        if (mm.index === declAt) continue;
+        uses += 1;
+        const before = code.slice(0, mm.index);
+        const rest = code.slice(mm.index + 2);
+        const member = /^\s*\.\s*([A-Za-z_$][\w$]*)/.exec(rest);
+        if (member) { members.add(member[1]); continue; }
+        let what = 'a bare NI';
+        if (/^\s*(\?\.\s*)?\[/.test(rest)) what = 'bracket access';
+        else if (/\}\s*=\s*$/.test(before)) what = 'a destructuring from NI';
+        else if (/=\s*$/.test(before)) what = 'an alias of NI';
+        bad.push(what + ': ' + code.slice(Math.max(0, mm.index - 30), mm.index + 30).replace(/\s+/g, ' ').trim());
+    }
+    return { bad, members: [...members].sort(), uses };
+}
+
 // ── Opening the page ───────────────────────────────────────────────────
 async function open(page, opts) {
     const o = Object.assign({ theme: 'dark', width: 1440, height: 900, motion: 'no-preference' }, opts);
@@ -508,6 +610,44 @@ async function expectLegend(page, level, off, where) {
     return lg;
 }
 
+// The legend's column: where each row's words start, and whether its
+// swatches sit inside the row's fixed cell. One read, so no reflow can
+// land between two rows.
+async function legendColumn(page) {
+    return page.evaluate(() => Array.from(document.getElementById('nfi-legend').children).map((li) => {
+        const cell = li.querySelector(':scope > .nfi-lg-sw');
+        const words = Array.from(li.children).find((e) => e.tagName === 'SPAN' &&
+            !e.classList.contains('nfi-lg-sw') && !e.classList.contains('sr-only'));
+        const range = document.createRange();
+        if (words) range.selectNodeContents(words);
+        const first = words ? range.getClientRects()[0] : null;
+        const c = cell ? cell.getBoundingClientRect() : null;
+        const svgs = Array.from(li.querySelectorAll('svg'));
+        return {
+            id: li.id,
+            text: first ? first.left : null,
+            cell: c ? [c.left, c.right] : null,
+            swatches: svgs.length,
+            inCell: !!c && svgs.every((s) => cell.contains(s) && s.getBoundingClientRect().left >= c.left - 0.5 &&
+                s.getBoundingClientRect().right <= c.right + 0.5),
+        };
+    }));
+}
+// Level 2 with a split open: six rows, every swatch inside its cell, and
+// every row's words starting at one x, past the cell.
+async function expectOneLegendColumn(page, where) {
+    const rows = await legendColumn(page);
+    expect(rows.map((r) => r.id), where + ': the legend rows').toEqual(PRINT_IDS.map((id) => 'nfi-lg-' + id).concat(['nfi-lg-states', 'nfi-lg-split']));
+    for (const r of rows) {
+        expect(r.swatches, where + ': ' + r.id + ' has swatches').toBeGreaterThan(0);
+        expect(r.inCell, where + ': ' + r.id + "'s swatches inside its cell").toBe(true);
+        expect(r.text, where + ': ' + r.id + "'s words start past its cell").toBeGreaterThanOrEqual(r.cell[1]);
+    }
+    const xs = rows.map((r) => r.text);
+    expect(Math.max(...xs) - Math.min(...xs), where + ': every row\'s words start at one x, ' + xs.join(', ')).toBeLessThanOrEqual(0.5);
+    return rows;
+}
+
 // No sideways scroll: the document, and no element past either edge.
 async function sideways(page) {
     return page.evaluate(() => {
@@ -644,7 +784,7 @@ function markContact(mk, w) {
 // occur, so an entry cannot decay into a silent permanent exemption.
 const NAMED_CONTACTS = [
     { id: 'E1', bound: 1.0,
-      why: '15.6: on All floors, the cross of a horizontal break in a north row meets the next room\'s tag box by about one unit',
+      why: 'on All floors, the cross of a horizontal break in a north row meets the next room\'s tag box by about one unit',
       test: (c) => c.view === 'ALL' && c.mk.kind === 'x' && /\bnfi-t-tag\b/.test(c.w.cls) && c.w.of === c.down && ROW_OF[c.down] === 'N' },
     { id: 'E2', bound: 3.0,
       why: 'All floors: a floor\'s heading line box reaches the top edge of the rooms under it (the band heading\'s 15px chevron takes it 2 units into them), so a mark drawn on such a room\'s edge meets it',
@@ -802,7 +942,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
     test('2 hidden in the source', () => {
         const fm = /^---\n([\s\S]*?)\n---\n/.exec(SOURCE_TEXT);
         expect(fm, 'the source opens with frontmatter').not.toBeNull();
-        expect(fm[1], 'the frontmatter is exactly section 9\'s').toBe(FRONTMATTER);
+        expect(fm[1], 'the frontmatter is exactly the hidden page\'s, as written out above').toBe(FRONTMATTER);
         // The description guard never sees an excluded page, so 140 to 160
         // is held here.
         const desc = /^description: (.*)$/m.exec(fm[1])[1];
@@ -1025,6 +1165,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         let splits = 0;
         let bothLists = 0;
         let swatchesSeen = 0;
+        let columnAt360 = 0;
         for (let guard = 0; guard < 12 && !NI.view(m.shift).phase.match(/closed|done/); guard++) {
             const move = NI.player('evidence', plain(NI.view(m.shift)));
             await pick(page, m, move.device);
@@ -1067,6 +1208,18 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
                 expect(look.legendBars).toHaveLength(2);
                 expect(look.planBars).toHaveLength(2);
                 for (const len of look.legendBars.concat(look.planBars)) expect(len).toBeCloseTo(10, 1);
+                // Every legend row's words start at one x: here at 1440, and
+                // on the first open split at 360 too. The window then goes
+                // back to 1440 and the page is held to the mirror again, so
+                // the trip changed nothing.
+                await expectOneLegendColumn(page, 'split ' + splits + ', 1440');
+                if (swatchesSeen === 0) {
+                    await page.setViewportSize({ width: 360, height: 740 });
+                    await expectOneLegendColumn(page, 'split ' + splits + ', 360');
+                    await page.setViewportSize({ width: 1440, height: 900 });
+                    await expectPageShows(page, m, r.text, 'split ' + splits + ', back at 1440');
+                    columnAt360 += 1;
+                }
                 swatchesSeen += 1;
                 if (v.lists.flaky.items.length && v.lists.offline.items.length) {
                     bothLists += 1;
@@ -1090,6 +1243,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         expect(v.par).toBe(NI.splitsFor(20));
         expect(bothLists, 'a split with the troublemaker in the connected part was seen').toBeGreaterThan(0);
         expect(swatchesSeen, 'the legend swatches were held to the marks on an open split').toBeGreaterThan(0);
+        expect(columnAt360, 'the legend column was measured at 360 on an open split').toBe(1);
         await expectLegend(page, 2, true, 'a talker call closed');
         await expect(page.locator('#nfi-all-g .nfi-found.nfi-talk')).toHaveCount(1);
         expect(errors).toEqual([]);
@@ -1178,6 +1332,15 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             expect(INLINE_SCRIPT.includes(banned), 'the page script must not hold ' + banned).toBe(false);
         }
         expect(INLINE_SCRIPT.split('Math.random').length - 1, 'Math.random exactly once').toBe(1);
+        // Every use of the engine, read from the code: only members on the
+        // written list, and no other way in.
+        const used = engineUses(INLINE_SCRIPT);
+        expect(used.bad, 'every use of the engine is a member access on NI').toEqual([]);
+        expect(used.members.filter((name) => !PAGE_ENGINE_MEMBERS.includes(name)), 'engine members off the written list').toEqual([]);
+        expect(used.members, 'sanity: the uses were found').toContain('view');
+        expect(used.uses, 'sanity: the uses were found').toBeGreaterThan(20);
+        expect(PAGE_ENGINE_MEMBERS.filter((name) => SPEC_ONLY_MEMBERS.includes(name)), 'the list holds no specs-only member').toEqual([]);
+        expect(SPEC_ONLY_MEMBERS.every((name) => typeof NI[name] === 'function'), 'sanity: the specs-only members exist').toBe(true);
     });
 
     test('13 phone, 360 by 740, both themes', async ({ page }) => {

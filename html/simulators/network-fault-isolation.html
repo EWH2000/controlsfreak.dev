@@ -311,6 +311,10 @@ eleventyExcludeFromCollections: true
             color: var(--text-dim);
         }
         .nfi-legend li { display: flex; gap: 8px; align-items: center; padding: 2px 0; }
+        /* each row's swatches in one fixed cell, as wide as the widest pair
+           (a 16px box, the 8px gap and a 26px line), so every row's words
+           start at the same x */
+        .nfi-lg-sw { flex: none; width: 50px; display: flex; gap: 8px; align-items: center; }
         .nfi-legend li.nfi-on { color: var(--text); }
         .nfi-notes {
             list-style: none;
@@ -1333,14 +1337,14 @@ eleventyExcludeFromCollections: true
         function fillFixedLegend(v) {
             const flaky = v.names.some((n) => n.id === 'talker');
             const fixed = $('nfi-lg-states');
-            fixed.innerHTML = SVG_OFF + (flaky ? SVG_FLK : '') + '<span></span>';
+            fixed.innerHTML = '<span class="nfi-lg-sw">' + SVG_OFF + (flaky ? SVG_FLK : '') + '</span><span></span>';
             fixed.lastChild.textContent = flaky ? LEGEND_OFF_FLAKY : LEGEND_OFF;
             let marks = $('nfi-lg-split');
             if (flaky && !marks) {
                 marks = document.createElement('li');
                 marks.id = 'nfi-lg-split';
                 marks.className = 'nfi-on';
-                marks.innerHTML = SVG_SUS + SVG_SPLIT + '<span></span>';
+                marks.innerHTML = '<span class="nfi-lg-sw">' + SVG_SUS + SVG_SPLIT + '</span><span></span>';
                 marks.lastChild.textContent = LEGEND_SPLIT;
                 fixed.parentNode.insertBefore(marks, fixed.nextSibling);
             } else if (!flaky && marks) {
@@ -1376,7 +1380,7 @@ eleventyExcludeFromCollections: true
                 chipBtn[id] = b;
                 const li = document.createElement('li');
                 li.id = 'nfi-lg-' + id;
-                li.innerHTML = SVG_LINE(p.style) + '<span></span><span class="sr-only"></span>';
+                li.innerHTML = '<span class="nfi-lg-sw">' + SVG_LINE(p.style) + '</span><span></span><span class="sr-only"></span>';
                 li.children[1].textContent = p.legend;
                 li.children[2].textContent = NI.printText(id);
                 legend.appendChild(li);
