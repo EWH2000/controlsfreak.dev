@@ -223,7 +223,7 @@ module.exports = [
         id: 'running-not-running-right',
         prompt: 'A compressor\'s status point reads ON and its current draw is present. Those two readings alone prove the refrigerant cycle is running right.',
         answer: false,
-        explain: 'False. They show the compressor is commanded on and drawing current (at most, that it is running), and running is not the same as running right. From the controls side, the readings that tell you whether a compressor\'s work is normal are current draw, suction pressure and discharge pressure together, and status plus current covers only part of that. Proving the cycle itself is right takes superheat and subcooling, the two field measurements the Superheat & Subcooling lesson builds.',
+        explain: 'False. At most they show the compressor is running, and running is not the same as running right. From the controls side, the readings that tell you whether a compressor\'s work is normal are current draw, suction pressure and discharge pressure together, and status plus current covers only part of that. Proving the cycle itself is right takes superheat and subcooling, the two field measurements the Superheat & Subcooling lesson builds.',
         learnMore: { href: '/education/refrigerant-cycle-basics.html#what-next', label: 'Refrigerant Cycle Basics — What this sets up' },
         tags: ['refrigeration', 'cycle', 'superheat']
     }
