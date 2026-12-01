@@ -10,6 +10,21 @@
 // Boolean Logic & Latches lesson; learnMore hrefs deep-link its <h2>
 // anchors. Latch questions teach the SET-DOMINANT semantics of the
 // site's FB editor (fbe-engine.js: S wins when S and R are both true).
+//
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset (buildQueue() in quiz-engine.js). Coverage tracks
+// the lesson's sections — the permissive chain (AND, OR and NOT,
+// two-input ANDs chained into one permit, fail-safe normally closed
+// wiring and the NOT that fixes a trip-sense signal), the SR latch
+// (why a safety latches and comfort logic usually doesn't,
+// set-dominance, the manual-reset idiom, and a reset-dominant latch
+// behind a reset switch left in RESET), and the small idioms (XOR on
+// command versus status, the damper end-switch pair where XOR TRUE is
+// health, and the feedback wire's one-scan memory). The end-switch
+// gotcha sits AHEAD of the command/status XOR question on purpose:
+// that question's explanation mentions pairs that must never read
+// alike, which would hint the gotcha in a sequential run.
 
 module.exports = [
     // ── The permissive chain: AND, OR, NOT ─────────────────
@@ -38,6 +53,15 @@ module.exports = [
             { id: 'd', text: 'NOT — invert each contact first.' }
         ],
         explain: 'The sentence is "any one of these is enough" — that\'s OR, which outputs TRUE when at least one input is TRUE. An AND would stay silent until every trouble tripped at once. The permissive chain is the mirror image: AND for "every proof required," OR for "any trip counts."',
+        learnMore: { href: '/education/boolean-logic-latches.html#permissives', label: 'Boolean Logic & Latches — The permissive chain' },
+        tags: ['boolean-logic-latches', 'logic', 'permissives']
+    },
+    {
+        type: 'tf',
+        id: 'bll-chained-two-input-and',
+        prompt: 'A palette that offers only two-input <code>AND</code> blocks can\'t build a three-proof permissive chain — that job needs a multi-input <code>AND</code>.',
+        answer: false,
+        explain: 'False. Chain them: two proofs into one <code>AND</code>, then its output and the third proof into a second <code>AND</code>. An <code>AND</code> of <code>AND</code>s is still an <code>AND</code> — the final output is TRUE only while every proof in the chain is TRUE, and one FALSE anywhere drops the permit. Production palettes usually offer multi-input <code>AND</code> and <code>OR</code> blocks, but a two-input palette builds the same permit.',
         learnMore: { href: '/education/boolean-logic-latches.html#permissives', label: 'Boolean Logic & Latches — The permissive chain' },
         tags: ['boolean-logic-latches', 'logic', 'permissives']
     },
@@ -102,6 +126,15 @@ module.exports = [
     },
     {
         type: 'tf',
+        id: 'bll-comfort-logic-forgets',
+        prompt: 'Combinational logic has no memory, so good practice is to run comfort logic through SR latches too — a zone\'s cooling call should hold until someone resets it.',
+        answer: false,
+        explain: 'False. For comfort logic, forgetting is usually exactly what you want: the zone got warm, the zone cooled off, move on — an output that follows the inputs right now is the point. The latch earns its place on a safety, where the fault clearing is not the same thing as the problem being fixed, so the trip must stand until a person acknowledges it. Latch the safeties; comfort logic can usually just follow its inputs.',
+        learnMore: { href: '/education/boolean-logic-latches.html#sr-latch', label: 'Boolean Logic & Latches — The SR latch' },
+        tags: ['boolean-logic-latches', 'logic', 'latch']
+    },
+    {
+        type: 'tf',
         id: 'bll-set-dominant',
         prompt: 'On a set-dominant SR latch, if S and R are both TRUE on the same scan, Q is TRUE — the set wins.',
         answer: true,
@@ -137,8 +170,40 @@ module.exports = [
         learnMore: { href: '/education/boolean-logic-latches.html#sr-latch', label: 'Boolean Logic & Latches — The SR latch' },
         tags: ['boolean-logic-latches', 'logic', 'latch']
     },
+    {
+        type: 'mcq',
+        id: 'bll-reset-dominant-maintained',
+        prompt: 'A freeze stat latch takes its reset from a maintained switch — one that stays where it\'s put — and the switch has been left in RESET. The palette\'s latch is reset-dominant (R wins when S and R are both TRUE). What does that do to the safety?',
+        choices: [
+            { id: 'a', text: 'It never holds the trip — R reads TRUE every scan, so every clash goes to R.', correct: true },
+            { id: 'b', text: 'It holds while the stat stays tripped, then the standing reset releases it.' },
+            { id: 'c', text: 'It holds as normal until someone cycles the switch out of RESET and back.' },
+            { id: 'd', text: 'It holds as normal — dominance only matters on the rare scan S and R meet.' }
+        ],
+        explain: 'Reset-dominant means R wins whenever S and R are both TRUE, and a switch left in RESET makes R TRUE on every scan — so the trip can never take hold. That\'s the lesson\'s warning: behind a maintained reset switch, a reset-dominant latch never holds the trip at all. The latch answers a TRUE on R, not a fresh press, so cycling the switch isn\'t what it waits for, and with R pinned TRUE the two meet on every scan the stat is tripped, not on a rare one. Holding until the stat clears and then releasing is how a set-dominant latch treats a held reset — not this one.',
+        learnMore: { href: '/education/boolean-logic-latches.html#sr-latch', label: 'Boolean Logic & Latches — The SR latch' },
+        tags: ['boolean-logic-latches', 'logic', 'latch']
+    },
 
     // ── Small idioms ───────────────────────────────────────
+    // The end-switch gotcha deliberately precedes bll-xor-disagreement:
+    // that question's explanation mentions pairs that must never read
+    // alike, which would hint this one in a sequential run.
+    {
+        type: 'gotcha',
+        id: 'bll-damper-end-switch-xor',
+        prompt: 'A two-position damper\'s open and closed end switches are wired into an <code>XOR</code> whose output drives a damper alarm. The damper is sitting healthy at full open, yet the alarm is lit. What\'s wrong?',
+        snippet: '<pre class="quiz-snippet">OPEN END SW   (BI): TRUE\nCLOSED END SW (BI): FALSE\n      │ both into\n      ▼\nXOR → DMPR ALARM:   TRUE\n(damper at full open)</pre>',
+        choices: [
+            { id: 'a', text: 'The open end switch is lying — an XOR only goes TRUE when one of its signals is wrong.' },
+            { id: 'b', text: 'The alarm needs a few seconds of delay, so the damper can finish its stroke first.' },
+            { id: 'c', text: 'The XOR should be an AND, so the alarm needs both end switches TRUE to sound.' },
+            { id: 'd', text: 'This pair should always disagree, so XOR TRUE is health — the alarm wants its FALSE.', correct: true }
+        ],
+        explain: 'Command versus status is a pair that should agree, so there an <code>XOR</code> TRUE is the alarm. A two-position damper\'s end switches are the other kind of pair: one should always read TRUE and the other FALSE, so <code>XOR</code> TRUE is health, and FALSE means a switch — or the actuator — is lying. The alarm belongs on the <code>XOR</code>\'s FALSE, through a <code>NOT</code>. The switches here are telling the truth, a delay can\'t help a damper that is sitting still, and an <code>AND</code> would catch both switches reading TRUE but miss both reading FALSE.',
+        learnMore: { href: '/education/boolean-logic-latches.html#idioms', label: 'Boolean Logic & Latches — Small idioms' },
+        tags: ['boolean-logic-latches', 'logic', 'xor', 'gotcha']
+    },
     {
         type: 'mcq',
         id: 'bll-xor-disagreement',
@@ -152,5 +217,19 @@ module.exports = [
         explain: 'XOR is the disagreement detector: TRUE only when its inputs differ. Command TRUE with status FALSE catches a broken belt or tripped overload; status TRUE with no command catches a welded contactor or a hand switch left in HAND. The same shape checks any pair of states that must never read alike. In practice the mismatch alarm waits a few seconds before sounding so the equipment has time to actually move — <a href="/education/timers-and-delays.html#proof">that proof window</a> is its own lesson in this chapter.',
         learnMore: { href: '/education/boolean-logic-latches.html#idioms', label: 'Boolean Logic & Latches — Small idioms' },
         tags: ['boolean-logic-latches', 'logic', 'xor']
+    },
+    {
+        type: 'mcq',
+        id: 'bll-feedback-wire-memory',
+        prompt: 'The SR latch is the one block in the boolean family with memory: Q can sit TRUE with both inputs FALSE. Where does that memory come from?',
+        choices: [
+            { id: 'a', text: 'The trip stays TRUE in the alarm log, and the latch keeps reading it.' },
+            { id: 'b', text: 'The controller re-runs the latch each scan until Q settles, then keeps it.' },
+            { id: 'c', text: 'A hidden timer keeps Q TRUE after S drops, until R cancels the timer.' },
+            { id: 'd', text: 'Its output feeds back into its own decision, carrying last scan\'s value.', correct: true }
+        ],
+        explain: 'A latch is secretly a loop: its output feeds back into its own decision, and a sheet resolves any feedback wire by letting it carry last scan\'s value. So each scan the latch decides from its own last-scan output, and that one-scan memory is exactly what lets Q hold. Nothing reads the trip back out of an alarm log, no timer is running, and the loop is not re-run until it settles: the feedback wire simply carries the previous scan\'s value.',
+        learnMore: { href: '/education/boolean-logic-latches.html#idioms', label: 'Boolean Logic & Latches — Small idioms' },
+        tags: ['boolean-logic-latches', 'logic', 'latch']
     }
 ];
