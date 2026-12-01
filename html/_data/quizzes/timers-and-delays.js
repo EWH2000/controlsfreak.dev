@@ -13,6 +13,20 @@
 // instant the input drops — no credit across attempts; TOF's Q rises
 // instantly and its countdown is cancelled, not paused, when the
 // input returns.
+//
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset (buildQueue() in quiz-engine.js), kept in bank
+// order on a sequential run. Coverage tracks the lesson's sections —
+// TON and TOF (which edge each delays, what clears ET, and reading a
+// climbing ET on a live sheet), the proof window (why a sheet needs
+// time at all, sizing the window, the latch, debounce), and minimum
+// run and off (the starts budget, each rule as a TON per state, the
+// band the timers should rarely have to overrule, and interval time
+// versus time of day — that boundary is the section's last paragraph,
+// so it deep-links #min-times). The ET-reading numeric sits ahead of
+// tdl-tof-instant-rise on purpose: that question's explain says ET
+// counts up, which is the very thing the numeric asks.
 
 module.exports = [
     // ── TON / TOF semantics ────────────────────────────────
@@ -41,6 +55,17 @@ module.exports = [
             { id: 'd', text: 'Dropped out and stayed dropped until a reset, like a latched trip.' }
         ],
         explain: 'A TOF holds its output TRUE for the preset after the input drops. The input came back at 6 s — inside the window — so the countdown was cancelled, not paused: ET zeroed, the output never blinked, and the next dropout gets a fresh, full-length 10 s delay. The TOF is the mirror of the TON: it deletes every FALSE shorter than its preset.',
+        learnMore: { href: '/education/timers-and-delays.html#ton-tof', label: 'Timers & Delays — TON and TOF' },
+        tags: ['timers-and-delays', 'logic', 'tof']
+    },
+    {
+        type: 'numeric',
+        id: 'tdl-tof-et-remaining',
+        prompt: 'You\'re online with a running sheet. A TOF with a 10 s preset shows its ET at 4 s and climbing. If its input doesn\'t change, how many more seconds until the TOF\'s output drops?',
+        answer: 6,
+        tolerance: 0,
+        unit: 's',
+        explain: 'ET is <em>elapsed</em> time — it counts up from zero toward the preset, so a readout of 4 s means 4 s spent and 10 − 4 = <strong>6 s</strong> left. On a TOF, ET only climbs while the input is FALSE: the output is living on borrowed time, hanging on until ET reaches the preset. Read the 4 as time remaining and you\'d expect the drop 2 s early — and if the input comes back first, the count is cancelled and the output never drops at all.',
         learnMore: { href: '/education/timers-and-delays.html#ton-tof', label: 'Timers & Delays — TON and TOF' },
         tags: ['timers-and-delays', 'logic', 'tof']
     },
@@ -78,6 +103,20 @@ module.exports = [
     },
 
     // ── The proof window ───────────────────────────────────
+    {
+        type: 'mcq',
+        id: 'tdl-no-timer-healthy-start',
+        prompt: 'A fail-to-start alarm is wired straight from <code>command AND NOT proof</code> to the alarm output, with no timer anywhere. What will it do on a fan that is perfectly healthy?',
+        choices: [
+            { id: 'a', text: 'Stay quiet, since a healthy fan proves on the very first scan.' },
+            { id: 'b', text: 'Alarm on every start, in the seconds before airflow proves.', correct: true },
+            { id: 'c', text: 'Stay quiet, since the AND waits for its inputs to settle first.' },
+            { id: 'd', text: 'Alarm on every stop, while the fan coasts down still proven.' }
+        ],
+        explain: 'The controller and the machinery live at different speeds: the sheet re-evaluates several times a second — the AND waits for nothing; waiting is a timer\'s job — while a fan typically takes ten or fifteen seconds to spool up and close its proof switch. So for the first seconds of every healthy start, "commanded but not proved" is honestly true, and logic that alarms on it directly cries wolf on every start it supervises. On a stop the command leg is FALSE, so the AND stays FALSE however long the fan coasts. The fix is a window of patience, and that window is a TON.',
+        learnMore: { href: '/education/timers-and-delays.html#proof', label: 'Timers & Delays — The proof window' },
+        tags: ['timers-and-delays', 'logic', 'proof']
+    },
     {
         type: 'mcq',
         id: 'tdl-proof-window-too-short',
@@ -147,5 +186,43 @@ module.exports = [
         explain: '60 minutes ÷ 6 starts = <strong>10 minutes</strong> between starts. That whole gap is what the minimum-run and minimum-off timers enforce together: however eagerly the deadband decision flips, the equipment cycles no faster than one start per 10 minutes. Starts are the expensive part — inrush heat in the windings, oil pumped out on short runs, pressures that need the off-time to equalize — which is why the number comes from the manufacturer, not from taste.',
         learnMore: { href: '/education/timers-and-delays.html#min-times', label: 'Timers & Delays — Minimum run, minimum off' },
         tags: ['timers-and-delays', 'logic', 'short-cycle']
+    },
+    {
+        type: 'mcq',
+        id: 'tdl-min-times-ton-per-state',
+        prompt: 'Production palettes usually bake minimum run and minimum off into the equipment-enable block as parameters. When you meet that logic built out in the open on a sheet instead, what does each rule read as?',
+        choices: [
+            { id: 'a', text: 'A TON per state, timing how long that state has stood and gating its exit.', correct: true },
+            { id: 'b', text: 'A TOF on the call, holding the output on for the preset after each drop.' },
+            { id: 'c', text: 'A TON on the call, so every start waits out the preset before it runs.' },
+            { id: 'd', text: 'An SR latch set by each start, holding on until someone resets it.' }
+        ],
+        explain: 'Each rule says "this state must stand at least this long" — an on-delay measuring the current state\'s age and gating the exit: minimum run refuses a stop until the run has lasted the minimum, minimum off makes a start request wait out the off-time. A TON on the call delays every start, even after the compressor has sat off for hours, yet drops it the instant the call does; a TOF on the call stretches every run, long ones included, yet restarts the instant the call returns. And a latch held for a hand reset lets go only for a person, where a minimum time lets go by itself once it has been served.',
+        learnMore: { href: '/education/timers-and-delays.html#min-times', label: 'Timers & Delays — Minimum run, minimum off' },
+        tags: ['timers-and-delays', 'logic', 'short-cycle', 'ton']
+    },
+    {
+        type: 'gotcha',
+        id: 'tdl-min-run-fix-the-band',
+        prompt: 'Occupants say the thermostat is being ignored: during cooling, the space sails past the stop threshold while the compressor keeps running. The live sheet reads as below. What\'s the right fix?',
+        snippet: '<pre class="quiz-snippet">BAND ─► MIN-RUN ─► COMP\n\nband:     STOP\nmin-run:  not yet\nCOMP:     still ON\nspace:    past threshold</pre>',
+        choices: [
+            { id: 'a', text: 'Shorten the minimum run, so the band\'s stop is honored sooner.' },
+            { id: 'b', text: 'Widen the band, so it asks for cycles slower than the minimums.', correct: true },
+            { id: 'c', text: 'Lengthen the minimum off, so the next start waits a while longer.' },
+            { id: 'd', text: 'Remove the min-run timer, so the band alone paces the compressor.' }
+        ],
+        explain: 'The timing did its job; the decision was wrong. The band — the two thresholds with memory between them that make the on/off decision — decides what the sequence wants, and the timers decide when it\'s allowed; sized together, the timers almost never intervene, because the band alone asks for cycles slower than the minimums. Shortening or removing the minimum run trades the complaint for short-cycling (the minimums come from the equipment\'s documentation, not from taste), and a longer minimum off does nothing for the run that is overshooting. Fix the band: an anti-short-cycle timer is the last line of defense, not a license to draw thresholds carelessly.',
+        learnMore: { href: '/education/timers-and-delays.html#min-times', label: 'Timers & Delays — Minimum run, minimum off' },
+        tags: ['timers-and-delays', 'logic', 'short-cycle', 'gotcha']
+    },
+    {
+        type: 'tf',
+        id: 'tdl-interval-not-calendar',
+        prompt: 'An occupancy schedule that puts the building into unoccupied mode at the same time every evening is, on the sheet, just a TON with a very long preset.',
+        answer: false,
+        explain: 'False. A TON or TOF measures <em>interval</em> time — "how long since" its input changed — and never knows what time it is. Occupancy schedules and optimal start are time-of-<em>day</em> control: calendar time, a different mechanism entirely. No preset, however long, turns "how long since" into "what time is it."',
+        learnMore: { href: '/education/timers-and-delays.html#min-times', label: 'Timers & Delays — Minimum run, minimum off' },
+        tags: ['timers-and-delays', 'logic']
     }
 ];
