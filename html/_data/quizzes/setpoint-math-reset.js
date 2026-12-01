@@ -122,7 +122,7 @@ module.exports = [
         id: 'smr-rounded-slope-normal',
         prompt: 'A hot-water reset sheet stores its slope constant as −0.667, the rounded −40/60. On a 30 °F (−1.1 °C) day the raw sum comes out 159.99 instead of 160, so the constant is mis-entered and has to be corrected to the exact fraction before the sheet can be trusted.',
         answer: false,
-        explain: 'False. −0.667 × 30 = −20.01, and 180 − 20.01 = 159.99: at this point the rounded constant lands a hundredth of a degree off the exact −40/60 line, the one that puts the middle point on exactly 160. A slope constant living slightly off its exact fraction is normal on real sheets. The check a reset slope has to pass is its sign — negative, so the water slides down as the outdoor air warms.',
+        explain: 'False. −0.667 × 30 = −20.01, and 180 − 20.01 = 159.99: at this point the rounded constant lands a hundredth of a degree off the exact −40/60 line, the one that puts the middle point on exactly 160. A slope constant living slightly off its exact fraction is normal on real sheets.',
         learnMore: { href: '/education/setpoint-math-reset.html#reset', label: 'Setpoint Math — The Linear Reset' },
         tags: ['setpoint-math-reset', 'programming', 'reset', 'slope']
     },
@@ -166,7 +166,7 @@ module.exports = [
             { id: 'c', text: 'It is the average of its inputs, so every input pulls the result part of the way to it.' },
             { id: 'd', text: 'It is its input held inside a fixed band, so the result can never leave the design range.' }
         ],
-        explain: 'MIN and MAX compute a setpoint by choosing among values that already exist, so what comes out is always one of the numbers going in — never a blend, a sum or a clamped copy. Building a new number is the job of ADD and SUB — the 65 °F (18.3 °C) unoccupied setpoint is 70 minus a 5 setback — and holding a value inside a band is the LIMIT\'s. Which input wins depends on the block, so ask what should win before you wire one.',
+        explain: 'MIN and MAX compute a setpoint by choosing among values that already exist, so what comes out is always one of the numbers going in — never a blend or a sum. Building a new number is the job of ADD and SUB — the 65 °F (18.3 °C) unoccupied setpoint is 70 minus a 5 setback — and holding a value inside a band is the LIMIT\'s. Which input wins depends on the block, so ask what should win before you wire one.',
         learnMore: { href: '/education/setpoint-math-reset.html#offsets', label: 'Setpoint Math — Setpoints Are Computed, Not Typed' },
         tags: ['setpoint-math-reset', 'programming', 'offsets', 'select']
     },
