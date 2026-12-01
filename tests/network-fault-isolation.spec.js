@@ -269,6 +269,37 @@ async function readPage(page) {
             dots: Array.from(root.querySelectorAll('.nfi-dot')).map((e) => e.getAttribute('data-nfi-of') + ' ' +
                 (e.classList.contains('nfi-off') ? 'offline' : e.classList.contains('nfi-flk') ? 'flaky' : 'plain')).sort(),
         });
+        // "Carries" is geometry, not only the attribute: every mark, wash,
+        // pattern, dot and word that names a device must sit on that
+        // device's own box in the same drawing (its centre inside the box;
+        // the cross and the split bars, which sit on the line just past
+        // the dot, within 12 units of it).
+        const placement = (root) => {
+            const svg = root.ownerSVGElement;
+            if (!(svg.getBoundingClientRect().width > 0)) return { checked: 0, off: [] };
+            const anchor = {};
+            root.querySelectorAll('rect.nfi-room[data-nfi-of], rect.nfi-head[data-nfi-of]').forEach((r) => {
+                const b = r.getBBox();
+                anchor[r.getAttribute('data-nfi-of')] = [b.x, b.y, b.width, b.height];
+            });
+            const off = [];
+            let checked = 0;
+            root.querySelectorAll('[data-nfi-of]').forEach((el) => {
+                if (el.matches('rect.nfi-room, rect.nfi-head')) return;
+                const of = el.getAttribute('data-nfi-of');
+                const a = anchor[of];
+                const b = el.getBBox();
+                const cx = b.x + b.width / 2;
+                const cy = b.y + b.height / 2;
+                const g = el.matches('.nfi-x, .nfi-split') ? 12 : 0.5;
+                checked += 1;
+                if (!a || cx < a[0] - g || cx > a[0] + a[2] + g || cy < a[1] - g || cy > a[1] + a[3] + g) {
+                    off.push(`${root.id} .${(el.getAttribute('class') || el.tagName).split(' ')[0]} of ${of} at ` +
+                        `(${Math.round(cx)}, ${Math.round(cy)})` + (a ? ` off its box [${a.map(Math.round).join(', ')}]` : ', which has no box here'));
+                }
+            });
+            return { checked, off };
+        };
         const items = (id) => Array.from($(id).children).map((e) => e.textContent);
         const lvlShown = !$('nfi-view-lvl').hidden;
         const devices = {};
@@ -306,6 +337,8 @@ async function readPage(page) {
             chips: Array.from(document.querySelectorAll('#nfi-chips .nfi-chip')).map((b) => [b.id, b.getAttribute('aria-pressed')]),
             all: drawing($('nfi-all-g')),
             lvl: lvlShown ? drawing($('nfi-lvl-g')) : null,
+            placedAll: placement($('nfi-all-g')),
+            placedLvl: lvlShown ? placement($('nfi-lvl-g')) : null,
         };
     });
 }
@@ -393,6 +426,17 @@ async function expectPageShows(page, m, said, where) {
 
     expect(seen.all, at + ': marks on the All floors drawing').toEqual(expectedDrawing(v, m, null));
     if (shown !== 'ALL') expect(seen.lvl, at + ': marks on the level drawing').toEqual(expectedDrawing(v, m, shown));
+    // Each of those sits on its own box. On a phone the All floors drawing
+    // is out of view while a level is open, and nothing there can be measured.
+    if (m.desk || shown === 'ALL') {
+        expect(seen.placedAll.off, at + ': on the All floors drawing, every mark on its own box').toEqual([]);
+        expect(seen.placedAll.checked, at).toBeGreaterThanOrEqual(46 * 3);
+    }
+    if (shown !== 'ALL') {
+        const here = v.devices.filter((d) => d.level === shown && CONTROLLERS.has(d.id)).length;
+        expect(seen.placedLvl.off, at + ': on the level drawing, every mark on its own box').toEqual([]);
+        expect(seen.placedLvl.checked, at).toBeGreaterThanOrEqual(here * 3);
+    }
     return { v, seen };
 }
 
