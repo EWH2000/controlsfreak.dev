@@ -12,11 +12,13 @@
 //
 // SCOPE (owner-decided split): this bank stays CONCEPT + METHOD level
 // — first moves, trace-order reasoning, feedback/scan observation,
-// idiom identification, one LIGHT one-lie trace gotcha, and one
-// reading-habit gotcha (the grey branch) that traces nothing. The
-// intentionally hard multi-block trace programs belong to the
-// dedicated "Wiresheet Traces" practice DRILL that ships right after
-// this lesson — do NOT add them here.
+// idiom identification, one LIGHT one-lie gotcha. The intentionally
+// hard multi-block trace programs belong to the dedicated "Wiresheet
+// Traces" practice DRILL that ships right after this lesson — do NOT
+// add them here. (A second gotcha, the grey branch, came in when the
+// bank grew. It is a reading habit and traces nothing, so it sits on
+// this side of the split. That call was the assistant's and is not
+// part of the owner's decision.)
 //
 // The bank is deliberately larger than the page's defaultCount (10):
 // the engine samples an overflowing bank, so each run draws a

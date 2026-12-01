@@ -17446,7 +17446,7 @@ Open, LOW.
 ### 353. Leftovers from the fifth bank wave, collected *(noticed 2026-12-01 by the drafters and blind reviewers of PR #699; each LOW, take opportunistically)*
 
 What the wave's agents raised and the merge did not need. The
-lesson-side point is content-audit #109.
+point about an older question is content-audit #109.
 
 - **Two cut questions, kept for a top-up.** `comparators-and-deadband`
   ships at 13. `cdb-modulating-gets-pid` and
@@ -17488,8 +17488,8 @@ lesson-side point is content-audit #109.
   unit. Seen on several of the new questions when they were
   rendered. Cosmetic.
 - **A code chip stands apart from its plural.** "an AND of ANDs"
-  with the block names as code chips renders as "AND s", because
-  the chip has padding. The lesson's own sentence renders the same
-  way.
+  with the block names as code chips renders as "AND s" in an
+  explanation, because the quiz styles pad a code chip
+  (`.quiz-reveal-explain code`).
 
 Open, LOW.
