@@ -204,7 +204,7 @@ module.exports = [
     {
         type: 'gotcha',
         id: 'tdl-min-run-fix-the-band',
-        prompt: 'Occupants say the thermostat is being ignored: during cooling, the space sails past the stop threshold while the compressor keeps running. The live sheet reads as below. What\'s the right fix?',
+        prompt: 'Occupants say the thermostat is being ignored: during cooling, the space sails past the stop threshold while the compressor keeps running. The minimum run is set straight from the compressor\'s documentation, and the live sheet reads as below. What\'s the right fix?',
         snippet: '<pre class="quiz-snippet">BAND ─► MIN-RUN ─► COMP\n\nband:     STOP\nmin-run:  not yet\nCOMP:     still ON\nspace:    past threshold</pre>',
         choices: [
             { id: 'a', text: 'Shorten the minimum run, so the band\'s stop is honored sooner.' },
