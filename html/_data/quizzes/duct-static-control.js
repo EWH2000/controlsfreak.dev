@@ -87,9 +87,9 @@ module.exports = [
     {
         type: 'tf',
         id: 'ds-pressure-profile',
-        prompt: 'With a fixed static setpoint, the pressure at the fan discharge stays about the same from a design afternoon to a mild evening — it is the reading out at the sensor that moves with the load.',
-        answer: false,
-        explain: 'False — it is the other way round. The sensor\'s point is the one that never moves: the loop pivots the whole pressure profile around the number it holds. On a design afternoon the trunk is a steep hill, high at the fan and spent on friction along the run; on a mild evening it is nearly flat, so discharge pressure falls toward setpoint. That swing is exactly why a sensor at the fan discharge forces a high setpoint all day.',
+        prompt: 'With a fixed static setpoint, the reading out at the sensor stays about the same from a design afternoon to a mild evening — it is the pressure at the fan discharge that moves with the load.',
+        answer: true,
+        explain: 'True. The sensor\'s point is the one that never moves: the loop pivots the whole pressure profile around the number it holds. On a design afternoon the trunk is a steep hill, high at the fan and spent on friction along the run; on a mild evening it is nearly flat, so discharge pressure falls toward setpoint. That swing is exactly why a sensor at the fan discharge forces a high setpoint all day.',
         learnMore: { href: '/education/duct-static-control.html#the-loop', label: 'Duct Static Control — One Sensor, Two-Thirds Down the Duct' },
         tags: ['forced-air', 'duct-static']
     },
