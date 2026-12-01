@@ -1145,9 +1145,10 @@ const NetworkIsolation = (function () {
 
     // ── Par, target and a clean call ─────────────────────────────────
     // Par: 1, or for a talker the most splits a talker can take when
-    // every split is at the middle. Target: 1, or the number of middle
-    // splits that find this talker. The target is never above the par,
-    // and no sentence quotes it: the view carries it for the specs.
+    // every split is at the middle. Target: 1, or the number of splits
+    // the engine's own middle (lo + floor((hi - lo) / 2)) takes to find
+    // this talker. The target is never above the par, and no sentence
+    // quotes it: the view carries it for the specs.
     function parOf(f) { return f.kind === 'talker' ? splitsFor(routeOf(f.net).length) : 1; }
 
     function targetOf(f) {

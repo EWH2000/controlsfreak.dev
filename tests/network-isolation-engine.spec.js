@@ -851,7 +851,7 @@ test.describe('network-isolation engine', () => {
                                               '212', '211', '210', '209', '208', '207', { open: 'to existing trunk' }] }] },
         });
 
-        // Each print: honest, and complete.
+        // Each print: whether it is honest, and whether it is complete.
         const table = {
             'asbuilt-a': [true, true], 'asbuilt-b': [true, true], 'asbuilt-c': [true, true], 'ip': [true, true],
             'orig-b': [true, false], 'retro-b': [true, false],
@@ -1036,7 +1036,8 @@ test.describe('network-isolation engine', () => {
         expect(d1).toHaveLength(34);
         expect(d2).toHaveLength(109);
 
-        // By kind, each written out from its range (specRange).
+        // By kind, in deck order, each kind's range written out by hand.
+        // The next block derives the same list with specRange.
         const want1 = [];
         for (const [net, hi] of [['A', 10], ['B', 18], ['C', 4], ['IPC', 2]]) {
             for (let at = 1; at <= hi; at++) want1.push(fault('break', net, at));

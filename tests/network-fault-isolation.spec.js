@@ -797,8 +797,9 @@ const NAMED_CONTACTS = [
 ];
 
 // ── The contrast helper ────────────────────────────────────────────────
-// The helper the other hidden-page specs use (trend-capacity-planner and
-// bacnet-addressing-planner), extended to the drawings.
+// The helper the specs of two listed tools use (trend-capacity-planner
+// and bacnet-addressing-planner, where it is named sweep), extended to
+// the drawings.
 async function contrastSweep(page) {
     return page.evaluate(async () => {
         await Promise.all(document.getAnimations()
