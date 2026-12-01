@@ -9,6 +9,25 @@
 // cf_quiz_function-blocks_* localStorage keys. Pairs with the
 // Function-Block Basics lesson; learnMore hrefs deep-link its <h2>
 // anchors.
+//
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset (buildQueue() in quiz-engine.js), and the page's
+// default sequential order keeps the bank's own order inside that
+// subset. Coverage tracks the lesson's sections — a block, its pins
+// and the two signal flavors; the block families (the constant among
+// the inputs and outputs, the comparator and its bundled deadband
+// (hysteresis) variant, the SR latch, the on-delay timer, math blocks
+// averaging a pair of sensors, and what the PID block's output wire
+// carries); what one scan does (read the inputs, work through the
+// blocks, write the outputs), dependency order and the feedback
+// wire's previous-scan value; the worked economizer-enable sheet; and
+// why controls people work this way. Order guards against giveaways
+// under that default: the deadband comparator sits after the SR latch
+// and the on-delay timer, whose questions its choices and explain
+// would otherwise hint at, and the constant question opens the
+// families so the PID gotcha's snippet (a setpoint drawn as a
+// constant) never precedes it.
 
 module.exports = [
     // ── Blocks and wiresheets ──────────────────────────────
@@ -53,6 +72,20 @@ module.exports = [
     // ── The block families ─────────────────────────────────
     {
         type: 'mcq',
+        id: 'fb-constant-block',
+        prompt: 'On the worked economizer-enable sheet, the outdoor-air temperature arrives through an analog input. What kind of block supplies the changeover setpoint of 60 that it is compared against?',
+        choices: [
+            { id: 'a', text: 'A constant: a fixed number typed into the sheet and left there.', correct: true },
+            { id: 'b', text: 'An analog input: a setpoint dial wired in from the occupied space.' },
+            { id: 'c', text: 'A math block: a base value plus an offset, computed every scan.' },
+            { id: 'd', text: 'A binary input: a switch that picks between two stored values.' }
+        ],
+        explain: 'The changeover setpoint is a <em>constant</em> — a fixed number typed into the sheet, such as a setpoint or a limit. Constants belong to the inputs-and-outputs family, beside the analog and binary inputs that bring in sensors and contacts. A math block can build a setpoint from a base value and an offset, and a reset schedule slides one with outdoor temperature, but this sheet does neither: the 60 is typed in, and the comparator checks the outdoor air against it every scan.',
+        learnMore: { href: '/education/function-blocks.html#families', label: 'Function Blocks — The block families' },
+        tags: ['function-blocks', 'logic']
+    },
+    {
+        type: 'mcq',
         id: 'fb-comparator-bridge',
         prompt: 'Which block family is the bridge from the analog world to the digital one — watching a number against a threshold and outputting a true/false?',
         choices: [
@@ -93,8 +126,62 @@ module.exports = [
         learnMore: { href: '/education/function-blocks.html#families', label: 'Function Blocks — The block families' },
         tags: ['function-blocks', 'logic', 'timers']
     },
+    {
+        type: 'mcq',
+        id: 'fb-deadband-comparator',
+        prompt: 'Beside the plain greater-than and less-than, most production palettes also bundle a <em>deadband</em> (hysteresis) comparator. What does that one block give you?',
+        choices: [
+            { id: 'a', text: 'A built-in delay before its output may change, like an on-delay timer.' },
+            { id: 'b', text: 'An output that ramps from 0 to 100 % as its input crosses the band.' },
+            { id: 'c', text: 'A gap between its on and off thresholds, so the output can\'t chatter.', correct: true },
+            { id: 'd', text: 'A threshold that slides with outdoor temperature, like a reset schedule.' }
+        ],
+        explain: 'Deadband here means the hysteresis gap inside one block: separate on and off thresholds, so the output switches on and off chatter-free. Without it you would wire two comparators into an SR latch by hand to get the same clean on/off. It is still a comparator — a number in, a true/false out — so nothing about it ramps; a delay is a timer\'s job, and a threshold that slides with outdoor temperature is a reset schedule built from math blocks.',
+        learnMore: { href: '/education/function-blocks.html#families', label: 'Function Blocks — The block families' },
+        tags: ['function-blocks', 'logic', 'comparators', 'deadband']
+    },
+    {
+        type: 'numeric',
+        id: 'fb-average-two-sensors',
+        prompt: 'A sheet averages a pair of sensors with two math blocks: both analog inputs feed an <code>ADD</code> block, and the <code>ADD</code> output feeds a divide block whose other input is a constant of 2. The sensors read 69 and 73. What does the divide block output?',
+        answer: 71,
+        tolerance: 0,
+        unit: '',
+        explain: 'Read it left to right, one small job per block: the <code>ADD</code> outputs 69 + 73 = 142, and the divide block outputs 142 ÷ 2 = 71. Averaging a pair of sensors is everyday math-block work, alongside building a setpoint from a base value and an offset. 142 is only the value on the wire between the two blocks; the sheet\'s average is what leaves the divide block.',
+        learnMore: { href: '/education/function-blocks.html#families', label: 'Function Blocks — The block families' },
+        tags: ['function-blocks', 'logic']
+    },
+    {
+        type: 'gotcha',
+        id: 'fb-pid-output-command',
+        prompt: 'A tech reading a live sheet points at the loop below: "The PID says 62 and the sensor says 58 — one of them is out of calibration." What is the 62?',
+        snippet: '<pre class="quiz-snippet">setpoint (constant):     55\nmeasurement (analog in): 58\nPID block output:        62</pre>',
+        choices: [
+            { id: 'a', text: 'A second temperature, so the sensor or the PID block is miscalibrated.' },
+            { id: 'b', text: 'The loop\'s 0–100 % command, so it can\'t disagree with the sensor.', correct: true },
+            { id: 'c', text: 'The setpoint after the PID block has added its own offset to it.' },
+            { id: 'd', text: 'The temperature the PID block predicts the measurement will reach.' }
+        ],
+        explain: 'The <code>PID</code> block is a whole control loop in one box: feed it a setpoint and a measurement, and it outputs a 0–100 % command that drives the measurement toward the setpoint. So 62 is the loop\'s command, not a temperature, and it cannot disagree with the 58 — they are different kinds of number. Nor is it an offset setpoint (the setpoint arrives on its own wire, from the constant) or a prediction; a wire carries whatever the block on its left produced, so read the block before the number.',
+        learnMore: { href: '/education/function-blocks.html#families', label: 'Function Blocks — The block families' },
+        tags: ['function-blocks', 'logic', 'pid']
+    },
 
     // ── How a wiresheet runs ───────────────────────────────
+    {
+        type: 'mcq',
+        id: 'fb-scan-cycle',
+        prompt: 'A controller evaluates its wiresheet on a fixed, repeating cycle called a <em>scan</em>. What does it do in each scan?',
+        choices: [
+            { id: 'a', text: 'Works through only the blocks whose inputs changed since the last scan.' },
+            { id: 'b', text: 'Evaluates a single block, stepping one block to the right each scan.' },
+            { id: 'c', text: 'Reads the inputs, works through the blocks, then writes the outputs.', correct: true },
+            { id: 'd', text: 'Reads one input, then updates only the blocks wired to that input.' }
+        ],
+        explain: 'Each scan the controller reads the inputs, works through the blocks and writes the outputs, then does it all again. Scan rates vary, but think of it as several to ten times a second. The whole sheet is evaluated every scan — not just the blocks whose inputs changed, and not one block or one input at a time — which is why a live sheet keeps up with the real world.',
+        learnMore: { href: '/education/function-blocks.html#scan', label: 'Function Blocks — How a wiresheet runs' },
+        tags: ['function-blocks', 'logic', 'scan']
+    },
     {
         type: 'mcq',
         id: 'fb-feedback-previous-scan',
