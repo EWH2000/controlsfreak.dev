@@ -207,7 +207,7 @@ module.exports = [
             { id: 'c', text: 'Feedback lag — a latch acting on a value that is one scan stale.' },
             { id: 'd', text: 'A backwards comparison — a comparator that tests the opposite way.', correct: true }
         ],
-        explain: 'Symptoms that reverse with conditions smell like a backwards comparison: an inverted test flips the whole sequence\'s sense with the weather. The worked sheet\'s A > B set leg is the pattern — it blocks heat on a cold morning and would have run it away hot on a mild afternoon, because S fires anywhere above the 67 edge. A failed output or a forgotten force each fails one way whatever the weather, and a feedback wire\'s one-scan lag is by design: it inverts nothing.',
+        explain: 'Symptoms that reverse with conditions smell like a backwards comparison: an inverted test flips the whole sequence\'s sense with the weather. The worked sheet\'s A > B set leg is the pattern — it blocks heat on a cold morning and would have run it away hot on a mild afternoon, because S fires anywhere above the 67 edge, and past 69, where R finally objects, the set-dominant latch lets S win. A failed output or a forgotten force each fails one way whatever the weather, and a feedback wire\'s one-scan lag is by design: it inverts nothing.',
         learnMore: { href: '/education/reading-a-wiresheet.html#raw-worked', label: 'Reading a Wiresheet — symptoms that reverse' },
         tags: ['reading-a-wiresheet', 'logic', 'method']
     },
