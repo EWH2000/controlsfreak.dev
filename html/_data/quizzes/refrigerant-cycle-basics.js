@@ -14,19 +14,19 @@
 // the engine samples an overflowing bank, so each run draws a
 // different subset (buildQueue() in quiz-engine.js). Coverage tracks
 // the lesson's sections — the four components (heat moved rather than
-// made, as well as what each component does), high side vs. low side,
-// the pressure-temperature lock and the pipe runs where it stops
-// holding (the suction line and the liquid line), the cycle end to end
-// (the two pressures moving together, the gap between the two
-// saturation temperatures), and what the lesson sets up next (a
-// running compressor versus a cycle running right).
+// made, what each component does, and the two common types of
+// metering device), high side vs. low side, the pressure-temperature
+// lock and the pipe run where it stops holding (the suction line), the
+// cycle end to end (the two pressures moving together, the gap between
+// the two saturation temperatures), and what the lesson sets up next
+// (a running compressor versus a cycle running right).
 //
 // File order matters here: the page's default order is sequential, and
-// a sampled run in that order keeps the order below. Three questions sit ahead of
-// existing ones whose explanation or choice text would answer them:
-// heat-moved-not-made before condenser-high-side, liquid-line-off-chart
-// before the sat-temp-not-line-temp gotcha, and pressures-move-together
-// before compressor-lift and two-pressures. Keep them there.
+// a sampled run in that order keeps the order below. Each of these
+// sits ahead of existing questions whose explanation or choice text
+// would answer it: heat-moved-not-made before condenser-high-side, and
+// pressures-move-together before compressor-lift and two-pressures.
+// Keep them there.
 
 module.exports = [
     // ── The four components ────────────────────────────────
@@ -68,7 +68,7 @@ module.exports = [
             { id: 'c', text: 'It\'s carried to the condenser and given up to outdoor air as the vapor condenses.', correct: true },
             { id: 'd', text: 'It\'s soaked up by the metering device, the one spot where the refrigerant turns cold.' }
         ],
-        explain: 'A refrigerant doesn\'t make cold; it moves heat, from inside the building to outside in cooling mode. The liquid takes heat in as it boils in the evaporator, the compressor pushes that vapor over to the high side, and in the condenser the vapor gives the heat up to outdoor air as it condenses back to liquid. Boiling is the pickup, not the disposal; the compressor raises the pressure but the heat still leaves at the condenser; and the metering device is a restriction that drops pressure, not a place heat goes.',
+        explain: 'A refrigerant doesn\'t make cold; it moves heat, from inside the building to outside in cooling mode. The liquid takes heat in as it boils in the evaporator, the compressor pushes that vapor on to the condenser, and there the vapor gives the heat up to outdoor air as it condenses back to liquid. Boiling is the pickup, not the disposal; the compressor raises the pressure but the heat still leaves at the condenser; and the metering device is not a place the heat goes.',
         learnMore: { href: '/education/refrigerant-cycle-basics.html#components', label: 'Refrigerant Cycle Basics — The four components' },
         tags: ['refrigeration', 'cycle']
     },
@@ -94,6 +94,20 @@ module.exports = [
         explain: 'The metering device is a deliberate restriction — a small orifice (TXV or EEV). High-pressure liquid squeezes through and drops to a cold, low-pressure mix of liquid and flash vapor heading into the evaporator. It\'s the second pressure boundary: the compressor jumps refrigerant low→high, the metering device drops it back high→low.',
         learnMore: { href: '/education/refrigerant-cycle-basics.html#components', label: 'Refrigerant Cycle Basics — The four components' },
         tags: ['refrigeration', 'cycle', 'metering']
+    },
+    {
+        type: 'mcq',
+        id: 'eev-versus-txv',
+        prompt: 'A unit controller drives a unit\'s metering device with a stepper motor, commanding it more open or more closed. Which type of metering device is that, and what sets the opening of the other common type?',
+        choices: [
+            { id: 'a', text: 'A TXV; an EEV regulates itself mechanically, with a sensing bulb on the suction line.' },
+            { id: 'b', text: 'An EEV; a TXV regulates itself mechanically, with a sensing bulb on the suction line.', correct: true },
+            { id: 'c', text: 'A TXV; its sensing bulb feeds the unit controller, which then drives the stepper motor.' },
+            { id: 'd', text: 'An EEV; a TXV is the same valve, but commanded by a BMS rather than a unit controller.' }
+        ],
+        explain: 'An EEV (electronic expansion valve) is stepper-driven and commanded by a unit controller or BMS. A TXV (thermostatic expansion valve) is mechanical and self-regulating: it sets its own opening with a sensing bulb on the suction line, not from a controller\'s command. So the stepper motor and the command belong to the EEV, and the sensing bulb belongs to the TXV. Both do the same job, and from the BMS side you mostly meet the EEV, while from a service-tech side you mostly meet the TXV.',
+        learnMore: { href: '/education/refrigerant-cycle-basics.html#components', label: 'Refrigerant Cycle Basics — The four components' },
+        tags: ['refrigeration', 'metering']
     },
     {
         type: 'mcq',
@@ -124,15 +138,6 @@ module.exports = [
         explain: 'At saturation, pressure and temperature are pinned to each other by that refrigerant\'s published P-T table. R-410A at 118.4 psig (816 kPag) is boiling at 40 °F (4.4 °C) — not "about 40," at 40. That\'s what makes a suction-pressure reading meaningful: it tells you the saturation temperature inside the evaporator without measuring temperature directly. The lock is per-refrigerant, though — each one has its own table.',
         learnMore: { href: '/education/refrigerant-cycle-basics.html#pt-lock', label: 'Refrigerant Cycle Basics — The pressure-temperature relationship' },
         tags: ['refrigeration', 'pt-relationship']
-    },
-    {
-        type: 'tf',
-        id: 'liquid-line-off-chart',
-        prompt: 'A running unit\'s liquid-line temperature doesn\'t match the saturation temperature the P-T chart gives for its discharge pressure. That gap is expected, and on its own it doesn\'t point to a failed sensor.',
-        answer: true,
-        explain: 'True. Pressure and temperature are locked only at saturation, while the refrigerant is actually boiling or condensing. The liquid line carries pure liquid, so its temperature and pressure drift apart, and that gap is what the Superheat & Subcooling lesson turns into a subcooling measurement. Expecting every line temperature to equal the chart value is the mistake; the sensor may be reading exactly right.',
-        learnMore: { href: '/education/refrigerant-cycle-basics.html#pt-lock', label: 'Refrigerant Cycle Basics — The pressure-temperature relationship' },
-        tags: ['refrigeration', 'pt-relationship', 'subcooling']
     },
     {
         type: 'gotcha',
@@ -218,7 +223,7 @@ module.exports = [
         id: 'running-not-running-right',
         prompt: 'A compressor\'s status point reads ON and its current draw is present. Those two readings alone prove the refrigerant cycle is running right.',
         answer: false,
-        explain: 'False. They prove the compressor is running, and running is not the same as running right. From the controls side, the readings that tell you whether a compressor\'s work is normal are current draw, suction pressure and discharge pressure together, and status plus current covers only part of that. Proving the cycle itself is right takes superheat and subcooling, the two field measurements the Superheat & Subcooling lesson builds.',
+        explain: 'False. They show the compressor is commanded on and drawing current (at most, that it is running), and running is not the same as running right. From the controls side, the readings that tell you whether a compressor\'s work is normal are current draw, suction pressure and discharge pressure together, and status plus current covers only part of that. Proving the cycle itself is right takes superheat and subcooling, the two field measurements the Superheat & Subcooling lesson builds.',
         learnMore: { href: '/education/refrigerant-cycle-basics.html#what-next', label: 'Refrigerant Cycle Basics — What this sets up' },
         tags: ['refrigeration', 'cycle', 'superheat']
     }
