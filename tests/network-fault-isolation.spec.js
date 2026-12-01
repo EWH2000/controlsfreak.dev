@@ -11,22 +11,35 @@
 // later edit cannot quietly pull the page into the sitemap, the search
 // index or the nav before the owner launches it.
 //
-// THE MIRROR. Every rule and every sentence the game says is the engine's
-// (/scripts/network-isolation-engine.js, held to a written-out copy by
-// tests/network-isolation-engine.spec.js). This file loads the same engine
-// in Node, plays each move on the page AND on that copy, and then holds the
-// page to the copy's view() with expectPageShows(): the result line, the
-// call, every device button's spoken name, which box carries which mark on
-// both drawings, the dots, the lists, the moves line, the act bar and the
-// score. The page marks every drawn mark, wash, pattern, dot and device
-// word with `data-nfi-of="<device id>"`, which is how a check here knows
-// which box a mark is on, rather than only how many there are.
+// THE MIRROR. Every rule, and every sentence the game says but the page's
+// own words listed under THE NUMBERS, is the engine's
+// (/scripts/network-isolation-engine.js). This file loads that same engine
+// file in Node, plays each move on the page AND on the engine loaded here,
+// and then holds the page to that engine's view() with expectPageShows():
+// the result line, the call, every device button's spoken name, which box
+// carries which mark on both drawings, the dots, the lists, the moves
+// line, the act bar and the score. So it proves the page shows what the
+// engine says, and it cannot catch a wrong engine sentence: the engine's
+// rules and words are held to a written-out copy in
+// tests/network-isolation-engine.spec.js, not here. The page marks every
+// drawn mark, wash, pattern, dot and device word with
+// `data-nfi-of="<device id>"`, which is how a check here knows which box
+// a mark is on, rather than only how many there are.
 //
 // THE NUMBERS. Tests are numbered and named 1 to 31 in a fixed order,
-// and comments refer to them by number. The few strings written out here
-// are the page's own (its intro, chips heading, legend rows, scope note,
-// readout hints and frontmatter) or facts of the opening shift;
-// everything else is read from the engine.
+// and comments refer to them by number. The strings written out here are
+// of three kinds. The page's own: its headings, intro, the legend's fixed
+// rows, scope note, readout hints, moves line, the "No. " and "Yes. " it
+// puts before a name, its accessible names and its frontmatter. Facts of
+// the opening shifts. And some of the engine's sentences, pinned on purpose
+// where a test is about what a reader sees: the act button's "Name the
+// problem first", "Stop at 103" and "Split the trunk past ...", two name
+// buttons' words, the list headings, the openings "Found it. " and
+// "Shift done", a score row's "Call N: N moves." opening, the again
+// line, room 209's spoken name and the spoken suffixes ", stopped here"
+// and ", suspect"; and, in test 12, two engine phrases ("Found it", "The
+// break is") the page's script must never hold. Everything else is read
+// from the engine.
 //
 // The theme comes from prefers-color-scheme, which the head bootstrap
 // uses when nothing is stored, so no test writes cf_theme and the storage
@@ -777,17 +790,28 @@ function markContact(mk, w) {
 // words, by line box. E2 cannot be cleared by moving a mark's
 // inset or shrinking the unit ids (the heading's line box reaches into
 // the rooms themselves), and E3 and E4 would each need a mark inset
-// moved. Each one carries the largest depth measured as its bound, and
-// each must still occur, so an entry cannot decay into a silent
-// permanent exemption.
+// moved. Each entry bounds a quantity that grows as the word moves
+// further into the mark, at the largest value measured. For E1, E3 and
+// E4 that is the contact's depth: E1's mark is measured by its whole
+// box, and E3's and E4's bound (0.5) sits below the stroke width (3)
+// that caps a depth into a stroke band. E2 cannot use the depth. Its
+// contacts already reach the full width of the stroke band they meet
+// (2.5, 1.5 or 3, by mark), the most a depth can be, so a bound on the
+// depth would pass a heading moved further down into the rooms. E2
+// bounds its `reach` instead: how far the heading's line box reaches
+// below the top edge of the mark's own box, for a mark directly under
+// that heading (their x ranges overlap). Each entry must still occur,
+// so it cannot decay into a silent permanent exemption.
+const xOverlaps = (a, b) => a[0] < b[0] + b[2] - EPS && b[0] < a[0] + a[2] - EPS;
 const NAMED_CONTACTS = [
     { id: 'E1', bound: 1.0,
       why: 'on All floors, the cross of a horizontal break in a north row meets the next room\'s tag box by about one unit',
       test: (c) => c.view === 'ALL' && c.mk.kind === 'x' && /\bnfi-t-tag\b/.test(c.w.cls) && c.w.of === c.down && ROW_OF[c.down] === 'N' },
-    { id: 'E2', bound: 3.0,
-      why: 'All floors: a floor\'s heading line box reaches the top edge of the rooms under it (the band heading\'s 15px chevron takes it 2 units into them), so a mark drawn on such a room\'s edge meets it',
+    { id: 'E2', bound: 2.25,
+      why: 'All floors: a floor\'s heading line box reaches below the top edge of the rooms under it (the band heading\'s 15px chevron takes it 2 units into them, and 2.25 below the top of a selection or suspect box, drawn a quarter unit outside the room), so a mark drawn on such a room\'s edge meets it',
       test: (c) => c.view === 'ALL' && ENCLOSING.has(c.mk.kind) && /\bnfi-t-(band|hd2)\b/.test(c.w.cls) &&
-          c.w.box[1] + c.w.box[3] <= c.mk.box[1] + c.mk.box[3] / 2 },
+          xOverlaps(c.w.box, c.mk.box) && c.w.box[1] + c.w.box[3] <= c.mk.box[1] + c.mk.box[3] / 2,
+      reach: (c) => c.w.box[1] + c.w.box[3] - c.mk.box[1] },
     { id: 'E3', bound: 0.5,
       why: 'level view: the found box is drawn on the box edge, width 3, so its outer edge (y 14.5) is half a unit inside the line box of the heading above (ends at y 15)',
       test: (c) => c.view !== 'ALL' && c.mk.kind === 'found' && /\bnfi-t-hd\b/.test(c.w.cls) },
@@ -1212,12 +1236,19 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
                 // Every legend row's words start at one x: here at 1440, and
                 // on the first open split at 360 too. The window then goes
                 // back to 1440 and the page is held to the mirror again, so
-                // the trip changed nothing.
+                // the trip changed nothing. The page answers a resize from a
+                // media-query listener, which runs on a later frame than the
+                // resize itself, so each read first waits for the All floors
+                // drawing to reach where that listener puts it: into the
+                // tabbed panel under 1100px, back into the navigator, shown,
+                // from 1100px.
                 await expectOneLegendColumn(page, 'split ' + splits + ', 1440');
                 if (swatchesSeen === 0) {
                     await page.setViewportSize({ width: 360, height: 740 });
+                    await expect(page.locator('#nfi-plan > #nfi-view-all')).toBeAttached();
                     await expectOneLegendColumn(page, 'split ' + splits + ', 360');
                     await page.setViewportSize({ width: 1440, height: 900 });
+                    await expect(page.locator('#nfi-ov-frame > #nfi-view-all')).toBeVisible();
                     await expectPageShows(page, m, r.text, 'split ' + splits + ', back at 1440');
                     columnAt360 += 1;
                 }
@@ -1530,7 +1561,8 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         const failures = [];
         const counts = { fit: 0, patterns: 0, sel: 0, sus: 0, found: 0, stop: 0, x: 0 };
         const statesForPatterns = [];
-        // Every contact NAMED_CONTACTS allows is recorded, with its depth.
+        // Every contact NAMED_CONTACTS allows is recorded, with the largest
+        // value of what its entry bounds (the depth, or E2's reach).
         const named = {};
         NAMED_CONTACTS.forEach((e) => { named[e.id] = { seen: 0, deepest: 0 }; });
         try {
@@ -1585,14 +1617,16 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
                             if (d <= 0) continue;
                             const c = { view, mk, w, down: mk0 && mk0.type === 'break' ? mk0.down : null };
                             const e = NAMED_CONTACTS.find((x) => x.test(c));
-                            if (e && d <= e.bound + 1e-6) {
+                            // What the entry bounds: the depth, or its own reach.
+                            const q = e && e.reach ? e.reach(c) : d;
+                            if (e && q <= e.bound + 1e-6) {
                                 named[e.id].seen += 1;
-                                named[e.id].deepest = Math.max(named[e.id].deepest, d);
+                                named[e.id].deepest = Math.max(named[e.id].deepest, q);
                                 continue;
                             }
                             failures.push(`${width} ${view} (${state}): ${mk.kind} on ${mk.of} ${fmt(mk.box)} (stroke ${mk.sw}) ` +
                                 `meets "${w.text}" (${w.of || w.cls}) ${fmt(w.box)} by ${Math.round(d * 100) / 100}` +
-                                (e ? ` (deeper than ${e.id}'s bound ${e.bound})` : ''));
+                                (e ? ` (${e.reach ? 'reach ' + Math.round(q * 100) / 100 : 'deeper'}, past ${e.id}'s bound ${e.bound})` : ''));
                         }
                     }
                     return n;
@@ -1681,7 +1715,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         // Two widths, four states, both drawings, 46 controllers, an id and a tag each.
         expect(counts.fit).toBe(2 * 4 * 2 * 46 * 2);
         for (const k of ['patterns', 'sel', 'sus', 'found', 'stop', 'x']) expect(counts[k], k).toBeGreaterThan(100);
-        // Each named contact still occurs, no deeper than its bound.
+        // Each named contact still occurs, no larger than its bound.
         for (const e of NAMED_CONTACTS) {
             expect(named[e.id].seen, `${e.id} (${e.why}) still occurs`).toBeGreaterThan(0);
             expect(named[e.id].deepest, e.id).toBeLessThanOrEqual(e.bound + 1e-6);
@@ -1810,12 +1844,13 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         // Tab to the plan: a fresh load starts at the first device in
         // reading order, 203 on Floor 2.
         await tabTo('nfi-dev-203');
+        // The loop's twelve is a guard only. The exact path below pins both
+        // how many presses it took and that the last one landed on 209.
         const path = [];
         for (let i = 0; i < 12 && await focusedId() !== 'nfi-dev-209'; i++) {
             await page.keyboard.press('ArrowRight');
             path.push((await focusedId()).replace('nfi-dev-', ''));
         }
-        expect(path.length, 'at most twelve presses').toBeLessThanOrEqual(12);
         expect(path, 'reading order along the north row').toEqual(['202', '201', '207', '208', '209']);
         await page.keyboard.press('Enter');
         m.sel = '209';
