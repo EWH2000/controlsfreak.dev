@@ -25,8 +25,10 @@
 // why controls people work this way. Order guards against giveaways
 // under that default: the deadband comparator sits after the SR latch
 // and the on-delay timer, whose questions its choices and explain
-// would otherwise hint at, and the constant question opens the
-// families so the PID gotcha's snippet (a setpoint drawn as a
+// would otherwise hint at; the constant question follows the
+// comparator-bridge question, whose answer its prompt and explain
+// name (the outdoor air is compared against the constant), yet still
+// comes before the PID gotcha, so that snippet (a setpoint drawn as a
 // constant) never precedes it.
 
 module.exports = [
@@ -72,20 +74,6 @@ module.exports = [
     // ── The block families ─────────────────────────────────
     {
         type: 'mcq',
-        id: 'fb-constant-block',
-        prompt: 'On the worked economizer-enable sheet, the outdoor-air temperature arrives through an analog input. What kind of block supplies the changeover setpoint of 60 that it is compared against?',
-        choices: [
-            { id: 'a', text: 'A constant: a fixed number typed into the sheet and left there.', correct: true },
-            { id: 'b', text: 'An analog input: a setpoint dial wired in from the occupied space.' },
-            { id: 'c', text: 'A math block: a base value plus an offset, computed every scan.' },
-            { id: 'd', text: 'A binary input: a switch that picks between two stored values.' }
-        ],
-        explain: 'The changeover setpoint is a <em>constant</em> — a fixed number typed into the sheet, such as a setpoint or a limit. Constants belong to the inputs-and-outputs family, beside the analog and binary inputs that bring in sensors and contacts. A math block can build a setpoint from a base value and an offset, and a reset schedule slides one with outdoor temperature, but this sheet does neither: the 60 is typed in, and the comparator checks the outdoor air against it every scan.',
-        learnMore: { href: '/education/function-blocks.html#families', label: 'Function Blocks — The block families' },
-        tags: ['function-blocks', 'logic']
-    },
-    {
-        type: 'mcq',
         id: 'fb-comparator-bridge',
         prompt: 'Which block family is the bridge from the analog world to the digital one — watching a number against a threshold and outputting a true/false?',
         choices: [
@@ -97,6 +85,20 @@ module.exports = [
         explain: 'A comparator watches a number against a threshold and outputs a true/false the logic blocks can use — that\'s the analog-to-digital bridge in a sequence. Math blocks compute a value (a number out); boolean blocks combine true/false signals; timers delay or hold a signal. Naming the families is most of reading any new sheet.',
         learnMore: { href: '/education/function-blocks.html#families', label: 'Function Blocks — The block families' },
         tags: ['function-blocks', 'logic', 'comparators']
+    },
+    {
+        type: 'mcq',
+        id: 'fb-constant-block',
+        prompt: 'On the worked economizer-enable sheet, the outdoor-air temperature arrives through an analog input. What kind of block supplies the changeover setpoint of 60 that it is compared against?',
+        choices: [
+            { id: 'a', text: 'A constant: a fixed number typed into the sheet and left there.', correct: true },
+            { id: 'b', text: 'An analog input: a setpoint dial wired in from the occupied space.' },
+            { id: 'c', text: 'A math block: a base value plus an offset, computed every scan.' },
+            { id: 'd', text: 'A binary input: a switch that picks between two stored values.' }
+        ],
+        explain: 'The changeover setpoint is a <em>constant</em> — a fixed number typed into the sheet, such as a setpoint or a limit. Constants belong to the inputs-and-outputs family, beside the analog and binary inputs that bring in sensors and contacts. A math block can build a setpoint from a base value and an offset, and a reset schedule slides one with outdoor temperature, but this sheet does neither: the 60 is typed in, and the comparator checks the outdoor air against it every scan.',
+        learnMore: { href: '/education/function-blocks.html#families', label: 'Function Blocks — The block families' },
+        tags: ['function-blocks', 'logic']
     },
     {
         type: 'mcq',
@@ -133,7 +135,7 @@ module.exports = [
         choices: [
             { id: 'a', text: 'A built-in delay before its output may change, like an on-delay timer.' },
             { id: 'b', text: 'An output that ramps from 0 to 100 % as its input crosses the band.' },
-            { id: 'c', text: 'A gap between its on and off thresholds, so the output can\'t chatter.', correct: true },
+            { id: 'c', text: 'A gap between its on and off thresholds, so its on/off is chatter-free.', correct: true },
             { id: 'd', text: 'A threshold that slides with outdoor temperature, like a reset schedule.' }
         ],
         explain: 'Deadband here means the hysteresis gap inside one block: separate on and off thresholds, so the output switches on and off chatter-free. Without it you would wire two comparators into an SR latch by hand to get the same clean on/off. It is still a comparator — a number in, a true/false out — so nothing about it ramps; a delay is a timer\'s job, and a threshold that slides with outdoor temperature is a reset schedule built from math blocks.',
@@ -143,7 +145,7 @@ module.exports = [
     {
         type: 'numeric',
         id: 'fb-average-two-sensors',
-        prompt: 'A sheet averages a pair of sensors with two math blocks: both analog inputs feed an <code>ADD</code> block, and the <code>ADD</code> output feeds a divide block whose other input is a constant of 2. The sensors read 69 and 73. What does the divide block output?',
+        prompt: 'Two analog inputs, reading 69 and 73, both feed an <code>ADD</code> block. The <code>ADD</code> output feeds a divide block that divides it by a constant of 2. What does the divide block output?',
         answer: 71,
         tolerance: 0,
         unit: '',
