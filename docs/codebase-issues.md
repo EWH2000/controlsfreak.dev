@@ -17383,7 +17383,8 @@ Open, LOW.
   Neither the cause nor those five were checked in a browser.
   `html/simulators/network-fault-isolation.html` works round it by
   wrapping each dot in `span.nfi-mid` with `padding-right: 0.23em`.
-  If the cause holds, the real fix is in the font file, once. The
+  If the cause holds, the real fix is in the font file, once, under
+  a new file name: the Worker serves fonts as immutable by name. The
   `.section-label` eyebrows are set in the mono face and are not
   affected.
 - **The sticky nav prints wherever the page was scrolled to.**
@@ -17394,14 +17395,15 @@ Open, LOW.
   in the print rules of `html/styles.css`.
 - **Four known contacts between a label and a mark on the game's
   drawings.** `tests/network-fault-isolation.spec.js` test 19 names
-  them, each with its measured depth as a bound and each required
-  to still occur, so a geometry fix makes the test ask for the
-  entry's removal: the cross of a horizontal break in a north row
-  against the next room's tag on All floors (about 1 unit); the All
-  floors headings against a selection, suspect or found box on the
-  rooms below them (up to 3 units); the level view's found box
-  against the level heading (0.5, at 360px); and the router's found
-  box against its label on All floors (0.5). All are line-box
+  them, each with a measured bound and each required to still
+  occur, so a geometry fix makes the test ask for the entry's
+  removal: the cross of a horizontal break in a north row against
+  the next room's tag on All floors (about 1 unit); the All floors
+  headings against a selection, suspect or found box on the rooms
+  below them (the test bounds how far a heading reaches below the
+  box's top edge, 2.25 units); the level view's found box against
+  the level heading (0.5, at 360px); and the router's found box
+  against its label on All floors (0.5). All are line-box
   measurements. The design reviewer reported that by ink nothing
   touches.
 - **A scratch Playwright config needs its own `outputDir`, and a
@@ -17424,19 +17426,19 @@ Open, LOW.
   hint. In `tests/network-isolation-engine.spec.js`: the bare-global
   check cannot see a top-level `const`, `let` or `class`; and the
   hand-written copies of the stop sentences follow the engine line
-  for line, with no literal sentence to anchor four of the
+  for line, with no literal sentence to anchor some of the
   families. A later part of the game should close these before it
   leans on them.
-- **Smaller things the same review found in the game, left for the
-  next part.** A stop that misses at a trunk's first controller
-  names the router on one side without saying live or dead, where
-  the rule promises both sides. Four marks on the drawings have no
-  legend row: the break's cross, the mark for a spot already stopped
-  at, the found box and the selection box. The legend's two state
-  swatches have borders that look like the found box and the suspect
-  box. Keyboard focus can fall to the page body when the window is
-  resized across 1100px. About 70 lines of the engine's data tables
-  sit off the 4-space grid. An error for a level passed as a string
-  prints it without quotes.
+- **Smaller things the blind reviewers of PR #698 found in the
+  game, left for the next part.** A stop that misses at a trunk's
+  first controller names the router on one side without saying live
+  or dead, where the rule promises both sides. Four marks on the
+  drawings have no legend row: the break's cross, the mark for a
+  spot already stopped at, the found box and the selection box. The
+  legend's two state swatches have borders that look like the found
+  box and the suspect box. Keyboard focus can fall to the page body
+  when the window is resized across 1100px. About 70 lines of the
+  engine's data tables sit off the 4-space grid. An error for a
+  level passed as a string prints it without quotes.
 
 Open, LOW.

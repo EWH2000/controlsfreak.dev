@@ -6626,12 +6626,16 @@ the reply he answered, and he did not comment on any level.
     already knows the route that the two disagreeing prints were
     drawn to hide. Those two prints and the building owner's line
     are in the engine as data, and no level offers them.
-  - **The honesty rule has two holes for later.** The engine's
-    check that a drawing is honest passes one that takes a chain
-    back to its head, and one that draws the ring with an open end.
-    No level offers such a drawing. Before any level offers a
-    partial or out-of-date one, the rule needs "the head is drawn
-    only where the real run has it" and "a ring has no open end".
+  - **The honesty rule has holes for later.** The engine's check
+    that a drawing is honest passes one that doubles a chain back
+    to its head (router, 301, router) and one that draws the ring
+    with an open end. A blind reviewer of PR #698 reports that a
+    controller drawn twice and a station drawn after the open end
+    pass too. No level offers such a drawing. Before any level
+    offers a partial or out-of-date one, the rule needs "the head
+    is drawn only where the real run has it", "a ring has no open
+    end", "no station is drawn twice" and "nothing follows the open
+    end".
   - **A new shift tells a careful player one thing.** It never
     opens on the call the last one opened on, so on 21 of 2,000
     Level 2 shifts a troublemaker call on the same trunk cannot be
@@ -6647,11 +6651,11 @@ the reply he answered, and he did not comment on any level.
     all five are put to him on the board. A sixth is the lesson's
     own picture, from its third job: a controller transmitting when
     it should not makes its whole trunk flaky and takes nothing
-    offline. Of the lesson's jobs he wrote "3 is great", which was
-    read as approval of that job as played. His earlier words were
-    that such a device can "take others down". The board asks about
-    it too. If he says it is wrong, the lesson's game changes with
-    this one.
+    offline. Of the lesson's jobs he wrote "3 is great", which the
+    assistant read as approval of that job as played. His earlier
+    words were that such a device can "take others down". The board
+    asks about it too. If he says it is wrong, the lesson's game
+    changes with this one.
   - **One wording follows his order,** "I would check the power
     before the cable at the dead controller": a stop at an offline
     controller says its power first, also when it finds the break.
