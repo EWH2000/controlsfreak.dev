@@ -8,6 +8,30 @@
 // kebab-case and stable across edits — they namespace the
 // cf_quiz_equipment-staging_* localStorage keys. Pairs with the
 // Equipment Staging lesson; learnMore hrefs deep-link its <h2> anchors.
+//
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset (buildQueue() in quiz-engine.js), restored to bank
+// order under the default 'sequential' setting. Coverage tracks the
+// lesson's sections — why a plant runs several identical units
+// (turndown, N+1), staging up and down (the signal, the deadband, the
+// stage delay and minimum stage time, and a design-day jump taken one
+// stage at a time), and lead/lag and rotation (the lag order, runtime
+// equalization and the arithmetic of catching up, the automatic
+// promotion of a standby, the idle standby, and the same pattern on
+// boilers and chillers).
+//
+// Order inside the file is about give-aways: a sequential run reads an
+// earlier explain first. es-same-sequence-chillers is tested from the
+// rotation section's last paragraph and deep-links #rotation, but it
+// sits in the first block, ahead of es-staging-signal, whose explain
+// names the boiler-and-chiller pattern outright. es-n-plus-one-on-paper
+// sits ahead of es-idle-standby, whose explain names the automatic
+// swap. es-equalize-catch-up sits after es-runtime-equalization,
+// because its own explain states the lowest-hours rule that question
+// asks for. The design-day question's real-plant timer figure comes
+// from the ref-note under the staging widget, so it deep-links
+// #staging; the closing section has no id and is not tested.
 
 module.exports = [
     // ── Why several units ──────────────────────────────────
@@ -49,6 +73,17 @@ module.exports = [
         explain: 'With N of 3 equal pumps online, nameplate capacity is N/3: 2/3 ≈ 67 %. That fraction is what the staging logic compares demand against — when two pumps near their limit can\'t keep up, the third stages on to bring online capacity to 100 %. (Delivered flow is a separate story: two of three pumps in parallel against a fixed system curve actually push more than two-thirds of the design flow, because the curve steepens as flow rises — but the staging math reasons in nameplate fractions.)',
         learnMore: { href: '/education/equipment-staging.html#staging', label: 'Equipment Staging — Staging up and down' },
         tags: ['staging', 'capacity']
+    },
+    // Tested from the rotation section; placed here, ahead of
+    // es-staging-signal, because that explain gives this one away.
+    {
+        type: 'tf',
+        id: 'es-same-sequence-chillers',
+        prompt: 'The staging logic for parallel pumps doesn\'t carry over to a plant of lead/lag chillers; chillers need a different kind of sequence.',
+        answer: false,
+        explain: 'False. A central plant stages lead/lag boilers and lead/lag chillers on the identical pattern. What changes is the staging signal — plant heating or cooling load stands in for how hard the building is working — and the timers, which are tuned to the equipment. Deciding how many units run, and which ones, is the same sequence; pumps are only the lesson\'s worked example.',
+        learnMore: { href: '/education/equipment-staging.html#rotation', label: 'Equipment Staging — Lead/lag and rotation' },
+        tags: ['staging']
     },
 
     // ── Staging up and down ────────────────────────────────
@@ -109,8 +144,31 @@ module.exports = [
         learnMore: { href: '/education/equipment-staging.html#staging', label: 'Equipment Staging — Staging up and down' },
         tags: ['staging', 'timers']
     },
+    {
+        type: 'mcq',
+        id: 'es-design-day-jump',
+        prompt: 'A plant with a stage delay and a minimum stage time has one pump running when demand jumps straight from light load to design day. How does the sequence bring the plant up?',
+        choices: [
+            { id: 'a', text: 'One pump at a time: each change waits out its stage delay, and the minimum stage time spaces the next one.', correct: true },
+            { id: 'b', text: 'All at once: design day is the very load the plant was sized for, so every pump starts in the same moment.' },
+            { id: 'c', text: 'Past the timers: a jump this large skips both of them, since they exist only to ride out small, brief swings.' },
+            { id: 'd', text: 'As fast as it can: both timers act only on a pump being dropped, never on one being added to the plant.' }
+        ],
+        explain: 'A big step doesn\'t switch the timers off, and neither one cares which way demand moved: each stage change still waits out its stage delay, and once it lands the minimum stage time holds off the next. So the plant comes up to full capacity deliberately, not all in one lurch. On a real plant both timers run on the order of several minutes each.',
+        learnMore: { href: '/education/equipment-staging.html#staging', label: 'Equipment Staging — Staging up and down' },
+        tags: ['staging', 'timers']
+    },
 
     // ── Lead/lag and rotation ──────────────────────────────
+    {
+        type: 'tf',
+        id: 'es-first-lag-stages-on',
+        prompt: 'In a three-pump lead/lag set, the first lag is the pump the sequence starts once the lead, running alone, has sat pinned near full speed for longer than the stage delay.',
+        answer: true,
+        explain: 'True. The lead runs first and the lag is the next to come on — with three pumps, the first lag and then the second lag. A lead pinned near full speed is out of room, and once that has held past the stage delay the sequence adds a pump: the first lag. Lead and lag are roles, not fixed pumps, so which physical pump holds each one changes as the lead rotates.',
+        learnMore: { href: '/education/equipment-staging.html#rotation', label: 'Equipment Staging — Lead/lag and rotation' },
+        tags: ['staging', 'rotation']
+    },
     {
         type: 'mcq',
         id: 'es-why-rotate-lead',
@@ -138,6 +196,33 @@ module.exports = [
         explain: 'Runtime equalization tracks accumulated run-hours per pump and gives the lead to the one with the fewest, so the bars pull back together over time instead of one pump running away. A fixed weekly swap is the simpler version; equalizing on actual hours is the better one, because real duty isn\'t evenly spread across a fixed schedule.',
         learnMore: { href: '/education/equipment-staging.html#rotation', label: 'Equipment Staging — Lead/lag and rotation' },
         tags: ['staging', 'rotation']
+    },
+    {
+        type: 'numeric',
+        id: 'es-equalize-catch-up',
+        prompt: 'Three identical pumps. Pump 1 ran as a fixed lead for twelve weeks and has logged 2,016 h; Pumps 2 and 3 have logged none. The sequence is switched to runtime-equalized rotation. Through a light-load stretch where only the lead runs, around the clock (168 h a week), how many weeks after the switch until all three pumps show the same hours?',
+        answer: 24,
+        tolerance: 0,
+        unit: 'weeks',
+        inputmode: 'numeric',
+        explain: 'Runtime equalization hands the lead each week to the pump with the fewest hours, so Pump 1 sits out while Pumps 2 and 3 take turns. Only one pump logs hours in a week, so the two cold pumps together owe 2 × 2,016 = 4,032 h, and at 168 h a week that is 4,032 ÷ 168 = 24 weeks. Twelve is the tempting answer, but it has both cold pumps catching up at once.',
+        learnMore: { href: '/education/equipment-staging.html#rotation', label: 'Equipment Staging — Lead/lag and rotation' },
+        tags: ['staging', 'rotation']
+    },
+    {
+        type: 'gotcha',
+        id: 'es-n-plus-one-on-paper',
+        prompt: 'A three-pump plant is built N+1, so the owner calls it redundant. The log below is the whole record of last night. What does it show?',
+        snippet: '<pre class="quiz-snippet">02:07  P1 (lead)   TRIP\n02:07  alarm sent\n02:07  P2, P3      standby\n       (no pump running)\n07:40  tech starts P2</pre>',
+        choices: [
+            { id: 'a', text: 'Paper redundancy: no standby took over until a tech arrived, and N+1 only counts if the swap is automatic.', correct: true },
+            { id: 'b', text: 'Redundancy at work: N+1 means a spare pump is on site, and a tech had that spare pump running by morning.' },
+            { id: 'c', text: 'A sound hold: after a lead trip, a standby should stay off until a tech has checked out what caused it.' },
+            { id: 'd', text: 'A rotation gap: the next scheduled lead swap would have moved the lead onto a healthy pump within the week.' }
+        ],
+        explain: 'The plant has its spare pump, but nothing promoted it: from 02:07 to 07:40 no pump ran, the very outage N+1 was built to prevent. When the lead faults — trips, loses its drive, throws a flow alarm — the sequence has to promote a standby immediately and without fuss, because redundancy is only real if the swap is automatic. Waiting for a tech or for the next scheduled rotation leaves the building with no pump in the meantime; the tech\'s job is the failed pump, in daylight.',
+        learnMore: { href: '/education/equipment-staging.html#rotation', label: 'Equipment Staging — Lead/lag and rotation' },
+        tags: ['staging', 'rotation', 'redundancy']
     },
     {
         type: 'tf',
