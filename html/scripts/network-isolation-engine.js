@@ -671,8 +671,8 @@ const NetworkIsolation = (function () {
                   'The router and the switch are not on the list.',
               'Every network has a drawing of its route, and every drawing is complete and right. ' +
                   'Turn a drawing on to see its line. ' +
-                  'In this building room numbers run odd along the north side of a wing and even along the south, ' +
-                  'and a controller\'s MAC goes up with its room number. ' +
+                  'In this building room numbers run odd along one side of a wing and even along the other, ' +
+                  'and on each trunk a controller\'s MAC goes up with its room number. ' +
                   'Neither says where a controller sits on the wire: only the drawing shows that.',
               'In this building every run starts at the router or the switch, ' +
                   'and a break takes every controller past it on its run offline, and none before it. ' +
@@ -697,8 +697,8 @@ const NetworkIsolation = (function () {
                   'The router and the switch are not on the list.',
               'Every network has a drawing of its route, and every drawing is complete and right. ' +
                   'Turn a drawing on to see its line. ' +
-                  'In this building room numbers run odd along the north side of a wing and even along the south, ' +
-                  'and a controller\'s MAC goes up with its room number. ' +
+                  'In this building room numbers run odd along one side of a wing and even along the other, ' +
+                  'and on each trunk a controller\'s MAC goes up with its room number. ' +
                   'Neither says where a controller sits on the wire: only the drawing shows that.',
               'One of four things is wrong on a call: a break in a cable, one controller offline on its own, ' +
                   'a controller transmitting when it should not (the troublemaker), or the router without power. ' +

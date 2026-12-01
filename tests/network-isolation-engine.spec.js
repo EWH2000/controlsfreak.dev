@@ -227,8 +227,8 @@ const SPEC_LEVELS = [
               "The router and the switch are not on the list.",
           'Every network has a drawing of its route, and every drawing is complete and right. ' +
               'Turn a drawing on to see its line. ' +
-              'In this building room numbers run odd along the north side of a wing and even along the south, ' +
-              "and a controller's MAC goes up with its room number. " +
+              'In this building room numbers run odd along one side of a wing and even along the other, ' +
+              "and on each trunk a controller's MAC goes up with its room number. " +
               'Neither says where a controller sits on the wire: only the drawing shows that.',
           'In this building every run starts at the router or the switch, and a break takes every controller past it ' +
               'on its run offline, and none before it. The break is never on the IP ring.',
@@ -251,8 +251,8 @@ const SPEC_LEVELS = [
               "in this building can use the same number. The router and the switch are not on the list.",
           'Every network has a drawing of its route, and every drawing is complete and right. ' +
               'Turn a drawing on to see its line. ' +
-              'In this building room numbers run odd along the north side of a wing and even along the south, ' +
-              "and a controller's MAC goes up with its room number. " +
+              'In this building room numbers run odd along one side of a wing and even along the other, ' +
+              "and on each trunk a controller's MAC goes up with its room number. " +
               'Neither says where a controller sits on the wire: only the drawing shows that.',
           'One of four things is wrong on a call: a break in a cable, one controller offline on its own, ' +
               'a controller transmitting when it should not (the troublemaker), or the router without power. ' +
@@ -3401,6 +3401,34 @@ test.describe('network-isolation engine', () => {
             c.row === row && c.col === col).id;
         expect(['N', 'S'].map((row) => [0, 1, 2].map((col) => label('F1', 'W', row, col)))).toEqual([['101', '103', '105'], ['102', '104', '106']]);
         expect(['N', 'S'].map((row) => [0, 1, 2].map((col) => label('F2', 'E', row, col)))).toEqual([['207', '209', '211'], ['208', '210', '212']]);
+        // The rule says it as "odd along one side of a wing and even along
+        // the other": true of every wing on every floor. The roof units
+        // and the boiler panels are not rooms, and the rule says nothing
+        // of them.
+        let wings = 0;
+        for (const lvl of ['F1', 'F2', 'F3']) {
+            for (const wing of ['W', 'E']) {
+                const rooms = NI.BUILDING.controllers.filter((r) => r.level === lvl && r.wing === wing);
+                const rowsOf = (odd) => new Set(rooms.filter((r) => (Number(r.id) % 2 === 1) === odd).map((r) => r.row));
+                expect(rooms.every((r) => r.kind === 'room' && /^\d+$/.test(r.id)), lvl + ' ' + wing).toBe(true);
+                expect([...rowsOf(true)].length, lvl + ' ' + wing + ': the odd rooms on one side').toBe(1);
+                expect([...rowsOf(false)].length, lvl + ' ' + wing + ': the even rooms on one side').toBe(1);
+                expect([...rowsOf(true)][0], lvl + ' ' + wing + ': the two on different sides').not.toBe([...rowsOf(false)][0]);
+                wings += 1;
+            }
+        }
+        expect(wings).toBe(6);
+        expect(NI.BUILDING.controllers.filter((r) => !/^\d+$/.test(r.id)).every((r) => r.kind !== 'room')).toBe(true);
+        // "on each trunk a controller's MAC goes up with its room number"
+        // (test 2 proves it trunk by trunk) needs its "on each trunk":
+        // across two trunks it is false, room 212 being MAC 18 on Trunk B
+        // and room 301 MAC 1 on Trunk C.
+        expect([ROW['212'].address, ROW['301'].address]).toEqual(['MAC 18', 'MAC 1']);
+        for (const row of NI.LEVELS.map((l) => l.rules.find((t) => /room numbers run odd/.test(t)))) {
+            expect(row).toContain('In this building room numbers run odd along one side of a wing and even along the other, ' +
+                "and on each trunk a controller's MAC goes up with its room number. " +
+                'Neither says where a controller sits on the wire: only the drawing shows that.');
+        }
     });
 
     // ── 27 ─────────────────────────────────────────────────────────────
