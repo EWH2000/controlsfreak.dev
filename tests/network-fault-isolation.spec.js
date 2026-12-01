@@ -105,7 +105,7 @@ const SCOPE = 'The building is made up and simpler than a real one. One thing is
     'reading a list against a drawing, not a procedure.';
 const LEGEND_L1 = 'Hatched boxes: offline.';
 const LEGEND_L2 = 'Hatched boxes: offline. Dotted boxes: flaky, dropping offline and coming back.';
-const LEGEND_SPLIT = 'Dashed box: may still hold the fault. Bar across the line: where the trunk is split.';
+const LEGEND_SPLIT = 'Dashed box: may still hold the fault. Two bars across the line: where the trunk is split.';
 const FRONTMATTER = [
     'title: Network Fault Isolation — controlsfreak.dev',
     'description: A made-up building with one router, three MS/TP trunks and two IP runs. Read the offline list ' +
@@ -1307,6 +1307,31 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             const cellsSeen = await page.$$eval('#nfi-offl li, #nfi-flak li', (els) => els.map((e) => e.textContent));
             const cellsDrawn = notDrawn.lists.offline.items.concat(notDrawn.lists.flaky.items).map((it) => it.short + ' ' + it.address);
             expect(seen + cellsSeen.join(), 'the page did not deal the seed it drew').not.toBe(notDrawn.jobText + cellsDrawn.join());
+
+            // The level already shown, pressed again, keeps its shift: one
+            // counted move in, the call, the moves and the seed stay as they
+            // were. A deal there would bring back the level's opening shift,
+            // which is the shift of the seed drawn, so the page would show
+            // that shift's call and lists, and no moves.
+            let made = null;
+            await play(page, m, {
+                until: (v) => v.moves.total > 0,
+                after: async (r) => { made = r; await expectPageShows(page, m, r.text); },
+            });
+            const shown = () => page.evaluate(() => ({
+                job: document.getElementById('nfi-job-text').textContent,
+                moves: document.getElementById('nfi-moves').textContent,
+                cells: Array.from(document.querySelectorAll('#nfi-offl li, #nfi-flak li')).map((e) => e.textContent),
+            }));
+            const before = await shown();
+            expect(before.moves, `level ${level}: one counted move made`).toBe('Moves on this call: 1. This shift: 1.');
+            await page.locator('#nfi-level-' + level).click();
+            const after = await shown();
+            expect(after, `level ${level}: its own button pressed again`).toEqual(before);
+            expect(after.job + after.cells.join(), `level ${level}: not dealt again`).not.toBe(notDrawn.jobText + cellsDrawn.join());
+            await expect(page.locator('#nfi-level-' + level)).toHaveAttribute('aria-pressed', 'true');
+            expect(NI.view(m.shift).seed).toBe(draw + 1);
+            await expectPageShows(page, m, made.text, `level ${level}, its own button pressed again`);
 
             await play(page, m, { after: async (r) => { await expectPageShows(page, m, r.text); } });
             const first = NI.view(m.shift);

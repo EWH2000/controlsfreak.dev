@@ -12,9 +12,11 @@ eleventyExcludeFromCollections: true
     <style>
         /* Page-only: the find-the-fault game. Every rule here is a widget
            internal with no shared class, so it lives with the page and not
-           in styles.css. One column on a phone, two from 700px, three panes
-           from 1100px (the approved mockup's layout). Nothing on this page
-           moves. Every colour is a site token, so both themes come free. */
+           in styles.css. One column on a phone, two from 700px, the
+           navigator beside the stage from 1100px with the evidence under
+           the stage, and three panes from 1280px (the approved mockup's
+           layout). Nothing on this page moves. Every colour is a site
+           token, so both themes come free. */
 
         /* ── Above the game: level buttons, level text, rules ── */
         .nfi-intro { border-bottom: 1px solid var(--border); }
@@ -737,7 +739,7 @@ eleventyExcludeFromCollections: true
                 <div id="nfi-panel" role="tabpanel" aria-labelledby="nfi-tab-all">
                     <div class="nfi-plan" id="nfi-plan">
                         <div class="nfi-view nfi-view-all" id="nfi-view-all">
-                            <svg id="nfi-all-svg" viewBox="-4 -4 336 528" role="img" aria-label="All floors: the roof, floors 3, 2 and 1 and the basement, stacked, joined by the core riser. The supervisor's list says which controllers are offline.">
+                            <svg id="nfi-all-svg" viewBox="-4 -4 336 528" role="img" aria-label="All floors, stacked: the roof with the switch and its IP runs, then floors 3, 2 and 1 and the basement, joined by the core riser. The supervisor's list says which controllers are offline.">
                                 <g id="nfi-all-g"></g>
                             </svg>
                             <button type="button" class="nfi-band" id="nfi-band-r" data-nfi-view="R" aria-label="Open the roof"></button>
@@ -1333,7 +1335,7 @@ eleventyExcludeFromCollections: true
         // the dotted boxes and the second row appear.
         const LEGEND_OFF = 'Hatched boxes: offline.';
         const LEGEND_OFF_FLAKY = 'Hatched boxes: offline. Dotted boxes: flaky, dropping offline and coming back.';
-        const LEGEND_SPLIT = 'Dashed box: may still hold the fault. Bar across the line: where the trunk is split.';
+        const LEGEND_SPLIT = 'Dashed box: may still hold the fault. Two bars across the line: where the trunk is split.';
         function fillFixedLegend(v) {
             const flaky = v.names.some((n) => n.id === 'talker');
             const fixed = $('nfi-lg-states');
@@ -1664,10 +1666,17 @@ eleventyExcludeFromCollections: true
         NI.LEVELS.forEach((row) => {
             $('nfi-level-' + row.id).textContent = '';
             appendDotted($('nfi-level-' + row.id), row.button);
+            // The level already shown keeps its shift: New shift and Same
+            // shift again are the ways to start over. The evidence is built
+            // before the level is applied, so the Offline chip's words go
+            // into the chip that stays.
             $('nfi-level-' + row.id).addEventListener('click', () => {
+                if (row.id === state.level) return;
                 state.level = row.id;
                 const shift = NI.newShift(row.id, NI.OPENING[row.id]);
-                applyLevel(NI.view(shift));
+                const v = NI.view(shift);
+                buildEvidence(v);
+                applyLevel(v);
                 deal(shift);
             });
         });
