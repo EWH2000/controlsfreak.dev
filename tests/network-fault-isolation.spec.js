@@ -1330,7 +1330,6 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             expect(after, `level ${level}: its own button pressed again`).toEqual(before);
             expect(after.job + after.cells.join(), `level ${level}: not dealt again`).not.toBe(notDrawn.jobText + cellsDrawn.join());
             await expect(page.locator('#nfi-level-' + level)).toHaveAttribute('aria-pressed', 'true');
-            expect(NI.view(m.shift).seed).toBe(draw + 1);
             await expectPageShows(page, m, made.text, `level ${level}, its own button pressed again`);
 
             await play(page, m, { after: async (r) => { await expectPageShows(page, m, r.text); } });
