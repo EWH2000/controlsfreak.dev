@@ -12,10 +12,30 @@
 //
 // SCOPE (owner-decided split): this bank stays CONCEPT + METHOD level
 // — first moves, trace-order reasoning, feedback/scan observation,
-// idiom identification, one LIGHT one-lie gotcha. The intentionally
-// hard multi-block trace programs belong to the dedicated "Wiresheet
-// Traces" practice DRILL that ships right after this lesson — do NOT
-// add them here.
+// idiom identification, one LIGHT one-lie trace gotcha, and one
+// reading-habit gotcha (the grey branch) that traces nothing. The
+// intentionally hard multi-block trace programs belong to the
+// dedicated "Wiresheet Traces" practice DRILL that ships right after
+// this lesson — do NOT add them here.
+//
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset, kept in bank order (buildQueue() in
+// quiz-engine.js). Coverage tracks the lesson's sections — working
+// backward (the first move, which leg the trace follows, the two ways
+// a block lies, where checkout ends and a trace begins), what the
+// scan means for what you see, idiom recognition (naming a cluster,
+// and the trace order a named mode switch sets), the worked trace's
+// reading habits (grey is not dead, symptoms that reverse with the
+// weather) and its one-lie gotcha, and the break-one-yourself lesson
+// that the lie can be a constant. That last one is a numeric computed
+// on the worked sheet's own figures, never on the editor's example,
+// so it deep-links #raw-try-it for the idea alone. The bank-order
+// placement is deliberate: the config-lie true/false and the
+// reversing-symptoms question sit ABOVE the low-limit gotcha, whose
+// explanation would otherwise answer them. Sheet values stay bare
+// numbers, as on a live sheet; a temperature written in °F in prose
+// carries a static metric parenthetical per the rounding policy.
 
 module.exports = [
     // ── Work backward from the wrong output ────────────────
@@ -46,6 +66,15 @@ module.exports = [
         explain: 'The AND is honest — given TRUE and FALSE, FALSE is the right output — so the fault is upstream of one of its legs. A TRUE leg makes sense, which retires the entire subtree that built it: the permissive chain is cleared without being walked. The FALSE leg is the one that fails to match what the sequence needs (there is a call for heat), so the trace follows it. Backward tracing is a pruning strategy — the sheet gets smaller at every hop.',
         learnMore: { href: '/education/reading-a-wiresheet.html#raw-worked', label: 'Reading a Wiresheet — the worked trace' },
         tags: ['reading-a-wiresheet', 'logic', 'trace-order']
+    },
+    {
+        type: 'tf',
+        id: 'raw-lie-is-config',
+        prompt: 'When a backward trace corners the block that is lying, the usual culprit is broken math — a block that no longer computes its own function correctly.',
+        answer: false,
+        explain: 'False — broken math is the rare way a block lies; blocks compute what they are told with total reliability. The common way is the wrong sentence configured into it: a comparator pointed the wrong direction, a missing inversion, a constant somebody typed wrong, a swapped pair of wires. A block like that answers its own question faithfully, forever, which is why the hop question asks what the sequence needs the output to say, not merely what the block\'s label computes.',
+        learnMore: { href: '/education/reading-a-wiresheet.html#raw-backward', label: 'Reading a Wiresheet — two ways a block lies' },
+        tags: ['reading-a-wiresheet', 'logic', 'method']
     },
 
     // ── What the scan means for what you see ───────────────
@@ -136,6 +165,65 @@ module.exports = [
         explain: 'SP ± DB → GT/LT → SR latch is the band-edge cluster: math builds the two edges, the comparators watch them, and the latch holds between crossings — hysteresis built from stock blocks. Naming it collapses five blocks into one word, and the word tells you what every pin should be doing: set fires past one edge, reset past the other, and anything else is your NO. Reading idioms first means the trace hops between patterns, not between blocks.',
         learnMore: { href: '/education/reading-a-wiresheet.html#raw-idioms', label: 'Reading a Wiresheet — idiom recognition' },
         tags: ['reading-a-wiresheet', 'logic', 'idiom']
+    },
+    {
+        type: 'mcq',
+        id: 'raw-idiom-mode-select',
+        prompt: 'A space is holding its unoccupied setpoint in the middle of an occupied day. Tracing backward, you reach a mode switch: a mode bit feeding a SELECT that picks between an occupied and an unoccupied value, and the SELECT is passing the unoccupied one. Which input do you follow next?',
+        choices: [
+            { id: 'a', text: 'The occupied value — it is the number that should be flowing on.' },
+            { id: 'b', text: 'The unoccupied value — it is the number reaching the output.' },
+            { id: 'c', text: 'The mode bit — it decides which of the two values flows onward.', correct: true },
+            { id: 'd', text: 'Both values — check each one against the sequence, then the bit.' }
+        ],
+        explain: 'Trace the selector bit before either value. A SELECT passes whichever value its bit picks, so while the bit says unoccupied, the occupied number could be perfect and still never reach the output — checking either value first inspects a candidate, not the cause. If the bit does read unoccupied, the SELECT is honest and the question moves upstream to whatever drives the bit. Inside a recognized idiom you already know what every pin should be doing; the interesting hop is the seam.',
+        learnMore: { href: '/education/reading-a-wiresheet.html#raw-idioms', label: 'Reading a Wiresheet — the mode switch' },
+        tags: ['reading-a-wiresheet', 'logic', 'idiom', 'trace-order']
+    },
+
+    // ── Reading habits from the worked trace ───────────────
+    {
+        type: 'gotcha',
+        id: 'raw-gotcha-grey-branch',
+        prompt: 'Partway through a backward trace from a heat output that will not run, a colleague points at the freeze-trip lamp branch — a NOT off the freeze stat driving a trip lamp, grey from the NOT onward: "There\'s your dead branch." It reads as below. Is it the fault?',
+        snippet: '<pre class="quiz-snippet">FRZ STAT (NC BI):  OK\nNOT (output):      FALSE\nTRIP LAMP (BO):    OFF\nwire to HEAT:      none</pre>',
+        choices: [
+            { id: 'a', text: 'Yes — grey means no signal, so the branch has lost a wire somewhere.' },
+            { id: 'b', text: 'No — grey only means FALSE, and nothing on it reaches the heat output.', correct: true },
+            { id: 'c', text: 'Yes — the NOT should pass the freeze stat\'s OK straight through to the lamp.' },
+            { id: 'd', text: 'No — the lamp is honest, but clear the branch before the heat path.' }
+        ],
+        explain: 'Grey only means FALSE, and FALSE is exactly what a healthy trip lamp shows: the freeze stat reads OK, the NOT turns that into "not tripped", and the lamp is honestly off. More to the point, nothing on the branch reaches the heat output, so the backward trace owes it nothing however suspicious it looks. A NOT that passed OK straight through would light the trip lamp with the freeze stat reading OK; and stopping to clear the branch spends a glance on something that, for this trace, does not exist.',
+        learnMore: { href: '/education/reading-a-wiresheet.html#raw-worked', label: 'Reading a Wiresheet — what the trace never touched' },
+        tags: ['reading-a-wiresheet', 'logic', 'trace']
+    },
+    {
+        type: 'mcq',
+        id: 'raw-reversing-symptoms',
+        prompt: 'An air handler\'s program went in this fall. On the first real cold morning the heat will not come on — and the occupants mention that on a mild afternoon last week the same unit ran away hot. Before you open the sheet, what does that pair of symptoms most suggest?',
+        choices: [
+            { id: 'a', text: 'A failed heat output — the equipment no longer follows its command.' },
+            { id: 'b', text: 'A forgotten force — an input someone overrode and never cleared.' },
+            { id: 'c', text: 'Feedback lag — a latch acting on a value that is one scan stale.' },
+            { id: 'd', text: 'A backwards comparison — a comparator that tests the opposite way.', correct: true }
+        ],
+        explain: 'Symptoms that reverse with conditions smell like a backwards comparison: an inverted test flips the whole sequence\'s sense with the weather. The worked sheet\'s A > B set leg is the pattern — it blocks heat on a cold morning and would have run it away hot on a mild afternoon, because S fires anywhere above the 67 edge, and past 69, where R finally objects, the set-dominant latch lets S win. A failed output or a forgotten force each fails one way whatever the weather, and a feedback wire\'s one-scan lag is by design: it inverts nothing.',
+        learnMore: { href: '/education/reading-a-wiresheet.html#raw-worked', label: 'Reading a Wiresheet — symptoms that reverse' },
+        tags: ['reading-a-wiresheet', 'logic', 'method']
+    },
+
+    // ── Break one yourself: the constant that lies ─────────
+    {
+        type: 'numeric',
+        id: 'raw-constant-lie-edge',
+        prompt: 'The worked sheet\'s band-edge cluster builds its lower edge with a SUBTRACT: the setpoint constant minus the deadband constant, DB — the amount subtracted from and added to the setpoint to make the two edges, not the full gap between them. With SP 68 and DB 1 that edge is 67. The set-leg comparator has been corrected to A &lt; B, and then somebody types 5 into DB. What is the lower edge now — the value the space must fall below before the set leg calls for heat? Answer in the sheet\'s units (°F).',
+        answer: 63,
+        tolerance: 0,
+        unit: '°F',
+        inputmode: 'numeric',
+        explain: '68 − 5 = 63. A space at 65 °F (18.3 °C) now sits inside the band, above the 63 °F (17.2 °C) lower edge, so the corrected set leg honestly answers FALSE — and once the latch has released, no heat call sets again on a space that cool. Trace that quiet heat backward and every block is honest — the gate, the latch, the comparator — until the lie retreats all the way to a number somebody typed. Faults don\'t always live in the logic; sometimes the block that\'s lying is a constant.',
+        learnMore: { href: '/education/reading-a-wiresheet.html#raw-try-it', label: 'Reading a Wiresheet — break one yourself' },
+        tags: ['reading-a-wiresheet', 'logic', 'trace']
     },
 
     // ── One LIGHT trace gotcha ─────────────────────────────
