@@ -200,7 +200,7 @@ module.exports = [
     {
         type: 'numeric',
         id: 'es-equalize-catch-up',
-        prompt: 'Three identical pumps. Pump 1 ran as a fixed lead for twelve weeks and has logged 2,016 h; Pumps 2 and 3 have logged none. The sequence is switched to runtime-equalized rotation. Through a light-load stretch where only the lead runs, around the clock (168 h a week), how many weeks until all three pumps show the same hours?',
+        prompt: 'Three identical pumps. Pump 1 ran as a fixed lead for twelve weeks and has logged 2,016 h; Pumps 2 and 3 have logged none. The sequence is switched to runtime-equalized rotation. Through a light-load stretch where only the lead runs, around the clock (168 h a week), how many weeks after the switch until all three pumps show the same hours?',
         answer: 24,
         tolerance: 0,
         unit: 'weeks',
