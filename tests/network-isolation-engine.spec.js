@@ -265,25 +265,25 @@ function specTarget(f) {
     return k;
 }
 
-// 4.7's sentences, as 15.7 rewords them. A talker call quotes its
-// target and its par.
+// The score sentences. A talker call quotes its par, never its target,
+// and the shift line quotes P, the sum of the calls' pars.
 function specCallScore(f, m) {
     if (f.kind === 'talker') {
-        return moveWord(m) + '. Splitting what is left at the middle each time can do it in ' + specTarget(f) +
-            ' here, and never needs more than ' + specPar(f) + ' on ' + NETS[f.net].name + '.';
+        return moveWord(m) + '. Splitting what is left at the middle each time never needs more than ' + specPar(f) +
+            ' on ' + NETS[f.net].name + '.';
     }
     return m === 1 ? 'One move.' : m + ' moves. The list and the drawings pointed here in one move.';
 }
-function specShiftDone(k, M, c, T, talker) {
+function specShiftDone(k, M, c, P, talker) {
     const head = 'Shift done: ' + callWord(k) + ' in ' + moveWord(M) + '.';
     if (c === k) return head + ' That is a clean shift.';
-    if (!talker) return head + ' ' + c + ' of the ' + callWord(k) + ' had no wasted move. Reading every call right takes ' + T + '.';
+    if (!talker) return head + ' ' + c + ' of the ' + callWord(k) + ' had no wasted move. Reading every call right takes ' + P + '.';
     return head + ' ' + c + ' of the ' + callWord(k) + ' had no wasted move. ' +
-        'Reading every call right and splitting at the middle each time can do it in ' + T + '.';
+        'Reading every call right and splitting at the middle each time never needs more than ' + P + '.';
 }
 // What a find on a one-call shift ends with.
 function specOneCallClose(f, m, clean) {
-    return specCallScore(f, m) + ' ' + specShiftDone(1, m, clean ? 1 : 0, specTarget(f), f.kind === 'talker');
+    return specCallScore(f, m) + ' ' + specShiftDone(1, m, clean ? 1 : 0, specPar(f), f.kind === 'talker');
 }
 
 // 4.6: the found object and the find's words before the score, as
@@ -1966,7 +1966,7 @@ test.describe('network-isolation engine', () => {
                 wrongs += 1;
                 pairs.add(picked + ' ' + f.kind);
                 const want = specWrong(picked, f);
-                c.check(want !== null, () => where() + ': no row in 4.4 for this pair');
+                c.check(want !== null, () => where() + ': no wrong-name row for this pair');
                 if (!want) continue;
                 c.check(sameResult(first, { code: 'name-wrong', counted: true, text: want.text, reason: want.reason }), () => where() + ': ' + resultText(first));
                 c.check(sameResult(again, { code: 'name-repeat', counted: false, text: 'You already tried that name. ' + want.text, reason: want.reason }),
@@ -2171,10 +2171,10 @@ test.describe('network-isolation engine', () => {
         expect(NI.act(namedShift(2, fault('trunk-dark', 'C', 0)), 'ROUTER').text).toBe(
             'Found it. The break is between the router and 301. ' + darkReason + oneCall);
 
-        // 15.7's talker sentence on the Level 2 opening shift's
-        // troublemaker call, split at the middle each time: its two numbers
-        // are the ones 4.7 gives for that call ("On Trunk B, for example,
-        // the talker at room 201 takes 4 middle splits and the par is 5").
+        // The talker sentence on the Level 2 opening shift's troublemaker
+        // call, split at the middle each time. The troublemaker at room 201
+        // on Trunk B takes 4 middle splits and its par is 5: the sentence
+        // prints the 4 moves and the bound 5, and never the target.
         const op = NI.newShift(2, NI.OPENING[2]);
         let talkerCalls = 0;
         let talkerText = null;
@@ -2184,8 +2184,8 @@ test.describe('network-isolation engine', () => {
             NI.name(op, specRightName(f));
             if (f.kind === 'talker') {
                 talkerCalls += 1;
-                expect([f.net, routeOf(f.net)[f.at]], 'the troublemaker 4.7 names').toEqual(['B', '201']);
-                expect([specTarget(f), specPar(f)], "4.7's figures, by the spec's own arithmetic").toEqual([4, 5]);
+                expect([f.net, routeOf(f.net)[f.at]], 'the opening shift\'s troublemaker').toEqual(['B', '201']);
+                expect([specTarget(f), specPar(f)], 'its target and par, by the arithmetic worked out here').toEqual([4, 5]);
                 for (let guard = 0; guard < 12 && NI.view(op).phase === 'work'; guard++) {
                     const sus = NI.view(op).suspects || routeOf(f.net);
                     const r = NI.act(op, sus[Math.floor((sus.length - 1) / 2)]);
@@ -2200,9 +2200,10 @@ test.describe('network-isolation engine', () => {
         expect(talkerCalls, 'the opening shift has one troublemaker call').toBe(1);
         expect(talkerSplits).toBe(4);
         expect(talkerText).toContain(' One controller left: 201 is the troublemaker. 4 moves. Splitting what is left at the middle ' +
-            'each time can do it in 4 here, and never needs more than 5 on Trunk B.');
-        expect(/can do it in (\d+) here, and never needs more than (\d+) on Trunk B\./.exec(talkerText).slice(1).map(Number))
-            .toEqual([4, 5]);
+            'each time never needs more than 5 on Trunk B.');
+        expect(/(\d+) moves\. Splitting what is left at the middle each time never needs more than (\d+) on Trunk B\./.exec(talkerText)
+            .slice(1).map(Number)).toEqual([4, 5]);
+        expect(talkerText, 'no sentence quotes the target').not.toMatch(/can do it in/);
 
         // LEVELS deep-equals 3.5's listing, as 15.2 and 15.7 reword it.
         expect(plain(NI.LEVELS)).toEqual(SPEC_LEVELS);
@@ -2261,8 +2262,8 @@ test.describe('network-isolation engine', () => {
         r = NI.act(lucky, '112');
         expect(r.code).toBe('found');
         expect(r.text).toBe('Trunk A split past 112. Connected: 112. Cut off: 111 to 107 and 307 to 312. The connected part is flaky, so the troublemaker is in it. ' +
-            'One controller left: 112 is the troublemaker. 1 move. Splitting what is left at the middle each time can do it in 4 here, ' +
-            'and never needs more than 4 on Trunk A. Shift done: 1 call in 1 move. That is a clean shift.');
+            'One controller left: 112 is the troublemaker. 1 move. Splitting what is left at the middle each time ' +
+            'never needs more than 4 on Trunk A. Shift done: 1 call in 1 move. That is a clean shift.');
         v = plain(NI.view(lucky));
         expect(v.shift).toEqual({ moves: 1, done: true, clean: 1, par: 4, target: 4, text: 'Shift done: 1 call in 1 move. That is a clean shift.' });
         expect(v.score).toEqual([{ call: 1, moves: 1, par: 4, clean: true, text: 'Call 1: 1 move. 112 transmitting when it should not.' }]);
@@ -2273,7 +2274,7 @@ test.describe('network-isolation engine', () => {
         expect(NI.act(drafted, '303').code).toBe('connected-part');     // the middle of 301 to 306
         r = NI.act(drafted, '302');                                       // the middle of 301 to 303
         expect(r.code).toBe('found');
-        expect(r.text.endsWith(' 2 moves. Splitting what is left at the middle each time can do it in 2 here, and never needs more than 3 on Trunk C.')).toBe(true);
+        expect(r.text.endsWith(' 2 moves. Splitting what is left at the middle each time never needs more than 3 on Trunk C.')).toBe(true);
         // A closed call that is not the shift's last: every player's next
         // move is { type: 'next' } (6.1).
         expect(NI.view(drafted).phase).toBe('closed');
@@ -2290,7 +2291,8 @@ test.describe('network-isolation engine', () => {
         expect(v.shift.moves).toBe(4);
         expect(v.shift.par).toBe(4);
         expect(v.shift.target).toBe(3);
-        expect(v.shift.text).toBe('Shift done: 2 calls in 4 moves. 1 of the 2 calls had no wasted move. Reading every call right and splitting at the middle each time can do it in 3.');
+        // The line quotes the sum of the pars (3 and 1), never the target.
+        expect(v.shift.text).toBe('Shift done: 2 calls in 4 moves. 1 of the 2 calls had no wasted move. Reading every call right and splitting at the middle each time never needs more than 4.');
         expect(v.shift.text).not.toContain('clean shift');
         expect(r.text.endsWith(' 2 moves. The list and the drawings pointed here in one move. ' + v.shift.text)).toBe(true);
         expect(v.score.map((s) => s.clean)).toEqual([true, false]);
@@ -2343,22 +2345,27 @@ test.describe('network-isolation engine', () => {
         expect(vp.score).toEqual(v.score);
         expect(NI.player('evidence', NI.view(played)), 'a done shift has no next move').toBe(null);
 
-        // 15.7: what the talker sentence claims, played out on every
-        // troublemaker deal. "can do it in {target}": the engine's own
-        // middle path (split past route[lo + floor((hi - lo) / 2)], 4.7)
-        // closes the call in exactly the call's target. "never needs more
-        // than {par}": with EITHER middle at every step (both whenever an
-        // odd number of suspects is left, every combination of them), no
-        // path takes more than the call's par. The two numbers are read
-        // back out of the sentence the find prints, so the sentence is held
-        // to the play itself, and to the spec's own arithmetic beside it.
-        const SAYS = /(\d+) moves?\. Splitting what is left at the middle each time can do it in (\d+) here, and never needs more than (\d+) on (Trunk [ABC])\./;
+        // What the talker sentence claims, played out on every troublemaker
+        // deal. "never needs more than {par}": with EITHER middle at every
+        // step (both whenever an odd number of suspects is left, every
+        // combination of them), no path takes more than the call's par. The
+        // numbers are read back out of the sentence the find prints, so the
+        // sentence is held to the play itself, and to the par worked out
+        // here beside it. The target is quoted by no sentence and is data:
+        // the engine's own middle path (split past route[lo + floor((hi -
+        // lo) / 2)]) closes the call in exactly view().shift.target, and on
+        // some deals the other middle takes more than that, on some fewer.
+        // worst[deal] keeps the most any middle path takes, for the sweep
+        // after this one.
+        const SAYS = /(\d+) moves?\. Splitting what is left at the middle each time never needs more than (\d+) on (Trunk [ABC])\./;
         const mid = checker();
         let talkerDeals = 0;
         let paths = 0;
         let ownPaths = 0;
         let forks = 0;
         const overTarget = new Set();
+        const underTarget = new Set();
+        const worst = {};
         const walk = (shift, f, route, trail, own, deal) => {
             const vw = NI.view(shift);
             const where = () => deal + ', ' + (own ? "the engine's own middle path" : 'path') + ' ' + trail.join(' ');
@@ -2368,14 +2375,18 @@ test.describe('network-isolation engine', () => {
                 mid.check(vw.phase === 'done' && vw.last.code === 'found', () => where() + ': not closed by a find, ' + vw.phase);
                 const said = SAYS.exec(vw.last.text);
                 if (!mid.check(!!said, () => where() + ': no talker sentence in ' + vw.last.text)) return;
-                const [m, target, par] = said.slice(1, 4).map(Number);
+                const [m, par] = said.slice(1, 3).map(Number);
                 mid.check(m === trail.length && m === vw.moves.total, () => where() + ': the sentence says ' + m + ' moves');
-                mid.check(target === specTarget(f) && target === vw.shift.target, () => where() + ': the sentence says target ' + target);
                 mid.check(par === specPar(f) && par === vw.par, () => where() + ': the sentence says par ' + par);
-                mid.check(said[4] === NETS[f.net].name, () => where() + ': the sentence names ' + said[4]);
+                mid.check(said[3] === NETS[f.net].name, () => where() + ': the sentence names ' + said[3]);
                 mid.check(m <= par, () => where() + ': needs ' + m + ', more than the ' + par + ' the sentence promises');
-                if (own) mid.check(m === target, () => where() + ': takes ' + m + ', not the ' + target + ' it says it can do it in');
+                mid.check(!/can do it in/.test(vw.last.text), () => where() + ': a sentence quotes the target');
+                const target = specTarget(f);
+                mid.check(vw.shift.target === target, () => where() + ': shift.target ' + vw.shift.target + ', not ' + target);
+                if (own) mid.check(m === target, () => where() + ': takes ' + m + ', not the target ' + target);
                 if (m > target) overTarget.add(deal);
+                if (m < target) underTarget.add(deal);
+                worst[deal] = Math.max(worst[deal] || 0, m);
                 return;
             }
             const sus = vw.suspects || route;
@@ -2404,10 +2415,166 @@ test.describe('network-isolation engine', () => {
         expect(ownPaths, "one engine's own middle path a deal").toBe(38);
         expect(paths, 'paths played, every choice of middle').toBeGreaterThan(talkerDeals);
         expect(forks, 'steps with two middles').toBeGreaterThan(0);
-        // On some deal the other middle really costs more than the target,
-        // so "never needs more than" is a different claim from "can do it in".
+        // The target depends on which middle is taken: on some deals a
+        // middle path takes more than it, and on 14 of the 38 one takes a
+        // move fewer. That is why no sentence quotes it.
         expect(overTarget.size, 'deals where a middle path takes more than the target').toBeGreaterThan(0);
+        expect(underTarget.size, 'deals where a middle path takes fewer than the target').toBe(14);
+        expect(Object.keys(worst)).toHaveLength(38);
         finish(mid);
+
+        // The shift line adds up from the call lines. A scripted player that
+        // makes mistakes plays every shift of seeds 0 to 1999 at each level:
+        // on some calls a wrong name first, on some a stop that misses
+        // before the find, on some a first split that is not a middle, on
+        // some a split that tells nothing (idle). From the printed lines a
+        // reader can count the calls that lost nothing: a stop call whose
+        // line is "One move.", and a troublemaker call whose moves are no
+        // more than the bound its line prints, with no wrong name and no
+        // idle split (the player knows both, having made them). The shift
+        // line's count must be that number and its moves the sum of the
+        // call lines' moves. Its bound P must be the sum of the pars, and a
+        // shift with every call read right never exceeds it: a stop call
+        // read right takes one stop, and a troublemaker call split at a
+        // middle every time takes at most worst[deal].
+        const STOP_LINE = /(?:^|\. )(?:One move|(\d+) moves\. The list and the drawings pointed here in one move)\.$/;
+        const TALK_LINE = /\. (\d+) moves?\. Splitting what is left at the middle each time never needs more than (\d+) on (Trunk [ABC])\.$/;
+        const SHIFT_LINE = new RegExp('^Shift done: (\\d+) calls? in (\\d+) moves?\\. (?:That is a clean shift\\.|' +
+            '(\\d+) of the (\\d+) calls? had no wasted move\\. Reading every call right ' +
+            '(takes|and splitting at the middle each time never needs more than) (\\d+)\\.)$');
+        const isMiddle = (s, lo, hi) => s >= lo && s < hi && Math.abs((s - lo + 1) - (hi - s)) <= 1;
+        const adds = checker();
+        const seen = { shifts: 0, lines: 0, clean: 0, notClean: 0, boundChecked: 0, readRight: 0,
+            offMiddleWithin: 0, offMiddleOver: 0, wrongWithinBound: 0, idleWithinBound: 0, extraStops: 0 };
+        // One call, played with the mistakes `r` picks. Returns what the
+        // player did and the call's closing line as printed.
+        const sloppyCall = (shift, level, r, where) => {
+            const f = NI.truth(shift)[0];
+            const did = { wrong: false, extraStop: false, offMiddle: false, idle: false };
+            if (level === 2) {
+                if (r() < 0.2) {
+                    const wrongs = SPEC_NAMES.map((n) => n.id).filter((id) => id !== specRightName(f));
+                    const res = NI.name(shift, wrongs[Math.floor(r() * wrongs.length)]);
+                    adds.check(res.code === 'name-wrong' && res.counted, () => where + ': a wrong name was ' + res.code);
+                    did.wrong = true;
+                }
+                NI.name(shift, specRightName(f));
+            }
+            let last;
+            if (f.kind !== 'talker') {
+                const finders = specFound(f).finders;
+                if (r() < 0.25) {
+                    const misses = DEVICE_ORDER.filter((id) => finders.indexOf(id) === -1);
+                    const res = NI.act(shift, misses[Math.floor(r() * misses.length)]);
+                    adds.check(res.counted && res.code !== 'found', () => where + ': the missed stop was ' + res.code);
+                    did.extraStop = true;
+                }
+                last = NI.act(shift, finders[Math.floor(r() * finders.length)]);
+            } else {
+                const route = routeOf(f.net);
+                const n = route.length;
+                const pick = r();
+                if (pick < 0.15) {
+                    // Past a controller on another trunk, or past the last one.
+                    const other = TRUNKS.filter((t) => t !== f.net)[Math.floor(r() * 2)];
+                    const res = NI.act(shift, r() < 0.5 ? routeOf(other)[0] : route[n - 1]);
+                    adds.check(res.counted && (res.code === 'split-steady' || res.code === 'nothing-past'), () => where + ': the idle split was ' + res.code);
+                    did.idle = true;
+                } else if (pick < 0.4) {
+                    adds.check(!isMiddle(0, 0, n - 1), () => where + ': the first controller is a middle of ' + f.net);
+                    last = NI.act(shift, route[0]);
+                    did.offMiddle = true;
+                }
+                for (let guard = 0; guard < 12 && !shift.calls[shift.index].solved; guard++) {
+                    const sus = shift.calls[shift.index].suspects;
+                    const lo = sus ? sus.lo : 0;
+                    const hi = sus ? sus.hi : n - 1;
+                    last = NI.act(shift, route[lo + Math.floor((hi - lo) / 2)]);
+                }
+            }
+            adds.check(last && last.code === 'found' && shift.calls[shift.index].solved, () => where + ': the call did not close');
+            return { f, did, text: last ? last.text : '' };
+        };
+        for (const level of [1, 2]) {
+            for (let seed = 0; seed < SEEDS; seed++) {
+                const shift = NI.newShift(level, seed);
+                const calls = [];
+                let shiftText = null;
+                for (let i = 0; i < 6; i++) {
+                    const where = 'L' + level + ' seed ' + seed + ' call ' + (i + 1);
+                    const r = NI.rng((((level * 100000) + seed) * 8 + i) >>> 0);
+                    const c = sloppyCall(shift, level, r, where);
+                    // The last call's find ends with the shift line.
+                    let text = c.text;
+                    const cut = text.indexOf(' Shift done: ');
+                    adds.check((cut !== -1) === (i === 5), () => where + ': the shift line in the wrong place');
+                    if (cut !== -1) { shiftText = text.slice(cut + 1); text = text.slice(0, cut); }
+                    if (c.f.kind === 'talker') {
+                        const said = TALK_LINE.exec(text);
+                        if (!adds.check(!!said, () => where + ': no troublemaker line in ' + text)) continue;
+                        const m = Number(said[1]);
+                        const bound = Number(said[2]);
+                        const within = m <= bound;
+                        if (c.did.offMiddle) seen[within ? 'offMiddleWithin' : 'offMiddleOver'] += 1;
+                        if (c.did.wrong && within) seen.wrongWithinBound += 1;
+                        if (c.did.idle && within) seen.idleWithinBound += 1;
+                        if (!c.did.wrong && !c.did.idle && !c.did.offMiddle) adds.check(within, () => where + ': split at the middle and still over the bound');
+                        calls.push({ f: c.f, did: c.did, m, noLoss: within && !c.did.wrong && !c.did.idle });
+                    } else {
+                        const said = STOP_LINE.exec(text);
+                        if (!adds.check(!!said, () => where + ': no stop line in ' + text)) continue;
+                        const m = said[1] === undefined ? 1 : Number(said[1]);
+                        adds.check(m > 1 || said[1] === undefined, () => where + ': "' + m + ' moves" for one');
+                        if (c.did.extraStop) seen.extraStops += 1;
+                        // "One move." is exactly a call read right.
+                        adds.check((m === 1) === (!c.did.wrong && !c.did.extraStop), () => where + ': ' + m + ' move(s) after ' + JSON.stringify(c.did));
+                        calls.push({ f: c.f, did: c.did, m, noLoss: m === 1 });
+                    }
+                    seen.lines += 1;
+                    if (i < 5) adds.check(NI.nextCall(shift).code === 'next', () => where + ': no next call');
+                }
+                const where = 'L' + level + ' seed ' + seed;
+                seen.shifts += 1;
+                if (!adds.check(calls.length === 6 && shiftText !== null, () => where + ': not every line read')) continue;
+                const done = NI.nextCall(shift);
+                adds.check(done.code === 'shift-done' && done.text === shiftText, () => where + ': the shift line differs: ' + done.text);
+                const said = SHIFT_LINE.exec(shiftText);
+                if (!adds.check(!!said, () => where + ': no shift line in ' + shiftText)) continue;
+                const k = Number(said[1]);
+                const M = Number(said[2]);
+                const noLoss = calls.filter((c) => c.noLoss).length;
+                const P = calls.reduce((a, c) => a + specPar(c.f), 0);
+                const readRight = calls.every((c) => !c.did.wrong && !c.did.extraStop && !c.did.offMiddle && !c.did.idle);
+                adds.check(k === 6 && M === calls.reduce((a, c) => a + c.m, 0), () => where + ': ' + shiftText + ' against lines of ' + calls.map((c) => c.m).join(', '));
+                if (said[3] === undefined) {
+                    seen.clean += 1;
+                    adds.check(noLoss === k, () => where + ': a clean shift, but ' + noLoss + ' of ' + k + ' lines show no loss');
+                } else {
+                    seen.notClean += 1;
+                    const c = Number(said[3]);
+                    const printedP = Number(said[6]);
+                    adds.check(c === noLoss, () => where + ': the shift line counts ' + c + ', the lines show ' + noLoss + ': ' + shiftText);
+                    adds.check(Number(said[4]) === k, () => where + ': ' + said[4] + ' calls');
+                    adds.check(said[5] === (level === 2 ? 'and splitting at the middle each time never needs more than' : 'takes'),
+                        () => where + ': the wrong form, ' + said[5]);
+                    adds.check(printedP === P, () => where + ': P is ' + printedP + ', the pars sum to ' + P);
+                    // Every call read right: one stop a stop call, and the
+                    // most any middle path takes on each troublemaker call.
+                    const right = calls.reduce((a, x) => a + (x.f.kind === 'talker' ? worst[faultText(x.f)] : 1), 0);
+                    const evidence = calls.reduce((a, x) => a + specTarget(x.f), 0);
+                    adds.check(right <= printedP && evidence <= printedP, () => where + ': read right takes up to ' + right + ', over the printed ' + printedP);
+                    seen.boundChecked += 1;
+                }
+                if (readRight) {
+                    seen.readRight += 1;
+                    adds.check(said[3] === undefined && M <= P, () => where + ': read right, but ' + shiftText);
+                }
+            }
+        }
+        finish(adds);
+        expect(seen.shifts).toBe(2 * SEEDS);
+        expect(seen.lines).toBe(2 * SEEDS * 6);
+        for (const key of Object.keys(seen)) expect(seen[key], key).toBeGreaterThan(0);
 
         // nextCall's three codes.
         const nc = NI.newShift(2, NI.OPENING[2]);

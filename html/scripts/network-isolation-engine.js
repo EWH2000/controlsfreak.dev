@@ -177,18 +177,19 @@
 //
 // SCORE. Each call has a PAR (1, or for a talker splitsFor(route length),
 // the most a talker takes when every split is at the middle) and a TARGET
-// (1, or the number of middle splits that find this talker). A call is
-// CLEAN with no wrong name and, when closed by stops, one stop, or, when
-// closed by splits, every counted split narrowing and no more of them
-// than the par. A talker call's line quotes both: "can do it in
-// {target}", true of the engine's own middle split, and "never needs
-// more than {par}", true of either middle when an odd number is left. A
-// call closed by stops in more than one move says the list and the
-// drawings "pointed here in one move". The shift line counts the clean
-// calls as the calls that "had no wasted move" and quotes the shift's
-// target, never its par. view() keeps the par and target sums out until
-// the shift is done, since before then they would say which trunk a
-// talker still to come is on.
+// (1, or the number of splits the engine's own middle takes to find this
+// talker). A call is CLEAN with no wrong name and, when closed by stops,
+// one stop, or, when closed by splits, every counted split narrowing and
+// no more of them than the par. A talker call's line quotes its par as
+// "never needs more than {par}", true of either middle when an odd number
+// is left. A call closed by stops in more than one move says the list and
+// the drawings "pointed here in one move". The shift line counts the
+// clean calls as the calls that "had no wasted move" and quotes the sum
+// of the calls' pars. No sentence quotes the target: with two middles it
+// depends on which one is taken. The view's shift.target is data the
+// specs use. view() keeps the par and target sums out until the shift is
+// done, since before then they would say which trunk a talker still to
+// come is on.
 //
 // THE PLAYERS are three scripted skill levels the specs use to prove the
 // levels build on each other. player(kind, view, opts) takes a view and
@@ -1147,7 +1148,8 @@ const NetworkIsolation = (function () {
     // ── Par, target and a clean call ─────────────────────────────────
     // Par: 1, or for a talker the most splits a talker can take when
     // every split is at the middle. Target: 1, or the number of middle
-    // splits that find this talker. The target is never above the par.
+    // splits that find this talker. The target is never above the par,
+    // and no sentence quotes it: the view carries it for the specs.
     function parOf(f) { return f.kind === 'talker' ? splitsFor(routeOf(f.net).length) : 1; }
 
     function targetOf(f) {
@@ -1229,18 +1231,18 @@ const NetworkIsolation = (function () {
         return { text: 'Found it. The router has no power. ' + reason, reason: reason };
     }
 
-    // ── Score sentences (15.7) ───────────────────────────────────────
-    // A talker call quotes its target and its par. With an odd number
-    // left there are two middles, so the target is said as "can do it
-    // in", which is true of the engine's own middle (targetOf), and the
-    // par as "never needs more than", which is true of either middle at
-    // every step. The engine spec plays every talker both ways to prove
-    // the second.
+    // ── Score sentences ──────────────────────────────────────────────
+    // A talker call quotes its par only, as "never needs more than",
+    // which is true of either middle at every step. No sentence quotes
+    // the target: with an odd number left there are two middles, and the
+    // target depends on which one is taken. The shift line quotes the sum
+    // of the calls' pars. The engine spec plays every talker with each
+    // middle to prove the bound.
     function callScoreText(call, f) {
         const m = movesOf(call);
         if (f.kind === 'talker') {
-            return plural(m, 'move') + '. Splitting what is left at the middle each time can do it in ' +
-                targetOf(f) + ' here, and never needs more than ' + parOf(f) + ' on ' + NET[f.net].name + '.';
+            return plural(m, 'move') + '. Splitting what is left at the middle each time never needs more than ' +
+                parOf(f) + ' on ' + NET[f.net].name + '.';
         }
         return m === 1 ? 'One move.' : m + ' moves. The list and the drawings pointed here in one move.';
     }
@@ -1269,7 +1271,7 @@ const NetworkIsolation = (function () {
         const head = 'Shift done: ' + plural(k, 'call') + ' in ' + plural(t.moves, 'move') + '.';
         if (t.clean === k) return head + ' That is a clean shift.';
         return head + ' ' + t.clean + ' of the ' + plural(k, 'call') + ' had no wasted move. Reading every call right ' +
-            (t.talker ? 'and splitting at the middle each time can do it in ' : 'takes ') + t.target + '.';
+            (t.talker ? 'and splitting at the middle each time never needs more than ' : 'takes ') + t.par + '.';
     }
 
     // What a find adds after its own words: the call's score sentence,
