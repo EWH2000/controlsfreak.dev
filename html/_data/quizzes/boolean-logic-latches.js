@@ -22,9 +22,10 @@
 // behind a reset switch left in RESET, and the fan that takes Q
 // through a NOT), and the small idioms (XOR on command versus status
 // and the damper end-switch pair where XOR TRUE is health). The
-// fan-is-NOT-Q question sits last because its explanation names what
-// restores the fan, which would answer the manual-reset questions in
-// a sequential run. The end-switch
+// fan-is-NOT-Q question opens the latch section because several later
+// latch questions say a set latch holds the fan off, which would
+// answer it in a sequential run; its explanation stops short of what
+// restores the fan, so it answers none of them. The end-switch
 // gotcha sits AHEAD of the command/status XOR question on purpose:
 // that question's explanation mentions pairs that must never read
 // alike, which would hint the gotcha in a sequential run.
@@ -99,6 +100,15 @@ module.exports = [
     },
 
     // ── The SR latch ───────────────────────────────────────
+    {
+        type: 'tf',
+        id: 'bll-fan-is-not-q',
+        prompt: 'When a freeze stat sets an SR latch, the fan command is taken straight from the latch\'s Q, so the fan runs while Q is TRUE.',
+        answer: false,
+        explain: 'False. Q TRUE means the trip is latched, so the fan takes Q through a <code>NOT</code>: the trip and the latch rise together, and the fan drops the same scan.',
+        learnMore: { href: '/education/boolean-logic-latches.html#sr-latch', label: 'Boolean Logic & Latches — The SR latch' },
+        tags: ['boolean-logic-latches', 'logic', 'latch']
+    },
     {
         type: 'mcq',
         id: 'bll-why-latch-a-safety',
@@ -220,16 +230,5 @@ module.exports = [
         explain: 'XOR is the disagreement detector: TRUE only when its inputs differ. Command TRUE with status FALSE catches a broken belt or tripped overload; status TRUE with no command catches a welded contactor or a hand switch left in HAND. The same shape checks any pair of states that must never read alike. In practice the mismatch alarm waits a few seconds before sounding so the equipment has time to actually move — <a href="/education/timers-and-delays.html#proof">that proof window</a> is its own lesson in this chapter.',
         learnMore: { href: '/education/boolean-logic-latches.html#idioms', label: 'Boolean Logic & Latches — Small idioms' },
         tags: ['boolean-logic-latches', 'logic', 'xor']
-    },
-
-    // ── The SR latch, output side (last on purpose — see header) ──
-    {
-        type: 'tf',
-        id: 'bll-fan-is-not-q',
-        prompt: 'In the latch + manual-reset idiom, the fan command is wired straight from the latch\'s Q, so the fan runs while Q is TRUE.',
-        answer: false,
-        explain: 'False. Q TRUE means the trip is latched, so the fan takes Q through a <code>NOT</code>: the trip and the latch rise together and the fan drops the same scan, and the fan comes back only when a reset drops Q.',
-        learnMore: { href: '/education/boolean-logic-latches.html#sr-latch', label: 'Boolean Logic & Latches — The SR latch' },
-        tags: ['boolean-logic-latches', 'logic', 'latch']
     }
 ];
