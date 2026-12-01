@@ -1,0 +1,1720 @@
+---
+title: Network Fault Isolation — controlsfreak.dev
+description: A made-up building with one router, three MS/TP trunks and two IP runs. Read the offline list against the drawings, name the problem, then go and find it.
+nav: simulators
+noindex: true
+eleventyExcludeFromCollections: true
+---
+{% extends "layouts/page.njk" %}
+{% from "related-links.njk" import relatedLinks %}
+
+{% block head %}
+    <style>
+        /* Page-only: the find-the-fault game. Every rule here is a widget
+           internal with no shared class, so it lives with the page and not
+           in styles.css. One column on a phone, two from 700px, three panes
+           from 1100px (the approved mockup's layout). Nothing on this page
+           moves. Every colour is a site token, so both themes come free. */
+
+        /* ── Above the game: level buttons, level text, rules ── */
+        .nfi-intro { border-bottom: 1px solid var(--border); }
+        .nfi-intro p.page-intro { margin-bottom: 1rem; }
+        .nfi-levels {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 0.75rem;
+        }
+        .nfi-level-btn {
+            font: inherit;
+            font-size: 15px;
+            line-height: 1.3;
+            min-height: 40px;
+            padding: 6px 12px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 0;
+            color: var(--text);
+            cursor: pointer;
+        }
+        .nfi-level-btn[aria-pressed="true"] {
+            background: var(--blue-dim);
+            border-color: var(--blue);
+            color: var(--text-bright);
+            font-weight: 700;
+        }
+        .nfi-intro p.nfi-level-text {
+            font-size: 15px;
+            line-height: 1.6;
+            color: var(--text-bright);
+            margin-bottom: 0.9rem;
+        }
+        .nfi-eyebrow {
+            margin: 0;
+            font-family: var(--sans);
+            font-size: 11px;
+            font-weight: 400;
+            line-height: 1.4;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-dim);
+        }
+        .nfi-rules {
+            margin: 6px 0 0;
+            padding-left: 1.25em;
+            font-size: 15px;
+            line-height: 1.6;
+            color: var(--text);
+        }
+        .nfi-rules li + li { margin-top: 5px; }
+
+        /* ── The game ── */
+        #nfi-game {
+            --nfi-top: 64px;
+            position: relative;
+            scroll-margin-top: var(--nfi-top);
+            padding: 12px 11px 16px;
+            font-size: 15px;
+            line-height: 1.4;
+            color: var(--text);
+        }
+        .nfi-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+        .nfi-pane { display: contents; }
+        .nfi-ov { display: none; }
+
+        /* the call */
+        .nfi-job {
+            border: 1px solid var(--border);
+            background: var(--surface);
+            padding: 10px 12px;
+            margin-bottom: 14px;
+        }
+        p.nfi-job-text {
+            margin: 2px 0 0;
+            font-size: 17px;
+            line-height: 1.35;
+            font-weight: 700;
+            color: var(--text-bright);
+        }
+        .nfi-names {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 12px;
+        }
+        .nfi-names[hidden] { display: none; }
+        .nfi-name {
+            font: inherit;
+            font-size: 15px;
+            min-height: 44px;
+            padding: 6px 10px;
+            text-align: left;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 0;
+            color: var(--text);
+            cursor: pointer;
+        }
+        .nfi-name.nfi-wrong { color: var(--red-text); border-color: var(--red); }
+        .nfi-name.nfi-right {
+            background: var(--accent-dim);
+            border-color: var(--accent);
+            color: var(--text-bright);
+            font-weight: 700;
+        }
+
+        /* view tabs: a 3 by 2 grid under 1100px */
+        .nfi-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            border: 1px solid var(--border);
+            border-bottom: 0;
+        }
+        .nfi-tab {
+            font: inherit;
+            font-size: 14px;
+            min-width: 0;
+            min-height: 46px;
+            padding: 0 2px;
+            background: var(--surface);
+            border: 0;
+            border-right: 1px solid var(--border);
+            border-bottom: 1px solid var(--border);
+            border-radius: 0;
+            white-space: nowrap;
+            color: var(--text);
+            cursor: pointer;
+        }
+        .nfi-tab:nth-child(3n) { border-right: 0; }
+        .nfi-tab[aria-selected="true"] {
+            background: var(--blue-dim);
+            color: var(--text-bright);
+            font-weight: 700;
+            box-shadow: inset 0 -2px 0 var(--blue);
+        }
+
+        /* the drawing */
+        .nfi-plan {
+            border: 1px solid var(--border);
+            border-top: 0;
+            background: var(--bg-2);
+        }
+        .nfi-view { position: relative; }
+        .nfi-view[hidden] { display: none; }
+        .nfi-view svg { display: block; width: 100%; height: auto; }
+        #nfi-all-svg { background: var(--bg); }
+        #nfi-lvl-svg { background: var(--bg-2); }
+        #nfi-all-svg,
+        #nfi-lvl-svg { --nfi-k: 1; }
+
+        /* each band of the All floors drawing is one real button laid over it */
+        .nfi-band {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            display: block;
+            margin: 0;
+            padding: 0;
+            background: transparent;
+            border: 0;
+            border-radius: 0;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .nfi-band:active {
+            background: var(--blue-dim);
+            box-shadow: inset 0 0 0 1px var(--blue);
+        }
+
+        /* each device is one real button laid over the level drawing */
+        .nfi-devs { position: absolute; inset: 0; }
+        .nfi-devs[hidden] { display: none; }
+        .nfi-dev {
+            position: absolute;
+            margin: 0;
+            padding: 0;
+            background: transparent;
+            border: 0;
+            border-radius: 0;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* the readout and the act bar */
+        .nfi-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .nfi-readout {
+            flex: 1 0 100%;
+            margin: 0;
+            border: 1px solid var(--border);
+            border-top: 0;
+            background: var(--surface);
+            min-height: 42px;
+            padding: 9px 10px;
+            font-size: 15px;
+            color: var(--text);
+        }
+        .nfi-readout .nfi-hint { color: var(--text-dim); }
+        .nfi-readout b { color: var(--text-bright); }
+        .nfi-st-offline { color: var(--red-text); font-weight: 700; }
+        .nfi-st-flaky { color: var(--amber-ink); font-weight: 700; }
+        .nfi-st-online { color: var(--accent-ink); font-weight: 700; }
+        .nfi-act,
+        .nfi-next,
+        .nfi-shift-btn {
+            font: inherit;
+            font-size: 15px;
+            min-height: 46px;
+            padding: 6px 12px;
+            border-radius: 0;
+            cursor: pointer;
+        }
+        .nfi-act,
+        .nfi-next {
+            background: var(--accent-dim);
+            border: 1px solid var(--accent);
+            color: var(--text-bright);
+            font-weight: 700;
+        }
+        .nfi-act { flex: 1 1 auto; }
+        .nfi-next { flex: 0 0 auto; }
+        .nfi-act[aria-disabled="true"],
+        .nfi-next[aria-disabled="true"],
+        .nfi-shift-btn[aria-disabled="true"] {
+            background: var(--surface);
+            border-color: var(--border-faint);
+            color: var(--text-dim);
+            font-weight: 400;
+            cursor: default;
+        }
+        p.nfi-result {
+            margin: 12px 0 0;
+            font-size: 15px;
+            line-height: 1.5;
+            color: var(--text-bright);
+        }
+        p.nfi-moves {
+            margin: 6px 0 0;
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+
+        /* the evidence: chips, legend, notes */
+        #nfi-chips-hd { margin-top: 18px; }
+        .nfi-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 6px;
+        }
+        .nfi-chip {
+            flex: 1 1 auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 46px;
+            padding: 4px 10px;
+            font: inherit;
+            font-size: 14px;
+            text-align: left;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 0;
+            color: var(--text);
+            cursor: pointer;
+        }
+        .nfi-chip[aria-pressed="true"] {
+            background: var(--blue-dim);
+            border-color: var(--blue);
+            color: var(--text-bright);
+        }
+        .nfi-sw { width: 26px; height: 12px; flex: none; overflow: visible; }
+        .nfi-sw-box { width: 16px; height: 16px; flex: none; }
+        .nfi-sw-edge { fill: none; stroke: var(--red); stroke-width: 1; }
+        .nfi-sw-edge-flk { fill: none; stroke: var(--amber); stroke-width: 1; stroke-dasharray: 2 2; }
+        .nfi-legend {
+            list-style: none;
+            margin: 10px 0 0;
+            padding: 0;
+            font-size: 13px;
+            color: var(--text-dim);
+        }
+        .nfi-legend li { display: flex; gap: 8px; align-items: center; padding: 2px 0; }
+        .nfi-legend li.nfi-on { color: var(--text); }
+        .nfi-notes {
+            list-style: none;
+            margin: 6px 0 0;
+            padding: 0;
+            font-size: 12px;
+            color: var(--text-dim);
+        }
+        .nfi-notes li { margin-top: 2px; }
+        .nfi-notes:empty { display: none; }
+
+        /* the supervisor's lists: one cell a controller, the cells wrap */
+        .nfi-lists {
+            margin-top: 16px;
+            border-top: 1px solid var(--border);
+            padding-top: 10px;
+        }
+        .nfi-lists .nfi-eyebrow {
+            margin: 0 0 6px;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0;
+            text-transform: none;
+            color: var(--text-bright);
+        }
+        .nfi-lists h3.nfi-eyebrow { margin-top: 12px; }
+        .nfi-offl, .nfi-flak { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+        .nfi-offl[hidden], .nfi-flak[hidden] { display: none; }
+        .nfi-offl li, .nfi-flak li { padding: 3px 6px; white-space: nowrap; color: var(--text-bright); font-size: 14px; }
+        .nfi-offl li { background: var(--red-dim); border-left: 2px solid var(--red); }
+        .nfi-flak li { border-left: 2px dashed var(--amber); }
+        .nfi-offl li span, .nfi-flak li span { color: var(--text); font-size: 13px; }
+        p.nfi-onl { margin: 8px 0 0; font-size: 13px; color: var(--text-dim); }
+
+        /* this shift */
+        .nfi-score {
+            margin-top: 16px;
+            border-top: 1px solid var(--border);
+            padding-top: 10px;
+        }
+        .nfi-score-list {
+            margin: 6px 0 0;
+            padding-left: 1.6em;
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--text);
+        }
+        .nfi-score-list:empty { display: none; }
+        p.nfi-shift { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-bright); }
+        p.nfi-again-text { margin: 4px 0 0; font-size: 14px; color: var(--text); }
+        p.nfi-shift:empty, p.nfi-again-text:empty { display: none; }
+        .nfi-shift-btns {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .nfi-shift-btn {
+            flex: 1 1 auto;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--text-bright);
+        }
+
+        .nfi-outro p.ref-note { margin-top: 0; }
+
+        /* ── The drawings ── */
+        #nfi-game svg text { font-family: var(--sans); pointer-events: none; }
+        .nfi-t-hd   { font-size: calc(10px * var(--nfi-k)); fill: var(--text-dim); }
+        .nfi-t-hd2  { font-size: calc(10.5px * var(--nfi-k)); fill: var(--text-dim); }
+        .nfi-t-band { font-size: 12px; font-weight: 700; fill: var(--blue-ink); }
+        .nfi-t-chev { font-size: 15px; font-weight: 700; }
+        .nfi-t-wing { font-size: 10.5px; font-weight: 400; fill: var(--text); }
+        .nfi-t-id   { font-size: calc(12px * var(--nfi-k)); font-weight: 700; fill: var(--text-bright); }
+        .nfi-t-tag  { font-size: calc(9.5px * var(--nfi-k)); fill: var(--text); }
+        #nfi-lvl-svg .nfi-t-unit { font-size: calc(11px * var(--nfi-k)); }
+        .nfi-t-lbl  { font-size: calc(10px * var(--nfi-k)); fill: var(--text-dim); }
+        .nfi-t-head { font-size: calc(10px * var(--nfi-k)); fill: var(--text-bright); }
+        .nfi-t-end  { font-size: calc(10.5px * var(--nfi-k)); font-weight: 700; }
+        .nfi-t-end-a  { fill: var(--teal-ink); }
+        .nfi-t-end-b  { fill: var(--amber-ink); }
+        .nfi-t-end-c  { fill: var(--plum-ink); }
+        .nfi-t-end-ip { fill: var(--text); }
+
+        .nfi-f-floor  { fill: var(--surface); stroke: var(--border); }
+        .nfi-f-corr   { fill: var(--bg-2); }
+        .nfi-f-line   { stroke: var(--border); }
+        .nfi-f-core   { fill: var(--bg-2); stroke: var(--border); }
+        .nfi-b-extent { fill: none; stroke: var(--border); stroke-dasharray: 3 3; }
+        .nfi-shell    { fill: var(--bg); stroke: var(--border); }
+        .nfi-core     { fill: var(--bg-2); stroke: var(--border); }
+        .nfi-corebox  { fill: var(--well); stroke: var(--border); }
+        .nfi-zone     { fill: none; stroke: var(--border-faint); stroke-dasharray: 4 3; }
+        .nfi-boiler   { fill: var(--well); stroke: var(--border-faint); }
+        .nfi-room     { fill: var(--surface); stroke: var(--border); }
+        .nfi-room.nfi-panel { fill: var(--surface-2); }
+        .nfi-head     { fill: var(--surface-2); stroke: var(--text); }
+        .nfi-riser    { fill: var(--well); stroke: var(--text-dim); }
+        .nfi-lbg      { fill: var(--well); }
+        .nfi-wash     { fill: var(--red-dim); }
+        .nfi-pat-off  { fill: url(#nfi-hatch); }
+        .nfi-pat-flk  { fill: url(#nfi-flake); }
+        .nfi-hatch-line { stroke: var(--red); stroke-opacity: 0.42; stroke-width: 1.5; }
+        .nfi-flake-sq   { fill: none; stroke: var(--amber); stroke-opacity: 0.7; stroke-width: 1; }
+
+        /* one set of line styles, used by both drawings, the chips and the legend */
+        .nfi-r-a  { fill: none; stroke: var(--teal); stroke-width: 2.25; stroke-linejoin: round; }
+        .nfi-r-b  { fill: none; stroke: var(--amber); stroke-width: 2.25; stroke-dasharray: 5 3; stroke-linejoin: round; }
+        .nfi-r-c  { fill: none; stroke: var(--plum); stroke-width: 2.5; stroke-dasharray: 1 3.5; stroke-linecap: round; stroke-linejoin: round; }
+        .nfi-r-ip { fill: none; stroke: var(--text); stroke-width: 2; stroke-dasharray: 7 3 1.5 3; stroke-linejoin: round; }
+        .nfi-end-a  { stroke: var(--teal); stroke-width: 3; }
+        .nfi-end-b  { stroke: var(--amber); stroke-width: 3; }
+        .nfi-end-c  { stroke: var(--plum); stroke-width: 3; }
+        .nfi-end-ip { stroke: var(--text); stroke-width: 3; }
+        .nfi-arrow-b { fill: var(--amber); }
+
+        .nfi-dot { fill: var(--text); stroke: var(--well); stroke-width: 1; }
+        .nfi-dot.nfi-off { fill: var(--red); }
+        .nfi-dot.nfi-flk { fill: var(--amber); }
+        .nfi-sel   { fill: none; stroke: var(--blue); stroke-width: 2.5; }
+        .nfi-sus   { fill: none; stroke: var(--amber); stroke-width: 1.5; stroke-dasharray: 4 2.5; }
+        .nfi-found { fill: none; stroke: var(--red); stroke-width: 3; }
+        .nfi-found.nfi-talk { stroke: var(--amber); }
+        .nfi-stop  { fill: none; stroke: var(--text-dim); stroke-width: 1.25; }
+        .nfi-x     { fill: none; stroke: var(--red); stroke-width: 3; }
+        .nfi-split { stroke: var(--text-bright); stroke-width: 2.5; }
+
+        /* desktop only (drawn by script): the level open in the stage, marked
+           in the All floors drawing and fitted to that level */
+        .nfi-cur-bg  { fill: var(--blue-dim); pointer-events: none; }
+        .nfi-cur     { fill: none; stroke: var(--blue); stroke-width: 2; pointer-events: none; }
+        .nfi-foc-lvl { display: none; fill: none; stroke: var(--text-bright); stroke-width: 2; stroke-dasharray: 5 4; pointer-events: none; }
+
+        /* ── Focus rings. Page chrome takes the site's ring; the drawing's
+           buttons take a dashed box drawn inside them, so the blue
+           selection box still shows through it. ── */
+        .nfi-level-btn:focus-visible,
+        .nfi-name:focus-visible,
+        .nfi-tab:focus-visible,
+        .nfi-chip:focus-visible,
+        .nfi-act:focus-visible,
+        .nfi-next:focus-visible,
+        .nfi-shift-btn:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+        .nfi-dev:focus-visible,
+        .nfi-band:focus-visible {
+            outline: 2px dashed var(--text-bright);
+            outline-offset: -3px;
+        }
+
+        /* hover only where there is a hover */
+        @media (hover: hover) {
+            .nfi-band:hover,
+            .nfi-dev:hover { background: var(--blue-dim); }
+            .nfi-level-btn:hover,
+            .nfi-name:hover,
+            .nfi-tab:hover,
+            .nfi-chip:hover,
+            .nfi-shift-btn:hover { border-color: var(--text-dim); }
+            .nfi-act[aria-disabled="true"]:hover,
+            .nfi-next[aria-disabled="true"]:hover,
+            .nfi-shift-btn[aria-disabled="true"]:hover { border-color: var(--border-faint); }
+        }
+
+        /* ── A phone: the card goes edge to edge, so the drawing is 338px
+           wide at a 360px window (the plan's border takes it to 336). ── */
+        @media (max-width: 480px) {
+            #nfi-card {
+                margin-left: -1rem;
+                margin-right: -1rem;
+                border-left: 0;
+                border-right: 0;
+            }
+            #nfi-game { padding: 12px 11px; }
+        }
+        @media (min-width: 481px) and (max-width: 699.98px) {
+            #nfi-game { max-width: 480px; margin: 0 auto; }
+        }
+
+        /* ── In between (700 to 1099): the stage left, the call and the
+           evidence right ── */
+        @media (min-width: 700px) and (max-width: 1099.98px) {
+            #nfi-game {
+                display: grid;
+                grid-template-columns: minmax(0, 3fr) minmax(270px, 2fr);
+                grid-template-rows: auto 1fr;
+                column-gap: 20px;
+                align-items: start;
+                padding: 16px;
+            }
+            .nfi-pane-stage { display: block; grid-column: 1; grid-row: 1 / 3; }
+            .nfi-pane-nav { display: block; grid-column: 2; grid-row: 1; }
+            .nfi-pane-ev { display: block; grid-column: 2; grid-row: 2; }
+            #nfi-chips-hd { margin-top: 0; }
+        }
+
+        /* ── Desktop (1100 and up): navigator, stage, evidence ── */
+        @media (min-width: 1100px) {
+            main { max-width: 1680px; }
+            .schematic-bg { display: none; }
+            .nfi-intro > *,
+            .nfi-outro > * { max-width: 70ch; }
+            /* the intro uses the wide card: the page's intro beside the level
+               buttons and the level's words, then the rules across the card in
+               two columns. Every line stays within 70ch. */
+            .nfi-intro {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                column-gap: 48px;
+                align-items: start;
+            }
+            .nfi-intro p.page-intro { grid-column: 1; grid-row: 1 / 3; margin-bottom: 0; }
+            .nfi-levels { grid-column: 2; grid-row: 1; }
+            .nfi-intro p.nfi-level-text { grid-column: 2; grid-row: 2; margin-bottom: 0; }
+            #nfi-rules-hd { grid-column: 1 / -1; grid-row: 3; margin-top: 18px; }
+            .nfi-intro .nfi-rules {
+                grid-column: 1 / -1;
+                grid-row: 4;
+                max-width: calc(140ch + 48px);
+                columns: 2;
+                column-gap: 48px;
+            }
+            .nfi-rules li { break-inside: avoid; margin: 0 0 6px; }
+            .nfi-rules li + li { margin-top: 0; }
+
+            #nfi-game {
+                --nfi-nav-w: clamp(362px, 24.5vw, 470px);
+                --nfi-ev-w: clamp(340px, 18.75vw, 360px);
+                display: grid;
+                grid-template-columns: var(--nfi-nav-w) minmax(0, 1fr) var(--nfi-ev-w);
+                padding: 0;
+                background: var(--bg-2);
+                border-bottom: 1px solid var(--border);
+            }
+            .nfi-pane {
+                display: flex;
+                flex-direction: column;
+                justify-content: flex-start;
+                min-width: 0;
+                padding: 12px;
+            }
+            .nfi-pane + .nfi-pane { border-left: 1px solid var(--border); }
+            .nfi-pane-stage { background: var(--bg); }
+            .nfi-eyebrow { font-size: 12px; }
+
+            /* navigator */
+            .nfi-job { margin-bottom: 0; }
+            .nfi-ov { display: block; margin-top: 14px; }
+            .nfi-ov .nfi-eyebrow { margin-bottom: 6px; }
+            .nfi-ov-frame { border: 1px solid var(--border); background: var(--bg); }
+            p.nfi-ov-hint { margin: 8px 0 0; font-size: 14px; color: var(--text-dim); }
+
+            /* stage: the All floors tab lives in the navigator instead */
+            .nfi-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+            #nfi-tab-all { display: none; }
+            .nfi-tab { font-size: 15px; }
+            .nfi-tab:nth-child(3n) { border-right: 1px solid var(--border); }
+            .nfi-tab:last-child { border-right: 0; }
+            .nfi-readout { font-size: 16px; }
+
+            /* plans sized by the window's height, never under their phone
+               size, and kept the drawing's exact shape for their buttons */
+            .nfi-view-lvl {
+                aspect-ratio: 336 / 226;
+                margin-inline: auto;
+                width: min(100%, max(336px, calc((100dvh - var(--nfi-top) - 190px) * 336 / 226)));
+            }
+            .nfi-view-all {
+                aspect-ratio: 336 / 528;
+                margin-inline: auto;
+                width: min(100%, max(336px, calc((100dvh - var(--nfi-top) - 150px) * 336 / 528)));
+            }
+
+            /* evidence */
+            #nfi-chips-hd { margin-top: 0; margin-bottom: 6px; }
+            .nfi-pane-ev .nfi-chips { margin-top: 0; flex-direction: column; gap: 6px; }
+            .nfi-chip { font-size: 15px; min-height: 40px; }
+            .nfi-legend { font-size: 14px; }
+            .nfi-notes { font-size: 14px; }
+            .nfi-legend span, .nfi-notes li, p.nfi-onl, p.nfi-result { text-wrap: pretty; }
+            .nfi-lists .nfi-eyebrow { font-size: 16px; }
+            .nfi-offl li, .nfi-flak li { font-size: 15px; }
+            .nfi-offl li span, .nfi-flak li span { font-size: 14px; }
+            p.nfi-onl { font-size: 14px; }
+        }
+        /* keyboard focus on a band: drawn on the same fitted box as the
+           open-level mark, so the ring never crosses a label (the plain
+           dashed outline stays where :has is missing) */
+        @supports selector(:has(*)) {
+            @media (min-width: 1100px) {
+                .nfi-band:focus-visible { outline: none; }
+                #nfi-view-all:has(#nfi-band-r:focus-visible) .nfi-foc-lvl[data-nfi-for="R"],
+                #nfi-view-all:has(#nfi-band-f3:focus-visible) .nfi-foc-lvl[data-nfi-for="F3"],
+                #nfi-view-all:has(#nfi-band-f2:focus-visible) .nfi-foc-lvl[data-nfi-for="F2"],
+                #nfi-view-all:has(#nfi-band-f1:focus-visible) .nfi-foc-lvl[data-nfi-for="F1"],
+                #nfi-view-all:has(#nfi-band-b:focus-visible) .nfi-foc-lvl[data-nfi-for="B"] { display: inline; }
+            }
+        }
+        /* wide windows: no cap on main, and a wider navigator */
+        @media (min-width: 1800px) {
+            main { max-width: none; }
+            #nfi-game { --nfi-nav-w: 500px; }
+        }
+        /* the narrow end of desktop (1100 to 1279): the evidence moves under
+           the stage, so the plan gets the whole width beside the navigator */
+        @media (min-width: 1100px) and (max-width: 1279.98px) {
+            #nfi-game {
+                grid-template-columns: var(--nfi-nav-w) minmax(0, 1fr);
+                grid-template-rows: auto 1fr;
+            }
+            .nfi-pane-nav { grid-column: 1; grid-row: 1 / 3; }
+            .nfi-pane-stage { grid-column: 2; grid-row: 1; }
+            .nfi-pane-ev {
+                grid-column: 2;
+                grid-row: 2;
+                border-top: 1px solid var(--border);
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                column-gap: 20px;
+                grid-template-rows: auto auto auto auto auto 1fr;
+                align-content: start;
+                grid-template-areas: "hd hd" "chips chips" "legend lists" "notes lists" "score lists" ". lists";
+            }
+            .nfi-pane-ev #nfi-chips-hd { grid-area: hd; }
+            .nfi-pane-ev .nfi-chips { grid-area: chips; flex-direction: row; gap: 8px; }
+            .nfi-pane-ev .nfi-legend { grid-area: legend; }
+            .nfi-pane-ev .nfi-notes { grid-area: notes; }
+            .nfi-pane-ev .nfi-score { grid-area: score; }
+            .nfi-pane-ev .nfi-lists { grid-area: lists; margin: 8px 0 0; border-top: 0; padding-top: 0; }
+        }
+
+        /* Touch-target floor, page-local: these are widget internals with
+           no shared class, so they are floored here rather than in the
+           shared block. Source order puts it after the 40px desktop chip. */
+        @media (hover: none) {
+            .nfi-level-btn,
+            .nfi-name,
+            .nfi-tab,
+            .nfi-chip,
+            .nfi-act,
+            .nfi-next,
+            .nfi-shift-btn { min-height: 44px; }
+        }
+
+        @media print {
+            .nfi-levels,
+            .nfi-tabs,
+            .nfi-chips,
+            .nfi-act,
+            .nfi-next,
+            .nfi-shift-btns { display: none; }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+{# HIDDEN: noindex, no canonical, excluded from collections. Do not add to tests/pages.js. Launch is the owner's call. #}
+<main id="main">
+
+    <div class="section-header">
+        <span class="section-label">Simulators · Network Fault Isolation</span>
+        <div class="section-line"></div>
+    </div>
+
+    <div class="tool-card" id="nfi-card">
+        <div class="tool-card-header">
+            <h1 class="tool-card-title">Network Fault Isolation</h1>
+        </div>
+        <div class="tool-body nfi-intro">
+            <p class="page-intro">A made-up building with one router, three trunks and two IP runs. Calls come in. Read what is offline against the drawings, go to one spot, and see how few moves a shift takes you.</p>
+            <div class="nfi-levels" role="group" aria-label="Level">
+                <button type="button" class="nfi-level-btn" id="nfi-level-1" data-nfi-level="1" aria-pressed="true">Level 1 · Which network</button>
+                <button type="button" class="nfi-level-btn" id="nfi-level-2" data-nfi-level="2" aria-pressed="false">Level 2 · Name it first</button>
+            </div>
+            <p class="nfi-level-text" id="nfi-level-text"></p>
+            <h2 class="nfi-eyebrow" id="nfi-rules-hd">How this level works</h2>
+            <ul class="nfi-rules" id="nfi-rules" aria-labelledby="nfi-rules-hd"></ul>
+        </div>
+
+        <div class="nfi-game" id="nfi-game">
+            <svg class="nfi-defs" aria-hidden="true" focusable="false" width="0" height="0">
+                <defs>
+                    <pattern id="nfi-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                        <line class="nfi-hatch-line" x1="0" y1="0" x2="0" y2="6"/>
+                    </pattern>
+                    <pattern id="nfi-flake" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                        <rect class="nfi-flake-sq" x="2.2" y="2.2" width="1.6" height="1.6"/>
+                    </pattern>
+                </defs>
+            </svg>
+
+            <div class="nfi-pane nfi-pane-nav" id="nfi-pane-nav">
+                <section class="nfi-job" aria-labelledby="nfi-job-hd">
+                    <h2 class="nfi-eyebrow" id="nfi-job-hd">The call</h2>
+                    <p class="nfi-job-text" id="nfi-job-text"></p>
+                    <div class="nfi-names" id="nfi-names" role="group" aria-labelledby="nfi-names-hd" hidden>
+                        <h3 class="nfi-eyebrow" id="nfi-names-hd">Name the problem</h3>
+                    </div>
+                </section>
+                <section class="nfi-ov" id="nfi-ov" aria-labelledby="nfi-ov-hd">
+                    <h2 class="nfi-eyebrow" id="nfi-ov-hd">All floors</h2>
+                    <div class="nfi-ov-frame" id="nfi-ov-frame"></div>
+                    <p class="nfi-ov-hint" id="nfi-ov-hint"></p>
+                </section>
+            </div>
+
+            <div class="nfi-pane nfi-pane-stage" id="nfi-pane-stage">
+                <div class="nfi-tabs" role="tablist" aria-label="View">
+                    <button type="button" class="nfi-tab" role="tab" id="nfi-tab-all" data-nfi-view="ALL" aria-controls="nfi-panel" aria-selected="true" tabindex="0">All floors</button>
+                    <button type="button" class="nfi-tab" role="tab" id="nfi-tab-r" data-nfi-view="R" aria-controls="nfi-panel" aria-selected="false" tabindex="-1">Roof</button>
+                    <button type="button" class="nfi-tab" role="tab" id="nfi-tab-f3" data-nfi-view="F3" aria-controls="nfi-panel" aria-selected="false" tabindex="-1">Floor 3</button>
+                    <button type="button" class="nfi-tab" role="tab" id="nfi-tab-f2" data-nfi-view="F2" aria-controls="nfi-panel" aria-selected="false" tabindex="-1">Floor 2</button>
+                    <button type="button" class="nfi-tab" role="tab" id="nfi-tab-f1" data-nfi-view="F1" aria-controls="nfi-panel" aria-selected="false" tabindex="-1">Floor 1</button>
+                    <button type="button" class="nfi-tab" role="tab" id="nfi-tab-b" data-nfi-view="B" aria-controls="nfi-panel" aria-selected="false" tabindex="-1">Basement</button>
+                </div>
+                <div id="nfi-panel" role="tabpanel" aria-labelledby="nfi-tab-all">
+                    <div class="nfi-plan" id="nfi-plan">
+                        <div class="nfi-view nfi-view-all" id="nfi-view-all">
+                            <svg id="nfi-all-svg" viewBox="-4 -4 336 528" role="img" aria-label="All floors: the roof, floors 3, 2 and 1 and the basement, stacked, joined by the core riser. The supervisor's list says which controllers are offline.">
+                                <g id="nfi-all-g"></g>
+                            </svg>
+                            <button type="button" class="nfi-band" id="nfi-band-r" data-nfi-view="R" aria-label="Open the roof"></button>
+                            <button type="button" class="nfi-band" id="nfi-band-f3" data-nfi-view="F3" aria-label="Open floor 3"></button>
+                            <button type="button" class="nfi-band" id="nfi-band-f2" data-nfi-view="F2" aria-label="Open floor 2"></button>
+                            <button type="button" class="nfi-band" id="nfi-band-f1" data-nfi-view="F1" aria-label="Open floor 1"></button>
+                            <button type="button" class="nfi-band" id="nfi-band-b" data-nfi-view="B" aria-label="Open the basement"></button>
+                        </div>
+                        <div class="nfi-view nfi-view-lvl" id="nfi-view-lvl" hidden>
+                            <svg id="nfi-lvl-svg" viewBox="0 0 336 226" aria-hidden="true" focusable="false">
+                                <g id="nfi-lvl-g"></g>
+                            </svg>
+                            <div class="nfi-devs" id="nfi-devs-r" role="group" aria-label="Plan of the roof" hidden></div>
+                            <div class="nfi-devs" id="nfi-devs-f3" role="group" aria-label="Plan of floor 3" hidden></div>
+                            <div class="nfi-devs" id="nfi-devs-f2" role="group" aria-label="Plan of floor 2" hidden></div>
+                            <div class="nfi-devs" id="nfi-devs-f1" role="group" aria-label="Plan of floor 1" hidden></div>
+                            <div class="nfi-devs" id="nfi-devs-b" role="group" aria-label="Plan of the basement" hidden></div>
+                        </div>
+                    </div>
+                    <div class="nfi-bar" id="nfi-bar">
+                        <p class="nfi-readout" id="nfi-readout"></p>
+                        <button type="button" class="nfi-act" id="nfi-act" aria-disabled="true"></button>
+                        <button type="button" class="nfi-next" id="nfi-next" aria-disabled="true">Next call</button>
+                    </div>
+                    <p class="nfi-result" id="nfi-result" role="status" aria-live="polite"></p>
+                    <p class="nfi-moves" id="nfi-moves"></p>
+                </div>
+            </div>
+
+            <div class="nfi-pane nfi-pane-ev" id="nfi-pane-ev">
+                <h2 class="nfi-eyebrow" id="nfi-chips-hd">Show on the drawing</h2>
+                <div class="nfi-chips" id="nfi-chips" role="group" aria-labelledby="nfi-chips-hd"></div>
+                <ul class="nfi-legend" id="nfi-legend"></ul>
+                <ul class="nfi-notes" id="nfi-notes"></ul>
+                <section class="nfi-lists" aria-labelledby="nfi-offl-hd">
+                    <h2 class="nfi-eyebrow" id="nfi-offl-hd"></h2>
+                    <ul class="nfi-offl" id="nfi-offl"></ul>
+                    <h3 class="nfi-eyebrow" id="nfi-flak-hd" hidden></h3>
+                    <ul class="nfi-flak" id="nfi-flak" hidden></ul>
+                    <p class="nfi-onl" id="nfi-onl"></p>
+                </section>
+                <section class="nfi-score" aria-labelledby="nfi-score-hd">
+                    <h2 class="nfi-eyebrow" id="nfi-score-hd">This shift</h2>
+                    <ol class="nfi-score-list" id="nfi-score-list"></ol>
+                    <p class="nfi-shift" id="nfi-shift"></p>
+                    <p class="nfi-again-text" id="nfi-again-text"></p>
+                    <div class="nfi-shift-btns">
+                        <button type="button" class="nfi-shift-btn" id="nfi-new">New shift</button>
+                        <button type="button" class="nfi-shift-btn" id="nfi-again" aria-disabled="true">Same shift again</button>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <div class="tool-body nfi-outro">
+            <p class="ref-note">The building is made up and simpler than a real one. One thing is wrong on each call, the drawings are complete and right, and only four things can ever be wrong. A real call can have more than one fault, no drawings at all, and causes this page does not model. A break here only cuts controllers off, where a real break on a trunk also leaves the still-connected section without the terminator that sat at the far end. It is practice at reading a list against a drawing, not a procedure.</p>
+        </div>
+    </div>
+
+    {{ relatedLinks({
+        hub: { href: '/bacnet/', label: 'BACnet' },
+        lessons: [
+            { href: '/education/bus-section-isolation.html', label: 'Bus Section Isolation' },
+            { href: '/education/bacnet-mstp.html', label: 'BACnet MS/TP' }
+        ]
+    }) }}
+
+    <a class="back-link" href="/simulators/">← All simulators</a>
+
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="/scripts/network-isolation-engine.js"></script>
+<script>
+    // ─────────────────────────────────────────────────────────────────
+    // Network Fault Isolation, the page. The engine
+    // (/scripts/network-isolation-engine.js, window.NetworkIsolation)
+    // holds every rule and every sentence the game says. This script
+    // draws what view() returns, passes presses in, and owns only the
+    // fixed labels and hints, the geometry of the two drawings, and the
+    // page state below. It reads no shift field itself and keeps
+    // nothing in browser storage: a reload starts at the opening shift.
+    //
+    // Two drawings: the All floors overview (viewBox -4 -4 336 528) and
+    // one level at a time (viewBox 0 0 336 226). Both are SVG strings
+    // rebuilt on every render and hold nothing focusable. The buttons
+    // are real HTML buttons laid over them and are never rebuilt, so
+    // focus survives every repaint.
+    // ─────────────────────────────────────────────────────────────────
+    (function () {
+        'use strict';
+
+        const NI = window.NetworkIsolation;
+        const BLD = NI.BUILDING;
+        const $ = (id) => document.getElementById(id);
+
+        const LEVEL_IDS = BLD.levels.map((l) => l.id);           // R F3 F2 F1 B, top to bottom
+        const DEV = {};
+        BLD.heads.forEach((h) => { DEV[h.id] = h; });
+        BLD.controllers.forEach((c) => { DEV[c.id] = c; });
+        const lower = (id) => id.toLowerCase();
+        const TAB_ID = { ALL: 'nfi-tab-all' };
+        LEVEL_IDS.forEach((L) => { TAB_ID[L] = 'nfi-tab-' + lower(L); });
+        const VIEWS = ['ALL'].concat(LEVEL_IDS);
+        const LEVEL_HINT = { R: ' a unit to see its controller.', B: ' a panel to see its controller.' };
+
+        // ── page state (the engine's shift is the only game state) ──
+        const state = {
+            level: 1,
+            shift: null,
+            view: 'ALL',        // what a phone shows
+            lvl: 'F2',          // the last level opened, and what the desktop stage shows
+            sel: null,
+            prints: {},         // print id -> true when its chip is on
+            off: true,          // the Offline chip
+            last: {},           // 'level:seed' -> moves, the last finished play of that shift
+            again: '',
+        };
+
+        // ── layout and pointer ──
+        const mqDesk = window.matchMedia('(min-width: 1100px)');
+        const mqWide = window.matchMedia('(min-width: 700px)');
+        const mqFine = window.matchMedia('(pointer: fine)');
+        const desk = () => mqDesk.matches;
+        const verb = () => (mqWide.matches && mqFine.matches ? 'Click' : 'Tap');
+        const shown = () => (desk() ? state.lvl : state.view);
+        const TEXT_MAX_SCALE = 1.6;
+        // Mark insets, tuned in the site's font. The words' line boxes in this
+        // font are taller than their ink, so the selection box sits nearer the
+        // box's edge than the mockup's (1.5 and 1.25) to stay off the ids and
+        // tags, and the break's cross on All floors sits 1.5 further back so it
+        // clears a rooftop unit's number.
+        const SEL_IN_LEVEL = 0.25;
+        const SEL_IN_ALL = -0.25;
+        const X_BACK_ALL = 10.5;
+
+        // ── small helpers for SVG strings ──
+        const r2 = (n) => Math.round(n * 100) / 100;
+        const T = (x, y, s, cls, anchor, of) =>
+            `<text x="${r2(x)}" y="${r2(y)}" class="${cls}"${anchor ? ` text-anchor="${anchor}"` : ''}` +
+            `${of ? ` data-nfi-of="${of}"` : ''}>${s}</text>`;
+        const rect = (b, cls, of) =>
+            `<rect class="${cls}"${of ? ` data-nfi-of="${of}"` : ''} x="${r2(b[0])}" y="${r2(b[1])}" width="${r2(b[2])}" height="${r2(b[3])}"/>`;
+        const inset = (b, i) => [b[0] + i, b[1] + i, b[2] - 2 * i, b[3] - 2 * i];
+        const poly = (pts, cls) => `<polyline class="${cls}" points="${pts.map((p) => r2(p[0]) + ',' + r2(p[1])).join(' ')}"/>`;
+        const seg = (x1, y1, x2, y2, cls, of) =>
+            `<line class="${cls}"${of ? ` data-nfi-of="${of}"` : ''} x1="${r2(x1)}" y1="${r2(y1)}" x2="${r2(x2)}" y2="${r2(y2)}"/>`;
+        function arrow(tip, from, cls) {
+            const dx = tip[0] - from[0];
+            const dy = tip[1] - from[1];
+            const len = Math.hypot(dx, dy) || 1;
+            const ux = dx / len;
+            const uy = dy / len;
+            const bx = tip[0] - ux * 8;
+            const by = tip[1] - uy * 8;
+            return `<polygon class="${cls}" points="${r2(tip[0])},${r2(tip[1])} ${r2(bx - uy * 4.5)},${r2(by + ux * 4.5)} ${r2(bx + uy * 4.5)},${r2(by - ux * 4.5)}"/>`;
+        }
+        // From pts[i], walk dist units along the polyline toward pts[i + dir],
+        // round any corner, and say where that lands and which way it heads.
+        function along(pts, i, dist, dir) {
+            let x = pts[i][0];
+            let y = pts[i][1];
+            let j = i;
+            let left = dist;
+            let ux = dir;
+            let uy = 0;
+            while (left > 0) {
+                const n = j + dir;
+                if (n < 0 || n >= pts.length) break;
+                const dx = pts[n][0] - x;
+                const dy = pts[n][1] - y;
+                const len = Math.hypot(dx, dy);
+                if (len > 0) {
+                    ux = dx / len;
+                    uy = dy / len;
+                    if (len >= left) { x += ux * left; y += uy * left; left = 0; break; }
+                    left -= len;
+                }
+                x = pts[n][0];
+                y = pts[n][1];
+                j = n;
+            }
+            return { x: x, y: y, ux: ux, uy: uy };
+        }
+        const cross = (p, of) =>
+            `<path class="nfi-x"${of ? ` data-nfi-of="${of}"` : ''} d="M${r2(p.x - 6)},${r2(p.y - 6)} L${r2(p.x + 6)},${r2(p.y + 6)} M${r2(p.x + 6)},${r2(p.y - 6)} L${r2(p.x - 6)},${r2(p.y + 6)}"/>`;
+        function splitBars(pts, i, of) {
+            let s = '';
+            [7.5, 10.5].forEach((d) => {
+                const p = along(pts, i, d, 1);
+                const nx = -p.uy * 5;
+                const ny = p.ux * 5;
+                s += seg(p.x - nx, p.y - ny, p.x + nx, p.y + ny, 'nfi-split', of);
+            });
+            return s;
+        }
+
+        // ══ The level view: viewBox 0 0 336 226 ═════════════════════════
+        // Each device's box, its button's box (a head's button is its
+        // room), the side its dot is on, the dot, its words and its
+        // pattern rect, which stops short of the words.
+        function levelGeom(d) {
+            if (d.kind === 'router') return { box: [130, 43, 28, 24], hit: [120, 16, 48, 70], side: 'N' };
+            if (d.kind === 'switch') return { box: [148, 43, 40, 24], hit: [120, 16, 96, 70], side: 'N' };
+            if (d.kind === 'panel') {
+                const x = d.wing === 'W' ? 76 : 212;
+                const b = [x, 162, 48, 62];
+                return { box: b, hit: b, side: 'S', cx: x + 24, dot: [x + 24, 186], idY: 209, tagY: 218,
+                    pat: [x + 0.5, 162.5, 47, 34.5] };
+            }
+            const cx = d.wing === 'W' ? 100 - 40 * d.col : 236 + 40 * d.col;
+            if (d.row === 'N') {
+                const b = [cx - 20, 16, 40, 70];
+                return { box: b, hit: b, side: 'N', cx: cx, dot: [cx, 54], idY: 29, tagY: 40, pat: [cx - 19.5, 46, 39, 39.5] };
+            }
+            const b = [cx - 20, 154, 40, 70];
+            return { box: b, hit: b, side: 'S', cx: cx, dot: [cx, 190], idY: 209, tagY: 218, pat: [cx - 19.5, 154.5, 39, 42.5] };
+        }
+        const LG = {};
+        Object.keys(DEV).forEach((id) => { LG[id] = levelGeom(DEV[id]); });
+        const LEVEL_OF = (id) => DEV[id].level;
+
+        // A drawing's line on one level: plain points and device dots.
+        function line(geom, print, net, seq, extra) {
+            const pts = [];
+            const ids = [];
+            seq.forEach((p) => {
+                if (typeof p === 'string') { pts.push(geom[p].dot); ids.push(p); } else { pts.push(p); ids.push(null); }
+            });
+            return Object.assign({ print: print, net: net, pts: pts, ids: ids }, extra || {});
+        }
+        const run = (a, b) => {
+            const out = [];
+            for (let k = a; a <= b ? k <= b : k >= b; k += a <= b ? 1 : -1) out.push(String(k));
+            return out;
+        };
+        const LV_LINES = {
+            R: [
+                line(LG, 'ip', 'IPC', [[148, 54], 'RTU-1', 'RTU-2', 'RTU-3', 'RTU-4', [108, 190]], { end: true }),
+                line(LG, 'ip', 'IPR', [[188, 54], 'AHU-1', 'AHU-2', 'AHU-3', 'AHU-4', [236, 140], [202, 140], [202, 60], [188, 60]]),
+            ],
+            F3: [
+                line(LG, 'asbuilt-c', 'C', [[161, 96], [100, 96]].concat(run(301, 306), [[108, 190]]), { end: true }),
+                line(LG, 'asbuilt-a', 'A', [[175, 96], [236, 96]].concat(run(307, 312), [[228, 190]]), { end: true }),
+            ],
+            F2: [
+                line(LG, 'asbuilt-b', 'B', [[175, 96], [236, 96]].concat(run(212, 207), run(201, 206), [[108, 190]]), { end: true }),
+            ],
+            F1: [
+                line(LG, 'asbuilt-b', 'B', [[130, 54]].concat(run(101, 106), [[100, 96], [161, 96]])),
+                line(LG, 'asbuilt-a', 'A', [[150, 67], [150, 130], [236, 130]].concat(run(112, 107), [[236, 96], [175, 96]])),
+                line(LG, 'asbuilt-c', 'C', [[158, 60], [168, 60], [168, 87]]),
+            ],
+            B: [
+                line(LG, 'asbuilt-b', 'B', [[161, 96], [100, 96], 'B-1', 'B-2', [236, 96], [175, 96]], { arrow: [[100, 150], [100, 120]] }),
+            ],
+        };
+
+        // ══ The All floors view: viewBox -4 -4 336 528 ══════════════════
+        const AWX = [4, 42, 80];
+        const AEX = [210, 248, 286];
+        const AFN = { F3: 84, F2: 212, F1: 340 };
+        function allGeom(d) {
+            if (d.kind === 'router') return { box: [121, 361, 34, 18] };
+            if (d.kind === 'switch') return { box: [121, 31, 34, 18] };
+            if (d.kind === 'panel') {
+                const x = d.wing === 'W' ? 78 : 118;
+                return { box: [x, 476, 36, 40], cx: x + 18, dot: [x + 18, 509], idY: 489, tagY: 500,
+                    pat: [x + 0.5, 505, 35, 10.5] };
+            }
+            if (d.kind === 'unit') {
+                const parts = d.id.split('-');
+                const k = Number(parts[1]);
+                const x = parts[0] === 'RTU' ? 4 + 28.5 * (4 - k) : 210 + 28.5 * (k - 1);
+                return { box: [x, 20, 28.5, 40], cx: x + 14.25, dot: [x + 14.25, 54], kindY: 33, numY: 46,
+                    unitKind: parts[0], unitNum: parts[1], pat: [x + 0.5, 52, 27.5, 7.5] };
+            }
+            const k = Number(d.id) % 100;
+            const n = AFN[d.level];
+            const s = n + 56;
+            let x;
+            let north;
+            if (k <= 3) { x = AWX[3 - k]; north = true; }
+            else if (k <= 6) { x = AWX[k - 4]; north = false; }
+            else if (k <= 9) { x = AEX[k - 7]; north = true; }
+            else { x = AEX[12 - k]; north = false; }
+            if (north) {
+                return { box: [x, n, 38, 40], cx: x + 19, dot: [x + 19, n + 33], idY: n + 13, tagY: n + 24,
+                    pat: [x + 0.5, n + 29, 37, 10.5] };
+            }
+            return { box: [x, s, 38, 40], cx: x + 19, dot: [x + 19, s + 7], idY: s + 24, tagY: s + 34,
+                pat: [x + 0.5, s + 0.5, 37, 11] };
+        }
+        const AG = {};
+        Object.keys(DEV).forEach((id) => { AG[id] = allGeom(DEV[id]); });
+        const AL_LINES = [
+            line(AG, 'asbuilt-b', 'B', [[121, 373]].concat(run(101, 106), [[159, 403], [159, 472], [75, 472], [75, 509], 'B-1', 'B-2',
+                [169, 509], [169, 275]], run(212, 207), run(201, 206), [[110, 275]]), { end: true }),
+            line(AG, 'asbuilt-a', 'A', [[150, 379], [150, 388], [229, 388]].concat(run(112, 107), [[164, 373], [164, 117]],
+                run(307, 312), [[218, 147]]), { end: true }),
+            line(AG, 'asbuilt-c', 'C', [[155, 366], [159, 366], [159, 117]].concat(run(301, 306), [[110, 147]]), { end: true }),
+            line(AG, 'ip', 'IPC', [[125, 49], [125, 54], 'RTU-1', 'RTU-2', 'RTU-3', 'RTU-4', [8, 54]], { end: true }),
+            line(AG, 'ip', 'IPR', [[151, 49], [151, 54], 'AHU-1', 'AHU-2', 'AHU-3', 'AHU-4', [319, 54], [319, 58], [146, 58], [146, 49]]),
+        ];
+        // bands and the open-level box, as viewBox y ranges
+        const A_TOP = -4;
+        const A_H = 528;
+        const A_BANDS = { R: [-4, 66], F3: [66, 190], F2: [190, 318], F1: [318, 446], B: [446, 524] };
+        const A_CUR = { R: [1, 62], F3: [67, 184], F2: [195, 312], F1: [323, 438], B: [451, 522] };
+
+        const styleOf = (printId) => BLD.prints[printId].style;
+        function printOfNet(v, net) {
+            const ids = v.evidence.filter((id) => BLD.prints[id]);
+            for (let i = 0; i < ids.length; i++) {
+                if (BLD.prints[ids[i]].runs.some((r) => r.net === net)) return ids[i];
+            }
+            return null;
+        }
+
+        // ── shared mark drawing for both views ──
+        function stateMarks(dev, g, s0) {
+            // the wash and the pattern: the box's state, drawn so no pattern runs under a word
+            let s = s0;
+            if (!state.off || !g.pat) return s;
+            if (dev.status === 'offline') {
+                s += rect(inset(g.box, 0.5), 'nfi-wash', dev.id);
+                s += rect(g.pat, 'nfi-pat-off', dev.id);
+            } else if (dev.status === 'flaky') {
+                s += rect(g.pat, 'nfi-pat-flk', dev.id);
+            }
+            return s;
+        }
+        function dotOf(dev, g) {
+            let cls = 'nfi-dot';
+            if (state.off && dev.status === 'offline') cls += ' nfi-off';
+            else if (state.off && dev.status === 'flaky') cls += ' nfi-flk';
+            return rect([g.dot[0] - 2.5, g.dot[1] - 2.5, 5, 5], cls, dev.id);
+        }
+        function endMark(ln, withWord) {
+            const n = ln.pts.length;
+            const p = ln.pts[n - 1];
+            const q = ln.pts[n - 2];
+            const st = styleOf(ln.print);
+            const half = withWord ? 7 : 5;
+            let bar = seg(p[0], p[1] - half, p[0], p[1] + half, 'nfi-end-' + st);
+            let word = '';
+            if (withWord) {
+                const tx = p[0] + (q[0] < p[0] ? -4 : 4);
+                word = rect([tx - 14, p[1] - 21, 28, 12], 'nfi-lbg') + T(tx, p[1] - 11, 'END', 'nfi-t-end nfi-t-end-' + st, 'middle');
+            }
+            return { bar: bar, word: word };
+        }
+        // the × of a break, and the bars of an open split, on a drawing's lines
+        function lineMarks(v, lines, onLevel) {
+            let s = '';
+            const m = v.marks.length ? v.marks[0] : null;
+            if (m && m.type === 'break' && (!onLevel || LEVEL_OF(m.down) === onLevel)) {
+                const ln = lines.find((l) => l.net === m.net && l.ids.indexOf(m.down) !== -1);
+                if (ln) s += cross(along(ln.pts, ln.ids.indexOf(m.down), onLevel ? 9 : X_BACK_ALL, -1), m.down);
+            }
+            if (v.split && (!onLevel || LEVEL_OF(v.split.past) === onLevel)) {
+                const ln = lines.find((l) => l.net === v.split.net && l.ids.indexOf(v.split.past) !== -1);
+                if (ln) s += splitBars(ln.pts, ln.ids.indexOf(v.split.past), v.split.past);
+            }
+            return s;
+        }
+
+        function lvlSVG(v, L) {
+            const devs = v.devices.filter((d) => d.level === L);
+            const ctrls = devs.filter((d) => d.kind !== 'router' && d.kind !== 'switch');
+            const heads = devs.filter((d) => d.kind === 'router' || d.kind === 'switch');
+            let s = '';
+            // floor shapes
+            if (L === 'B') {
+                s += rect([0.5, 16.5, 59, 207], 'nfi-zone') + rect([276.5, 16.5, 59, 207], 'nfi-zone');
+                s += rect([60, 16, 216, 208], 'nfi-core');
+                s += rect([74, 26, 60, 40], 'nfi-boiler') + rect([202, 26, 60, 40], 'nfi-boiler');
+            } else if (L === 'R') {
+                s += rect([0.5, 16.5, 335, 207], 'nfi-shell') + rect([120, 16, 96, 208], 'nfi-core');
+                s += rect([120, 16, 96, 70], 'nfi-corebox') + rect([120, 154, 96, 70], 'nfi-corebox');
+            } else {
+                s += rect([0.5, 16.5, 335, 207], 'nfi-shell') + rect([120, 16, 96, 208], 'nfi-core');
+                s += rect([120, 16, 48, 70], 'nfi-corebox') + rect([168, 16, 48, 70], 'nfi-corebox');
+                s += rect([120, 154, 96, 70], 'nfi-corebox');
+            }
+            // device boxes, then the wash and the pattern
+            ctrls.forEach((d) => { s += rect(LG[d.id].box, d.kind === 'room' ? 'nfi-room' : 'nfi-room nfi-panel', d.id); });
+            ctrls.forEach((d) => { s = stateMarks(d, LG[d.id], s); });
+            // drawing lines
+            let words = '';
+            (LV_LINES[L] || []).forEach((ln) => {
+                if (!state.prints[ln.print]) return;
+                s += poly(ln.pts, 'nfi-r-' + styleOf(ln.print));
+                if (ln.end) {
+                    const e = endMark(ln, true);
+                    s += e.bar;
+                    words += e.word;
+                }
+                if (ln.arrow) s += arrow(ln.arrow[0], ln.arrow[1], 'nfi-arrow-' + styleOf(ln.print));
+            });
+            // the riser and the head, so lines read as entering them
+            if (L !== 'R') s += rect([161, 87, 14, 20], 'nfi-riser');
+            heads.forEach((d) => { s += rect(LG[d.id].box, 'nfi-head', d.id); });
+            // dots
+            ctrls.forEach((d) => { s += dotOf(d, LG[d.id]); });
+            // words
+            if (L === 'B') {
+                s += T(168, 11, 'Boiler room (under the core)', 'nfi-t-hd', 'middle');
+                s += T(30, 110, 'no', 'nfi-t-lbl', 'middle') + T(30, 122, 'basement', 'nfi-t-lbl', 'middle');
+                s += T(306, 110, 'no', 'nfi-t-lbl', 'middle') + T(306, 122, 'basement', 'nfi-t-lbl', 'middle');
+                s += T(104, 50, 'Boiler', 'nfi-t-lbl', 'middle') + T(232, 50, 'Boiler', 'nfi-t-lbl', 'middle');
+            } else if (L === 'R') {
+                s += T(60, 11, 'Rooftop units', 'nfi-t-hd', 'middle') + T(168, 11, 'Core', 'nfi-t-hd', 'middle') +
+                     T(276, 11, 'Air handlers', 'nfi-t-hd', 'middle');
+                s += T(168, 29, 'Penthouse', 'nfi-t-lbl', 'middle') + T(168, 80, 'switch', 'nfi-t-lbl', 'middle');
+                s += T(168, 192, 'Stair', 'nfi-t-lbl', 'middle');
+            } else {
+                s += T(60, 11, 'West wing', 'nfi-t-hd', 'middle') + T(168, 11, 'Core', 'nfi-t-hd', 'middle') +
+                     T(276, 11, 'East wing', 'nfi-t-hd', 'middle');
+                s += T(192, 29, 'Elev', 'nfi-t-lbl', 'middle') + T(168, 192, 'Stair', 'nfi-t-lbl', 'middle');
+                if (L === 'F1') {
+                    s += T(144, 27, 'Elec', 'nfi-t-lbl', 'middle') + T(144, 38, 'room', 'nfi-t-lbl', 'middle');
+                    // Trunk A leaves the router downward through this word, so it
+                    // gets a label background the line passes behind
+                    s += rect([128, 71, 32, 12], 'nfi-lbg') + T(144, 80, 'router', 'nfi-t-lbl', 'middle');
+                } else {
+                    s += T(144, 29, 'Store', 'nfi-t-lbl', 'middle');
+                }
+            }
+            if (L !== 'R') s += T(168, 117, 'riser', 'nfi-t-lbl', 'middle');
+            ctrls.forEach((d) => {
+                const g = LG[d.id];
+                const c = DEV[d.id];
+                const idCls = d.kind === 'unit' ? 'nfi-t-id nfi-t-unit' : 'nfi-t-id';
+                s += T(g.cx, g.idY, c.short, idCls, 'middle', d.id) + T(g.cx, g.tagY, c.tag, 'nfi-t-tag', 'middle', d.id);
+            });
+            s += words;
+            // marks
+            devs.forEach((d) => {
+                if (!d.stopped) return;
+                const b = LG[d.id].hit;
+                const x = b[0] + b[2] - 10;
+                const y = LG[d.id].side === 'N' ? b[1] + b[3] - 10 : b[1] + 3;
+                s += `<path class="nfi-stop" data-nfi-of="${d.id}" d="M${x},${y} h7 v7 h-7 z M${x},${y + 7} L${x + 7},${y}"/>`;
+            });
+            devs.forEach((d) => {
+                if (d.mark === 'found') s += rect(LG[d.id].box, 'nfi-found' + (v.marks[0].type === 'talker' ? ' nfi-talk' : ''), d.id);
+            });
+            s += lineMarks(v, LV_LINES[L] || [], L);
+            // the selection box, then the suspect box over it
+            if (state.sel && LEVEL_OF(state.sel) === L) s += rect(inset(LG[state.sel].hit, SEL_IN_LEVEL), 'nfi-sel', state.sel);
+            devs.forEach((d) => { if (d.mark === 'suspect') s += rect(inset(LG[d.id].hit, SEL_IN_LEVEL), 'nfi-sus', d.id); });
+            return s;
+        }
+
+        function bandHead(y, name, wing) {
+            return `<text x="4" y="${y}" class="nfi-t-band">${name}<tspan class="nfi-t-chev" dx="3">›</tspan>` +
+                (wing ? `<tspan class="nfi-t-wing" dx="7">${wing}</tspan>` : '') + '</text>';
+        }
+
+        function allSVG(v) {
+            const ctrls = v.devices.filter((d) => d.kind !== 'router' && d.kind !== 'switch');
+            const heads = v.devices.filter((d) => d.kind === 'router' || d.kind === 'switch');
+            const d0 = desk();
+            let s = '';
+            if (d0) {
+                const c = A_CUR[state.lvl];
+                s += rect([0.5, c[0], 327, c[1] - c[0]], 'nfi-cur-bg');
+            }
+            // floor shapes: the roof, floors 3 to 1, the basement
+            s += rect([4, 20, 320, 40], 'nfi-f-floor') + rect([118, 20, 92, 40], 'nfi-f-core');
+            ['F3', 'F2', 'F1'].forEach((L) => {
+                const n = AFN[L];
+                const sy = n + 56;
+                s += rect([4, n, 320, 96], 'nfi-f-floor');
+                s += rect([4, n + 40, 320, 16], 'nfi-f-corr');
+                s += seg(4, n + 40, 324, n + 40, 'nfi-f-line') + seg(4, sy, 324, sy, 'nfi-f-line');
+                s += rect([118, n, 92, 96], 'nfi-f-core');
+            });
+            s += rect([4, 468, 320, 52], 'nfi-b-extent') + rect([72, 468, 144, 52], 'nfi-f-floor');
+            // device boxes, then the wash and the pattern
+            ctrls.forEach((d) => { s += rect(AG[d.id].box, d.kind === 'room' ? 'nfi-room' : 'nfi-room nfi-panel', d.id); });
+            ctrls.forEach((d) => { s = stateMarks(d, AG[d.id], s); });
+            // the riser, drawn before the lines that run up it in three lanes
+            s += rect([156, 84, 16, 436], 'nfi-riser');
+            AL_LINES.forEach((ln) => {
+                if (!state.prints[ln.print]) return;
+                s += poly(ln.pts, 'nfi-r-' + styleOf(ln.print));
+                if (ln.end) s += endMark(ln, false).bar;
+            });
+            heads.forEach((d) => { s += rect(AG[d.id].box, 'nfi-head', d.id); });
+            ctrls.forEach((d) => { s += dotOf(d, AG[d.id]); });
+            // words
+            s += bandHead(14, 'Roof', 'Rooftop units') + T(121, 14, 'Penthouse', 'nfi-t-hd2') +
+                 T(324, 14, 'Air handlers', 'nfi-t-hd2', 'end');
+            s += T(138, 44, 'Switch', 'nfi-t-head', 'middle');
+            ['F3', 'F2', 'F1'].forEach((L) => {
+                const n = AFN[L];
+                const sy = n + 56;
+                s += bandHead(n - 4, BLD.levels[LEVEL_IDS.indexOf(L)].name, 'West wing') +
+                     T(121, n - 4, 'Core', 'nfi-t-hd2') + T(324, n - 4, 'East wing', 'nfi-t-hd2', 'end');
+                s += T(191, n + 13, 'Elev', 'nfi-t-lbl', 'middle') + T(191, sy + 35, 'Stair', 'nfi-t-lbl', 'middle');
+                if (L !== 'F1') s += T(137, n + 25, 'Store', 'nfi-t-lbl', 'middle');
+            });
+            s += T(137, 352, 'Elec rm', 'nfi-t-lbl', 'middle') + T(138, 374, 'Router', 'nfi-t-head', 'middle');
+            s += T(176, 448, 'core riser', 'nfi-t-lbl');
+            s += bandHead(464, 'Basement', null);
+            s += T(194, 491, 'Boiler', 'nfi-t-lbl', 'middle') + T(194, 503, 'room', 'nfi-t-lbl', 'middle');
+            ctrls.forEach((d) => {
+                const g = AG[d.id];
+                const c = DEV[d.id];
+                if (d.kind === 'unit') {
+                    s += T(g.cx, g.kindY, g.unitKind, 'nfi-t-tag', 'middle', d.id) + T(g.cx, g.numY, g.unitNum, 'nfi-t-id', 'middle', d.id);
+                } else {
+                    s += T(g.cx, g.idY, c.short, 'nfi-t-id', 'middle', d.id) + T(g.cx, g.tagY, c.tag, 'nfi-t-tag', 'middle', d.id);
+                }
+            });
+            // marks (no stopped mark on this drawing)
+            v.devices.forEach((d) => {
+                if (d.mark === 'found') s += rect(AG[d.id].box, 'nfi-found' + (v.marks[0].type === 'talker' ? ' nfi-talk' : ''), d.id);
+            });
+            s += lineMarks(v, AL_LINES, null);
+            if (state.sel) s += rect(inset(AG[state.sel].box, SEL_IN_ALL), 'nfi-sel', state.sel);
+            v.devices.forEach((d) => { if (d.mark === 'suspect') s += rect(inset(AG[d.id].box, SEL_IN_ALL), 'nfi-sus', d.id); });
+            // desktop: the level open in the stage, and the focus boxes for the bands
+            if (d0) {
+                const c = A_CUR[state.lvl];
+                s += rect([0.5, c[0], 327, c[1] - c[0]], 'nfi-cur');
+                LEVEL_IDS.forEach((L) => {
+                    const f = A_CUR[L];
+                    s += `<rect class="nfi-foc-lvl" data-nfi-for="${L}" x="0.5" y="${f[0]}" width="327" height="${f[1] - f[0]}"/>`;
+                });
+            }
+            return s;
+        }
+
+        // ══ Buttons and rows built once, at load ════════════════════════
+        const v0 = NI.view(NI.newShift(1, NI.OPENING[1]));
+        const devBtn = {};
+        const READ = {};
+        const roving = {};
+        LEVEL_IDS.forEach((L) => {
+            const here = v0.devices.filter((d) => d.level === L).map((d) => d.id);
+            const north = here.filter((id) => LG[id].side === 'N');
+            const south = here.filter((id) => LG[id].side === 'S');
+            const byX = (a, b) => LG[a].hit[0] - LG[b].hit[0];
+            READ[L] = north.sort(byX).concat(south.sort(byX));
+            roving[L] = READ[L][0];
+            const group = $('nfi-devs-' + lower(L));
+            READ[L].forEach((id) => {
+                const b = document.createElement('button');
+                const h = LG[id].hit;
+                b.type = 'button';
+                b.className = 'nfi-dev';
+                b.id = 'nfi-dev-' + lower(id);
+                b.setAttribute('data-nfi-dev', id);
+                b.setAttribute('aria-pressed', 'false');
+                b.tabIndex = -1;
+                b.style.left = (h[0] / 336 * 100) + '%';
+                b.style.top = (h[1] / 226 * 100) + '%';
+                b.style.width = (h[2] / 336 * 100) + '%';
+                b.style.height = (h[3] / 226 * 100) + '%';
+                group.appendChild(b);
+                devBtn[id] = b;
+            });
+        });
+
+        const SVG_LINE = (style) =>
+            `<svg class="nfi-sw" viewBox="0 0 26 12" aria-hidden="true"><line class="nfi-r-${style}" x1="1" y1="6" x2="25" y2="6"/></svg>`;
+        const SVG_OFF = '<svg class="nfi-sw-box" viewBox="0 0 16 16" aria-hidden="true">' +
+            '<rect class="nfi-wash" x="0.5" y="0.5" width="15" height="15"/>' +
+            '<rect class="nfi-pat-off" x="0.5" y="0.5" width="15" height="15"/>' +
+            '<rect class="nfi-sw-edge" x="0.5" y="0.5" width="15" height="15"/></svg>';
+        const SVG_FLK = '<svg class="nfi-sw-box" viewBox="0 0 16 16" aria-hidden="true">' +
+            '<rect class="nfi-pat-flk" x="0.5" y="0.5" width="15" height="15"/>' +
+            '<rect class="nfi-sw-edge-flk" x="0.5" y="0.5" width="15" height="15"/></svg>';
+        const chipBtn = {};
+        const legendRow = {};
+        let printIds = [];
+        function buildEvidence(v) {
+            const ids = v.evidence.filter((id) => BLD.prints[id]);
+            if (ids.join(' ') === printIds.join(' ')) return;
+            printIds = ids;
+            const chips = $('nfi-chips');
+            const legend = $('nfi-legend');
+            chips.textContent = '';
+            legend.textContent = '';
+            ids.forEach((id) => {
+                const p = BLD.prints[id];
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'nfi-chip';
+                b.id = 'nfi-chip-' + id;
+                b.setAttribute('data-nfi-print', id);
+                b.setAttribute('aria-pressed', 'false');
+                b.innerHTML = SVG_LINE(p.style) + '<span></span>';
+                b.lastChild.textContent = p.title;
+                b.addEventListener('click', () => {
+                    state.prints[id] = !state.prints[id];
+                    render();
+                });
+                chips.appendChild(b);
+                chipBtn[id] = b;
+                const li = document.createElement('li');
+                li.id = 'nfi-lg-' + id;
+                li.innerHTML = SVG_LINE(p.style) + '<span></span><span class="sr-only"></span>';
+                li.children[1].textContent = p.legend;
+                li.children[2].textContent = NI.printText(id);
+                legend.appendChild(li);
+                legendRow[id] = li;
+            });
+            const off = document.createElement('button');
+            off.type = 'button';
+            off.className = 'nfi-chip';
+            off.id = 'nfi-chip-off';
+            off.setAttribute('aria-pressed', 'true');
+            off.innerHTML = SVG_OFF + '<span id="nfi-chip-off-text"></span>';
+            off.addEventListener('click', () => {
+                state.off = !state.off;
+                render();
+            });
+            chips.appendChild(off);
+            const fixed = document.createElement('li');
+            fixed.id = 'nfi-lg-states';
+            fixed.innerHTML = SVG_OFF + SVG_FLK + '<span></span>';
+            fixed.lastChild.textContent = 'Hatched boxes: offline. Dotted boxes: flaky, dropping offline and coming back.';
+            legend.appendChild(fixed);
+        }
+
+        const nameBtn = {};
+        // what a level button changes: the level's words and its name buttons
+        function applyLevel(v) {
+            $('nfi-level-text').textContent = v.intro;
+            const rules = $('nfi-rules');
+            rules.textContent = '';
+            v.rules.forEach((t) => {
+                const li = document.createElement('li');
+                li.textContent = t;
+                rules.appendChild(li);
+            });
+            const names = $('nfi-names');
+            Object.keys(nameBtn).forEach((id) => { names.removeChild(nameBtn[id]); delete nameBtn[id]; });
+            v.names.forEach((n) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'nfi-name';
+                b.id = 'nfi-name-' + n.id;
+                b.setAttribute('data-nfi-name', n.id);
+                b.setAttribute('aria-pressed', 'false');
+                b.textContent = n.label;
+                b.addEventListener('click', () => onName(n.id));
+                names.appendChild(b);
+                nameBtn[n.id] = b;
+            });
+            $('nfi-chip-off-text').textContent = v.chip;
+            NI.LEVELS.forEach((row) => {
+                $('nfi-level-' + row.id).setAttribute('aria-pressed', row.id === state.level ? 'true' : 'false');
+            });
+        }
+
+        // ══ render: repaint everything from view() and the page state ════
+        function setDisabled(el, off) { el.setAttribute('aria-disabled', off ? 'true' : 'false'); }
+        const isDisabled = (el) => el.getAttribute('aria-disabled') === 'true';
+
+        function fillCells(ul, items) {
+            ul.textContent = '';
+            items.forEach((it) => {
+                const li = document.createElement('li');
+                const sp = document.createElement('span');
+                li.textContent = it.short + ' ';
+                sp.textContent = it.address;
+                li.appendChild(sp);
+                ul.appendChild(li);
+            });
+        }
+
+        function renderReadout(L) {
+            const el = $('nfi-readout');
+            el.textContent = '';
+            const hint = (t) => {
+                const sp = document.createElement('span');
+                sp.className = 'nfi-hint';
+                sp.textContent = t;
+                el.appendChild(sp);
+            };
+            if (L === 'ALL') { hint(verb() + ' a floor to open it.'); return; }
+            if (state.sel && LEVEL_OF(state.sel) === L) {
+                const r = NI.describe(state.shift, state.sel);
+                const b = document.createElement('b');
+                b.textContent = r.strong;
+                el.appendChild(b);
+                el.appendChild(document.createTextNode(r.rest));
+                if (r.status) {
+                    const sp = document.createElement('span');
+                    sp.className = 'nfi-st-' + r.status;
+                    sp.textContent = r.status;
+                    el.appendChild(sp);
+                }
+                return;
+            }
+            hint(verb() + (LEVEL_HINT[L] || ' a room to see its controller.'));
+        }
+
+        function render() {
+            const v = NI.view(state.shift);
+            const d = desk();
+            const L = shown();
+            const all = L === 'ALL';
+
+            // views, tabs and bands
+            $('nfi-view-all').hidden = d ? false : !all;
+            $('nfi-view-lvl').hidden = all;
+            LEVEL_IDS.forEach((id) => { $('nfi-devs-' + lower(id)).hidden = all || id !== L; });
+            VIEWS.forEach((id) => {
+                const t = $(TAB_ID[id]);
+                const on = id === L;
+                t.setAttribute('aria-selected', on ? 'true' : 'false');
+                t.tabIndex = on ? 0 : -1;
+            });
+            $('nfi-panel').setAttribute('aria-labelledby', TAB_ID[L]);
+            LEVEL_IDS.forEach((id) => {
+                const b = $('nfi-band-' + lower(id));
+                if (d && id === state.lvl) b.setAttribute('aria-current', 'true');
+                else b.removeAttribute('aria-current');
+            });
+
+            // the call and the names
+            $('nfi-job-text').textContent = v.jobText;
+            $('nfi-names').hidden = v.names.length === 0;
+            v.names.forEach((n) => {
+                const b = nameBtn[n.id];
+                if (!b) return;
+                b.textContent = (n.state === 'wrong' ? 'No. ' : n.state === 'right' ? 'Yes. ' : '') + n.label;
+                b.classList.toggle('nfi-wrong', n.state === 'wrong');
+                b.classList.toggle('nfi-right', n.state === 'right');
+                b.setAttribute('aria-pressed', n.state === 'right' ? 'true' : 'false');
+            });
+
+            // the supervisor's lists
+            const lists = v.lists;
+            $('nfi-offl-hd').textContent = lists.offline.head;
+            fillCells($('nfi-offl'), lists.offline.items);
+            $('nfi-offl').hidden = lists.offline.items.length === 0;
+            const flaky = lists.flaky.items.length > 0;
+            $('nfi-flak-hd').hidden = !flaky;
+            $('nfi-flak').hidden = !flaky;
+            $('nfi-flak-hd').textContent = lists.flaky.head;
+            fillCells($('nfi-flak'), lists.flaky.items);
+            $('nfi-onl').textContent = lists.online;
+
+            // this shift
+            const sl = $('nfi-score-list');
+            sl.textContent = '';
+            v.score.forEach((row) => {
+                const li = document.createElement('li');
+                li.textContent = row.text;
+                sl.appendChild(li);
+            });
+            $('nfi-shift').textContent = v.shift.text;
+            $('nfi-again-text').textContent = state.again;
+
+            // chips, legend and notes
+            printIds.forEach((id) => {
+                chipBtn[id].setAttribute('aria-pressed', state.prints[id] ? 'true' : 'false');
+                legendRow[id].classList.toggle('nfi-on', !!state.prints[id]);
+            });
+            $('nfi-chip-off').setAttribute('aria-pressed', state.off ? 'true' : 'false');
+            $('nfi-lg-states').classList.toggle('nfi-on', state.off);
+            const notes = $('nfi-notes');
+            notes.textContent = '';
+            if (!all) {
+                NI.notes(L, printIds.filter((id) => state.prints[id])).forEach((t) => {
+                    const li = document.createElement('li');
+                    li.textContent = t;
+                    notes.appendChild(li);
+                });
+            }
+
+            // the readout, the act bar and the moves line
+            renderReadout(L);
+            const act = NI.describe(state.shift, state.sel).act;
+            $('nfi-act').textContent = act.label;
+            setDisabled($('nfi-act'), !act.enabled);
+            setDisabled($('nfi-next'), v.phase !== 'closed');
+            setDisabled($('nfi-again'), v.phase !== 'done');
+            $('nfi-moves').textContent = 'Moves on this call: ' + v.moves.total + '. This shift: ' + v.shift.moves + '.';
+            $('nfi-ov-hint').textContent = verb() + ' a floor to open it.';
+
+            // the drawings
+            $('nfi-all-g').innerHTML = allSVG(v);
+            if (!all) $('nfi-lvl-g').innerHTML = lvlSVG(v, L);
+
+            // the device buttons: name, pressed, roving tab stop
+            v.devices.forEach((dev) => {
+                const b = devBtn[dev.id];
+                b.setAttribute('aria-label', dev.aria);
+                b.setAttribute('aria-pressed', dev.id === state.sel ? 'true' : 'false');
+                b.tabIndex = roving[dev.level] === dev.id ? 0 : -1;
+            });
+            fitText();
+        }
+
+        // on a desktop the plan grows with the window, but its words stop
+        // at TEXT_MAX_SCALE times their phone size
+        function fitText() {
+            const svg = $('nfi-lvl-svg');
+            if (!desk()) { svg.style.setProperty('--nfi-k', '1'); return; }
+            const b = svg.getBoundingClientRect();
+            if (!b.width || !b.height) return;
+            const s = Math.min(b.width / 336, b.height / 226);
+            svg.style.setProperty('--nfi-k', Math.min(1, TEXT_MAX_SCALE / s).toFixed(4));
+        }
+
+        // ══ Moves ═══════════════════════════════════════════════════════
+        const say = (t) => { $('nfi-result').textContent = t; };
+        const keyOf = (v) => state.level + ':' + v.seed;
+
+        // after a name, an act or a Next call: store the count of a shift
+        // just finished, so it is there whichever button comes next
+        function settle(wasDone) {
+            const v = NI.view(state.shift);
+            if (v.shift.done && !wasDone) {
+                const key = keyOf(v);
+                state.again = NI.againText(v.shift.moves, state.last[key]);
+                state.last[key] = v.shift.moves;
+            }
+            return v;
+        }
+
+        function deal(shift) {
+            state.shift = shift;
+            state.sel = null;
+            state.again = '';
+            const v = NI.view(shift);
+            buildEvidence(v);
+            render();
+            say(v.startText);
+        }
+
+        function onName(id) {
+            const wasDone = NI.view(state.shift).shift.done;
+            const r = NI.name(state.shift, id);
+            settle(wasDone);
+            render();
+            say(r.text);
+        }
+
+        $('nfi-act').addEventListener('click', () => {
+            if (isDisabled($('nfi-act')) || !state.sel) return;
+            const wasDone = NI.view(state.shift).shift.done;
+            const r = NI.act(state.shift, state.sel);
+            const v = settle(wasDone);
+            if (r.code === 'found' && v.marks.length && v.marks[0].net) {
+                const p = printOfNet(v, v.marks[0].net);
+                if (p) state.prints[p] = true;
+            }
+            render();
+            say(r.text);
+        });
+
+        $('nfi-next').addEventListener('click', () => {
+            if (isDisabled($('nfi-next'))) return;
+            const wasDone = NI.view(state.shift).shift.done;
+            const r = NI.nextCall(state.shift);
+            state.sel = null;
+            settle(wasDone);
+            render();
+            say(r.text);
+        });
+
+        NI.LEVELS.forEach((row) => {
+            $('nfi-level-' + row.id).textContent = row.button;
+            $('nfi-level-' + row.id).addEventListener('click', () => {
+                state.level = row.id;
+                const shift = NI.newShift(row.id, NI.OPENING[row.id]);
+                applyLevel(NI.view(shift));
+                deal(shift);
+            });
+        });
+
+        $('nfi-new').addEventListener('click', () => {
+            deal(NI.nextShift(state.level, Math.floor(Math.random() * 4294967296), state.shift));
+        });
+
+        $('nfi-again').addEventListener('click', () => {
+            if (isDisabled($('nfi-again'))) return;
+            deal(NI.newShift(state.level, NI.view(state.shift).seed));
+        });
+
+        // ══ Views: tabs, bands, devices ═════════════════════════════════
+        function setView(v, focusTab) {
+            if (desk() && v === 'ALL') return;
+            state.view = v;
+            if (v !== 'ALL') state.lvl = v;
+            render();
+            if (focusTab) $(TAB_ID[v]).focus();
+        }
+        VIEWS.forEach((id) => $(TAB_ID[id]).addEventListener('click', () => setView(id, false)));
+        document.querySelector('.nfi-tabs').addEventListener('keydown', (e) => {
+            const list = desk() ? LEVEL_IDS : VIEWS;
+            const i = Math.max(0, list.indexOf(shown()));
+            let j = null;
+            if (e.key === 'ArrowRight') j = (i + 1) % list.length;
+            else if (e.key === 'ArrowLeft') j = (i + list.length - 1) % list.length;
+            else if (e.key === 'Home') j = 0;
+            else if (e.key === 'End') j = list.length - 1;
+            if (j === null) return;
+            e.preventDefault();
+            setView(list[j], true);
+        });
+
+        // All floors: each band is a real button laid over its part of the
+        // drawing. On a phone the drawing gives way to the level, so focus
+        // goes to its tab. On a desktop the drawing stays, and so does focus.
+        LEVEL_IDS.forEach((L) => {
+            const b = $('nfi-band-' + lower(L));
+            const y = A_BANDS[L];
+            b.style.top = ((y[0] - A_TOP) / A_H * 100) + '%';
+            b.style.height = ((y[1] - y[0]) / A_H * 100) + '%';
+            b.addEventListener('click', () => setView(L, !desk()));
+        });
+
+        // the plan: one tab stop a level, arrows move it in reading order
+        Object.keys(devBtn).forEach((id) => {
+            devBtn[id].addEventListener('click', () => {
+                state.sel = id;
+                roving[LEVEL_OF(id)] = id;
+                if (desk()) state.view = state.lvl;
+                render();
+            });
+        });
+        LEVEL_IDS.forEach((L) => {
+            $('nfi-devs-' + lower(L)).addEventListener('keydown', (e) => {
+                const order = READ[L];
+                const at = e.target.getAttribute ? e.target.getAttribute('data-nfi-dev') : null;
+                const i = order.indexOf(at);
+                if (i === -1) return;
+                let j = null;
+                if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = Math.max(0, i - 1);
+                else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = Math.min(order.length - 1, i + 1);
+                else if (e.key === 'Home') j = 0;
+                else if (e.key === 'End') j = order.length - 1;
+                if (j === null) return;
+                e.preventDefault();
+                devBtn[order[i]].tabIndex = -1;
+                roving[L] = order[j];
+                devBtn[order[j]].tabIndex = 0;
+                devBtn[order[j]].focus();
+            });
+        });
+
+        // ══ Layout switching ════════════════════════════════════════════
+        // The All floors drawing is one node: inside the tabbed panel under
+        // 1100px, in the navigator from 1100px. Moving it keeps one set of bands.
+        function place() {
+            const va = $('nfi-view-all');
+            if (desk()) {
+                if (va.parentNode !== $('nfi-ov-frame')) $('nfi-ov-frame').appendChild(va);
+            } else if (va.parentNode !== $('nfi-plan')) {
+                $('nfi-plan').insertBefore(va, $('nfi-view-lvl'));
+            }
+        }
+        function onMode() {
+            const va = $('nfi-view-all');
+            const f = document.activeElement;
+            const keep = va.contains(f) ? f : null;
+            place();
+            render();
+            if (keep && !va.hidden) keep.focus({ preventScroll: true });
+        }
+        mqDesk.addEventListener('change', onMode);
+        mqWide.addEventListener('change', render);
+        mqFine.addEventListener('change', render);
+        if ('ResizeObserver' in window) new ResizeObserver(fitText).observe($('nfi-lvl-svg'));
+
+        // the site nav is sticky: measure it, so a plan sized by the
+        // window's height leaves room for it (it grows when the font swaps in)
+        const nav = document.querySelector('.site-nav');
+        function measureNav() {
+            if (nav) $('nfi-game').style.setProperty('--nfi-top', Math.round(nav.getBoundingClientRect().height) + 'px');
+        }
+        measureNav();
+        if (nav && 'ResizeObserver' in window) new ResizeObserver(measureNav).observe(nav);
+
+        // ══ Start: Level 1's opening shift, no result line yet ══════════
+        state.shift = NI.newShift(1, NI.OPENING[1]);
+        buildEvidence(v0);
+        applyLevel(v0);
+        place();
+        render();
+    })();
+</script>
+{% endblock %}
