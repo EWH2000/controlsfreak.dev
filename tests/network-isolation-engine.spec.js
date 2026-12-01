@@ -17,7 +17,11 @@
 // the reach seeds, the largest step, and section 6.2's totals for the
 // three scripted players) are the build spec's. Where a test
 // re-derives something, it does so from the spec's own rules written out
-// here, never by calling back into the function under test.
+// here. Three oracles lean on an engine helper that another test pins on
+// its own: specPar calls NI.splitsFor (pinned in test 6), the split model
+// builds its lists with NI.listText (pinned in test 7, and by the literal
+// split sentences in tests 16 and 19), and test 10 re-derives the raw
+// draws with NI.rng (pinned in test 6), as the build spec asks it to.
 //
 // check(cond, message) is expect()'s cheap cousin for sweeps: it counts
 // checks and collects failures, and every sweep ends on real expect()s
@@ -494,6 +498,18 @@ function allKeys(v, out) {
     if (Array.isArray(v)) v.forEach((x) => allKeys(x, out));
     else if (v && typeof v === 'object') Object.keys(v).forEach((k) => { out.add(k); allKeys(v[k], out); });
     return out;
+}
+
+// Overwrite everything inside a value the engine handed back, in place:
+// every leaf, and one more entry on every array. A frozen value is left
+// alone, since nothing can change it.
+function trample(v) {
+    if (!v || typeof v !== 'object' || Object.isFrozen(v)) return;
+    Object.keys(v).forEach((k) => {
+        if (v[k] && typeof v[k] === 'object') trample(v[k]);
+        else v[k] = 'trampled';
+    });
+    if (Array.isArray(v)) v.push('trampled');
 }
 
 // The sweeps 15 to 17 run, as functions, so test 18 can read every
@@ -1217,20 +1233,35 @@ test.describe('network-isolation engine', () => {
             c.check(v.devices.every((d) => d.mark !== 'found'), () => where + ': a found mark before the call is closed');
             c.check(samePlain(v, JSON.parse(JSON.stringify(v))), () => where + ': not plain data');
         };
+        // What the engine hands back is a copy. unchanged() tramples every
+        // view, readout and truth() list it gets, and kept() tramples a
+        // result, so a value the engine shares with the shift shows up as a
+        // changed shift.
         const unchanged = (shift, where) => {
             const before = canon(shift);
-            NI.view(shift);
-            DEVICE_ORDER.forEach((id) => NI.describe(shift, id));
-            NI.describe(shift, null);
-            NI.truth(shift);
-            c.check(canon(shift) === before, () => where + ': view, describe or truth changed the shift');
+            trample(NI.view(shift));
+            DEVICE_ORDER.forEach((id) => trample(NI.describe(shift, id)));
+            trample(NI.describe(shift, null));
+            trample(NI.truth(shift));
+            c.check(canon(shift) === before, () => where + ': view, describe or truth changed the shift, or shares a value with it');
+        };
+        let kept = 0;
+        const keeps = (shift, r, where) => {
+            kept += 1;
+            const after = canon(shift);
+            trample(r);
+            c.check(canon(shift) === after, () => where + ': the result shares a value with the shift');
         };
         const opening = { 1: [], 2: [] };
         const talkerViews = { A: new Set(), B: new Set(), C: new Set() };
         for (const level of [1, 2]) {
             for (const f of NI.deals(level)) {
                 const where = 'L' + level + ' ' + faultText(f);
-                const shift = NI.shiftFrom(level, [[f]]);
+                const input = [[fault(f.kind, f.net, f.at)]];
+                const shift = NI.shiftFrom(level, input);
+                const dealt = canon(shift);
+                trample(input);
+                c.check(canon(shift) === dealt, () => where + ": the shift shares a value with shiftFrom's input");
                 const v0 = NI.view(shift);
                 hides(v0, where + ' opening');
                 unchanged(shift, where + ' opening');
@@ -1238,36 +1269,49 @@ test.describe('network-isolation engine', () => {
                 c.check(v0.suspects === null, () => where + ': suspects at the opening');
                 if (level === 2) {
                     const wrong = SPEC_NAMES.map((n) => n.id).find((id) => id !== specRightName(f));
-                    NI.name(shift, wrong);
+                    keeps(shift, NI.name(shift, wrong), where + ' wrong name');
                     hides(NI.view(shift), where + ' after a wrong name');
-                    NI.name(shift, specRightName(f));
+                    keeps(shift, NI.name(shift, specRightName(f)), where + ' right name');
                     hides(NI.view(shift), where + ' after the right name');
                     unchanged(shift, where + ' named');
                 }
                 if (f.kind === 'talker') {
                     talkerViews[f.net].add(canon(plain(NI.view(NI.shiftFrom(2, [[f]])))));
                     const route = routeOf(f.net);
-                    NI.act(shift, route[route.length - 1]);             // nothing-past: narrows nothing
+                    keeps(shift, NI.act(shift, route[route.length - 1]), where + ' nothing-past');   // narrows nothing
                     const v1 = NI.view(shift);
                     hides(v1, where + ' after nothing-past');
                     c.check(v1.suspects === null, () => where + ': suspects after a split that did not narrow');
                     const mid = Math.floor((route.length - 1) / 2);
-                    NI.act(shift, route[mid]);                          // a middle split always narrows
+                    keeps(shift, NI.act(shift, route[mid]), where + ' middle split');                 // always narrows
                     const v2 = NI.view(shift);
                     hides(v2, where + ' after a middle split');
                     unchanged(shift, where + ' split');
                     const want = f.at > mid ? route.slice(mid + 1) : route.slice(0, mid + 1);
                     c.check(canon(plain(v2.suspects)) === canon(want), () => where + ': suspects ' + v2.suspects);
+                    // Split the suspects at the middle until the find.
+                    for (let guard = 0; guard < 10 && NI.view(shift).phase === 'work'; guard++) {
+                        const left = NI.view(shift).suspects;
+                        keeps(shift, NI.act(shift, left[Math.floor((left.length - 1) / 2)]), where + ' a later split');
+                    }
                 } else {
-                    NI.act(shift, 'SWITCH');                            // never a find in part one
+                    keeps(shift, NI.act(shift, 'SWITCH'), where + ' miss');                          // never a find in part one
                     hides(NI.view(shift), where + ' after a miss');
                     unchanged(shift, where + ' after a miss');
                     c.check(NI.view(shift).suspects === null, () => where + ': suspects on a call that is not a talker');
+                    keeps(shift, NI.act(shift, specFound(f).finders[0]), where + ' find');
                 }
+                // After the find, marks and last hold the found object: still copies.
+                c.check(NI.view(shift).phase === 'done' && NI.view(shift).marks.length === 1, () => where + ': never found');
+                unchanged(shift, where + ' found');
             }
         }
         finish(c);
         expect(views).toBe(34 * 2 + 109 * 3 + 109 - 38 + 38 * 2);
+        // Every name and act above went through keeps(): two names on each
+        // Level 2 deal, a miss and a find on each other deal, and on each
+        // talker deal a nothing-past, a middle split and the later splits.
+        expect(kept).toBeGreaterThan(109 * 2 + 105 * 2 + 38 * 2);
 
         // 6.2 H4: the opening pictures name their fault.
         expect(new Set(opening[1].map((o) => o.s)).size).toBe(34);
@@ -1678,6 +1722,61 @@ test.describe('network-isolation engine', () => {
             'nothing-past': 1116, 'repeat': 574, 'found': 210, 'done': 76,
         });
 
+        // (c) every ordered triple of controllers on Trunk C. A pair never
+        // splits again at the edge of the suspects (that needs an earlier
+        // split repeated with a different one in between), and that is
+        // where a split is known-stable or known-flaky by a hair: s + 1 is
+        // lo, or s is hi. The idle count is checked after every act.
+        const c3 = checker();
+        const edge = { 'known-stable': 0, 'known-flaky': 0 };
+        let tActs = 0;
+        for (const f of talkers.filter((x) => x.net === 'C')) {
+            const route = routeOf(f.net);
+            for (const a of route) {
+                for (const b of route) {
+                    for (const x of route) {
+                        const shift = namedShift(2, f);
+                        const model = specTalkerModel(f);
+                        [a, b, x].forEach((id, k) => {
+                            const got = NI.act(shift, id);
+                            const want = model.act(id);
+                            tActs += 1;
+                            const where = () => faultText(f) + ' triple ' + [a, b, x].join(', ') + ' at ' + id;
+                            c3.check(sameResult(got, want), () => where() + ': ' + resultText(got) + ' // want ' + resultText(want));
+                            c3.check(shift.calls[0].idle === model.idle, () => where() + ': idle ' + shift.calls[0].idle + ' // want ' + model.idle);
+                            if (k === 2 && x === a && b !== a && Object.prototype.hasOwnProperty.call(edge, got.code)) edge[got.code] += 1;
+                        });
+                    }
+                }
+            }
+        }
+        finish(c3, 6 * 216 * 3 * 2);
+        expect(tActs).toBe(6 * 216 * 3);
+        expect(edge['known-stable'], 'a split repeated at the low edge of the suspects').toBeGreaterThan(0);
+        expect(edge['known-flaky'], 'a split repeated at the high edge of the suspects').toBeGreaterThan(0);
+
+        // The same edge on Trunk B, and on Trunk A where the wasted split
+        // decides the score: four splits is inside the par of 4, so only
+        // the idle count keeps the call from reading as clean.
+        const edgeCase = (f, ids, codes, idle, clean) => {
+            const shift = namedShift(2, f);
+            const got = ids.map((id) => NI.act(shift, id));
+            expect(got.map((r) => r.code), faultText(f) + ' ' + ids.join(', ')).toEqual(codes);
+            expect(got.map((r) => r.counted)).toEqual(ids.map(() => true));
+            expect(shift.calls[0].idle).toBe(idle);
+            const v = plain(NI.view(shift));
+            expect(v.score.map((s) => s.clean)).toEqual(clean === null ? [] : [clean]);
+            return v;
+        };
+        edgeCase(fault('talker', 'B', 14), ['203', '106', '203'], ['connected-part', 'cut-off-part', 'known-flaky'], 1, null);
+        edgeCase(fault('talker', 'B', 14), ['106', '203', '106'], ['cut-off-part', 'connected-part', 'known-stable'], 1, null);
+        let ve = edgeCase(fault('talker', 'A', 5), ['108', '307', '108', '107'], ['cut-off-part', 'connected-part', 'known-stable', 'found'], 1, false);
+        expect(ve.score[0]).toEqual({ call: 1, moves: 4, par: 4, clean: false, text: 'Call 1: 4 moves. 107 transmitting when it should not.' });
+        expect(ve.shift.clean).toBe(0);
+        expect(ve.shift.text).not.toContain('clean shift');
+        ve = edgeCase(fault('talker', 'A', 6), ['307', '108', '307', '107'], ['connected-part', 'cut-off-part', 'known-flaky', 'found'], 1, false);
+        expect(ve.score[0]).toEqual({ call: 1, moves: 4, par: 4, clean: false, text: 'Call 1: 4 moves. 307 transmitting when it should not.' });
+
         // The three wordings of repeat, split-steady on another trunk and on
         // the IP runs, split-at-head free.
         const st = namedShift(2, fault('talker', 'B', 14));
@@ -1986,6 +2085,13 @@ test.describe('network-isolation engine', () => {
         r = NI.act(drafted, '302');                                       // the middle of 301 to 303
         expect(r.code).toBe('found');
         expect(r.text.endsWith(' 2 moves. Splitting what is left at the middle each time takes at most 3 on Trunk C.')).toBe(true);
+        // A closed call that is not the shift's last: every player's next
+        // move is { type: 'next' } (6.1).
+        expect(NI.view(drafted).phase).toBe('closed');
+        for (const kind of ['walker', 'method', 'evidence']) {
+            expect(plain(NI.player(kind, NI.view(drafted))), kind + ' on a closed call').toEqual({ type: 'next' });
+        }
+        expect(plain(NI.player('walker', NI.view(drafted), { readsNetwork: true }))).toEqual({ type: 'next' });
         expect(plain(NI.nextCall(drafted))).toEqual({ code: 'next', counted: false, text: 'Call 2 of 2. 1 controller is offline.', reason: '' });
         expect(NI.name(drafted, 'break').code).toBe('name-wrong');
         expect(NI.name(drafted, 'unpowered').code).toBe('name-right');
@@ -1999,6 +2105,12 @@ test.describe('network-isolation engine', () => {
         expect(v.shift.text).not.toContain('clean shift');
         expect(r.text.endsWith(' 2 moves. The list and the drawings pointed here in one. ' + v.shift.text)).toBe(true);
         expect(v.score.map((s) => s.clean)).toEqual([true, false]);
+        // A score row's par is the call's par, never its target: here the
+        // talker's target is 2 and its par 3.
+        expect(v.score).toEqual([
+            { call: 1, moves: 2, par: 3, clean: true, text: 'Call 1: 2 moves. 303 transmitting when it should not.' },
+            { call: 2, moves: 2, par: 1, clean: false, text: 'Call 2: 2 moves. 109 without power.' },
+        ]);
 
         // The Level 2 opening shift read right and split at the middle, by
         // hand: 9 moves, par 10, target 9, a clean shift. The evidence
@@ -2544,6 +2656,13 @@ test.describe('network-isolation engine', () => {
         const s2 = NI.newShift(2, 291);
         expect(() => NI.name(s2, 'fuse')).toThrow(/fuse/);
         expect(() => NI.name(s1, 'trunk-dark')).toThrow(/trunk-dark/);
+        // An unknown player kind, or a value that is not a view, throws.
+        expect(() => NI.player('x', NI.view(s1))).toThrow(/no player x/);
+        expect(() => NI.player(undefined, NI.view(s1))).toThrow(/no player undefined/);
+        expect(() => NI.player('evidence', {})).toThrow(/not a view/);
+        expect(() => NI.player('walker', s1), 'a shift is not a view').toThrow(/not a view/);
+        expect(() => NI.read({})).toThrow(/not a view/);
+        expect(() => NI.read(null)).toThrow(/not a view/);
         // A throw changes nothing.
         expect(canon(s1)).toBe(canon(NI.newShift(1, 36)));
         expect(canon(s2)).toBe(canon(NI.newShift(2, 291)));

@@ -125,10 +125,13 @@
 // as this building's rule or as a plain report of the list.
 //
 // A STOP, act(shift, id) while the unit is 'stop', is one trip to one
-// device. It reports, in this order: the power at the device when it is
-// an offline controller (the owner's order, power before the cable),
-// then the wire on both sides as far as the next device each way, then
-// what that means. SPAN j of a route joins route[j - 1] (the head when j
+// device. A stop that misses reports, in this order: the power at the
+// device when it is an offline controller (the owner's order, power
+// before the cable), then the wire on both sides as far as the next
+// device each way, then what that means. A stop that finds says what it
+// found and why the list looked as it did. A stop at a head that finds
+// nothing says the head has power and that each net starting there is
+// live. SPAN j of a route joins route[j - 1] (the head when j
 // is 0) to route[j], and a ring also has span n, back to its head. On the
 // faulted net of a break or a trunk-dark fault at b, spans before b are
 // live, span b is broken and spans after b are dead. With the router
@@ -201,7 +204,8 @@
 //
 // THE VIEW is the hiding boundary. view(shift) is everything the page
 // draws, built fresh as plain data on each call. Before a call is closed
-// it holds no fault, no `at` and no mark, and two talker calls on one
+// it holds no fault and no `at`, its `marks` list is empty and no device
+// is marked found (suspects are marked), and two talker calls on one
 // trunk open on deep-equal views. The page never reads a shift's own
 // fields. Every result is { code, counted, text, reason }: `reason` is a
 // word-for-word piece of `text` (or ''), and `counted` is true exactly
@@ -244,10 +248,18 @@
 // no meter, no reading. Only four things can ever be wrong, where a real
 // call has causes this page does not model. No fault is dealt on an IP
 // run beyond Level 1's break on the chain, the ring is always healthy,
-// and no level offers a drawing that is out of date or partial. Every
-// sentence about how a network behaves comes from the owner's own words
-// or from a lesson already on the site, and is said as this made-up
-// building's rule. Do not add one.
+// and no level offers a drawing that is out of date or partial.
+//
+// Every sentence about how a network behaves is said as this made-up
+// building's rule, never as a fact about real equipment. Some rest on the
+// owner's own words or on a lesson already on the site. Five are rules
+// made up for this building with no source in the field: the router and
+// the switch are not on the list, every trunk offline is read as the
+// router, the IP runs stay online while the router has no power, a whole
+// trunk offline is read as a break next to the router, and one offline
+// controller is read as a controller without power. A troublemaker that
+// takes nothing offline is the lesson's picture, kept as a choice made
+// for this building. Never invent a new one.
 //
 // ── API (window.NetworkIsolation) ────────────────────────────────────
 //
@@ -1845,8 +1857,7 @@ const NetworkIsolation = (function () {
         }
         if (v.unit === 'split') {
             const from = v.last && typeof v.last.device === 'string' ? order.indexOf(v.last.device) : -1;
-            const ahead = order.slice(from + 1).concat(order.slice(0, from + 1));
-            const next = ahead.find((id) => !isHead(DEVICE[id]));
+            const next = order.slice(from + 1).find((id) => !isHead(DEVICE[id]));
             if (next === undefined) throw new Error('NetworkIsolation: the walker has no controller to split past');
             return next;
         }
