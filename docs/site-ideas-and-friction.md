@@ -6683,6 +6683,71 @@ the reply he answered, and he did not comment on any level.
     on Level 2. Folding them away was turned down in the design, so
     that nobody plays without having passed them. He is told on the
     board, as a call he can reverse.
+- **Changed on his answers, 2026-12-01 (PR #701).** His two
+  messages are in `docs/audits/2026-10-reentry/rulings.md`, sections
+  35 and 36. Three changes, and the page stays hidden.
+  - **The lowest-number habit.** His finding: the early levels were
+    easy because most players go to the lowest-numbered offline
+    controller. Measured on the first build, over the break calls of
+    2,000 shifts a level: a stop at the offline controller with the
+    lowest MAC found the break on 86% of them at the level then
+    numbered 1 and on 85% at the next, and a stop at the lowest room
+    number on 72% at both. The fix keeps every wire and renumbers
+    the rooms: odd along one side of a wing and even along the
+    other, with each MAC going up with its room number on its trunk.
+    After it, six one-glance rules (the top or the bottom of the
+    list, the lowest or the highest room, the lowest or the highest
+    MAC) each find the break on at most 20.2% of break calls at
+    Level 1, 28.3% at Level 2 and 36.4% at Level 3, and the best
+    pair of two guesses on 55.5%. The engine spec pins the counts
+    and holds each rule to 45% and each pair to 70%.
+  - **What was not done, and why.** Moving wires: the route lines
+    are drawn by hand, and a route that zigzags to beat a habit
+    reads false. Changing only the MACs: the lowest room number
+    alone found the break on 72%. Dealing fewer breaks near the
+    router: that makes the highest number the new habit.
+  - **The offline list runs in room order.** In building order (top
+    floor first) the bottom of the list was the right stop on 49.5%
+    of Level 3's break calls and on 60.2% of Level 1's, so the
+    list's order was itself a rule. Room order brings both inside
+    the bound.
+  - **The same wires.** Against the first build, every dealt fault
+    sits on the same network at the same place along its route
+    under the new level numbers, over 5,000 seeds a level, and the
+    one difference is the lone controller's kind. The build lane
+    also dumped both drawings before and after the renumbering and
+    reported that no element moved.
+  - **A lone controller with power.** His fact: "an MSTP controller
+    can have power and still be offline on it's own, the comm card
+    doesn't always fail in a violent way." A new fault kind, `card`:
+    the controller has power, its comm card has failed quietly, and
+    it drops off the list alone while the trunk passes through it.
+    It shares the picture of a controller without power, so one
+    name covers both ("One controller offline on its own") and the
+    stop says which. Over seeds 0 to 1999 the lone card is dealt
+    without power on 952 shifts and with a failed comm card on
+    1,048. "Failed quietly" is the assistant's wording.
+  - **One trunk first, his idea.** "start with a 1 network building
+    and work your way up". A new Level 1, "One trunk": every call
+    is a break on Trunk A, which starts at the router and serves
+    the east wing of Floor 1 and of Floor 3, with one drawing on
+    offer. "Which network" is now Level 2 and "Name it first" is
+    Level 3, and each deals what it dealt before under its old
+    number. It is one trunk of the same made-up building, not a
+    second, smaller building, and that is the assistant's call.
+  - **The ladder test, again.** Moves a shift over 2,000 shifts, the
+    player who walks the wire against the one who uses all the
+    evidence: 33.0 behind at Level 1, 129.1 at Level 2 and 86.0 at
+    Level 3. The first step now climbs. The second still falls, for
+    the reason given under part one. The lesson's-method player is
+    level with the evidence player at Levels 1 and 2 and 4 moves a
+    shift behind at Level 3.
+  - **Level numbers in the notes under part one are the old ones.**
+    Read each as one higher: what those notes call Level 1 is now
+    Level 2.
+  - **Still made up, and said so.** That a MAC goes up with its
+    room number on each trunk is this building's rule and the
+    assistant's. The game states it as the building's rule.
 
 ### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; shipped 2026-11-30)*
 

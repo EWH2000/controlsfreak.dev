@@ -17562,3 +17562,20 @@ What the wave's agents raised and the merge did not need.
   font, which was not checked.
 
 Open, LOW.
+
+### 355. Leftovers from the network game's second part *(noticed 2026-12-01 by the builder and reviewers of PR #701; each LOW)*
+
+- **The MS/TP lesson's fault table has no row for a device that
+  worked and then dropped off alone.** Its first row, "One device
+  never appears, everything else fine", lists set-up causes only: a
+  MAC above `Max_Master`, wrong baud, swapped polarity, an EOL
+  switch on mid-trunk. The owner's fact of 2026-12-01 (rulings
+  section 35) gives a device that drops later two causes: no power,
+  or power and a comm card that has failed quietly. A row for it
+  would improve `html/education/bacnet-mstp.html`. Not done in this
+  run, which was the game.
+- **The drawings carry no compass.** The rule about room numbers
+  says "one side of a wing" and "the other" for that reason. If a
+  later level needs a direction, the plans need a north mark first.
+
+Open, LOW.
