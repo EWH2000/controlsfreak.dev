@@ -11,6 +11,24 @@
 // anchors. Metric parentheticals are static text (the units walker
 // doesn't reach engine-painted DOM) and follow the displayed-operand
 // rounding policy.
+//
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset (buildQueue() in quiz-engine.js), shown in bank
+// order under the page's sequential default. Coverage tracks the
+// lesson's sections — the comparator family, chatter, building the
+// deadband (the band-edge math, the latch's memory between the lines,
+// the lesson sheet's DB constant being half the band, direct and
+// reverse action and where a rewired heating stat lets go, how wide
+// to draw the band, and the PID loop modulating equipment gets
+// instead), which sense a band's numbers carry (centered or
+// one-sided edges, and the several meanings of "differential"), and
+// the walk through the band. "Deadband" in this
+// bank always means the gap between one switched output's set and
+// reset lines, and a question says so where another reading could
+// intrude. The conventions questions deep-link #which-sense, a
+// paragraph id inside "Building the deadband" rather than a subhead,
+// so their learnMore label names that section.
 
 module.exports = [
     // ── The comparator family ──────────────────────────────
@@ -104,6 +122,21 @@ module.exports = [
         tags: ['comparators-and-deadband', 'logic', 'deadband', 'latch']
     },
     {
+        type: 'gotcha',
+        id: 'cdb-db-constant-is-half',
+        prompt: 'A start-up note says the cooling stat below "holds the space within a 1 °F (0.6 °C) deadband." Reading the sheet itself, how wide is that deadband — the gap between the set line and the reset line? (Read the sheet\'s plain numbers as °F.)',
+        snippet: '<pre class="quiz-snippet">SP const           74\nDB const            1\nTEMP &gt; SP + DB  ──→  S\nTEMP &lt; SP − DB  ──→  R\nlatch Q         ──→  COOL</pre>',
+        choices: [
+            { id: 'a', text: '1 °F (0.6 °C): the DB constant names the full band.' },
+            { id: 'b', text: '1 °F (0.6 °C): the setpoint is one edge of the band.' },
+            { id: 'c', text: '2 °F (1.2 °C): DB is applied once up and once down.', correct: true },
+            { id: 'd', text: 'No telling: vendors split on full versus half width.' }
+        ],
+        explain: 'Read the edges, not the label. The sheet applies the DB constant twice — the latch sets above SP + DB, 1 °F (0.6 °C) over the 74 °F (23.3 °C) setpoint, and resets below SP − DB, 1 °F (0.6 °C) under it — so the space swings 2 °F (1.2 °C) from set to reset, the setpoint sits in the middle, and the constant is <em>half</em> the band. Vendors really do split on whether a deadband parameter means the full width or the half, which is exactly why a sheet that builds its edges in the open settles the question: the two values the output switches at are right there to read. The start-up note took the label for the width.',
+        learnMore: { href: '/education/comparators-and-deadband.html#deadband', label: 'Comparators & Deadband — Building the deadband' },
+        tags: ['comparators-and-deadband', 'logic', 'deadband', 'vendor-conventions']
+    },
+    {
         type: 'mcq',
         id: 'cdb-reverse-acting',
         prompt: 'A thermostat\'s output rises when the measured temperature falls below the band and drops when it climbs above. What is that called?',
@@ -114,6 +147,17 @@ module.exports = [
             { id: 'd', text: 'Proportional action — the output is proportional to the current error.' }
         ],
         explain: 'Output rising as the measurement falls is reverse-acting — heating. Output rising with the measurement is direct-acting — cooling. In the set/reset construction the difference is nothing but which comparator feeds S and which feeds R: under-temp sets a heating call, over-temp sets a cooling call. The comparators themselves never change.',
+        learnMore: { href: '/education/comparators-and-deadband.html#deadband', label: 'Comparators & Deadband — Building the deadband' },
+        tags: ['comparators-and-deadband', 'logic', 'deadband', 'direct-reverse']
+    },
+    {
+        type: 'numeric',
+        id: 'cdb-heating-release-line',
+        prompt: 'Take the lesson\'s cooling stat — a 74 °F (23.3 °C) setpoint, a 1 °F (0.6 °C) DB constant, SP + DB feeding the greater-than and SP − DB the less-than — and swap the two wires into the latch, so the same blocks make a heating stat. The heating call is ON and the space is warming. Above what temperature does the call drop? Enter the answer in °F.',
+        answer: 75,
+        tolerance: 0,
+        unit: '°F',
+        explain: 'Swapping the wires moves neither line — the edges are still SP + DB above and SP − DB below. What changes is which comparator sets: under-temperature now fires S and starts the heating call, over-temperature fires R and drops it. So once on, the call holds through the setpoint and straight across the band, and drops only when the space climbs above 75 °F (23.9 °C), the setpoint plus the DB constant. The comparators never change; only which one sets and which one resets.',
         learnMore: { href: '/education/comparators-and-deadband.html#deadband', label: 'Comparators & Deadband — Building the deadband' },
         tags: ['comparators-and-deadband', 'logic', 'deadband', 'direct-reverse']
     },
@@ -131,6 +175,47 @@ module.exports = [
         learnMore: { href: '/education/comparators-and-deadband.html#deadband', label: 'Comparators & Deadband — Building the deadband' },
         tags: ['comparators-and-deadband', 'logic', 'deadband', 'comfort']
     },
+    {
+        type: 'mcq',
+        id: 'cdb-modulating-gets-pid',
+        prompt: 'A set/reset deadband — a set line, a reset line and a latch holding between them — suits equipment that only switches: run or don\'t. When the equipment can <em>modulate</em> instead, what is the cleanest way to hold the space at its setpoint?',
+        choices: [
+            { id: 'a', text: 'Keep the set/reset pair and narrow the band to the sensor noise.' },
+            { id: 'b', text: 'Swap the built-out pair for a bundled deadband or hysteresis block.' },
+            { id: 'c', text: 'Use one comparator at setpoint behind an anti-short-cycle timer.' },
+            { id: 'd', text: 'Stop drawing lines and close a PID loop around the setpoint.', correct: true }
+        ],
+        explain: 'When the equipment can modulate, the cleanest answer is to stop drawing lines altogether and close a PID loop around the setpoint. A narrower band is still lines, and narrow means busy equipment; a bundled deadband or hysteresis block is the same two lines and a memory in one box, still a switched decision; and a single threshold leaning on the safety timer to clean up its chatter is a sequence with a bug in it. Lines and a latch are for decisions — run or don\'t.',
+        learnMore: { href: '/education/comparators-and-deadband.html#deadband', label: 'Comparators & Deadband — Building the deadband' },
+        tags: ['comparators-and-deadband', 'logic', 'deadband', 'pid']
+    },
+
+    // ── Which sense: reading a band's conventions ──────────
+    {
+        type: 'mcq',
+        id: 'cdb-centered-or-one-sided',
+        prompt: 'Two cooling sheets each carry a 74 °F (23.3 °C) setpoint and the same deadband constant — deadband here meaning the gap between the set and reset lines. One centers that band on the setpoint; the other hangs it entirely on one side. What differs between the two sheets?',
+        choices: [
+            { id: 'a', text: 'The edges: on the second, the setpoint is itself one of the lines.', correct: true },
+            { id: 'b', text: 'Nothing: one constant puts the edges in the same place on both.' },
+            { id: 'c', text: 'The latch: a band hung on one side needs no memory to hold.' },
+            { id: 'd', text: 'The action: hanging the band on one side turns cooling to heating.' }
+        ],
+        explain: 'Same constant, different edges. Centered, the setpoint is the middle of the swing with an edge either side of it; hung on one side, the setpoint is one of the two values the output switches at. Either way there are still two lines with nothing true between them, so the latch\'s memory still does the holding — and the action comes from which comparator sets the latch, not from where the band sits. That is why the constant alone never tells you the edges: find the two values the output actually switches at, and take the convention from those.',
+        learnMore: { href: '/education/comparators-and-deadband.html#which-sense', label: 'Comparators & Deadband — Building the deadband: which sense' },
+        tags: ['comparators-and-deadband', 'logic', 'deadband', 'terminology']
+    },
+    {
+        type: 'tf',
+        id: 'cdb-differential-many-senses',
+        prompt: 'On a controls sheet, a value labeled <em>differential</em> always means the gap between the value that turns an output on and the value that turns it off.',
+        answer: false,
+        explain: 'False — the word moves. A thermostat\'s differential is its deadband, the gap between set and reset; a mechanical switch\'s is the spread between the value that trips it and the one that lets it go; a zone\'s is the separation held between the heating and cooling setpoints. And most days it means none of those — just a difference between two measured quantities, like the differential pressure across a fan or a pump. Find the two values the number lives between and take the meaning from those, not from the label.',
+        learnMore: { href: '/education/comparators-and-deadband.html#which-sense', label: 'Comparators & Deadband — Building the deadband: which sense' },
+        tags: ['comparators-and-deadband', 'logic', 'deadband', 'terminology']
+    },
+
+    // ── Walk the band yourself ─────────────────────────────
     {
         type: 'gotcha',
         id: 'cdb-swapped-latch-not-a-bug',
