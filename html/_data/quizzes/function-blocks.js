@@ -135,7 +135,7 @@ module.exports = [
         choices: [
             { id: 'a', text: 'A built-in delay before its output may change, like an on-delay timer.' },
             { id: 'b', text: 'An output that ramps from 0 to 100 % as its input crosses the band.' },
-            { id: 'c', text: 'A gap between its on and off thresholds, so its on/off is chatter-free.', correct: true },
+            { id: 'c', text: 'Separate on and off thresholds, like two comparators feeding a latch.', correct: true },
             { id: 'd', text: 'A threshold that slides with outdoor temperature, like a reset schedule.' }
         ],
         explain: 'Deadband here means the hysteresis gap inside one block: separate on and off thresholds, so the output switches on and off chatter-free. Without it you would wire two comparators into an SR latch by hand to get the same clean on/off. It is still a comparator — a number in, a true/false out — so nothing about it ramps; a delay is a timer\'s job, and a threshold that slides with outdoor temperature is a reset schedule built from math blocks.',
