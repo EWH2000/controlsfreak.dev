@@ -136,7 +136,8 @@ function expectedControllers() {
 // ── Step 1b: the rules and the words, written out from the build spec ──
 // Sections 3.4, 3.6, 3.7 and 4.4 to 4.10, as the spec states them, with
 // section 15's rulings taken wherever they differ (15.1 the power line on
-// a find, 15.2 the level rules, 15.3 name-first and the split). The
+// a find, 15.2 the level rules, 15.3 name-first and the split, 15.7 the
+// level rules again, the score sentences and the words of notes()). The
 // building's data is read from NI.BUILDING, which test 2 pins row by row
 // against section 2.2, so reading it here is reading the spec.
 const ROW = {};
@@ -169,8 +170,9 @@ const SPEC_NAMES = [
 ];
 
 // 3.5's level table, copied from the build spec's listing, with Level 1's
-// rules 2 to 4, Level 2's intro and Level 2's rules 2, 3, 5 and 6 copied
-// from 15.2, which wins where the two differ.
+// rule 2, Level 2's intro and Level 2's rules 2 and 5 copied from 15.2,
+// and Level 1's rules 1, 3 and 4 and Level 2's rules 1, 3, 4, 6, 7 and 8
+// copied from 15.7. The later section wins where two differ.
 const SPEC_LEVELS = [
     { id: 1, title: 'Which network', button: 'Level 1 · Which network',
       names: [],
@@ -179,14 +181,15 @@ const SPEC_LEVELS = [
       intro: 'Six calls. On each one, one cable in this made-up building has a break in it. ' +
              'The list says which controllers are offline. The drawings say which network they are on.',
       rules: [
-          'The list is what the supervisor in this made-up building reports for each controller: online or offline. ' +
-              'The router and the switch are not on the list.',
+          "The list is what the supervisor in this made-up building reports for each controller: online or offline. " +
+              "MAC is a controller's address on its own trunk, and two trunks in this building can use the same number. " +
+              "The router and the switch are not on the list.",
           'Every network has a drawing of its route, and every drawing is complete and right. ' +
               'Turn a drawing on to see its line.',
-          'In this building every run starts at the router or the switch. ' +
-              'A break takes every controller past it on its run offline, and none before it.',
+          'In this building every run starts at the router or the switch, and a break takes every controller past it ' +
+              'on its run offline, and none before it. The break is never on the IP ring.',
           'A stop is one trip to one controller, or to the router or the switch. ' +
-              'A stop finds the break when the break is on either side. ' +
+              'A stop finds the break when the break is in the cable between that spot and the next device, on either side. ' +
               'When it does not, it shows the trunk or cable on both sides as far as the next device each way: ' +
               'live (the router or the switch reaches it) or dead (it does not). ' +
               'At an offline controller it also says whether the controller has power.',
@@ -199,28 +202,33 @@ const SPEC_LEVELS = [
       intro: 'Six calls, and not all of them are breaks. One thing is wrong on each call, and it is one of four things. ' +
              'Name it from the list and the drawings before you go anywhere. A wrong name costs a move.',
       rules: [
-          'The list is what the supervisor in this made-up building reports for each controller: online, offline or flaky. ' +
-              'Flaky means dropping offline and coming back. The router and the switch are not on the list.',
+          "The list is what the supervisor in this made-up building reports for each controller: online, offline or flaky. " +
+              "Flaky means dropping offline and coming back. MAC is a controller's address on its own trunk, and two trunks " +
+              "in this building can use the same number. The router and the switch are not on the list.",
           'Every network has a drawing of its route, and every drawing is complete and right. ' +
               'Turn a drawing on to see its line.',
           'One of four things is wrong on a call: a break in a cable, one controller without power, ' +
               'a controller transmitting when it should not (the troublemaker), or the router without power. ' +
+              'The fault is never on an IP run. ' +
               'Name it first, from the list and the drawings. The right name is free and a wrong name costs one move.',
           'In this building a break takes every controller past it on its trunk offline, and none before it. ' +
-              'A controller without power passes the trunk through, so only that controller is offline.',
+              'Here a controller without power passes the trunk through, so only that controller is offline. ' +
+              'No call starts with only the last controller on a trunk offline.',
           'In this building a troublemaker makes every controller on its trunk flaky and takes none offline. ' +
               'Every trunk in this building starts at the router, and with the router without power the trunks are offline and the IP runs are online.',
           'For a break, a controller without power or the router, you make stops. ' +
               'A stop is one trip to one controller, or to the router or the switch. ' +
-              'It finds a break on either side. ' +
+              'It finds a break when the break is in the cable between that spot and the next device, on either side. ' +
               'When it does not, it shows the trunk on both sides as far as the next device each way: ' +
               'live (the router or the switch reaches it) or dead (it does not). ' +
               'At an offline controller it also says whether the controller has power.',
           'For a troublemaker you split its trunk. A split past a controller leaves that controller and everything ' +
-              'nearer the router connected, and cuts off everything past it. Only one split is open at a time. ' +
+              'before it on its trunk connected, and cuts off everything past it. Only one split is open at a time. ' +
               'A new one joins the trunk again and splits it at the new spot.',
-          'The list then shows whether the connected part is stable or flaky. Stable means the troublemaker is in the part cut off. ' +
-              'Flaky means it is in the connected part. Keep splitting until one controller is left.',
+          'The list then shows the connected part as online, which means stable, or as flaky. ' +
+              'Stable means the troublemaker is in the part cut off. Flaky means it is in the connected part. ' +
+              'Keep splitting until only one controller may still hold the fault. ' +
+              'The game counts your moves against splitting what is left at the middle each time.',
           'Looking is free. A stop at a new spot costs one move. A split costs one move unless it repeats the last one.',
       ] },
 ];
@@ -257,19 +265,21 @@ function specTarget(f) {
     return k;
 }
 
-// 4.7's sentences.
+// 4.7's sentences, as 15.7 rewords them. A talker call quotes its
+// target and its par.
 function specCallScore(f, m) {
     if (f.kind === 'talker') {
-        return moveWord(m) + '. Splitting what is left at the middle each time takes at most ' + specPar(f) +
-            ' on ' + NETS[f.net].name + '.';
+        return moveWord(m) + '. Splitting what is left at the middle each time can do it in ' + specTarget(f) +
+            ' here, and never needs more than ' + specPar(f) + ' on ' + NETS[f.net].name + '.';
     }
-    return m === 1 ? 'One move.' : m + ' moves. The list and the drawings pointed here in one.';
+    return m === 1 ? 'One move.' : m + ' moves. The list and the drawings pointed here in one move.';
 }
 function specShiftDone(k, M, c, T, talker) {
     const head = 'Shift done: ' + callWord(k) + ' in ' + moveWord(M) + '.';
     if (c === k) return head + ' That is a clean shift.';
-    return head + ' ' + c + ' of the ' + callWord(k) + ' ' + (c === 1 ? 'was' : 'were') + ' clean. Reading every call right ' +
-        (talker ? 'and splitting at the middle each time ' : '') + 'takes ' + T + '.';
+    if (!talker) return head + ' ' + c + ' of the ' + callWord(k) + ' had no wasted move. Reading every call right takes ' + T + '.';
+    return head + ' ' + c + ' of the ' + callWord(k) + ' had no wasted move. ' +
+        'Reading every call right and splitting at the middle each time can do it in ' + T + '.';
 }
 // What a find on a one-call shift ends with.
 function specOneCallClose(f, m, clean) {
@@ -973,28 +983,47 @@ test.describe('network-isolation engine', () => {
             expect(NI.printText(id), id).not.toMatch(/\band\b/);
         }
 
+        // 15.7: a storey is "this floor", never "this level", which the
+        // page keeps for the game's levels.
         const all = ['asbuilt-a', 'asbuilt-b', 'asbuilt-c', 'ip'];
         expect(plain(NI.notes('F1', all))).toEqual([
             'Trunk A drawing: goes up the riser to floor 3.',
             'Trunk B drawing: goes down the riser to the basement.',
             'Trunk B drawing: also passes up the riser here, from the basement to floor 2.',
             'Trunk C drawing: goes up the riser to floor 3.',
-            'IP drawing: nothing on this level.',
+            'IP drawing: nothing on this floor.',
         ]);
         expect(plain(NI.notes('F2', all))).toEqual([
-            'Trunk A drawing: only passes through the riser on this level.',
+            'Trunk A drawing: only passes through the riser on this floor.',
             'Trunk B drawing: comes up the riser from the basement.',
-            'Trunk C drawing: only passes through the riser on this level.',
-            'IP drawing: nothing on this level.',
+            'Trunk C drawing: only passes through the riser on this floor.',
+            'IP drawing: nothing on this floor.',
         ]);
         expect(plain(NI.notes('R', all))).toEqual([
-            'Trunk A drawing: nothing on this level.',
-            'Trunk B drawing: nothing on this level.',
-            'Trunk C drawing: nothing on this level.',
+            'Trunk A drawing: nothing on this floor.',
+            'Trunk B drawing: nothing on this floor.',
+            'Trunk C drawing: nothing on this floor.',
         ]);
+        // No note on any floor, for any set of the four prints, says "level".
+        let noteSets = 0;
+        let noteLines = 0;
+        let floorLines = 0;
+        for (const L of NI.BUILDING.levels.map((l) => l.id)) {
+            for (let mask = 1; mask < 16; mask++) {
+                const ids = all.filter((id, i) => mask & (1 << i));
+                const words = plain(NI.notes(L, ids));
+                expect(words.filter((t) => /\blevel\b/i.test(t)), L + ' ' + ids.join(' ')).toEqual([]);
+                noteSets += 1;
+                noteLines += words.length;
+                floorLines += words.filter((t) => / on this floor\.$/.test(t)).length;
+            }
+        }
+        expect(noteSets).toBe(5 * 15);
+        expect(noteLines).toBeGreaterThan(0);
+        expect(floorLines, 'notes that say "on this floor"').toBeGreaterThan(0);
         // In the order of printIds, and nothing for a print not named.
         expect(plain(NI.notes('F2', ['ip', 'asbuilt-b']))).toEqual([
-            'IP drawing: nothing on this level.',
+            'IP drawing: nothing on this floor.',
             'Trunk B drawing: comes up the riser from the basement.',
         ]);
         expect(plain(NI.notes('F1', []))).toEqual([]);
@@ -1056,6 +1085,44 @@ test.describe('network-isolation engine', () => {
         // No IP fault at Level 2, and Level 1 holds only breaks.
         expect(d2.some((f) => f.net === 'IPC' || f.net === 'IPR')).toBe(false);
         expect(d1.every((f) => f.kind === 'break')).toBe(true);
+
+        // 15.7: two of the rules are claims about what the game deals, so
+        // each is swept over every deal of its level and over every call
+        // the first SEEDS shifts deal, by the fault and by what the
+        // opening view shows. Level 1's rule 3: "The break is never on the
+        // IP ring." Level 2's rule 3: "The fault is never on an IP run."
+        expect(NI.LEVELS[0].rules[2]).toContain('The break is never on the IP ring.');
+        expect(NI.LEVELS[1].rules[2]).toContain('The fault is never on an IP run.');
+        const IP_RING = routeOf('IPR');
+        const IP_RUNS = routeOf('IPC').concat(IP_RING);
+        const ring = checker();
+        const runs = checker();
+        let ringDeals = 0;
+        let runDeals = 0;
+        const sweep = (level, f, where) => {
+            const v = NI.view(NI.shiftFrom(level, [[f]]));
+            const status = {};
+            v.devices.forEach((d) => { status[d.id] = d.status; });
+            if (level === 1) {
+                ringDeals += 1;
+                ring.check(f.kind === 'break' && f.net !== 'IPR', () => where + ': a break on the IP ring');
+                ring.check(IP_RING.every((id) => status[id] === 'online'), () => where + ': an IP ring controller is not online');
+            } else {
+                runDeals += 1;
+                runs.check(f.net !== 'IPC' && f.net !== 'IPR', () => where + ': a fault on an IP run');
+                runs.check(IP_RUNS.every((id) => status[id] === 'online'), () => where + ': an IP run controller is not online');
+            }
+        };
+        for (const level of [1, 2]) {
+            NI.deals(level).forEach((f) => sweep(level, f, 'L' + level + ' deal ' + faultText(f)));
+            for (let seed = 0; seed < SEEDS; seed++) {
+                NI.newShift(level, seed).calls.forEach((k, i) => sweep(level, k.faults[0], 'L' + level + ' seed ' + seed + ' call ' + (i + 1)));
+            }
+        }
+        expect(ringDeals, 'Level 1 deals and dealt calls swept').toBe(34 + SEEDS * 6);
+        expect(runDeals, 'Level 2 deals and dealt calls swept').toBe(109 + SEEDS * 6);
+        finish(ring, 2 * ringDeals);
+        finish(runs, 2 * runDeals);
     });
 
     // ── 10 ─────────────────────────────────────────────────────────────
@@ -1625,6 +1692,36 @@ test.describe('network-isolation engine', () => {
         expect(v.devices.filter((d) => isHeadId(d.id)).map((d) => d.status)).toEqual([null, null]);
         expect(v.lists.offline.items).toHaveLength(38);
         expect(v.lists.online).toBe('8 controllers are online.');
+
+        // 15.7, Level 2's rule 4: "No call starts with only the last
+        // controller on a trunk offline." Swept over every Level 2 deal and
+        // every call the first SEEDS shifts deal, by the opening list the
+        // player reads. The last controller on a trunk is its route's last
+        // id (test 2 pins the routes).
+        expect(NI.LEVELS[1].rules[3]).toContain('No call starts with only the last controller on a trunk offline.');
+        const lone = checker();
+        let opened = 0;
+        let oneOffline = 0;
+        const sweepOpening = (f, where) => {
+            const items = NI.view(NI.shiftFrom(2, [[f]])).lists.offline.items;
+            opened += 1;
+            if (items.length !== 1) return;
+            oneOffline += 1;
+            const id = items[0].id;
+            const route = routeOf(ROW[id].net);
+            lone.check(TRUNKS.indexOf(ROW[id].net) !== -1, () => where + ': the one offline controller ' + id + ' is not on a trunk');
+            lone.check(route[route.length - 1] !== id, () => where + ': the call opens with only ' + id + ', the last on its trunk, offline');
+        };
+        NI.deals(2).forEach((f) => sweepOpening(f, 'deal ' + faultText(f)));
+        for (let seed = 0; seed < SEEDS; seed++) {
+            NI.newShift(2, seed).calls.forEach((k, i) => sweepOpening(k.faults[0], 'seed ' + seed + ' call ' + (i + 1)));
+        }
+        expect(opened, 'Level 2 openings read').toBe(109 + SEEDS * 6);
+        // Every controller without power opens with exactly one offline, and
+        // nothing else does (35 deals, and one call a shift), so the case the
+        // rule speaks of is really met.
+        expect(oneOffline, 'openings with exactly one controller offline').toBe(35 + SEEDS);
+        finish(lone, 2 * oneOffline);
     });
 
     // ── 15 ─────────────────────────────────────────────────────────────
@@ -2074,7 +2171,40 @@ test.describe('network-isolation engine', () => {
         expect(NI.act(namedShift(2, fault('trunk-dark', 'C', 0)), 'ROUTER').text).toBe(
             'Found it. The break is between the router and 301. ' + darkReason + oneCall);
 
-        // LEVELS deep-equals 3.5's listing, as 15.2 rewords it.
+        // 15.7's talker sentence on the Level 2 opening shift's
+        // troublemaker call, split at the middle each time: its two numbers
+        // are the ones 4.7 gives for that call ("On Trunk B, for example,
+        // the talker at room 201 takes 4 middle splits and the par is 5").
+        const op = NI.newShift(2, NI.OPENING[2]);
+        let talkerCalls = 0;
+        let talkerText = null;
+        let talkerSplits = 0;
+        for (let i = 0; i < 6; i++) {
+            const f = NI.truth(op)[0];
+            NI.name(op, specRightName(f));
+            if (f.kind === 'talker') {
+                talkerCalls += 1;
+                expect([f.net, routeOf(f.net)[f.at]], 'the troublemaker 4.7 names').toEqual(['B', '201']);
+                expect([specTarget(f), specPar(f)], "4.7's figures, by the spec's own arithmetic").toEqual([4, 5]);
+                for (let guard = 0; guard < 12 && NI.view(op).phase === 'work'; guard++) {
+                    const sus = NI.view(op).suspects || routeOf(f.net);
+                    const r = NI.act(op, sus[Math.floor((sus.length - 1) / 2)]);
+                    talkerSplits += 1;
+                    talkerText = r.text;
+                }
+            } else {
+                NI.act(op, specFound(f).finders[0]);
+            }
+            if (i < 5) expect(NI.nextCall(op).code).toBe('next');
+        }
+        expect(talkerCalls, 'the opening shift has one troublemaker call').toBe(1);
+        expect(talkerSplits).toBe(4);
+        expect(talkerText).toContain(' One controller left: 201 is the troublemaker. 4 moves. Splitting what is left at the middle ' +
+            'each time can do it in 4 here, and never needs more than 5 on Trunk B.');
+        expect(/can do it in (\d+) here, and never needs more than (\d+) on Trunk B\./.exec(talkerText).slice(1).map(Number))
+            .toEqual([4, 5]);
+
+        // LEVELS deep-equals 3.5's listing, as 15.2 and 15.7 reword it.
         expect(plain(NI.LEVELS)).toEqual(SPEC_LEVELS);
         expect(plain(NI.LEVELS[0].rules)).toEqual(SPEC_LEVELS[0].rules);
         expect(plain(NI.LEVELS[1].rules)).toEqual(SPEC_LEVELS[1].rules);
@@ -2113,16 +2243,16 @@ test.describe('network-isolation engine', () => {
         const over = NI.newShift(1, NI.OPENING[1]);
         NI.act(over, '206');
         let r = NI.act(over, '209');
-        expect(r.text.endsWith(' 2 moves. The list and the drawings pointed here in one.')).toBe(true);
+        expect(r.text.endsWith(' 2 moves. The list and the drawings pointed here in one move.')).toBe(true);
         for (let i = 1; i < 6; i++) {
             NI.nextCall(over);
             const f = NI.truth(over)[0];
             r = NI.act(over, route(f.net)[f.at - 1]);       // the controller before the break finds it too
         }
-        expect(r.text.endsWith(' One move. Shift done: 6 calls in 7 moves. 5 of the 6 calls were clean. Reading every call right takes 6.')).toBe(true);
+        expect(r.text.endsWith(' One move. Shift done: 6 calls in 7 moves. 5 of the 6 calls had no wasted move. Reading every call right takes 6.')).toBe(true);
         v = plain(NI.view(over));
         expect(v.shift).toEqual({ moves: 7, done: true, clean: 5, par: 6, target: 6,
-            text: 'Shift done: 6 calls in 7 moves. 5 of the 6 calls were clean. Reading every call right takes 6.' });
+            text: 'Shift done: 6 calls in 7 moves. 5 of the 6 calls had no wasted move. Reading every call right takes 6.' });
         expect(v.score[0]).toEqual({ call: 1, moves: 2, par: 1, clean: false, text: 'Call 1: 2 moves. Break between 210 and 209.' });
         expect(plain(NI.nextCall(over))).toEqual({ code: 'shift-done', counted: false, text: v.shift.text, reason: '' });
 
@@ -2131,8 +2261,8 @@ test.describe('network-isolation engine', () => {
         r = NI.act(lucky, '112');
         expect(r.code).toBe('found');
         expect(r.text).toBe('Trunk A split past 112. Connected: 112. Cut off: 111 to 107 and 307 to 312. The connected part is flaky, so the troublemaker is in it. ' +
-            'One controller left: 112 is the troublemaker. 1 move. Splitting what is left at the middle each time takes at most 4 on Trunk A. ' +
-            'Shift done: 1 call in 1 move. That is a clean shift.');
+            'One controller left: 112 is the troublemaker. 1 move. Splitting what is left at the middle each time can do it in 4 here, ' +
+            'and never needs more than 4 on Trunk A. Shift done: 1 call in 1 move. That is a clean shift.');
         v = plain(NI.view(lucky));
         expect(v.shift).toEqual({ moves: 1, done: true, clean: 1, par: 4, target: 4, text: 'Shift done: 1 call in 1 move. That is a clean shift.' });
         expect(v.score).toEqual([{ call: 1, moves: 1, par: 4, clean: true, text: 'Call 1: 1 move. 112 transmitting when it should not.' }]);
@@ -2143,7 +2273,7 @@ test.describe('network-isolation engine', () => {
         expect(NI.act(drafted, '303').code).toBe('connected-part');     // the middle of 301 to 306
         r = NI.act(drafted, '302');                                       // the middle of 301 to 303
         expect(r.code).toBe('found');
-        expect(r.text.endsWith(' 2 moves. Splitting what is left at the middle each time takes at most 3 on Trunk C.')).toBe(true);
+        expect(r.text.endsWith(' 2 moves. Splitting what is left at the middle each time can do it in 2 here, and never needs more than 3 on Trunk C.')).toBe(true);
         // A closed call that is not the shift's last: every player's next
         // move is { type: 'next' } (6.1).
         expect(NI.view(drafted).phase).toBe('closed');
@@ -2160,9 +2290,9 @@ test.describe('network-isolation engine', () => {
         expect(v.shift.moves).toBe(4);
         expect(v.shift.par).toBe(4);
         expect(v.shift.target).toBe(3);
-        expect(v.shift.text).toBe('Shift done: 2 calls in 4 moves. 1 of the 2 calls was clean. Reading every call right and splitting at the middle each time takes 3.');
+        expect(v.shift.text).toBe('Shift done: 2 calls in 4 moves. 1 of the 2 calls had no wasted move. Reading every call right and splitting at the middle each time can do it in 3.');
         expect(v.shift.text).not.toContain('clean shift');
-        expect(r.text.endsWith(' 2 moves. The list and the drawings pointed here in one. ' + v.shift.text)).toBe(true);
+        expect(r.text.endsWith(' 2 moves. The list and the drawings pointed here in one move. ' + v.shift.text)).toBe(true);
         expect(v.score.map((s) => s.clean)).toEqual([true, false]);
         // A score row's par is the call's par, never its target: here the
         // talker's target is 2 and its par 3.
@@ -2212,6 +2342,72 @@ test.describe('network-isolation engine', () => {
         expect(vp.shift).toEqual(v.shift);
         expect(vp.score).toEqual(v.score);
         expect(NI.player('evidence', NI.view(played)), 'a done shift has no next move').toBe(null);
+
+        // 15.7: what the talker sentence claims, played out on every
+        // troublemaker deal. "can do it in {target}": the engine's own
+        // middle path (split past route[lo + floor((hi - lo) / 2)], 4.7)
+        // closes the call in exactly the call's target. "never needs more
+        // than {par}": with EITHER middle at every step (both whenever an
+        // odd number of suspects is left, every combination of them), no
+        // path takes more than the call's par. The two numbers are read
+        // back out of the sentence the find prints, so the sentence is held
+        // to the play itself, and to the spec's own arithmetic beside it.
+        const SAYS = /(\d+) moves?\. Splitting what is left at the middle each time can do it in (\d+) here, and never needs more than (\d+) on (Trunk [ABC])\./;
+        const mid = checker();
+        let talkerDeals = 0;
+        let paths = 0;
+        let ownPaths = 0;
+        let forks = 0;
+        const overTarget = new Set();
+        const walk = (shift, f, route, trail, own, deal) => {
+            const vw = NI.view(shift);
+            const where = () => deal + ', ' + (own ? "the engine's own middle path" : 'path') + ' ' + trail.join(' ');
+            if (vw.phase !== 'work') {
+                paths += 1;
+                if (own) ownPaths += 1;
+                mid.check(vw.phase === 'done' && vw.last.code === 'found', () => where() + ': not closed by a find, ' + vw.phase);
+                const said = SAYS.exec(vw.last.text);
+                if (!mid.check(!!said, () => where() + ': no talker sentence in ' + vw.last.text)) return;
+                const [m, target, par] = said.slice(1, 4).map(Number);
+                mid.check(m === trail.length && m === vw.moves.total, () => where() + ': the sentence says ' + m + ' moves');
+                mid.check(target === specTarget(f) && target === vw.shift.target, () => where() + ': the sentence says target ' + target);
+                mid.check(par === specPar(f) && par === vw.par, () => where() + ': the sentence says par ' + par);
+                mid.check(said[4] === NETS[f.net].name, () => where() + ': the sentence names ' + said[4]);
+                mid.check(m <= par, () => where() + ': needs ' + m + ', more than the ' + par + ' the sentence promises');
+                if (own) mid.check(m === target, () => where() + ': takes ' + m + ', not the ' + target + ' it says it can do it in');
+                if (m > target) overTarget.add(deal);
+                return;
+            }
+            const sus = vw.suspects || route;
+            const lo = route.indexOf(sus[0]);
+            const hi = lo + sus.length - 1;
+            mid.check(route.slice(lo, hi + 1).join(' ') === sus.join(' '), () => where() + ': the suspects are not one stretch of the route');
+            const engines = lo + Math.floor((hi - lo) / 2);
+            const choices = [engines];
+            if (sus.length % 2 === 1) { choices.push(engines - 1); forks += 1; }
+            choices.forEach((s, k) => {
+                // Both are middles: the two parts of the suspects differ by one at most.
+                mid.check(Math.abs((s - lo + 1) - (hi - s)) <= 1 && s >= lo && s < hi, () => where() + ': ' + route[s] + ' is not a middle');
+                const next = plain(shift);
+                const r = NI.act(next, route[s]);
+                mid.check(r.counted && (r.code === 'cut-off-part' || r.code === 'connected-part' || r.code === 'found'),
+                    () => where() + ' then ' + route[s] + ': ' + r.code);
+                walk(next, f, route, trail.concat(route[s]), own && k === 0, deal);
+            });
+        };
+        for (const f of NI.deals(2)) {
+            if (f.kind !== 'talker') continue;
+            talkerDeals += 1;
+            walk(namedShift(2, f), f, route(f.net), [], true, faultText(f));
+        }
+        expect(talkerDeals, 'troublemaker deals played').toBe(38);
+        expect(ownPaths, "one engine's own middle path a deal").toBe(38);
+        expect(paths, 'paths played, every choice of middle').toBeGreaterThan(talkerDeals);
+        expect(forks, 'steps with two middles').toBeGreaterThan(0);
+        // On some deal the other middle really costs more than the target,
+        // so "never needs more than" is a different claim from "can do it in".
+        expect(overTarget.size, 'deals where a middle path takes more than the target').toBeGreaterThan(0);
+        finish(mid);
 
         // nextCall's three codes.
         const nc = NI.newShift(2, NI.OPENING[2]);

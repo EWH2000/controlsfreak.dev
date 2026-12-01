@@ -85,7 +85,11 @@
 // picture as the other, so neither is ever dealt. One offline controller
 // with online controllers past it is always a controller without power,
 // and an offline stretch of two or more that runs to the end of the run
-// is always a break. Level 2 never puts a fault on an IP run.
+// is always a break. Level 2 never puts a fault on an IP run, and Level 1
+// never puts its break on the IP ring. The rules tell the player all
+// three (Level 2: no call opens with only the last controller on a trunk
+// offline, and no fault is on an IP run. Level 1: the break is never on
+// the IP ring), and the engine spec sweeps every deal for each.
 //
 // A CALL HOLDS A LIST OF FAULTS. In this part the list is always exactly
 // one fault long and every rule reads faults[0]. The list is there so a
@@ -157,8 +161,8 @@
 //
 // A SPLIT, act(shift, id) while the unit is 'split' (a talker call), is
 // the lesson's rule on the flaky trunk: the controller split past and
-// everything nearer the router are connected, and everything past it is
-// cut off and reports offline. The connected part is stable when the
+// everything before it on its trunk are connected, and everything past
+// it is cut off and reports offline. The connected part is stable when the
 // talker is in the part cut off, and flaky when it is in the connected
 // part. Only one split is open at a time, and a new one joins the trunk
 // again first. The SUSPECTS are a route-index range { lo, hi } that only
@@ -176,7 +180,12 @@
 // (1, or the number of middle splits that find this talker). A call is
 // CLEAN with no wrong name and, when closed by stops, one stop, or, when
 // closed by splits, every counted split narrowing and no more of them
-// than the par. The shift line counts clean calls and quotes the shift's
+// than the par. A talker call's line quotes both: "can do it in
+// {target}", true of the engine's own middle split, and "never needs
+// more than {par}", true of either middle when an odd number is left. A
+// call closed by stops in more than one move says the list and the
+// drawings "pointed here in one move". The shift line counts the clean
+// calls as the calls that "had no wasted move" and quotes the shift's
 // target, never its par. view() keeps the par and target sums out until
 // the shift is done, since before then they would say which trunk a
 // talker still to come is on.
@@ -285,7 +294,8 @@
 //     printText(printId)         → the drawing read out in order, for a
 //                                  reader who cannot see it
 //     notes(levelId, printIds)   → strings, what each print does at the
-//                                  riser on that level
+//                                  riser on that level, worded "on this
+//                                  floor"
 //     listText(ids)              → ids as a list inside a sentence:
 //                                  '209 to 207 and 201 to 206'
 //
@@ -551,9 +561,15 @@ const NetworkIsolation = (function () {
 
     // ── The level table ──────────────────────────────────────────────
     // The strings are exact. The engine spec deep-compares rules and
-    // intro with the build spec's listing: 3.5, with Level 1's rules 2 to
-    // 4, Level 2's intro and Level 2's rules 2, 3, 5 and 6 as 15.2 words
-    // them. From here on this table is the source of truth for them.
+    // intro with the build spec's listing: 3.5, with Level 1's rule 2,
+    // Level 2's intro and Level 2's rules 2 and 5 as 15.2 words them, and
+    // Level 1's rules 1, 3 and 4 and Level 2's rules 1, 3, 4, 6, 7 and 8
+    // as 15.7 words them. From here on this table is the source of truth
+    // for them. Three of the rules are claims about what the game deals
+    // (Level 1's rule 3: no break on the IP ring. Level 2's rule 3: no
+    // fault on an IP run. Level 2's rule 4: no call opens with only the
+    // last controller on a trunk offline), and the engine spec proves
+    // each over every deal.
     const LEVELS = deepFreeze([
         { id: 1, title: 'Which network', button: 'Level 1 · Which network',
           names: [],
@@ -563,13 +579,15 @@ const NetworkIsolation = (function () {
                  'The list says which controllers are offline. The drawings say which network they are on.',
           rules: [
               'The list is what the supervisor in this made-up building reports for each controller: online or offline. ' +
+                  'MAC is a controller\'s address on its own trunk, and two trunks in this building can use the same number. ' +
                   'The router and the switch are not on the list.',
               'Every network has a drawing of its route, and every drawing is complete and right. ' +
                   'Turn a drawing on to see its line.',
-              'In this building every run starts at the router or the switch. ' +
-                  'A break takes every controller past it on its run offline, and none before it.',
+              'In this building every run starts at the router or the switch, ' +
+                  'and a break takes every controller past it on its run offline, and none before it. ' +
+                  'The break is never on the IP ring.',
               'A stop is one trip to one controller, or to the router or the switch. ' +
-                  'A stop finds the break when the break is on either side. ' +
+                  'A stop finds the break when the break is in the cable between that spot and the next device, on either side. ' +
                   'When it does not, it shows the trunk or cable on both sides as far as the next device each way: ' +
                   'live (the router or the switch reaches it) or dead (it does not). ' +
                   'At an offline controller it also says whether the controller has power.',
@@ -583,27 +601,33 @@ const NetworkIsolation = (function () {
                  'Name it from the list and the drawings before you go anywhere. A wrong name costs a move.',
           rules: [
               'The list is what the supervisor in this made-up building reports for each controller: online, offline or flaky. ' +
-                  'Flaky means dropping offline and coming back. The router and the switch are not on the list.',
+                  'Flaky means dropping offline and coming back. ' +
+                  'MAC is a controller\'s address on its own trunk, and two trunks in this building can use the same number. ' +
+                  'The router and the switch are not on the list.',
               'Every network has a drawing of its route, and every drawing is complete and right. ' +
                   'Turn a drawing on to see its line.',
               'One of four things is wrong on a call: a break in a cable, one controller without power, ' +
                   'a controller transmitting when it should not (the troublemaker), or the router without power. ' +
+                  'The fault is never on an IP run. ' +
                   'Name it first, from the list and the drawings. The right name is free and a wrong name costs one move.',
               'In this building a break takes every controller past it on its trunk offline, and none before it. ' +
-                  'A controller without power passes the trunk through, so only that controller is offline.',
+                  'Here a controller without power passes the trunk through, so only that controller is offline. ' +
+                  'No call starts with only the last controller on a trunk offline.',
               'In this building a troublemaker makes every controller on its trunk flaky and takes none offline. ' +
                   'Every trunk in this building starts at the router, and with the router without power the trunks are offline and the IP runs are online.',
               'For a break, a controller without power or the router, you make stops. ' +
                   'A stop is one trip to one controller, or to the router or the switch. ' +
-                  'It finds a break on either side. ' +
+                  'It finds a break when the break is in the cable between that spot and the next device, on either side. ' +
                   'When it does not, it shows the trunk on both sides as far as the next device each way: ' +
                   'live (the router or the switch reaches it) or dead (it does not). ' +
                   'At an offline controller it also says whether the controller has power.',
               'For a troublemaker you split its trunk. A split past a controller leaves that controller and everything ' +
-                  'nearer the router connected, and cuts off everything past it. Only one split is open at a time. ' +
+                  'before it on its trunk connected, and cuts off everything past it. Only one split is open at a time. ' +
                   'A new one joins the trunk again and splits it at the new spot.',
-              'The list then shows whether the connected part is stable or flaky. Stable means the troublemaker is in the part cut off. ' +
-                  'Flaky means it is in the connected part. Keep splitting until one controller is left.',
+              'The list then shows the connected part as online, which means stable, or as flaky. ' +
+                  'Stable means the troublemaker is in the part cut off. Flaky means it is in the connected part. ' +
+                  'Keep splitting until only one controller may still hold the fault. ' +
+                  'The game counts your moves against splitting what is left at the middle each time.',
               'Looking is free. A stop at a new spot costs one move. A split costs one move unless it repeats the last one.',
           ] },
     ]);
@@ -852,7 +876,9 @@ const NetworkIsolation = (function () {
     // string per fact, in the order of printIds, then runs, then route
     // order. A run on the level with no riser crossing adds nothing. A
     // print with nothing on the level and nothing passing through it says
-    // so once.
+    // so once. The words call a storey a floor ("nothing on this floor",
+    // "only passes through the riser on this floor"), as the page's tabs
+    // do: the page keeps "Level" for the game's levels (15.7).
     function notes(levelId, printIds) {
         buildingLevel(levelId);
         if (!Array.isArray(printIds)) throw new Error('NetworkIsolation: notes takes an array of print ids, not ' + String(printIds));
@@ -879,11 +905,11 @@ const NetworkIsolation = (function () {
                         }
                     }
                 });
-                if (!here && passes) runFacts.push(p.title + ': only passes through the riser on this level.');
+                if (!here && passes) runFacts.push(p.title + ': only passes through the riser on this floor.');
                 if (here || passes) touches = true;
                 runFacts.forEach((f) => { if (facts.indexOf(f) === -1) facts.push(f); });
             });
-            if (!touches) facts.push(p.title + ': nothing on this level.');
+            if (!touches) facts.push(p.title + ': nothing on this floor.');
             facts.forEach((f) => out.push(f));
         });
         return out;
@@ -1203,14 +1229,20 @@ const NetworkIsolation = (function () {
         return { text: 'Found it. The router has no power. ' + reason, reason: reason };
     }
 
-    // ── Score sentences ──────────────────────────────────────────────
+    // ── Score sentences (15.7) ───────────────────────────────────────
+    // A talker call quotes its target and its par. With an odd number
+    // left there are two middles, so the target is said as "can do it
+    // in", which is true of the engine's own middle (targetOf), and the
+    // par as "never needs more than", which is true of either middle at
+    // every step. The engine spec plays every talker both ways to prove
+    // the second.
     function callScoreText(call, f) {
         const m = movesOf(call);
         if (f.kind === 'talker') {
-            return plural(m, 'move') + '. Splitting what is left at the middle each time takes at most ' +
-                parOf(f) + ' on ' + NET[f.net].name + '.';
+            return plural(m, 'move') + '. Splitting what is left at the middle each time can do it in ' +
+                targetOf(f) + ' here, and never needs more than ' + parOf(f) + ' on ' + NET[f.net].name + '.';
         }
-        return m === 1 ? 'One move.' : m + ' moves. The list and the drawings pointed here in one.';
+        return m === 1 ? 'One move.' : m + ' moves. The list and the drawings pointed here in one move.';
     }
 
     function shiftTotals(shift) {
@@ -1236,9 +1268,8 @@ const NetworkIsolation = (function () {
         const k = shift.calls.length;
         const head = 'Shift done: ' + plural(k, 'call') + ' in ' + plural(t.moves, 'move') + '.';
         if (t.clean === k) return head + ' That is a clean shift.';
-        return head + ' ' + t.clean + ' of the ' + plural(k, 'call') + ' ' + (t.clean === 1 ? 'was' : 'were') +
-            ' clean. Reading every call right ' + (t.talker ? 'and splitting at the middle each time ' : '') +
-            'takes ' + t.target + '.';
+        return head + ' ' + t.clean + ' of the ' + plural(k, 'call') + ' had no wasted move. Reading every call right ' +
+            (t.talker ? 'and splitting at the middle each time can do it in ' : 'takes ') + t.target + '.';
     }
 
     // What a find adds after its own words: the call's score sentence,
