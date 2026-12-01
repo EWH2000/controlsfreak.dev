@@ -17369,3 +17369,42 @@ Open.
   false, incomplete. Noticed by the blind reviewer of this PR.
 
 Open, LOW.
+
+### 352. Leftovers from the network game's first part *(noticed 2026-12-01 by the builders and reviewers of PR #698; each LOW)*
+
+- **The reading face draws the middle dot with no width.** In
+  `--sans` (Overpass) the `·` glyph has an advance of 0, so the dot
+  sits tight against the word after it. Two agents measured it
+  separately on the game page.
+  `html/simulators/network-fault-isolation.html` works round it by
+  wrapping each dot in `span.nfi-mid` with `padding-right: 0.23em`.
+  Any other page that prints `·` in the reading face will meet it.
+  The eyebrow labels are set in the mono face and are not affected.
+- **The sticky nav prints wherever the page was scrolled to.**
+  Printed while scrolled, `.site-nav` lands over the content
+  part-way down the first sheet. Seen on the game page and on
+  `/simulators/staging-sequencer.html` scrolled to 900px. Printed
+  from the top of the page it is where it belongs. The fix belongs
+  in the print rules of `html/styles.css`.
+- **Four known contacts between a label and a mark on the game's
+  drawings.** `tests/network-fault-isolation.spec.js` test 19 names
+  them, each with its measured depth as a bound and each required
+  to still occur, so a geometry fix makes the test ask for the
+  entry's removal: the cross of a horizontal break in a north row
+  against the next room's tag on All floors (about 1 unit); the All
+  floors headings against a selection, suspect or found box on the
+  rooms below them (up to 3 units); the level view's found box
+  against the level heading (0.5, at 360px); and the router's found
+  box against its label on All floors (0.5). All are line-box
+  measurements. The design reviewer reported that by ink nothing
+  touches.
+- **A scratch Playwright config needs its own `outputDir`, and a
+  full-suite run for a worktree needs the worktree as its working
+  directory.** `tests/smoke.spec.js`, `tests/nav-menu.spec.js` and
+  `tests/nav-search.spec.js` read `_site/…` by a relative path, so
+  run from the primary checkout against a worktree's server they
+  read the primary's own build. Three tests failed that way in this
+  run and passed with `env -C <worktree>`. Not a defect on CI, where
+  the working directory is the checkout.
+
+Open, LOW.

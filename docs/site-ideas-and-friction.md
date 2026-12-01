@@ -6581,6 +6581,96 @@ the reply he answered, and he did not comment on any level.
   mockup. Asked which item goes first, he wrote: "I would agree to
   start with the game, no set timeline". Part one, the engine and
   the first two levels as a hidden page, was started that night.
+- **Part one built hidden, 2026-12-01 (PR #698).** The page is
+  `html/simulators/network-fault-isolation.html`, "Network Fault
+  Isolation". The name is the assistant's, and his to settle at
+  launch. It is hidden: `noindex`, no `canonical`, out of the
+  collections, in no menu and linked from no page. Its engine is
+  `html/scripts/network-isolation-engine.js`, and each has a spec of
+  its own. One made-up building: a router that starts three trunks,
+  a switch that starts an IP chain and an IP ring, 46 controllers
+  on a roof, three floors and a basement. Calls come six to a
+  shift, dealt from a seed. Level 1 is "Which network": a break on
+  one of the trunks or on the IP chain, every drawing complete.
+  Level 2 is "Name it first": a break, a whole trunk offline, one
+  controller without power, a controller transmitting when it
+  should not, or the router without power, named from the list and
+  the drawings before any move. The transmitting controller is
+  found by splitting its trunk. Levels 3 to 6 are not built, and
+  the page says nothing of them.
+  - **The ladder test fails between Levels 1 and 2.** The test is
+    the one under "How the build-up is checked": the gap between
+    the first scripted player and the third should widen level by
+    level. Over 2,000 shifts the player who walks the wire is 129.1
+    moves a shift behind the one who uses all the evidence at Level
+    1, and 86.0 behind at Level 2. It narrows. The assistant's
+    reading of why: not knowing which network the trouble is on is
+    what costs the walker most, and that is Level 1's whole idea.
+    Level 2 then adds two calls, the router and a whole trunk
+    offline, that a player who starts at the router finds on the
+    first stop. What does widen is the gap between the second
+    player and the third: 0 moves a shift at Level 1, 4 at Level 2.
+    The engine's spec asserts that gap and not the first. Look at
+    the walker's gap again when Level 3 exists.
+  - **Level 1 is easier than its name.** Every wing of every floor
+    is on one network, so the floor and the wing of the offline
+    rooms give the network away without a drawing.
+  - **Level 4's idea is mostly spent.** On 12 of the 34 Level 1
+    deals the offline controllers are already on more than one
+    level of the building, because Trunk A and Trunk B both jump
+    floors. Level 4 needs an idea of its own, or it folds into
+    Level 1.
+  - **Level 5 needs a route no earlier level draws.** Levels 1 and
+    2 show every route complete, and Level 1's opening call is the
+    job the hub mockup showed. A player who has come up the ladder
+    already knows the route that the two disagreeing prints were
+    drawn to hide. Those two prints and the building owner's line
+    are in the engine as data, and no level offers them.
+  - **The honesty rule has a hole for later.** The engine's check
+    that a drawing is honest passes one that takes a chain back to
+    its head. No level offers such a drawing. Before any level
+    offers a partial one, the rule needs "on a chain the head is
+    drawn only as the first stop".
+  - **A new shift tells a careful player one thing.** It never
+    opens on the call the last one opened on, so on 21 of 2,000
+    Level 2 shifts a troublemaker call on the same trunk cannot be
+    the controller just found. Left as small.
+  - **Three rules of the made-up building have no source** in his
+    words or in a lesson. They are the assistant's, the game says
+    each as this building's rule, and they are put to him on the
+    board. With the router without power the IP controllers stay
+    online. A whole trunk offline is dealt as a break between the
+    router and the trunk's first controller. A controller
+    transmitting when it should not makes its whole trunk flaky
+    and takes nothing offline, where his words were that such a
+    device can "take others down".
+  - **One wording follows his order,** "I would check the power
+    before the cable at the dead controller": a stop at an offline
+    controller says its power first, also when it finds the break.
+  - **Two readers played it from a transcript,** agents briefed as
+    a first-year tech and as an experienced one and given only what
+    a player sees. Neither could make the score add up on a
+    troublemaker found in 5 moves: the call's line said "at most
+    5" and the shift's best was 9, not 10. The best had been
+    counted along one way of halving, and with an odd number left
+    there are two middles: on 14 of the 38 troublemaker deals the
+    other middle finishes one move sooner. Every score sentence now
+    quotes a bound that holds for either middle, and the shift's
+    number is the sum of the bounds. The rules also gained what MAC
+    means, which runs can hold the fault, and where exactly a stop
+    finds a break. Kept against the experienced reader's remark:
+    "dead" for a trunk cut off from the router, which is the
+    lesson's word. Kept short of both readers' remarks: the scope
+    note's terminator sentence speaks of a break only, as the
+    lesson's does, and says nothing of a split. Whether a split on
+    a real trunk upsets the connected part by taking its
+    terminator away is a field question that has not been put to
+    him.
+  - **The rules sit above the game, open.** On a 360 by 740 phone
+    the game starts about 1.9 screens down on Level 1 and about 3.2
+    on Level 2. Folding them away was turned down in the design, so
+    that nobody plays without having passed them. He is told on the
+    board, as a call he can reverse.
 
 ### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; shipped 2026-11-30)*
 
