@@ -134,7 +134,9 @@ function expectedControllers() {
 }
 
 // ── Step 1b: the rules and the words, written out from the build spec ──
-// Sections 3.4, 3.6, 3.7 and 4.4 to 4.10, as the spec states them. The
+// Sections 3.4, 3.6, 3.7 and 4.4 to 4.10, as the spec states them, with
+// section 15's rulings taken wherever they differ (15.1 the power line on
+// a find, 15.2 the level rules, 15.3 name-first and the split). The
 // building's data is read from NI.BUILDING, which test 2 pins row by row
 // against section 2.2, so reading it here is reading the spec.
 const ROW = {};
@@ -166,7 +168,9 @@ const SPEC_NAMES = [
     { id: 'router',    label: 'The router without power' },
 ];
 
-// 3.5's level table, copied from the build spec's listing.
+// 3.5's level table, copied from the build spec's listing, with Level 1's
+// rules 2 to 4, Level 2's intro and Level 2's rules 2, 3, 5 and 6 copied
+// from 15.2, which wins where the two differ.
 const SPEC_LEVELS = [
     { id: 1, title: 'Which network', button: 'Level 1 · Which network',
       names: [],
@@ -177,13 +181,14 @@ const SPEC_LEVELS = [
       rules: [
           'The list is what the supervisor in this made-up building reports for each controller: online or offline. ' +
               'The router and the switch are not on the list.',
-          'Every network has a drawing of its route, and on this level every drawing is complete and right. ' +
-              'Switch a drawing on to see its line.',
-          'In this building a break takes every controller past it on its run offline, and none before it.',
+          'Every network has a drawing of its route, and every drawing is complete and right. ' +
+              'Turn a drawing on to see its line.',
+          'In this building every run starts at the router or the switch. ' +
+              'A break takes every controller past it on its run offline, and none before it.',
           'A stop is one trip to one controller, or to the router or the switch. ' +
-              'It shows the trunk or cable on both sides as far as the next device each way: ' +
-              'live (tied to the router or the switch), dead (cut off from it) or broken. ' +
               'A stop finds the break when the break is on either side. ' +
+              'When it does not, it shows the trunk or cable on both sides as far as the next device each way: ' +
+              'live (the router or the switch reaches it) or dead (it does not). ' +
               'At an offline controller it also says whether the controller has power.',
           'Looking is free. A stop at a new spot costs one move.',
       ] },
@@ -192,24 +197,25 @@ const SPEC_LEVELS = [
       chip: 'Offline and flaky',
       evidence: ['list', 'addresses', 'asbuilt-a', 'asbuilt-b', 'asbuilt-c', 'ip'],
       intro: 'Six calls, and not all of them are breaks. One thing is wrong on each call, and it is one of four things. ' +
-             'Name it from the list before you go anywhere. A wrong name costs a move.',
+             'Name it from the list and the drawings before you go anywhere. A wrong name costs a move.',
       rules: [
           'The list is what the supervisor in this made-up building reports for each controller: online, offline or flaky. ' +
               'Flaky means dropping offline and coming back. The router and the switch are not on the list.',
-          'Every network has a drawing of its route, and on this level every drawing is complete and right. ' +
-              'Switch a drawing on to see its line.',
+          'Every network has a drawing of its route, and every drawing is complete and right. ' +
+              'Turn a drawing on to see its line.',
           'One of four things is wrong on a call: a break in a cable, one controller without power, ' +
               'a controller transmitting when it should not (the troublemaker), or the router without power. ' +
-              'Name it from the list first. The right name is free and a wrong name costs one move.',
+              'Name it first, from the list and the drawings. The right name is free and a wrong name costs one move.',
           'In this building a break takes every controller past it on its trunk offline, and none before it. ' +
               'A controller without power passes the trunk through, so only that controller is offline.',
           'In this building a troublemaker makes every controller on its trunk flaky and takes none offline. ' +
-              'Every trunk starts at the router, and with the router without power the trunks are offline and the IP runs are online.',
+              'Every trunk in this building starts at the router, and with the router without power the trunks are offline and the IP runs are online.',
           'For a break, a controller without power or the router, you make stops. ' +
               'A stop is one trip to one controller, or to the router or the switch. ' +
-              'It shows the trunk on both sides as far as the next device each way: ' +
-              'live (tied to the router or the switch), dead (cut off from it) or broken. ' +
-              'It finds a break on either side, and at an offline controller it says whether the controller has power.',
+              'It finds a break on either side. ' +
+              'When it does not, it shows the trunk on both sides as far as the next device each way: ' +
+              'live (the router or the switch reaches it) or dead (it does not). ' +
+              'At an offline controller it also says whether the controller has power.',
           'For a troublemaker you split its trunk. A split past a controller leaves that controller and everything ' +
               'nearer the router connected, and cuts off everything past it. Only one split is open at a time. ' +
               'A new one joins the trunk again and splits it at the new spot.',
@@ -270,9 +276,15 @@ function specOneCallClose(f, m, clean) {
     return specCallScore(f, m) + ' ' + specShiftDone(1, m, clean ? 1 : 0, specTarget(f), f.kind === 'talker');
 }
 
-// 4.6: the found object and the find's words before the score.
+// 4.6: the found object and the find's words before the score, as
+// textAt(finder). 15.1: a break found AT a controller the list shows
+// offline (3.4's table, specStatus) opens with that controller's power
+// line. Found at an online controller or at the router, it has none. A
+// controller without power and the router read the same at their one
+// finder.
 function specFound(f) {
     const route = f.net ? routeOf(f.net) : null;
+    const powerAt = (finder) => (!isHeadId(finder) && specStatus(f, finder, null) === 'offline' ? shortOf(finder) + ' has power. ' : '');
     if (f.kind === 'break') {
         const net = NETS[f.net];
         const up = route[f.at - 1];
@@ -282,8 +294,8 @@ function specFound(f) {
             ' is online, and every one from ' + shortOf(down) + ' to the end of the run is offline. In this building a break ' +
             'cuts off everything past it and nothing before it, so it had to be between those two.';
         return { found: { type: 'break', net: f.net, up, down }, finders: [up, down],
-            text: 'Found it. The break is between ' + shortOf(up) + ' and ' + shortOf(down) + '. ' + reason, reason,
-            summary: 'Break between ' + shortOf(up) + ' and ' + shortOf(down) };
+            textAt: (finder) => 'Found it. ' + powerAt(finder) + 'The break is between ' + shortOf(up) + ' and ' + shortOf(down) + '. ' + reason,
+            reason, summary: 'Break between ' + shortOf(up) + ' and ' + shortOf(down) };
     }
     if (f.kind === 'trunk-dark') {
         const down = route[0];
@@ -291,20 +303,20 @@ function specFound(f) {
             shortOf(down) + ' to the end of the run. In this building a break cuts off everything past it and nothing before it, ' +
             'so it had to be between the router and ' + shortOf(down) + '.';
         return { found: { type: 'break', net: f.net, up: 'ROUTER', down }, finders: [down, 'ROUTER'],
-            text: 'Found it. The break is between the router and ' + shortOf(down) + '. ' + reason, reason,
-            summary: 'Break between the router and ' + shortOf(down) };
+            textAt: (finder) => 'Found it. ' + powerAt(finder) + 'The break is between the router and ' + shortOf(down) + '. ' + reason,
+            reason, summary: 'Break between the router and ' + shortOf(down) };
     }
     if (f.kind === 'unpowered') {
         const id = route[f.at];
         const reason = 'In this building a controller without power on a trunk still passes the trunk through, so only ' +
             shortOf(id) + ' is offline.';
         return { found: { type: 'unpowered', net: f.net, device: id }, finders: [id],
-            text: 'Found it. ' + shortOf(id) + ' has no power. ' + reason, reason, summary: shortOf(id) + ' without power' };
+            textAt: () => 'Found it. ' + shortOf(id) + ' has no power. ' + reason, reason, summary: shortOf(id) + ' without power' };
     }
     if (f.kind === 'router') {
         const reason = 'Every trunk in this building starts at the router, so trunks A, B and C are all offline.';
         return { found: { type: 'router', device: 'ROUTER' }, finders: ['ROUTER'],
-            text: 'Found it. The router has no power. ' + reason, reason, summary: 'The router without power' };
+            textAt: () => 'Found it. The router has no power. ' + reason, reason, summary: 'The router without power' };
     }
     const id = route[f.at];
     return { found: { type: 'talker', net: f.net, device: id }, finders: [],
@@ -348,7 +360,7 @@ const HEAD_SPANS = {
 function specStop(f, id) {
     const fd = specFound(f);
     if (fd.finders.indexOf(id) !== -1) {
-        return { code: 'found', text: fd.text + ' ' + specOneCallClose(f, 1, true), reason: fd.reason, found: fd.found, miss: null };
+        return { code: 'found', text: fd.textAt(id) + ' ' + specOneCallClose(f, 1, true), reason: fd.reason, found: fd.found, miss: null };
     }
     let miss;
     if (isHeadId(id)) {
@@ -422,7 +434,8 @@ function specWrong(picked, f) {
 
 // 4.10: a model of one talker call, the lesson's arithmetic, kept beside
 // the engine's shift. act(id) returns what 4.10 says the result is, for a
-// one-call shift with no wrong name.
+// one-call shift with no wrong name. The main split sentence is 15.3's:
+// "{Net} split past {short}. Connected: ... Cut off: ... {verdict}".
 function specTalkerModel(f) {
     const route = routeOf(f.net);
     const n = route.length;
@@ -468,8 +481,8 @@ function specTalkerModel(f) {
         const verdict = stable
             ? (narrowed ? 'The connected part is stable, so the troublemaker is in the part cut off.' : 'The connected part is stable, which the earlier splits already told you.')
             : (narrowed ? 'The connected part is flaky, so the troublemaker is in it.' : 'The connected part is flaky, which the earlier splits already told you.');
-        const text = capFirst(net.name) + ' split past ' + c.short + ': ' + NI.listText(route.slice(0, s + 1)) + ' connected, ' +
-            NI.listText(route.slice(s + 1)) + ' cut off. ' + verdict;
+        const text = capFirst(net.name) + ' split past ' + c.short + '. Connected: ' + NI.listText(route.slice(0, s + 1)) +
+            '. Cut off: ' + NI.listText(route.slice(s + 1)) + '. ' + verdict;
         if (st.lo === st.hi) {
             st.solved = true;
             const clean = st.idle === 0 && st.splits <= specPar(f);
@@ -1806,7 +1819,7 @@ test.describe('network-isolation engine', () => {
         expect(r.text).toBe('206 is the last controller on Trunk B, so nothing is cut off past it. May still hold the fault: 101 to 106, B-1, B-2, 212 to 207 and 201 to 206.');
         r = NI.act(st, '106');
         expect(r.code).toBe('cut-off-part');
-        expect(r.text).toBe('Trunk B split past 106: 101 to 106 connected, B-1, B-2, 212 to 207 and 201 to 206 cut off. ' +
+        expect(r.text).toBe('Trunk B split past 106. Connected: 101 to 106. Cut off: B-1, B-2, 212 to 207 and 201 to 206. ' +
             'The connected part is stable, so the troublemaker is in the part cut off. May still hold the fault: B-1, B-2, 212 to 207 and 201 to 206.');
         expect(r.reason).toBe('The connected part is stable, so the troublemaker is in the part cut off.');
         r = NI.act(st, '106');
@@ -1815,7 +1828,7 @@ test.describe('network-isolation engine', () => {
             reason: '', device: '106', moves: 6, solved: false });
         r = NI.act(st, '105');
         expect(r.code).toBe('known-stable');
-        expect(r.text).toBe('Trunk B split past 105: 101 to 105 connected, 106, B-1, B-2, 212 to 207 and 201 to 206 cut off. ' +
+        expect(r.text).toBe('Trunk B split past 105. Connected: 101 to 105. Cut off: 106, B-1, B-2, 212 to 207 and 201 to 206. ' +
             'The connected part is stable, which the earlier splits already told you. May still hold the fault: B-1, B-2, 212 to 207 and 201 to 206.');
         r = NI.act(st, '203');
         expect(r.code).toBe('connected-part');
@@ -1828,6 +1841,13 @@ test.describe('network-isolation engine', () => {
         // one known-flaky. Nine counted splits in all.
         expect(st.calls[0].idle).toBe(7);
         expect(NI.view(st).moves.total).toBe(9);
+
+        // 15.3's own example, word for word.
+        const ex = namedShift(2, fault('talker', 'B', 14));
+        r = NI.act(ex, 'B-1');
+        expect(r.code).toBe('cut-off-part');
+        expect(r.text).toBe('Trunk B split past B-1. Connected: 101 to 106 and B-1. Cut off: B-2, 212 to 207 and 201 to 206. ' +
+            'The connected part is stable, so the troublemaker is in the part cut off. May still hold the fault: B-2, 212 to 207 and 201 to 206.');
     });
 
     // ── 17 ─────────────────────────────────────────────────────────────
@@ -1857,7 +1877,7 @@ test.describe('network-isolation engine', () => {
                 c.check(v.moves.total === 1 && v.moves.wrongNames === 1 && v.phase === 'name', () => where() + ': a wrong name costs one, once');
                 // act before the right name: free.
                 const early = NI.act(shift, '101');
-                c.check(sameResult(early, { code: 'name-first', counted: false, text: 'Name the problem first. The list is enough to do it.', reason: '' }),
+                c.check(sameResult(early, { code: 'name-first', counted: false, text: 'Name the problem first. The list and the drawings are enough to do it.', reason: '' }),
                     () => where() + ': act before the name ' + resultText(early));
                 const right = NI.name(shift, specRightName(f));
                 c.check(right.code === 'name-right', () => where() + ': then the right name');
@@ -1910,15 +1930,15 @@ test.describe('network-isolation engine', () => {
         const c = checker();
         // Every result the sweeps of 15 to 17 produce, plus every view text
         // and readout label of a full shift on each level.
-        const results = [];                     // { kind: 'stop' | 'split' | 'name' | 'next', r, id }
-        for (const { id, first, second } of sweepStops()) {
-            results.push({ kind: 'stop', r: first, id }, { kind: 'stop', r: second, id });
+        const results = [];                     // { kind: 'stop' | 'split' | 'name' | 'next', r, id, f (stops) }
+        for (const { f, id, first, second } of sweepStops()) {
+            results.push({ kind: 'stop', r: first, id, f }, { kind: 'stop', r: second, id, f });
         }
         for (const { results: rs } of sweepSplitPairs()) rs.forEach(({ id, got }) => results.push({ kind: 'split', r: got, id }));
         for (const { f, first, again, shift } of sweepNames()) {
             results.push({ kind: 'name', r: first }, { kind: 'name', r: again });
             if (!shift.calls[0].named) {
-                results.push({ kind: 'stop', r: NI.act(shift, '101'), id: '101' });
+                results.push({ kind: 'stop', r: NI.act(shift, '101'), id: '101', f });
                 NI.name(shift, specRightName(f));
             }
             results.push({ kind: 'name', r: NI.name(shift, 'break') });
@@ -1946,8 +1966,8 @@ test.describe('network-isolation engine', () => {
                         model.act(id);
                     }
                 } else {
-                    results.push({ kind: 'stop', r: NI.act(shift, 'SWITCH'), id: 'SWITCH' });
-                    results.push({ kind: 'stop', r: NI.act(shift, specFound(f).finders[0]), id: specFound(f).finders[0] });
+                    results.push({ kind: 'stop', r: NI.act(shift, 'SWITCH'), id: 'SWITCH', f });
+                    results.push({ kind: 'stop', r: NI.act(shift, specFound(f).finders[0]), id: specFound(f).finders[0], f });
                 }
                 const v = NI.view(shift);
                 others.push(v.startText, v.jobText, v.lists.offline.head, v.lists.flaky.head, v.lists.online, v.shift.text,
@@ -2007,6 +2027,27 @@ test.describe('network-isolation engine', () => {
             c.check(named.every((net) => allowed.indexOf(net) !== -1), () => 'a stop at ' + id + ' names ' + named + ': ' + r.text);
         }
         expect(stopChecks).toBeGreaterThan(105 * 48);
+
+        // 15.1: every counted stop at a controller the list shows offline
+        // holds "has power." or "has no power.", and opens with that
+        // controller's own power line (after "Found it. " on a find),
+        // whether it finds or misses. The status is 3.4's table
+        // (specStatus, held to the view's list by test 14). A stop never
+        // changes a status, so it is the status the stop was made under.
+        let offlineStops = 0;
+        let offlineFinds = 0;
+        for (const { kind, r, id, f } of results) {
+            if (kind !== 'stop' || !r.counted || isHeadId(id)) continue;
+            if (specStatus(f, id, null) !== 'offline') continue;
+            offlineStops += 1;
+            if (r.code === 'found') offlineFinds += 1;
+            const holds = r.text.indexOf('has power.') !== -1 || r.text.indexOf('has no power.') !== -1;
+            const line = (r.code === 'found' ? 'Found it. ' : '') + shortOf(id) + ' has ';
+            const opens = r.text.startsWith(line + 'power.') || r.text.startsWith(line + 'no power.');
+            c.check(holds && opens, () => 'a stop at offline ' + id + ' (' + faultText(f) + ') says no power line first: ' + r.text);
+        }
+        expect(offlineStops, 'counted stops at an offline controller').toBeGreaterThan(0);
+        expect(offlineFinds, 'finds among them').toBeGreaterThan(0);
         finish(c);
 
         // The worked lines of 4.5, word for word.
@@ -2015,7 +2056,25 @@ test.describe('network-isolation engine', () => {
             'The break is not here. The trunk was already dead when it got to 206, so the break is back along the route, toward the router.');
         expect(NI.act(s, '303').text).toBe('Live trunk on both sides of 303. Nothing on Trunk C is offline. The trouble is on another network.');
 
-        // LEVELS deep-equals 3.5's listing.
+        // 15.1's finds, word for word: the power line at the offline
+        // controller, none at the online one or at the router.
+        const breakReason = 'Follow Trunk B on its drawing from the router: every controller as far as 210 is online, and every one ' +
+            'from 209 to the end of the run is offline. In this building a break cuts off everything past it and nothing before it, ' +
+            'so it had to be between those two.';
+        expect(NI.act(NI.newShift(1, NI.OPENING[1]), '209').text).toBe(
+            'Found it. 209 has power. The break is between 210 and 209. ' + breakReason + ' One move.');
+        expect(NI.act(NI.newShift(1, NI.OPENING[1]), '210').text).toBe(
+            'Found it. The break is between 210 and 209. ' + breakReason + ' One move.');
+        const darkReason = 'Follow Trunk C on its drawing from the router: every controller on it is offline, from 301 to the end of ' +
+            'the run. In this building a break cuts off everything past it and nothing before it, so it had to be between the router and 301.';
+        const oneCall = ' One move. Shift done: 1 call in 1 move. That is a clean shift.';
+        const dark = NI.act(namedShift(2, fault('trunk-dark', 'C', 0)), '301');
+        expect(dark.text).toBe('Found it. 301 has power. The break is between the router and 301. ' + darkReason + oneCall);
+        expect(dark.reason).toBe(darkReason);
+        expect(NI.act(namedShift(2, fault('trunk-dark', 'C', 0)), 'ROUTER').text).toBe(
+            'Found it. The break is between the router and 301. ' + darkReason + oneCall);
+
+        // LEVELS deep-equals 3.5's listing, as 15.2 rewords it.
         expect(plain(NI.LEVELS)).toEqual(SPEC_LEVELS);
         expect(plain(NI.LEVELS[0].rules)).toEqual(SPEC_LEVELS[0].rules);
         expect(plain(NI.LEVELS[1].rules)).toEqual(SPEC_LEVELS[1].rules);
@@ -2071,7 +2130,7 @@ test.describe('network-isolation engine', () => {
         const lucky = namedShift(2, fault('talker', 'A', 0));
         r = NI.act(lucky, '112');
         expect(r.code).toBe('found');
-        expect(r.text).toBe('Trunk A split past 112: 112 connected, 111 to 107 and 307 to 312 cut off. The connected part is flaky, so the troublemaker is in it. ' +
+        expect(r.text).toBe('Trunk A split past 112. Connected: 112. Cut off: 111 to 107 and 307 to 312. The connected part is flaky, so the troublemaker is in it. ' +
             'One controller left: 112 is the troublemaker. 1 move. Splitting what is left at the middle each time takes at most 4 on Trunk A. ' +
             'Shift done: 1 call in 1 move. That is a clean shift.');
         v = plain(NI.view(lucky));

@@ -125,13 +125,14 @@
 // as this building's rule or as a plain report of the list.
 //
 // A STOP, act(shift, id) while the unit is 'stop', is one trip to one
-// device. A stop that misses reports, in this order: the power at the
-// device when it is an offline controller (the owner's order, power
-// before the cable), then the wire on both sides as far as the next
-// device each way, then what that means. A stop that finds says what it
-// found and why the list looked as it did. A stop at a head that finds
-// nothing says the head has power and that each net starting there is
-// live. SPAN j of a route joins route[j - 1] (the head when j
+// device. A stop at a controller the list shows offline says that
+// controller's power first, whether it finds or misses (the owner's
+// order, power before the cable at the dead controller). After that, a
+// stop that misses reports the wire on both sides as far as the next
+// device each way, then what that means, and a stop that finds says what
+// it found and why the list looked as it did. A stop at a head that
+// finds nothing says the head has power and that each net starting
+// there is live. SPAN j of a route joins route[j - 1] (the head when j
 // is 0) to route[j], and a ring also has span n, back to its head. On the
 // faulted net of a break or a trunk-dark fault at b, spans before b are
 // live, span b is broken and spans after b are dead. With the router
@@ -145,11 +146,14 @@
 // A FIND closes the call. A break is found from the controller on either
 // side of it (or the router, for a trunk-dark break), a controller
 // without power from itself, the router from the router, and a talker by
-// the split that leaves one suspect. The find says why the list had to
-// look the way it did, as this building's rule. `found` is one of
-// { type: 'break', net, up, down } (up is 'ROUTER' for a trunk-dark
-// break), { type: 'unpowered', net, device }, { type: 'router', device }
-// and { type: 'talker', net, device }.
+// the split that leaves one suspect. A find at a controller the list
+// shows offline opens with its power line: "has power" before a break,
+// "has no power" for a controller without power. A find at an online
+// controller or at the router has no power line. The find says why the
+// list had to look the way it did, as this building's rule. `found` is
+// one of { type: 'break', net, up, down } (up is 'ROUTER' for a
+// trunk-dark break), { type: 'unpowered', net, device }, { type:
+// 'router', device } and { type: 'talker', net, device }.
 //
 // A SPLIT, act(shift, id) while the unit is 'split' (a talker call), is
 // the lesson's rule on the flaky trunk: the controller split past and
@@ -547,7 +551,9 @@ const NetworkIsolation = (function () {
 
     // ── The level table ──────────────────────────────────────────────
     // The strings are exact. The engine spec deep-compares rules and
-    // intro with the build spec's listing.
+    // intro with the build spec's listing: 3.5, with Level 1's rules 2 to
+    // 4, Level 2's intro and Level 2's rules 2, 3, 5 and 6 as 15.2 words
+    // them. From here on this table is the source of truth for them.
     const LEVELS = deepFreeze([
         { id: 1, title: 'Which network', button: 'Level 1 · Which network',
           names: [],
@@ -558,13 +564,14 @@ const NetworkIsolation = (function () {
           rules: [
               'The list is what the supervisor in this made-up building reports for each controller: online or offline. ' +
                   'The router and the switch are not on the list.',
-              'Every network has a drawing of its route, and on this level every drawing is complete and right. ' +
-                  'Switch a drawing on to see its line.',
-              'In this building a break takes every controller past it on its run offline, and none before it.',
+              'Every network has a drawing of its route, and every drawing is complete and right. ' +
+                  'Turn a drawing on to see its line.',
+              'In this building every run starts at the router or the switch. ' +
+                  'A break takes every controller past it on its run offline, and none before it.',
               'A stop is one trip to one controller, or to the router or the switch. ' +
-                  'It shows the trunk or cable on both sides as far as the next device each way: ' +
-                  'live (tied to the router or the switch), dead (cut off from it) or broken. ' +
                   'A stop finds the break when the break is on either side. ' +
+                  'When it does not, it shows the trunk or cable on both sides as far as the next device each way: ' +
+                  'live (the router or the switch reaches it) or dead (it does not). ' +
                   'At an offline controller it also says whether the controller has power.',
               'Looking is free. A stop at a new spot costs one move.',
           ] },
@@ -573,24 +580,25 @@ const NetworkIsolation = (function () {
           chip: 'Offline and flaky',
           evidence: ['list', 'addresses', 'asbuilt-a', 'asbuilt-b', 'asbuilt-c', 'ip'],
           intro: 'Six calls, and not all of them are breaks. One thing is wrong on each call, and it is one of four things. ' +
-                 'Name it from the list before you go anywhere. A wrong name costs a move.',
+                 'Name it from the list and the drawings before you go anywhere. A wrong name costs a move.',
           rules: [
               'The list is what the supervisor in this made-up building reports for each controller: online, offline or flaky. ' +
                   'Flaky means dropping offline and coming back. The router and the switch are not on the list.',
-              'Every network has a drawing of its route, and on this level every drawing is complete and right. ' +
-                  'Switch a drawing on to see its line.',
+              'Every network has a drawing of its route, and every drawing is complete and right. ' +
+                  'Turn a drawing on to see its line.',
               'One of four things is wrong on a call: a break in a cable, one controller without power, ' +
                   'a controller transmitting when it should not (the troublemaker), or the router without power. ' +
-                  'Name it from the list first. The right name is free and a wrong name costs one move.',
+                  'Name it first, from the list and the drawings. The right name is free and a wrong name costs one move.',
               'In this building a break takes every controller past it on its trunk offline, and none before it. ' +
                   'A controller without power passes the trunk through, so only that controller is offline.',
               'In this building a troublemaker makes every controller on its trunk flaky and takes none offline. ' +
-                  'Every trunk starts at the router, and with the router without power the trunks are offline and the IP runs are online.',
+                  'Every trunk in this building starts at the router, and with the router without power the trunks are offline and the IP runs are online.',
               'For a break, a controller without power or the router, you make stops. ' +
                   'A stop is one trip to one controller, or to the router or the switch. ' +
-                  'It shows the trunk on both sides as far as the next device each way: ' +
-                  'live (tied to the router or the switch), dead (cut off from it) or broken. ' +
-                  'It finds a break on either side, and at an offline controller it says whether the controller has power.',
+                  'It finds a break on either side. ' +
+                  'When it does not, it shows the trunk on both sides as far as the next device each way: ' +
+                  'live (the router or the switch reaches it) or dead (it does not). ' +
+                  'At an offline controller it also says whether the controller has power.',
               'For a troublemaker you split its trunk. A split past a controller leaves that controller and everything ' +
                   'nearer the router connected, and cuts off everything past it. Only one split is open at a time. ' +
                   'A new one joins the trunk again and splits it at the new spot.',
@@ -1159,8 +1167,15 @@ const NetworkIsolation = (function () {
         return { code: 'done', counted: false, text: 'This call is closed. ' + summaryOf(call.found) + '.', reason: '' };
     }
 
-    // The find's words for a stop (4.6). The talker's are the split's.
-    function foundWords(f, found) {
+    // The find's words for a stop at device d (4.6). The talker's are the
+    // split's. A break found AT a controller the list shows offline opens
+    // with that controller's power line, power before the cable at the
+    // dead controller as the owner does it (15.1). A find at an online
+    // controller or at the router has no power line. A controller without
+    // power is found at itself, and its find already opens with "has no
+    // power".
+    function foundWords(f, found, d) {
+        const power = !isHead(d) && statusOf(f, null, d) === 'offline' ? d.short + ' has power. ' : '';
         if (f.kind === 'break') {
             const net = NET[f.net];
             const up = DEVICE[found.up].short;
@@ -1169,14 +1184,14 @@ const NetworkIsolation = (function () {
                 ': every controller as far as ' + up + ' is online, and every one from ' + down +
                 ' to the end of the run is offline. In this building a break cuts off everything past it ' +
                 'and nothing before it, so it had to be between those two.';
-            return { text: 'Found it. The break is between ' + up + ' and ' + down + '. ' + reason, reason: reason };
+            return { text: 'Found it. ' + power + 'The break is between ' + up + ' and ' + down + '. ' + reason, reason: reason };
         }
         if (f.kind === 'trunk-dark') {
             const down = DEVICE[found.down].short;
             const reason = 'Follow ' + NET[f.net].name + ' on its drawing from the router: every controller on it is offline, from ' +
                 down + ' to the end of the run. In this building a break cuts off everything past it and nothing before it, ' +
                 'so it had to be between the router and ' + down + '.';
-            return { text: 'Found it. The break is between the router and ' + down + '. ' + reason, reason: reason };
+            return { text: 'Found it. ' + power + 'The break is between the router and ' + down + '. ' + reason, reason: reason };
         }
         if (f.kind === 'unpowered') {
             const short = DEVICE[found.device].short;
@@ -1419,7 +1434,7 @@ const NetworkIsolation = (function () {
         if (stopFinds(f, d)) {
             call.solved = true;
             call.found = foundOf(f);
-            const words = foundWords(f, call.found);
+            const words = foundWords(f, call.found, d);
             return { code: 'found', counted: true, text: words.text + ' ' + closingText(shift), reason: words.reason };
         }
         call.stopped.push(d.id);
@@ -1432,7 +1447,9 @@ const NetworkIsolation = (function () {
     // is past the split, and raises lo to the index + 1; flaky lowers hi
     // to the index. Solved when lo === hi. Only one split is open at a
     // time, so apart from the lesson's clause "May still hold the fault",
-    // no split sentence says "still", "stays" or "went".
+    // no split sentence says "still", "stays" or "went". The main split
+    // sentence is 15.3's: "{Net} split past {short}. Connected: ... Cut
+    // off: ... {verdict}".
     function suspectRange(call, f) {
         return call.suspects ? { lo: call.suspects.lo, hi: call.suspects.hi } : { lo: 0, hi: routeOf(f.net).length - 1 };
     }
@@ -1497,8 +1514,8 @@ const NetworkIsolation = (function () {
                 ? 'The connected part is flaky, so the troublemaker is in it.'
                 : 'The connected part is flaky, which the earlier splits already told you.';
         }
-        const text = cap(trunk.name) + ' split past ' + d.short + ': ' + listText(route.slice(0, s + 1)) +
-            ' connected, ' + listText(route.slice(s + 1)) + ' cut off. ' + verdict;
+        const text = cap(trunk.name) + ' split past ' + d.short + '. Connected: ' + listText(route.slice(0, s + 1)) +
+            '. Cut off: ' + listText(route.slice(s + 1)) + '. ' + verdict;
         if (r.lo === r.hi) {
             call.solved = true;
             call.found = { type: 'talker', net: f.net, device: route[r.lo] };
@@ -1520,7 +1537,7 @@ const NetworkIsolation = (function () {
         if (call.solved) {
             result = doneResult(call);
         } else if (!call.named) {
-            result = { code: 'name-first', counted: false, text: 'Name the problem first. The list is enough to do it.', reason: '' };
+            result = { code: 'name-first', counted: false, text: 'Name the problem first. The list and the drawings are enough to do it.', reason: '' };
         } else if (f.kind === 'talker') {
             result = splitAt(shift, call, f, d);
         } else {
