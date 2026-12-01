@@ -15,14 +15,19 @@
 // THE NUMBERS. Tests are numbered in the order the engine was built, so
 // each build step added its own in order. The pinned figures (34 and 109
 // deals, the opening shifts, the repair-loop counts, the reach seeds, the
-// largest step, and the totals for the three scripted players) were
-// worked out before the engine was written, and it is held to them.
+// largest step, and the totals for the three scripted players) are
+// written out here as literals, and the engine is held to them.
 // Where a test re-derives something, it does so from the rules written
-// out here. Three oracles lean on an engine helper that another test pins
-// on its own: specPar calls NI.splitsFor (pinned in test 6), the split
-// model builds its lists with NI.listText (pinned in test 7, and by the
-// literal split sentences in tests 16 and 19), and test 10 re-derives the
-// raw draws with NI.rng (pinned in test 6).
+// out here. These oracles lean on an engine helper that another test
+// pins on its own: specPar, and test 20's bound on a troublemaker call,
+// call NI.splitsFor (pinned in test 6; test 20 also pins the bound's
+// largest values as the literals 4, 5 and 3); the split model builds its
+// lists with NI.listText (pinned in test 7, and by the literal split
+// sentences in tests 16 and 19); and test 10 re-derives the raw draws
+// with NI.rng (pinned in test 6) and reads the rooms its comments name
+// off NI.routeAt (pinned in test 3). Test 19's scripted player with
+// mistakes also draws its choices from NI.rng, as a source of choices
+// and not as an oracle.
 //
 // check(cond, message) is expect()'s cheap cousin for sweeps: it counts
 // checks and collects failures, and every sweep ends on real expect()s
@@ -618,8 +623,8 @@ const PLAYERS = [
 
 // Every player on every deal, each deal a one-call shift from shiftFrom.
 // "Moves" is view().shift.moves once the shift is done. Worked out once a
-// worker and never changed by a test: the records are read-only, so
-// sharing them cannot couple two tests.
+// worker, then deep-frozen, so no test can change a record and sharing
+// them cannot couple two tests.
 let PLAYS = null;
 function allPlays() {
     if (PLAYS) return PLAYS;
@@ -638,7 +643,7 @@ function allPlays() {
             PLAYS[level].push({ f, key: faultText(f), by });
         }
     }
-    return PLAYS;
+    return deepFreeze(PLAYS);
 }
 
 // A player's moves on a call depend only on the call's fault, so the seed
@@ -1305,13 +1310,23 @@ test.describe('network-isolation engine', () => {
             return a === b;
         };
         let views = 0;
-        const hides = (v, where) => {
+        // `earned` is the suspects the player has earned so far, worked out
+        // here from the split rules, not read from the view: none before a
+        // split that narrows. A device carries a mark, and its spoken name a
+        // mark's suffix, exactly when it is one of those, and that mark is
+        // 'suspect': no found mark before the call is closed, and no
+        // suspect mark before the first split that narrows.
+        const hides = (v, where, earned) => {
             views += 1;
+            const own = earned || [];
             const keys = allKeys(v, new Set());
             c.check(!keys.has('fault') && !keys.has('faults') && !keys.has('at'), () => where + ': a key that names the fault');
             c.check(v.marks.length === 0, () => where + ': marks before the call is closed');
             c.check(v.shift.par === null && v.shift.target === null, () => where + ': par or target before the shift is done');
-            c.check(v.devices.every((d) => d.mark !== 'found'), () => where + ': a found mark before the call is closed');
+            const unearned = v.devices.filter((d) => d.mark !== (own.indexOf(d.id) !== -1 ? 'suspect' : null) ||
+                /, (suspect|found)$/.test(d.aria) !== (own.indexOf(d.id) !== -1));
+            c.check(unearned.length === 0, () => where + ': marks the player has not earned (or earned and not shown): ' +
+                unearned.map((d) => d.id + ' ' + d.mark + ' "' + d.aria + '"').join('; '));
             c.check(samePlain(v, JSON.parse(JSON.stringify(v))), () => where + ': not plain data');
         };
         // What the engine hands back is a copy. unchanged() tramples every
@@ -1366,9 +1381,9 @@ test.describe('network-isolation engine', () => {
                     const mid = Math.floor((route.length - 1) / 2);
                     keeps(shift, NI.act(shift, route[mid]), where + ' middle split');                 // always narrows
                     const v2 = NI.view(shift);
-                    hides(v2, where + ' after a middle split');
-                    unchanged(shift, where + ' split');
                     const want = f.at > mid ? route.slice(mid + 1) : route.slice(0, mid + 1);
+                    hides(v2, where + ' after a middle split', want);
+                    unchanged(shift, where + ' split');
                     c.check(canon(plain(v2.suspects)) === canon(want), () => where + ': suspects ' + v2.suspects);
                     // Split the suspects at the middle until the find.
                     for (let guard = 0; guard < 10 && NI.view(shift).phase === 'work'; guard++) {
@@ -1394,7 +1409,10 @@ test.describe('network-isolation engine', () => {
         // talker deal a nothing-past, a middle split and the later splits.
         expect(kept).toBeGreaterThan(109 * 2 + 105 * 2 + 38 * 2);
 
-        // H4: the opening pictures name their fault.
+        // H4: at each level, every opening picture but a troublemaker's
+        // names its fault: no two of those deals open on the same picture.
+        // A troublemaker's names only its trunk: a trunk's troublemakers
+        // share one picture, and no other deal opens on it.
         expect(new Set(opening[1].map((o) => o.s)).size).toBe(34);
         expect(new Set(opening[2].map((o) => o.s)).size).toBe(74);
         const nonTalker = opening[2].filter((o) => o.f.kind !== 'talker').map((o) => o.s);
@@ -2270,7 +2288,9 @@ test.describe('network-isolation engine', () => {
         expect(v.shift).toEqual({ moves: 1, done: true, clean: 1, par: 4, target: 4, text: 'Shift done: 1 call in 1 move. That is a clean shift.' });
         expect(v.score).toEqual([{ call: 1, moves: 1, par: 4, clean: true, text: 'Call 1: 1 move. 112 transmitting when it should not.' }]);
 
-        // The case the first draft got wrong.
+        // A troublemaker call and a call closed by stops on one shift: the
+        // shift line quotes the sum of the pars (3 + 1 = 4), never the sum
+        // of the targets (2 + 1 = 3).
         const drafted = NI.shiftFrom(2, [[fault('talker', 'C', 2)], [fault('unpowered', 'A', 3)]]);
         NI.name(drafted, 'talker');
         expect(NI.act(drafted, '303').code).toBe('connected-part');     // the middle of 301 to 306
@@ -2375,6 +2395,15 @@ test.describe('network-isolation engine', () => {
                 paths += 1;
                 if (own) ownPaths += 1;
                 mid.check(vw.phase === 'done' && vw.last.code === 'found', () => where() + ': not closed by a find, ' + vw.phase);
+                // The find names the real troublemaker, in its mark, on its
+                // box and in its words, whichever middles led there.
+                const talker = route[f.at];
+                mid.check(canon(plain(vw.marks)) === canon([{ type: 'talker', net: f.net, device: talker }]),
+                    () => where() + ': the find is marked ' + canon(plain(vw.marks)) + ', not ' + talker);
+                mid.check(vw.devices.filter((d) => d.mark === 'found').map((d) => d.id).join(' ') === talker,
+                    () => where() + ': the found box is not on ' + talker);
+                mid.check(vw.last.text.indexOf(' One controller left: ' + shortOf(talker) + ' is the troublemaker. ') !== -1,
+                    () => where() + ': the find does not name ' + talker + ': ' + vw.last.text);
                 const said = SAYS.exec(vw.last.text);
                 if (!mid.check(!!said, () => where() + ': no talker sentence in ' + vw.last.text)) return;
                 const [m, par] = said.slice(1, 3).map(Number);
@@ -2910,9 +2939,12 @@ test.describe('network-isolation engine', () => {
         // Probe 3: the players are blind to the fault. Talker deals on one
         // trunk open on deep-equal views, and every player's moves agree up
         // to and including its first act. A player handed a deep-frozen
-        // plain copy of a view moves as it does on the view itself, so it
-        // reads only that data and writes none of it. And reading or
-        // playing never changes a shift.
+        // plain copy of a view moves as it does on the view itself, and
+        // writes none of it: the engine runs in strict mode, so a write to
+        // the frozen copy would throw. That alone does not show a player
+        // reads only the view, since both calls follow the same
+        // NI.view(shift), and state the engine kept from that call would
+        // steer both alike. And reading or playing never changes a shift.
         const p3 = checker();
         for (const net of TRUNKS) {
             const deals = NI.deals(2).filter((x) => x.kind === 'talker' && x.net === net);

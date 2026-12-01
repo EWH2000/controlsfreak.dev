@@ -22,8 +22,12 @@
 // PURE — no DOM, no timers, no storage, no Math.random, no clock. Every
 // draw comes from a seed the caller passes in, so a shift is a pure
 // function of (level, seed) and the specs can reason about any shift the
-// page can deal. Every rule and every sentence the game can say lives in
-// this file. The page draws what view() returns and passes clicks in.
+// page can deal. Every rule lives in this file, and so does every
+// sentence the game says but the page's own words, which are not here:
+// its intro, the legend's fixed rows, the scope note, its headings and
+// the drawings' labels, the readout hints, the "No." and "Yes." before a
+// name, its accessible names and the moves line. The page draws what
+// view() returns and passes clicks in.
 //
 // ── THE MODEL (made up, and the page says so) ────────────────────────
 // BUILDING is the whole building as one deep-frozen object:
@@ -91,11 +95,11 @@
 // offline, and no fault is on an IP run. Level 1: the break is never on
 // the IP ring), and the engine spec sweeps every deal for each.
 //
-// A CALL HOLDS A LIST OF FAULTS. In this part the list is always exactly
-// one fault long and every rule reads faults[0]. The list is there so a
-// later level with two faults on one call changes no exported shape. How
-// two faults on one call combine is written nowhere, on purpose, and the
-// engine throws on a call whose list is not exactly one fault long.
+// A CALL HOLDS A LIST OF FAULTS. The list is always exactly one fault
+// long: every rule reads faults[0], and the engine throws on a call whose
+// list is not exactly one fault long. Because it is a list, a call's
+// exported shape does not depend on how many faults it holds. Nothing in
+// this file says how two faults on one call would combine.
 //
 // A SHIFT is six calls dealt from one seed. DECKS holds the six cards of
 // each level. newShift() shuffles them with five draws, then takes two
@@ -109,8 +113,10 @@
 // ── THE LEVELS ───────────────────────────────────────────────────────
 //   Level 1, Which network   six breaks: two on Trunk A, two on Trunk B,
 //                            one on Trunk C, one on the IP chain. Stops
-//                            only. Nothing on the screen says which
-//                            network a controller is on but the drawings.
+//                            only. Before a stop, nothing on the screen
+//                            says which network a controller is on but
+//                            the drawings (a stop names its controller's
+//                            own network).
 //   Level 2, Name it first   two breaks, one whole trunk offline (a
 //                            'trunk-dark' break next to the router), one
 //                            controller without power, one talker and the
@@ -126,7 +132,8 @@
 // first time and is free after that. No name sentence says which trunk,
 // and none says a cause as a fact about real cables: every right name
 // reads "Of the four, that is ...", and every wrong one gives its reason
-// as this building's rule or as a plain report of the list.
+// as this building's rule, as a plain report of the list, or as what the
+// name itself means (a break is on one trunk).
 //
 // A STOP, act(shift, id) while the unit is 'stop', is one trip to one
 // device. A stop at a controller the list shows offline says that
@@ -211,8 +218,9 @@
 //   evidence  uses all the evidence: names what read() reads, stops at
 //             read()'s first, and splits at the middle of the suspects.
 // read(view) takes a route only from a print the view offers that
-// printComplete passes, never from BUILDING.nets[].route. In this part
-// those are the same, and at a later level they will not be. Its talker
+// printComplete passes, never from BUILDING.nets[].route, so it knows a
+// route only when a drawing on offer shows it. Levels 1 and 2 offer a
+// complete print of every net, so today it knows every route. Its talker
 // case also covers a split that leaves nothing flaky (the troublemaker
 // cut off), by the suspects the view already shows.
 //
@@ -352,7 +360,8 @@
 // Consumers: simulators/network-fault-isolation.html (a hidden page).
 // deals, shiftFrom, read, player and truth are for the specs only, and
 // the page's spec fails if its inline script names any of them.
-// Tests: tests/network-isolation-engine.spec.js (pure-Node vm loader).
+// Tests: tests/network-isolation-engine.spec.js (pure-Node vm loader) and
+// tests/network-fault-isolation.spec.js (drives the built page).
 // ──────────────────────────────────────────────────────────────────────
 
 'use strict';
@@ -1297,7 +1306,8 @@ const NetworkIsolation = (function () {
     };
 
     // A wrong name's words, by the name picked and the fault. Every reason
-    // is this building's rule or a plain report of the list.
+    // is this building's rule, a plain report of the list, or what the
+    // name itself means (a break is on one trunk).
     function wrongWords(f, picked) {
         const flakyOnly = 'Nothing is offline. A whole trunk is flaky.';
         let not;
@@ -1772,9 +1782,10 @@ const NetworkIsolation = (function () {
     // Each print's runs as drawn, when the print is complete: the run's
     // net and its controllers in drawn order. null for a print that is
     // not complete. read() takes a route only from here, never from
-    // BUILDING.nets[].route: in this part the two are the same thing, and
-    // at a later level they will not be. Prints are frozen, so this is
-    // worked out once.
+    // BUILDING.nets[].route, so it knows a route only when a drawing on
+    // offer shows it. Levels 1 and 2 offer a complete print of every net,
+    // so today the two give the same routes. Prints are frozen, so this
+    // is worked out once.
     const DRAWN = {};
     Object.keys(BUILDING.prints).forEach((id) => {
         DRAWN[id] = printComplete(id)
