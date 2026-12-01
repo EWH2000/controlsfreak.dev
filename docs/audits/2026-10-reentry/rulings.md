@@ -1575,3 +1575,71 @@ Dispositions (the assistant's, not his words):
   as covering one wave, because its runs go one item at a time. The
   board tells him so and asks him to say if he meant all of the
   short quizzes.
+
+## 35. The lowest-number habit, a quiet comm card, and a second quiz wave *(2026-12-01, evening)*
+
+After the fifth bank wave was merged he wrote, in full:
+
+> After reflecting on the game questions, I think the main difficulty
+> issues comes from the early levels being such that most
+> instinctualy select the lowest number offline device. I'm not sure
+> how to avoid that without going back to it just being a coin flip
+> if the trunk is the other way. Also a small note, an MSTP
+> controller can have power and still be offline on it's own, the
+> comm card doesn't always fail in a violent way. Your naming is
+> decent for now, I can't think of anything better, and if I can
+> it's not like text change is hard. I agree with the rules you made
+> for the building. That may not answer all but I want to see where
+> that gets us. Also you did take my answer correct as far as just
+> running one bank of quizzes. You can start another quiz
+> improvement workflow while you analyze and act on my answers to
+> the game questions. Make sure to keep any I didn't answer on the
+> board so I don't forget.
+
+Dispositions (the assistant's, not his words):
+
+- **Why the early levels are easy is his finding, and the fix is
+  left to the assistant.** He names the cause and says he does not
+  see a fix that is not a coin flip. That is read as the problem to
+  solve, with no fix ruled. Measured on `main` before any change,
+  over the break calls of 2,000 shifts a level: a stop at the
+  offline controller with the lowest MAC finds the break on 86% of
+  them at Level 1 and 85% at Level 2, and a stop at the lowest room
+  number on 72% at both. The assistant's answer keeps every wire
+  where it is and renumbers the rooms, odd along the north side of
+  a wing and even along the south, with each MAC following its room
+  number, so that only the drawing says which offline controller is
+  first on the wire. That is the assistant's call, and he judges it
+  by playing.
+- **A field fact, in his words.** "an MSTP controller can have power
+  and still be offline on it's own, the comm card doesn't always
+  fail in a violent way." This is a source for page copy. The game's
+  rule that one controller offline on its own has no power becomes:
+  it has no power, or it has power and a comm card that has failed
+  quietly. "Failed quietly" is the assistant's wording for "doesn't
+  always fail in a violent way". No lesson is changed on the
+  strength of it in this run.
+- **The name stays for now.** "Your naming" is read as the page's
+  name, "Network Fault Isolation", which the board had asked him
+  about. It stays. He has not called it final ("for now"), and
+  launching the page is still his.
+- **The five rules of the building are agreed.** "I agree with the
+  rules you made for the building" is read as the five rules the
+  board listed as the assistant's, (a) to (e). Rule (e), that one
+  controller offline has no power, is agreed as amended by his own
+  fact in the same message. The sixth rule in that board line, about
+  a controller transmitting when it should not, was put to him as
+  the lesson's own and not as one the assistant made. It is not
+  recorded as answered.
+- **What is still open, by his own account.** "That may not answer
+  all". Open and kept on the board, as he asked: what reads wrong,
+  what the next level should add first, the six levels, and the
+  rule about a controller transmitting when it should not.
+- **One wave a word.** He confirms the reading in section 34: his
+  earlier word covered one wave of quizzes.
+- **His word for this run.** "You can start another quiz improvement
+  workflow while you analyze and act on my answers to the game
+  questions." Two things at once, one pull request each: a sixth
+  wave of quiz banks, and the game changes above. It is again read
+  as one wave.
+- **Not a launch.** Nothing in his message makes the game public.
