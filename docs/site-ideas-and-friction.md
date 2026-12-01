@@ -6626,24 +6626,32 @@ the reply he answered, and he did not comment on any level.
     already knows the route that the two disagreeing prints were
     drawn to hide. Those two prints and the building owner's line
     are in the engine as data, and no level offers them.
-  - **The honesty rule has a hole for later.** The engine's check
-    that a drawing is honest passes one that takes a chain back to
-    its head. No level offers such a drawing. Before any level
-    offers a partial one, the rule needs "on a chain the head is
-    drawn only as the first stop".
+  - **The honesty rule has two holes for later.** The engine's
+    check that a drawing is honest passes one that takes a chain
+    back to its head, and one that draws the ring with an open end.
+    No level offers such a drawing. Before any level offers a
+    partial or out-of-date one, the rule needs "the head is drawn
+    only where the real run has it" and "a ring has no open end".
   - **A new shift tells a careful player one thing.** It never
     opens on the call the last one opened on, so on 21 of 2,000
     Level 2 shifts a troublemaker call on the same trunk cannot be
     the controller just found. Left as small.
-  - **Three rules of the made-up building have no source** in his
-    words or in a lesson. They are the assistant's, the game says
-    each as this building's rule, and they are put to him on the
-    board. With the router without power the IP controllers stay
-    online. A whole trunk offline is dealt as a break between the
-    router and the trunk's first controller. A controller
-    transmitting when it should not makes its whole trunk flaky
-    and takes nothing offline, where his words were that such a
-    device can "take others down".
+  - **Five rules of the made-up building have no source** in his
+    words or in a lesson. The engine's header lists them: the
+    router and the switch are not on the supervisor's list; every
+    trunk offline is read as the router without power; the IP runs
+    stay online while the router has none; a whole trunk offline is
+    read as a break next to the router; and one offline controller
+    is read as a controller without power. They are the
+    assistant's, the game says each as this building's rule, and
+    all five are put to him on the board. A sixth is the lesson's
+    own picture, from its third job: a controller transmitting when
+    it should not makes its whole trunk flaky and takes nothing
+    offline. Of the lesson's jobs he wrote "3 is great", which was
+    read as approval of that job as played. His earlier words were
+    that such a device can "take others down". The board asks about
+    it too. If he says it is wrong, the lesson's game changes with
+    this one.
   - **One wording follows his order,** "I would check the power
     before the cable at the dead controller": a stop at an offline
     controller says its power first, also when it finds the break.
