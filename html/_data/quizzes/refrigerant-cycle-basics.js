@@ -9,6 +9,24 @@
 // cf_quiz_refrigerant-cycle-basics_* localStorage keys. Pairs with the
 // Refrigerant Cycle Basics lesson; learnMore hrefs deep-link its <h2>
 // anchors.
+//
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset (buildQueue() in quiz-engine.js). Coverage tracks
+// the lesson's sections — the four components (heat moved rather than
+// made, what each component does, and the two common types of
+// metering device), high side vs. low side, the pressure-temperature
+// lock and the pipe run where it stops holding (the suction line), the
+// cycle end to end (the two pressures moving together, the gap between
+// the two saturation temperatures), and what the lesson sets up next
+// (a running compressor versus a cycle running right).
+//
+// File order matters here: the page's default order is sequential, and
+// a sampled run in that order keeps the order below. Each of these
+// sits ahead of existing questions whose explanation or choice text
+// would answer it: heat-moved-not-made before condenser-high-side, and
+// pressures-move-together before compressor-lift and two-pressures.
+// Keep them there.
 
 module.exports = [
     // ── The four components ────────────────────────────────
@@ -41,6 +59,20 @@ module.exports = [
         tags: ['refrigeration', 'cycle']
     },
     {
+        type: 'mcq',
+        id: 'heat-moved-not-made',
+        prompt: 'In cooling mode the refrigerant picks up heat from the indoor air at the evaporator. What becomes of that heat?',
+        choices: [
+            { id: 'a', text: 'It\'s used up as the liquid boils, so the vapor leaving the coil carries none of it.' },
+            { id: 'b', text: 'It\'s turned into pressure by the compressor, which is why the discharge reads high.' },
+            { id: 'c', text: 'It\'s carried to the condenser and given up to outdoor air as the vapor condenses.', correct: true },
+            { id: 'd', text: 'It\'s soaked up by the metering device, the one spot where the refrigerant turns cold.' }
+        ],
+        explain: 'A refrigerant doesn\'t make cold; it moves heat, from inside the building to outside in cooling mode. The liquid takes heat in as it boils in the evaporator, the compressor pushes that vapor on to the condenser, and there the vapor gives the heat up to outdoor air as it condenses back to liquid. Boiling is the pickup, not the disposal; the compressor raises the pressure but the heat still leaves at the condenser; and the metering device is not a place the heat goes.',
+        learnMore: { href: '/education/refrigerant-cycle-basics.html#components', label: 'Refrigerant Cycle Basics — The four components' },
+        tags: ['refrigeration', 'cycle']
+    },
+    {
         type: 'tf',
         id: 'condenser-high-side',
         prompt: 'The condenser sits on the high side: the refrigerant stays at the high (discharge) pressure all the way from the compressor outlet to the inlet of the metering device.',
@@ -62,6 +94,20 @@ module.exports = [
         explain: 'The metering device is a deliberate restriction — a small orifice (TXV or EEV). High-pressure liquid squeezes through and drops to a cold, low-pressure mix of liquid and flash vapor heading into the evaporator. It\'s the second pressure boundary: the compressor jumps refrigerant low→high, the metering device drops it back high→low.',
         learnMore: { href: '/education/refrigerant-cycle-basics.html#components', label: 'Refrigerant Cycle Basics — The four components' },
         tags: ['refrigeration', 'cycle', 'metering']
+    },
+    {
+        type: 'mcq',
+        id: 'eev-versus-txv',
+        prompt: 'A unit controller drives a unit\'s metering device with a stepper motor, commanding it more open or more closed. Which type of metering device is that, and what sets the opening of the other common type?',
+        choices: [
+            { id: 'a', text: 'A TXV; an EEV regulates itself mechanically, with a sensing bulb on the suction line.' },
+            { id: 'b', text: 'An EEV; a TXV regulates itself mechanically, with a sensing bulb on the suction line.', correct: true },
+            { id: 'c', text: 'A TXV; its sensing bulb feeds the unit controller, which then drives the stepper motor.' },
+            { id: 'd', text: 'An EEV; a TXV is the same valve, but commanded by a BMS rather than a unit controller.' }
+        ],
+        explain: 'An EEV (electronic expansion valve) is stepper-driven and commanded by a unit controller or BMS. A TXV (thermostatic expansion valve) is mechanical and self-regulating: it sets its own opening with a sensing bulb on the suction line, not from a controller\'s command. So the stepper motor and the command belong to the EEV, and the sensing bulb belongs to the TXV. Both do the same job, and from the BMS side you mostly meet the EEV, while from a service-tech side you mostly meet the TXV.',
+        learnMore: { href: '/education/refrigerant-cycle-basics.html#components', label: 'Refrigerant Cycle Basics — The four components' },
+        tags: ['refrigeration', 'metering']
     },
     {
         type: 'mcq',
@@ -125,6 +171,21 @@ module.exports = [
 
     // ── Two pressures, end to end ──────────────────────────
     {
+        type: 'gotcha',
+        id: 'pressures-move-together',
+        prompt: 'A unit-controller trend after a change in the weather is below. The tech blames the suction pressure sensor. What\'s wrong with that call?',
+        snippet: '<pre class="quiz-snippet">event:      outdoor temp up\ndischarge:  shifted\nsuction:    shifted too\ntech:       "suction sensor\n             is bad — outdoor\n             air only reaches\n             the high side"</pre>',
+        choices: [
+            { id: 'a', text: 'Nothing; suction sits on the cold half, so outdoor air should leave its reading alone.' },
+            { id: 'b', text: 'The discharge sensor is the suspect, since only the high side ever meets outdoor air.' },
+            { id: 'c', text: 'Both sensors are suspect, since a healthy loop holds its two pressures steady all year.' },
+            { id: 'd', text: 'The halves are coupled; a weather change moves both pressures, so no fault is proven.', correct: true }
+        ],
+        explain: 'The two pressures are coupled: change one and the other reacts within seconds, and a change in outdoor temperature, indoor load or charge moves both of them together. Suction shifting after the weather changed is the loop behaving as one loop, so on its own it says nothing against either sensor. Blaming the discharge sensor instead, or both, makes the same mistake: it reads ordinary movement as a fault.',
+        learnMore: { href: '/education/refrigerant-cycle-basics.html#cycle', label: 'Refrigerant Cycle Basics — The cycle, end to end' },
+        tags: ['refrigeration', 'cycle', 'troubleshooting']
+    },
+    {
         type: 'numeric',
         id: 'compressor-lift',
         prompt: 'An R-410A unit reads 340 psig (2344 kPag) on the discharge gauge and 118 psig (814 kPag) on the suction gauge. The compressor has to lift the refrigerant across that pressure difference. How big is the difference, in psi?',
@@ -136,6 +197,17 @@ module.exports = [
         tags: ['refrigeration', 'cycle']
     },
     {
+        type: 'numeric',
+        id: 'saturation-temp-gap',
+        prompt: 'On an R-410A unit, the suction pressure puts the refrigerant boiling in the evaporator at 40 °F (4.4 °C), and the discharge pressure puts the refrigerant condensing in the condenser at about 105 °F (40.6 °C). How many degrees hotter is the condensing refrigerant than the boiling refrigerant? Enter the answer in °F.',
+        answer: 65,
+        tolerance: 1,
+        unit: '°F',
+        explain: '105 − 40 = 65 °F (36.2 °C). Neither temperature was measured: each came off the R-410A P-T chart from a gauge pressure — 118 psig (814 kPag) suction, 340 psig (2344 kPag) discharge — because at saturation, pressure and temperature are locked. That gap is how the system trades heat from one place to another: a low side cold enough to pull heat in from indoor air, a high side hot enough to push it out to outdoor air, and the compressor doing the work of moving refrigerant between the two.',
+        learnMore: { href: '/education/refrigerant-cycle-basics.html#cycle', label: 'Refrigerant Cycle Basics — The cycle, end to end' },
+        tags: ['refrigeration', 'cycle', 'pt-relationship']
+    },
+    {
         type: 'tf',
         id: 'two-pressures',
         prompt: 'A unit controller reads two refrigerant pressures — suction (low side) and discharge (high side) — because each one reports on a different half of the system.',
@@ -143,5 +215,16 @@ module.exports = [
         explain: 'True. Suction pressure tells you what\'s happening on the cold half; discharge pressure tells you what\'s happening on the hot half. The two are coupled — change one and the other reacts within seconds — but they\'re separately measurable and separately informative. High suction with a normal discharge means something very different from high discharge with a normal suction.',
         learnMore: { href: '/education/refrigerant-cycle-basics.html#high-low-side', label: 'Refrigerant Cycle Basics — High side vs. low side' },
         tags: ['refrigeration', 'cycle']
+    },
+
+    // ── What this sets up ──────────────────────────────────
+    {
+        type: 'tf',
+        id: 'running-not-running-right',
+        prompt: 'A compressor\'s status point reads ON and its current draw is present. Those two readings alone prove the refrigerant cycle is running right.',
+        answer: false,
+        explain: 'False. At most they show the compressor is running, and running is not the same as running right. From the controls side, the readings that tell you whether a compressor\'s work is normal are current draw, suction pressure and discharge pressure together, and status plus current covers only part of that. Proving the cycle itself is right takes superheat and subcooling, the two field measurements the Superheat & Subcooling lesson builds.',
+        learnMore: { href: '/education/refrigerant-cycle-basics.html#what-next', label: 'Refrigerant Cycle Basics — What this sets up' },
+        tags: ['refrigeration', 'cycle', 'superheat']
     }
 ];

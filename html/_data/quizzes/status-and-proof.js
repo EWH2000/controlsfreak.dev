@@ -177,9 +177,9 @@ module.exports = [
     {
         type: 'tf',
         id: 'inverted-polarity-easy-to-spot',
-        prompt: 'A status point with inverted NO/NC polarity never changes state, so it is one of the easier wiring faults to spot from the graphic.',
-        answer: false,
-        explain: 'Both halves are wrong. An inverted point isn\'t frozen — it <strong>tracks perfectly, backwards</strong>: every real transition shows up on the graphic, just as the opposite state. And it isn\'t easy to spot from the value, because most equipment holds one state for hours, so the point sits at a plausible-looking (wrong) value — perpetual ON on a unit that\'s off, perpetual OFF on one that runs around the clock. The tell is the alarm pattern at the transitions: fail-to-start on every start of a fan you can hear running, running-unexpectedly the moment it legitimately stops. A genuinely dead point never changes; an inverted one changes exactly when it shouldn\'t.',
+        prompt: 'A status point with inverted NO/NC polarity is not frozen: it changes state at every real start and stop, and shows the opposite of the truth each time.',
+        answer: true,
+        explain: 'True. An inverted point isn\'t frozen — it <strong>tracks perfectly, backwards</strong>: every real transition shows up on the graphic, just as the opposite state. It still isn\'t easy to spot from the value, because most equipment holds one state for hours, so the point sits at a plausible-looking (wrong) value — perpetual ON on a unit that\'s off, perpetual OFF on one that runs around the clock. The tell is the alarm pattern at the transitions: fail-to-start on every start of a fan you can hear running, running-unexpectedly the moment it legitimately stops. A genuinely dead point never changes; an inverted one changes at every transition, to the wrong state.',
         learnMore: { href: '/education/status-and-proof.html#sap-signatures', label: 'Status & Proof — binary fault signatures' },
         tags: ['signals', 'status-and-proof', 'fault-signatures', 'polarity']
     },

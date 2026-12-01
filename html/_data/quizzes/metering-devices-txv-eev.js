@@ -9,6 +9,24 @@
 // cf_quiz_metering-devices-txv-eev_* localStorage keys. Pairs with the
 // TXVs vs. EEVs (Metering Devices) lesson; learnMore hrefs deep-link its
 // <h2> anchors.
+//
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset (buildQueue() in quiz-engine.js). Coverage tracks
+// the lesson's sections — what the metering device holds, the TXV's
+// force balance and which way it moves on a load drop, the EEV's loop
+// and its weak spots against the TXV, and the worked example's
+// superheat arithmetic and needle motion. The needle-motion
+// question sits in the worked-example section its learnMore names,
+// after the spring question. The two are written apart on purpose:
+// its prompt says nothing of turns or a data sheet, and its explain
+// ties "turns" to the adjustment screw without naming the spring or
+// the target superheat the spring question asks about, so neither
+// hands the other its answer in sequential or random order.
+//
+// Quiz prose is painted post-load (the units walker doesn't reach it),
+// so temperatures carry static metric parentheticals per the
+// metric-rounding policy — results close on the displayed operands.
 
 module.exports = [
     // ── What the metering device does ──────────────────────
@@ -53,6 +71,20 @@ module.exports = [
             { id: 'd', text: 'The discharge (head) pressure from the compressor.' }
         ],
         explain: 'On the bottom of the diaphragm, two forces push up (closing): the adjustable spring and the evaporator pressure fed to the lower chamber through the equalizer. The diaphragm settles where the bulb pressure on top balances the spring-plus-evaporator pressure on the bottom, and the needle settles into a matching port position. The whole thing is a control loop made of metal.',
+        learnMore: { href: '/education/metering-devices-txv-eev.html#txv', label: 'TXVs vs. EEVs — The TXV' },
+        tags: ['refrigeration', 'metering', 'txv']
+    },
+    {
+        type: 'mcq',
+        id: 'txv-load-drop',
+        prompt: 'A milder day drops the load on a TXV-fed evaporator, and liquid starts lingering further into the coil. Which way does the valve move, and what moves it?',
+        choices: [
+            { id: 'a', text: 'It closes a touch: the bulb runs cooler, so its pressure falls.', correct: true },
+            { id: 'b', text: 'It closes a touch: the bulb runs warmer, so its pressure rises.' },
+            { id: 'c', text: 'It opens wider: suction pressure falls, so less force closes it.' },
+            { id: 'd', text: 'It opens wider: the coil needs more feed to finish its boiling.' }
+        ],
+        explain: 'Less load means less boiling per pound of liquid fed, so liquid lingers and the suction line at the bulb runs cooler. The bulb charge cools with it, its pressure falls, the spring and evaporator pressure push the diaphragm up, and the port closes a touch — until the coil catches up and superheat settles back near its target with a smaller mass flow. Lingering liquid is a sign of too much feed, not too little; suction pressure changes only slightly on a load drop, so it is the bulb that tips the balance; and a warmer bulb would open the port, not close it.',
         learnMore: { href: '/education/metering-devices-txv-eev.html#txv', label: 'TXVs vs. EEVs — The TXV' },
         tags: ['refrigeration', 'metering', 'txv']
     },
@@ -134,6 +166,20 @@ module.exports = [
         tags: ['refrigeration', 'metering', 'eev']
     },
     {
+        type: 'mcq',
+        id: 'eev-weak-spot',
+        prompt: 'An EEV\'s electronics buy it real advantages over a TXV, and they bring weak spots of their own. Which of these is one of the EEV\'s weak spots?',
+        choices: [
+            { id: 'a', text: 'Its superheat target stays fixed, whatever the operating load.' },
+            { id: 'b', text: 'Its response to a load step trails a bulb and diaphragm\'s.' },
+            { id: 'c', text: 'Its sensors can drift unseen until something downstream complains.', correct: true },
+            { id: 'd', text: 'Its superheat target can be changed only with a wrench and a screw.' }
+        ],
+        explain: 'The EEV\'s weak spots are the ones electronics tend to have: a sensor that drifts is invisible until something downstream complains, and a control algorithm that hunts will hunt with no mechanical damping to save it. The other three are its advantages turned backwards — an EEV reacts faster to a load step, can hold a different superheat at different operating conditions (a lower one at low load, say), and takes a new target without a wrench. The wrench job is the TXV\'s.',
+        learnMore: { href: '/education/metering-devices-txv-eev.html#eev', label: 'TXVs vs. EEVs — The EEV' },
+        tags: ['refrigeration', 'metering', 'eev']
+    },
+    {
         type: 'gotcha',
         id: 'eev-out-of-authority',
         prompt: 'On a trend graphic, an EEV\'s valve position is pinned hard at 100% open while superheat stays stubbornly above setpoint. The stepper is moving fine on command. What does this say?',
@@ -147,5 +193,27 @@ module.exports = [
         explain: 'When valve position hard-rails at 0% or 100% with superheat still off-target, the loop is out of authority: it has opened (or closed) as far as it can and the process variable still won\'t come to setpoint, so the problem is no longer the metering device\'s opening. Wide open + high superheat means the coil simply isn\'t getting enough refrigerant for reasons upstream of the valve — undercharge, a restriction, a mis-measured load, or a drifting sensor. Chasing the valve is the wrong move.',
         learnMore: { href: '/education/metering-devices-txv-eev.html#eev', label: 'TXVs vs. EEVs — The EEV' },
         tags: ['refrigeration', 'metering', 'eev', 'troubleshooting']
+    },
+
+    // ── A worked example ───────────────────────────────────
+    {
+        type: 'numeric',
+        id: 'eev-superheat-error',
+        prompt: 'An R-410A split system runs an EEV with a 10 °F (5.6 °C) superheat setpoint. After a load drop, the pressure transducer reads 118 psig (814 kPag), where R-410A saturates at 40 °F (4.4 °C), and the suction-line temperature sensor reads 47 °F (8.3 °C). How many degrees below setpoint is the superheat the controller computes? Enter the answer in °F.',
+        answer: 3,
+        tolerance: 0.5,
+        unit: '°F',
+        explain: 'The controller subtracts: superheat = 47 − 40 = 7 °F (in SI: 8.3 − 4.4 = 3.9 °C), which is 10 − 7 = 3 °F below setpoint (in SI: 5.6 − 3.9 = 1.7 °C). Superheat below setpoint means the coil is being fed more than it can boil, so the algorithm decrements the port-position command a few steps, the stepper drives the needle in, and superheat climbs back to setpoint. Reading falling superheat as a call for more feed gets the direction backwards.',
+        learnMore: { href: '/education/metering-devices-txv-eev.html#worked-example', label: 'TXVs vs. EEVs — A worked example' },
+        tags: ['refrigeration', 'metering', 'eev']
+    },
+    {
+        type: 'tf',
+        id: 'txv-needle-motion',
+        prompt: 'As a TXV modulates, it moves its port by rotating its needle a little further into or out of the seat.',
+        answer: false,
+        explain: 'False. The needle hangs off the diaphragm and slides straight up and down with it; nothing in that stroke rotates. As the force balance shifts, the diaphragm moves a little and the needle rides with it — a sliver of lift out of its total travel. "Turns" belong to the adjustment screw, a tech\'s wrench job, not part of the valve\'s own modulating.',
+        learnMore: { href: '/education/metering-devices-txv-eev.html#worked-example', label: 'TXVs vs. EEVs — A worked example' },
+        tags: ['refrigeration', 'metering', 'txv']
     }
 ];

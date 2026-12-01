@@ -9,6 +9,16 @@
 // cf_quiz_superheat-subcooling_* localStorage keys. Pairs with the
 // Superheat & Subcooling lesson; learnMore hrefs deep-link its <h2>
 // anchors.
+//
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset (buildQueue() in quiz-engine.js). Coverage tracks
+// the lesson's sections — what each number measures and the four
+// readings a controller computes them from, where they sit on the
+// saturation curve (a separate reference at each pressure, dew versus
+// bubble on a zeotropic blend), what abnormal readings point toward,
+// and the worked example (the subcooling arithmetic, and why its
+// matched pair is not a universal target).
 
 module.exports = [
     // ── What each measures ─────────────────────────────────
@@ -73,6 +83,40 @@ module.exports = [
         explain: 'True. Superheat positive means the suction vapor is warmer than saturation (no liquid sneaking back to the compressor). Subcooling positive means the liquid leaving the condenser is cooler than saturation (a solid liquid seal, no flash gas in the liquid line). Either one going to zero or negative is a fault direction.',
         learnMore: { href: '/education/superheat-subcooling.html#definitions', label: 'Superheat & Subcooling — Two measurements' },
         tags: ['refrigeration', 'superheat', 'subcooling']
+    },
+    {
+        type: 'mcq',
+        id: 'four-readings',
+        prompt: 'A packaged unit\'s controller typically shows superheat and subcooling on its graphic, worked out from four field readings. Which four?',
+        choices: [
+            { id: 'a', text: 'Suction and discharge pressures, plus the supply-air and return-air duct temperatures.' },
+            { id: 'b', text: 'Suction-line and liquid-line temperatures, plus the outdoor and indoor air temperatures.' },
+            { id: 'c', text: 'Suction-line pressure and temperature, plus liquid-line pressure and temperature.', correct: true },
+            { id: 'd', text: 'Suction pressure and temperature, plus the coil\'s entering and leaving air temperatures.' }
+        ],
+        explain: 'Each number is a line temperature compared with the saturation temperature at that same line\'s pressure, so each needs a pressure and a temperature off one line: suction-line pressure and temperature for superheat, liquid-line pressure and temperature for subcooling. The pressures come off transducers tapped into the lines, the temperatures off clamp-on thermistors or RTDs on the copper, and the controller does the table lookup and the subtraction. Air temperatures, however many, describe what the coil does to the air, not where the refrigerant sits against saturation; pressures with no line temperatures, or line temperatures with no pressures, leave the controller nothing to compare.',
+        learnMore: { href: '/education/superheat-subcooling.html#definitions', label: 'Superheat & Subcooling — Two measurements' },
+        tags: ['refrigeration', 'superheat', 'subcooling']
+    },
+
+    // ── On the saturation curve ────────────────────────────
+    {
+        type: 'tf',
+        id: 'one-lookup-per-pressure',
+        prompt: 'A tech who has looked up the saturation temperature at the suction pressure can reuse that same figure as the reference when working out the liquid-line subcooling.',
+        answer: false,
+        explain: 'False. The suction line lives on the low side and the liquid line on the high side, so the two readings sit at different pressures, and every point on the saturation curve has its own temperature. In the lesson\'s R-410A example the suction side\'s dew temperature is about 40 °F (4.4 °C) at 118 psig (814 kPag), while the liquid side\'s bubble temperature is about 105 °F (40.6 °C) at 340 psig (2344 kPag). Subcooling needs its own lookup at the liquid-line pressure, which is why the lesson\'s diagram draws its two examples at different heights on the curve.',
+        learnMore: { href: '/education/superheat-subcooling.html#curve', label: 'Superheat & Subcooling — Where they sit on the curve' },
+        tags: ['refrigeration', 'superheat', 'subcooling']
+    },
+    {
+        type: 'tf',
+        id: 'zeotropic-dew-column',
+        prompt: 'On an R-454B system, a superheat worked out from the <em>bubble</em> column instead of the <em>dew</em> column is off by the blend\'s glide, while the same mix-up on R-410A would barely change the answer.',
+        answer: true,
+        explain: 'True. R-454B is a zeotropic blend, so its saturation "curve" is really two curves close together, bubble on the liquid side and dew on the vapor side, separated by the glide. Superheat is a vapor number and references the dew curve, so taking it from the bubble column shifts the answer by that gap. R-410A is a near-azeotropic blend whose two curves collapse onto each other, which is why the column you pick stops mattering there.',
+        learnMore: { href: '/education/superheat-subcooling.html#curve', label: 'Superheat & Subcooling — Where they sit on the curve' },
+        tags: ['refrigeration', 'superheat']
     },
 
     // ── Abnormal readings ──────────────────────────────────
@@ -148,6 +192,34 @@ module.exports = [
         ],
         explain: 'A TXV and an EEV are feedback elements — they modulate their opening to keep evaporator-outlet superheat at a target as the cycle moves. So a chronically high superheat on a TXV system usually means the valve isn\'t getting what it needs (loose or lost-charge bulb) or can\'t keep up. A fixed orifice or cap tube has no such feedback; its superheat just floats with outdoor temperature, indoor load, and design assumptions. Page 3 of the chapter opens up that mechanism.',
         learnMore: { href: '/education/superheat-subcooling.html#abnormal', label: 'Superheat & Subcooling — What abnormal readings tell you' },
+        tags: ['refrigeration', 'superheat', 'metering']
+    },
+
+    // ── A worked example ───────────────────────────────────
+    {
+        type: 'numeric',
+        id: 'subcooling-calc',
+        prompt: 'An R-410A unit\'s liquid-side gauge reads 340 psig (2344 kPag) and the clamp-on liquid-line thermometer reads 95 °F (35.0 °C). The P-T table gives a bubble temperature of about 105 °F (40.6 °C) at that pressure. What\'s the subcooling? Enter the answer in °F.',
+        answer: 10,
+        tolerance: 0.5,
+        unit: '°F',
+        explain: 'subcooling = bubble T − line T = 105 − 95 = 10 °F (in SI: 40.6 − 35.0 = 5.6 °C). The liquid leaving the condenser is 10 degrees cooler than its saturation temperature at that pressure: positive, the way a healthy system reads. Subtract the other way round and you get −10, the reading that would mean flash gas in the liquid line; on the liquid side the saturation temperature comes first.',
+        learnMore: { href: '/education/superheat-subcooling.html#worked-example', label: 'Superheat & Subcooling — A worked example' },
+        tags: ['refrigeration', 'subcooling']
+    },
+    {
+        type: 'gotcha',
+        id: 'no-universal-target',
+        prompt: 'On a hot afternoon a fixed-orifice split system reads a superheat well off the 10 °F (5.6 °C) the tech remembers as normal. The tech plans to adjust the charge until it reads that figure. What\'s wrong with the plan?',
+        snippet: '<pre class="quiz-snippet">metering:   fixed orifice\nconditions: hot afternoon\nsuperheat:  well off "normal"\nplan:       charge to match</pre>',
+        choices: [
+            { id: 'a', text: 'Nothing: 10 °F (5.6 °C) is the superheat every split system is charged to.' },
+            { id: 'b', text: 'A superheat that drifts means the orifice has failed; replace it before charging.' },
+            { id: 'c', text: 'Wait for a cooler day, when every unit settles back to 10 °F (5.6 °C).' },
+            { id: 'd', text: 'This system has its own design target; the charging chart or data plate wins.', correct: true }
+        ],
+        explain: 'Every system has its own design superheat and subcooling, on the charging chart, the data plate or the install manual, and the manufacturer\'s number always wins over a rule of thumb. A fixed orifice has no feedback: it runs whatever superheat the conditions force on it, and its target moves with outdoor temperature, indoor load and the design assumptions, so on a hot afternoon it can sit well off a textbook figure and still be right. That lack of feedback is normal for an orifice, not a fault, and no cooler day pulls every unit back to one shared number.',
+        learnMore: { href: '/education/superheat-subcooling.html#worked-example', label: 'Superheat & Subcooling — A worked example' },
         tags: ['refrigeration', 'superheat', 'metering']
     }
 ];
