@@ -15,9 +15,8 @@
 // different subset (buildQueue() in quiz-engine.js). Coverage tracks
 // the lesson's sections — what the metering device holds, the TXV's
 // force balance and which way it moves on a load drop, the EEV's loop
-// and its weak spots against the TXV, the two surfaces and the first
-// thing to check on a TXV running the wrong superheat, and the worked
-// example's superheat arithmetic and needle motion. The needle-motion
+// and its weak spots against the TXV, and the worked example's
+// superheat arithmetic and needle motion. The needle-motion
 // question sits in the worked-example section its learnMore names,
 // after the spring question. Its prompt no longer echoes the spring
 // question's explain (no turns, no data sheet), and its explain ties
@@ -194,23 +193,6 @@ module.exports = [
         explain: 'When valve position hard-rails at 0% or 100% with superheat still off-target, the loop is out of authority: it has opened (or closed) as far as it can and the process variable still won\'t come to setpoint, so the problem is no longer the metering device\'s opening. Wide open + high superheat means the coil simply isn\'t getting enough refrigerant for reasons upstream of the valve — undercharge, a restriction, a mis-measured load, or a drifting sensor. Chasing the valve is the wrong move.',
         learnMore: { href: '/education/metering-devices-txv-eev.html#eev', label: 'TXVs vs. EEVs — The EEV' },
         tags: ['refrigeration', 'metering', 'eev', 'troubleshooting']
-    },
-
-    // ── Same job, two different surfaces ───────────────────
-    {
-        type: 'gotcha',
-        id: 'txv-check-bulb-first',
-        prompt: 'A TXV-fed packaged unit is running the wrong superheat, and the plan on the work order is to turn the adjustment screw until the number looks right. What is one of the first things worth checking?',
-        snippet: '<pre class="quiz-snippet">unit:  packaged, TXV-fed\nSH:    off target\nplan:  turn the adjust screw</pre>',
-        choices: [
-            { id: 'a', text: 'The stepper — the position it reports to the BMS.' },
-            { id: 'b', text: 'The setpoint — the target held in the controller.' },
-            { id: 'c', text: 'The trend — valve position against superheat.' },
-            { id: 'd', text: 'The bulb — its strap, its insulation, its charge.', correct: true }
-        ],
-        explain: 'When a TXV system runs the wrong superheat, the bulb\'s spot on the suction line is one of the first things to check — a loose strap, missing insulation and a lost bulb charge are all common. The whole force balance starts at the bulb, which is meant to settle to the suction line\'s temperature; turning the screw moves the target, not what the bulb reads. A stepper position, a controller setpoint and a valve-position trend all belong to the EEV\'s surface — a TXV puts none of them on a network.',
-        learnMore: { href: '/education/metering-devices-txv-eev.html#surfaces', label: 'TXVs vs. EEVs — Same job, two different surfaces' },
-        tags: ['refrigeration', 'metering', 'txv', 'field', 'troubleshooting']
     },
 
     // ── A worked example ───────────────────────────────────
