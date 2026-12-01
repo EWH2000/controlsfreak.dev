@@ -17516,15 +17516,20 @@ What the wave's agents raised and the merge did not need.
   no site-wide arm. Moving the lean means rewriting older statements
   one at a time, as `ds-pressure-profile` and
   `inverted-polarity-easy-to-spot` were in this wave.
-- **More give-aways under Random order.** #348 says that bank order
-  only protects a Sequential run. The reviewers named new pairs:
-  `compressor-lift`'s explanation answers `pressures-move-together`;
-  `condenser-high-side`'s answers `heat-moved-not-made`; the prompt
-  of `heat-moved-not-made` says where the refrigerant picks up its
-  heat, which `where-it-boils` asks; `local-dp-hides-starvation`'s
-  explanation rules out one wrong choice of `dp-sensor-drift-check`;
-  `es-staging-signal`'s explanation gives most of
-  `es-first-lag-stages-on`.
+- **More give-aways between questions.** Three run the way #348
+  describes, with the giving question later in bank order, so only
+  a Random run shows them: `compressor-lift`'s explanation answers
+  `pressures-move-together`; `condenser-high-side`'s answers
+  `heat-moved-not-made`; and the prompt of `heat-moved-not-made`
+  says where the refrigerant picks up its heat, which
+  `where-it-boils` asks. Four hold in the default Sequential order,
+  where the giving question comes first:
+  `local-dp-hides-starvation`'s explanation rules out one wrong
+  choice of `dp-sensor-drift-check`; `es-staging-signal`'s gives
+  most of `es-first-lag-stages-on`; the opening of `four-readings`'s
+  explanation answers `one-lookup-per-pressure`, the question after
+  it; and `metering-holds-superheat`'s rules out the three wrong
+  choices of `no-universal-target`.
 - **Notes the reviewers classed as advisory, left as they were.**
   `es-first-lag-stages-on` is a true statement that tests little,
   and a reader could argue False for a plant that a minimum stage
@@ -17542,5 +17547,18 @@ What the wave's agents raised and the merge did not need.
   `high-superheat-starved` reads "(target ~ 10 °F / 5.6 °C)", and
   the new `no-universal-target` teaches that no one superheat target
   fits every system.
+- **The two rewritten true statements stay close to one lesson
+  sentence each.** `ds-pressure-profile` follows the Duct Static
+  Control lesson's sentence on the pressure at the sensor, and
+  `inverted-polarity-easy-to-spot` follows the Status & Proof
+  lesson's "tracks perfectly, inverted". The workflow's own rule
+  says a True statement that repeats a lesson sentence tests little.
+  The second one's id now says the opposite of its prompt, and keeps
+  its name because question ids stay stable across edits.
+- **A check mark in a snippet drew as an empty box** when the
+  wave's questions were rendered in headless Chromium. The new
+  question's mark was removed. Seven banks still carry one in a
+  snippet. Whether a phone draws it depends on the phone's fallback
+  font, which was not checked.
 
 Open, LOW.
