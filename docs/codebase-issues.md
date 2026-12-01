@@ -17465,6 +17465,10 @@ point about an older question is content-audit #109.
   true/false questions, every one False. No test sees it. A per-bank
   check beside `tests/quiz-choice-length.spec.js`, and a line in the
   growth workflow's drafter and reviewer prompts, would hold it.
+  *(Done 2026-12-01, PR #700: `tests/quiz-tf-balance.spec.js` is
+  that check, the workflow's prompts carry the rule, and one
+  question in each of the two banks is now a true statement. What
+  is left is in #354.)*
 - **More give-aways under Random order.** #348 says that bank order
   only protects a Sequential run. The reviewers named new pairs:
   `tdl-tof-instant-rise`'s explanation hands over
@@ -17491,5 +17495,70 @@ point about an older question is content-audit #109.
   with the block names as code chips renders as "AND s" in an
   explanation, because the quiz styles pad a code chip
   (`.quiz-reveal-explain code`).
+
+Open, LOW.
+
+### 354. Leftovers from the sixth bank wave, collected *(noticed 2026-12-01 by the drafters and blind reviewers of PR #700; each LOW, take opportunistically)*
+
+What the wave's agents raised and the merge did not need.
+
+- **One cut question, kept for a top-up.** `metering-devices-txv-eev`
+  ships at 14. `txv-check-bulb-first` was cut after the third review:
+  on a TXV-fed unit its three wrong choices were all things only an
+  EEV has, so the keyed choice was the only one a TXV could offer.
+  Its text is in commit `7bb35eb`. The reviewer's way back is to
+  replace the trend choice with the work order's own trap, turning
+  the adjustment screw, and to drop the trend from the explanation's
+  last sentence.
+- **True/false across the site still leans False.** After this wave
+  64 of the 107 true/false questions are keyed False.
+  `tests/quiz-tf-balance.spec.js` holds one bank at a time and has
+  no site-wide arm. Moving the lean means rewriting older statements
+  one at a time, as `ds-pressure-profile` and
+  `inverted-polarity-easy-to-spot` were in this wave.
+- **More give-aways between questions.** Three run the way #348
+  describes, with the giving question later in bank order, so only
+  a Random run shows them: `compressor-lift`'s explanation answers
+  `pressures-move-together`; `condenser-high-side`'s answers
+  `heat-moved-not-made`; and the prompt of `heat-moved-not-made`
+  says where the refrigerant picks up its heat, which
+  `where-it-boils` asks. Four hold in the default Sequential order,
+  where the giving question comes first:
+  `local-dp-hides-starvation`'s explanation rules out one wrong
+  choice of `dp-sensor-drift-check`; `es-staging-signal`'s gives
+  most of `es-first-lag-stages-on`; the opening of `four-readings`'s
+  explanation answers `one-lookup-per-pressure`, the question after
+  it; and `metering-holds-superheat`'s rules out the three wrong
+  choices of `no-universal-target`.
+- **Notes the reviewers classed as advisory, left as they were.**
+  `es-first-lag-stages-on` is a true statement that tests little,
+  and a reader could argue False for a plant that a minimum stage
+  time is still holding. `subcooling-calc` uses the lesson's worked
+  numbers unchanged, so it can be answered from memory.
+  `no-universal-target` asks "What's wrong with the plan?", which
+  rules out its "Nothing" choice. `saturation-temp-gap` is a
+  subtraction of two figures its prompt gives.
+  `diagnose-pump-at-limit`'s explanation says a trimmed impeller
+  takes head from a pump, which `tools/affinity-laws.html` covers
+  and the Balancing lesson does not. In `eev-weak-spot` the
+  explanation lists two of the lesson's three weak spots and reads
+  as complete.
+- **An older snippet sits against a new question.** The snippet of
+  `high-superheat-starved` reads "(target ~ 10 °F / 5.6 °C)", and
+  the new `no-universal-target` teaches that no one superheat target
+  fits every system.
+- **The two rewritten true statements stay close to one lesson
+  sentence each.** `ds-pressure-profile` follows the Duct Static
+  Control lesson's sentence on the pressure at the sensor, and
+  `inverted-polarity-easy-to-spot` follows the Status & Proof
+  lesson's "tracks perfectly, inverted". The workflow's own rule
+  says a True statement that repeats a lesson sentence tests little.
+  The second one's id names a claim its prompt no longer makes, and
+  keeps its name because question ids stay stable across edits.
+- **A check mark in a snippet drew as an empty box** when the
+  wave's questions were rendered in headless Chromium. The new
+  question's mark was removed. Seven banks still carry one in a
+  snippet. Whether a phone draws it depends on the phone's fallback
+  font, which was not checked.
 
 Open, LOW.

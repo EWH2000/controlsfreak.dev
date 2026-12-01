@@ -1575,3 +1575,119 @@ Dispositions (the assistant's, not his words):
   as covering one wave, because its runs go one item at a time. The
   board tells him so and asks him to say if he meant all of the
   short quizzes.
+
+## 35. The lowest-number habit, a quiet comm card, and a second quiz wave *(2026-12-01, evening)*
+
+After the first wave since his word was merged (the fifth bank wave
+of the arc) he wrote, in full:
+
+> After reflecting on the game questions, I think the main difficulty
+> issues comes from the early levels being such that most
+> instinctualy select the lowest number offline device. I'm not sure
+> how to avoid that without going back to it just being a coin flip
+> if the trunk is the other way. Also a small note, an MSTP
+> controller can have power and still be offline on it's own, the
+> comm card doesn't always fail in a violent way. Your naming is
+> decent for now, I can't think of anything better, and if I can
+> it's not like text change is hard. I agree with the rules you made
+> for the building. That may not answer all but I want to see where
+> that gets us. Also you did take my answer correct as far as just
+> running one bank of quizzes. You can start another quiz
+> improvement workflow while you analyze and act on my answers to
+> the game questions. Make sure to keep any I didn't answer on the
+> board so I don't forget.
+
+Dispositions (the assistant's, not his words):
+
+- **Why the early levels are easy is his finding, and the fix is
+  left to the assistant.** He names the cause and says he does not
+  see a fix that is not a coin flip. That is read as the problem to
+  solve, with no fix ruled. Measured on `main` before any change,
+  over the break calls of 2,000 shifts a level: a stop at the
+  offline controller with the lowest MAC finds the break on 86% of
+  them at Level 1 and 85% at Level 2, and a stop at the lowest room
+  number on 72% at both. (A unit on the IP chain counts by the last
+  part of its address, and the two basement panels are not ranked
+  as rooms.) The assistant's answer is built in the game's own pull
+  request, not in the one that carries this section. It keeps every
+  wire where it is and renumbers the rooms, odd along one side of a
+  wing and even along the other, with each MAC following its room
+  number, so that only the drawing says which offline controller is
+  first on the wire. That is the assistant's call, and he judges it
+  by playing.
+- **A field fact, in his words.** "an MSTP controller can have power
+  and still be offline on it's own, the comm card doesn't always
+  fail in a violent way." This is a source for page copy. In the
+  game's pull request the rule that one controller offline on its
+  own has no power becomes:
+  it has no power, or it has power and a comm card that has failed
+  quietly. "Failed quietly" is the assistant's wording for "doesn't
+  always fail in a violent way". No lesson is changed on the
+  strength of it in this run.
+- **The name stays for now.** "Your naming" is read as the page's
+  name, "Network Fault Isolation", which the board had asked him
+  about. It stays. He has not called it final ("for now"), and
+  launching the page is still his.
+- **The five rules of the building are agreed.** "I agree with the
+  rules you made for the building" is read as the five rules the
+  board listed as the assistant's, (a) to (e). Rule (e), that one
+  controller offline has no power, is read as agreed, and his own
+  fact in the same message amends it. The sixth rule in that board
+  line, about a controller transmitting when it should not, was put
+  to him as the lesson's own and not as one the assistant made. It
+  is not recorded as answered.
+- **What is still open, by his own account.** "That may not answer
+  all". Open and kept on the board, as he asked: what reads wrong,
+  what the next level should add first, the six levels, and the
+  rule about a controller transmitting when it should not.
+- **One wave a word.** He confirms the reading in section 34: his
+  earlier word covered one wave of quizzes.
+- **His word for this run.** "You can start another quiz improvement
+  workflow while you analyze and act on my answers to the game
+  questions." Two things at once, one pull request each: a second
+  wave of quiz banks (the sixth of the arc), and the game changes
+  this section describes. It is again read as one wave.
+- **Not a launch.** Nothing in his message makes the game public.
+
+## 36. The open questions are hard to answer, and a one-network start *(2026-12-01, late evening)*
+
+While the second wave and the game changes were being built he
+wrote, in full:
+
+> I reviewed the questions again and I'll be honest I'm struggling to
+> answer them. I will say I think the "bit easy for me" concern has
+> mainly been addressed by changing numbers around. I think the
+> sequences were what gave it away. The other way to ramp difficulty
+> I had in mind was to start with a 1 network building and work your
+> way up. You went with 3 off the bat and I didn't tell you otherwise
+> but if that fits with your plan I'm still happy to apply that idea.
+> Apologies for more of a mental stream as opposed to clean answers.
+
+Dispositions (the assistant's, not his words):
+
+- **The board stops asking these questions cold.** "I'm struggling
+  to answer them" is read as a fault in the questions, not in him.
+  Three of the four open questions become defaults the assistant
+  has taken and he can overrule. The fourth, what reads wrong,
+  stays an open invitation for when he plays. The board says so.
+  None of the four is recorded as answered.
+- **On the numbers, agreement with the idea and not a verdict.** "I
+  think the "bit easy for me" concern has mainly been addressed by
+  changing numbers around" was written while the renumbered game was
+  still being built, so he had read of the change and had not played
+  it. "I think the sequences were what gave it away" agrees with the
+  measurement in section 35.
+- **A one-network start is his idea, and it is taken up.** "start
+  with a 1 network building and work your way up", offered on a
+  condition: "if that fits with your plan I'm still happy to apply
+  that idea". It fits. The assistant's design is built in the game's
+  own pull request, not in the one that carries this section: a new
+  first level whose every call is on one trunk, with the two levels
+  already built each moving up one. "3" is read as the three MS/TP
+  trunks.
+- **One building, not a second one.** He wrote "a 1 network
+  building". The assistant kept the one made-up building and put
+  only one of its trunks in play on the new first level, and did not
+  draw a smaller building. That is the assistant's call, told to him
+  as a default he can overrule.
+- **Not a launch.** Nothing in his message makes the game public.

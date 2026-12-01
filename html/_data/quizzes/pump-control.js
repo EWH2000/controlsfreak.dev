@@ -16,9 +16,13 @@
 // the operating point where the pump and system curves cross, the
 // affinity laws (the scaling itself, the cube-law power and half-speed
 // head arithmetic, and the open-loop static-head caveat), DP-based
-// control (local versus remote sensing), DP setpoint reset (why the
-// valves end up wider open, the most-open-valve target, and the
-// part-load waste it removes), and lead/lag on parallel pumps.
+// control (local versus remote sensing, and why a trend held on
+// setpoint can't vouch for a transducer that may have drifted), DP
+// setpoint reset (why the valves end up wider open, the
+// most-open-valve target, and the part-load waste it removes), and
+// lead/lag on parallel pumps. The drift gotcha draws on the
+// commissioning paragraph under the DP-control diagram, which has no
+// anchor of its own, so it deep-links #dp-control.
 //
 // Order is load-bearing. The page runs in sequential order, which
 // keeps a sampled subset in bank order, so a question whose answer an
@@ -28,7 +32,10 @@
 // before operating-point-crossing (whose explain says closing the
 // valves moves the crossing left and up), affinity-open-loop-static
 // before affinity-head-squared (whose explain names the missing static
-// term), and dp-reset-valves-open-wider before dp-reset-target (whose
+// term), local-dp-hides-starvation and remote-dp-placement before
+// dp-sensor-drift-check (whose snippet puts the sensor at the far end,
+// and whose explain says the DP sensor at the pump reads the head the
+// pump makes), and dp-reset-valves-open-wider before dp-reset-target (whose
 // explain says the other valves open wider). Keep them ahead if the
 // bank is reordered.
 
@@ -170,6 +177,23 @@ module.exports = [
         explain: 'The hydraulically most-remote point is across the supply and return mains at the far end of the loop, usually beyond the last big load. Remote DP makes the pump\'s job "give the worst-case load at least this much pressure," which is what the building actually cares about. Local (at-pump) DP is cheaper — no field wiring beyond the panel — but it can\'t see far-end starvation. Almost always worth the field-mounted remote sensor on a system of any size.',
         learnMore: { href: '/education/pump-control.html#dp-control', label: 'Pump Control — DP sensor placement' },
         tags: ['pump', 'dp-control']
+    },
+    // dp-sensor-drift-check stays behind local-dp-hides-starvation and
+    // remote-dp-placement — see the header.
+    {
+        type: 'gotcha',
+        id: 'dp-sensor-drift-check',
+        prompt: 'Second-year tune-up on a variable-speed system pump. The tech pulls the remote DP sensor\'s trend, sees the loop has held setpoint all season, and wants to skip checking the transducer. What\'s the right call?',
+        snippet: '<pre class="quiz-snippet">Sensor:   remote DP, far end\nTrend:    on setpoint\nHunting:  none\nLast cal: commissioning</pre>',
+        choices: [
+            { id: 'a', text: 'Check it with a hand gauge: the loop holds the sensor\'s own reading on setpoint, drifted or not.', correct: true },
+            { id: 'b', text: 'Skip it: a drifted transducer would leave the loop hunting, and this trend shows none of that.' },
+            { id: 'c', text: 'Skip it: the transducer was proven at commissioning, and that check holds for its service life.' },
+            { id: 'd', text: 'Check it against the DP sensor at the pump: it reads the same loop pressure, right at the pump.' }
+        ],
+        explain: 'The pump PID holds DP <em>measured</em> equal to setpoint, so it can only hold what the transducer reports. A drifted transducer still sends a steady reading, just a wrong one, so the loop settles on it as calmly as on a true one: no hunting, a dead-on trend, and a pump holding the wrong real pressure — the slow leak in performance nobody notices for a season. Transducers drift, so the hand-gauge check made at commissioning is repeated at the second-year tune-up rather than trusted for life. The DP sensor at the pump is no reference either: it reads discharge minus suction, the head the pump makes, not the pressure at the far end of the loop.',
+        learnMore: { href: '/education/pump-control.html#dp-control', label: 'Pump Control — DP-based control' },
+        tags: ['pump', 'dp-control', 'troubleshooting']
     },
 
     // ── DP setpoint reset ─────────────────────────────────
