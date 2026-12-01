@@ -12,12 +12,12 @@
 ## The five
 
 - [ ] Build the bigger dead-trunk game as a hidden page, on the screen of the mockup you said "looks great": six levels, each adding one thing (you play it before it goes public)
-- [ ] Grow the quizzes that are still under 15 questions (24 of the 42 today)
+- [ ] Grow the quizzes that are still under 15 questions (24 of the 42 today; Modbus Decoding stays at 10)
 - [ ] The PID tuner, which you said you "may want" to revisit: first a rough mockup on your hub of your idea (a continuous graph instead of a looping one, with a "disturb load" control); the live tuner changes after you have seen it
 
 ## Your turn
 
-- The six levels for the game are mine, and still open to correction. They are under "Calls from Quiz cleanup and two planners", in the line that begins "The bigger dead-trunk game, after your answers". Say where one is off, before the build or while you play it.
+- The six levels for the game are mine, and still open to correction. They are under "Calls from Quiz cleanup and two planners", in the line that begins "The bigger dead-trunk game, after your answers". Say where one is off, before the levels are built or while you play them.
 
 ## Shipped
 

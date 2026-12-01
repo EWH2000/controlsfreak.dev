@@ -1511,7 +1511,7 @@ Dispositions (the assistant's, not his words):
   at is codebase-issues #340.
 - **"improving the quiz bank"** is read as what the board's menu
   offered: growing the banks that are under 15 questions. The board
-  asks him to say if he meant something else.
+  asked him to say if he meant something else.
 - **The cut-short card titles are put off, by him.** Nothing changes
   on the Bus Section Isolation card or the others (codebase-issues
   #346, #351) until he calls for the batch.
@@ -1527,7 +1527,7 @@ Dispositions (the assistant's, not his words):
 
 Dispositions (the assistant's, not his words):
 
-- **The readings above stand.** "all ambiguous wording" is taken to
+- **The three readings stand.** "all ambiguous wording" is taken to
   cover the three readings of the message before it: the word to
   build the game, the quiz bank as growth of the short banks, and
   the PID tuner third with a mockup first.
