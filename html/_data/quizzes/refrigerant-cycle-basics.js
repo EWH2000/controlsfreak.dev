@@ -203,7 +203,7 @@ module.exports = [
         answer: 65,
         tolerance: 1,
         unit: '°F',
-        explain: '105 − 40 = 65 °F (36.2 °C). Neither temperature was measured: each came off the R-410A P-T chart from a gauge pressure — 118 psig (814 kPag) suction, 340 psig (2344 kPag) discharge — because at saturation pressure and temperature are locked. That gap is how the system trades heat from one place to another: a low side cold enough to pull heat in from indoor air, a high side hot enough to push it out to outdoor air, and the compressor doing the work of moving refrigerant between the two.',
+        explain: '105 − 40 = 65 °F (36.2 °C). Neither temperature was measured: each came off the R-410A P-T chart from a gauge pressure — 118 psig (814 kPag) suction, 340 psig (2344 kPag) discharge — because at saturation, pressure and temperature are locked. That gap is how the system trades heat from one place to another: a low side cold enough to pull heat in from indoor air, a high side hot enough to push it out to outdoor air, and the compressor doing the work of moving refrigerant between the two.',
         learnMore: { href: '/education/refrigerant-cycle-basics.html#cycle', label: 'Refrigerant Cycle Basics — The cycle, end to end' },
         tags: ['refrigeration', 'cycle', 'pt-relationship']
     },

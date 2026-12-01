@@ -18,13 +18,15 @@
 // What it does NOT hold: the lean across the whole site, and whether a
 // True statement is worth asking. Both are a reviewer's call. The
 // growth workflow (.claude/workflows/quiz-bank-growth.js) tells its
-// drafters and reviewers the same rule and adds two it can judge and a
-// test cannot: new true/false questions are not all keyed one way, and
-// a True statement has to make the reader apply the lesson.
+// drafters and reviewers the same rule and adds what a reviewer can
+// judge and a test cannot: new true/false questions are not all keyed
+// one way, a True statement has to make the reader apply the lesson,
+// and a False one is false for the reason the lesson gives.
 //
 // A failing bank is fixed in the bank: rewrite one statement as its
-// opposite, from the lesson, and change its `answer` and the first
-// word of its `explain` with it. Never raise the threshold to pass.
+// opposite, from the lesson, change its `answer`, and re-read its
+// `explain` sentence by sentence, since more than the first word
+// usually has to change. Never raise the threshold to pass.
 
 const fs   = require('node:fs');
 const path = require('node:path');

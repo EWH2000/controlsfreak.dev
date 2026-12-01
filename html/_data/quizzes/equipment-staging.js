@@ -23,9 +23,10 @@
 //
 // Order inside the file is about give-aways: a sequential run reads an
 // earlier explain first. es-same-sequence-chillers is tested from the
-// rotation section's last paragraph and deep-links #rotation, but it
-// sits in the first block, ahead of es-staging-signal, whose explain
-// names the boiler-and-chiller pattern outright. es-n-plus-one-on-paper
+// rotation section's paragraph on boilers and chillers and deep-links
+// #rotation, but it sits in the first block, ahead of
+// es-staging-signal, whose explain names the boiler-and-chiller
+// pattern outright. es-n-plus-one-on-paper
 // sits ahead of es-idle-standby, whose explain names the automatic
 // swap. es-equalize-catch-up sits after es-runtime-equalization,
 // because its own explain states the lowest-hours rule that question

@@ -184,7 +184,7 @@ module.exports = [
         type: 'gotcha',
         id: 'dp-sensor-drift-check',
         prompt: 'Second-year tune-up on a variable-speed system pump. The tech pulls the remote DP sensor\'s trend, sees the loop has held setpoint all season, and wants to skip checking the transducer. What\'s the right call?',
-        snippet: '<pre class="quiz-snippet">Sensor:   remote DP, far end\nTrend:    on setpoint ✓\nHunting:  none\nLast cal: commissioning</pre>',
+        snippet: '<pre class="quiz-snippet">Sensor:   remote DP, far end\nTrend:    on setpoint\nHunting:  none\nLast cal: commissioning</pre>',
         choices: [
             { id: 'a', text: 'Check it with a hand gauge: the loop holds the sensor\'s own reading on setpoint, drifted or not.', correct: true },
             { id: 'b', text: 'Skip it: a drifted transducer would leave the loop hunting, and this trend shows none of that.' },
