@@ -115,8 +115,11 @@
 //                            one on Trunk C, one on the IP chain. Stops
 //                            only. Before a stop, nothing on the screen
 //                            says which network a controller is on but
-//                            the drawings. A stop that names a network
-//                            names only its controller's own.
+//                            the drawings. A stop at a controller that
+//                            names a network names only that
+//                            controller's own; a stop at the router or
+//                            the switch names the networks that start
+//                            there.
 //   Level 2, Name it first   two breaks, one whole trunk offline (a
 //                            'trunk-dark' break next to the router), one
 //                            controller without power, one talker and the

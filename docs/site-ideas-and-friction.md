@@ -6634,8 +6634,8 @@ the reply he answered, and he did not comment on any level.
     pass too. No level offers such a drawing. Before any level
     offers a partial or out-of-date one, the rule needs "the head
     is drawn only where the real run has it", "a ring has no open
-    end", "no station is drawn twice" and "nothing follows the open
-    end".
+    end", "no controller is drawn twice" and "nothing follows the
+    open end".
   - **A new shift tells a careful player one thing.** It never
     opens on the call the last one opened on, so on 21 of 2,000
     Level 2 shifts a troublemaker call on the same trunk cannot be
