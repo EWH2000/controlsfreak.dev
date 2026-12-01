@@ -24,10 +24,12 @@
 //
 // THE NUMBERS. Tests are numbered and named as the build spec's page-test
 // table (section 10.2) numbers and names them, in its order, with its
-// section 15.6 rulings applied (tests 16, 19, 27 and 28). The few strings
-// written out here are the ones the build spec gives the page itself
-// (section 7.2) or pins as a fact of the opening shift; everything else is
-// read from the engine.
+// section 15.6 rulings applied (tests 16, 19, 27 and 28) and its 15.7
+// rulings on the page's own words and the level-dependent legend (tests
+// 6, 9, 10, 20, 25, 26 and 30). The few strings written out here are the
+// ones the build spec gives the page itself (section 7.2, as 15.7 words
+// them) or pins as a fact of the opening shift; everything else is read
+// from the engine.
 //
 // The theme comes from prefers-color-scheme, which the head bootstrap
 // uses when nothing is stored, so no test writes cf_theme and the storage
@@ -80,7 +82,20 @@ const tabSel = (v) => (v === 'ALL' ? '#nfi-tab-all' : '#nfi-tab-' + lower(v));
 const HINT_ALL = (verb) => verb + ' a floor to open it.';
 const HINT_LEVEL = (verb, L) => verb + (L === 'R' ? ' a unit to see its controller.'
     : L === 'B' ? ' a panel to see its controller.' : ' a room to see its controller.');
-const FIXED_LEGEND = 'Hatched boxes: offline. Dotted boxes: flaky, dropping offline and coming back.';
+// 15.7's page-owned strings: the intro, the chips heading, the scope note,
+// the fixed legend row (its words and its swatches depend on the level)
+// and the second fixed row, Level 2 only.
+const INTRO = 'A made-up building with one router, three trunks and two IP runs. Calls come in. Read what is offline ' +
+    'against the drawings, decide where to go, and see how few moves a shift takes you.';
+const CHIPS_HEAD = 'Show on the plan';
+const SCOPE = 'The building is made up and simpler than a real one. One thing is wrong on each call, the drawings are ' +
+    'complete and right, and only a short list of things can ever be wrong. A real call can have more than one fault, ' +
+    'no drawings at all, and causes this page does not model. Here a break only cuts controllers off. On a real trunk a ' +
+    'break also leaves the still-connected section without the terminator that sat at the far end. It is practice at ' +
+    'reading a list against a drawing, not a procedure.';
+const LEGEND_L1 = 'Hatched boxes: offline.';
+const LEGEND_L2 = 'Hatched boxes: offline. Dotted boxes: flaky, dropping offline and coming back.';
+const LEGEND_SPLIT = 'Dashed box: may still hold the fault. Bar across the line: where the trunk is split.';
 const FRONTMATTER = [
     'title: Network Fault Isolation — controlsfreak.dev',
     'description: A made-up building with one router, three MS/TP trunks and two IP runs. Read the offline list ' +
@@ -438,6 +453,59 @@ async function expectPageShows(page, m, said, where) {
         expect(seen.placedLvl.checked, at).toBeGreaterThanOrEqual(here * 3);
     }
     return { v, seen };
+}
+
+// The legend's fixed rows: their order, words and swatches. A swatch is
+// counted by the class it is drawn with, the same classes the drawings use.
+async function readLegend(page) {
+    return page.evaluate(() => {
+        const legend = document.getElementById('nfi-legend');
+        const row = (id) => {
+            const li = document.getElementById(id);
+            if (!li) return null;
+            const svgs = Array.from(li.querySelectorAll('svg'));
+            return {
+                text: li.textContent,
+                swatches: svgs.length,
+                hatch: li.querySelectorAll('svg .nfi-pat-off').length,
+                flake: li.querySelectorAll('svg .nfi-pat-flk').length,
+                suspect: li.querySelectorAll('svg .nfi-sus').length,
+                bars: li.querySelectorAll('svg .nfi-split').length,
+                silent: svgs.every((s) => s.getAttribute('aria-hidden') === 'true'),
+                on: li.classList.contains('nfi-on'),
+                shown: li.getClientRects().length > 0,
+            };
+        };
+        return {
+            ids: Array.from(legend.children).map((li) => li.id),
+            states: row('nfi-lg-states'),
+            split: row('nfi-lg-split'),
+            flakyInk: legend.querySelectorAll('.nfi-pat-flk, .nfi-sw-edge-flk').length,
+            text: legend.textContent,
+        };
+    });
+}
+// Level 1 shows the offline row alone, with the hatch swatch only and no
+// word of flaky boxes, suspects or splits. Level 2 shows both swatches
+// on that row and the second row under it.
+async function expectLegend(page, level, off, where) {
+    const lg = await readLegend(page);
+    const prints = PRINT_IDS.map((id) => 'nfi-lg-' + id);
+    if (level === 1) {
+        expect(lg.ids, where + ': the legend rows').toEqual(prints.concat(['nfi-lg-states']));
+        expect(lg.states, where + ': the fixed row').toEqual({ text: LEGEND_L1, swatches: 1, hatch: 1, flake: 0, suspect: 0, bars: 0,
+            silent: true, on: off, shown: true });
+        expect(lg.split, where + ': no second fixed row').toBeNull();
+        expect(lg.flakyInk, where + ': no flaky swatch anywhere in the legend').toBe(0);
+        expect(lg.text, where + ': no flaky words in the legend').not.toMatch(/flaky|Dotted|Dashed|split/i);
+    } else {
+        expect(lg.ids, where + ': the legend rows').toEqual(prints.concat(['nfi-lg-states', 'nfi-lg-split']));
+        expect(lg.states, where + ': the fixed row').toEqual({ text: LEGEND_L2, swatches: 2, hatch: 1, flake: 1, suspect: 0, bars: 0,
+            silent: true, on: off, shown: true });
+        expect(lg.split, where + ': the second fixed row').toEqual({ text: LEGEND_SPLIT, swatches: 2, hatch: 0, flake: 0, suspect: 1, bars: 2,
+            silent: true, on: true, shown: true });
+    }
+    return lg;
 }
 
 // No sideways scroll: the document, and no element past either edge.
@@ -837,6 +905,12 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await expect(page.locator('#nfi-next')).toHaveAttribute('aria-disabled', 'true');
         await expect(page.locator('#nfi-again')).toHaveAttribute('aria-disabled', 'true');
         await expectPageShows(page, m, '', 'opening');
+        // The page's own words (15.7), and the Level 1 legend: no flaky
+        // words, no flaky swatch, no row for the split marks.
+        await expect(page.locator('#nfi-card p.page-intro')).toHaveText(INTRO);
+        await expect(page.locator('#nfi-chips-hd')).toHaveText(CHIPS_HEAD);
+        await expect(page.locator('.nfi-outro p.ref-note')).toHaveText(SCOPE);
+        await expectLegend(page, 1, true, 'Level 1 opening');
     });
 
     test('7 a miss, then a find', async ({ page }) => {
@@ -897,6 +971,9 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await expect(page.locator('#nfi-act')).toHaveText('Name the problem first');
         await expect(page.locator('#nfi-act')).toHaveAttribute('aria-disabled', 'true');
         await expectPageShows(page, m, start, 'Level 2 dealt');
+        // The Level 2 legend: both swatches on the fixed row, and the row
+        // for the split marks under it.
+        await expectLegend(page, 2, true, 'Level 2 dealt');
 
         // The opening call is one controller without power, so a break is wrong.
         let r = await pressName(page, m, 'break');
@@ -947,6 +1024,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
 
         let splits = 0;
         let bothLists = 0;
+        let swatchesSeen = 0;
         for (let guard = 0; guard < 12 && !NI.view(m.shift).phase.match(/closed|done/); guard++) {
             const move = NI.player('evidence', plain(NI.view(m.shift)));
             await pick(page, m, move.device);
@@ -971,6 +1049,25 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
                 for (const id of v.suspects) {
                     expect(await page.locator(devSel(id)).getAttribute('aria-label'), id).toMatch(/, suspect$/);
                 }
+                // The legend's second row draws the two marks now on the
+                // plan as the plan draws them: the same stroke, width, dash
+                // and fill, and bars of the same length.
+                const look = await page.evaluate(() => {
+                    const paint = (el) => { const cs = getComputedStyle(el); return [cs.stroke, cs.strokeWidth, cs.strokeDasharray, cs.fill].join(' | '); };
+                    const lens = (sel) => Array.from(document.querySelectorAll(sel)).map((el) => el.getTotalLength());
+                    return {
+                        sus: [paint(document.querySelector('#nfi-lg-split .nfi-sus')), paint(document.querySelector('#nfi-all-g .nfi-sus'))],
+                        bar: [paint(document.querySelector('#nfi-lg-split .nfi-split')), paint(document.querySelector('#nfi-all-g .nfi-split'))],
+                        legendBars: lens('#nfi-lg-split .nfi-split'),
+                        planBars: lens('#nfi-all-g .nfi-split'),
+                    };
+                });
+                expect(look.sus[0], 'split ' + splits + ': the dashed swatch is drawn as the suspect box').toBe(look.sus[1]);
+                expect(look.bar[0], 'split ' + splits + ': the bar swatch is drawn as the split bars').toBe(look.bar[1]);
+                expect(look.legendBars).toHaveLength(2);
+                expect(look.planBars).toHaveLength(2);
+                for (const len of look.legendBars.concat(look.planBars)) expect(len).toBeCloseTo(10, 1);
+                swatchesSeen += 1;
                 if (v.lists.flaky.items.length && v.lists.offline.items.length) {
                     bothLists += 1;
                     // The flaky list has its own heading and its own rule.
@@ -992,6 +1089,8 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         expect(splits, 'found within the bound').toBeLessThanOrEqual(v.par);
         expect(v.par).toBe(NI.splitsFor(20));
         expect(bothLists, 'a split with the troublemaker in the connected part was seen').toBeGreaterThan(0);
+        expect(swatchesSeen, 'the legend swatches were held to the marks on an open split').toBeGreaterThan(0);
+        await expectLegend(page, 2, true, 'a talker call closed');
         await expect(page.locator('#nfi-all-g .nfi-found.nfi-talk')).toHaveCount(1);
         expect(errors).toEqual([]);
     });
@@ -1488,7 +1587,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await show(page, m, 'F2');
         await expect(page.getByRole('group', { name: 'Plan of floor 2', exact: true }).getByRole('button')).toHaveCount(12);
         // Chips: a group under its heading, one pressed-state button a print plus Offline.
-        const chips = page.getByRole('group', { name: 'Show on the drawing', exact: true }).getByRole('button');
+        const chips = page.getByRole('group', { name: CHIPS_HEAD, exact: true }).getByRole('button');
         await expect(chips).toHaveCount(5);
         for (const id of PRINT_IDS) {
             await expect(page.getByRole('button', { name: BLD.prints[id].title, exact: true })).toHaveAttribute('aria-pressed', /^(true|false)$/);
@@ -1505,15 +1604,26 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             await expect(page.locator(`#nfi-lg-${id} .sr-only`)).toHaveText(NI.printText(id));
         }
         await expect(page.locator('#nfi-legend .sr-only')).toHaveCount(4);
-        await expect(page.locator('#nfi-lg-states')).toHaveText(FIXED_LEGEND);
+        // The fixed rows carry their words as text and their swatches
+        // hidden from a screen reader, on each level.
+        await expect(page.locator('#nfi-lg-states')).toHaveText(LEGEND_L1);
+        await expectLegend(page, 1, true, '360, Level 1');
         // Names: a group named by its heading, one button a name.
         await pressLevel(page, m, 2);
+        await expect(page.locator('#nfi-lg-states')).toHaveText(LEGEND_L2);
+        await expect(page.locator('#nfi-lg-split')).toHaveText(LEGEND_SPLIT);
+        await expectLegend(page, 2, true, '360, Level 2');
+        await expect(page.locator('#nfi-legend .sr-only'), 'the fixed rows add no hidden text').toHaveCount(4);
         const names = page.getByRole('group', { name: 'Name the problem', exact: true }).getByRole('button');
         await expect(names).toHaveCount(4);
         for (const n of plain(NI.NAMES)) {
             await expect(page.getByRole('button', { name: n.label, exact: true })).toHaveAttribute('aria-pressed', 'false');
         }
         await expect(page.getByRole('button', { name: NI.LEVELS[1].chip, exact: true })).toHaveAttribute('id', 'nfi-chip-off');
+        // Back to Level 1: the second row goes and the dotted swatch with it.
+        await pressLevel(page, m, 1);
+        await expectLegend(page, 1, true, '360, back to Level 1');
+        await pressLevel(page, m, 2);
         // Nothing clickable in the game is anything but a <button type=button>.
         const odd = await page.locator('#nfi-card').evaluate((c) => Array.from(c.querySelectorAll('*')).filter((el) =>
             el.tagName !== 'BUTTON' && (el.hasAttribute('tabindex') || el.hasAttribute('onclick') ||
@@ -1820,7 +1930,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             for (const cls of ['nfi-level-btn', 'nfi-level-text', 'nfi-eyebrow', 'nfi-job-text', 'nfi-name', 'nfi-tab',
                 'nfi-readout b', 'nfi-st-offline', 'nfi-act', 'nfi-next', 'nfi-result', 'nfi-moves', 'nfi-chip-off-text span',
                 'nfi-offl li', 'nfi-offl span', 'nfi-flak li', 'nfi-flak span', 'nfi-rules li', 'nfi-notes li',
-                'nfi-score-list li', 'nfi-lg-states span', 'nfi-onl', 'nfi-shift', 'nfi-shift-btn', 'ref-note',
+                'nfi-score-list li', 'nfi-lg-states span', 'nfi-lg-split span', 'nfi-onl', 'nfi-shift', 'nfi-shift-btn', 'ref-note',
                 'page-intro', 'nfi-hint', 'nfi-mid']) {
                 expect([...seenClasses], `${theme}: the sweep should have measured .${cls}`).toContain(cls);
             }
@@ -1870,6 +1980,26 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         expect(paint.hatch).not.toBe(paint.flake);
         expect(paint.offRule).not.toBe(paint.flkRule);
         expect([paint.offRule, paint.flkRule]).toEqual(['solid', 'dashed']);
+        // The legend says the same without colour: the offline swatch is
+        // hatched with a solid edge, the flaky one dotted with a dashed
+        // edge, the suspect swatch a dashed box, and the split two bars.
+        const keyPaint = await page.evaluate(() => {
+            const cs = (sel) => { const el = document.querySelector(sel); return el ? getComputedStyle(el) : null; };
+            return {
+                off: cs('#nfi-lg-states .nfi-pat-off').fill,
+                flk: cs('#nfi-lg-states .nfi-pat-flk').fill,
+                offEdge: cs('#nfi-lg-states .nfi-sw-edge').strokeDasharray,
+                flkEdge: cs('#nfi-lg-states .nfi-sw-edge-flk').strokeDasharray,
+                sus: cs('#nfi-lg-split .nfi-sus').strokeDasharray,
+                bars: document.querySelectorAll('#nfi-lg-split .nfi-split').length,
+            };
+        });
+        expect(keyPaint.off).toMatch(/url\(.*#nfi-hatch.*\)/);
+        expect(keyPaint.flk).toMatch(/url\(.*#nfi-flake.*\)/);
+        expect(keyPaint.offEdge).toBe('none');
+        expect(keyPaint.flkEdge).not.toBe('none');
+        expect(keyPaint.sus).not.toBe('none');
+        expect(keyPaint.bars).toBe(2);
         const rightName = await page.locator('#nfi-name-talker').textContent();
         expect(wrongName).toBe('No. ' + plain(NI.NAMES).find((n) => n.id === 'talker').label);
         expect(rightName).toBe('Yes. ' + plain(NI.NAMES).find((n) => n.id === 'talker').label);
@@ -2010,6 +2140,15 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             expect(visible, sel + ' is not printed').toBe(0);
         }
         for (const [sel, ok] of s.kept) expect(ok, sel + ' is printed').toBe(true);
+        // Level 2's two fixed rows print too, swatches and words.
+        await page.emulateMedia({ media: 'screen' });
+        await pressLevel(page, m, 2);
+        await page.emulateMedia({ media: 'print' });
+        const rows = await page.evaluate(() => ['#nfi-lg-states', '#nfi-lg-split'].map((sel) => {
+            const li = document.querySelector(sel);
+            return [sel, !!li && li.getClientRects().length > 0 && Array.from(li.querySelectorAll('svg, span')).every((e) => e.getClientRects().length > 0)];
+        }));
+        expect(rows).toEqual([['#nfi-lg-states', true], ['#nfi-lg-split', true]]);
         expect(errors).toEqual([]);
     });
 

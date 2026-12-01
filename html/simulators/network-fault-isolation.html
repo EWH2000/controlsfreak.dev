@@ -301,6 +301,8 @@ eleventyExcludeFromCollections: true
         .nfi-sw-box { width: 16px; height: 16px; flex: none; }
         .nfi-sw-edge { fill: none; stroke: var(--red); stroke-width: 1; }
         .nfi-sw-edge-flk { fill: none; stroke: var(--amber); stroke-width: 1; stroke-dasharray: 2 2; }
+        /* the line under the split swatch's bars: any trunk, so no trunk's colour */
+        .nfi-sw-run { stroke: var(--text-dim); stroke-width: 2; }
         .nfi-legend {
             list-style: none;
             margin: 10px 0 0;
@@ -682,7 +684,7 @@ eleventyExcludeFromCollections: true
             <h1 class="tool-card-title">Network Fault Isolation</h1>
         </div>
         <div class="tool-body nfi-intro">
-            <p class="page-intro">A made-up building with one router, three trunks and two IP runs. Calls come in. Read what is offline against the drawings, go to one spot, and see how few moves a shift takes you.</p>
+            <p class="page-intro">A made-up building with one router, three trunks and two IP runs. Calls come in. Read what is offline against the drawings, decide where to go, and see how few moves a shift takes you.</p>
             <div class="nfi-levels" role="group" aria-label="Level">
                 <button type="button" class="nfi-level-btn" id="nfi-level-1" data-nfi-level="1" aria-pressed="true">Level 1 <span class="nfi-mid">·</span> Which network</button>
                 <button type="button" class="nfi-level-btn" id="nfi-level-2" data-nfi-level="2" aria-pressed="false">Level 2 <span class="nfi-mid">·</span> Name it first</button>
@@ -762,7 +764,7 @@ eleventyExcludeFromCollections: true
             </div>
 
             <div class="nfi-pane nfi-pane-ev" id="nfi-pane-ev">
-                <h2 class="nfi-eyebrow" id="nfi-chips-hd">Show on the drawing</h2>
+                <h2 class="nfi-eyebrow" id="nfi-chips-hd">Show on the plan</h2>
                 <div class="nfi-chips" id="nfi-chips" role="group" aria-labelledby="nfi-chips-hd"></div>
                 <ul class="nfi-legend" id="nfi-legend"></ul>
                 <ul class="nfi-notes" id="nfi-notes"></ul>
@@ -787,7 +789,7 @@ eleventyExcludeFromCollections: true
         </div>
 
         <div class="tool-body nfi-outro">
-            <p class="ref-note">The building is made up and simpler than a real one. One thing is wrong on each call, the drawings are complete and right, and only four things can ever be wrong. A real call can have more than one fault, no drawings at all, and causes this page does not model. A break here only cuts controllers off, where a real break on a trunk also leaves the still-connected section without the terminator that sat at the far end. It is practice at reading a list against a drawing, not a procedure.</p>
+            <p class="ref-note">The building is made up and simpler than a real one. One thing is wrong on each call, the drawings are complete and right, and only a short list of things can ever be wrong. A real call can have more than one fault, no drawings at all, and causes this page does not model. Here a break only cuts controllers off. On a real trunk a break also leaves the still-connected section without the terminator that sat at the far end. It is practice at reading a list against a drawing, not a procedure.</p>
         </div>
     </div>
 
@@ -1313,6 +1315,38 @@ eleventyExcludeFromCollections: true
         const SVG_FLK = '<svg class="nfi-sw-box" viewBox="0 0 16 16" aria-hidden="true">' +
             '<rect class="nfi-pat-flk" x="0.5" y="0.5" width="15" height="15"/>' +
             '<rect class="nfi-sw-edge-flk" x="0.5" y="0.5" width="15" height="15"/></svg>';
+        // The split marks as the drawings draw them: the suspect's dashed
+        // box, and the two bars across a line, 3 apart and 10 long.
+        const SVG_SUS = '<svg class="nfi-sw-box" viewBox="0 0 16 16" aria-hidden="true">' +
+            '<rect class="nfi-sus" x="0.75" y="0.75" width="14.5" height="14.5"/></svg>';
+        const SVG_SPLIT = '<svg class="nfi-sw" viewBox="0 0 26 12" aria-hidden="true">' +
+            '<line class="nfi-sw-run" x1="1" y1="6" x2="25" y2="6"/>' +
+            '<line class="nfi-split" x1="11.5" y1="1" x2="11.5" y2="11"/>' +
+            '<line class="nfi-split" x1="14.5" y1="1" x2="14.5" y2="11"/></svg>';
+        // The legend's fixed rows (7.2, as 15.7 words them). A level that
+        // can deal a troublemaker (its names hold 'talker') shows flaky
+        // boxes, suspects and splits, so only there does the first row add
+        // the dotted boxes and the second row appear.
+        const LEGEND_OFF = 'Hatched boxes: offline.';
+        const LEGEND_OFF_FLAKY = 'Hatched boxes: offline. Dotted boxes: flaky, dropping offline and coming back.';
+        const LEGEND_SPLIT = 'Dashed box: may still hold the fault. Bar across the line: where the trunk is split.';
+        function fillFixedLegend(v) {
+            const flaky = v.names.some((n) => n.id === 'talker');
+            const fixed = $('nfi-lg-states');
+            fixed.innerHTML = SVG_OFF + (flaky ? SVG_FLK : '') + '<span></span>';
+            fixed.lastChild.textContent = flaky ? LEGEND_OFF_FLAKY : LEGEND_OFF;
+            let marks = $('nfi-lg-split');
+            if (flaky && !marks) {
+                marks = document.createElement('li');
+                marks.id = 'nfi-lg-split';
+                marks.className = 'nfi-on';
+                marks.innerHTML = SVG_SUS + SVG_SPLIT + '<span></span>';
+                marks.lastChild.textContent = LEGEND_SPLIT;
+                fixed.parentNode.insertBefore(marks, fixed.nextSibling);
+            } else if (!flaky && marks) {
+                marks.parentNode.removeChild(marks);
+            }
+        }
         const chipBtn = {};
         const legendRow = {};
         let printIds = [];
@@ -1361,9 +1395,8 @@ eleventyExcludeFromCollections: true
             chips.appendChild(off);
             const fixed = document.createElement('li');
             fixed.id = 'nfi-lg-states';
-            fixed.innerHTML = SVG_OFF + SVG_FLK + '<span></span>';
-            fixed.lastChild.textContent = 'Hatched boxes: offline. Dotted boxes: flaky, dropping offline and coming back.';
             legend.appendChild(fixed);
+            fillFixedLegend(v);
         }
 
         const nameBtn = {};
@@ -1392,6 +1425,7 @@ eleventyExcludeFromCollections: true
                 nameBtn[n.id] = b;
             });
             $('nfi-chip-off-text').textContent = v.chip;
+            fillFixedLegend(v);
             NI.LEVELS.forEach((row) => {
                 $('nfi-level-' + row.id).setAttribute('aria-pressed', row.id === state.level ? 'true' : 'false');
             });
