@@ -493,6 +493,11 @@ eleventyExcludeFromCollections: true
                 border-right: 0;
             }
             #nfi-game { padding: 12px 11px; }
+            /* the level buttons stack, each the full width with its words
+               at the left, so no label wraps or clips at 320px and the
+               three read as one list rather than ragged rows */
+            .nfi-levels { flex-direction: column; }
+            .nfi-level-btn { text-align: left; }
         }
         @media (min-width: 481px) and (max-width: 699.98px) {
             #nfi-game { max-width: 480px; margin: 0 auto; }
@@ -692,8 +697,9 @@ eleventyExcludeFromCollections: true
         <div class="tool-body nfi-intro">
             <p class="page-intro">A made-up building with one router, three trunks and two IP runs. Calls come in. Read what is offline against the drawings, decide where to go, and see how few moves a shift takes you.</p>
             <div class="nfi-levels" role="group" aria-label="Level">
-                <button type="button" class="nfi-level-btn" id="nfi-level-1" data-nfi-level="1" aria-pressed="true">Level 1 <span class="nfi-mid">·</span> Which network</button>
-                <button type="button" class="nfi-level-btn" id="nfi-level-2" data-nfi-level="2" aria-pressed="false">Level 2 <span class="nfi-mid">·</span> Name it first</button>
+                <button type="button" class="nfi-level-btn" id="nfi-level-1" data-nfi-level="1" aria-pressed="true">Level 1 <span class="nfi-mid">·</span> One trunk</button>
+                <button type="button" class="nfi-level-btn" id="nfi-level-2" data-nfi-level="2" aria-pressed="false">Level 2 <span class="nfi-mid">·</span> Which network</button>
+                <button type="button" class="nfi-level-btn" id="nfi-level-3" data-nfi-level="3" aria-pressed="false">Level 3 <span class="nfi-mid">·</span> Name it first</button>
             </div>
             <p class="nfi-level-text" id="nfi-level-text"></p>
             <h2 class="nfi-eyebrow" id="nfi-rules-hd">How this level works</h2>
@@ -1132,7 +1138,7 @@ eleventyExcludeFromCollections: true
             // drawing lines
             let words = '';
             (LV_LINES[L] || []).forEach((ln) => {
-                if (!state.prints[ln.print]) return;
+                if (!offered(ln.print)) return;
                 s += poly(ln.pts, 'nfi-r-' + styleOf(ln.print));
                 if (ln.end) {
                     const e = endMark(ln, true);
@@ -1231,7 +1237,7 @@ eleventyExcludeFromCollections: true
             // the riser, drawn before the lines that run up it in three lanes
             s += rect([156, 84, 16, 436], 'nfi-riser');
             AL_LINES.forEach((ln) => {
-                if (!state.prints[ln.print]) return;
+                if (!offered(ln.print)) return;
                 s += poly(ln.pts, 'nfi-r-' + styleOf(ln.print));
                 if (ln.end) s += endMark(ln, false).bar;
             });
@@ -1356,6 +1362,11 @@ eleventyExcludeFromCollections: true
         const chipBtn = {};
         const legendRow = {};
         let printIds = [];
+        // A drawing's line shows when its chip is on and the level in play
+        // offers it: a chip turned on at one level stays on, but a level
+        // that offers fewer drawings (Level 1 offers Trunk A's alone) never
+        // draws the others.
+        const offered = (printId) => !!state.prints[printId] && printIds.indexOf(printId) !== -1;
         function buildEvidence(v) {
             const ids = v.evidence.filter((id) => BLD.prints[id]);
             if (ids.join(' ') === printIds.join(' ')) return;

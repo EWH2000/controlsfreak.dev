@@ -59,14 +59,14 @@
 //
 // Two eras. Era 1 is the original build. Era 2 is the east wing job,
 // which added rooms 207 to 212 and the two boiler panels and re-routed
-// Trunk B. Levels 1 and 2 only ever play the building as it stands now.
+// Trunk B. Levels 1 to 3 only ever play the building as it stands now.
 // Era 1 exists so an out-of-date drawing can be proven honest. A net's
 // `era` is the last era its route changed in, and `history[e]` is its
 // route in era e where that differs. routeAt(net, era) reads them.
 //
 // Addresses repeat across trunks ON PURPOSE: MAC 3 is room 109 on Trunk
 // A, room 103 on Trunk B and room 303 on Trunk C. A MAC alone never says
-// which trunk, and a room on a drawing does. That is Level 1's whole
+// which trunk, and a room on a drawing does. That is Level 2's whole
 // idea. On each trunk a controller's MAC goes up with its room number,
 // not along its wire: Trunk A has 107 to 112 as MAC 1 to 6 and 307 to
 // 312 as MAC 7 to 12, Trunk B has 101 to 106 as 1 to 6, 201 to 206 as 7
@@ -74,7 +74,10 @@
 // Trunk C has 301 to 306 as 1 to 6. Neither the numbers nor the MACs say
 // where a controller sits on the wire, so the drawing is the only thing
 // that does (the engine spec's "no one-glance rule beats the drawing"
-// holds that to measured bounds). Do not tidy any of it. The 10.0.9.x
+// holds that to measured bounds). The owner found players go first to
+// the lowest number offline, which on the old numbering found the break
+// (docs/audits/2026-10-reentry/rulings.md, section 35). Do not tidy any
+// of it. The 10.0.9.x
 // addresses are made up for the page and stand for nothing.
 //
 // The OFFLINE LIST, and every sentence that names a set of controllers
@@ -112,11 +115,12 @@
 // with online controllers past it is always one controller offline on
 // its own (without power, or with power and a quietly failed comm card),
 // and an offline stretch of two or more that runs to the end of the run
-// is always a break. Level 2 never puts a fault on an IP run, and Level 1
-// never puts its break on the IP ring. The rules tell the player all
-// three (Level 2: no call opens with only the last controller on a trunk
-// offline, and no fault is on an IP run. Level 1: the break is never on
-// the IP ring), and the engine spec sweeps every deal for each.
+// is always a break. Level 1 puts every break on Trunk A, Level 2 never
+// puts its break on the IP ring, and Level 3 never puts a fault on an IP
+// run. The rules tell the player all four (Level 1: every call is on
+// Trunk A. Level 2: the break is never on the IP ring. Level 3: no call
+// opens with only the last controller on a trunk offline, and no fault
+// is on an IP run), and the engine spec sweeps every deal for each.
 //
 // A CALL HOLDS A LIST OF FAULTS. The list is always exactly one fault
 // long: every rule reads faults[0], and the engine throws on a call whose
@@ -132,16 +136,28 @@
 // after every draw that sets a net or an `at`, so adding it moved no
 // other card: every (kind, net, at) a seed dealt before the comm card
 // existed it deals still, but the lone card's kind. Two loops repair a
-// clash (a repeated `at` at Level 1, a trunk already used by the same
-// kind at Level 2), and both really run. deals(level) is DERIVED from
-// DECKS and is never a second hand-written list: 34 faults at Level 1,
-// 144 at Level 2 (the 109 there were before, and the 35 comm card
-// faults, one for each controller without power). LEVELS is the level
-// table: each row's title, button, names, chip, evidence, intro and
-// rules, every string exact.
+// clash (a repeated `at` at Levels 1 and 2, a trunk already used by
+// the same kind at Level 3), and both really run. deals(level) is
+// DERIVED from DECKS and is never a second hand-written list: 10 faults
+// at Level 1, 34 at Level 2, 144 at Level 3 (the 109 there were before,
+// and the 35 comm card faults, one for each controller without power).
+// LEVELS is the level table: each row's title, button, names, chip,
+// evidence, intro and rules, every string exact.
+//
+// Level 1 was put in front on 2026-12-01, on the owner's word that the
+// game should start with one network and work up
+// (docs/audits/2026-10-reentry/rulings.md, section 36). The two levels
+// there were before moved up one, each with its deck, its words and its
+// opening seed: the shifts of Level 2 and 3 are, seed for seed, the
+// shifts of the old Levels 1 and 2.
 //
 // ── THE LEVELS ───────────────────────────────────────────────────────
-//   Level 1, Which network   six breaks: two on Trunk A, two on Trunk B,
+//   Level 1, One trunk       six breaks, all on Trunk A, one drawing on
+//                            offer (Trunk A's). Stops only. The list says
+//                            what is offline and the drawing where each
+//                            one sits on the wire: the start of the game,
+//                            reading one wire before choosing among them.
+//   Level 2, Which network   six breaks: two on Trunk A, two on Trunk B,
 //                            one on Trunk C, one on the IP chain. Stops
 //                            only. Before a stop, nothing on the screen
 //                            says which network a controller is on but
@@ -150,7 +166,7 @@
 //                            controller's own; a stop at the router or
 //                            the switch names the networks that start
 //                            there.
-//   Level 2, Name it first   two breaks, one whole trunk offline (a
+//   Level 3, Name it first   two breaks, one whole trunk offline (a
 //                            'trunk-dark' break next to the router), one
 //                            controller offline on its own (without power
 //                            or with a quietly failed comm card, about
@@ -161,8 +177,10 @@
 //                            names cover its six fault kinds: 'break' is
 //                            the right name for 'break' and 'trunk-dark',
 //                            and 'alone' for 'unpowered' and 'card'.
-// A level row's `names` (empty on Level 1) is what every rule asks where
-// it depends on naming, never "is this Level 2".
+// A level row's `names` (empty on Levels 1 and 2) is what every rule
+// asks where it depends on naming, never "is this Level 3". A level
+// row's `evidence` is what decides "the drawing" or "the drawings" in a
+// score sentence, never its number.
 //
 // A NAME, name(shift, id), picks one of NAMES. Codes, tested in this
 // order: done · no-names · named-already · name-repeat · name-right ·
@@ -230,7 +248,8 @@
 // no more of them than the par. A talker call's line quotes its par as
 // "never needs more than {par}", true of either middle when an odd number
 // is left. A call closed by stops in more than one move says the list and
-// the drawings "pointed here in one move". The shift line counts the
+// the drawings "pointed here in one move" (the drawing, on a level that
+// offers only one). The shift line counts the
 // clean calls as the calls that "had no wasted move" and quotes the sum
 // of the calls' pars. No sentence quotes the target: with two middles it
 // depends on which one is taken. The view's shift.target is data the
@@ -250,7 +269,7 @@
 //             and splits past the next controller on his walk. He never
 //             reads the list. With opts.readsNetwork his walk keeps only
 //             the nets with a controller not online, each with its head:
-//             the walker plus Level 1's idea and nothing else.
+//             the walker plus Level 2's idea and nothing else.
 //   method    the lesson's method. Names talker when anything is flaky
 //             and break otherwise (the lesson has those two kinds of
 //             job), then the first open name when that is wrong. Acts as
@@ -261,10 +280,11 @@
 // guessing which of the two causes: the view cannot say. It takes a route
 // only from a print the view offers that printComplete passes, never from
 // BUILDING.nets[].route, so it knows a route only when a drawing on offer
-// shows it. Levels 1 and 2 offer a complete print of every net, so today
-// it knows every route. Its talker case also covers a split that leaves
-// nothing flaky (the troublemaker cut off), by the suspects the view
-// already shows.
+// shows it. Levels 2 and 3 offer a complete print of every net, so there
+// it knows every route. Level 1 offers Trunk A's alone, the one net that
+// can be offline there, so it knows that route and no other. Its talker
+// case also covers a split that leaves nothing flaky (the troublemaker
+// cut off), by the suspects the view already shows.
 //
 // THE VIEW is the hiding boundary. view(shift) is everything the page
 // draws, built fresh as plain data on each call. Before a call is closed
@@ -302,7 +322,7 @@
 //   complete  honest, drawn in an era at or after each run's net's `era`,
 //             and each run's stations are exactly the true sequence (plus
 //             'END' for a chain).
-// No level may offer a print that is not honest. Levels 1 and 2 offer
+// No level may offer a print that is not honest. Levels 1 to 3 offer
 // only complete ones. 'orig-b' and 'retro-b' are honest and not complete,
 // and no level offers them: they are here to prove the model on real
 // routes. A quote holds when each of its sameEra lists names controllers
@@ -313,11 +333,11 @@
 // section without the terminator that sat at the far end. Neither is
 // modelled. Nothing electrical is beyond "has power" and "has no power",
 // and a comm card is only "failed quietly": no meter, no reading, no
-// lights. Level 2 offers four names for five faults (a break, which a
+// lights. Level 3 offers four names for five faults (a break, which a
 // whole trunk offline is too, one controller without power, one with a
 // quietly failed comm card, a troublemaker, the router without power),
 // and nothing else can ever be wrong, where a real call has causes this
-// page does not model. No fault is dealt on an IP run beyond Level 1's
+// page does not model. No fault is dealt on an IP run beyond Level 2's
 // break on the chain, the ring is always healthy, and no level offers a
 // drawing that is out of date or partial.
 //
@@ -343,9 +363,9 @@
 //
 //   Data (deep-frozen)
 //     BUILDING     the building above
-//     LEVELS       the level table, Levels 1 and 2
+//     LEVELS       the level table, Levels 1 to 3
 //     NAMES        [{ id, label }], the four names, in button order
-//     OPENING      { 1: 36, 2: 291 }, the seed each level opens on
+//     OPENING      { 1: 9, 2: 36, 3: 291 }, the seed each level opens on
 //
 //   Generators, copied by hand from the lesson's engine
 //     rng(seed)       → function () → number in [0, 1). mulberry32.
@@ -405,7 +425,7 @@
 //     nextCall(shift)            → result: next · not-yet · shift-done
 //     againText(moves, before)   → the line for "Same shift again", ''
 //                                  when there is no earlier count
-//   A level that is not 1 or 2, an unknown device id or an unknown name
+//   A level that is not 1, 2 or 3, an unknown device id or an unknown name
 //   id throws an Error that names the bad value.
 //
 //   The scripted players (specs). Each takes a view, never a shift.
@@ -541,7 +561,7 @@ const NetworkIsolation = (function () {
             'ip':        { title: 'IP drawing', legend: 'IP chain and IP ring, as built', style: 'ip', drawnIn: 1,
                 runs: [{ net: 'IPC', stations: ['SWITCH', 'RTU-1', 'RTU-2', 'RTU-3', 'RTU-4', 'END'] },
                        { net: 'IPR', stations: ['SWITCH', 'AHU-1', 'AHU-2', 'AHU-3', 'AHU-4', 'SWITCH'] }] },
-            // Not offered by Levels 1 and 2. They are here to prove the
+            // Not offered by Levels 1 to 3. They are here to prove the
             // honesty model on real routes.
             'orig-b':    { title: 'Original drawing', legend: 'Original controls drawing (before the east wing job)', style: 'orig', drawnIn: 1,
                 runs: [{ net: 'B', stations: ['ROUTER', '101', '103', '105', '106', '104', '102',
@@ -609,7 +629,7 @@ const NetworkIsolation = (function () {
         return (then || net.route).slice();
     }
 
-    // The route as it stands now, which is what Levels 1 and 2 play.
+    // The route as it stands now, which is what Levels 1 to 3 play.
     function routeOf(netId) { return netOf(netId).route; }
 
     // ── Generators, copied by hand from the lesson's engine ──────────
@@ -653,13 +673,40 @@ const NetworkIsolation = (function () {
     // ── The level table ──────────────────────────────────────────────
     // The strings are exact. The engine spec deep-compares rules and
     // intro with its own written-out copy of them, and from here on this
-    // table is the source of truth for them. Three of the rules are
-    // claims about what the game deals (Level 1's rule 3: no break on the
-    // IP ring. Level 2's rule 3: no fault on an IP run. Level 2's rule 4:
-    // no call opens with only the last controller on a trunk offline),
-    // and the engine spec proves each over every deal.
+    // table is the source of truth for them. Four of the rules are
+    // claims about what the game deals (Level 1's rule 2: every call is on
+    // Trunk A. Level 2's rule 3: no break on the IP ring. Level 3's rule
+    // 3: no fault on an IP run. Level 3's rule 4: no call opens with only
+    // the last controller on a trunk offline), and the engine spec proves
+    // each over every deal. Level 1's rule 2 also says where Trunk A
+    // starts and which rooms it serves, and the spec checks that against
+    // BUILDING.
     const LEVELS = deepFreeze([
-        { id: 1, title: 'Which network', button: 'Level 1 · Which network',
+        { id: 1, title: 'One trunk', button: 'Level 1 · One trunk',
+          names: [],
+          chip: 'Offline',
+          evidence: ['list', 'addresses', 'asbuilt-a'],
+          intro: 'Six calls, all on one trunk. On each one, Trunk A in this made-up building has a break in its cable. ' +
+                 'The list says which controllers are offline. The drawing says where each one sits on the wire.',
+          rules: [
+              'The list is what the supervisor in this made-up building reports for each controller: online or offline. ' +
+                  'MAC is a controller\'s address on its trunk. ' +
+                  'The router and the switch are not on the list.',
+              'Every call on this level is on Trunk A. ' +
+                  'It starts at the router on Floor 1 and serves the east wing of Floor 1 and of Floor 3. ' +
+                  'Its drawing is complete and right. Turn it on to see its line. ' +
+                  'In this building room numbers run odd along one side of a wing and even along the other, ' +
+                  'and on each trunk a controller\'s MAC goes up with its room number. ' +
+                  'Neither says where a controller sits on the wire: only the drawing shows that.',
+              'In this building a break takes every controller past it on the trunk offline, and none before it.',
+              'A stop is one trip to one controller, or to the router or the switch. ' +
+                  'A stop finds the break when the break is in Trunk A between that spot and the next device, on either side. ' +
+                  'When it does not, it shows the trunk or cable on both sides as far as the next device each way: ' +
+                  'live (the router or the switch reaches it) or dead (it does not). ' +
+                  'At an offline controller it also says whether the controller has power.',
+              'Looking is free. A stop at a new spot costs one move.',
+          ] },
+        { id: 2, title: 'Which network', button: 'Level 2 · Which network',
           names: [],
           chip: 'Offline',
           evidence: ['list', 'addresses', 'asbuilt-a', 'asbuilt-b', 'asbuilt-c', 'ip'],
@@ -684,7 +731,7 @@ const NetworkIsolation = (function () {
                   'At an offline controller it also says whether the controller has power.',
               'Looking is free. A stop at a new spot costs one move.',
           ] },
-        { id: 2, title: 'Name it first', button: 'Level 2 · Name it first',
+        { id: 3, title: 'Name it first', button: 'Level 3 · Name it first',
           names: ['break', 'alone', 'talker', 'router'],
           chip: 'Offline and flaky',
           evidence: ['list', 'addresses', 'asbuilt-a', 'asbuilt-b', 'asbuilt-c', 'ip'],
@@ -740,9 +787,12 @@ const NetworkIsolation = (function () {
     const NAME_IDS = NAMES.map((n) => n.id);
 
     // The seed each level opens on. Chosen, not drawn: Level 1 opens on
-    // the break between 212 and 211 on Trunk B, and Level 2 on room 105
-    // offline on its own. Pinned by the engine spec.
-    const OPENING = deepFreeze({ 1: 36, 2: 291 });
+    // the break between 112 and 111 on Trunk A (the smallest seed that
+    // does: the lowest room offline is 107 and the highest 312, and the
+    // first offline one on the wire is 111), Level 2 on the break between
+    // 212 and 211 on Trunk B, and Level 3 on room 105 offline on its own
+    // (without power). Pinned by the engine spec.
+    const OPENING = deepFreeze({ 1: 9, 2: 36, 3: 291 });
 
     function levelRow(level) {
         for (let i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === level) return LEVELS[i];
@@ -1023,9 +1073,11 @@ const NetworkIsolation = (function () {
     const ALONE = ['unpowered', 'card'];
     const isAlone = (kind) => ALONE.indexOf(kind) !== -1;
     const DECKS = {
-        1: [{ kind: 'break', net: 'A' }, { kind: 'break', net: 'A' }, { kind: 'break', net: 'B' },
+        1: [{ kind: 'break', net: 'A' }, { kind: 'break', net: 'A' }, { kind: 'break', net: 'A' },
+            { kind: 'break', net: 'A' }, { kind: 'break', net: 'A' }, { kind: 'break', net: 'A' }],
+        2: [{ kind: 'break', net: 'A' }, { kind: 'break', net: 'A' }, { kind: 'break', net: 'B' },
             { kind: 'break', net: 'B' }, { kind: 'break', net: 'C' }, { kind: 'break', net: 'IPC' }],
-        2: [{ kind: 'break', net: 'trunk' }, { kind: 'break', net: 'trunk' }, { kind: 'trunk-dark', net: 'trunk' },
+        3: [{ kind: 'break', net: 'trunk' }, { kind: 'break', net: 'trunk' }, { kind: 'trunk-dark', net: 'trunk' },
             { kind: 'alone', net: 'trunk' }, { kind: 'talker', net: 'trunk' }, { kind: 'router', net: null }],
     };
     function range(kind, net) {                 // inclusive [lo, hi], or null
@@ -1366,14 +1418,22 @@ const NetworkIsolation = (function () {
     // the target: with an odd number left there are two middles, and the
     // target depends on which one is taken. The shift line quotes the sum
     // of the calls' pars. The engine spec plays every talker with each
-    // middle to prove the bound.
-    function callScoreText(call, f) {
+    // middle to prove the bound. A call closed in more than one stop says
+    // what pointed there: "the drawing" on a level that offers one
+    // drawing, "the drawings" on a level that offers more, counted from
+    // the level row's evidence and never from its number.
+    function drawingsWord(row) {
+        const prints = row.evidence.filter((e) => Object.prototype.hasOwnProperty.call(BUILDING.prints, e));
+        return prints.length === 1 ? 'the drawing' : 'the drawings';
+    }
+
+    function callScoreText(call, f, row) {
         const m = movesOf(call);
         if (f.kind === 'talker') {
             return plural(m, 'move') + '. Splitting what is left at the middle each time never needs more than ' +
                 parOf(f) + ' on ' + NET[f.net].name + '.';
         }
-        return m === 1 ? 'One move.' : m + ' moves. The list and the drawings pointed here in one move.';
+        return m === 1 ? 'One move.' : m + ' moves. The list and ' + drawingsWord(row) + ' pointed here in one move.';
     }
 
     function shiftTotals(shift) {
@@ -1407,7 +1467,7 @@ const NetworkIsolation = (function () {
     // and on the shift's last call the shift's.
     function closingText(shift) {
         const call = callOf(shift);
-        const text = callScoreText(call, faultOf(call, shift.index));
+        const text = callScoreText(call, faultOf(call, shift.index), levelRow(shift.level));
         return shift.index === shift.calls.length - 1 ? text + ' ' + shiftDoneText(shift) : text;
     }
 
@@ -1788,7 +1848,7 @@ const NetworkIsolation = (function () {
         });
         // The lists run in room order, not building order: building order
         // put the bottom of a list on a break's first offline controller on
-        // half of Level 2's breaks (the engine spec measures it).
+        // half of Level 3's breaks (the engine spec measures it).
         const byRoom = (a, b) => LIST_RANK[a.id] - LIST_RANK[b.id];
         offline.sort(byRoom);
         flaky.sort(byRoom);
@@ -1921,8 +1981,9 @@ const NetworkIsolation = (function () {
     // net and its controllers in drawn order. null for a print that is
     // not complete. read() takes a route only from here, never from
     // BUILDING.nets[].route, so it knows a route only when a drawing on
-    // offer shows it. Levels 1 and 2 offer a complete print of every net,
-    // so today the two give the same routes. Prints are frozen, so this
+    // offer shows it. Levels 2 and 3 offer a complete print of every net,
+    // so there the two give the same routes, and Level 1 offers Trunk A's,
+    // the one net that can be offline there. Prints are frozen, so this
     // is worked out once.
     const DRAWN = {};
     Object.keys(BUILDING.prints).forEach((id) => {
@@ -2028,7 +2089,7 @@ const NetworkIsolation = (function () {
         return r;
     }
 
-    // Naming (Level 2). walker: the first open name. method: talker when
+    // Naming (Level 3). walker: the first open name. method: talker when
     // anything is flaky, otherwise break (the lesson has two kinds of
     // job), and the first open name when that is wrong. evidence: what
     // read() reads.
@@ -2043,7 +2104,7 @@ const NetworkIsolation = (function () {
     // The walker's act. He never reads the list, except that with
     // readsNetwork the walk order keeps only the nets that have a
     // controller not online, each with its head: the walker plus Level
-    // 1's idea and nothing else. Stop: the first device in the walk order
+    // 2's idea and nothing else. Stop: the first device in the walk order
     // whose row is not stopped. Split: the next controller in the walk
     // order after view.last.device, or the first controller when
     // view.last is null or has no device (the first act after a name).

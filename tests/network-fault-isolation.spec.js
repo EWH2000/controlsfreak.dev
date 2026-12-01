@@ -78,7 +78,12 @@ const ROW_OF = {};
 BLD.controllers.forEach((c) => { ROW_OF[c.id] = c.row; });
 const CONTROLLERS = new Set(BLD.controllers.map((c) => c.id));
 const DEVICE_IDS = Object.keys(LEVEL_OF);
-const PRINT_IDS = NI.LEVELS[0].evidence.filter((id) => Object.prototype.hasOwnProperty.call(BLD.prints, id));
+// The drawings each level offers: Trunk A's alone at Level 1, all four
+// at Levels 2 and 3. PRINT_IDS is the four.
+const PRINTS_OF = {};
+NI.LEVELS.forEach((row) => { PRINTS_OF[row.id] = row.evidence.filter((id) => Object.prototype.hasOwnProperty.call(BLD.prints, id)); });
+const PRINT_IDS = PRINTS_OF[2];
+const LEVEL_NUMS = NI.LEVELS.map((row) => row.id);
 const PRINT_OF_NET = {};
 PRINT_IDS.forEach((id) => BLD.prints[id].runs.forEach((r) => { if (!PRINT_OF_NET[r.net]) PRINT_OF_NET[r.net] = id; }));
 const DESK = 1100;
@@ -94,7 +99,7 @@ const HINT_LEVEL = (verb, L) => verb + (L === 'R' ? ' a unit to see its controll
     : L === 'B' ? ' a panel to see its controller.' : ' a room to see its controller.');
 // More of the page's own strings: the intro, the chips heading, the
 // scope note, the fixed legend row (its words and its swatches depend on
-// the level) and the second fixed row, Level 2 only.
+// the level) and the second fixed row, Level 3 only.
 const INTRO = 'A made-up building with one router, three trunks and two IP runs. Calls come in. Read what is offline ' +
     'against the drawings, decide where to go, and see how few moves a shift takes you.';
 const CHIPS_HEAD = 'Show on the plan';
@@ -548,7 +553,7 @@ async function expectPageShows(page, m, said, where) {
     expect(seen.score, at + ': the score rows').toEqual(v.score.map((r) => r.text));
     expect(seen.shift, at + ': the shift line').toBe(v.shift.text);
     expect(seen.againText, at + ': the again line').toBe(m.again);
-    expect(seen.chips, at + ': the chips').toEqual(PRINT_IDS.map((id) => ['nfi-chip-' + id, m.prints[id] ? 'true' : 'false'])
+    expect(seen.chips, at + ': the chips').toEqual(PRINTS_OF[m.level].map((id) => ['nfi-chip-' + id, m.prints[id] ? 'true' : 'false'])
         .concat([['nfi-chip-off', m.off ? 'true' : 'false']]));
 
     expect(seen.all, at + ': marks on the All floors drawing').toEqual(expectedDrawing(v, m, null));
@@ -597,13 +602,14 @@ async function readLegend(page) {
         };
     });
 }
-// Level 1 shows the offline row alone, with the hatch swatch only and no
-// word of flaky boxes, suspects or splits. Level 2 shows both swatches
-// on that row and the second row under it.
+// Levels 1 and 2 show the offline row alone, with the hatch swatch only
+// and no word of flaky boxes, suspects or splits. Level 3 shows both
+// swatches on that row and the second row under it. Each level's rows
+// start with one row a drawing it offers: one at Level 1, four after.
 async function expectLegend(page, level, off, where) {
     const lg = await readLegend(page);
-    const prints = PRINT_IDS.map((id) => 'nfi-lg-' + id);
-    if (level === 1) {
+    const prints = PRINTS_OF[level].map((id) => 'nfi-lg-' + id);
+    if (level !== 3) {
         expect(lg.ids, where + ': the legend rows').toEqual(prints.concat(['nfi-lg-states']));
         expect(lg.states, where + ': the fixed row').toEqual({ text: LEGEND_L1, swatches: 1, hatch: 1, flake: 0, suspect: 0, bars: 0,
             silent: true, on: off, shown: true });
@@ -643,7 +649,7 @@ async function legendColumn(page) {
         };
     }));
 }
-// Level 2 with a split open: six rows, every swatch inside its cell, and
+// Level 3 with a split open: six rows, every swatch inside its cell, and
 // every row's words starting at one x, past the cell.
 async function expectOneLegendColumn(page, where) {
     const rows = await legendColumn(page);
@@ -699,6 +705,33 @@ async function sidewaysInEveryView(page, m, label, opts) {
         }
     }
     return { problems, views };
+}
+
+// The level buttons on a phone: one under another, each the full width of
+// the group, every label on one line and none clipped.
+async function expectLevelButtonsFit(page, where) {
+    const b = await page.evaluate(() => {
+        const group = document.querySelector('.nfi-levels').getBoundingClientRect();
+        return Array.from(document.querySelectorAll('.nfi-level-btn')).map((el) => {
+            const r = el.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const lines = new Set(Array.from(range.getClientRects()).map((x) => Math.round(x.top)));
+            return { id: el.id, text: el.textContent, left: r.left, right: r.right, top: r.top, bottom: r.bottom,
+                groupLeft: group.left, groupRight: group.right, vw: document.documentElement.clientWidth,
+                clipped: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1, lines: lines.size };
+        });
+    });
+    expect(b.map((x) => x.id), where).toEqual(['nfi-level-1', 'nfi-level-2', 'nfi-level-3']);
+    for (const x of b) {
+        expect(x.clipped, where + ': ' + x.text + ' clipped').toBe(false);
+        expect(x.lines, where + ': ' + x.text + ' on one line').toBe(1);
+        expect(x.left >= 0 && x.right <= x.vw, where + ': ' + x.text + ' inside the window').toBe(true);
+        expect(Math.abs(x.left - x.groupLeft) <= 0.5 && Math.abs(x.right - x.groupRight) <= 0.5, where + ': ' + x.text + ' the full width').toBe(true);
+    }
+    expect(b[1].top, where + ': stacked').toBeGreaterThanOrEqual(b[0].bottom);
+    expect(b[2].top, where + ': stacked').toBeGreaterThanOrEqual(b[1].bottom);
+    return b;
 }
 
 async function tabGrid(page) {
@@ -1021,7 +1054,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await expect(page.locator('.section-label')).toHaveText('Simulators · Network Fault Isolation');
         await expect(page.locator('main#main')).toHaveCount(1);
         expect(await page.evaluate(() => typeof window.NetworkIsolation === 'object' &&
-            typeof window.NetworkIsolation.view === 'function' && window.NetworkIsolation.OPENING[1] === 36)).toBe(true);
+            typeof window.NetworkIsolation.view === 'function' && window.NetworkIsolation.OPENING[1] === 9)).toBe(true);
         const active = page.locator('.site-nav a.active');
         await expect(active).toHaveCount(1);
         await expect(active).toHaveAttribute('href', '/simulators/');
@@ -1037,33 +1070,43 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         let v = NI.view(m.shift);
         expect(v.shift.done).toBe(true);
         await expect(page.locator('#nfi-shift')).toHaveText(v.shift.text);
-        await pressLevel(page, m, 2);
-        await play(page, m, { after: () => { moves += 1; } });
-        v = NI.view(m.shift);
-        expect(v.shift.done).toBe(true);
-        await expect(page.locator('#nfi-shift')).toHaveText(v.shift.text);
-        // Level 1: six finds and five Next calls. Level 2: six names, nine
-        // acts (four of them splits) and five Next calls.
-        expect(moves).toBe(11 + 20);
+        for (const level of [2, 3]) {
+            await pressLevel(page, m, level);
+            await play(page, m, { after: () => { moves += 1; } });
+            v = NI.view(m.shift);
+            expect(v.shift.done).toBe(true);
+            await expect(page.locator('#nfi-shift')).toHaveText(v.shift.text);
+        }
+        // Levels 1 and 2: six finds and five Next calls each. Level 3: six
+        // names, nine acts (four of them splits) and five Next calls.
+        expect(moves).toBe(11 + 11 + 20);
         expect(errors).toEqual([]);
     });
 
     test('6 the opening call', async ({ page }) => {
         const { m } = await open(page);
         const v = NI.view(m.shift);
+        // The page opens on Level 1, the break between 112 and 111 on Trunk A.
+        expect(v.level).toBe(1);
+        await expect(page.locator('#nfi-level-1')).toHaveAttribute('aria-pressed', 'true');
         expect(v.jobText).toBe('Call 1 of 6. 9 controllers are offline.');
         await expect(page.locator('#nfi-job-text')).toHaveText(v.jobText);
         await expect(page.locator('#nfi-offl-hd')).toHaveText('Supervisor: offline now (9)');
         await expect(page.locator('#nfi-offl li')).toHaveCount(9);
-        // Floor 2 is open on a desktop window, and its nine offline rooms are washed.
+        // The nine offline rooms are washed on All floors, on Floors 1 and 3.
+        // Floor 2 is open on a desktop window, and nothing on it is washed.
         await expect(page.locator('#nfi-devs-f2')).toBeVisible();
-        const washed = await page.$$eval('#nfi-lvl-g .nfi-wash', (els) => els.map((e) => e.getAttribute('data-nfi-of')).sort());
+        expect(await page.$$eval('#nfi-lvl-g .nfi-wash', (els) => els.length)).toBe(0);
+        const washed = await page.$$eval('#nfi-all-g .nfi-wash', (els) => els.map((e) => e.getAttribute('data-nfi-of')).sort());
         expect(washed).toEqual(v.lists.offline.items.map((it) => it.id).sort());
         expect(washed).toHaveLength(9);
-        expect(washed.every((id) => LEVEL_OF[id] === 'F2')).toBe(true);
+        expect(washed.every((id) => LEVEL_OF[id] === 'F1' || LEVEL_OF[id] === 'F3')).toBe(true);
+        // One drawing on offer: one chip for it and the Offline chip.
         await expect(page.locator('#nfi-chip-off')).toHaveAttribute('aria-pressed', 'true');
-        for (const id of PRINT_IDS) await expect(page.locator('#nfi-chip-' + id)).toHaveAttribute('aria-pressed', 'false');
-        expect(PRINT_IDS).toHaveLength(4);
+        expect(PRINTS_OF[1]).toEqual(['asbuilt-a']);
+        await expect(page.locator('#nfi-chips .nfi-chip')).toHaveCount(2);
+        await expect(page.locator('#nfi-chip-asbuilt-a')).toHaveAttribute('aria-pressed', 'false');
+        for (const id of PRINT_IDS.slice(1)) await expect(page.locator('#nfi-chip-' + id)).toHaveCount(0);
         await expect(page.locator('#nfi-level-text')).toHaveText(NI.LEVELS[0].intro);
         expect(await page.$$eval('#nfi-rules li', (els) => els.map((e) => e.textContent))).toEqual(plain(NI.LEVELS[0].rules));
         await expect(page.locator('#nfi-result')).toHaveText('');
@@ -1076,33 +1119,69 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await expect(page.locator('#nfi-chips-hd')).toHaveText(CHIPS_HEAD);
         await expect(page.locator('.nfi-outro p.ref-note')).toHaveText(SCOPE);
         await expectLegend(page, 1, true, 'Level 1 opening');
+
+        // Level 2 opens on the break between 212 and 211 on Trunk B: its
+        // nine offline rooms are on Floor 2, open on a desktop window, and
+        // its four drawings each have a chip.
+        await pressLevel(page, m, 2);
+        const v2 = NI.view(m.shift);
+        const washed2 = await page.$$eval('#nfi-lvl-g .nfi-wash', (els) => els.map((e) => e.getAttribute('data-nfi-of')).sort());
+        expect(washed2).toEqual(v2.lists.offline.items.map((it) => it.id).sort());
+        expect(washed2).toHaveLength(9);
+        expect(washed2.every((id) => LEVEL_OF[id] === 'F2')).toBe(true);
+        for (const id of PRINT_IDS) await expect(page.locator('#nfi-chip-' + id)).toHaveAttribute('aria-pressed', 'false');
+        expect(PRINT_IDS).toHaveLength(4);
+        await expectLegend(page, 2, true, 'Level 2 opening');
+        await expectPageShows(page, m, v2.startText, 'Level 2 opening');
     });
 
     test('7 a miss, then a find', async ({ page }) => {
         const { m, errors } = await open(page);
-        // 202 is the end of Trunk B's run, and 211 the first controller past
-        // the opening call's break.
-        let r = await stopAt(page, m, '202');
+        // Level 1's opening call: 308 is the end of Trunk A's run, and 111
+        // the first controller past the break.
+        let r = await stopAt(page, m, '308');
         expect(r.code).toBe('downstream');
-        await expectPageShows(page, m, r.text, 'stop at 202');
+        await expectPageShows(page, m, r.text, 'stop at 308');
         await expect(page.locator('#nfi-moves')).toHaveText('Moves on this call: 1. This shift: 1.');
-        expect(await page.$$eval('#nfi-lvl-g .nfi-stop', (els) => els.map((e) => e.getAttribute('data-nfi-of')))).toEqual(['202']);
-        expect(await page.locator(devSel('202')).getAttribute('aria-label')).toMatch(/, stopped here$/);
+        expect(await page.$$eval('#nfi-lvl-g .nfi-stop', (els) => els.map((e) => e.getAttribute('data-nfi-of')))).toEqual(['308']);
+        expect(await page.locator(devSel('308')).getAttribute('aria-label')).toMatch(/, stopped here$/);
 
         r = await pressAct(page, m);
         expect([r.code, r.counted]).toEqual(['repeat', false]);
-        await expectPageShows(page, m, r.text, 'stop at 202 again');
+        await expectPageShows(page, m, r.text, 'stop at 308 again');
         await expect(page.locator('#nfi-moves')).toHaveText('Moves on this call: 1. This shift: 1.');
 
-        r = await stopAt(page, m, '211');
+        r = await stopAt(page, m, '111');
         expect(r.code).toBe('found');
         expect(r.text.startsWith('Found it. ')).toBe(true);
-        await expectPageShows(page, m, r.text, 'stop at 211');
+        // two stops on Level 1, where one drawing is on offer
+        expect(r.text).toContain(' 2 moves. The list and the drawing pointed here in one move.');
+        await expectPageShows(page, m, r.text, 'stop at 111');
         for (const g of ['#nfi-all-g', '#nfi-lvl-g']) {
-            expect(await page.$$eval(g + ' .nfi-x', (els) => els.map((e) => e.getAttribute('data-nfi-of'))), g).toEqual(['211']);
+            expect(await page.$$eval(g + ' .nfi-x', (els) => els.map((e) => e.getAttribute('data-nfi-of'))), g).toEqual(['111']);
         }
-        await expect(page.locator('#nfi-chip-asbuilt-b')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('#nfi-chip-asbuilt-a')).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#nfi-next')).toHaveAttribute('aria-disabled', 'false');
+
+        // One drawing on offer: its notes on every floor, and no other
+        // drawing's line, even with that drawing's chip left on at Level 2.
+        const notes = async (L) => {
+            await show(page, m, L);
+            return page.$$eval('#nfi-notes li', (els) => els.map((e) => e.textContent));
+        };
+        for (const L of LEVEL_IDS) expect(await notes(L), L).toEqual(plain(NI.notes(L, ['asbuilt-a'])));
+        expect(await notes('F2')).toEqual(['Trunk A drawing: only passes through the riser on this floor.']);
+        expect(await notes('R')).toEqual(['Trunk A drawing: nothing on this floor.']);
+        await pressLevel(page, m, 2);
+        await page.locator('#nfi-chip-asbuilt-b').click();
+        m.prints['asbuilt-b'] = true;
+        const lines = () => page.$$eval('#nfi-all-g polyline', (els) => els.map((e) => e.getAttribute('class')).sort());
+        expect(await lines()).toEqual(['nfi-r-a', 'nfi-r-b']);
+        await pressLevel(page, m, 1);
+        expect(await lines(), 'Level 1 draws Trunk A alone').toEqual(['nfi-r-a']);
+        await expect(page.locator('#nfi-chip-asbuilt-b')).toHaveCount(0);
+        await expectLegend(page, 1, true, 'back on Level 1');
+        await expectPageShows(page, m, NI.view(m.shift).startText, 'back on Level 1');
         expect(errors).toEqual([]);
     });
 
@@ -1124,23 +1203,24 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         expect(errors).toEqual([]);
     });
 
-    test('9 Level 2 opens on a name', async ({ page }) => {
+    test('9 Level 3 opens on a name', async ({ page }) => {
         const { m } = await open(page);
-        const start = await pressLevel(page, m, 2);
+        const start = await pressLevel(page, m, 3);
         await expect(page.locator('#nfi-result')).toHaveText(start);
-        await expect(page.locator('#nfi-level-text')).toHaveText(NI.LEVELS[1].intro);
-        expect(await page.$$eval('#nfi-rules li', (els) => els.map((e) => e.textContent))).toEqual(plain(NI.LEVELS[1].rules));
-        await expect(page.locator('#nfi-level-2')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('#nfi-level-text')).toHaveText(NI.LEVELS[2].intro);
+        expect(await page.$$eval('#nfi-rules li', (els) => els.map((e) => e.textContent))).toEqual(plain(NI.LEVELS[2].rules));
+        await expect(page.locator('#nfi-level-3')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('#nfi-level-2')).toHaveAttribute('aria-pressed', 'false');
         await expect(page.locator('#nfi-level-1')).toHaveAttribute('aria-pressed', 'false');
         await expect(page.locator('#nfi-names')).toBeVisible();
         expect(await page.$$eval('#nfi-names .nfi-name', (els) => els.map((e) => e.textContent)))
             .toEqual(plain(NI.NAMES).map((n) => n.label));
         await expect(page.locator('#nfi-act')).toHaveText('Name the problem first');
         await expect(page.locator('#nfi-act')).toHaveAttribute('aria-disabled', 'true');
-        await expectPageShows(page, m, start, 'Level 2 dealt');
-        // The Level 2 legend: both swatches on the fixed row, and the row
+        await expectPageShows(page, m, start, 'Level 3 dealt');
+        // The Level 3 legend: both swatches on the fixed row, and the row
         // for the split marks under it.
-        await expectLegend(page, 2, true, 'Level 2 dealt');
+        await expectLegend(page, 3, true, 'Level 3 dealt');
 
         // The opening call is one controller offline on its own (room 105,
         // without power), so a break is wrong.
@@ -1172,7 +1252,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
 
     test('10 a talker call', async ({ page }) => {
         const { m, errors } = await open(page);
-        await pressLevel(page, m, 2);
+        await pressLevel(page, m, 3);
         // A drawn 291 is stepped to 292, whose first call is a troublemaker on Trunk B.
         const start = await pressNew(page, m, 291);
         let v = NI.view(m.shift);
@@ -1279,30 +1359,34 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         expect(bothLists, 'a split with the troublemaker in the connected part was seen').toBeGreaterThan(0);
         expect(swatchesSeen, 'the legend swatches were held to the marks on an open split').toBeGreaterThan(0);
         expect(columnAt360, 'the legend column was measured at 360 on an open split').toBe(1);
-        await expectLegend(page, 2, true, 'a talker call closed');
+        await expectLegend(page, 3, true, 'a talker call closed');
         await expect(page.locator('#nfi-all-g .nfi-found.nfi-talk')).toHaveCount(1);
         expect(errors).toEqual([]);
     });
 
     test('11 new shift, same shift again', async ({ browser, baseURL }) => {
         test.setTimeout(120_000);
-        for (const [level, draw] of [[1, 36], [2, 291]]) {
+        // Each level's own opening seed is drawn. The engine steps it to
+        // the first seed that opens on another call: two steps at Level 1
+        // (seed 10 opens on the same break as 9), one at Levels 2 and 3.
+        for (const [level, draw, to] of [[1, 9, 11], [2, 36, 37], [3, 291, 292]]) {
             const context = await browser.newContext({ baseURL });
             const page = await context.newPage();
             await page.addInitScript((seed) => { Math.random = () => (seed + 0.5) / 4294967296; }, draw);
             const { m, errors } = await open(page);
-            if (level === 2) await pressLevel(page, m, 2);
+            if (level > 1) await pressLevel(page, m, level);
             const opening = NI.newShift(level, NI.OPENING[level]);
+            expect(NI.OPENING[level]).toBe(draw);
             // The engine steps the seed: the draw deals the opening call first.
             expect(plain(NI.truth(NI.newShift(level, draw)))[0]).toEqual(plain(NI.truth(opening))[0]);
             const stepped = NI.nextShift(level, draw, opening);
-            expect(stepped.seed).toBe(draw + 1);
+            expect(stepped.seed).toBe(to);
 
             await page.locator('#nfi-new').click();
             m.shift = NI.nextShift(level, Math.floor(((draw + 0.5) / 4294967296) * 4294967296), m.shift);
             m.sel = null;
             m.again = '';
-            expect(NI.view(m.shift).seed).toBe(draw + 1);
+            expect(NI.view(m.shift).seed).toBe(to);
             await expectPageShows(page, m, NI.view(m.shift).startText, `level ${level}, New shift`);
             // Not the shift of the seed drawn.
             const notDrawn = NI.view(NI.newShift(level, draw));
@@ -1343,9 +1427,9 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             expect(firstScore.join('|'), 'the score names the stepped shift\'s calls').not.toBe(
                 playInNode(NI.newShift(level, draw)).score.map((s) => s.text).join('|'));
 
-            // Same shift again: the same six calls, checked against newShift(level, draw + 1).
+            // Same shift again: the same six calls, checked against newShift(level, to).
             const start = await pressAgain(page, m);
-            expect(plain(NI.truth(m.shift))).toEqual(plain(NI.truth(NI.newShift(level, draw + 1))));
+            expect(plain(NI.truth(m.shift))).toEqual(plain(NI.truth(NI.newShift(level, to))));
             await expectPageShows(page, m, start, `level ${level}, Same shift again`);
             await expect(page.locator('#nfi-again-text')).toHaveText('');
             // One wasted move on the first call, so the count differs.
@@ -1416,8 +1500,11 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             };
             await sweep('Level 1 opening');
             expectThreeByTwo(await tabGrid(page), theme);
+            await expectLevelButtonsFit(page, theme + ' 360');
             await pressLevel(page, m, 2);
             await sweep('Level 2 opening');
+            await pressLevel(page, m, 3);
+            await sweep('Level 3 opening');
             await play(page, m, { until: untilCall(3, 'name') });
             await pressName(page, m, 'router');
             expect(NI.view(m.shift).lists.offline.items).toHaveLength(38);
@@ -1431,7 +1518,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             await play(page, m);
             expect(NI.view(m.shift).shift.done).toBe(true);
             await sweep('a shift done');
-            expect(views).toBe(30);
+            expect(views).toBe(36);
             expect(problems).toEqual([]);
             expect(errors).toEqual([]);
         }
@@ -1447,11 +1534,14 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             views += r.views;
         };
         await sweep('Level 1 opening');
+        await expectLevelButtonsFit(page, '320');
         await pressLevel(page, m, 2);
         await sweep('Level 2 opening');
+        await pressLevel(page, m, 3);
+        await sweep('Level 3 opening');
         await play(page, m, { until: untilCall(3, 'name') });
         await sweep('the router call');
-        expect(views).toBe(18);
+        expect(views).toBe(24);
         expect(problems).toEqual([]);
         expect(errors).toEqual([]);
     });
@@ -1561,8 +1651,8 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
     test('18 a short laptop, 1366 by 650', async ({ page }) => {
         const { m, errors } = await open(page, { width: 1366, height: 650 });
         let levels = 0;
-        for (const level of [1, 2]) {
-            if (level === 2) await pressLevel(page, m, 2);
+        for (const level of LEVEL_NUMS) {
+            if (level > 1) await pressLevel(page, m, level);
             const s = await page.evaluate(() => {
                 const svg = document.getElementById('nfi-all-svg');
                 const w = svg.getBoundingClientRect().width;
@@ -1578,7 +1668,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             expect(s.tags).toBe(46);
             expect(s.smallest + 1e-9, 'level ' + level + ': a tag\'s rendered size').toBeGreaterThanOrEqual(9.5);
         }
-        expect(levels).toBe(2);
+        expect(levels).toBe(3);
         expect(errors).toEqual([]);
     });
 
@@ -1677,7 +1767,10 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
                     }
                 };
 
-                // Every word in its box, in both views (the words never move).
+                // Every word in its box, in both views (the words never move):
+                // on Level 1's opening, then the rest on Levels 2 and 3.
+                await fitAndPatterns('Level 1 opening');
+                await pressLevel(page, m, 2);
                 await fitAndPatterns('the opening call');
                 // A device selected, every device in turn, in both views.
                 for (const L of LEVEL_IDS) {
@@ -1700,20 +1793,20 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
                     const n = await checkMarks(L, ['stop'], 'stopped everywhere');
                     expect(n, L).toBe(NI.view(m.shift).devices.filter((x) => x.level === L && x.stopped).length);
                 }
-                // Found: the cross of each Level 1 break, the IP call's
+                // Found: the cross of each Level 2 break, the IP call's
                 // patterns before it is found.
                 let r = await stopAt(page, m, '212');
                 expect(r.code).toBe('found');
-                await marksOnTheirViews('Level 1 call 1 found');
+                await marksOnTheirViews('Level 2 call 1 found');
                 for (let call = 2; call <= 6; call++) {
                     await pressNext(page, m);
                     if (call === 6) await fitAndPatterns('the IP call');
                     await play(page, m, { until: (v) => v.phase !== 'work' });
-                    await marksOnTheirViews('Level 1 call ' + call + ' found');
+                    await marksOnTheirViews('Level 2 call ' + call + ' found');
                 }
-                // Level 2: the found boxes, the router call's patterns, and a
+                // Level 3: the found boxes, the router call's patterns, and a
                 // talker call with a split open, its suspects at every split.
-                await pressLevel(page, m, 2);
+                await pressLevel(page, m, 3);
                 for (let call = 1; call <= 6; call++) {
                     if (call > 1) await pressNext(page, m);
                     if (call === 3) await fitAndPatterns('the router call');
@@ -1724,7 +1817,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
                         r = await stopAt(page, m, move.device);
                         const v = NI.view(m.shift);
                         if (v.split && v.phase === 'work' && first) { await fitAndPatterns('a talker call with a split open'); first = false; }
-                        await marksOnTheirViews(`Level 2 call ${call} after ${r.code}`);
+                        await marksOnTheirViews(`Level 3 call ${call} after ${r.code}`);
                     }
                 }
                 expect(NI.view(m.shift).shift.done).toBe(true);
@@ -1736,11 +1829,11 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         }
         expect(failures).toEqual([]);
         // Anti-vacuity: the sweeps saw the words and marks they exist for.
-        expect(statesForPatterns).toEqual(['360 the opening call', '360 the IP call', '360 the router call',
-            '360 a talker call with a split open', '1440 the opening call', '1440 the IP call', '1440 the router call',
-            '1440 a talker call with a split open']);
-        // Two widths, four states, both drawings, 46 controllers, an id and a tag each.
-        expect(counts.fit).toBe(2 * 4 * 2 * 46 * 2);
+        expect(statesForPatterns).toEqual(['360 Level 1 opening', '360 the opening call', '360 the IP call', '360 the router call',
+            '360 a talker call with a split open', '1440 Level 1 opening', '1440 the opening call', '1440 the IP call',
+            '1440 the router call', '1440 a talker call with a split open']);
+        // Two widths, five states, both drawings, 46 controllers, an id and a tag each.
+        expect(counts.fit).toBe(2 * 5 * 2 * 46 * 2);
         for (const k of ['patterns', 'sel', 'sus', 'found', 'stop', 'x']) expect(counts[k], k).toBeGreaterThan(100);
         // Each named contact still occurs, no larger than its bound.
         for (const e of NAMED_CONTACTS) {
@@ -1755,17 +1848,19 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         const labels = await page.$$eval('.nfi-dev', (bs) => bs.map((b) => [b.getAttribute('data-nfi-dev'), b.getAttribute('aria-label')]));
         expect(Object.fromEntries(labels)).toEqual(Object.fromEntries(v.devices.map((d) => [d.id, d.aria])));
         expect(labels).toHaveLength(48);
-        // Through the accessibility tree too, for one device.
-        await expect(page.getByRole('button', { name: 'Room 209, MAC 15, offline', exact: true })).toHaveCount(1);
+        // Through the accessibility tree too, for one device: Level 1's
+        // opening has room 111 (MAC 5 on Trunk A) offline, on Floor 1.
+        await show(page, m, 'F1');
+        await expect(page.getByRole('button', { name: 'Room 111, MAC 5, offline', exact: true })).toHaveCount(1);
         await expect(page.locator('.nfi-dev[aria-pressed="true"]')).toHaveCount(0);
-        await pick(page, m, '209');
+        await pick(page, m, '111');
         await expect(page.locator('.nfi-dev[aria-pressed="true"]')).toHaveCount(1);
-        await pick(page, m, '203');
+        await pick(page, m, '109');
         await expect(page.locator('.nfi-dev[aria-pressed="true"]')).toHaveCount(1);
-        await expect(page.locator(devSel('203'))).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator(devSel('109'))).toHaveAttribute('aria-pressed', 'true');
 
         for (const row of NI.LEVELS) await expect(page.locator('#nfi-level-' + row.id)).toHaveText(row.button);
-        await expect(page.getByRole('group', { name: 'Level', exact: true }).getByRole('button')).toHaveCount(2);
+        await expect(page.getByRole('group', { name: 'Level', exact: true }).getByRole('button')).toHaveCount(3);
 
         // Tabs at 1440 and at 360: aria-selected, a roving tabindex, and
         // the panel labelled by the selected tab.
@@ -1785,7 +1880,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             expect(s.panelRole).toBe('tabpanel');
         };
         await expect(page.getByRole('tablist', { name: 'View', exact: true })).toHaveCount(1);
-        expectTabs(await tabState(), 'nfi-tab-f2', '1440 opening');
+        expectTabs(await tabState(), 'nfi-tab-f1', '1440 opening, after picking on Floor 1');
         await show(page, m, 'R');
         expectTabs(await tabState(), 'nfi-tab-r', '1440 roof');
 
@@ -1811,10 +1906,11 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         }
         await show(page, m, 'F2');
         await expect(page.getByRole('group', { name: 'Plan of floor 2', exact: true }).getByRole('button')).toHaveCount(12);
-        // Chips: a group under its heading, one pressed-state button a print plus Offline.
+        // Chips: a group under its heading, one pressed-state button a print
+        // plus Offline: Level 1 offers one drawing, Levels 2 and 3 four.
         const chips = page.getByRole('group', { name: CHIPS_HEAD, exact: true }).getByRole('button');
-        await expect(chips).toHaveCount(5);
-        for (const id of PRINT_IDS) {
+        await expect(chips).toHaveCount(2);
+        for (const id of PRINTS_OF[1]) {
             await expect(page.getByRole('button', { name: BLD.prints[id].title, exact: true })).toHaveAttribute('aria-pressed', /^(true|false)$/);
         }
         await expect(page.getByRole('button', { name: NI.LEVELS[0].chip, exact: true })).toHaveAttribute('id', 'nfi-chip-off');
@@ -1825,30 +1921,41 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await expect(live).toHaveAttribute('role', 'status');
         await expect(live).toHaveAttribute('aria-live', 'polite');
         // Each legend row's hidden text is its drawing in words.
-        for (const id of PRINT_IDS) {
+        for (const id of PRINTS_OF[1]) {
             await expect(page.locator(`#nfi-lg-${id} .sr-only`)).toHaveText(NI.printText(id));
         }
-        await expect(page.locator('#nfi-legend .sr-only')).toHaveCount(4);
+        await expect(page.locator('#nfi-legend .sr-only')).toHaveCount(1);
         // The fixed rows carry their words as text and their swatches
         // hidden from a screen reader, on each level.
         await expect(page.locator('#nfi-lg-states')).toHaveText(LEGEND_L1);
         await expectLegend(page, 1, true, '360, Level 1');
-        // Names: a group named by its heading, one button a name.
+        // Level 2: four drawings, four chips, four rows of hidden words.
         await pressLevel(page, m, 2);
+        await expect(chips).toHaveCount(5);
+        for (const id of PRINT_IDS) {
+            await expect(page.getByRole('button', { name: BLD.prints[id].title, exact: true })).toHaveAttribute('aria-pressed', /^(true|false)$/);
+            await expect(page.locator(`#nfi-lg-${id} .sr-only`)).toHaveText(NI.printText(id));
+        }
+        await expect(page.locator('#nfi-legend .sr-only')).toHaveCount(4);
+        await expectLegend(page, 2, true, '360, Level 2');
+        // Names: a group named by its heading, one button a name.
+        await pressLevel(page, m, 3);
         await expect(page.locator('#nfi-lg-states')).toHaveText(LEGEND_L2);
         await expect(page.locator('#nfi-lg-split')).toHaveText(LEGEND_SPLIT);
-        await expectLegend(page, 2, true, '360, Level 2');
+        await expectLegend(page, 3, true, '360, Level 3');
         await expect(page.locator('#nfi-legend .sr-only'), 'the fixed rows add no hidden text').toHaveCount(4);
         const names = page.getByRole('group', { name: 'Name the problem', exact: true }).getByRole('button');
         await expect(names).toHaveCount(4);
         for (const n of plain(NI.NAMES)) {
             await expect(page.getByRole('button', { name: n.label, exact: true })).toHaveAttribute('aria-pressed', 'false');
         }
-        await expect(page.getByRole('button', { name: NI.LEVELS[1].chip, exact: true })).toHaveAttribute('id', 'nfi-chip-off');
-        // Back to Level 1: the second row goes and the dotted swatch with it.
+        await expect(page.getByRole('button', { name: NI.LEVELS[2].chip, exact: true })).toHaveAttribute('id', 'nfi-chip-off');
+        // Back to Level 1: the second row goes and the dotted swatch with
+        // it, and three of the four drawings' chips and rows.
         await pressLevel(page, m, 1);
         await expectLegend(page, 1, true, '360, back to Level 1');
-        await pressLevel(page, m, 2);
+        await expect(chips).toHaveCount(2);
+        await pressLevel(page, m, 3);
         // Nothing clickable in the game is anything but a <button type=button>.
         const odd = await page.locator('#nfi-card').evaluate((c) => Array.from(c.querySelectorAll('*')).filter((el) =>
             el.tagName !== 'BUTTON' && (el.hasAttribute('tabindex') || el.hasAttribute('onclick') ||
@@ -1868,8 +1975,10 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             }
             throw new Error('focus never reached #' + id);
         }
-        // Tab to the plan: a fresh load starts at the first device in
-        // reading order, 205 on Floor 2 (the north row's far west room).
+        // Level 2 (its opening break is on Floor 2). Tab to the plan: the
+        // roving stop starts at the first device in reading order, 205 on
+        // Floor 2 (the north row's far west room).
+        const start = await pressLevel(page, m, 2);
         await tabTo('nfi-dev-205');
         // The loop's twelve is a guard only. The exact path below pins both
         // how many presses it took and that the last one landed on 211.
@@ -1882,7 +1991,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await page.keyboard.press('Enter');
         m.sel = '211';
         await expect(page.locator(devSel('211'))).toHaveAttribute('aria-pressed', 'true');
-        await expectPageShows(page, m, '', '211 selected by keyboard');
+        await expectPageShows(page, m, start, '211 selected by keyboard');
         expect(await tabTo('nfi-act'), 'the act button is the next stop after the plan').toBe(1);
         await page.keyboard.press('Enter');
         const r = NI.act(m.shift, '211');
@@ -1927,8 +2036,8 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
                 names: $('nfi-names').textContent, score: $('nfi-score-list').textContent,
             };
         });
-        await pressLevel(page, m, 2);
-        expect(await focusedId()).toBe('nfi-level-2');
+        await pressLevel(page, m, 3);
+        expect(await focusedId()).toBe('nfi-level-3');
 
         // A press on an aria-disabled act button changes nothing: a device
         // selected before the call is named, and no device selected after.
@@ -2016,30 +2125,31 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             expect(await writes(), what + ': not written').toBe(0);
         };
 
-        await pick(page, m, '202');
+        await pick(page, m, '308');
         await never('a selection');
         await show(page, m, 'F3');
         await never('a tab');
         await page.locator('#nfi-band-f1').click();
         m.lvl = 'F1';
         await never('a band');
-        await page.locator('#nfi-chip-asbuilt-b').click();
-        m.prints['asbuilt-b'] = true;
+        await page.locator('#nfi-chip-asbuilt-a').click();
+        m.prints['asbuilt-a'] = true;
         await never('a chip');
         await page.locator('#nfi-chip-off').click();
         await page.locator('#nfi-chip-off').click();
         await never('the Offline chip, twice');
 
-        let r = await stopAt(page, m, '202');
+        let r = await stopAt(page, m, '308');
         await once(r.text, 'a stop');
         r = await pressAct(page, m);
         expect(r.code).toBe('repeat');
         await once(r.text, 'a repeated stop');
-        r = await stopAt(page, m, '211');
+        r = await stopAt(page, m, '111');
+        expect(r.code).toBe('found');
         await once(r.text, 'a find');
         r = await pressNext(page, m);
         await once(r.text, 'Next call');
-        let s = await pressLevel(page, m, 2);
+        let s = await pressLevel(page, m, 3);
         await once(s, 'a level button');
         r = await pressName(page, m, 'break');
         await once(r.text, 'a wrong name');
@@ -2084,9 +2194,9 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             }
             return n;
         };
-        expect(await floor('.nfi-level-btn')).toBe(2);
+        expect(await floor('.nfi-level-btn')).toBe(3);
         expect(await floor('.nfi-tab')).toBe(6);
-        expect(await floor('.nfi-chip')).toBe(5);
+        expect(await floor('.nfi-chip')).toBe(2);                   // Level 1: one drawing and Offline
         expect(await floor('#nfi-act, #nfi-next')).toBe(2);
         expect(await floor('.nfi-shift-btn')).toBe(2);
         expect(await floor('.nfi-band')).toBe(5);
@@ -2098,8 +2208,10 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         }
         expect(devices).toBe(48);
         await page.locator('#nfi-level-2').tap();
+        expect(await floor('.nfi-chip')).toBe(5);                   // Level 2: four drawings and Offline
+        await page.locator('#nfi-level-3').tap();
         expect(await floor('.nfi-name')).toBe(4);
-        expect(measured).toBe(2 + 6 + 5 + 2 + 2 + 5 + 48 + 4);
+        expect(measured).toBe(3 + 6 + 2 + 2 + 2 + 5 + 48 + 5 + 4);
         await context.close();
     });
 
@@ -2130,11 +2242,11 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
                 }
             };
             await take('opening');
-            await stopAt(page, m, '202');
+            await stopAt(page, m, '308');
             await take('after a miss');
-            await stopAt(page, m, '211');
+            await stopAt(page, m, '111');
             await take('after a find');
-            await pressLevel(page, m, 2);
+            await pressLevel(page, m, 3);
             await pressName(page, m, 'break');
             await take('after a wrong name');
             await pressNew(page, m, 291);
@@ -2166,6 +2278,8 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
 
     test('26 colour is never alone', async ({ page }) => {
         const { m, errors } = await open(page, { width: 1440 });
+        // the four drawings are on offer from Level 2
+        await pressLevel(page, m, 2);
         for (const id of PRINT_IDS) {
             await page.locator('#nfi-chip-' + id).click();
             m.prints[id] = true;
@@ -2177,7 +2291,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         expect(dashes.every((d) => d !== null), 'all four lines drawn').toBe(true);
         expect(new Set(dashes).size, 'four different dash patterns: ' + dashes.join(' | ')).toBe(4);
 
-        await pressLevel(page, m, 2);
+        await pressLevel(page, m, 3);
         expect((await pressName(page, m, 'talker')).code).toBe('name-wrong');
         const wrongName = await page.locator('#nfi-name-talker').textContent();
         await pressNew(page, m, 291);
@@ -2235,7 +2349,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
 
     test('27 nothing moves', async ({ page }) => {
         const { m, errors } = await open(page, { width: 1440 });
-        await pressLevel(page, m, 2);
+        await pressLevel(page, m, 3);
         await pressNew(page, m, 291);
         await pressName(page, m, 'talker');
         await stopAt(page, m, NI.player('evidence', plain(NI.view(m.shift))).device);
@@ -2264,7 +2378,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         let checked = 0;
         const after = async (r) => { await expectPageShows(page, m, r.text, 'reduced motion'); checked += 1; };
         await play(page, m, { until: (v) => v.phase !== 'work', after });
-        await pressLevel(page, m, 2);
+        await pressLevel(page, m, 3);
         await play(page, m, { until: (v) => v.phase === 'closed', after });
         expect(checked).toBe(3);
         const motion = await page.locator('#nfi-game').evaluate((g) => {
@@ -2313,9 +2427,10 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         const { m, errors } = await open(page, { width: 1440 });
         await play(page, m);
         expect(NI.view(m.shift).shift.done).toBe(true);
-        await page.locator('#nfi-chip-asbuilt-c').click();
+        await page.locator('#nfi-chip-asbuilt-a').click();
         await page.locator('#nfi-chip-off').click();
         await pressLevel(page, m, 2);
+        await page.locator('#nfi-chip-asbuilt-c').click();
         await pressNew(page, m, 11);
         const kept = await page.evaluate(async () => ({
             hooked: Array.isArray(window.__nfiWrites),
@@ -2339,19 +2454,19 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await expect(page.locator('.nfi-dev')).toHaveCount(48);
         const fresh = mirror(1440);
         await expectPageShows(page, fresh, '', 'after a reload');
-        for (const id of PRINT_IDS) await expect(page.locator('#nfi-chip-' + id)).toHaveAttribute('aria-pressed', 'false');
+        for (const id of PRINTS_OF[1]) await expect(page.locator('#nfi-chip-' + id)).toHaveAttribute('aria-pressed', 'false');
         await expect(page.locator('#nfi-level-1')).toHaveAttribute('aria-pressed', 'true');
         expect(errors).toEqual([]);
     });
 
     test('30 print', async ({ page }) => {
         const { m, errors } = await open(page, { width: 1440 });
-        await stopAt(page, m, '202');
+        await stopAt(page, m, '308');
         await page.emulateMedia({ media: 'print' });
         const s = await page.evaluate(() => {
             const shown = (el) => el.getClientRects().length > 0;
             const all = (sel) => Array.from(document.querySelectorAll(sel));
-            const hide = ['#nfi-level-1', '#nfi-level-2', '.nfi-tab', '.nfi-chip', '#nfi-act', '#nfi-next', '#nfi-new', '#nfi-again'];
+            const hide = ['#nfi-level-1', '#nfi-level-2', '#nfi-level-3', '.nfi-tab', '.nfi-chip', '#nfi-act', '#nfi-next', '#nfi-new', '#nfi-again'];
             const keep = ['#nfi-lvl-svg', '#nfi-all-svg', '#nfi-rules li', '#nfi-offl li', '#nfi-offl-hd', '#nfi-job-text',
                 '#nfi-result', '#nfi-score-hd', '#nfi-legend li'];
             return {
@@ -2366,9 +2481,9 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             expect(visible, sel + ' is not printed').toBe(0);
         }
         for (const [sel, ok] of s.kept) expect(ok, sel + ' is printed').toBe(true);
-        // Level 2's two fixed rows print too, swatches and words.
+        // Level 3's two fixed rows print too, swatches and words.
         await page.emulateMedia({ media: 'screen' });
-        await pressLevel(page, m, 2);
+        await pressLevel(page, m, 3);
         await page.emulateMedia({ media: 'print' });
         const rows = await page.evaluate(() => ['#nfi-lg-states', '#nfi-lg-split'].map((sel) => {
             const li = document.querySelector(sel);
@@ -2390,9 +2505,9 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         expect(SOURCE_TEXT).not.toContain('--k');
 
         // Every id inside the card starts nfi- and is kebab-case, built
-        // ones included (the name buttons need Level 2).
+        // ones included (the name buttons need Level 3).
         const { m, errors } = await open(page, { width: 1440 });
-        await pressLevel(page, m, 2);
+        await pressLevel(page, m, 3);
         const ids = await page.locator('#nfi-card').evaluate((c) => Array.from(c.querySelectorAll('[id]')).map((e) => e.id));
         expect(ids.length).toBeGreaterThan(100);
         expect(ids.filter((id) => !/^nfi-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))).toEqual([]);
@@ -2430,6 +2545,17 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             const ok = rules.some((r) => /display\s*:\s*none/.test(r.body) && r.sel.split(',').some((s) => s.trim() === '.' + c + '[hidden]'));
             expect(ok, '.' + c + ' sets a display, so it needs .' + c + '[hidden] { display: none; }').toBe(true);
         }
+
+        // Nothing the page or the level table says counts the levels or
+        // names a last one: a level added later must not make a sentence
+        // false.
+        const COUNTED = /\b(two|three|four|five|2|3|4|5) levels\b|\b(last|final) level\b|\ball (the )?levels\b/i;
+        const pageWords = await page.locator('main').evaluate((el) => el.innerText);
+        expect(COUNTED.test(pageWords), 'the page counts its levels: ' + (pageWords.match(COUNTED) || [''])[0]).toBe(false);
+        expect(COUNTED.test(content), 'the markup counts the levels').toBe(false);
+        const levelWords = NI.LEVELS.flatMap((row) => [row.title, row.button, row.intro, row.chip, ...row.rules]);
+        expect(levelWords.filter((t) => COUNTED.test(t))).toEqual([]);
+        await expect(page.locator('.nfi-level-btn')).toHaveCount(NI.LEVELS.length);
 
         // A device's place on both drawings comes from its wing, row and
         // col, and a line's stops from the engine's routes, never from a

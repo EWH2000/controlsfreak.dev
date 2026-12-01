@@ -16,9 +16,9 @@
 // each build step added its own in order. The pinned figures (34 and 144
 // deals, the opening shifts, the repair-loop counts, the reach seeds, the
 // largest step, and the totals for the three scripted players) are
-// written out here as literals, and the engine is held to them. Level 2
+// written out here as literals, and the engine is held to them. Level 3
 // had 109 deals before the quiet comm card (the 'card' kind) joined it,
-// and every figure that counts Level 2's deals is written as the old
+// and every figure that counts Level 3's deals is written as the old
 // figure plus the 35 card deals, or is pinned on the 109 alone, so a
 // reader can see the card added exactly its own deals and moved nothing.
 // The rooms were renumbered odd and even the same day with the wire left
@@ -99,11 +99,14 @@ const faultText = (f) => f.kind + ' ' + f.net + ' ' + f.at;
 // The lone-controller card deals one of two kinds, by the shift's last
 // draw: 'unpowered' below one half, 'card' from one half.
 const SPEC_DECKS = {
-    1: [{ kind: 'break', net: 'A' }, { kind: 'break', net: 'A' }, { kind: 'break', net: 'B' },
+    1: [{ kind: 'break', net: 'A' }, { kind: 'break', net: 'A' }, { kind: 'break', net: 'A' },
+        { kind: 'break', net: 'A' }, { kind: 'break', net: 'A' }, { kind: 'break', net: 'A' }],
+    2: [{ kind: 'break', net: 'A' }, { kind: 'break', net: 'A' }, { kind: 'break', net: 'B' },
         { kind: 'break', net: 'B' }, { kind: 'break', net: 'C' }, { kind: 'break', net: 'IPC' }],
-    2: [{ kind: 'break', net: 'trunk' }, { kind: 'break', net: 'trunk' }, { kind: 'trunk-dark', net: 'trunk' },
+    3: [{ kind: 'break', net: 'trunk' }, { kind: 'break', net: 'trunk' }, { kind: 'trunk-dark', net: 'trunk' },
         { kind: 'alone', net: 'trunk' }, { kind: 'talker', net: 'trunk' }, { kind: 'router', net: null }],
 };
+const LEVEL_IDS = [1, 2, 3];
 const ALONE = ['unpowered', 'card'];
 const isAlone = (kind) => ALONE.indexOf(kind) !== -1;
 const ROUTE_LENGTH = { A: 12, B: 20, C: 6, IPC: 4, IPR: 4 };
@@ -213,9 +216,36 @@ function specSetText(ids) {
 }
 
 // The level table, every string written out in its latest wording.
-// Test 18 deep-compares NI.LEVELS with it.
+// Test 18 deep-compares NI.LEVELS with it. Level 1 went in front on
+// 2026-12-01: the two rows after it are the two levels there were
+// before, moved up one, their words as they were but the number in
+// `button`.
 const SPEC_LEVELS = [
-    { id: 1, title: 'Which network', button: 'Level 1 · Which network',
+    { id: 1, title: 'One trunk', button: 'Level 1 · One trunk',
+      names: [],
+      chip: 'Offline',
+      evidence: ['list', 'addresses', 'asbuilt-a'],
+      intro: 'Six calls, all on one trunk. On each one, Trunk A in this made-up building has a break in its cable. ' +
+             'The list says which controllers are offline. The drawing says where each one sits on the wire.',
+      rules: [
+          'The list is what the supervisor in this made-up building reports for each controller: online or offline. ' +
+              "MAC is a controller's address on its trunk. " +
+              'The router and the switch are not on the list.',
+          'Every call on this level is on Trunk A. ' +
+              'It starts at the router on Floor 1 and serves the east wing of Floor 1 and of Floor 3. ' +
+              'Its drawing is complete and right. Turn it on to see its line. ' +
+              'In this building room numbers run odd along one side of a wing and even along the other, ' +
+              "and on each trunk a controller's MAC goes up with its room number. " +
+              'Neither says where a controller sits on the wire: only the drawing shows that.',
+          'In this building a break takes every controller past it on the trunk offline, and none before it.',
+          'A stop is one trip to one controller, or to the router or the switch. ' +
+              'A stop finds the break when the break is in Trunk A between that spot and the next device, on either side. ' +
+              'When it does not, it shows the trunk or cable on both sides as far as the next device each way: ' +
+              'live (the router or the switch reaches it) or dead (it does not). ' +
+              'At an offline controller it also says whether the controller has power.',
+          'Looking is free. A stop at a new spot costs one move.',
+      ] },
+    { id: 2, title: 'Which network', button: 'Level 2 · Which network',
       names: [],
       chip: 'Offline',
       evidence: ['list', 'addresses', 'asbuilt-a', 'asbuilt-b', 'asbuilt-c', 'ip'],
@@ -239,7 +269,7 @@ const SPEC_LEVELS = [
               'At an offline controller it also says whether the controller has power.',
           'Looking is free. A stop at a new spot costs one move.',
       ] },
-    { id: 2, title: 'Name it first', button: 'Level 2 · Name it first',
+    { id: 3, title: 'Name it first', button: 'Level 3 · Name it first',
       names: ['break', 'alone', 'talker', 'router'],
       chip: 'Offline and flaky',
       evidence: ['list', 'addresses', 'asbuilt-a', 'asbuilt-b', 'asbuilt-c', 'ip'],
@@ -570,10 +600,10 @@ function specTalkerModel(f) {
     return st;
 }
 
-// A fresh one-call shift with its call named right (Level 2), ready for moves.
+// A fresh one-call shift with its call named right (Level 3), ready for moves.
 function namedShift(level, f) {
     const shift = NI.shiftFrom(level, [[f]]);
-    if (level === 2) NI.name(shift, specRightName(f));
+    if (level === 3) NI.name(shift, specRightName(f));
     return shift;
 }
 
@@ -604,7 +634,7 @@ function trample(v) {
 // result they produce without depending on another test having run.
 function sweepStops() {
     const out = [];
-    for (const level of [1, 2]) {
+    for (const level of [2, 3]) {
         for (const f of NI.deals(level)) {
             if (f.kind === 'talker') continue;
             for (const id of DEVICE_ORDER) {
@@ -619,11 +649,11 @@ function sweepStops() {
 }
 function sweepSplitPairs() {
     const out = [];
-    for (const f of NI.deals(2)) {
+    for (const f of NI.deals(3)) {
         if (f.kind !== 'talker') continue;
         for (const a of routeOf(f.net)) {
             for (const b of routeOf(f.net)) {
-                const shift = namedShift(2, f);
+                const shift = namedShift(3, f);
                 const model = specTalkerModel(f);
                 const results = [];
                 for (const id of [a, b]) results.push({ id, got: NI.act(shift, id), want: model.act(id) });
@@ -635,9 +665,9 @@ function sweepSplitPairs() {
 }
 function sweepNames() {
     const out = [];
-    for (const f of NI.deals(2)) {
+    for (const f of NI.deals(3)) {
         for (const picked of SPEC_NAMES.map((n) => n.id)) {
-            const shift = NI.shiftFrom(2, [[f]]);
+            const shift = NI.shiftFrom(3, [[f]]);
             const first = NI.name(shift, picked);
             const again = NI.name(shift, picked);
             out.push({ f, picked, first, again, shift });
@@ -675,7 +705,7 @@ function playLogged(kind, shift, opts) {
 }
 
 // The four players the totals compare: the walker, the walker with
-// Level 1's idea, the lesson's method and the one who uses all the
+// Level 2's idea, the lesson's method and the one who uses all the
 // evidence.
 const PLAYERS = [
     { key: 'walker',      kind: 'walker',   opts: undefined },
@@ -691,8 +721,8 @@ const PLAYERS = [
 let PLAYS = null;
 function allPlays() {
     if (PLAYS) return PLAYS;
-    PLAYS = { 1: [], 2: [] };
-    for (const level of [1, 2]) {
+    PLAYS = { 1: [], 2: [], 3: [] };
+    for (const level of LEVEL_IDS) {
         for (const f of NI.deals(level)) {
             const by = {};
             for (const p of PLAYERS) {
@@ -940,7 +970,7 @@ test.describe('network-isolation engine', () => {
             expect(NI.printComplete(plain(NI.BUILDING.prints[id])), id + ' complete, as an object').toBe(complete);
         }
 
-        // No level may offer a print that is not honest. Levels 1 and 2
+        // No level may offer a print that is not honest. Levels 1 to 3
         // offer only complete ones. Every print a level offers is a print.
         let offered = 0;
         for (const level of NI.LEVELS) {
@@ -949,13 +979,13 @@ test.describe('network-isolation engine', () => {
             for (const id of prints) {
                 expect(Object.prototype.hasOwnProperty.call(NI.BUILDING.prints, id), id + ' is a print').toBe(true);
                 expect(NI.printHonest(id), 'level ' + level.id + ' offers ' + id + ', which must be honest').toBe(true);
-                if (level.id === 1 || level.id === 2) {
+                if (LEVEL_IDS.indexOf(level.id) !== -1) {
                     expect(NI.printComplete(id), 'level ' + level.id + ' offers ' + id + ', which must be complete').toBe(true);
                 }
                 offered += 1;
             }
         }
-        expect(offered).toBe(8);
+        expect(offered, 'one drawing at Level 1, four at Levels 2 and 3').toBe(1 + 4 + 4);
     });
 
     // ── 5 ──────────────────────────────────────────────────────────────
@@ -1136,10 +1166,13 @@ test.describe('network-isolation engine', () => {
 
     // ── 9 ──────────────────────────────────────────────────────────────
     test('9: deals', () => {
-        const d1 = plain(NI.deals(1));
-        const d2 = plain(NI.deals(2));
+        // (d1 and d2 are the deals of Levels 2 and 3, the two levels there
+        // were before Level 1 went in front; test 29 has Level 1's.)
+        const d1 = plain(NI.deals(2));
+        const d2 = plain(NI.deals(3));
         expect(d1).toHaveLength(34);
         expect(d2).toHaveLength(109 + 35);
+        expect(plain(NI.deals(1))).toHaveLength(10);
 
         // By kind, in deck order, each kind's range written out by hand.
         // The next block derives the same list with specRange.
@@ -1165,7 +1198,7 @@ test.describe('network-isolation engine', () => {
 
         // Equal to the list derived from DECKS by the range rule: the
         // 'alone' card made its two kinds, 'unpowered' then 'card'.
-        for (const level of [1, 2]) {
+        for (const level of LEVEL_IDS) {
             const derived = [];
             const seen = [];
             for (const card of SPEC_DECKS[level]) {
@@ -1196,17 +1229,17 @@ test.describe('network-isolation engine', () => {
             else c.check(false, () => 'unknown kind ' + faultText(f));
         }
         finish(c, 34 + 109 + 35);
-        // No IP fault at Level 2, and Level 1 holds only breaks.
+        // No IP fault at Level 3, and Level 2 holds only breaks.
         expect(d2.some((f) => f.net === 'IPC' || f.net === 'IPR')).toBe(false);
         expect(d1.every((f) => f.kind === 'break')).toBe(true);
 
         // Two of the rules are claims about what the game deals, so
         // each is swept over every deal of its level and over every call
         // the first SEEDS shifts deal, by the fault and by what the
-        // opening view shows. Level 1's rule 3: "The break is never on the
-        // IP ring." Level 2's rule 3: "The fault is never on an IP run."
-        expect(NI.LEVELS[0].rules[2]).toContain('The break is never on the IP ring.');
-        expect(NI.LEVELS[1].rules[2]).toContain('The fault is never on an IP run.');
+        // opening view shows. Level 2's rule 3: "The break is never on the
+        // IP ring." Level 3's rule 3: "The fault is never on an IP run."
+        expect(NI.LEVELS[1].rules[2]).toContain('The break is never on the IP ring.');
+        expect(NI.LEVELS[2].rules[2]).toContain('The fault is never on an IP run.');
         const IP_RING = routeOf('IPR');
         const IP_RUNS = routeOf('IPC').concat(IP_RING);
         const ring = checker();
@@ -1217,7 +1250,7 @@ test.describe('network-isolation engine', () => {
             const v = NI.view(NI.shiftFrom(level, [[f]]));
             const status = {};
             v.devices.forEach((d) => { status[d.id] = d.status; });
-            if (level === 1) {
+            if (level === 2) {
                 ringDeals += 1;
                 ring.check(f.kind === 'break' && f.net !== 'IPR', () => where + ': a break on the IP ring');
                 ring.check(IP_RING.every((id) => status[id] === 'online'), () => where + ': an IP ring controller is not online');
@@ -1227,29 +1260,46 @@ test.describe('network-isolation engine', () => {
                 runs.check(IP_RUNS.every((id) => status[id] === 'online'), () => where + ': an IP run controller is not online');
             }
         };
-        for (const level of [1, 2]) {
+        for (const level of [2, 3]) {
             NI.deals(level).forEach((f) => sweep(level, f, 'L' + level + ' deal ' + faultText(f)));
             for (let seed = 0; seed < SEEDS; seed++) {
                 NI.newShift(level, seed).calls.forEach((k, i) => sweep(level, k.faults[0], 'L' + level + ' seed ' + seed + ' call ' + (i + 1)));
             }
         }
-        expect(ringDeals, 'Level 1 deals and dealt calls swept').toBe(34 + SEEDS * 6);
-        expect(runDeals, 'Level 2 deals and dealt calls swept').toBe(109 + 35 + SEEDS * 6);
+        expect(ringDeals, 'Level 2 deals and dealt calls swept').toBe(34 + SEEDS * 6);
+        expect(runDeals, 'Level 3 deals and dealt calls swept').toBe(109 + 35 + SEEDS * 6);
         finish(ring, 2 * ringDeals);
         finish(runs, 2 * runDeals);
     });
 
     // ── 10 ─────────────────────────────────────────────────────────────
     test('10: newShift', () => {
-        expect(plain(NI.OPENING)).toEqual({ 1: 36, 2: 291 });
+        expect(plain(NI.OPENING)).toEqual({ 1: 9, 2: 36, 3: 291 });
 
-        // The two opening shifts, written out in full.
+        // The three opening shifts, written out in full. Level 1's seed is
+        // the smallest whose first call is the break between 112 and 111
+        // on Trunk A: the first offline controller on the wire is 111,
+        // while the lowest room offline is 107 and the highest 312, so
+        // neither number points at the break (test 29 proves 9 is the
+        // smallest). Levels 2 and 3 keep the seeds they opened on as
+        // Levels 1 and 2.
         const call = (kind, net, at, named) => ({
             faults: [{ kind, net, at }], named, wrong: [], stops: 0, splits: 0, idle: 0, stopped: [],
             split: null, lastSplit: null, suspects: null, solved: false, found: null, last: null,
         });
         expect(plain(NI.newShift(1, NI.OPENING[1]))).toEqual({
-            level: 1, seed: 36, index: 0,
+            level: 1, seed: 9, index: 0,
+            calls: [
+                call('break', 'A', 3, true),        // between 112 and 111
+                call('break', 'A', 2, true),        // between 110 and 112
+                call('break', 'A', 7, true),        // between 307 and 309
+                call('break', 'A', 4, true),        // between 111 and 109
+                call('break', 'A', 5, true),        // between 109 and 107
+                call('break', 'A', 8, true),        // between 309 and 311
+            ],
+        });
+        expect(plain(NI.newShift(2, NI.OPENING[2]))).toEqual({
+            level: 2, seed: 36, index: 0,
             calls: [
                 call('break', 'B', 11, true),       // between 212 and 211, the mockup's own job
                 call('break', 'B', 14, true),       // between 207 and 201
@@ -1259,8 +1309,8 @@ test.describe('network-isolation engine', () => {
                 call('break', 'IPC', 2, true),      // between RTU-2 and RTU-3
             ],
         });
-        expect(plain(NI.newShift(2, NI.OPENING[2]))).toEqual({
-            level: 2, seed: 291, index: 0,
+        expect(plain(NI.newShift(3, NI.OPENING[3]))).toEqual({
+            level: 3, seed: 291, index: 0,
             calls: [
                 call('unpowered', 'B', 2, false),   // room 105, without power
                 call('trunk-dark', 'A', 0, false),
@@ -1283,21 +1333,21 @@ test.describe('network-isolation engine', () => {
         expect(route('B')[14]).toBe('201');
 
         // seed >>> 0
-        expect(canon(NI.newShift(1, 36 + 4294967296))).toBe(canon(NI.newShift(1, 36)));
-        expect(NI.newShift(2, -1).seed).toBe(4294967295);
+        expect(canon(NI.newShift(2, 36 + 4294967296))).toBe(canon(NI.newShift(2, 36)));
+        expect(NI.newShift(3, -1).seed).toBe(4294967295);
 
         const c = checker();
-        const deals = { 1: NI.deals(1).map(faultText), 2: NI.deals(2).map(faultText) };
-        const stepped = { 1: 0, 2: 0 };
-        const steppedSeeds = { 1: 0, 2: 0 };
-        const rotated = { 1: 0, 2: 0 };
-        const reach = { 1: new Set(), 2: new Set() };
-        const reachedBy = { 1: null, 2: null };
-        const pictures = { 1: new Set(), 2: new Set() };
-        const picturedBy = { 1: null, 2: null };
-        const pictureCount = { 1: 34, 2: 109 };
+        const deals = { 2: NI.deals(2).map(faultText), 3: NI.deals(3).map(faultText) };
+        const stepped = { 2: 0, 3: 0 };
+        const steppedSeeds = { 2: 0, 3: 0 };
+        const rotated = { 2: 0, 3: 0 };
+        const reach = { 2: new Set(), 3: new Set() };
+        const reachedBy = { 2: null, 3: null };
+        const pictures = { 2: new Set(), 3: new Set() };
+        const picturedBy = { 2: null, 3: null };
+        const pictureCount = { 2: 34, 3: 109 };
         const lone = {};
-        for (const level of [1, 2]) {
+        for (const level of [2, 3]) {
             for (let seed = 0; seed < SEEDS; seed++) {
                 const shift = NI.newShift(level, seed);
                 if (seed < 4) c.check(canon(shift) === canon(NI.newShift(level, seed)), () => 'L' + level + ' seed ' + seed + ' twice');
@@ -1309,27 +1359,27 @@ test.describe('network-isolation engine', () => {
                 const texts = fs1.map(faultText);
                 c.check(new Set(texts).size === 6, () => 'L' + level + ' seed ' + seed + ' repeats a fault: ' + texts);
                 c.check(texts.every((t) => deals[level].indexOf(t) !== -1), () => 'L' + level + ' seed ' + seed + ' deals outside deals(): ' + texts);
-                c.check(fs1.every((f) => f.net !== 'IPC' && f.net !== 'IPR') || level === 1,
-                    () => 'L2 seed ' + seed + ' puts a fault on an IP run');
-                c.check(shift.calls.every((k) => k.named === (level === 1)), () => 'L' + level + ' seed ' + seed + ' named');
+                c.check(fs1.every((f) => f.net !== 'IPC' && f.net !== 'IPR') || level === 2,
+                    () => 'L3 seed ' + seed + ' puts a fault on an IP run');
+                c.check(shift.calls.every((k) => k.named === (level === 2)), () => 'L' + level + ' seed ' + seed + ' named');
 
                 // The deck's make-up.
                 const count = (pred) => fs1.filter(pred).length;
-                if (level === 1) {
+                if (level === 2) {
                     c.check(count((f) => f.kind === 'break') === 6 &&
                         count((f) => f.net === 'A') === 2 && count((f) => f.net === 'B') === 2 &&
                         count((f) => f.net === 'C') === 1 && count((f) => f.net === 'IPC') === 1,
-                        () => 'L1 seed ' + seed + ' make-up: ' + texts);
+                        () => 'L2 seed ' + seed + ' make-up: ' + texts);
                 } else {
                     const breaks = fs1.filter((f) => f.kind === 'break');
                     c.check(breaks.length === 2 && count((f) => f.kind === 'trunk-dark') === 1 &&
                         count((f) => isAlone(f.kind)) === 1 && count((f) => f.kind === 'talker') === 1 &&
                         count((f) => f.kind === 'router') === 1,
-                        () => 'L2 seed ' + seed + ' make-up: ' + texts);
+                        () => 'L3 seed ' + seed + ' make-up: ' + texts);
                     c.check(fs1.every((f) => f.kind === 'router' || TRUNKS.indexOf(f.net) !== -1),
-                        () => 'L2 seed ' + seed + ' off the trunks: ' + texts);
+                        () => 'L3 seed ' + seed + ' off the trunks: ' + texts);
                     c.check(breaks.length === 2 && breaks[0].net !== breaks[1].net,
-                        () => 'L2 seed ' + seed + ' two breaks on one trunk: ' + texts);
+                        () => 'L3 seed ' + seed + ' two breaks on one trunk: ' + texts);
                 }
 
                 // Reach: which seed first completes the level's deals, and,
@@ -1373,34 +1423,34 @@ test.describe('network-isolation engine', () => {
         }
         finish(c);
 
-        // Seeds 0 to 37 between them deal every Level 1 fault and 0 to 36
-        // do not. Seeds 0 to 171 deal every Level 2 picture (109 of them,
+        // Seeds 0 to 37 between them deal every Level 2 fault and 0 to 36
+        // do not. Seeds 0 to 171 deal every Level 3 picture (109 of them,
         // a comm card counted as the controller without power it looks
-        // like) and 0 to 170 do not, as they dealt every Level 2 fault
+        // like) and 0 to 170 do not, as they dealt every Level 3 fault
         // before the card. With the card's 35 its own faults, seeds 0 to
         // 496 deal all 144 and 0 to 495 do not.
-        expect(reachedBy[1]).toBe(37);
-        expect(picturedBy[1]).toBe(37);
-        expect(picturedBy[2]).toBe(171);
-        expect(reachedBy[2]).toBe(496);
+        expect(reachedBy[2]).toBe(37);
+        expect(picturedBy[2]).toBe(37);
+        expect(picturedBy[3]).toBe(171);
+        expect(reachedBy[3]).toBe(496);
         // The eighteenth draw: about half and half over 2000 shifts.
         expect(lone).toEqual({ unpowered: 952, card: 1048 });
 
         // Both repair loops ran, each on its own level only.
-        expect(stepped[1]).toBeGreaterThan(0);
-        expect(rotated[2]).toBeGreaterThan(0);
-        expect(stepped[1]).toBe(310);
-        expect(steppedSeeds[1]).toBe(303);
-        expect(rotated[2]).toBe(673);
-        expect(stepped[2]).toBe(0);
-        expect(rotated[1]).toBe(0);
+        expect(stepped[2]).toBeGreaterThan(0);
+        expect(rotated[3]).toBeGreaterThan(0);
+        expect(stepped[2]).toBe(310);
+        expect(steppedSeeds[2]).toBe(303);
+        expect(rotated[3]).toBe(673);
+        expect(stepped[3]).toBe(0);
+        expect(rotated[2]).toBe(0);
     });
 
     // ── 11 ─────────────────────────────────────────────────────────────
     test('11: nextShift', () => {
         const c = checker();
-        const largest = { 1: 0, 2: 0 };
-        for (const level of [1, 2]) {
+        const largest = { 2: 0, 3: 0 };
+        for (const level of [2, 3]) {
             for (let seed = 0; seed < SEEDS; seed++) {
                 const prev = NI.newShift(level, seed);
                 c.check(canon(NI.nextShift(level, seed, null)) === canon(prev), () => 'L' + level + ' seed ' + seed + ' with prev null');
@@ -1414,17 +1464,17 @@ test.describe('network-isolation engine', () => {
             }
         }
         finish(c, 2 * SEEDS * 4);
-        expect(largest[1]).toBe(3);
-        expect(largest[2]).toBe(4);
+        expect(largest[2]).toBe(3);
+        expect(largest[3]).toBe(4);
 
-        const open1 = NI.newShift(1, NI.OPENING[1]);
-        const open2 = NI.newShift(2, NI.OPENING[2]);
-        expect(NI.nextShift(1, 36, open1).seed).toBe(37);
-        expect(NI.nextShift(1, 54, open1).seed).toBe(55);
-        expect(NI.nextShift(2, 291, open2).seed).toBe(292);
-        expect(NI.nextShift(1, 7, open1).seed).toBe(7);
-        expect(NI.nextShift(2, 7, open2).seed).toBe(7);
-        expect(canon(NI.nextShift(1, 36, open1))).toBe(canon(NI.newShift(1, 37)));
+        const open1 = NI.newShift(2, NI.OPENING[2]);
+        const open2 = NI.newShift(3, NI.OPENING[3]);
+        expect(NI.nextShift(2, 36, open1).seed).toBe(37);
+        expect(NI.nextShift(2, 54, open1).seed).toBe(55);
+        expect(NI.nextShift(3, 291, open2).seed).toBe(292);
+        expect(NI.nextShift(2, 7, open1).seed).toBe(7);
+        expect(NI.nextShift(3, 7, open2).seed).toBe(7);
+        expect(canon(NI.nextShift(2, 36, open1))).toBe(canon(NI.newShift(2, 37)));
     });
 
     // ── 12 ─────────────────────────────────────────────────────────────
@@ -1480,9 +1530,9 @@ test.describe('network-isolation engine', () => {
             trample(r);
             c.check(canon(shift) === after, () => where + ': the result shares a value with the shift');
         };
-        const opening = { 1: [], 2: [] };
+        const opening = { 2: [], 3: [] };
         const talkerViews = { A: new Set(), B: new Set(), C: new Set() };
-        for (const level of [1, 2]) {
+        for (const level of [2, 3]) {
             for (const f of NI.deals(level)) {
                 const where = 'L' + level + ' ' + faultText(f);
                 const input = [[fault(f.kind, f.net, f.at)]];
@@ -1495,7 +1545,7 @@ test.describe('network-isolation engine', () => {
                 unchanged(shift, where + ' opening');
                 opening[level].push({ f, s: statusString(v0.devices) });
                 c.check(v0.suspects === null, () => where + ': suspects at the opening');
-                if (level === 2) {
+                if (level === 3) {
                     const wrong = SPEC_NAMES.map((n) => n.id).find((id) => id !== specRightName(f));
                     keeps(shift, NI.name(shift, wrong), where + ' wrong name');
                     hides(NI.view(shift), where + ' after a wrong name');
@@ -1504,7 +1554,7 @@ test.describe('network-isolation engine', () => {
                     unchanged(shift, where + ' named');
                 }
                 if (f.kind === 'talker') {
-                    talkerViews[f.net].add(canon(plain(NI.view(NI.shiftFrom(2, [[f]])))));
+                    talkerViews[f.net].add(canon(plain(NI.view(NI.shiftFrom(3, [[f]])))));
                     const route = routeOf(f.net);
                     keeps(shift, NI.act(shift, route[route.length - 1]), where + ' nothing-past');   // narrows nothing
                     const v1 = NI.view(shift);
@@ -1538,7 +1588,7 @@ test.describe('network-isolation engine', () => {
         const L2 = 109 + 35;
         expect(views).toBe(34 * 2 + L2 * 3 + L2 - 38 + 38 * 2);
         // Every name and act above went through keeps(): two names on each
-        // Level 2 deal, a miss and a find on each other deal, and on each
+        // Level 3 deal, a miss and a find on each other deal, and on each
         // talker deal a nothing-past, a middle split and the later splits.
         expect(kept).toBeGreaterThan(L2 * 2 + (105 + 35) * 2 + 38 * 2);
 
@@ -1549,20 +1599,20 @@ test.describe('network-isolation engine', () => {
         // opens on it. A lone controller's names the controller and not
         // its cause: each comm card deal opens on exactly the picture of
         // the controller without power at the same spot, and on no other.
-        // So Level 2 still has the 74 pictures it had before the card.
-        expect(new Set(opening[1].map((o) => o.s)).size).toBe(34);
-        expect(new Set(opening[2].map((o) => o.s)).size).toBe(74);
-        const nonTalker = opening[2].filter((o) => o.f.kind !== 'talker' && o.f.kind !== 'card').map((o) => o.s);
-        const talker = opening[2].filter((o) => o.f.kind === 'talker').map((o) => o.s);
+        // So Level 3 still has the 74 pictures it had before the card.
+        expect(new Set(opening[2].map((o) => o.s)).size).toBe(34);
+        expect(new Set(opening[3].map((o) => o.s)).size).toBe(74);
+        const nonTalker = opening[3].filter((o) => o.f.kind !== 'talker' && o.f.kind !== 'card').map((o) => o.s);
+        const talker = opening[3].filter((o) => o.f.kind === 'talker').map((o) => o.s);
         expect(new Set(nonTalker).size).toBe(71);
         expect(nonTalker).toHaveLength(71);
         expect(new Set(talker).size).toBe(3);
         expect(nonTalker.some((s) => talker.indexOf(s) !== -1)).toBe(false);
-        const pictureOf = (kind, net, at) => opening[2].find((o) => o.f.kind === kind && o.f.net === net && o.f.at === at).s;
-        const cards = opening[2].filter((o) => o.f.kind === 'card');
+        const pictureOf = (kind, net, at) => opening[3].find((o) => o.f.kind === kind && o.f.net === net && o.f.at === at).s;
+        const cards = opening[3].filter((o) => o.f.kind === 'card');
         expect(cards).toHaveLength(35);
         expect(cards.every((o) => o.s === pictureOf('unpowered', o.f.net, o.f.at))).toBe(true);
-        expect(cards.every((o) => opening[2].filter((x) => x.s === o.s).length === 2)).toBe(true);
+        expect(cards.every((o) => opening[3].filter((x) => x.s === o.s).length === 2)).toBe(true);
 
         // Two talker calls on the same trunk have deep-equal opening views.
         expect([talkerViews.A.size, talkerViews.B.size, talkerViews.C.size]).toEqual([1, 1, 1]);
@@ -1570,8 +1620,8 @@ test.describe('network-isolation engine', () => {
 
     // ── 13 ─────────────────────────────────────────────────────────────
     test("13: the view's fields", () => {
-        // A filled view: Level 1, the opening shift, before any move.
-        const s1 = NI.newShift(1, NI.OPENING[1]);
+        // A filled view: Level 2, the opening shift, before any move.
+        const s1 = NI.newShift(2, NI.OPENING[2]);
         const f1 = fault('break', 'B', 11);
         const rowFor = (f, id, split, extra) => {
             const d = ROW[id];
@@ -1583,12 +1633,12 @@ test.describe('network-isolation engine', () => {
         };
         const items = (ids) => ids.map((id) => ({ id, short: ROW[id].short, address: ROW[id].address }));
         expect(plain(NI.view(s1))).toEqual({
-            level: 1, title: 'Which network',
+            level: 2, title: 'Which network',
             seed: 36,
-            intro: SPEC_LEVELS[0].intro,
-            rules: SPEC_LEVELS[0].rules,
+            intro: SPEC_LEVELS[1].intro,
+            rules: SPEC_LEVELS[1].rules,
             chip: 'Offline',
-            startText: 'Level 1, Which network. Call 1 of 6. 9 controllers are offline.',
+            startText: 'Level 2, Which network. Call 1 of 6. 9 controllers are offline.',
             call: 1, calls: 6,
             phase: 'work',
             jobText: 'Call 1 of 6. 9 controllers are offline.',
@@ -1622,12 +1672,12 @@ test.describe('network-isolation engine', () => {
         expect(v1.devices.find((d) => d.id === 'ROUTER').aria).toBe('Router, trunks A, B and C');
 
         // seed: the seed really dealt from, stepped by nextShift, null from shiftFrom.
-        expect(NI.view(NI.nextShift(1, 36, s1)).seed).toBe(37);
-        expect(NI.view(NI.nextShift(2, 291, NI.newShift(2, 291))).seed).toBe(292);
-        expect(NI.view(NI.shiftFrom(1, [[f1]])).seed).toBe(null);
+        expect(NI.view(NI.nextShift(2, 36, s1)).seed).toBe(37);
+        expect(NI.view(NI.nextShift(3, 291, NI.newShift(3, 291))).seed).toBe(292);
+        expect(NI.view(NI.shiftFrom(2, [[f1]])).seed).toBe(null);
 
-        // rules, intro, chip and title from the level row, at both levels.
-        for (const level of [1, 2]) {
+        // rules, intro, chip and title from the level row, at every level.
+        for (const level of LEVEL_IDS) {
             const v = plain(NI.view(NI.newShift(level, NI.OPENING[level])));
             const row = SPEC_LEVELS[level - 1];
             expect(v.intro).toBe(row.intro);
@@ -1641,7 +1691,7 @@ test.describe('network-isolation engine', () => {
         const route = (net) => routeOf(net);
         for (let i = 0; i < 6; i++) {
             const v = NI.view(s1);
-            expect(v.startText).toBe('Level 1, Which network. Call 1 of 6. 9 controllers are offline.');
+            expect(v.startText).toBe('Level 2, Which network. Call 1 of 6. 9 controllers are offline.');
             expect(v.call).toBe(i + 1);
             const f = NI.truth(s1)[0];
             const n = CONTROLLER_IDS.filter((id) => specStatus(f, id, null) === 'offline').length;
@@ -1656,10 +1706,10 @@ test.describe('network-isolation engine', () => {
             }
         }
 
-        // Level 2: names and their three states, unit before and after the name, last.
-        const s2 = NI.newShift(2, NI.OPENING[2]);
+        // Level 3: names and their three states, unit before and after the name, last.
+        const s2 = NI.newShift(3, NI.OPENING[3]);
         let v2 = plain(NI.view(s2));
-        expect(v2.startText).toBe('Level 2, Name it first. Call 1 of 6. 1 controller is offline.');
+        expect(v2.startText).toBe('Level 3, Name it first. Call 1 of 6. 1 controller is offline.');
         expect(v2.jobText).toBe('Call 1 of 6. 1 controller is offline.');
         expect(v2.lists.online).toBe('45 controllers are online.');
         expect(v2.phase).toBe('name');
@@ -1698,7 +1748,7 @@ test.describe('network-isolation engine', () => {
         expect(v2.score).toEqual([{ call: 1, moves: 3, par: 1, clean: false, text: 'Call 1: 3 moves. 105 without power.' }]);
         // The same call with a quietly failed comm card: a card mark, on
         // the same box, and its own score row.
-        const sc = NI.shiftFrom(2, [[fault('card', 'B', 2)]]);
+        const sc = NI.shiftFrom(3, [[fault('card', 'B', 2)]]);
         NI.name(sc, 'alone');
         NI.act(sc, '105');
         const vc = plain(NI.view(sc));
@@ -1724,8 +1774,8 @@ test.describe('network-isolation engine', () => {
         expect(v2.devices.find((d) => d.id === 'ROUTER').mark).toBe('found');
         expect(v2.devices.find((d) => d.id === 'ROUTER').aria).toBe('Router, trunks A, B and C, found');
         expect(v2.shift.moves).toBe(5);
-        // The break find, on Level 1's opening call.
-        const s1b = NI.newShift(1, NI.OPENING[1]);
+        // The break find, on Level 2's opening call.
+        const s1b = NI.newShift(2, NI.OPENING[2]);
         NI.act(s1b, '211');
         expect(plain(NI.view(s1b).marks)).toEqual([{ type: 'break', net: 'B', up: '212', down: '211' }]);
         expect(NI.view(s1b).devices.some((d) => d.mark === 'found')).toBe(false);
@@ -1735,7 +1785,7 @@ test.describe('network-isolation engine', () => {
         // route order; both list groups; the suspect suffix.
         const ft = fault('talker', 'B', 14);
         const rB = route('B');
-        const st = NI.shiftFrom(2, [[ft]]);
+        const st = NI.shiftFrom(3, [[ft]]);
         let vt = plain(NI.view(st));
         expect(vt.jobText).toBe('Call 1 of 1. 20 controllers are flaky.');
         expect(vt.par).toBe(5);
@@ -1795,10 +1845,10 @@ test.describe('network-isolation engine', () => {
         expect(vt.phase).toBe('done');
         expect(vt.moves.total).toBe(9);
         // par on each trunk's talker call
-        expect(['A', 'B', 'C'].map((net) => NI.view(NI.shiftFrom(2, [[fault('talker', net, 0)]])).par)).toEqual([4, 5, 3]);
+        expect(['A', 'B', 'C'].map((net) => NI.view(NI.shiftFrom(3, [[fault('talker', net, 0)]])).par)).toEqual([4, 5, 3]);
 
         // describe: the readout and the act button.
-        const d1 = NI.newShift(1, NI.OPENING[1]);
+        const d1 = NI.newShift(2, NI.OPENING[2]);
         expect(plain(NI.describe(d1, '203'))).toEqual({ id: '203', level: 'F2', strong: 'Room 203', rest: ' · MAC 9 · ',
             status: 'offline', act: { label: 'Stop at 203', enabled: true } });
         expect(plain(NI.describe(d1, 'B-1'))).toEqual({ id: 'B-1', level: 'B', strong: 'Panel B-1', rest: ' · MAC 30 · ',
@@ -1813,7 +1863,7 @@ test.describe('network-isolation engine', () => {
         NI.act(d1, '211');
         expect(plain(NI.describe(d1, '203').act)).toEqual({ label: 'This call is closed', enabled: false });
         expect(plain(NI.describe(d1, null))).toEqual({ id: null, act: { label: 'This call is closed', enabled: false } });
-        const d2 = NI.shiftFrom(2, [[ft]]);
+        const d2 = NI.shiftFrom(3, [[ft]]);
         expect(plain(NI.describe(d2, '203').act)).toEqual({ label: 'Name the problem first', enabled: false });
         expect(plain(NI.describe(d2, null))).toEqual({ id: null, act: { label: 'Name the problem first', enabled: false } });
         NI.name(d2, 'talker');
@@ -1825,7 +1875,7 @@ test.describe('network-isolation engine', () => {
         expect(NI.describe(d2, 'B-1').status, 'the readout shows the status under the split').toBe('offline');
         expect(NI.describe(d2, '101').status).toBe('online');
         // done: every act label says the call is closed
-        const d3 = NI.newShift(1, NI.OPENING[1]);
+        const d3 = NI.newShift(2, NI.OPENING[2]);
         for (let i = 0; i < 6; i++) {
             const f = NI.truth(d3)[0];
             NI.act(d3, route(f.net)[f.at]);
@@ -1839,7 +1889,7 @@ test.describe('network-isolation engine', () => {
     // ── 14 ─────────────────────────────────────────────────────────────
     test('14: statuses', () => {
         const c = checker();
-        for (const level of [1, 2]) {
+        for (const level of [2, 3]) {
             for (const f of NI.deals(level)) {
                 const v = NI.view(NI.shiftFrom(level, [[f]]));
                 const where = 'L' + level + ' ' + faultText(f);
@@ -1863,22 +1913,22 @@ test.describe('network-isolation engine', () => {
         finish(c, (34 + 109 + 35) * (48 + 5));
 
         // Heads are never on the list.
-        const v = NI.view(NI.shiftFrom(2, [[fault('router', null, null)]]));
+        const v = NI.view(NI.shiftFrom(3, [[fault('router', null, null)]]));
         expect(v.devices.filter((d) => isHeadId(d.id)).map((d) => d.status)).toEqual([null, null]);
         expect(v.lists.offline.items).toHaveLength(38);
         expect(v.lists.online).toBe('8 controllers are online.');
 
-        // Level 2's rule 4: "No call starts with only the last
-        // controller on a trunk offline." Swept over every Level 2 deal and
+        // Level 3's rule 4: "No call starts with only the last
+        // controller on a trunk offline." Swept over every Level 3 deal and
         // every call the first SEEDS shifts deal, by the opening list the
         // player reads. The last controller on a trunk is its route's last
         // id (test 2 pins the routes).
-        expect(NI.LEVELS[1].rules[3]).toContain('No call starts with only the last controller on a trunk offline.');
+        expect(NI.LEVELS[2].rules[3]).toContain('No call starts with only the last controller on a trunk offline.');
         const lone = checker();
         let opened = 0;
         let oneOffline = 0;
         const sweepOpening = (f, where) => {
-            const items = NI.view(NI.shiftFrom(2, [[f]])).lists.offline.items;
+            const items = NI.view(NI.shiftFrom(3, [[f]])).lists.offline.items;
             opened += 1;
             if (items.length !== 1) return;
             oneOffline += 1;
@@ -1887,11 +1937,11 @@ test.describe('network-isolation engine', () => {
             lone.check(TRUNKS.indexOf(ROW[id].net) !== -1, () => where + ': the one offline controller ' + id + ' is not on a trunk');
             lone.check(route[route.length - 1] !== id, () => where + ': the call opens with only ' + id + ', the last on its trunk, offline');
         };
-        NI.deals(2).forEach((f) => sweepOpening(f, 'deal ' + faultText(f)));
+        NI.deals(3).forEach((f) => sweepOpening(f, 'deal ' + faultText(f)));
         for (let seed = 0; seed < SEEDS; seed++) {
-            NI.newShift(2, seed).calls.forEach((k, i) => sweepOpening(k.faults[0], 'seed ' + seed + ' call ' + (i + 1)));
+            NI.newShift(3, seed).calls.forEach((k, i) => sweepOpening(k.faults[0], 'seed ' + seed + ' call ' + (i + 1)));
         }
-        expect(opened, 'Level 2 openings read').toBe(109 + 35 + SEEDS * 6);
+        expect(opened, 'Level 3 openings read').toBe(109 + 35 + SEEDS * 6);
         // Every lone controller opens with exactly one offline, and nothing
         // else does (35 deals without power, 35 with a failed comm card,
         // and one call a shift), so the case the rule speaks of is really met.
@@ -1954,7 +2004,7 @@ test.describe('network-isolation engine', () => {
     // ── 16 ─────────────────────────────────────────────────────────────
     test('16: a split, everywhere', () => {
         const c = checker();
-        const talkers = NI.deals(2).filter((f) => f.kind === 'talker');
+        const talkers = NI.deals(3).filter((f) => f.kind === 'talker');
         expect(talkers).toHaveLength(38);
 
         // (a) every controller as a first split, then midpoint splits to the end.
@@ -1963,7 +2013,7 @@ test.describe('network-isolation engine', () => {
         for (const f of talkers) {
             const route = routeOf(f.net);
             for (let i = 0; i < route.length; i++) {
-                const shift = namedShift(2, f);
+                const shift = namedShift(3, f);
                 const model = specTalkerModel(f);
                 let next = route[i];
                 for (let guard = 0; guard < 30 && !model.solved; guard++) {
@@ -2023,7 +2073,7 @@ test.describe('network-isolation engine', () => {
             for (const a of route) {
                 for (const b of route) {
                     for (const x of route) {
-                        const shift = namedShift(2, f);
+                        const shift = namedShift(3, f);
                         const model = specTalkerModel(f);
                         [a, b, x].forEach((id, k) => {
                             const got = NI.act(shift, id);
@@ -2047,7 +2097,7 @@ test.describe('network-isolation engine', () => {
         // decides the score: four splits is inside the par of 4, so only
         // the idle count keeps the call from reading as clean.
         const edgeCase = (f, ids, codes, idle, clean) => {
-            const shift = namedShift(2, f);
+            const shift = namedShift(3, f);
             const got = ids.map((id) => NI.act(shift, id));
             expect(got.map((r) => r.code), faultText(f) + ' ' + ids.join(', ')).toEqual(codes);
             expect(got.map((r) => r.counted)).toEqual(ids.map(() => true));
@@ -2069,7 +2119,7 @@ test.describe('network-isolation engine', () => {
 
         // The three wordings of repeat, split-steady on another trunk and on
         // the IP runs, split-at-head free.
-        const st = namedShift(2, fault('talker', 'B', 14));
+        const st = namedShift(3, fault('talker', 'B', 14));
         let r = NI.act(st, 'ROUTER');
         expect(plain(r)).toEqual({ code: 'split-at-head', counted: false,
             text: 'A split needs a controller to split past. Pick a controller on the flaky trunk.', reason: '',
@@ -2122,7 +2172,7 @@ test.describe('network-isolation engine', () => {
         expect(NI.view(st).moves.total).toBe(9);
 
         // The split sentence's worked example, word for word.
-        const ex = namedShift(2, fault('talker', 'B', 14));
+        const ex = namedShift(3, fault('talker', 'B', 14));
         r = NI.act(ex, 'B-1');
         expect(r.code).toBe('cut-off-part');
         expect(r.text).toBe('Trunk B split past B-1. Connected: 101 to 106 and B-1. Cut off: 201 to 212 and B-2. ' +
@@ -2190,9 +2240,9 @@ test.describe('network-isolation engine', () => {
         expect(pairs.size, 'all eighteen wrong pairs').toBe(15 + 3);
         expect([...pairs].filter((p) => / card$/.test(p)).sort()).toEqual(['break card', 'router card', 'talker card']);
 
-        // Level 1 has no names.
-        for (const f of NI.deals(1)) {
-            const shift = NI.shiftFrom(1, [[f]]);
+        // Levels 1 and 2 have no names.
+        for (const f of NI.deals(1).map((x) => [1, x]).concat(NI.deals(2).map((x) => [2, x]))) {
+            const shift = NI.shiftFrom(f[0], [[f[1]]]);
             for (const n of SPEC_NAMES) {
                 expect(plain(NI.name(shift, n.id))).toEqual({ code: 'no-names', counted: false,
                     text: 'This level has one kind of problem, a break in a cable. Go and find it.', reason: '' });
@@ -2227,16 +2277,16 @@ test.describe('network-isolation engine', () => {
                 results.push({ kind: 'name', r: NI.name(shift, 'router') });
             }
         }
-        results.push({ kind: 'name', r: NI.name(NI.shiftFrom(1, [[fault('break', 'A', 3)]]), 'break') });
+        results.push({ kind: 'name', r: NI.name(NI.shiftFrom(2, [[fault('break', 'A', 3)]]), 'break') });
         const others = [];
-        for (const level of [1, 2]) {
+        for (const level of LEVEL_IDS) {
             const row = NI.LEVELS[level - 1];
             others.push(row.intro, row.title, row.button, row.chip, ...row.rules);
             const shift = NI.newShift(level, NI.OPENING[level]);
             for (let i = 0; i < 6; i++) {
                 results.push({ kind: 'next', r: NI.nextCall(shift) });
                 const f = NI.truth(shift)[0];
-                if (level === 2) { NI.name(shift, specRightName(f)); }
+                if (level === 3) { NI.name(shift, specRightName(f)); }
                 if (f.kind === 'talker') {
                     const model = specTalkerModel(f);
                     const route = routeOf(f.net);
@@ -2337,7 +2387,7 @@ test.describe('network-isolation engine', () => {
         finish(c);
 
         // Worked lines for a stop, word for word.
-        const s = NI.newShift(1, NI.OPENING[1]);
+        const s = NI.newShift(2, NI.OPENING[2]);
         expect(NI.act(s, '202').text).toBe('202 has power. 202 is the end of the run: dead trunk toward 204, and nothing past it. ' +
             'The break is not here. The trunk was already dead when it got to 202, so the break is back along the route, toward the router.');
         expect(NI.act(s, '303').text).toBe('Live trunk on both sides of 303. Nothing on Trunk C is offline. The trouble is on another network.');
@@ -2349,15 +2399,15 @@ test.describe('network-isolation engine', () => {
         const breakReason = 'Follow Trunk B on its drawing from the router: every controller as far as 212 is online, and every one ' +
             'from 211 to the end of the run is offline. In this building a break cuts off everything past it and nothing before it, ' +
             'so it had to be between those two.';
-        expect(NI.act(NI.newShift(1, NI.OPENING[1]), '211').text).toBe(
+        expect(NI.act(NI.newShift(2, NI.OPENING[2]), '211').text).toBe(
             'Found it. 211 has power. The break is between 212 and 211. ' + breakReason + ' One move.');
-        expect(NI.act(NI.newShift(1, NI.OPENING[1]), '212').text).toBe(
+        expect(NI.act(NI.newShift(2, NI.OPENING[2]), '212').text).toBe(
             'Found it. The break is between 212 and 211. ' + breakReason + ' One move.');
         // A lone controller's two finds, word for word: power first in both.
-        const unpowered = NI.act(namedShift(2, fault('unpowered', 'B', 2)), '105');
+        const unpowered = NI.act(namedShift(3, fault('unpowered', 'B', 2)), '105');
         expect(unpowered.text).toBe('Found it. 105 has no power. In this building a controller without power on a trunk still passes ' +
             'the trunk through, so only 105 is offline. One move. Shift done: 1 call in 1 move. That is a clean shift.');
-        const card = NI.act(namedShift(2, fault('card', 'B', 2)), '105');
+        const card = NI.act(namedShift(3, fault('card', 'B', 2)), '105');
         const cardReason = 'In this building a controller whose comm card fails that way drops off the list alone and still passes ' +
             'the trunk through, so only 105 is offline.';
         expect(plain(card)).toEqual({ code: 'found', counted: true,
@@ -2367,17 +2417,17 @@ test.describe('network-isolation engine', () => {
         const darkReason = 'Follow Trunk C on its drawing from the router: every controller on it is offline, from 301 to the end of ' +
             'the run. In this building a break cuts off everything past it and nothing before it, so it had to be between the router and 301.';
         const oneCall = ' One move. Shift done: 1 call in 1 move. That is a clean shift.';
-        const dark = NI.act(namedShift(2, fault('trunk-dark', 'C', 0)), '301');
+        const dark = NI.act(namedShift(3, fault('trunk-dark', 'C', 0)), '301');
         expect(dark.text).toBe('Found it. 301 has power. The break is between the router and 301. ' + darkReason + oneCall);
         expect(dark.reason).toBe(darkReason);
-        expect(NI.act(namedShift(2, fault('trunk-dark', 'C', 0)), 'ROUTER').text).toBe(
+        expect(NI.act(namedShift(3, fault('trunk-dark', 'C', 0)), 'ROUTER').text).toBe(
             'Found it. The break is between the router and 301. ' + darkReason + oneCall);
 
-        // The talker sentence on the Level 2 opening shift's troublemaker
+        // The talker sentence on the Level 3 opening shift's troublemaker
         // call, split at the middle each time. The troublemaker at room 201
         // on Trunk B takes 4 middle splits and its par is 5: the sentence
         // prints the 4 moves and the bound 5, and never the target.
-        const op = NI.newShift(2, NI.OPENING[2]);
+        const op = NI.newShift(3, NI.OPENING[3]);
         let talkerCalls = 0;
         let talkerText = null;
         let talkerSplits = 0;
@@ -2409,15 +2459,14 @@ test.describe('network-isolation engine', () => {
 
         // LEVELS deep-equals the level table written out above.
         expect(plain(NI.LEVELS)).toEqual(SPEC_LEVELS);
-        expect(plain(NI.LEVELS[0].rules)).toEqual(SPEC_LEVELS[0].rules);
-        expect(plain(NI.LEVELS[1].rules)).toEqual(SPEC_LEVELS[1].rules);
+        for (const i of [0, 1, 2]) expect(plain(NI.LEVELS[i].rules)).toEqual(SPEC_LEVELS[i].rules);
     });
 
     // ── 19 ─────────────────────────────────────────────────────────────
     test('19: scores', () => {
         const route = (net) => routeOf(net);
-        // A shift played clean: Level 1's opening, one stop a call.
-        const clean = NI.newShift(1, NI.OPENING[1]);
+        // A shift played clean: Level 2's opening, one stop a call.
+        const clean = NI.newShift(2, NI.OPENING[2]);
         for (let i = 0; i < 6; i++) {
             const f = NI.truth(clean)[0];
             const r = NI.act(clean, route(f.net)[f.at]);
@@ -2443,7 +2492,7 @@ test.describe('network-isolation engine', () => {
         expect(v.score.map((s) => s.call)).toEqual([1, 2, 3, 4, 5, 6]);
 
         // One over: a missed stop at 202, the end of the run, before the find.
-        const over = NI.newShift(1, NI.OPENING[1]);
+        const over = NI.newShift(2, NI.OPENING[2]);
         expect(NI.act(over, '202').code).toBe('downstream');
         let r = NI.act(over, '211');
         expect(r.text.endsWith(' 2 moves. The list and the drawings pointed here in one move.')).toBe(true);
@@ -2460,7 +2509,7 @@ test.describe('network-isolation engine', () => {
         expect(plain(NI.nextCall(over))).toEqual({ code: 'shift-done', counted: false, text: v.shift.text, reason: '' });
 
         // A talker found in fewer splits than the midpoint path: luck, said honestly.
-        const lucky = namedShift(2, fault('talker', 'A', 0));
+        const lucky = namedShift(3, fault('talker', 'A', 0));
         r = NI.act(lucky, '108');
         expect(r.code).toBe('found');
         expect(r.text).toBe('Trunk A split past 108. Connected: 108. Cut off: 107, 109 to 112 and 307 to 312. The connected part is flaky, so the troublemaker is in it. ' +
@@ -2473,7 +2522,7 @@ test.describe('network-isolation engine', () => {
         // A troublemaker call and a call closed by stops on one shift: the
         // shift line quotes the sum of the pars (3 + 1 = 4), never the sum
         // of the targets (2 + 1 = 3).
-        const drafted = NI.shiftFrom(2, [[fault('talker', 'C', 2)], [fault('unpowered', 'A', 3)]]);
+        const drafted = NI.shiftFrom(3, [[fault('talker', 'C', 2)], [fault('unpowered', 'A', 3)]]);
         NI.name(drafted, 'talker');
         expect(NI.act(drafted, '305').code).toBe('connected-part');     // the middle of Trunk C (index 2 of 0 to 5)
         r = NI.act(drafted, '303');                                       // the middle of 301, 303 and 305 (index 1)
@@ -2507,10 +2556,10 @@ test.describe('network-isolation engine', () => {
             { call: 2, moves: 2, par: 1, clean: false, text: 'Call 2: 2 moves. 111 without power.' },
         ]);
 
-        // The Level 2 opening shift read right and split at the middle, by
+        // The Level 3 opening shift read right and split at the middle, by
         // hand: 9 moves, par 10, target 9, a clean shift. The evidence
         // player plays the same shift below.
-        const best = NI.newShift(2, NI.OPENING[2]);
+        const best = NI.newShift(3, NI.OPENING[3]);
         for (let i = 0; i < 6; i++) {
             const f = NI.truth(best)[0];
             NI.name(best, specRightName(f));
@@ -2530,12 +2579,12 @@ test.describe('network-isolation engine', () => {
         v = plain(NI.view(best));
         expect(v.shift).toEqual({ moves: 9, done: true, clean: 6, par: 10, target: 9, text: 'Shift done: 6 calls in 9 moves. That is a clean shift.' });
 
-        // The Level 2 opening shift played by the evidence player: 9 moves,
+        // The Level 3 opening shift played by the evidence player: 9 moves,
         // shift.par 10, shift.target 9, a clean shift. Its score and shift
         // line are the ones played by hand above (by hand a break was found
         // from the controller before it, the player finds it from the first
         // one offline, so the stops differ by device and by nothing else).
-        const played = NI.newShift(2, NI.OPENING[2]);
+        const played = NI.newShift(3, NI.OPENING[3]);
         for (let i = 0; i < 6; i++) {
             playCall('evidence', played);
             NI.nextCall(played);
@@ -2619,10 +2668,10 @@ test.describe('network-isolation engine', () => {
                 walk(next, f, route, trail.concat(route[s]), own && k === 0, deal);
             });
         };
-        for (const f of NI.deals(2)) {
+        for (const f of NI.deals(3)) {
             if (f.kind !== 'talker') continue;
             talkerDeals += 1;
-            walk(namedShift(2, f), f, route(f.net), [], true, faultText(f));
+            walk(namedShift(3, f), f, route(f.net), [], true, faultText(f));
         }
         expect(talkerDeals, 'troublemaker deals played').toBe(38);
         expect(ownPaths, "one engine's own middle path a deal").toBe(38);
@@ -2664,7 +2713,7 @@ test.describe('network-isolation engine', () => {
         const sloppyCall = (shift, level, r, where) => {
             const f = NI.truth(shift)[0];
             const did = { wrong: false, extraStop: false, offMiddle: false, idle: false };
-            if (level === 2) {
+            if (level === 3) {
                 if (r() < 0.2) {
                     const wrongs = SPEC_NAMES.map((n) => n.id).filter((id) => id !== specRightName(f));
                     const res = NI.name(shift, wrongs[Math.floor(r() * wrongs.length)]);
@@ -2708,14 +2757,14 @@ test.describe('network-isolation engine', () => {
             adds.check(last && last.code === 'found' && shift.calls[shift.index].solved, () => where + ': the call did not close');
             return { f, did, text: last ? last.text : '' };
         };
-        for (const level of [1, 2]) {
+        for (const level of [2, 3]) {
             for (let seed = 0; seed < SEEDS; seed++) {
                 const shift = NI.newShift(level, seed);
                 const calls = [];
                 let shiftText = null;
                 for (let i = 0; i < 6; i++) {
                     const where = 'L' + level + ' seed ' + seed + ' call ' + (i + 1);
-                    const r = NI.rng((((level * 100000) + seed) * 8 + i) >>> 0);
+                    const r = NI.rng(((((level - 1) * 100000) + seed) * 8 + i) >>> 0);
                     const c = sloppyCall(shift, level, r, where);
                     // The last call's find ends with the shift line.
                     let text = c.text;
@@ -2768,7 +2817,7 @@ test.describe('network-isolation engine', () => {
                     const printedP = Number(said[6]);
                     adds.check(c === noLoss, () => where + ': the shift line counts ' + c + ', the lines show ' + noLoss + ': ' + shiftText);
                     adds.check(Number(said[4]) === k, () => where + ': ' + said[4] + ' calls');
-                    adds.check(said[5] === (level === 2 ? 'and splitting at the middle each time never needs more than' : 'takes'),
+                    adds.check(said[5] === (level === 3 ? 'and splitting at the middle each time never needs more than' : 'takes'),
                         () => where + ': the wrong form, ' + said[5]);
                     adds.check(printedP === P, () => where + ': P is ' + printedP + ', the pars sum to ' + P);
                     // Every call read right: one stop a stop call, and the
@@ -2790,7 +2839,7 @@ test.describe('network-isolation engine', () => {
         for (const key of Object.keys(seen)) expect(seen[key], key).toBeGreaterThan(0);
 
         // nextCall's three codes.
-        const nc = NI.newShift(2, NI.OPENING[2]);
+        const nc = NI.newShift(3, NI.OPENING[3]);
         expect(plain(NI.nextCall(nc))).toEqual({ code: 'not-yet', counted: false, text: 'Close this call first.', reason: '' });
         NI.name(nc, 'alone');
         expect(NI.nextCall(nc).code, 'work is not closed either').toBe('not-yet');
@@ -2817,13 +2866,13 @@ test.describe('network-isolation engine', () => {
         let level2 = 0;
         let talkers = 0;
         const needs = { A: [], B: [], C: [] };
-        for (const level of [1, 2]) {
+        for (const level of [2, 3]) {
             for (const { f, by } of plays[level]) {
                 const e = by.evidence;
                 const where = () => 'L' + level + ' ' + faultText(f) + ', evidence player';
                 c.check(e.phase === 'done' && e.score.length === 1, () => where() + ': the call never closed');
-                // H2: on all 144 Level 2 deals, never a name-wrong.
-                if (level === 2) {
+                // H2: on all 144 Level 3 deals, never a name-wrong.
+                if (level === 3) {
                     level2 += 1;
                     c.check(e.wrong === 0 && e.log.every((x) => x.r.code !== 'name-wrong'), () => where() + ': a wrong name');
                     c.check(e.log[0].m.type === 'name' && e.log[0].r.code === 'name-right', () => where() + ': the first move is not the right name');
@@ -2848,7 +2897,7 @@ test.describe('network-isolation engine', () => {
             }
         }
         finish(c);
-        expect(nonTalker, '34 at Level 1 and 71 + 35 at Level 2').toBe(105 + 35);
+        expect(nonTalker, '34 at Level 2 and 71 + 35 at Level 3').toBe(105 + 35);
         expect(firstStopFinds).toBe(105 + 35);
         expect(level2).toBe(109 + 35);
         expect(talkers).toBe(38);
@@ -2861,7 +2910,7 @@ test.describe('network-isolation engine', () => {
         // H5 on every seed from 0 to 1999, through the map: the evidence
         // player's moves are the shift's target, and every call is clean.
         const h5 = checker();
-        for (const level of [1, 2]) {
+        for (const level of [2, 3]) {
             for (const s of seedSums(level)) {
                 h5.check(s.evidence === s.target && s.clean, () => 'L' + level + ' seed ' + s.seed + ': ' + s.evidence + ' moves, target ' + s.target);
             }
@@ -2871,7 +2920,7 @@ test.describe('network-isolation engine', () => {
         // H5 on whole shifts, read off view() itself: the opening shifts and
         // seeds 0 to 199 on both levels, played call by call.
         const whole = checker();
-        for (const level of [1, 2]) {
+        for (const level of [2, 3]) {
             const seeds = [NI.OPENING[level]];
             for (let seed = 0; seed < 200; seed++) seeds.push(seed);
             for (const seed of seeds) {
@@ -2890,7 +2939,7 @@ test.describe('network-isolation engine', () => {
     });
 
     // ── 21 ─────────────────────────────────────────────────────────────
-    test("21: Level 1's idea", () => {
+    test("21: Level 2's idea", () => {
         const plays = allPlays();
         // The devices the walk order holds on nets ahead of the faulted one:
         // everything before the net's last controller that is neither on its
@@ -2906,7 +2955,7 @@ test.describe('network-isolation engine', () => {
         // L1a: walker minus walker with readsNetwork is exactly that, deal by deal.
         const c = checker();
         let above = 0;
-        for (const { f, by } of plays[1]) {
+        for (const { f, by } of plays[2]) {
             const d = by.walker.moves - by.walkerReads.moves;
             c.check(d === AHEAD[f.net], () => faultText(f) + ': walker ' + by.walker.moves + ', with readsNetwork ' + by.walkerReads.moves);
             c.check(by.walker.phase === 'done' && by.walkerReads.phase === 'done', () => faultText(f) + ': a walker never closed the call');
@@ -2915,11 +2964,11 @@ test.describe('network-isolation engine', () => {
         finish(c, 34 * 2);
         expect(above).toBe(24);
 
-        // L1b: on every seed the Level 1 shift costs the walker exactly 95
+        // L1b: on every seed the Level 2 shift costs the walker exactly 95
         // more: two calls on Trunk B, one on Trunk C, one on the IP chain.
         expect(AHEAD.A * 2 + AHEAD.B * 2 + AHEAD.C + AHEAD.IPC).toBe(95);
         const b = checker();
-        for (const s of seedSums(1)) {
+        for (const s of seedSums(2)) {
             b.check(s.walker - s.walkerReads === 95, () => 'seed ' + s.seed + ': walker ' + s.walker + ', with readsNetwork ' + s.walkerReads);
         }
         finish(b, SEEDS);
@@ -2927,8 +2976,8 @@ test.describe('network-isolation engine', () => {
         // L1c: the evidence and method players never stop on a net with
         // nothing offline. Checked on every stop they make on either level.
         const stops = checker();
-        let level1Stops = 0;
-        for (const level of [1, 2]) {
+        let level2Stops = 0;
+        for (const level of [2, 3]) {
             for (const { f, by } of plays[level]) {
                 for (const key of ['method', 'evidence']) {
                     for (const x of by[key].log) {
@@ -2937,22 +2986,22 @@ test.describe('network-isolation engine', () => {
                         const nets = isHeadId(id) ? NI.BUILDING.nets.filter((n) => n.head === id).map((n) => n.id) : [ROW[id].net];
                         const offNets = new Set(x.offline.map((o) => ROW[o].net));
                         stops.check(nets.some((n) => offNets.has(n)), () => 'L' + level + ' ' + faultText(f) + ', ' + key + ' stopped at ' + id);
-                        if (level === 1) level1Stops += 1;
+                        if (level === 2) level2Stops += 1;
                     }
                 }
             }
         }
         finish(stops, 2 * (105 + 35));
-        expect(level1Stops, 'one stop each, both players, all 34 deals').toBe(68);
+        expect(level2Stops, 'one stop each, both players, all 34 deals').toBe(68);
     });
 
     // ── 22 ─────────────────────────────────────────────────────────────
-    test("22: Level 2's idea", () => {
+    test("22: Level 3's idea", () => {
         const plays = allPlays();
         // L2a: method minus evidence is the method player's wrong names.
         const c = checker();
         const buckets = {};
-        for (const { f, by } of plays[2]) {
+        for (const { f, by } of plays[3]) {
             const d = by.method.moves - by.evidence.moves;
             c.check(d === by.method.wrong, () => faultText(f) + ': method ' + by.method.moves + ', evidence ' + by.evidence.moves + ', ' + by.method.wrong + ' wrong');
             const want = isAlone(f.kind) ? 1 : f.kind === 'router' ? 3 : 0;
@@ -2961,16 +3010,16 @@ test.describe('network-isolation engine', () => {
         }
         finish(c, (109 + 35) * 2);
         expect(buckets, '35 unpowered and 35 comm cards, the router, the other 73').toEqual({ 0: 73, 1: 35 + 35, 3: 1 });
-        expect(plays[2].filter((p) => p.f.kind === 'unpowered')).toHaveLength(35);
-        expect(plays[2].filter((p) => p.f.kind === 'card')).toHaveLength(35);
+        expect(plays[3].filter((p) => p.f.kind === 'unpowered')).toHaveLength(35);
+        expect(plays[3].filter((p) => p.f.kind === 'card')).toHaveLength(35);
 
-        // L2b: on every seed the Level 2 shift costs the method player
-        // exactly 4 more than the evidence player, and the Level 1 shift
+        // L2b: on every seed the Level 3 shift costs the method player
+        // exactly 4 more than the evidence player, and the Level 2 shift
         // costs them the same.
         const s = checker();
-        for (const level of [1, 2]) {
+        for (const level of [2, 3]) {
             for (const x of seedSums(level)) {
-                s.check(x.method - x.evidence === (level === 2 ? 4 : 0), () => 'L' + level + ' seed ' + x.seed + ': method ' + x.method + ', evidence ' + x.evidence);
+                s.check(x.method - x.evidence === (level === 3 ? 4 : 0), () => 'L' + level + ' seed ' + x.seed + ': method ' + x.method + ', evidence ' + x.evidence);
             }
         }
         finish(s, 2 * SEEDS);
@@ -2993,17 +3042,17 @@ test.describe('network-isolation engine', () => {
                 wrong: ['walker', 'method', 'evidence'].map((k) => total((p) => p.by[k].wrong)),
             };
         };
-        expect(totals(1)).toEqual({ deals: 34, walker: 695, walkerReads: 273, method: 34, evidence: 34, par: 34, wrong: [0, 0, 0] });
-        // Level 2's 109 deals from before the comm card, at the totals they
+        expect(totals(2)).toEqual({ deals: 34, walker: 695, walkerReads: 273, method: 34, evidence: 34, par: 34, wrong: [0, 0, 0] });
+        // Level 3's 109 deals from before the comm card, at the totals they
         // had then: the card moved none of them.
-        expect(totals(2, (p) => p.f.kind !== 'card')).toEqual({ deals: 109, walker: 2162, walkerReads: 998, method: 257, evidence: 219, par: 237, wrong: [114, 38, 0] });
+        expect(totals(3, (p) => p.f.kind !== 'card')).toEqual({ deals: 109, walker: 2162, walkerReads: 998, method: 257, evidence: 219, par: 237, wrong: [114, 38, 0] });
         // And each comm card deal costs every player exactly what the
         // controller without power at the same spot costs, move for move:
         // nothing a player reads tells them apart. So the card deals total
         // the 35 unpowered deals' figures.
         const loneTwin = checker();
-        for (const p of plays[2].filter((x) => x.f.kind === 'card')) {
-            const twin = plays[2].find((x) => x.f.kind === 'unpowered' && x.f.net === p.f.net && x.f.at === p.f.at);
+        for (const p of plays[3].filter((x) => x.f.kind === 'card')) {
+            const twin = plays[3].find((x) => x.f.kind === 'unpowered' && x.f.net === p.f.net && x.f.at === p.f.at);
             for (const { key } of PLAYERS) {
                 const a = p.by[key];
                 const b = twin.by[key];
@@ -3013,10 +3062,10 @@ test.describe('network-isolation engine', () => {
             }
         }
         finish(loneTwin, 35 * PLAYERS.length);
-        expect(totals(2, (p) => p.f.kind === 'card')).toEqual(totals(2, (p) => p.f.kind === 'unpowered'));
+        expect(totals(3, (p) => p.f.kind === 'card')).toEqual(totals(3, (p) => p.f.kind === 'unpowered'));
         // Every player closed every call, and the par is every player's.
         const closed = checker();
-        for (const level of [1, 2]) {
+        for (const level of [2, 3]) {
             for (const p of plays[level]) {
                 for (const { key } of PLAYERS) {
                     closed.check(p.by[key].phase === 'done' && p.by[key].par === p.by.evidence.par && p.by[key].score.length === 1,
@@ -3039,15 +3088,15 @@ test.describe('network-isolation engine', () => {
             }
             return out;
         };
-        expect(seedTotals(1)).toEqual({ walker: 270170, method: 12000, evidence: 12000, par: 12000, target: 12000, under: 0, byTarget: { 6: 2000 } });
-        expect(seedTotals(2)).toEqual({ walker: 189137, method: 25226, evidence: 17226, par: 18046, target: 17226, under: 820,
+        expect(seedTotals(2)).toEqual({ walker: 270170, method: 12000, evidence: 12000, par: 12000, target: 12000, under: 0, byTarget: { 6: 2000 } });
+        expect(seedTotals(3)).toEqual({ walker: 189137, method: 25226, evidence: 17226, par: 18046, target: 17226, under: 820,
             byTarget: { 7: 208, 8: 641, 9: 868, 10: 283 } });
 
         // The first seed by which every deal has been dealt, and every
         // picture (a comm card counted as the controller without power it
         // looks like): 171 is the seed it was before the card.
         const asPicture = (f) => (f.kind === 'card' ? fault('unpowered', f.net, f.at) : f);
-        for (const [level, want, pictures] of [[1, 37, false], [2, 496, false], [2, 171, true]]) {
+        for (const [level, want, pictures] of [[2, 37, false], [3, 496, false], [3, 171, true]]) {
             const see = pictures ? asPicture : (f) => f;
             const left = new Set(NI.deals(level).map((f) => faultText(see(f))));
             let seed = 0;
@@ -3062,7 +3111,7 @@ test.describe('network-isolation engine', () => {
         // each player exactly the sum of its one-call deals, and the shift's
         // own par and target are the sums too. Seeds 0 to 24, both levels.
         const premise = checker();
-        for (const level of [1, 2]) {
+        for (const level of [2, 3]) {
             const sums = seedSums(level);
             for (let seed = 0; seed < 25; seed++) {
                 for (const p of PLAYERS) {
@@ -3089,7 +3138,7 @@ test.describe('network-isolation engine', () => {
         const walkerUnder = [];
         let talkerWalker = 0;
         let talkerEvidence = 0;
-        for (const level of [1, 2]) {
+        for (const level of [2, 3]) {
             for (const { f, key, by } of plays[level]) {
                 order.check(by.method.moves >= by.evidence.moves, () => 'L' + level + ' ' + key + ': method under evidence');
                 if (f.kind !== 'talker') {
@@ -3120,9 +3169,9 @@ test.describe('network-isolation engine', () => {
         // runs to the end of the run, null otherwise.
         const p1 = checker();
         const outcomes = { 'break': 0, 'null': 0 };
-        for (const f of NI.deals(2).filter((x) => isAlone(x.kind))) {
+        for (const f of NI.deals(3).filter((x) => isAlone(x.kind))) {
             const route = routeOf(f.net);
-            const v = NI.view(NI.shiftFrom(2, [[f]]));
+            const v = NI.view(NI.shiftFrom(3, [[f]]));
             p1.check(canon(plain(NI.read(v))) === canon({ name: 'alone', first: route[f.at] }), () => faultText(f) + ': ' + canon(NI.read(v)));
             const doctored = doctorOffline(v, route[f.at + 1]);
             const got = NI.read(doctored);
@@ -3138,7 +3187,7 @@ test.describe('network-isolation engine', () => {
         // dealt) is no reading at all.
         for (const net of TRUNKS) {
             const route = routeOf(net);
-            const healthy = plain(NI.view(NI.shiftFrom(2, [[fault('talker', net, 0)]])));
+            const healthy = plain(NI.view(NI.shiftFrom(3, [[fault('talker', net, 0)]])));
             healthy.devices.forEach((d) => { if (d.status === 'flaky') d.status = 'online'; });
             healthy.lists.flaky = { head: '', items: [] };
             expect(NI.read(doctorOffline(healthy, route[route.length - 1])), net + ': one offline at the end').toBe(null);
@@ -3157,12 +3206,12 @@ test.describe('network-isolation engine', () => {
         // steer both alike. And reading or playing never changes a shift.
         const p3 = checker();
         for (const net of TRUNKS) {
-            const deals = NI.deals(2).filter((x) => x.kind === 'talker' && x.net === net);
-            const views = new Set(deals.map((f) => canon(plain(NI.view(NI.shiftFrom(2, [[f]]))))));
+            const deals = NI.deals(3).filter((x) => x.kind === 'talker' && x.net === net);
+            const views = new Set(deals.map((f) => canon(plain(NI.view(NI.shiftFrom(3, [[f]]))))));
             p3.check(views.size === 1, () => net + ': ' + views.size + ' different opening views');
             for (const p of PLAYERS) {
                 const seqs = new Set(deals.map((f) => {
-                    const shift = NI.shiftFrom(2, [[f]]);
+                    const shift = NI.shiftFrom(3, [[f]]);
                     const moves = [];
                     for (let guard = 0; guard < 10; guard++) {
                         const v = NI.view(shift);
@@ -3177,7 +3226,7 @@ test.describe('network-isolation engine', () => {
             }
         }
         let blind = 0;
-        for (const level of [1, 2]) {
+        for (const level of [2, 3]) {
             for (const f of NI.deals(level)) {
                 const shift = NI.shiftFrom(level, [[f]]);
                 for (let step = 0; step < 3; step++) {
@@ -3215,9 +3264,9 @@ test.describe('network-isolation engine', () => {
         // Probe 4: the sweeps counted something, and between them every
         // result code of a name, a stop, nextCall and a split turned up.
         const seen = { name: new Set(), stop: new Set(), next: new Set(), split: new Set() };
-        const tally = { deals: { 1: 0, 2: 0 }, firstStopFinds: 0, talkerCalls: 0, stopActs: 0, pairActs: 0, names: 0, extras: 0 };
+        const tally = { deals: { 2: 0, 3: 0 }, firstStopFinds: 0, talkerCalls: 0, stopActs: 0, pairActs: 0, names: 0, extras: 0 };
         // (a) every player on every deal.
-        for (const level of [1, 2]) {
+        for (const level of [2, 3]) {
             for (const { f, by } of plays[level]) {
                 tally.deals[level] += 1;
                 if (f.kind === 'talker') tally.talkerCalls += 1;
@@ -3260,13 +3309,13 @@ test.describe('network-isolation engine', () => {
             }
             seen.name.add(NI.name(shift, picked).code);
         }
-        for (const f of NI.deals(1)) {
-            seen.name.add(NI.name(NI.shiftFrom(1, [[f]]), 'break').code);
+        for (const f of NI.deals(2)) {
+            seen.name.add(NI.name(NI.shiftFrom(2, [[f]]), 'break').code);
             tally.extras += 1;
         }
         // (e) test 19's nextCall codes, on both opening shifts.
         const nextCodes = { 'next': 0, 'not-yet': 0, 'shift-done': 0 };
-        for (const level of [1, 2]) {
+        for (const level of [2, 3]) {
             const shift = NI.newShift(level, NI.OPENING[level]);
             for (let i = 0; i < 6; i++) {
                 const early = NI.nextCall(shift);
@@ -3277,7 +3326,7 @@ test.describe('network-isolation engine', () => {
         }
         Object.keys(nextCodes).forEach((code) => { if (nextCodes[code]) seen.next.add(code); });
 
-        expect(tally).toEqual({ deals: { 1: 34, 2: 109 + 35 }, firstStopFinds: 105 + 35, talkerCalls: 38,
+        expect(tally).toEqual({ deals: { 2: 34, 3: 109 + 35 }, firstStopFinds: 105 + 35, talkerCalls: 38,
             stopActs: (105 + 35) * 48 * 2, pairActs: 19888, names: (109 + 35) * 4 * 2, extras: 34 });
         expect(nextCodes).toEqual({ 'next': 10, 'not-yet': 12, 'shift-done': 2 });
         for (const table of Object.keys(CODE_TABLES)) {
@@ -3290,8 +3339,8 @@ test.describe('network-isolation engine', () => {
         // Probe 5: the idea is not free. L1a's difference is zero on the 10
         // Trunk A deals and above zero on the other 24, so a test comparing a
         // player with itself would fail here.
-        const zero = plays[1].filter((p) => p.by.walker.moves === p.by.walkerReads.moves);
-        const above = plays[1].filter((p) => p.by.walker.moves > p.by.walkerReads.moves);
+        const zero = plays[2].filter((p) => p.by.walker.moves === p.by.walkerReads.moves);
+        const above = plays[2].filter((p) => p.by.walker.moves > p.by.walkerReads.moves);
         expect(zero.map((p) => p.f.net)).toEqual(Array(10).fill('A'));
         expect(above).toHaveLength(24);
         expect(above.every((p) => p.f.net !== 'A')).toBe(true);
@@ -3301,25 +3350,25 @@ test.describe('network-isolation engine', () => {
     // ── 25 ─────────────────────────────────────────────────────────────
     test('25: bad input', () => {
         // An unknown level throws, naming it.
-        expect(() => NI.newShift(3, 0)).toThrow(/level 3/);
+        expect(() => NI.newShift(4, 0)).toThrow(/level 4/);
         expect(() => NI.newShift(0, 0)).toThrow(/level 0/);
         expect(() => NI.nextShift(7, 0, null)).toThrow(/level 7/);
         expect(() => NI.deals(5)).toThrow(/level 5/);
         expect(() => NI.shiftFrom(4, [[fault('break', 'A', 3)]])).toThrow(/level 4/);
         expect(() => NI.newShift('1', 0), 'a level is a number').toThrow(/level 1/);
-        const forged = plain(NI.newShift(1, 36));
+        const forged = plain(NI.newShift(2, 36));
         forged.level = 9;
         expect(() => NI.view(forged)).toThrow(/level 9/);
         expect(() => NI.act(forged, '101')).toThrow(/level 9/);
 
         // An unknown device id throws, naming it.
-        const s1 = NI.newShift(1, 36);
+        const s1 = NI.newShift(2, 36);
         expect(() => NI.act(s1, '999')).toThrow(/999/);
         expect(() => NI.act(s1, 'END')).toThrow(/END/);
         expect(() => NI.describe(s1, 'room-209')).toThrow(/room-209/);
         expect(() => NI.act(s1, undefined)).toThrow(/undefined/);
         // An unknown name id throws, naming it, on both levels.
-        const s2 = NI.newShift(2, 291);
+        const s2 = NI.newShift(3, 291);
         expect(() => NI.name(s2, 'fuse')).toThrow(/fuse/);
         expect(() => NI.name(s1, 'trunk-dark')).toThrow(/trunk-dark/);
         // A fault kind is not a name: the lone controller's name is 'alone'.
@@ -3333,23 +3382,23 @@ test.describe('network-isolation engine', () => {
         expect(() => NI.read({})).toThrow(/not a view/);
         expect(() => NI.read(null)).toThrow(/not a view/);
         // A throw changes nothing.
-        expect(canon(s1)).toBe(canon(NI.newShift(1, 36)));
-        expect(canon(s2)).toBe(canon(NI.newShift(2, 291)));
+        expect(canon(s1)).toBe(canon(NI.newShift(2, 36)));
+        expect(canon(s2)).toBe(canon(NI.newShift(3, 291)));
 
         // shiftFrom: a call with no fault, a call with two, a fault the level never deals.
-        expect(() => NI.shiftFrom(2, [[]])).toThrow(/holds 0 faults/);
-        expect(() => NI.shiftFrom(2, [[fault('break', 'A', 3), fault('break', 'B', 3)]])).toThrow(/holds 2 faults/);
-        expect(() => NI.shiftFrom(2, [[fault('break', 'A', 11)]])).toThrow(/never deals/);
-        expect(() => NI.shiftFrom(2, [[fault('break', 'IPC', 1)]])).toThrow(/never deals/);
-        expect(() => NI.shiftFrom(1, [[fault('talker', 'A', 0)]])).toThrow(/never deals/);
-        expect(() => NI.shiftFrom(2, [[fault('unpowered', 'B', 19)]])).toThrow(/never deals/);
-        expect(() => NI.shiftFrom(2, [[fault('card', 'B', 19)]])).toThrow(/never deals/);
-        expect(() => NI.shiftFrom(2, [[fault('card', 'IPC', 1)]])).toThrow(/never deals/);
-        expect(() => NI.shiftFrom(1, [[fault('card', 'A', 3)]])).toThrow(/never deals/);
-        expect(() => NI.shiftFrom(2, [[fault('alone', 'A', 3)]]), 'the deck card is not a fault').toThrow(/never deals/);
-        expect(() => NI.shiftFrom(2, [])).toThrow(/one or more calls/);
+        expect(() => NI.shiftFrom(3, [[]])).toThrow(/holds 0 faults/);
+        expect(() => NI.shiftFrom(3, [[fault('break', 'A', 3), fault('break', 'B', 3)]])).toThrow(/holds 2 faults/);
+        expect(() => NI.shiftFrom(3, [[fault('break', 'A', 11)]])).toThrow(/never deals/);
+        expect(() => NI.shiftFrom(3, [[fault('break', 'IPC', 1)]])).toThrow(/never deals/);
+        expect(() => NI.shiftFrom(2, [[fault('talker', 'A', 0)]])).toThrow(/never deals/);
+        expect(() => NI.shiftFrom(3, [[fault('unpowered', 'B', 19)]])).toThrow(/never deals/);
+        expect(() => NI.shiftFrom(3, [[fault('card', 'B', 19)]])).toThrow(/never deals/);
+        expect(() => NI.shiftFrom(3, [[fault('card', 'IPC', 1)]])).toThrow(/never deals/);
+        expect(() => NI.shiftFrom(2, [[fault('card', 'A', 3)]])).toThrow(/never deals/);
+        expect(() => NI.shiftFrom(3, [[fault('alone', 'A', 3)]]), 'the deck card is not a fault').toThrow(/never deals/);
+        expect(() => NI.shiftFrom(3, [])).toThrow(/one or more calls/);
         // A call that is not exactly one fault long also throws when played.
-        const two = NI.shiftFrom(2, [[fault('break', 'A', 3)]]);
+        const two = NI.shiftFrom(3, [[fault('break', 'A', 3)]]);
         two.calls[0].faults.push({ kind: 'break', net: 'B', at: 3 });
         expect(() => NI.view(two)).toThrow(/holds 2 faults/);
         expect(() => NI.act(two, '101')).toThrow(/holds 2 faults/);
@@ -3450,11 +3499,11 @@ test.describe('network-isolation engine', () => {
             same(NI.describe(u, null), NI.describe(k, null), where + ', the readout with nothing picked');
             DEVICE_ORDER.forEach((id) => same(NI.describe(u, id), NI.describe(k, id), where + ', the readout at ' + id));
         };
-        for (const f of NI.deals(2).filter((x) => x.kind === 'unpowered')) {
+        for (const f of NI.deals(3).filter((x) => x.kind === 'unpowered')) {
             pairs += 1;
             const where = faultText(f);
-            const u = NI.shiftFrom(2, [[f]]);
-            const k = NI.shiftFrom(2, [[fault('card', f.net, f.at)]]);
+            const u = NI.shiftFrom(3, [[f]]);
+            const k = NI.shiftFrom(3, [[fault('card', f.net, f.at)]]);
             sameEverywhere(u, k, where + ' opening');
             // Every name, twice, the right one last.
             for (const id of ['break', 'talker', 'router', 'break', 'alone', 'router']) {
@@ -3491,9 +3540,10 @@ test.describe('network-isolation engine', () => {
         // instinctively pick the lowest-numbered offline controller, and
         // on main (rooms numbered round each wing in the wire's own order,
         // MACs mostly along the wire) the lowest MAC found the break on the
-        // first stop on 86% of Level 1's break calls. With rooms numbered
-        // odd and even and MACs going up with the room number, and the
-        // list in room order, no rule that skips the drawing does that.
+        // first stop on 86% of the break calls of what is now Level 2. With
+        // rooms numbered odd and even and MACs going up with the room
+        // number, and the list in room order, no rule that skips the
+        // drawing does that, at any level.
         //
         // Six players who never turn a drawing on. Each reads view() only
         // and stops once, at the offline controller that is: first in the
@@ -3528,7 +3578,7 @@ test.describe('network-isolation engine', () => {
         const PAIRS = { room: ['lowRoom', 'highRoom'], mac: ['lowMac', 'highMac'], list: ['top', 'bottom'] };
         const fresh = (level, f) => {
             const shift = NI.shiftFrom(level, [[f]]);
-            if (level === 2) NI.name(shift, 'break');
+            if (level === 3) NI.name(shift, 'break');
             return shift;
         };
         // The list as the page shows it, and, as a probe, the same
@@ -3551,7 +3601,7 @@ test.describe('network-isolation engine', () => {
         };
         const measure = (order) => {
             const out = {};
-            for (const level of [1, 2]) {
+            for (const level of LEVEL_IDS) {
                 const memo = {};
                 const n = { calls: 0 };
                 for (let seed = 1; seed <= SEEDS; seed++) {
@@ -3570,27 +3620,211 @@ test.describe('network-isolation engine', () => {
         };
         const got = measure('shown');
         const share = (level, rule) => got[level][rule] / got[level].calls;
-        for (const level of [1, 2]) {
+        for (const level of LEVEL_IDS) {
             for (const rule of RULES) expect(share(level, rule), 'L' + level + ' ' + rule).toBeLessThanOrEqual(0.45);
             for (const pair of Object.keys(PAIRS)) expect(share(level, pair), 'L' + level + ' pair ' + pair).toBeLessThanOrEqual(0.70);
         }
         // The counts as measured. In room order the top of the list is the
-        // lowest room and the bottom the highest MAC.
+        // lowest room and the bottom the highest MAC. On Level 1 (Trunk A
+        // alone, where MACs go up with the room number all along the trunk)
+        // the two room rules and the two MAC rules pick the same rooms.
         expect(got).toEqual({
-            1: { calls: 12000, top: 3268, bottom: 3392, lowRoom: 3268, highRoom: 3185, lowMac: 3268, highMac: 3392,
+            1: { calls: 12000, top: 2333, bottom: 2418, lowRoom: 2333, highRoom: 2418, lowMac: 2333, highMac: 2418,
+                room: 4751, mac: 4751, list: 4751 },
+            2: { calls: 12000, top: 3268, bottom: 3392, lowRoom: 3268, highRoom: 3185, lowMac: 3268, highMac: 3392,
                 room: 6453, mac: 6660, list: 6660 },
-            2: { calls: 4000, top: 405, bottom: 1454, lowRoom: 405, highRoom: 1388, lowMac: 405, highMac: 1454,
+            3: { calls: 4000, top: 405, bottom: 1454, lowRoom: 405, highRoom: 1388, lowMac: 405, highMac: 1454,
                 room: 1793, mac: 1859, list: 1859 },
         });
         // The probe: with the same controllers listed in building order,
-        // the bottom of the list finds Level 2's break on 1980 of 4000
+        // the bottom of the list finds Level 3's break on 1980 of 4000
         // calls, over the bound. That is why the list runs in room order,
         // and it shows this test can fail.
         const before = measure('building');
-        expect(before[2].bottom).toBe(1980);
-        expect(before[2].bottom / before[2].calls).toBeGreaterThan(0.45);
+        expect(before[3].bottom).toBe(1980);
+        expect(before[3].bottom / before[3].calls).toBeGreaterThan(0.45);
+        // On Level 1 building order would be worse still: Floor 3 above
+        // Floor 1 puts Trunk A's first offline room at the bottom of the
+        // list on 7220 of 12000 calls.
+        expect(before[1].bottom).toBe(7220);
         // And the drawing beats every one of them: the evidence player,
         // which reads the drawings, finds every break on its first stop
-        // (test 20).
+        // (test 20, and test 29 for Level 1).
+    });
+
+    // ── 29 ─────────────────────────────────────────────────────────────
+    test('29: Level 1, one trunk', () => {
+        test.setTimeout(30000);
+        // The owner: start with a one-network building and work up. Level
+        // 1 deals six breaks, all on Trunk A, and offers one drawing.
+        const row = NI.LEVELS[0];
+        const route = routeOf('A');
+
+        // The deals: the ten breaks on Trunk A, from the derivation (test
+        // 9 holds deals(1) to SPEC_DECKS by the range rule as well).
+        const want = [];
+        for (let at = 1; at <= 10; at++) want.push(fault('break', 'A', at));
+        expect(plain(NI.deals(1))).toEqual(want);
+
+        // The opening: the smallest seed whose first call is the break
+        // between 112 and 111. Offline then: 111, 109, 107 and Floor 3's
+        // six. The lowest room offline is 107, the highest 312, and the
+        // first one on the wire, the one the drawing points at, is 111.
+        expect([route[2], route[3]]).toEqual(['112', '111']);
+        let smallest = 0;
+        while (faultText(NI.newShift(1, smallest).calls[0].faults[0]) !== 'break A 3') smallest += 1;
+        expect(smallest).toBe(9);
+        expect(NI.OPENING[1]).toBe(smallest);
+        const v0 = plain(NI.view(NI.newShift(1, NI.OPENING[1])));
+        expect(v0.startText).toBe('Level 1, One trunk. Call 1 of 6. 9 controllers are offline.');
+        expect(v0.lists.offline.items.map((x) => x.id)).toEqual(['107', '109', '111', '307', '308', '309', '310', '311', '312']);
+        expect(v0.lists.online).toBe('37 controllers are online.');
+        expect(route.slice(3)).toEqual(['111', '109', '107', '307', '309', '311', '312', '310', '308']);
+        expect(v0.names).toEqual([]);
+        expect(v0.unit).toBe('stop');
+        expect(v0.evidence).toEqual(['list', 'addresses', 'asbuilt-a']);
+
+        // Rule 2's claims, against BUILDING. "Every call on this level is
+        // on Trunk A." "It starts at the router on Floor 1 and serves the
+        // east wing of Floor 1 and of Floor 3." "Its drawing is complete
+        // and right."
+        expect(row.rules[1]).toContain('Every call on this level is on Trunk A.');
+        expect(row.rules[1]).toContain('It starts at the router on Floor 1 and serves the east wing of Floor 1 and of Floor 3.');
+        expect(row.rules[1]).toContain('Its drawing is complete and right.');
+        expect(NETS.A.head).toBe('ROUTER');
+        expect(ROW.ROUTER.level).toBe('F1');
+        expect(NI.BUILDING.levels.find((l) => l.id === 'F1').name).toBe('Floor 1');
+        const east = NI.BUILDING.controllers.filter((r) => r.wing === 'E' && (r.level === 'F1' || r.level === 'F3')).map((r) => r.id).sort();
+        expect(east).toHaveLength(12);
+        expect(route.slice().sort()).toEqual(east);
+        const prints = row.evidence.filter((e) => Object.prototype.hasOwnProperty.call(NI.BUILDING.prints, e));
+        expect(prints).toEqual(['asbuilt-a']);
+        expect(NI.printComplete('asbuilt-a')).toBe(true);
+        expect(NI.BUILDING.prints['asbuilt-a'].runs.map((r) => r.net)).toEqual(['A']);
+
+        // "Every call on this level is on Trunk A", over every deal and
+        // every call of seeds 0 to 1999, by the fault and by the opening
+        // view: every controller offline is on Trunk A, every one off it is
+        // online. Rule 3, "a break takes every controller past it on the
+        // trunk offline, and none before it", by the same view. And each
+        // shift's make-up: six breaks on Trunk A at six different spots.
+        const c = checker();
+        let swept = 0;
+        const sweep = (f, where) => {
+            swept += 1;
+            const v = NI.view(NI.shiftFrom(1, [[f]]));
+            c.check(f.kind === 'break' && f.net === 'A', () => where + ': not a break on Trunk A');
+            const wrong = v.devices.filter((d) => d.status !== null &&
+                d.status !== (ROW[d.id].net === 'A' && route.indexOf(d.id) >= f.at ? 'offline' : 'online'));
+            c.check(wrong.length === 0, () => where + ': ' + wrong.map((d) => d.id + '=' + d.status).join(' '));
+        };
+        NI.deals(1).forEach((f) => sweep(f, 'deal ' + faultText(f)));
+        const tally = { stepped: 0, steppedSeeds: 0, reachedBy: null, largest: 0 };
+        const reach = new Set();
+        for (let seed = 0; seed < SEEDS; seed++) {
+            const shift = NI.newShift(1, seed);
+            const fs1 = shift.calls.map((k) => k.faults[0]);
+            fs1.forEach((f, i) => sweep(f, 'seed ' + seed + ' call ' + (i + 1)));
+            c.check(new Set(fs1.map((f) => f.at)).size === 6 && shift.calls.every((k) => k.named), () => 'seed ' + seed + ' make-up');
+            fs1.forEach((f) => reach.add(f.at));
+            if (tally.reachedBy === null && reach.size === 10) tally.reachedBy = seed;
+            // The repair loop, re-derived from the raw draws: it runs often
+            // here, six cards on ten spots.
+            const next = NI.rng(seed);
+            for (let i = 5; i >= 1; i--) next();
+            let stepped = false;
+            for (let k = 0; k < 6; k++) {
+                next();
+                const r2 = next();
+                if (fs1[k].at !== 1 + Math.floor(r2 * 10)) { tally.stepped += 1; stepped = true; }
+            }
+            if (stepped) tally.steppedSeeds += 1;
+            tally.largest = Math.max(tally.largest, NI.nextShift(1, seed, shift).seed - seed);
+        }
+        finish(c, 10 * 2 + SEEDS * 6 * 2 + SEEDS);
+        expect(swept).toBe(10 + SEEDS * 6);
+        expect(tally).toEqual({ stepped: 2990, steppedSeeds: 1690, reachedBy: 4, largest: 5 });
+
+        // Every stop at every device on every deal reads as the stop rules
+        // worked out here have it, and no word in it or in the level's own
+        // words is wrong with one drawing on offer: no "drawings", no
+        // "which network". A call closed in two stops says "the drawing".
+        const s = checker();
+        const UNFIT = /\bdrawings\b|which network/i;
+        for (const f of NI.deals(1)) {
+            for (const id of DEVICE_ORDER) {
+                const shift = namedShift(1, f);
+                const first = NI.act(shift, id);
+                const second = NI.act(shift, id);
+                const want1 = specStop(f, id);
+                const where = () => faultText(f) + ' at ' + id;
+                s.check(sameResult(first, { code: want1.code, counted: true, text: want1.text, reason: want1.reason }),
+                    () => where() + ': ' + resultText(first) + ' // want ' + want1.text);
+                const want2 = want1.code === 'found'
+                    ? { code: 'done', counted: false, text: 'This call is closed. ' + specFound(f).summary + '.', reason: '' }
+                    : { code: 'repeat', counted: false, text: 'You already stopped at ' + shortOf(id) + '. ' + want1.miss.text, reason: want1.miss.reason };
+                s.check(sameResult(second, want2), () => where() + ': again ' + resultText(second));
+                s.check(!UNFIT.test(first.text + ' ' + second.text), () => where() + ': ' + first.text);
+            }
+        }
+        finish(s, 10 * 48 * 3);
+        const words = [row.intro, row.title, row.button, row.chip, ...row.rules];
+        expect(words.filter((t) => UNFIT.test(t))).toEqual([]);
+        expect(words.filter((t) => /[‒-―;]/.test(t))).toEqual([]);
+        const two = namedShift(1, fault('break', 'A', 3));
+        expect(NI.act(two, 'SWITCH').code).toBe('head-fine');
+        expect(NI.act(two, '111').text.endsWith(' 2 moves. The list and the drawing pointed here in one move. ' +
+            'Shift done: 1 call in 2 moves. 0 of the 1 call had no wasted move. Reading every call right takes 1.')).toBe(true);
+        const twoAt2 = namedShift(2, fault('break', 'A', 3));
+        NI.act(twoAt2, 'SWITCH');
+        expect(NI.act(twoAt2, '111').text).toContain(' 2 moves. The list and the drawings pointed here in one move. ');
+
+        // Level 1's idea: the drawing alone finds the break. The evidence
+        // player, which reads it, finds every break with one stop. The
+        // lesson's method plays exactly as it does (no names here). The
+        // walker, who walks Trunk A from the router, needs the router and
+        // every controller up to the one before the break: at + 1 stops.
+        // Reading which network is down saves him nothing, since Trunk A
+        // is the first net on his walk.
+        const plays = allPlays();
+        const idea = checker();
+        for (const { f, by } of plays[1]) {
+            const where = () => faultText(f);
+            idea.check(by.evidence.moves === 1 && by.evidence.stops === 1 && by.evidence.log.filter((x) => x.m.type === 'act').length === 1,
+                () => where() + ': evidence ' + by.evidence.moves);
+            idea.check(canon(by.method.log.map((x) => x.m)) === canon(by.evidence.log.map((x) => x.m)), () => where() + ': method');
+            idea.check(by.walker.moves === f.at + 1 && by.walkerReads.moves === by.walker.moves, () => where() + ': walker ' + by.walker.moves);
+            idea.check(by.walker.log[0].m.device === 'ROUTER' &&
+                canon(by.walker.log.slice(1).map((x) => x.m.device)) === canon(route.slice(0, f.at)), () => where() + ': the walk');
+        }
+        finish(idea, 10 * 4);
+
+        // The ladder over 2000 shifts a level (seeds 0 to 1999): moves a
+        // shift for the walker, the lesson's method and the evidence
+        // player. Measured, and asserted only where it holds: the walker's
+        // gap widens from Level 1 to Level 2 and narrows from Level 2 to
+        // Level 3 (Level 3's breaks are fewer and its router call is one
+        // stop away). The method player's gap is 0, 0 and 4 a shift, every
+        // shift: it costs the wrong names of Level 3 and nothing else.
+        const ladder = {};
+        for (const level of LEVEL_IDS) {
+            const t = { walker: 0, method: 0, evidence: 0 };
+            const gaps = new Set();
+            for (const x of seedSums(level)) {
+                t.walker += x.walker;
+                t.method += x.method;
+                t.evidence += x.evidence;
+                gaps.add(x.method - x.evidence);
+            }
+            ladder[level] = { walker: t.walker, method: t.method, evidence: t.evidence, methodGaps: [...gaps] };
+        }
+        expect(ladder).toEqual({
+            1: { walker: 77891, method: 12000, evidence: 12000, methodGaps: [0] },
+            2: { walker: 270170, method: 12000, evidence: 12000, methodGaps: [0] },
+            3: { walker: 189137, method: 25226, evidence: 17226, methodGaps: [4] },
+        });
+        const walkerGap = (level) => ladder[level].walker - ladder[level].evidence;
+        expect(walkerGap(1)).toBeLessThan(walkerGap(2));
+        expect(walkerGap(3)).toBeLessThan(walkerGap(2));
     });
 });
