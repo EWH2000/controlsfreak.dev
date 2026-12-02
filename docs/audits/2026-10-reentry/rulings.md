@@ -1731,3 +1731,81 @@ Dispositions (the assistant's, not his words):
   where no one drawing shows the whole wire. That fallback level is
   not designed or tested.
 - **Not a launch.** "almost there" does not make the game public.
+
+## 38. No bus drawings on those calls, and the floor plan stays *(2026-12-02, morning)*
+
+The board had asked him two questions about the calls where the
+MACs are out of sequence (section 37). He answered, in full:
+
+> I'm glad you stopped. I'd rather nothing at all then junk so I
+> appreciate the honesty. I think a big factor is the bus drawings
+> for smaller sites or schools which have run on a low budget and
+> switched contractors many times, most of the time do not exist,
+> and you have to work strictly based off MAC and floorplan alone,
+> if the system has a floorplan, I don't want to get rid of it here
+> due to the massive visual appeal and immersion factor. The most
+> common way they go out of sequence is by jumping to a mechanical
+> room, mezzanine, or hallway/vestibule unit, but later jobs
+> changing the network also happens, and yes sometimes there really
+> feels like there's no rhyme or reason to it, maybe when the
+> initial programmer did a bad job and set MACs to whatever order
+> they commissioned in which may not have been sequential at all.
+> Does that help or does that lead to more questions, just let me
+> know.
+
+Dispositions (the assistant's, not his words):
+- **Stopping was right.** "I'm glad you stopped. I'd rather nothing
+  at all then junk so I appreciate the honesty." The pass before
+  this one ended with three designs broken and nothing built
+  (section 37). His sentence is taken as his word on how such a pass
+  should end: when the attack breaks a design, nothing is built and
+  he is told so. That reading is the assistant's.
+- **No bus drawings on those sites, in his words.** On "smaller
+  sites or schools which have run on a low budget and switched
+  contractors many times" the bus drawings "most of the time do not
+  exist", and he has "to work strictly based off MAC and floorplan
+  alone, if the system has a floorplan". The game may say that much
+  about real calls and no more. Read for the game: a level on his
+  MAC point offers no drawing of the wire.
+- **The floor plan stays.** "I don't want to get rid of it here due
+  to the massive visual appeal and immersion factor." The assistant
+  reads "it" as the floor plan and "here" as the game. The designs
+  of the pass before had the plan hatch nothing before the break was
+  found; a level built on this answer keeps the plan and its
+  hatching.
+- **How the MACs go out of sequence, in his words.** "The most
+  common way" is "by jumping to a mechanical room, mezzanine, or
+  hallway/vestibule unit"; "later jobs changing the network also
+  happens"; and "sometimes there really feels like there's no rhyme
+  or reason to it". His "maybe when the initial programmer did a bad
+  job and set MACs to whatever order they commissioned in" is his
+  guess at a cause for the last of these, and is recorded as a
+  guess. The board had also offered "numbered by room while the
+  cable snakes" and "a later job numbered higher and cut into the
+  middle of the trunk". He did not mention numbering by room, and
+  did not say how a later job's controllers are numbered or where
+  they are cut in, so neither wording is recorded as his.
+- **His closing question, answered.** "Does that help or does that
+  lead to more questions, just let me know." It helps: with no
+  drawing of the wire there is no drawn line to count along, and
+  counting along the drawn line is what broke the three designs of
+  the pass before. It leaves one question, asked of him in the
+  session and on the board: at a controller, how does he work out
+  where the wire goes next?
+- **Designed four ways from his answer, attacked, and not built.**
+  Four designs were drawn up apart from each other on his answer.
+  Each plays a wire that no drawing in the game shows, offers no
+  drawing of it, and keeps the floor plan with its hatching. Each
+  was attacked before anything went into the game. Three fell at
+  the first attack. The fourth held against one attacker and then
+  fell to each of three more. Nothing was built and the game did not
+  change. The design notes are in `docs/site-ideas-and-friction.md`,
+  in the entry that begins "A level with no drawings". The board
+  tells him what was found and asks two questions: the one above,
+  and which kind of harder he means, a call with a right first stop
+  that takes skill to read, or a call the evidence does not settle,
+  where a good read means fewer stops. On his "try again" the
+  assistant makes one more pass at the second kind and builds it,
+  hidden, only if it holds.
+- **Not a build order, and not a launch.** Nothing in his message
+  asks for a level to be built or makes the game public.
