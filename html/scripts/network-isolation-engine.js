@@ -53,7 +53,7 @@
 //                controller. A ring's last controller is also cabled back
 //                to its head.
 //   controllers  46 rows in building order (levels top to bottom, then
-//                ascending id), which is deliberately not wire order.
+//                the order shown), which is deliberately not wire order.
 //   prints       the drawings, as evidence (below).
 //   quotes       things a person in the made-up building said (below).
 //
@@ -71,14 +71,22 @@
 // not along its wire: Trunk A has 107 to 112 as MAC 1 to 6 and 307 to
 // 312 as MAC 7 to 12, Trunk B has 101 to 106 as 1 to 6, 201 to 206 as 7
 // to 12, 207 to 212 as 13 to 18 and its boiler panels as 30 and 31, and
-// Trunk C has 301 to 306 as 1 to 6. Neither the numbers nor the MACs say
-// where a controller sits on the wire, so the drawing is the only thing
-// that does (the engine spec's "no one-glance rule beats the drawing"
-// holds that to measured bounds). The owner found players go first to
-// the lowest number offline, which on the old numbering found the break
-// (docs/audits/2026-10-reentry/rulings.md, section 35). Do not tidy any
-// of it. The 10.0.9.x
-// addresses are made up for the page and stand for nothing.
+// Trunk C has 301 to 306 as 1 to 6. Neither the numbers nor the MACs are
+// the order on the wire. The owner found players go first to the lowest
+// number offline, which on the old numbering found the break
+// (docs/audits/2026-10-reentry/rulings.md, section 35). The engine
+// spec's "no one-glance rule beats the drawing" holds the six rules that
+// read the offline list (the top or bottom of it, the lowest or highest
+// room, the lowest or highest MAC) to a measured bound. It does NOT bound
+// two shortcuts that read the plan instead, which still find the break
+// often: the highest-numbered room still online on the trunk the list is
+// on, and the highest offline room on the lowest floor with rooms
+// offline. They work because each wire runs out along one side of a wing
+// with the numbers going up and back along the other with them going
+// down. The spec measures and pins them, and they are left in on
+// purpose: closing them needs a wire that zigzags or numbers that are
+// scattered. Do not tidy any of it. The 10.0.9.x addresses are made up
+// for the page and stand for nothing.
 //
 // The OFFLINE LIST, and every sentence that names a set of controllers
 // (listText), runs in ROOM ORDER: rooms by ascending number, then the
@@ -144,12 +152,15 @@
 // LEVELS is the level table: each row's title, button, names, chip,
 // evidence, intro and rules, every string exact.
 //
-// Level 1 was put in front on 2026-12-01, on the owner's word that the
-// game should start with one network and work up
+// Level 1 was put in front on 2026-12-01, on the owner's idea, offered if
+// it fit the plan, of starting with one network and working up
 // (docs/audits/2026-10-reentry/rulings.md, section 36). The two levels
-// there were before moved up one, each with its deck, its words and its
-// opening seed: the shifts of Level 2 and 3 are, seed for seed, the
-// shifts of the old Levels 1 and 2.
+// there were before moved up one, each with its deck and its opening
+// seed, so a seed deals Levels 2 and 3 the same faults at the same places
+// on the wire as it dealt the old Levels 1 and 2, the lone call's kind
+// aside (the comm card came the same day). Their words did change: the
+// rooms were renumbered, the numbering is told in their drawing rule,
+// and Level 3 has the comm card.
 //
 // ── THE LEVELS ───────────────────────────────────────────────────────
 //   Level 1, One trunk       six breaks, all on Trunk A, one drawing on
@@ -492,8 +503,8 @@ const NetworkIsolation = (function () {
             { id: 'IPR', kind: 'ip',   topology: 'ring',  head: 'SWITCH', title: 'IP ring',  name: 'the IP ring',  wire: 'cable', era: 1,
               route: ['AHU-1', 'AHU-2', 'AHU-3', 'AHU-4'], history: {} },
         ],
-        // building order: levels top to bottom, then ascending id. This is
-        // the order of view().devices and of the buttons in the page (the
+        // building order: levels top to bottom, then the order shown. This
+        // is the order of view().devices and of the buttons in the page (the
         // lists run in room order, LIST_ORDER below). It is deliberately
         // not wire order. A room's place is its wing, row and col: odd
         // numbers on the north row, even on the south, col 0 nearest the
@@ -695,9 +706,9 @@ const NetworkIsolation = (function () {
               'Every call on this level is on Trunk A. ' +
                   'It starts at the router on Floor 1 and serves the east wing of Floor 1 and of Floor 3. ' +
                   'Its drawing is complete and right. Turn it on to see its line. ' +
-                  'In this building room numbers run odd along one side of a wing and even along the other, ' +
-                  'and on each trunk a controller\'s MAC goes up with its room number. ' +
-                  'Neither says where a controller sits on the wire: only the drawing shows that.',
+                  'In this building rooms are odd on one side of a wing and even on the other, ' +
+                  'and on each trunk the MACs go up with the room numbers. ' +
+                  'Neither is the order on the wire. Only the drawing shows that.',
               'In this building a break takes every controller past it on the trunk offline, and none before it.',
               'A stop is one trip to one controller, or to the router or the switch. ' +
                   'A stop finds the break when the break is in Trunk A between that spot and the next device, on either side. ' +
@@ -718,9 +729,9 @@ const NetworkIsolation = (function () {
                   'The router and the switch are not on the list.',
               'Every network has a drawing of its route, and every drawing is complete and right. ' +
                   'Turn a drawing on to see its line. ' +
-                  'In this building room numbers run odd along one side of a wing and even along the other, ' +
-                  'and on each trunk a controller\'s MAC goes up with its room number. ' +
-                  'Neither says where a controller sits on the wire: only the drawing shows that.',
+                  'In this building rooms are odd on one side of a wing and even on the other, ' +
+                  'and on each trunk the MACs go up with the room numbers. ' +
+                  'Neither is the order on the wire. Only the drawing shows that.',
               'In this building every run starts at the router or the switch, ' +
                   'and a break takes every controller past it on its run offline, and none before it. ' +
                   'The break is never on the IP ring.',
@@ -744,23 +755,23 @@ const NetworkIsolation = (function () {
                   'The router and the switch are not on the list.',
               'Every network has a drawing of its route, and every drawing is complete and right. ' +
                   'Turn a drawing on to see its line. ' +
-                  'In this building room numbers run odd along one side of a wing and even along the other, ' +
-                  'and on each trunk a controller\'s MAC goes up with its room number. ' +
-                  'Neither says where a controller sits on the wire: only the drawing shows that.',
+                  'In this building rooms are odd on one side of a wing and even on the other, ' +
+                  'and on each trunk the MACs go up with the room numbers. ' +
+                  'Neither is the order on the wire. Only the drawing shows that.',
               'One of four things is wrong on a call: a break in a cable, one controller offline on its own, ' +
                   'a controller transmitting when it should not (the troublemaker), or the router without power. ' +
                   'The fault is never on an IP run. ' +
                   'Name it first, from the list and the drawings. The right name is free and a wrong name costs one move.',
               'In this building a break takes every controller past it on its trunk offline, and none before it. ' +
-                  'A controller offline on its own either has no power, or has power and a comm card that has failed quietly. ' +
-                  'Either way the trunk passes through it here, so only that controller is offline. A stop there says which. ' +
+                  'In this building a controller offline on its own has no power, or has power and a comm card that has failed quietly. ' +
+                  'Either way the trunk passes through it, so only that controller is offline. A stop there says which. ' +
                   'No call starts with only the last controller on a trunk offline.',
               'In this building a troublemaker makes every controller on its trunk flaky and takes none offline. ' +
                   'Every trunk in this building starts at the router, and with the router without power the trunks are offline and the IP runs are online.',
               'For a break, a controller offline on its own or the router, you make stops. ' +
                   'A stop is one trip to one controller, or to the router or the switch. ' +
                   'It finds a break when the break is in the cable between that spot and the next device, on either side. ' +
-                  'When it does not, it shows the trunk on both sides as far as the next device each way: ' +
+                  'When it does not, it shows the trunk or cable on both sides as far as the next device each way: ' +
                   'live (the router or the switch reaches it) or dead (it does not). ' +
                   'At an offline controller it also says whether the controller has power.',
               'For a troublemaker you split its trunk. A split past a controller leaves that controller and everything ' +
@@ -1403,8 +1414,8 @@ const NetworkIsolation = (function () {
         }
         if (f.kind === 'card') {
             const short = DEVICE[found.device].short;
-            const reason = 'In this building a controller whose comm card fails that way drops off the list alone and ' +
-                'still passes the trunk through, so only ' + short + ' is offline.';
+            const reason = 'In this building a controller whose comm card fails that way still passes the trunk through, ' +
+                'so only ' + short + ' is offline.';
             return { text: 'Found it. ' + short + ' has power, and the trunk is live on both sides of it. ' +
                 'Its comm card has failed quietly. ' + reason, reason: reason };
         }

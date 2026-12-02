@@ -218,8 +218,10 @@ function specSetText(ids) {
 // The level table, every string written out in its latest wording.
 // Test 18 deep-compares NI.LEVELS with it. Level 1 went in front on
 // 2026-12-01: the two rows after it are the two levels there were
-// before, moved up one, their words as they were but the number in
-// `button`.
+// before, moved up one with the number in `button`. Their words also
+// changed on this branch, against main: both their drawing rules tell
+// the room numbering, Level 3 names a lone controller 'alone' and its
+// rules on a lone controller and on stops changed with the comm card.
 const SPEC_LEVELS = [
     { id: 1, title: 'One trunk', button: 'Level 1 · One trunk',
       names: [],
@@ -234,9 +236,9 @@ const SPEC_LEVELS = [
           'Every call on this level is on Trunk A. ' +
               'It starts at the router on Floor 1 and serves the east wing of Floor 1 and of Floor 3. ' +
               'Its drawing is complete and right. Turn it on to see its line. ' +
-              'In this building room numbers run odd along one side of a wing and even along the other, ' +
-              "and on each trunk a controller's MAC goes up with its room number. " +
-              'Neither says where a controller sits on the wire: only the drawing shows that.',
+              'In this building rooms are odd on one side of a wing and even on the other, ' +
+              'and on each trunk the MACs go up with the room numbers. ' +
+              'Neither is the order on the wire. Only the drawing shows that.',
           'In this building a break takes every controller past it on the trunk offline, and none before it.',
           'A stop is one trip to one controller, or to the router or the switch. ' +
               'A stop finds the break when the break is in Trunk A between that spot and the next device, on either side. ' +
@@ -257,9 +259,9 @@ const SPEC_LEVELS = [
               "The router and the switch are not on the list.",
           'Every network has a drawing of its route, and every drawing is complete and right. ' +
               'Turn a drawing on to see its line. ' +
-              'In this building room numbers run odd along one side of a wing and even along the other, ' +
-              "and on each trunk a controller's MAC goes up with its room number. " +
-              'Neither says where a controller sits on the wire: only the drawing shows that.',
+              'In this building rooms are odd on one side of a wing and even on the other, ' +
+              'and on each trunk the MACs go up with the room numbers. ' +
+              'Neither is the order on the wire. Only the drawing shows that.',
           'In this building every run starts at the router or the switch, and a break takes every controller past it ' +
               'on its run offline, and none before it. The break is never on the IP ring.',
           'A stop is one trip to one controller, or to the router or the switch. ' +
@@ -281,23 +283,23 @@ const SPEC_LEVELS = [
               "in this building can use the same number. The router and the switch are not on the list.",
           'Every network has a drawing of its route, and every drawing is complete and right. ' +
               'Turn a drawing on to see its line. ' +
-              'In this building room numbers run odd along one side of a wing and even along the other, ' +
-              "and on each trunk a controller's MAC goes up with its room number. " +
-              'Neither says where a controller sits on the wire: only the drawing shows that.',
+              'In this building rooms are odd on one side of a wing and even on the other, ' +
+              'and on each trunk the MACs go up with the room numbers. ' +
+              'Neither is the order on the wire. Only the drawing shows that.',
           'One of four things is wrong on a call: a break in a cable, one controller offline on its own, ' +
               'a controller transmitting when it should not (the troublemaker), or the router without power. ' +
               'The fault is never on an IP run. ' +
               'Name it first, from the list and the drawings. The right name is free and a wrong name costs one move.',
           'In this building a break takes every controller past it on its trunk offline, and none before it. ' +
-              'A controller offline on its own either has no power, or has power and a comm card that has failed quietly. ' +
-              'Either way the trunk passes through it here, so only that controller is offline. A stop there says which. ' +
+              'In this building a controller offline on its own has no power, or has power and a comm card that has failed quietly. ' +
+              'Either way the trunk passes through it, so only that controller is offline. A stop there says which. ' +
               'No call starts with only the last controller on a trunk offline.',
           'In this building a troublemaker makes every controller on its trunk flaky and takes none offline. ' +
               'Every trunk in this building starts at the router, and with the router without power the trunks are offline and the IP runs are online.',
           'For a break, a controller offline on its own or the router, you make stops. ' +
               'A stop is one trip to one controller, or to the router or the switch. ' +
               'It finds a break when the break is in the cable between that spot and the next device, on either side. ' +
-              'When it does not, it shows the trunk on both sides as far as the next device each way: ' +
+              'When it does not, it shows the trunk or cable on both sides as far as the next device each way: ' +
               'live (the router or the switch reaches it) or dead (it does not). ' +
               'At an offline controller it also says whether the controller has power.',
           'For a troublemaker you split its trunk. A split past a controller leaves that controller and everything ' +
@@ -404,8 +406,8 @@ function specFound(f) {
     }
     if (f.kind === 'card') {
         const id = route[f.at];
-        const reason = 'In this building a controller whose comm card fails that way drops off the list alone and ' +
-            'still passes the trunk through, so only ' + shortOf(id) + ' is offline.';
+        const reason = 'In this building a controller whose comm card fails that way still passes the trunk through, ' +
+            'so only ' + shortOf(id) + ' is offline.';
         return { found: { type: 'card', net: f.net, device: id }, finders: [id],
             textAt: () => 'Found it. ' + shortOf(id) + ' has power, and the trunk is live on both sides of it. ' +
                 'Its comm card has failed quietly. ' + reason,
@@ -1301,7 +1303,7 @@ test.describe('network-isolation engine', () => {
         expect(plain(NI.newShift(2, NI.OPENING[2]))).toEqual({
             level: 2, seed: 36, index: 0,
             calls: [
-                call('break', 'B', 11, true),       // between 212 and 211, the mockup's own job
+                call('break', 'B', 11, true),       // between 212 and 211, the mockup's own place on the wire
                 call('break', 'B', 14, true),       // between 207 and 201
                 call('break', 'A', 6, true),        // between 107 and 307
                 call('break', 'A', 1, true),        // between 108 and 110
@@ -1448,6 +1450,10 @@ test.describe('network-isolation engine', () => {
 
     // ── 11 ─────────────────────────────────────────────────────────────
     test('11: nextShift', () => {
+        // "New shift" never opens on the picture the player just saw first:
+        // a controller without power and one with a failed comm card at the
+        // same spot are the same picture, so they count as the same call.
+        const picture = (f) => faultText(f.kind === 'card' ? fault('unpowered', f.net, f.at) : f);
         const c = checker();
         const largest = { 2: 0, 3: 0 };
         for (const level of [2, 3]) {
@@ -1455,7 +1461,7 @@ test.describe('network-isolation engine', () => {
                 const prev = NI.newShift(level, seed);
                 c.check(canon(NI.nextShift(level, seed, null)) === canon(prev), () => 'L' + level + ' seed ' + seed + ' with prev null');
                 const got = NI.nextShift(level, seed, prev);
-                c.check(faultText(got.calls[0].faults[0]) !== faultText(prev.calls[0].faults[0]),
+                c.check(picture(got.calls[0].faults[0]) !== picture(prev.calls[0].faults[0]),
                     () => 'L' + level + ' seed ' + seed + ' opens on the same call');
                 c.check(got.seed > seed, () => 'L' + level + ' seed ' + seed + ' did not step: ' + got.seed);
                 // It carries the seed it was really dealt from.
@@ -1475,6 +1481,12 @@ test.describe('network-isolation engine', () => {
         expect(NI.nextShift(2, 7, open1).seed).toBe(7);
         expect(NI.nextShift(3, 7, open2).seed).toBe(7);
         expect(canon(NI.nextShift(2, 36, open1))).toBe(canon(NI.newShift(2, 37)));
+        // The picture, not the fault: seed 625 opens Level 3 on C 2 without
+        // power and seed 626 on C 2 with a failed comm card, a different
+        // fault and the same picture, so New shift from 625 steps over 626.
+        expect(faultText(NI.newShift(3, 625).calls[0].faults[0])).toBe('unpowered C 2');
+        expect(faultText(NI.newShift(3, 626).calls[0].faults[0])).toBe('card C 2');
+        expect(NI.nextShift(3, 625, NI.newShift(3, 625)).seed).toBe(627);
     });
 
     // ── 12 ─────────────────────────────────────────────────────────────
@@ -2408,8 +2420,8 @@ test.describe('network-isolation engine', () => {
         expect(unpowered.text).toBe('Found it. 105 has no power. In this building a controller without power on a trunk still passes ' +
             'the trunk through, so only 105 is offline. One move. Shift done: 1 call in 1 move. That is a clean shift.');
         const card = NI.act(namedShift(3, fault('card', 'B', 2)), '105');
-        const cardReason = 'In this building a controller whose comm card fails that way drops off the list alone and still passes ' +
-            'the trunk through, so only 105 is offline.';
+        const cardReason = 'In this building a controller whose comm card fails that way still passes the trunk through, ' +
+            'so only 105 is offline.';
         expect(plain(card)).toEqual({ code: 'found', counted: true,
             text: 'Found it. 105 has power, and the trunk is live on both sides of it. Its comm card has failed quietly. ' + cardReason +
                 ' One move. Shift done: 1 call in 1 move. That is a clean shift.',
@@ -3468,15 +3480,17 @@ test.describe('network-isolation engine', () => {
         }
         expect(wings).toBe(6);
         expect(NI.BUILDING.controllers.filter((r) => !/^\d+$/.test(r.id)).every((r) => r.kind !== 'room')).toBe(true);
-        // "on each trunk a controller's MAC goes up with its room number"
-        // (test 2 proves it trunk by trunk) needs its "on each trunk":
-        // across two trunks it is false, room 212 being MAC 18 on Trunk B
-        // and room 301 MAC 1 on Trunk C.
+        // "on each trunk the MACs go up with the room numbers" (test 2
+        // proves it trunk by trunk) needs its "on each trunk": across two
+        // trunks it is false, room 212 being MAC 18 on Trunk B and room 301
+        // MAC 1 on Trunk C.
         expect([ROW['212'].address, ROW['301'].address]).toEqual(['MAC 18', 'MAC 1']);
-        for (const row of NI.LEVELS.map((l) => l.rules.find((t) => /room numbers run odd/.test(t)))) {
-            expect(row).toContain('In this building room numbers run odd along one side of a wing and even along the other, ' +
-                "and on each trunk a controller's MAC goes up with its room number. " +
-                'Neither says where a controller sits on the wire: only the drawing shows that.');
+        const told = NI.LEVELS.map((l) => l.rules.find((t) => /rooms are odd/.test(t)));
+        expect(told.every((t) => typeof t === 'string'), 'every level tells the numbering').toBe(true);
+        for (const row of told) {
+            expect(row).toContain('In this building rooms are odd on one side of a wing and even on the other, ' +
+                'and on each trunk the MACs go up with the room numbers. ' +
+                'Neither is the order on the wire. Only the drawing shows that.');
         }
     });
 
@@ -3542,8 +3556,10 @@ test.describe('network-isolation engine', () => {
         // MACs mostly along the wire) the lowest MAC found the break on the
         // first stop on 86% of the break calls of what is now Level 2. With
         // rooms numbered odd and even and MACs going up with the room
-        // number, and the list in room order, no rule that skips the
-        // drawing does that, at any level.
+        // number, and the list in room order, none of the six rules below
+        // that read the offline list does that, at any level. (Two
+        // shortcuts that read the plan instead are measured at the end of
+        // this test, and are not held to this bound.)
         //
         // Six players who never turn a drawing on. Each reads view() only
         // and stops once, at the offline controller that is: first in the
@@ -3555,9 +3571,11 @@ test.describe('network-isolation engine', () => {
         // 2000 at each level, none finds the break on its stop on more than
         // 45% of calls, and no two-guess pair (lowest then highest of one
         // number, top then bottom of the list) finds it within two stops on
-        // more than 70%. A player's result depends only on the call's
-        // fault (test 23 proves that premise), so each break is played
-        // once and counted by the seeds that deal it.
+        // more than 70%. What a player reads, the offline list, depends
+        // only on the call's fault (test 14 holds every deal's list to the
+        // statuses its fault gives, and the end of this test checks it on
+        // whole dealt shifts), so each break is played once and counted by
+        // the seeds that deal it.
         const roomNum = (id) => (/^\d+$/.test(id) ? Number(id) : null);
         const endNum = (s) => Number(/(\d+)$/.exec(s)[1]);
         const pickBy = (arr, f, dir) => arr.reduce((best, x) => (best === null || dir * (f(x) - f(best)) < 0 ? x : best), null).id;
@@ -3650,6 +3668,91 @@ test.describe('network-isolation engine', () => {
         // And the drawing beats every one of them: the evidence player,
         // which reads the drawings, finds every break on its first stop
         // (test 20, and test 29 for Level 1).
+
+        // The premise, on whole dealt shifts: the offline list each call
+        // opens on is the list its fault opens on alone. Seeds 1 to 100,
+        // every call, every level.
+        const premise = checker();
+        for (const level of LEVEL_IDS) {
+            for (let seed = 1; seed <= 100; seed++) {
+                const shift = NI.newShift(level, seed);
+                for (let i = 0; i < 6; i++) {
+                    const f = NI.truth(shift)[0];
+                    const alone = NI.view(NI.shiftFrom(level, [[f]])).lists;
+                    const here = NI.view(shift).lists;
+                    premise.check(canon(plain(here.offline)) === canon(plain(alone.offline)) &&
+                        canon(plain(here.flaky)) === canon(plain(alone.flaky)), () => 'L' + level + ' seed ' + seed + ' call ' + (i + 1));
+                    for (let guard = 0; guard < 30; guard++) {
+                        const phase = NI.view(shift).phase;
+                        if (phase !== 'name' && phase !== 'work') break;
+                        const m = NI.player('evidence', NI.view(shift));
+                        if (m.type === 'name') NI.name(shift, m.id); else NI.act(shift, m.device);
+                    }
+                    NI.nextCall(shift);
+                }
+            }
+        }
+        finish(premise, 3 * 100 * 6);
+
+        // Two shortcuts that read the PLAN, not the list, and skip the
+        // drawing. Measured and pinned here, and NOT held to the 45% bound:
+        // they work because each wire runs out along one side of a wing
+        // with the numbers going up and back along the other with them
+        // going down, so the turn of the wire sits at the top numbers.
+        // Closing them needs a wire that zigzags or numbers that are
+        // scattered, and they are left in on purpose. Both read room
+        // numbers only (B-1, RTU-2 and the like are not rooms).
+        //   highOnline   the highest-numbered room still online on the
+        //                trunk the offline list is on.
+        //   lowFloor     the highest offline room on the lowest floor
+        //                that has rooms offline (floors B, F1, F2, F3, R).
+        //   both         highOnline, then lowFloor if that missed.
+        const FLOORS = ['B', 'F1', 'F2', 'F3', 'R'];
+        const isRoom = (id) => /^\d+$/.test(id);
+        const shortcuts = (v) => {
+            const off = v.devices.filter((d) => d.status === 'offline').map((d) => d.id);
+            const nets = new Set(off.map((id) => ROW[id].net));
+            let highOnline = null;
+            if (nets.size === 1) {
+                const net = [...nets][0];
+                const on = v.devices.filter((d) => d.status === 'online' && ROW[d.id].net === net && isRoom(d.id)).map((d) => Number(d.id));
+                if (on.length) highOnline = String(Math.max(...on));
+            }
+            let lowFloor = null;
+            for (const L of FLOORS) {
+                const here = off.filter((id) => isRoom(id) && ROW[id].level === L).map(Number);
+                if (here.length) { lowFloor = String(Math.max(...here)); break; }
+            }
+            return { highOnline, lowFloor };
+        };
+        const cuts = {};
+        for (const level of LEVEL_IDS) {
+            const memo = {};
+            const n = { calls: 0, highOnline: 0, lowFloor: 0, both: 0 };
+            for (let seed = 1; seed <= SEEDS; seed++) {
+                for (const k of NI.newShift(level, seed).calls) {
+                    const f = k.faults[0];
+                    if (f.kind !== 'break') continue;
+                    const key = faultText(f);
+                    if (!memo[key]) {
+                        const p = shortcuts(NI.view(fresh(level, f)));
+                        const at = (id) => id !== null && NI.act(fresh(level, f), id).code === 'found';
+                        const two = fresh(level, f);
+                        const first = p.highOnline !== null && NI.act(two, p.highOnline).code === 'found';
+                        memo[key] = { highOnline: at(p.highOnline), lowFloor: at(p.lowFloor),
+                            both: first || (p.lowFloor !== null && NI.act(two, p.lowFloor).code === 'found') };
+                    }
+                    n.calls += 1;
+                    Object.keys(memo[key]).forEach((rule) => { n[rule] += memo[key][rule] ? 1 : 0; });
+                }
+            }
+            cuts[level] = n;
+        }
+        expect(cuts).toEqual({
+            1: { calls: 12000, highOnline: 8481, lowFloor: 7220, both: 10831 },
+            2: { calls: 12000, highOnline: 6331, lowFloor: 5501, both: 8297 },
+            3: { calls: 4000, highOnline: 2812, lowFloor: 2157, both: 3444 },
+        });
     });
 
     // ── 29 ─────────────────────────────────────────────────────────────
