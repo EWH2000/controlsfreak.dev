@@ -1691,3 +1691,43 @@ Dispositions (the assistant's, not his words):
   draw a smaller building. That is the assistant's call, told to him
   as a default he can overrule.
 - **Not a launch.** Nothing in his message makes the game public.
+
+## 37. He played all three levels, and where it should get harder *(2026-12-01, night)*
+
+After the three-level game was merged hidden he played it and
+wrote, in full:
+
+> The game is almost there, I played through all of it and while I
+> got a perfect score, I think it's a good difficulty for newcomers.
+> The one thing I do think should be harder, and maybe this comes in
+> later levels, is having MAC addresses not be in the same sequence
+> as the physical bus, when that's the case it's always the hardest
+> for me to figure out on real calls, and it happens more than you'd
+> think.
+
+Dispositions (the assistant's, not his words):
+
+- **The three built levels stand.** "I think it's a good difficulty
+  for newcomers" is his verdict on them after playing, and they are
+  left as they are. His "perfect score" is recorded as he wrote it.
+- **A field fact, in his words.** "having MAC addresses not be in
+  the same sequence as the physical bus" is "always the hardest for
+  me to figure out on real calls", and "it happens more than you'd
+  think". The game may say that much about real calls and no more.
+- **Read as the word to design the next level.** "maybe this comes
+  in later levels" is taken as leave to design one more level around
+  that fact. That reading is the assistant's. He did not say when,
+  and he did not rule on what the level should look like.
+- **Designed three ways, attacked, and not built.** Three designs
+  were drawn up apart from each other, and each was attacked before
+  anything went into the game. On all three, counting the offline
+  controllers back from the end of the trunk's drawn line found
+  every break with no MAC read, so none was built and the game did
+  not change. The design notes are in
+  `docs/site-ideas-and-friction.md`, in the entry that begins
+  "A fourth level on his MAC point". The board asks him two
+  questions about his real calls, and says what the assistant will
+  try, on his "go", if he would rather not answer them: a level
+  where no one drawing shows the whole wire. That fallback level is
+  not designed or tested.
+- **Not a launch.** "almost there" does not make the game public.
