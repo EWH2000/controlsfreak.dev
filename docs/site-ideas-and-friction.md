@@ -6737,7 +6737,7 @@ the reply he answered, and he did not comment on any level.
     second, smaller building, and that is the assistant's call.
   - **The ladder test, again.** Moves a shift over 2,000 shifts, the
     player who walks the wire against the one who uses all the
-    evidence: 33.0 behind at Level 1, 129.1 at Level 2 and 86.0 at
+    evidence: 32.9 behind at Level 1, 129.1 at Level 2 and 86.0 at
     Level 3. The first step now climbs. The second still falls, for
     the reason given under part one. The lesson's-method player is
     level with the evidence player at Levels 1 and 2 and 4 moves a
