@@ -6917,7 +6917,7 @@ the reply he answered, and he did not comment on any level.
       its finds or 10% of its stops.
     - First attack: held, and by the attacker's account more
       narrowly against this yardstick than against a reader that
-      weighs every wire. Its best two-sentence rule leaned on the
+      weighs wires. Its best two-sentence rule leaned on the
       earlier calls and found 10,229 at 7.67 stops a shift, outside
       the bar. A five-clause stack of its rules found 10,660 at
       7.21: inside the bar on finds, and not a two-sentence rule.
@@ -6939,10 +6939,11 @@ the reply he answered, and he did not comment on any level.
     - For scale, on one screen: the lowest offline MAC finds 3,613.
       The online room at the edge in MAC order finds 7,339 to
       7,791, depending on which edge it takes when the MACs show
-      more than one. A reader that weighs every wire the screen
-      allows finds 11,259 at 6.41 stops a shift. That reader is
-      given the deal's 7-in-10 tendency, which the screen does not
-      state; without it, it finds 10,490 at 6.87.
+      more than one. A reader that weighs the wires it takes the
+      screen to allow finds 11,259 at 6.41 stops a shift. That
+      reader is given the deal's 7-in-10 tendency and keeps MR-1
+      and MR-2 together on every wire it weighs; the screen states
+      neither. Without the tendency, it finds 10,490 at 6.87.
     - What gave it away, each a property of the deal. MR-1 and MR-2
       are dealt as one piece, so they are next to each other on all
       2,000 wires; when one is online and the other is not (1,114
