@@ -1619,23 +1619,28 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
 
         // scrollIntoView() on #nfi-game honours its scroll-margin-top.
         // Instant, so the boxes are read where the scroll ends, not on the
-        // way there (the site scrolls smoothly).
-        await page.locator('#nfi-game').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
-        const fit = await page.evaluate(() => {
-            const r = (el) => el.getBoundingClientRect();
-            const navBottom = r(document.querySelector('.site-nav')).bottom;
-            const H = innerHeight;
-            const W = innerWidth;
-            const within = (el) => { const b = r(el); return b.width > 0 && b.top >= navBottom - 0.5 && b.bottom <= H + 0.5 && b.left >= -0.5 && b.right <= W + 0.5; };
-            const tabs = Array.from(document.querySelectorAll('.nfi-tab')).filter((t) => r(t).width > 0);
-            return {
-                tabs: tabs.length,
-                tabsIn: tabs.every(within),
-                drawing: within(document.getElementById('nfi-lvl-svg')),
-                act: within(document.getElementById('nfi-act')),
-            };
-        });
-        expect(fit).toEqual({ tabs: 5, tabsIn: true, drawing: true, act: true });
+        // way there (the site scrolls smoothly). Retried until it holds:
+        // a smooth scroll the tab press started can still be moving the
+        // page when the instant one lands, and under load this read the
+        // boxes mid-way once. A layout that does not fit still fails.
+        await expect(async () => {
+            await page.locator('#nfi-game').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+            const fit = await page.evaluate(() => {
+                const r = (el) => el.getBoundingClientRect();
+                const navBottom = r(document.querySelector('.site-nav')).bottom;
+                const H = innerHeight;
+                const W = innerWidth;
+                const within = (el) => { const b = r(el); return b.width > 0 && b.top >= navBottom - 0.5 && b.bottom <= H + 0.5 && b.left >= -0.5 && b.right <= W + 0.5; };
+                const tabs = Array.from(document.querySelectorAll('.nfi-tab')).filter((t) => r(t).width > 0);
+                return {
+                    tabs: tabs.length,
+                    tabsIn: tabs.every(within),
+                    drawing: within(document.getElementById('nfi-lvl-svg')),
+                    act: within(document.getElementById('nfi-act')),
+                };
+            });
+            expect(fit).toEqual({ tabs: 5, tabsIn: true, drawing: true, act: true });
+        }).toPass({ timeout: 10_000 });
 
         // Every device button sits on its box in the drawing, within 1px.
         let measured = 0;
