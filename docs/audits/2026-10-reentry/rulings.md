@@ -1727,6 +1727,7 @@ Dispositions (the assistant's, not his words):
   `docs/site-ideas-and-friction.md`, in the entry that begins
   "A fourth level on his MAC point". The board asks him two
   questions about his real calls, and says what the assistant will
-  try, on his "go", if he would rather not answer them. That level
-  is not designed or tested.
+  try, on his "go", if he would rather not answer them: a level
+  where no one drawing shows the whole wire. That fallback level is
+  not designed or tested.
 - **Not a launch.** "almost there" does not make the game public.
