@@ -1800,16 +1800,16 @@ Dispositions (the assistant's, not his words):
   drawing of it, and keeps the floor plan with its hatching. Each
   was attacked before anything went into the game. Three fell at
   the first attack. The fourth held against one attacker. Three
-  more each found a short rule that scored close to a reader who
-  sketches the likeliest wire, and the assistant judged that it had
-  not held. Nothing was built and the game did not change. The
-  design notes are in `docs/site-ideas-and-friction.md`, in the
-  entry that begins "A level with no drawings". The board tells him
-  what was found and asks two questions: the one about where the
-  wire goes next, and which kind of harder he means, a call with a
-  right first stop that takes skill to read, or a call the evidence
-  does not settle, where a good read means fewer stops. On his "try
-  again" the assistant makes one more pass at the second kind and
-  builds it, hidden, only if it holds.
+  more each found a short rule that scored close to, or above, a
+  reader who sketches the likeliest wire, and the assistant judged
+  that it had not held. Nothing was built and the game did not
+  change. The design notes are in `docs/site-ideas-and-friction.md`,
+  in the entry that begins "A level with no drawings". The board
+  tells him what was found and asks two questions: the one about
+  where the wire goes next, and which kind of harder he means, a
+  call with a right first stop that takes skill to read, or a call
+  the evidence does not settle, where a good read means fewer
+  stops. On his "try again" the assistant makes one more pass at
+  the second kind and builds it, hidden, only if it holds.
 - **Not a build order, and not a launch.** Nothing in his message
   asks for a level to be built or makes the game public.

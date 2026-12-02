@@ -6862,13 +6862,13 @@ the reply he answered, and he did not comment on any level.
   - **What the four shared, on the assistant's brief.** No drawing
     of the wire is on offer. The plan hatches what is offline and
     every box shows its MAC. The wire is one that no drawing in the
-    game shows: three designs play a made-up wing or annex, the
-    fourth deals a new wire across floors the game already draws,
-    and all four deal from the seed for each shift. The room MACs
-    follow the wire, whole or in stretches. In all four, units that
-    are not rooms (vestibule, mezzanine, mechanical room, hallway)
-    break that; in the fourth a later job and a stretch numbered in
-    no order break it too.
+    game shows: three designs play a made-up wing or annex, "The
+    shift decides" deals a new wire across floors the game already
+    draws, and all four deal from the seed for each shift. The room
+    MACs follow the wire, whole or in stretches. In all four, units
+    that are not rooms (vestibule, mezzanine, mechanical room,
+    hallway) break that; in "A move decides" a later job and a
+    stretch numbered in no order break it too.
   - **"The screen decides": fell.** The level states a rule of the
     building: classroom MACs follow the trunk, and each of three
     odd units is wired out from the classroom it is drawn against
@@ -6915,11 +6915,12 @@ the reply he answered, and he did not comment on any level.
       on one screen, 11,062 and 6.55 with the shift's earlier
       calls. The bar was a two-sentence rule within 5 points of
       its finds or 10% of its stops.
-    - First attack: held, in the attacker's word narrowly. Its
-      best two-sentence rule leaned on the earlier calls and found
-      10,229 at 7.67 stops a shift, outside the bar. A five-clause
-      stack of its rules found 10,660 at 7.21: inside the bar on
-      finds, and not a two-sentence rule.
+    - First attack: held, and by the attacker's account more
+      narrowly against this yardstick than against a reader that
+      weighs every wire. Its best two-sentence rule leaned on the
+      earlier calls and found 10,229 at 7.67 stops a shift, outside
+      the bar. A five-clause stack of its rules found 10,660 at
+      7.21: inside the bar on finds, and not a two-sentence rule.
     - Second attack, three attackers apart. Each found a short
       rule inside the bar, two of them two sentences long.
       - List and MACs only, 47 words: "One controller online, or
@@ -6954,12 +6955,12 @@ the reply he answered, and he did not comment on any level.
       the next ones part of its order. Also fixed in the deal,
       though no rule tried leaned on it: the later job is always
       rooms 409 to 412.
-    - The split is worth little to the careful readers. With "what
-      dropped" taken out of every result, the weighing reader goes
-      from 6.41 stops a shift to 6.42 and the plan-tracing rule
-      from 6.75 to 6.84. The 47-word rule goes from 7.90 to 9.40 in
-      the assistant's own code, which picks blind once the two
-      sentences run out.
+    - The split is worth little to the weighing reader and the
+      plan-tracing rule. With "what dropped" taken out of every
+      result, the weighing reader goes from 6.41 stops a shift to
+      6.42 and the plan-tracing rule from 6.75 to 6.84. The 47-word
+      rule goes from 7.90 to 9.40 in the assistant's own code,
+      which picks blind once the two sentences run out.
     - A person who follows only the rules the level states on
       screen, reading one screen at a time, finds 8,665, below the
       47-word rule. Those rules say the odd units were picked up
