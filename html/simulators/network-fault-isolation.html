@@ -222,7 +222,7 @@ eleventyExcludeFromCollections: true
         .nfi-readout .nfi-hint { color: var(--text-dim); }
         .nfi-readout b { color: var(--text-bright); }
         /* Overpass draws the middle dot with no width of its own, so its
-           ink sits on the space after it ("Level 1 ·Which network"). Each
+           ink sits on the space after it ("Level 1 ·One trunk"). Each
            dot the page prints in that face is wrapped in this span, which
            gives back the room (about 4px each side at 15px, as in the
            mockup this page was built from). The text itself is unchanged. */
@@ -493,6 +493,11 @@ eleventyExcludeFromCollections: true
                 border-right: 0;
             }
             #nfi-game { padding: 12px 11px; }
+            /* the level buttons stack, each the full width with its words
+               at the left, so no label wraps or clips at 320px and the
+               three read as one list rather than ragged rows */
+            .nfi-levels { flex-direction: column; }
+            .nfi-level-btn { text-align: left; }
         }
         @media (min-width: 481px) and (max-width: 699.98px) {
             #nfi-game { max-width: 480px; margin: 0 auto; }
@@ -692,8 +697,9 @@ eleventyExcludeFromCollections: true
         <div class="tool-body nfi-intro">
             <p class="page-intro">A made-up building with one router, three trunks and two IP runs. Calls come in. Read what is offline against the drawings, decide where to go, and see how few moves a shift takes you.</p>
             <div class="nfi-levels" role="group" aria-label="Level">
-                <button type="button" class="nfi-level-btn" id="nfi-level-1" data-nfi-level="1" aria-pressed="true">Level 1 <span class="nfi-mid">·</span> Which network</button>
-                <button type="button" class="nfi-level-btn" id="nfi-level-2" data-nfi-level="2" aria-pressed="false">Level 2 <span class="nfi-mid">·</span> Name it first</button>
+                <button type="button" class="nfi-level-btn" id="nfi-level-1" data-nfi-level="1" aria-pressed="true">Level 1 <span class="nfi-mid">·</span> One trunk</button>
+                <button type="button" class="nfi-level-btn" id="nfi-level-2" data-nfi-level="2" aria-pressed="false">Level 2 <span class="nfi-mid">·</span> Which network</button>
+                <button type="button" class="nfi-level-btn" id="nfi-level-3" data-nfi-level="3" aria-pressed="false">Level 3 <span class="nfi-mid">·</span> Name it first</button>
             </div>
             <p class="nfi-level-text" id="nfi-level-text"></p>
             <h2 class="nfi-eyebrow" id="nfi-rules-hd">How this level works</h2>
@@ -852,7 +858,7 @@ eleventyExcludeFromCollections: true
             level: 1,
             shift: null,
             view: 'ALL',        // what a phone shows
-            lvl: 'F2',          // the last level opened, and what the desktop stage shows
+            lvl: 'F2',          // the last level opened, and what the desktop stage shows (see openFloor)
             sel: null,
             prints: {},         // print id -> true when its chip is on
             off: true,          // the Offline chip
@@ -972,30 +978,32 @@ eleventyExcludeFromCollections: true
             });
             return Object.assign({ print: print, net: net, pts: pts, ids: ids }, extra || {});
         }
-        const run = (a, b) => {
-            const out = [];
-            for (let k = a; a <= b ? k <= b : k >= b; k += a <= b ? 1 : -1) out.push(String(k));
-            return out;
-        };
+        // A net's stretch on one level: its route's controllers there, in
+        // wire order. Every line below takes its device stops from the
+        // engine's routes, never from room numbers, so a renumbering can
+        // never move a line.
+        const NET_ROUTE = {};
+        BLD.nets.forEach((n) => { NET_ROUTE[n.id] = n.route; });
+        const part = (net, L) => NET_ROUTE[net].filter((id) => DEV[id].level === L);
         const LV_LINES = {
             R: [
-                line(LG, 'ip', 'IPC', [[148, 54], 'RTU-1', 'RTU-2', 'RTU-3', 'RTU-4', [108, 190]], { end: true }),
-                line(LG, 'ip', 'IPR', [[188, 54], 'AHU-1', 'AHU-2', 'AHU-3', 'AHU-4', [236, 140], [202, 140], [202, 60], [188, 60]]),
+                line(LG, 'ip', 'IPC', [[148, 54]].concat(part('IPC', 'R'), [[108, 190]]), { end: true }),
+                line(LG, 'ip', 'IPR', [[188, 54]].concat(part('IPR', 'R'), [[236, 140], [202, 140], [202, 60], [188, 60]])),
             ],
             F3: [
-                line(LG, 'asbuilt-c', 'C', [[161, 96], [100, 96]].concat(run(301, 306), [[108, 190]]), { end: true }),
-                line(LG, 'asbuilt-a', 'A', [[175, 96], [236, 96]].concat(run(307, 312), [[228, 190]]), { end: true }),
+                line(LG, 'asbuilt-c', 'C', [[161, 96], [100, 96]].concat(part('C', 'F3'), [[108, 190]]), { end: true }),
+                line(LG, 'asbuilt-a', 'A', [[175, 96], [236, 96]].concat(part('A', 'F3'), [[228, 190]]), { end: true }),
             ],
             F2: [
-                line(LG, 'asbuilt-b', 'B', [[175, 96], [236, 96]].concat(run(212, 207), run(201, 206), [[108, 190]]), { end: true }),
+                line(LG, 'asbuilt-b', 'B', [[175, 96], [236, 96]].concat(part('B', 'F2'), [[108, 190]]), { end: true }),
             ],
             F1: [
-                line(LG, 'asbuilt-b', 'B', [[130, 54]].concat(run(101, 106), [[100, 96], [161, 96]])),
-                line(LG, 'asbuilt-a', 'A', [[150, 67], [150, 130], [236, 130]].concat(run(112, 107), [[236, 96], [175, 96]])),
+                line(LG, 'asbuilt-b', 'B', [[130, 54]].concat(part('B', 'F1'), [[100, 96], [161, 96]])),
+                line(LG, 'asbuilt-a', 'A', [[150, 67], [150, 130], [236, 130]].concat(part('A', 'F1'), [[236, 96], [175, 96]])),
                 line(LG, 'asbuilt-c', 'C', [[158, 60], [168, 60], [168, 87]]),
             ],
             B: [
-                line(LG, 'asbuilt-b', 'B', [[161, 96], [100, 96], 'B-1', 'B-2', [236, 96], [175, 96]], { arrow: [[100, 150], [100, 120]] }),
+                line(LG, 'asbuilt-b', 'B', [[161, 96], [100, 96]].concat(part('B', 'B'), [[236, 96], [175, 96]]), { arrow: [[100, 150], [100, 120]] }),
             ],
         };
 
@@ -1011,23 +1019,21 @@ eleventyExcludeFromCollections: true
                 return { box: [x, 476, 36, 40], cx: x + 18, dot: [x + 18, 509], idY: 489, tagY: 500,
                     pat: [x + 0.5, 505, 35, 10.5] };
             }
+            // Every place below comes from the device's wing, row and col
+            // (col 0 nearest the core), never from its number. The roof
+            // units stand in one row here, out from the core: the north
+            // row's two, then the south row's two coming back.
             if (d.kind === 'unit') {
                 const parts = d.id.split('-');
-                const k = Number(parts[1]);
-                const x = parts[0] === 'RTU' ? 4 + 28.5 * (4 - k) : 210 + 28.5 * (k - 1);
+                const p = d.row === 'N' ? d.col : 3 - d.col;
+                const x = d.wing === 'W' ? 89.5 - 28.5 * p : 210 + 28.5 * p;
                 return { box: [x, 20, 28.5, 40], cx: x + 14.25, dot: [x + 14.25, 54], kindY: 33, numY: 46,
                     unitKind: parts[0], unitNum: parts[1], pat: [x + 0.5, 52, 27.5, 7.5] };
             }
-            const k = Number(d.id) % 100;
             const n = AFN[d.level];
             const s = n + 56;
-            let x;
-            let north;
-            if (k <= 3) { x = AWX[3 - k]; north = true; }
-            else if (k <= 6) { x = AWX[k - 4]; north = false; }
-            else if (k <= 9) { x = AEX[k - 7]; north = true; }
-            else { x = AEX[12 - k]; north = false; }
-            if (north) {
+            const x = d.wing === 'W' ? AWX[2 - d.col] : AEX[d.col];
+            if (d.row === 'N') {
                 return { box: [x, n, 38, 40], cx: x + 19, dot: [x + 19, n + 33], idY: n + 13, tagY: n + 24,
                     pat: [x + 0.5, n + 29, 37, 10.5] };
             }
@@ -1037,13 +1043,13 @@ eleventyExcludeFromCollections: true
         const AG = {};
         Object.keys(DEV).forEach((id) => { AG[id] = allGeom(DEV[id]); });
         const AL_LINES = [
-            line(AG, 'asbuilt-b', 'B', [[121, 373]].concat(run(101, 106), [[159, 403], [159, 472], [75, 472], [75, 509], 'B-1', 'B-2',
-                [169, 509], [169, 275]], run(212, 207), run(201, 206), [[110, 275]]), { end: true }),
-            line(AG, 'asbuilt-a', 'A', [[150, 379], [150, 388], [229, 388]].concat(run(112, 107), [[164, 373], [164, 117]],
-                run(307, 312), [[218, 147]]), { end: true }),
-            line(AG, 'asbuilt-c', 'C', [[155, 366], [159, 366], [159, 117]].concat(run(301, 306), [[110, 147]]), { end: true }),
-            line(AG, 'ip', 'IPC', [[125, 49], [125, 54], 'RTU-1', 'RTU-2', 'RTU-3', 'RTU-4', [8, 54]], { end: true }),
-            line(AG, 'ip', 'IPR', [[151, 49], [151, 54], 'AHU-1', 'AHU-2', 'AHU-3', 'AHU-4', [319, 54], [319, 58], [146, 58], [146, 49]]),
+            line(AG, 'asbuilt-b', 'B', [[121, 373]].concat(part('B', 'F1'), [[159, 403], [159, 472], [75, 472], [75, 509]], part('B', 'B'),
+                [[169, 509], [169, 275]], part('B', 'F2'), [[110, 275]]), { end: true }),
+            line(AG, 'asbuilt-a', 'A', [[150, 379], [150, 388], [229, 388]].concat(part('A', 'F1'), [[164, 373], [164, 117]],
+                part('A', 'F3'), [[218, 147]]), { end: true }),
+            line(AG, 'asbuilt-c', 'C', [[155, 366], [159, 366], [159, 117]].concat(part('C', 'F3'), [[110, 147]]), { end: true }),
+            line(AG, 'ip', 'IPC', [[125, 49], [125, 54]].concat(part('IPC', 'R'), [[8, 54]]), { end: true }),
+            line(AG, 'ip', 'IPR', [[151, 49], [151, 54]].concat(part('IPR', 'R'), [[319, 54], [319, 58], [146, 58], [146, 49]])),
         ];
         // bands and the open-level box, as viewBox y ranges
         const A_TOP = -4;
@@ -1132,7 +1138,7 @@ eleventyExcludeFromCollections: true
             // drawing lines
             let words = '';
             (LV_LINES[L] || []).forEach((ln) => {
-                if (!state.prints[ln.print]) return;
+                if (!offered(ln.print)) return;
                 s += poly(ln.pts, 'nfi-r-' + styleOf(ln.print));
                 if (ln.end) {
                     const e = endMark(ln, true);
@@ -1231,7 +1237,7 @@ eleventyExcludeFromCollections: true
             // the riser, drawn before the lines that run up it in three lanes
             s += rect([156, 84, 16, 436], 'nfi-riser');
             AL_LINES.forEach((ln) => {
-                if (!state.prints[ln.print]) return;
+                if (!offered(ln.print)) return;
                 s += poly(ln.pts, 'nfi-r-' + styleOf(ln.print));
                 if (ln.end) s += endMark(ln, false).bar;
             });
@@ -1356,6 +1362,11 @@ eleventyExcludeFromCollections: true
         const chipBtn = {};
         const legendRow = {};
         let printIds = [];
+        // A drawing's line shows when its chip is on and the level in play
+        // offers it: a chip turned on at one level stays on, but a level
+        // that offers fewer drawings (Level 1 offers Trunk A's alone) never
+        // draws the others.
+        const offered = (printId) => !!state.prints[printId] && printIds.indexOf(printId) !== -1;
         function buildEvidence(v) {
             const ids = v.evidence.filter((id) => BLD.prints[id]);
             if (ids.join(' ') === printIds.join(' ')) return;
@@ -1663,6 +1674,24 @@ eleventyExcludeFromCollections: true
             say(r.text);
         });
 
+        // Where a level opens. A level that offers one drawing (Level 1,
+        // Trunk A's) opens on the floor of the head that drawing's run
+        // starts from: Trunk A's head is the router, on Floor 1. On a
+        // phone the floor behind All floors is set the same way, and a
+        // floor already open there moves to it. A level that offers more
+        // drawings leaves the floor open as it is. Read from the level's
+        // evidence and the building, never from a level number. New shift,
+        // Same shift again and Next call never move the floor.
+        function openFloor(v) {
+            const ids = v.evidence.filter((id) => BLD.prints[id]);
+            if (ids.length !== 1) return;
+            const netId = BLD.prints[ids[0]].runs[0].net;
+            const net = BLD.nets.find((n) => n.id === netId);
+            const L = DEV[net.head].level;
+            state.lvl = L;
+            if (state.view !== 'ALL') state.view = L;
+        }
+
         NI.LEVELS.forEach((row) => {
             $('nfi-level-' + row.id).textContent = '';
             appendDotted($('nfi-level-' + row.id), row.button);
@@ -1675,6 +1704,7 @@ eleventyExcludeFromCollections: true
                 state.level = row.id;
                 const shift = NI.newShift(row.id, NI.OPENING[row.id]);
                 const v = NI.view(shift);
+                openFloor(v);
                 buildEvidence(v);
                 applyLevel(v);
                 deal(shift);
@@ -1787,6 +1817,7 @@ eleventyExcludeFromCollections: true
 
         // ══ Start: Level 1's opening shift, no result line yet ══════════
         state.shift = NI.newShift(1, NI.OPENING[1]);
+        openFloor(v0);
         buildEvidence(v0);
         applyLevel(v0);
         place();
