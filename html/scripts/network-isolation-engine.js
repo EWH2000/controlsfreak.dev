@@ -53,7 +53,8 @@
 //                controller. A ring's last controller is also cabled back
 //                to its head.
 //   controllers  46 rows in building order (levels top to bottom, then
-//                the order shown), which is deliberately not wire order.
+//                west wing before east, then ascending id), which is
+//                deliberately not wire order.
 //   prints       the drawings, as evidence (below).
 //   quotes       things a person in the made-up building said (below).
 //
@@ -72,21 +73,38 @@
 // 312 as MAC 7 to 12, Trunk B has 101 to 106 as 1 to 6, 201 to 206 as 7
 // to 12, 207 to 212 as 13 to 18 and its boiler panels as 30 and 31, and
 // Trunk C has 301 to 306 as 1 to 6. Neither the numbers nor the MACs are
-// the order on the wire. The owner found players go first to the lowest
-// number offline, which on the old numbering found the break
-// (docs/audits/2026-10-reentry/rulings.md, section 35). The engine
-// spec's "no one-glance rule beats the drawing" holds the six rules that
-// read the offline list (the top or bottom of it, the lowest or highest
-// room, the lowest or highest MAC) to a measured bound. It does NOT bound
-// two shortcuts that read the plan instead, which still find the break
-// often: the highest-numbered room still online on the trunk the list is
-// on, and the highest offline room on the lowest floor with rooms
-// offline. They work because each wire runs out along one side of a wing
-// with the numbers going up and back along the other with them going
-// down. The spec measures and pins them, and they are left in on
-// purpose: closing them needs a wire that zigzags or numbers that are
-// scattered. Do not tidy any of it. The 10.0.9.x addresses are made up
-// for the page and stand for nothing.
+// the order on the wire.
+//
+// What that does and does not do, as measured over the break calls of
+// seeds 1 to 2000 at each level (engine spec test 28, "the lowest-number
+// habit is gone: six list rules are bounded, and what still finds the
+// break is pinned"):
+//   - The owner found players go first to the lowest number offline,
+//     which on the old numbering found the break
+//     (docs/audits/2026-10-reentry/rulings.md, section 35). The
+//     renumbering takes that habit away. Six rules that read numbers off
+//     the offline list (its top or bottom, the lowest or highest room,
+//     the lowest or highest MAC) are held by the spec to 45% of calls or
+//     less at every level.
+//   - A seventh rule that reads only the list, the highest room on the
+//     lowest floor in the list (a room's floor is its hundreds digit), is
+//     not under that bound: it finds the break on 7220 of Level 1's 12000
+//     break calls, 5501 of Level 2's 12000 and 2157 of Level 3's 4000.
+//   - The highest-numbered room still online on the trunk the list is on
+//     finds it on 8481, 6331 and 2812, but it assumes the player knows
+//     each room's trunk, which at Levels 2 and 3 only a drawing tells.
+//   - The plan itself, read with no number, no MAC and no drawing, shows
+//     the break wherever the wire runs along a wing: where an online room
+//     and an offline room sit side by side along a wing, or across its
+//     far end, the online one is beside the break. That finds it on 10831
+//     of Level 1's break calls, 8759 of Level 2's and 3569 of Level 3's.
+//     Levels 2 and 3 score exactly as many on the first build (its Levels
+//     1 and 2), and no renumbering can change it. It misses only where
+//     the wire leaves a wing.
+// These are left in on purpose and are the owner's to judge. Closing the
+// plan reading would take a wire whose neighbours on the plan are not
+// neighbours on the wire. Do not tidy any of it. The 10.0.9.x addresses
+// are made up for the page and stand for nothing.
 //
 // The OFFLINE LIST, and every sentence that names a set of controllers
 // (listText), runs in ROOM ORDER: rooms by ascending number, then the
@@ -503,8 +521,8 @@ const NetworkIsolation = (function () {
             { id: 'IPR', kind: 'ip',   topology: 'ring',  head: 'SWITCH', title: 'IP ring',  name: 'the IP ring',  wire: 'cable', era: 1,
               route: ['AHU-1', 'AHU-2', 'AHU-3', 'AHU-4'], history: {} },
         ],
-        // building order: levels top to bottom, then the order shown. This
-        // is the order of view().devices and of the buttons in the page (the
+        // building order: levels top to bottom, then west wing before east,
+        // then ascending id. This is the order of view().devices and of the buttons in the page (the
         // lists run in room order, LIST_ORDER below). It is deliberately
         // not wire order. A room's place is its wing, row and col: odd
         // numbers on the north row, even on the south, col 0 nearest the
@@ -706,7 +724,7 @@ const NetworkIsolation = (function () {
               'Every call on this level is on Trunk A. ' +
                   'It starts at the router on Floor 1 and serves the east wing of Floor 1 and of Floor 3. ' +
                   'Its drawing is complete and right. Turn it on to see its line. ' +
-                  'In this building rooms are odd on one side of a wing and even on the other, ' +
+                  'In this building room numbers are odd on one side of a wing and even on the other, ' +
                   'and on each trunk the MACs go up with the room numbers. ' +
                   'Neither is the order on the wire. Only the drawing shows that.',
               'In this building a break takes every controller past it on the trunk offline, and none before it.',
@@ -729,7 +747,7 @@ const NetworkIsolation = (function () {
                   'The router and the switch are not on the list.',
               'Every network has a drawing of its route, and every drawing is complete and right. ' +
                   'Turn a drawing on to see its line. ' +
-                  'In this building rooms are odd on one side of a wing and even on the other, ' +
+                  'In this building room numbers are odd on one side of a wing and even on the other, ' +
                   'and on each trunk the MACs go up with the room numbers. ' +
                   'Neither is the order on the wire. Only the drawing shows that.',
               'In this building every run starts at the router or the switch, ' +
@@ -755,7 +773,7 @@ const NetworkIsolation = (function () {
                   'The router and the switch are not on the list.',
               'Every network has a drawing of its route, and every drawing is complete and right. ' +
                   'Turn a drawing on to see its line. ' +
-                  'In this building rooms are odd on one side of a wing and even on the other, ' +
+                  'In this building room numbers are odd on one side of a wing and even on the other, ' +
                   'and on each trunk the MACs go up with the room numbers. ' +
                   'Neither is the order on the wire. Only the drawing shows that.',
               'One of four things is wrong on a call: a break in a cable, one controller offline on its own, ' +

@@ -236,7 +236,7 @@ const SPEC_LEVELS = [
           'Every call on this level is on Trunk A. ' +
               'It starts at the router on Floor 1 and serves the east wing of Floor 1 and of Floor 3. ' +
               'Its drawing is complete and right. Turn it on to see its line. ' +
-              'In this building rooms are odd on one side of a wing and even on the other, ' +
+              'In this building room numbers are odd on one side of a wing and even on the other, ' +
               'and on each trunk the MACs go up with the room numbers. ' +
               'Neither is the order on the wire. Only the drawing shows that.',
           'In this building a break takes every controller past it on the trunk offline, and none before it.',
@@ -259,7 +259,7 @@ const SPEC_LEVELS = [
               "The router and the switch are not on the list.",
           'Every network has a drawing of its route, and every drawing is complete and right. ' +
               'Turn a drawing on to see its line. ' +
-              'In this building rooms are odd on one side of a wing and even on the other, ' +
+              'In this building room numbers are odd on one side of a wing and even on the other, ' +
               'and on each trunk the MACs go up with the room numbers. ' +
               'Neither is the order on the wire. Only the drawing shows that.',
           'In this building every run starts at the router or the switch, and a break takes every controller past it ' +
@@ -283,7 +283,7 @@ const SPEC_LEVELS = [
               "in this building can use the same number. The router and the switch are not on the list.",
           'Every network has a drawing of its route, and every drawing is complete and right. ' +
               'Turn a drawing on to see its line. ' +
-              'In this building rooms are odd on one side of a wing and even on the other, ' +
+              'In this building room numbers are odd on one side of a wing and even on the other, ' +
               'and on each trunk the MACs go up with the room numbers. ' +
               'Neither is the order on the wire. Only the drawing shows that.',
           'One of four things is wrong on a call: a break in a cable, one controller offline on its own, ' +
@@ -3485,10 +3485,10 @@ test.describe('network-isolation engine', () => {
         // trunks it is false, room 212 being MAC 18 on Trunk B and room 301
         // MAC 1 on Trunk C.
         expect([ROW['212'].address, ROW['301'].address]).toEqual(['MAC 18', 'MAC 1']);
-        const told = NI.LEVELS.map((l) => l.rules.find((t) => /rooms are odd/.test(t)));
+        const told = NI.LEVELS.map((l) => l.rules.find((t) => /room numbers are odd/.test(t)));
         expect(told.every((t) => typeof t === 'string'), 'every level tells the numbering').toBe(true);
         for (const row of told) {
-            expect(row).toContain('In this building rooms are odd on one side of a wing and even on the other, ' +
+            expect(row).toContain('In this building room numbers are odd on one side of a wing and even on the other, ' +
                 'and on each trunk the MACs go up with the room numbers. ' +
                 'Neither is the order on the wire. Only the drawing shows that.');
         }
@@ -3548,7 +3548,7 @@ test.describe('network-isolation engine', () => {
     });
 
     // ── 28 ─────────────────────────────────────────────────────────────
-    test('28: no one-glance rule beats the drawing', () => {
+    test('28: the lowest-number habit is gone: six list rules are bounded, and what still finds the break is pinned', () => {
         test.setTimeout(30000);
         // The owner, after playing: on the early levels most players
         // instinctively pick the lowest-numbered offline controller, and
@@ -3557,9 +3557,11 @@ test.describe('network-isolation engine', () => {
         // first stop on 86% of the break calls of what is now Level 2. With
         // rooms numbered odd and even and MACs going up with the room
         // number, and the list in room order, none of the six rules below
-        // that read the offline list does that, at any level. (Two
-        // shortcuts that read the plan instead are measured at the end of
-        // this test, and are not held to this bound.)
+        // that read numbers off the offline list does that, at any level.
+        // That is all this test bounds. What still finds the break is
+        // measured and pinned at the end of it, NOT bounded: a seventh
+        // list rule, a rule that assumes each room's trunk is known, and
+        // the plan itself read with no numbers.
         //
         // Six players who never turn a drawing on. Each reads view() only
         // and stops once, at the offline controller that is: first in the
@@ -3572,10 +3574,11 @@ test.describe('network-isolation engine', () => {
         // 45% of calls, and no two-guess pair (lowest then highest of one
         // number, top then bottom of the list) finds it within two stops on
         // more than 70%. What a player reads, the offline list, depends
-        // only on the call's fault (test 14 holds every deal's list to the
-        // statuses its fault gives, and the end of this test checks it on
-        // whole dealt shifts), so each break is played once and counted by
-        // the seeds that deal it.
+        // only on the call's fault (test 14 holds every Level 2 and 3
+        // deal's list to the statuses its fault gives, test 29 every Level
+        // 1 deal's, and the end of this test checks it on whole dealt
+        // shifts), so each break is played once and counted by the seeds
+        // that deal it.
         const roomNum = (id) => (/^\d+$/.test(id) ? Number(id) : null);
         const endNum = (s) => Number(/(\d+)$/.exec(s)[1]);
         const pickBy = (arr, f, dir) => arr.reduce((best, x) => (best === null || dir * (f(x) - f(best)) < 0 ? x : best), null).id;
@@ -3694,18 +3697,22 @@ test.describe('network-isolation engine', () => {
         }
         finish(premise, 3 * 100 * 6);
 
-        // Two shortcuts that read the PLAN, not the list, and skip the
-        // drawing. Measured and pinned here, and NOT held to the 45% bound:
-        // they work because each wire runs out along one side of a wing
-        // with the numbers going up and back along the other with them
-        // going down, so the turn of the wire sits at the top numbers.
-        // Closing them needs a wire that zigzags or numbers that are
-        // scattered, and they are left in on purpose. Both read room
-        // numbers only (B-1, RTU-2 and the like are not rooms).
+        // What still finds the break. Measured and pinned here, NOT held
+        // to the 45% bound, left in on purpose and the owner's to judge.
+        // Both number rules read room numbers only (B-1, RTU-2 and the like
+        // are not rooms). They work because each wire runs out along one
+        // side of a wing with the numbers going up and back along the other
+        // with them going down.
+        //   lowFloor     a SEVENTH rule that reads only the offline list:
+        //                the highest room on the lowest floor in the list
+        //                (a room's floor is its hundreds digit; floors B,
+        //                F1, F2, F3, R). It is over the bound at every
+        //                level.
         //   highOnline   the highest-numbered room still online on the
-        //                trunk the offline list is on.
-        //   lowFloor     the highest offline room on the lowest floor
-        //                that has rooms offline (floors B, F1, F2, F3, R).
+        //                trunk the offline list is on. It ASSUMES the
+        //                player knows each room's trunk (read here from
+        //                BUILDING): at Levels 2 and 3 only a drawing tells
+        //                a player that.
         //   both         highOnline, then lowFloor if that missed.
         const FLOORS = ['B', 'F1', 'F2', 'F3', 'R'];
         const isRoom = (id) => /^\d+$/.test(id);
@@ -3753,6 +3760,83 @@ test.describe('network-isolation engine', () => {
             2: { calls: 12000, highOnline: 6331, lowFloor: 5501, both: 8297 },
             3: { calls: 4000, highOnline: 2812, lowFloor: 2157, both: 3444 },
         });
+        for (const level of LEVEL_IDS) expect(cuts[level].lowFloor / cuts[level].calls, 'L' + level + ' lowFloor over 45%').toBeGreaterThan(0.45);
+
+        // The plan itself, read with no number, no MAC and no drawing. A
+        // reader who sees only which boxes are hatched stops at the online
+        // side of an edge between online and offline rooms inside a wing:
+        //   1. two rooms side by side along one side of a wing (same floor,
+        //      wing and row, cols one apart), one online and one offline:
+        //      the online one;
+        //   2. otherwise the two rooms across the far end of a wing (same
+        //      floor and wing, the highest col, one on each row), one
+        //      online and one offline: the online one;
+        //   3. otherwise there is no edge inside a wing, and it misses.
+        // There is never more than one such edge, and every edge it stops
+        // at is the break: the wire runs along the wing, so neighbours on
+        // the plan are neighbours on the wire. It misses exactly where the
+        // wire leaves a wing. No renumbering changes this reader, and the
+        // first build's two levels (now Levels 2 and 3) score as here.
+        const ROOMS = NI.BUILDING.controllers.filter((r) => isRoom(r.id));
+        const FAR = Math.max(...ROOMS.map((r) => r.col));
+        const edgeStops = (v) => {
+            const status = {};
+            v.devices.forEach((d) => { status[d.id] = d.status; });
+            const along = [];
+            const across = [];
+            for (const a of ROOMS) {
+                for (const b of ROOMS) {
+                    if (a.id >= b.id || a.level !== b.level || a.wing !== b.wing) continue;
+                    const side = a.row === b.row && Math.abs(a.col - b.col) === 1;
+                    const end = a.row !== b.row && a.col === FAR && b.col === FAR;
+                    if (!side && !end) continue;
+                    if ((status[a.id] === 'offline') === (status[b.id] === 'offline')) continue;
+                    (side ? along : across).push(status[a.id] === 'offline' ? b.id : a.id);
+                }
+            }
+            return along.length ? along : across;
+        };
+        const plan = {};
+        const missed = {};
+        const edge = checker();
+        for (const level of LEVEL_IDS) {
+            const memo = {};
+            const n = { calls: 0, found: 0, noEdge: 0 };
+            missed[level] = new Set();
+            for (let seed = 1; seed <= SEEDS; seed++) {
+                for (const k of NI.newShift(level, seed).calls) {
+                    const f = k.faults[0];
+                    if (f.kind !== 'break') continue;
+                    const key = f.net + ' ' + f.at;
+                    if (!memo[key]) {
+                        const stops = edgeStops(NI.view(fresh(level, f)));
+                        edge.check(stops.length <= 1, () => 'L' + level + ' ' + key + ': ' + stops.length + ' edges');
+                        const finds = stops.map((id) => NI.act(fresh(level, f), id).code === 'found');
+                        edge.check(finds.every(Boolean), () => 'L' + level + ' ' + key + ': an edge stop that misses');
+                        memo[key] = { found: stops.length > 0 && finds.every(Boolean), noEdge: stops.length === 0 };
+                    }
+                    n.calls += 1;
+                    if (memo[key].found) n.found += 1;
+                    if (memo[key].noEdge) { n.noEdge += 1; missed[level].add(key); }
+                }
+            }
+            plan[level] = n;
+        }
+        finish(edge);
+        expect(plan).toEqual({
+            1: { calls: 12000, found: 10831, noEdge: 1169 },
+            2: { calls: 12000, found: 8759, noEdge: 3241 },
+            3: { calls: 4000, found: 3569, noEdge: 431 },
+        });
+        // The misses are exactly the breaks where the wire leaves a wing:
+        // A 6 (Floor 1 to Floor 3), B 6 to B 8 (Floor 1 to the basement and
+        // up to Floor 2), B 14 (Floor 2 east to west), and on Level 2 the
+        // IP chain, which runs on the roof where no room is.
+        const sorted = (set) => [...set].sort();
+        expect(sorted(missed[1])).toEqual(['A 6']);
+        expect(sorted(missed[2])).toEqual(['A 6', 'B 14', 'B 6', 'B 7', 'B 8', 'IPC 1', 'IPC 2']);
+        expect(sorted(missed[3])).toEqual(['A 6', 'B 14', 'B 6', 'B 7', 'B 8']);
+        for (const level of LEVEL_IDS) expect(plan[level].found + plan[level].noEdge).toBe(plan[level].calls);
     });
 
     // ── 29 ─────────────────────────────────────────────────────────────
@@ -3820,6 +3904,10 @@ test.describe('network-isolation engine', () => {
             const wrong = v.devices.filter((d) => d.status !== null &&
                 d.status !== (ROW[d.id].net === 'A' && route.indexOf(d.id) >= f.at ? 'offline' : 'online'));
             c.check(wrong.length === 0, () => where + ': ' + wrong.map((d) => d.id + '=' + d.status).join(' '));
+            // and the offline list itself, in room order: route[at] to the end
+            const list = v.lists.offline.items.map((x) => x.id);
+            c.check(canon(list) === canon(inRoomOrder(route.slice(f.at))) && v.lists.flaky.items.length === 0,
+                () => where + ': the list ' + list.join(' '));
         };
         NI.deals(1).forEach((f) => sweep(f, 'deal ' + faultText(f)));
         const tally = { stepped: 0, steppedSeeds: 0, reachedBy: null, largest: 0 };
@@ -3844,7 +3932,7 @@ test.describe('network-isolation engine', () => {
             if (stepped) tally.steppedSeeds += 1;
             tally.largest = Math.max(tally.largest, NI.nextShift(1, seed, shift).seed - seed);
         }
-        finish(c, 10 * 2 + SEEDS * 6 * 2 + SEEDS);
+        finish(c, 10 * 3 + SEEDS * 6 * 3 + SEEDS);
         expect(swept).toBe(10 + SEEDS * 6);
         expect(tally).toEqual({ stepped: 2990, steppedSeeds: 1690, reachedBy: 4, largest: 5 });
 
