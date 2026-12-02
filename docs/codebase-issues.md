@@ -17590,3 +17590,18 @@ Open, LOW.
   later level needs a direction, the plans need a north mark first.
 
 Open, LOW.
+
+### 356. The network game's `list` and `addresses` evidence entries are read by nothing *(noticed 2026-12-01 by the agent that mapped the engine for a fourth level; LOW)*
+
+Each level row in `html/scripts/network-isolation-engine.js` lists
+`'list'` and `'addresses'` in its `evidence`, beside the ids of the
+drawings it offers. The engine and the page both filter `evidence`
+down to the drawings, so the two entries change nothing on screen: a
+level cannot withhold the list or the addresses by leaving one out.
+A level that gives the list by address only needs the two entries, or
+a new field on the row, to mean something first. Nothing to change
+until such a level is built; the design notes for one are in
+`docs/site-ideas-and-friction.md`, in the entry that begins "A fourth
+level on his MAC point".
+
+Open, LOW.

@@ -6778,6 +6778,70 @@ the reply he answered, and he did not comment on any level.
   - **Still made up, and said so.** That a MAC goes up with its
     room number on each trunk is this building's rule and the
     assistant's. The game states it as the building's rule.
+- **A fourth level on his MAC point: designed, attacked, not built,
+  2026-12-01 (PR #702).** After playing the three levels he wrote
+  that "having MAC addresses not be in the same sequence as the
+  physical bus" is "always the hardest for me to figure out on real
+  calls" (rulings section 37). Three designers worked apart, each
+  with a prototype engine, and each design went to its own attacker.
+  Nothing in the game changed. What a next attempt should start
+  from:
+  - **What the three designs shared.** The supervisor's list gives
+    the offline controllers by MAC only. The plan shows nothing as
+    offline until the break is found. Every call is a break on
+    Trunk B, and the Trunk B drawing is on offer and complete. Two
+    designs kept the building's MACs. The third gave Trunk B other
+    MACs on that level only.
+  - **The count.** Count the offline controllers, then count that
+    many controllers back from the end of the trunk's wire on its
+    drawing, and stop there. Measured on each of the three
+    prototypes over the calls of 2,000 shifts: the stop finds the
+    break on 12,000 of 12,000 calls. The rule reads no MAC, and the
+    prototype with other MACs scored the same. It works on the
+    built levels too: 12,000 of 12,000 break calls at Level 1,
+    12,000 of 12,000 at Level 2 and 4,000 of 4,000 at Level 3, and
+    a stop one controller nearer the router or the switch finds as
+    many. On the built levels that is one way of reading the
+    drawing, which is what those levels ask for. On a level meant
+    to make the player work the MACs against the wire, it skips
+    the MACs.
+  - **The numbers with no drawing.** With the building's MACs as
+    they are, a break can be dealt at 18 places on Trunk B. A stop
+    at the lowest MAC on the list finds it at 2 of them, and a stop
+    at the highest at 7. An attacker's rule finds it at 17. Trunk
+    B's MACs come in four runs (1 to 6, 7 to 12, 13 to 18, and 30
+    and 31). Take the run that is only partly on the list. If its
+    listed MACs are all odd or all even, stop at the highest of
+    them; if not, stop at the lowest of whichever kind, odd or
+    even, is listed less (the even ones on a tie). If no run is
+    partly listed, stop at the lowest MAC of the first whole run on
+    the list, taking the runs in wire order (1 to 6, then 30 and
+    31, then 13 to 18, then 7 to 12). It misses only the break
+    between B-2 and 208. Without the wire order of the runs,
+    stopping at the highest listed MAC when no run is partly
+    listed, it finds 15 of the 18.
+  - **What the attackers said closing the count would take.** Not
+    designed and not measured. One way: a level whose drawings do
+    not show the whole wire. The engine's data already holds an
+    original drawing of Trunk B from before the east wing job, a
+    sketch of that job with both ends open, and a quote from the
+    building's owner. No level offers them, and the page has no
+    lines for the two drawings and no place for the quote. The
+    other way: a controller that is on the offline list for another
+    reason, which the engine's one fault a call does not allow.
+  - **What a by-address level would have to change first.** A level
+    row's `evidence` lists `'list'` and `'addresses'`, and nothing
+    reads either one (codebase-issues #356). Whether the plan
+    hatches what is offline is a setting of the page, its Offline
+    chip, and no field on a level row turns it off. The page's
+    three level buttons are written into its markup.
+  - **Asked of him, on the board.** Whether on those calls he has a
+    drawing that shows the order of the wire or works the order out
+    himself, and what usually put the MACs out of sequence. If he
+    would rather not answer, the assistant builds a level where no
+    one drawing shows the whole wire, on his earlier words in
+    rulings section 32, "multiple sets of prints you have to deduce
+    from". That level is not designed or tested.
 
 ### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; shipped 2026-11-30)*
 
