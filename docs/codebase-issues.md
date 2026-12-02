@@ -17565,23 +17565,25 @@ Open, LOW.
 
 ### 355. Leftovers from the network game's second part *(noticed 2026-12-01 by the builder and reviewers of PR #701; each LOW)*
 
-- **Two shortcuts still skip the drawing.** The highest-numbered
-  room still online on the trunk, and the highest offline room on
-  the lowest floor with rooms offline. The counts, the reason they
-  work and what closing them would take are in
-  `docs/site-ideas-and-friction.md`, in the entry that begins
-  "Changed on his answers, 2026-12-01". Left in on purpose, and the
-  board asks the owner.
+- **The plan still shows most breaks without the drawing.** Read
+  with no numbers, the break sits where the hatched offline rooms
+  stop along a side of a wing. Two number rules ride on that read,
+  and one of them reads only the offline list. The counts and where
+  the read fails are in `docs/site-ideas-and-friction.md`, in the
+  entry that begins "Changed on his answers, 2026-12-01". Left in
+  on purpose; the board tells the owner so and that he can say
+  otherwise.
 - **The MS/TP lesson's fault table has no row for a device that
   worked and then dropped off alone.** Its first row, "One device
   never appears, everything else fine", lists set-up causes only: a
   MAC above `Max_Master`, wrong baud, swapped polarity, an EOL
   switch on mid-trunk. The owner's fact of 2026-12-01 (rulings
-  section 35) adds a cause for a device that drops later: it has
-  power, and its comm card has failed quietly. No power, the other
-  cause the game uses, is the game's own rule. A row for it would
-  improve `html/education/bacnet-mstp.html`. Not done in this run,
-  which was the game.
+  section 35) adds a cause the row does not list, in his words "an
+  MSTP controller can have power and still be offline on it's own,
+  the comm card doesn't always fail in a violent way". No power, the
+  other cause the game uses, is the game's own rule. A row for it
+  would improve `html/education/bacnet-mstp.html`. Not done in this
+  run, which was the game.
 - **The drawings carry no compass.** The rule about room numbers
   says "one side of a wing" and "the other" for that reason. If a
   later level needs a direction, the plans need a north mark first.

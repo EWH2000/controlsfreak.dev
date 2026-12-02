@@ -6701,23 +6701,27 @@ the reply he answered, and he did not comment on any level.
     calls at Level 1, 28.3% at Level 2 and 36.4% at Level 3, and
     the best pair of two guesses on 55.5%. The engine spec pins the
     counts and holds each of the six to 45% and each pair to 70%.
-  - **Two shortcuts remain, and are left in.** Both read the plan
-    and skip the drawing. A blind reviewer found them: the six
-    tested rules all read the offline list. Over the same break
-    calls, a stop at the highest-numbered room still online on the
-    trunk finds the break on 8,481 of 12,000 at Level 1, 6,331 of
-    12,000 at Level 2 and 2,812 of 4,000 at Level 3. A stop at the
-    highest offline room on the lowest floor with rooms offline
-    finds it on 7,220, 5,501 and 2,157. The first and then the
-    second finds it within two stops on 10,831, 8,297 and 3,444.
-    On the first build the online one found it on 5,541 of 12,000
-    and 2,552 of 4,000, so the renumbering made that shortcut
-    better while it took the lowest-number habit away. They work
-    because the wire runs out along one side of a wing, where the
-    numbers go up, and back along the other, where they go down.
-    Closing them takes a wire that zigzags or numbers that are
-    scattered. The engine spec pins these counts without a bound.
-    The board asks him whether to close them.
+  - **What the renumbering did not close.** A blind reviewer found
+    it: the six tested rules all read numbers off the offline list.
+    Read with no number at all, the plan shows most breaks. With
+    the offline rooms hatched, the break sits where the hatched
+    rooms stop along one side of a wing, or across its far end,
+    and one stop at the online room there finds it on 10,831 of
+    12,000 break calls at Level 1, 8,759 of 12,000 at Level 2 and
+    3,569 of 4,000 at Level 3. The first build scores the same
+    8,759 and 3,569 at its two levels, so no renumbering touches
+    it. It misses only where the wire leaves a wing: to another
+    floor or wing, through the basement, or along the roof. Two
+    number rules ride on the same read. The highest-numbered room
+    still online on the trunk finds the break on 8,481, 6,331 and
+    2,812 of those calls (5,541 of 12,000 and 2,552 of 4,000 on
+    the first build), and it assumes the player knows which trunk
+    a room is on. The highest room on the lowest floor in the
+    offline list finds it on 7,220, 5,501 and 2,157; it reads only
+    the list, so it is a seventh list rule, over the 45% bound.
+    The engine spec pins all of these without a bound. All of it
+    is left in, as the assistant's call, and the board tells him
+    so and that he can say otherwise.
   - **What was not done, and why.** Moving wires: the route lines
     are drawn by hand, and a route that zigzags to beat a habit
     reads false. Changing only the MACs: the lowest room number
@@ -6729,8 +6733,8 @@ the reply he answered, and he did not comment on any level.
     break calls and on 60.2% of Level 1's, so the list's order was
     itself a rule. Room order brings the bottom of the list inside
     the bound. At Level 1 the controller it pointed at can still be
-    picked by number: that is the second of the two shortcuts that
-    remain.
+    picked by number: it is the highest room on the lowest floor in
+    the list.
   - **The same wires.** Against the first build, every dealt fault
     sits on the same network at the same place along its route
     under the new level numbers, over 5,000 seeds a level, and the
