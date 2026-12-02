@@ -6695,22 +6695,42 @@ the reply he answered, and he did not comment on any level.
     number on 72% at both. The fix keeps every wire and renumbers
     the rooms: odd along one side of a wing and even along the
     other, with each MAC going up with its room number on its trunk.
-    After it, six one-glance rules (the top or the bottom of the
-    list, the lowest or the highest room, the lowest or the highest
-    MAC) each find the break on at most 20.2% of break calls at
-    Level 1, 28.3% at Level 2 and 36.4% at Level 3, and the best
-    pair of two guesses on 55.5%. The engine spec pins the counts
-    and holds each rule to 45% and each pair to 70%.
+    After it, six rules that read the offline list (its top or its
+    bottom, the lowest or the highest room, the lowest or the
+    highest MAC) each find the break on at most 20.2% of break
+    calls at Level 1, 28.3% at Level 2 and 36.4% at Level 3, and
+    the best pair of two guesses on 55.5%. The engine spec pins the
+    counts and holds each of the six to 45% and each pair to 70%.
+  - **Two shortcuts remain, and are left in.** Both read the plan
+    and skip the drawing. A blind reviewer found them: the six
+    tested rules all read the offline list. Over the same break
+    calls, a stop at the highest-numbered room still online on the
+    trunk finds the break on 8,481 of 12,000 at Level 1, 6,331 of
+    12,000 at Level 2 and 2,812 of 4,000 at Level 3. A stop at the
+    highest offline room on the lowest floor with rooms offline
+    finds it on 7,220, 5,501 and 2,157. The first and then the
+    second finds it within two stops on 10,831, 8,297 and 3,444.
+    On the first build the online one found it on 5,541 of 12,000
+    and 2,552 of 4,000, so the renumbering made that shortcut
+    better while it took the lowest-number habit away. They work
+    because the wire runs out along one side of a wing, where the
+    numbers go up, and back along the other, where they go down.
+    Closing them takes a wire that zigzags or numbers that are
+    scattered. The engine spec pins these counts without a bound.
+    The board asks him whether to close them.
   - **What was not done, and why.** Moving wires: the route lines
     are drawn by hand, and a route that zigzags to beat a habit
     reads false. Changing only the MACs: the lowest room number
     alone found the break on 72%. Dealing fewer breaks near the
     router: that makes the highest number the new habit.
-  - **The offline list runs in room order.** In building order (top
-    floor first) the bottom of the list was the right stop on 49.5%
-    of Level 3's break calls and on 60.2% of Level 1's, so the
-    list's order was itself a rule. Room order brings both inside
-    the bound.
+  - **The offline list runs in room order.** With the new room
+    numbers and the list in building order (top floor first), its
+    bottom would have been the right stop on 49.5% of Level 3's
+    break calls and on 60.2% of Level 1's, so the list's order was
+    itself a rule. Room order brings the bottom of the list inside
+    the bound. At Level 1 the controller it pointed at can still be
+    picked by number: that is the second of the two shortcuts that
+    remain.
   - **The same wires.** Against the first build, every dealt fault
     sits on the same network at the same place along its route
     under the new level numbers, over 5,000 seeds a level, and the
@@ -6721,12 +6741,12 @@ the reply he answered, and he did not comment on any level.
     can have power and still be offline on it's own, the comm card
     doesn't always fail in a violent way." A new fault kind, `card`:
     the controller has power, its comm card has failed quietly, and
-    it drops off the list alone while the trunk passes through it.
-    It shares the picture of a controller without power, so one
-    name covers both ("One controller offline on its own") and the
-    stop says which. Over seeds 0 to 1999 the lone card is dealt
-    without power on 952 shifts and with a failed comm card on
-    1,048. "Failed quietly" is the assistant's wording.
+    it goes offline alone while the trunk passes through it. It
+    shares the picture of a controller without power, so one name
+    covers both ("One controller offline on its own") and the stop
+    says which. Over seeds 0 to 1999 the lone card is dealt without
+    power on 952 shifts and with a failed comm card on 1,048.
+    "Failed quietly" is the assistant's wording.
   - **One trunk first, his idea.** "start with a 1 network building
     and work your way up". A new Level 1, "One trunk": every call
     is a break on Trunk A, which starts at the router and serves
@@ -6735,6 +6755,11 @@ the reply he answered, and he did not comment on any level.
     Level 3, and each deals what it dealt before under its old
     number. It is one trunk of the same made-up building, not a
     second, smaller building, and that is the assistant's call.
+  - **Two changes to the screen.** On a desktop Level 1 opens with
+    Floor 1 showing, because its one drawing starts there; the
+    first build opened on Floor 2. The other two levels leave the
+    floor as it is. On a phone the three level buttons stack, one
+    to a row. Both are the assistant's calls.
   - **The ladder test, again.** Moves a shift over 2,000 shifts, the
     player who walks the wire against the one who uses all the
     evidence: 32.9 behind at Level 1, 129.1 at Level 2 and 86.0 at
@@ -6744,7 +6769,8 @@ the reply he answered, and he did not comment on any level.
     shift behind at Level 3.
   - **Level numbers in the notes under part one are the old ones.**
     Read each as one higher: what those notes call Level 1 is now
-    Level 2.
+    Level 2. Their room numbers and phone measurements are the
+    first build's as well.
   - **Still made up, and said so.** That a MAC goes up with its
     room number on each trunk is this building's rule and the
     assistant's. The game states it as the building's rule.
