@@ -763,7 +763,7 @@ const NetworkIsolation = (function () {
                   'The fault is never on an IP run. ' +
                   'Name it first, from the list and the drawings. The right name is free and a wrong name costs one move.',
               'In this building a break takes every controller past it on its trunk offline, and none before it. ' +
-                  'In this building a controller offline on its own has no power, or has power and a comm card that has failed quietly. ' +
+                  'Here a controller offline on its own has no power, or has power and a comm card that has failed quietly. ' +
                   'Either way the trunk passes through it, so only that controller is offline. A stop there says which. ' +
                   'No call starts with only the last controller on a trunk offline.',
               'In this building a troublemaker makes every controller on its trunk flaky and takes none offline. ' +
