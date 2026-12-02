@@ -17566,9 +17566,10 @@ Open, LOW.
 ### 355. Leftovers from the network game's second part *(noticed 2026-12-01 by the builder and reviewers of PR #701; each LOW)*
 
 - **The plan still shows most breaks without the drawing.** Read
-  with no numbers, the break sits where the hatched offline rooms
-  stop along a side of a wing. Two number rules ride on that read,
-  and one of them reads only the offline list. The counts and where
+  with no numbers, the break sits where the hatching of offline
+  rooms and roof units stops along a side of a wing or across its
+  far end. Two number rules ride on that read, and one of them
+  reads only the offline list. The counts and where
   the read fails are in `docs/site-ideas-and-friction.md`, in the
   entry that begins "Changed on his answers, 2026-12-01". Left in
   on purpose; the board tells the owner so and that he can say

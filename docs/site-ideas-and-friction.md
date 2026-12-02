@@ -6703,25 +6703,25 @@ the reply he answered, and he did not comment on any level.
     counts and holds each of the six to 45% and each pair to 70%.
   - **What the renumbering did not close.** A blind reviewer found
     it: the six tested rules all read numbers off the offline list.
-    Read with no number at all, the plan shows most breaks. With
-    the offline rooms hatched, the break sits where the hatched
-    rooms stop along one side of a wing, or across its far end,
-    and one stop at the online room there finds it on 10,831 of
-    12,000 break calls at Level 1, 8,759 of 12,000 at Level 2 and
-    3,569 of 4,000 at Level 3. The first build scores the same
-    8,759 and 3,569 at its two levels, so no renumbering touches
-    it. It misses only where the wire leaves a wing: to another
-    floor or wing, through the basement, or along the roof. Two
-    number rules ride on the same read. The highest-numbered room
-    still online on the trunk finds the break on 8,481, 6,331 and
-    2,812 of those calls (5,541 of 12,000 and 2,552 of 4,000 on
-    the first build), and it assumes the player knows which trunk
-    a room is on. The highest room on the lowest floor in the
-    offline list finds it on 7,220, 5,501 and 2,157; it reads only
-    the list, so it is a seventh list rule, over the 45% bound.
-    The engine spec pins all of these without a bound. All of it
-    is left in, as the assistant's call, and the board tells him
-    so and that he can say otherwise.
+    Read with no number at all, the plan shows most breaks. Offline
+    rooms and roof units are hatched, and where the hatching stops
+    along one side of a wing, or across a wing's far end, the
+    online box there is beside the break. One stop at it finds the
+    break on 10,831 of 12,000 break calls at Level 1, 10,759 of
+    12,000 at Level 2 and 3,569 of 4,000 at Level 3. The first
+    build scores the same 10,759 and 3,569 at its two levels, so
+    no renumbering touches it. It misses the breaks where the wire
+    goes to another floor or wing, or through the basement, and no
+    others. Two number rules ride on the same read. The
+    highest-numbered room still online on the trunk finds the
+    break on 8,481, 6,331 and 2,812 of those calls (5,541 of 12,000
+    and 2,552 of 4,000 on the first build), and it assumes the
+    player knows which trunk a room is on. The highest room on the
+    lowest floor in the offline list finds it on 7,220, 5,501 and
+    2,157; it reads only the list, so it is a seventh list rule,
+    over the 45% bound. The engine spec pins all of these without
+    a bound. All of it is left in, as the assistant's call, and
+    the board tells him so and that he can say otherwise.
   - **What was not done, and why.** Moving wires: the route lines
     are drawn by hand, and a route that zigzags to beat a habit
     reads false. Changing only the MACs: the lowest room number
