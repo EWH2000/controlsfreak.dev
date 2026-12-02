@@ -3548,7 +3548,7 @@ test.describe('network-isolation engine', () => {
     });
 
     // ── 28 ─────────────────────────────────────────────────────────────
-    test('28: the lowest-number habit is gone: six list rules are bounded, and what still finds the break is pinned', () => {
+    test('28: the lowest-number habit no longer pays: six list rules are bounded, and what still finds the break is pinned', () => {
         test.setTimeout(30000);
         // The owner, after playing: on the early levels most players
         // instinctively pick the lowest-numbered offline controller, and
@@ -3763,38 +3763,45 @@ test.describe('network-isolation engine', () => {
         for (const level of LEVEL_IDS) expect(cuts[level].lowFloor / cuts[level].calls, 'L' + level + ' lowFloor over 45%').toBeGreaterThan(0.45);
 
         // The plan itself, read with no number, no MAC and no drawing. A
-        // reader who sees only which boxes are hatched stops at the online
-        // side of an edge between online and offline rooms inside a wing:
-        //   1. two rooms side by side along one side of a wing (same floor,
+        // reader who sees only which boxes are hatched (the page hatches an
+        // offline roof unit exactly as it does a room) stops at the online
+        // side of an edge between an online and an offline box inside a
+        // wing. A box is a room or one of the roof's units (RTU-n, AHU-n);
+        // the boiler panels are left out, and would change nothing, each
+        // being alone in its wing.
+        //   1. two boxes side by side along one row of a wing (same floor,
         //      wing and row, cols one apart), one online and one offline:
         //      the online one;
-        //   2. otherwise the two rooms across the far end of a wing (same
-        //      floor and wing, the highest col, one on each row), one
-        //      online and one offline: the online one;
+        //   2. otherwise the two boxes across the far end of a wing (same
+        //      floor and wing, each at the highest col of that floor's
+        //      wing, on different rows), one online and one offline: the
+        //      online one;
         //   3. otherwise there is no edge inside a wing, and it misses.
-        // There is never more than one such edge, and every edge it stops
-        // at is the break: the wire runs along the wing, so neighbours on
-        // the plan are neighbours on the wire. It misses exactly where the
-        // wire leaves a wing. No renumbering changes this reader, and the
-        // first build's two levels (now Levels 2 and 3) score as here.
-        const ROOMS = NI.BUILDING.controllers.filter((r) => isRoom(r.id));
-        const FAR = Math.max(...ROOMS.map((r) => r.col));
-        const edgeStops = (v) => {
+        // There is never more than one edge of either kind, and the edge
+        // it stops at is always the break: the wire runs along the wing,
+        // so neighbours on the plan are neighbours on the wire. It misses
+        // the breaks where the wire goes to another floor or wing, or
+        // through the basement (A 6, B 6, B 7, B 8, B 14), and no others.
+        // No renumbering changes this reader, and the first build's two
+        // levels (now Levels 2 and 3) score as here.
+        const BOXES = NI.BUILDING.controllers.filter((r) => isRoom(r.id) || /^(RTU|AHU)-\d+$/.test(r.id));
+        const farCol = (r) => Math.max(...BOXES.filter((x) => x.level === r.level && x.wing === r.wing).map((x) => x.col));
+        const edgesOf = (v) => {
             const status = {};
             v.devices.forEach((d) => { status[d.id] = d.status; });
             const along = [];
             const across = [];
-            for (const a of ROOMS) {
-                for (const b of ROOMS) {
+            for (const a of BOXES) {
+                for (const b of BOXES) {
                     if (a.id >= b.id || a.level !== b.level || a.wing !== b.wing) continue;
                     const side = a.row === b.row && Math.abs(a.col - b.col) === 1;
-                    const end = a.row !== b.row && a.col === FAR && b.col === FAR;
+                    const end = a.row !== b.row && a.col === farCol(a) && b.col === farCol(b);
                     if (!side && !end) continue;
                     if ((status[a.id] === 'offline') === (status[b.id] === 'offline')) continue;
                     (side ? along : across).push(status[a.id] === 'offline' ? b.id : a.id);
                 }
             }
-            return along.length ? along : across;
+            return { along, across };
         };
         const plan = {};
         const missed = {};
@@ -3809,8 +3816,10 @@ test.describe('network-isolation engine', () => {
                     if (f.kind !== 'break') continue;
                     const key = f.net + ' ' + f.at;
                     if (!memo[key]) {
-                        const stops = edgeStops(NI.view(fresh(level, f)));
-                        edge.check(stops.length <= 1, () => 'L' + level + ' ' + key + ': ' + stops.length + ' edges');
+                        const e = edgesOf(NI.view(fresh(level, f)));
+                        const stops = e.along.length ? e.along : e.across;
+                        edge.check(e.along.length + e.across.length <= 1,
+                            () => 'L' + level + ' ' + key + ': ' + (e.along.length + e.across.length) + ' edges of both kinds');
                         const finds = stops.map((id) => NI.act(fresh(level, f), id).code === 'found');
                         edge.check(finds.every(Boolean), () => 'L' + level + ' ' + key + ': an edge stop that misses');
                         memo[key] = { found: stops.length > 0 && finds.every(Boolean), noEdge: stops.length === 0 };
@@ -3825,16 +3834,17 @@ test.describe('network-isolation engine', () => {
         finish(edge);
         expect(plan).toEqual({
             1: { calls: 12000, found: 10831, noEdge: 1169 },
-            2: { calls: 12000, found: 8759, noEdge: 3241 },
+            2: { calls: 12000, found: 10759, noEdge: 1241 },
             3: { calls: 4000, found: 3569, noEdge: 431 },
         });
-        // The misses are exactly the breaks where the wire leaves a wing:
-        // A 6 (Floor 1 to Floor 3), B 6 to B 8 (Floor 1 to the basement and
-        // up to Floor 2), B 14 (Floor 2 east to west), and on Level 2 the
-        // IP chain, which runs on the roof where no room is.
+        // It misses the breaks where the wire goes to another floor or
+        // wing, or through the basement, and no others: A 6 (Floor 1 up to
+        // Floor 3), B 6 to B 8 (Floor 1 down to the basement's two panels,
+        // and up to Floor 2), B 14 (Floor 2 east to west). The IP chain's
+        // breaks are found: it runs round the roof's west wing.
         const sorted = (set) => [...set].sort();
         expect(sorted(missed[1])).toEqual(['A 6']);
-        expect(sorted(missed[2])).toEqual(['A 6', 'B 14', 'B 6', 'B 7', 'B 8', 'IPC 1', 'IPC 2']);
+        expect(sorted(missed[2])).toEqual(['A 6', 'B 14', 'B 6', 'B 7', 'B 8']);
         expect(sorted(missed[3])).toEqual(['A 6', 'B 14', 'B 6', 'B 7', 'B 8']);
         for (const level of LEVEL_IDS) expect(plan[level].found + plan[level].noEdge).toBe(plan[level].calls);
     });

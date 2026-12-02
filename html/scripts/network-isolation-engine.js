@@ -77,15 +77,16 @@
 //
 // What that does and does not do, as measured over the break calls of
 // seeds 1 to 2000 at each level (engine spec test 28, "the lowest-number
-// habit is gone: six list rules are bounded, and what still finds the
-// break is pinned"):
+// habit no longer pays: six list rules are bounded, and what still finds
+// the break is pinned"):
 //   - The owner found players go first to the lowest number offline,
 //     which on the old numbering found the break
 //     (docs/audits/2026-10-reentry/rulings.md, section 35). The
-//     renumbering takes that habit away. Six rules that read numbers off
-//     the offline list (its top or bottom, the lowest or highest room,
-//     the lowest or highest MAC) are held by the spec to 45% of calls or
-//     less at every level.
+//     renumbering takes away what that habit won: the lowest number
+//     offline now finds the break on at most 3268 of 12000 break calls
+//     (Level 2). Six rules that read numbers off the offline list (its
+//     top or bottom, the lowest or highest room, the lowest or highest
+//     MAC) are held by the spec to 45% of calls or less at every level.
 //   - A seventh rule that reads only the list, the highest room on the
 //     lowest floor in the list (a room's floor is its hundreds digit), is
 //     not under that bound: it finds the break on 7220 of Level 1's 12000
@@ -94,13 +95,14 @@
 //     finds it on 8481, 6331 and 2812, but it assumes the player knows
 //     each room's trunk, which at Levels 2 and 3 only a drawing tells.
 //   - The plan itself, read with no number, no MAC and no drawing, shows
-//     the break wherever the wire runs along a wing: where an online room
-//     and an offline room sit side by side along a wing, or across its
-//     far end, the online one is beside the break. That finds it on 10831
-//     of Level 1's break calls, 8759 of Level 2's and 3569 of Level 3's.
-//     Levels 2 and 3 score exactly as many on the first build (its Levels
-//     1 and 2), and no renumbering can change it. It misses only where
-//     the wire leaves a wing.
+//     most breaks: where an online box and an offline box (a room, or one
+//     of the roof's units) sit side by side along one side of a wing, or
+//     across its far end, the online one is beside the break. That finds
+//     it on 10831 of Level 1's break calls, 10759 of Level 2's and 3569
+//     of Level 3's. Levels 2 and 3 score exactly as many on the first
+//     build (its Levels 1 and 2), and no renumbering can change it. It
+//     misses the breaks where the wire goes to another floor or wing, or
+//     through the basement (A 6, B 6, B 7, B 8 and B 14), and no others.
 // These are left in on purpose and are the owner's to judge. Closing the
 // plan reading would take a wire whose neighbours on the plan are not
 // neighbours on the wire. Do not tidy any of it. The 10.0.9.x addresses
