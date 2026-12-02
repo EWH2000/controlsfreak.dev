@@ -1721,12 +1721,12 @@ Dispositions (the assistant's, not his words):
 - **Designed three ways, attacked, and not built.** Three designs
   were drawn up apart from each other, and each was attacked before
   anything went into the game. On all three, counting the offline
-  controllers
-  back from the end of the trunk's drawn line found every break
-  with no MAC read, so none was built and the game did not change.
-  The design notes are in `docs/site-ideas-and-friction.md`, in the
-  entry that begins "A fourth level on his MAC point". The board
-  asks him two questions about his real calls, and says what the
-  assistant will try, on his "go", if he would rather not answer
-  them.
+  controllers back from the end of the trunk's drawn line found
+  every break with no MAC read, so none was built and the game did
+  not change. The design notes are in
+  `docs/site-ideas-and-friction.md`, in the entry that begins
+  "A fourth level on his MAC point". The board asks him two
+  questions about his real calls, and says what the assistant will
+  try, on his "go", if he would rather not answer them. That level
+  is not designed or tested.
 - **Not a launch.** "almost there" does not make the game public.
