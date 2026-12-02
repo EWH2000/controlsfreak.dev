@@ -33,13 +33,16 @@
 // puts before a name, its accessible names and its frontmatter. Facts of
 // the opening shifts. And some of the engine's sentences, pinned on purpose
 // where a test is about what a reader sees: the act button's "Name the
-// problem first", "Stop at 103" and "Split the trunk past ...", two name
+// problem first", "Stop at 105" and "Split the trunk past ...", two name
 // buttons' words, the list headings, the openings "Found it. " and
-// "Shift done", a score row's "Call N: N moves." opening, the again
-// line, room 209's spoken name and the spoken suffixes ", stopped here"
-// and ", suspect"; and, in test 12, two engine phrases ("Found it", "The
-// break is") the page's script must never hold. Everything else is read
-// from the engine.
+// "Shift done", a score row's "Call N: N moves." opening, the two-stop
+// line's "The list and the drawing pointed here in one move." on Level
+// 1, two of Level 1's notes ("Trunk A drawing: only passes through the
+// riser on this floor." and "Trunk A drawing: nothing on this floor."),
+// the again line, room 111's spoken name and the spoken suffixes ",
+// stopped here" and ", suspect"; and, in test 12, two engine phrases
+// ("Found it", "The break is") the page's script must never hold.
+// Everything else is read from the engine.
 //
 // The theme comes from prefers-color-scheme, which the head bootstrap
 // uses when nothing is stored, so no test writes cf_theme and the storage
@@ -1203,8 +1206,16 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         m.prints['asbuilt-b'] = true;
         const lines = () => page.$$eval('#nfi-all-g polyline', (els) => els.map((e) => e.getAttribute('class')).sort());
         expect(await lines()).toEqual(['nfi-r-a', 'nfi-r-b']);
+        // On Floor 1, where Trunks A and B both run, Level 2 draws both.
+        await show(page, m, 'F1');
+        const floorLines = () => page.$$eval('#nfi-lvl-g polyline', (els) => els.map((e) => e.getAttribute('class')).sort());
+        expect(await floorLines()).toEqual(['nfi-r-a', 'nfi-r-b']);
+        await show(page, m, 'R');
         await pressLevel(page, m, 1);
         expect(await lines(), 'Level 1 draws Trunk A alone').toEqual(['nfi-r-a']);
+        // and on the floor open in the stage, Floor 1 at this width
+        expect(shownOf(m)).toBe('F1');
+        expect(await floorLines(), 'Level 1 draws Trunk A alone on Floor 1').toEqual(['nfi-r-a']);
         await expect(page.locator('#nfi-chip-asbuilt-b')).toHaveCount(0);
         await expectLegend(page, 1, true, 'back on Level 1');
         await expectPageShows(page, m, NI.view(m.shift).startText, 'back on Level 1');
@@ -2155,7 +2166,10 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
 
         await pick(page, m, '308');
         await never('a selection');
-        await show(page, m, 'F3');
+        // a floor other than the picked room's, so the tab is really pressed
+        expect(shownOf(m)).toBe('F3');
+        await show(page, m, 'F2');
+        await expect(page.locator('#nfi-tab-f2')).toHaveAttribute('aria-selected', 'true');
         await never('a tab');
         await page.locator('#nfi-band-f1').click();
         m.lvl = 'F1';

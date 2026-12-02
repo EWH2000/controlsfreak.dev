@@ -222,7 +222,7 @@ eleventyExcludeFromCollections: true
         .nfi-readout .nfi-hint { color: var(--text-dim); }
         .nfi-readout b { color: var(--text-bright); }
         /* Overpass draws the middle dot with no width of its own, so its
-           ink sits on the space after it ("Level 1 ·Which network"). Each
+           ink sits on the space after it ("Level 1 ·One trunk"). Each
            dot the page prints in that face is wrapped in this span, which
            gives back the room (about 4px each side at 15px, as in the
            mockup this page was built from). The text itself is unchanged. */
@@ -1675,8 +1675,8 @@ eleventyExcludeFromCollections: true
         });
 
         // Where a level opens. A level that offers one drawing (Level 1,
-        // Trunk A's) opens on the floor where that drawing's run starts,
-        // the floor its every call begins on: the router's, Floor 1. On a
+        // Trunk A's) opens on the floor of the head that drawing's run
+        // starts from: Trunk A's head is the router, on Floor 1. On a
         // phone the floor behind All floors is set the same way, and a
         // floor already open there moves to it. A level that offers more
         // drawings leaves the floor open as it is. Read from the level's
