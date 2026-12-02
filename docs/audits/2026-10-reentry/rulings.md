@@ -1710,9 +1710,9 @@ Dispositions (the assistant's, not his words):
 - **The three built levels stand.** "I think it's a good difficulty
   for newcomers" is his verdict on them after playing, and they are
   left as they are. His "perfect score" is recorded as he wrote it.
-- **A field fact, in his words.** MAC addresses that are "not in the
-  same sequence as the physical bus" are "always the hardest for me
-  to figure out on real calls", and "it happens more than you'd
+- **A field fact, in his words.** "having MAC addresses not be in
+  the same sequence as the physical bus" is "always the hardest for
+  me to figure out on real calls", and "it happens more than you'd
   think". The game may say that much about real calls and no more.
 - **Read as the word to design the next level.** "maybe this comes
   in later levels" is taken as leave to design one more level around
@@ -1720,11 +1720,13 @@ Dispositions (the assistant's, not his words):
   and he did not rule on what the level should look like.
 - **Designed three ways, attacked, and not built.** Three designs
   were drawn up apart from each other, and each was attacked before
-  anything was built. On all three, counting the offline controllers
-  back from the end of the trunk's drawn line found every break with
-  no MAC read, so none was built and the game did not change. The
-  design notes are in `docs/site-ideas-and-friction.md`, in the entry
-  that begins "A fourth level on his MAC point". The board asks him
-  two questions about his real calls, and says what the assistant
-  will build if he would rather not answer them.
+  anything went into the game. On all three, counting the offline
+  controllers
+  back from the end of the trunk's drawn line found every break
+  with no MAC read, so none was built and the game did not change.
+  The design notes are in `docs/site-ideas-and-friction.md`, in the
+  entry that begins "A fourth level on his MAC point". The board
+  asks him two questions about his real calls, and says what the
+  assistant will try, on his "go", if he would rather not answer
+  them.
 - **Not a launch.** "almost there" does not make the game public.

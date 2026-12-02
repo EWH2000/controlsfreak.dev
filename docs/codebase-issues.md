@@ -17591,13 +17591,15 @@ Open, LOW.
 
 Open, LOW.
 
-### 356. The network game's `list` and `addresses` evidence entries are read by nothing *(noticed 2026-12-01 by the agent that mapped the engine for a fourth level; LOW)*
+### 356. The network game's `list` and `addresses` evidence entries change nothing in the engine or the page *(noticed 2026-12-01 by the agent that mapped the engine for a fourth level; LOW)*
 
 Each level row in `html/scripts/network-isolation-engine.js` lists
 `'list'` and `'addresses'` in its `evidence`, beside the ids of the
 drawings it offers. The engine and the page both filter `evidence`
 down to the drawings, so the two entries change nothing on screen: a
 level cannot withhold the list or the addresses by leaving one out.
+The engine spec pins both entries in its copy of the level rows and
+filters them out where it counts a level's drawings.
 A level that gives the list by address only needs the two entries, or
 a new field on the row, to mean something first. Nothing to change
 until such a level is built; the design notes for one are in

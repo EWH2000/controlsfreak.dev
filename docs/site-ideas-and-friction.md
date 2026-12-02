@@ -6788,10 +6788,11 @@ the reply he answered, and he did not comment on any level.
   from:
   - **What the three designs shared.** The supervisor's list gives
     the offline controllers by MAC only. The plan shows nothing as
-    offline until the break is found. Every call is a break on
-    Trunk B, and the Trunk B drawing is on offer and complete. Two
-    designs kept the building's MACs. The third gave Trunk B other
-    MACs on that level only.
+    offline before the break is found, and on one design nothing
+    after it either. Every call is a break on Trunk B, and the
+    Trunk B drawing is on offer and complete. Two designs kept the
+    building's MACs. The third gave Trunk B other MACs on that
+    level only.
   - **The count.** Count the offline controllers, then count that
     many controllers back from the end of the trunk's wire on its
     drawing, and stop there. Measured on each of the three
@@ -6831,17 +6832,18 @@ the reply he answered, and he did not comment on any level.
     reason, which the engine's one fault a call does not allow.
   - **What a by-address level would have to change first.** A level
     row's `evidence` lists `'list'` and `'addresses'`, and nothing
-    reads either one (codebase-issues #356). Whether the plan
+    in the engine or the page reads either one; the engine spec pins
+    them and filters them out (codebase-issues #356). Whether the plan
     hatches what is offline is a setting of the page, its Offline
     chip, and no field on a level row turns it off. The page's
     three level buttons are written into its markup.
   - **Asked of him, on the board.** Whether on those calls he has a
     drawing that shows the order of the wire or works the order out
     himself, and what usually put the MACs out of sequence. If he
-    would rather not answer, the assistant builds a level where no
-    one drawing shows the whole wire, on his earlier words in
-    rulings section 32, "multiple sets of prints you have to deduce
-    from". That level is not designed or tested.
+    would rather not answer and says "go", the assistant tries a
+    level where no one drawing shows the whole wire, on his earlier
+    words in rulings section 32, "multiple sets of prints you have
+    to deduce from". That level is not designed or tested.
 
 ### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; shipped 2026-11-30)*
 
