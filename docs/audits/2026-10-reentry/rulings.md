@@ -1729,10 +1729,11 @@ Dispositions (the assistant's, not his words):
   questions about his real calls, and says what the assistant will
   try, on his "go", if he would rather not answer them: a level
   where no one drawing shows the whole wire. That fallback level is
-  not designed or tested.
+  not designed or tested. He answered the two questions on
+  2026-12-02 (section 38).
 - **Not a launch.** "almost there" does not make the game public.
 
-## 38. No bus drawings on those calls, and the floor plan stays *(2026-12-02, morning)*
+## 38. Bus drawings mostly missing on those sites, and the floor plan stays *(2026-12-02, morning)*
 
 The board had asked him two questions about the calls where the
 MACs are out of sequence (section 37). He answered, in full:
@@ -1754,13 +1755,14 @@ MACs are out of sequence (section 37). He answered, in full:
 > know.
 
 Dispositions (the assistant's, not his words):
+
 - **Stopping was right.** "I'm glad you stopped. I'd rather nothing
   at all then junk so I appreciate the honesty." The pass before
   this one ended with three designs broken and nothing built
   (section 37). His sentence is taken as his word on how such a pass
   should end: when the attack breaks a design, nothing is built and
   he is told so. That reading is the assistant's.
-- **No bus drawings on those sites, in his words.** On "smaller
+- **Bus drawings on those sites, in his words.** On "smaller
   sites or schools which have run on a low budget and switched
   contractors many times" the bus drawings "most of the time do not
   exist", and he has "to work strictly based off MAC and floorplan
@@ -1771,8 +1773,8 @@ Dispositions (the assistant's, not his words):
   to the massive visual appeal and immersion factor." The assistant
   reads "it" as the floor plan and "here" as the game. The designs
   of the pass before had the plan hatch nothing before the break was
-  found; a level built on this answer keeps the plan and its
-  hatching.
+  found. He did not mention the hatching; the assistant reads his
+  answer as keeping it too.
 - **How the MACs go out of sequence, in his words.** "The most
   common way" is "by jumping to a mechanical room, mezzanine, or
   hallway/vestibule unit"; "later jobs changing the network also
@@ -1789,23 +1791,25 @@ Dispositions (the assistant's, not his words):
   lead to more questions, just let me know." It helps: with no
   drawing of the wire there is no drawn line to count along, and
   counting along the drawn line is what broke the three designs of
-  the pass before. It leaves one question, asked of him in the
-  session and on the board: at a controller, how does he work out
-  where the wire goes next?
+  the pass before. It leaves one question, asked of him on the
+  board: at a controller, how does he work out where the wire goes
+  next?
 - **Designed four ways from his answer, attacked, and not built.**
   Four designs were drawn up apart from each other on his answer.
   Each plays a wire that no drawing in the game shows, offers no
   drawing of it, and keeps the floor plan with its hatching. Each
   was attacked before anything went into the game. Three fell at
-  the first attack. The fourth held against one attacker and then
-  fell to each of three more. Nothing was built and the game did not
-  change. The design notes are in `docs/site-ideas-and-friction.md`,
-  in the entry that begins "A level with no drawings". The board
-  tells him what was found and asks two questions: the one above,
-  and which kind of harder he means, a call with a right first stop
-  that takes skill to read, or a call the evidence does not settle,
-  where a good read means fewer stops. On his "try again" the
-  assistant makes one more pass at the second kind and builds it,
-  hidden, only if it holds.
+  the first attack. The fourth held against one attacker. Three
+  more each found a short rule that scored close to a reader who
+  sketches the likeliest wire, and the assistant judged that it had
+  not held. Nothing was built and the game did not change. The
+  design notes are in `docs/site-ideas-and-friction.md`, in the
+  entry that begins "A level with no drawings". The board tells him
+  what was found and asks two questions: the one about where the
+  wire goes next, and which kind of harder he means, a call with a
+  right first stop that takes skill to read, or a call the evidence
+  does not settle, where a good read means fewer stops. On his "try
+  again" the assistant makes one more pass at the second kind and
+  builds it, hidden, only if it holds.
 - **Not a build order, and not a launch.** Nothing in his message
   asks for a level to be built or makes the game public.

@@ -6843,28 +6843,32 @@ the reply he answered, and he did not comment on any level.
     would rather not answer and says "go", the assistant tries a
     level where no one drawing shows the whole wire, on his earlier
     words in rulings section 32, "multiple sets of prints you have
-    to deduce from". That level is not designed or tested.
+    to deduce from". That level is not designed or tested. He
+    answered the two questions on 2026-12-02 (rulings section 38).
 - **A level with no drawings: four designs, each attacked, none
   built, 2026-12-02.** He answered the board's two questions (rulings
-  section 38): on those sites the bus drawings "most of the time do
-  not exist", he works "strictly based off MAC and floorplan alone",
-  and the floor plan stays. Four designers worked apart, each with a
-  prototype beside an unchanged copy of the engine, and each design
-  went to its own attacker. Nothing in the game changed. On each
+  section 38): on "smaller sites or schools which have run on a low
+  budget and switched contractors many times" the bus drawings "most
+  of the time do not exist", "you have to work strictly based off
+  MAC and floorplan alone, if the system has a floorplan", and the
+  floor plan stays in the game. Four designers worked apart, each
+  with a prototype beside the unchanged engine, and each design went
+  to its own attacker. Nothing in the game changed. On each
   prototype Levels 1 to 3 dealt the same calls as the built engine
-  on seeds 1 to 2,000 (6,000 of 6,000 shifts). Every figure below is
-  over the 12,000 calls of 2,000 shifts, and "finds" counts the
-  calls where the first stop found the break. What a next attempt
-  should start from:
+  on seeds 1 to 2,000 (6,000 of 6,000 shifts). Every count of finds
+  in this entry is over the 12,000 calls of 2,000 shifts, and
+  "finds" counts the calls where the first stop found the break.
+  What a next attempt should start from:
   - **What the four shared, on the assistant's brief.** No drawing
     of the wire is on offer. The plan hatches what is offline and
     every box shows its MAC. The wire is one that no drawing in the
     game shows: three designs play a made-up wing or annex, the
     fourth deals a new wire across floors the game already draws,
     and all four deal from the seed for each shift. The room MACs
-    follow the wire, whole or in stretches, and units that are not
-    rooms (vestibule, mezzanine, mechanical room, hallway) are
-    where they do not.
+    follow the wire, whole or in stretches. In all four, units that
+    are not rooms (vestibule, mezzanine, mechanical room, hallway)
+    break that; in the fourth a later job and a stretch numbered in
+    no order break it too.
   - **"The screen decides": fell.** The level states a rule of the
     building: classroom MACs follow the trunk, and each of three
     odd units is wired out from the classroom it is drawn against
@@ -6888,29 +6892,36 @@ the reply he answered, and he did not comment on any level.
     for each closed call. The intended reader is an exact search
     over every wire the stated rule allows (12,000 of 12,000, 6.00
     stops a shift); its designer could show no method of a person's
-    size that reaches it. A two-sentence rule that compares today's
-    list with the nearest bigger and nearest smaller history lines,
-    and never uses the stated rule or where the odd units are,
-    finds 11,382 at 6.37 stops a shift. The lowest offline MAC
-    alone finds 5,854.
+    size that reaches it. A rule whose first stop takes two
+    sentences compares today's list with the nearest bigger and
+    nearest smaller history lines, and never uses the stated rule
+    or where the odd units are drawn. It finds 11,000 to 11,382,
+    depending on its tie and follow-up order, and the best order
+    takes 6.37 stops a shift. The lowest offline MAC alone finds
+    5,854.
   - **"A move decides": held once, then fell.** An annex of twelve
     rooms and four odd units: one in the vestibule, one on the
     mezzanine, two in the mechanical room. Each job's room MACs run
     one way along the wire, up or down. A shift is one of three
-    kinds, his three causes: jumps only; a later job of four rooms
-    with its own run of MACs; or four rooms numbered in no order.
-    Each odd piece sits where the plan suggests 7 times in 10 and
-    anywhere otherwise, so the screen does not settle every call. A
-    stop that misses at a live controller names the controllers
-    past it on the wire, as the trunk lesson's split does.
-    - First attack: held. Its best two-sentence rule, which leans
-      on the shift's earlier calls, found 10,229 at 7.67 stops a
-      shift.
-    - Second attack, three attackers apart. Their yardstick was a
-      reader that sketches the one likeliest wire: 10,059 finds and
-      7.18 stops a shift on one screen, 11,062 and 6.55 with the
-      shift's earlier calls. Each found a two-sentence rule within
-      5 points of its finds or 10% of its stops.
+    kinds, after his three causes: jumps only; a later job of four
+    rooms with its own run of MACs; or four rooms numbered in no
+    order. Each odd piece sits where the plan suggests 7 times in
+    10 and anywhere otherwise, so the screen does not settle every
+    call. A stop that misses at a live controller names the
+    controllers that dropped, the ones between it and the break,
+    as the trunk lesson's split does.
+    - The yardstick for both attacks was a reader that sketches
+      the one likeliest wire: 10,059 finds and 7.18 stops a shift
+      on one screen, 11,062 and 6.55 with the shift's earlier
+      calls. The bar was a two-sentence rule within 5 points of
+      its finds or 10% of its stops.
+    - First attack: held, in the attacker's word narrowly. Its
+      best two-sentence rule leaned on the earlier calls and found
+      10,229 at 7.67 stops a shift, outside the bar. A five-clause
+      stack of its rules found 10,660 at 7.21: inside the bar on
+      finds, and not a two-sentence rule.
+    - Second attack, three attackers apart. Each found a short
+      rule inside the bar, two of them two sentences long.
       - List and MACs only, 47 words: "One controller online, or
         MR-1 and MR-2 differ: stop at the online one. Otherwise
         take the highest two room MACs in a row, one online, one
@@ -6923,37 +6934,42 @@ the reply he answered, and he did not comment on any level.
         edge to stop on: 10,654 finds, 6.75 stops a shift.
       - With the shift's earlier calls, 46 words: 10,531 to 10,543
         finds, 6.97 to 7.01 stops a shift. On the sixth call it
-        finds 1,956 or 1,957 of 2,000.
+        finds 1,956 to 1,961 of 2,000.
     - For scale, on one screen: the lowest offline MAC finds 3,613.
       The online room at the edge in MAC order finds 7,339 to
-      7,791, depending on what the rule does when there is no such
-      edge. A reader that weighs every wire the screen allows finds
-      11,259 at 6.41 stops a shift.
+      7,791, depending on which edge it takes when the MACs show
+      more than one. A reader that weighs every wire the screen
+      allows finds 11,259 at 6.41 stops a shift. That reader is
+      given the deal's 7-in-10 tendency, which the screen does not
+      state; without it, it finds 10,490 at 6.87.
     - What gave it away, each a property of the deal. MR-1 and MR-2
       are dealt as one piece, so they are next to each other on all
       2,000 wires; when one is online and the other is not (1,114
       calls) the online one is beside the break every time. A break
       just past the first controller leaves one controller online
-      (1,066 calls), and it is a find every time. The later job is
-      always rooms 409 to 412. The no-order stretch shuffles the
-      MACs and not the wire, which still crosses the plan in the
-      pattern the other eight rooms show. And one wire serves a
-      whole shift, so each closed call hands the next ones part of
-      its order.
-    - The split is worth little to a reader. With "what dropped"
-      taken out of every result, the weighing reader goes from 6.41
-      stops a shift to 6.42 and the plan-tracing rule from 6.75 to
-      6.84. The 47-word rule goes from 7.90 to 9.40 in the
-      assistant's own code, which picks blind once the two
+      (1,066 calls), and it is a find every time. The no-order
+      stretch shuffles the MACs and not the wire, which still
+      crosses the plan in the pattern the other eight rooms show.
+      And one wire serves a whole shift, so each closed call hands
+      the next ones part of its order. Also fixed in the deal,
+      though no rule tried leaned on it: the later job is always
+      rooms 409 to 412.
+    - The split is worth little to the careful readers. With "what
+      dropped" taken out of every result, the weighing reader goes
+      from 6.41 stops a shift to 6.42 and the plan-tracing rule
+      from 6.75 to 6.84. The 47-word rule goes from 7.90 to 9.40 in
+      the assistant's own code, which picks blind once the two
       sentences run out.
     - A person who follows only the rules the level states on
-      screen finds 8,665, below the 47-word rule. Those rules say
-      the odd units were picked up "wherever the wire jumped to
-      them". A person told that an odd unit is usually wired from
-      the rooms nearest it finds 10,778 at 6.72 stops a shift.
+      screen, reading one screen at a time, finds 8,665, below the
+      47-word rule. Those rules say the odd units were picked up
+      "wherever the wire jumped to them". A person told that an odd
+      unit is usually wired from the rooms nearest it finds 10,778
+      at 6.72 stops a shift, also on one screen.
     - Its par, the shorter of two lists of where the break can be,
-      held as a bound on all 12,000 calls. It sums to 12.75 a
-      shift, so it does not tell these players apart.
+      held on all 12,000 calls as a bound for a player who works
+      that list. It sums to 12.75 a shift, so it does not tell
+      these players apart.
   - **What the two passes add up to (the assistant's reading, not
     a proof).** Seven designs so far. In six the evidence settles
     every call, and each fell to a rule of a sentence or two that
@@ -6971,8 +6987,8 @@ the reply he answered, and he did not comment on any level.
     usually wired from the rooms nearest it. Decide whether one
     wire should serve a whole shift, since the earlier calls then
     give the later ones away. Drop the split unless his answer to
-    the board's question gives it a reason. Then attack it twice,
-    as here, before building.
+    the board's question about where the wire goes next gives it a
+    reason. Then attack it twice, as in this pass, before building.
   - **For any level with a hidden wire.** The page opens each level
     on one fixed seed, and its "Same shift again" button replays a
     shift. On a level whose wire is hidden, both hand a returning
