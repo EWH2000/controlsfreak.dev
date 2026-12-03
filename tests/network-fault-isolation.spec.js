@@ -26,7 +26,19 @@
 // `data-nfi-of="<device id>"`, which is how a check here knows which box
 // a mark is on, rather than only how many there are.
 //
-// THE NUMBERS. Tests are numbered and named 1 to 32 in a fixed order,
+// LEVEL 4, THE DEPOTS (tests 33 to 44). The fourth level is not the
+// building: its row carries `plan: 'depot'`, and its rules and words are
+// the facade's (/scripts/network-trace-engine.js, window.NetworkTrace),
+// which hands Levels 1 to 3 straight through to the engine above. The
+// page reaches only the facade. This file keeps `NI`, the building's
+// engine loaded alone, for the mirror of Levels 1 to 3, so a facade that
+// bent one of those levels would show here as a page that no longer
+// matches; and it loads both files into one realm as `NT`, the way the
+// page does, for Level 4. Its helpers are under "Level 4: the depots".
+// The facade's own rules and sentences are held to a written-out copy in
+// tests/network-trace-engine.spec.js, not here.
+//
+// THE NUMBERS. Tests are numbered and named 1 to 44 in a fixed order,
 // and comments refer to them by number. The strings written out here are
 // of three kinds. The page's own: its headings, intro, the legend's fixed
 // rows, scope note, readout hints, moves line, the "No. " and "Yes. " it
@@ -66,7 +78,16 @@ const SOURCE   = path.join(ROOT, 'html', 'simulators', SLUG + '.html');
 const BUILT    = path.join(SITE, 'simulators', SLUG + '.html');
 const ENGINE   = path.join(ROOT, 'html', 'scripts', 'network-isolation-engine.js');
 
+const TRACE    = path.join(ROOT, 'html', 'scripts', 'network-trace-engine.js');
 const NI = vm.runInNewContext(fs.readFileSync(ENGINE, 'utf8') + '\n; NetworkIsolation;', {});
+// The facade the page reaches, loaded as the page loads it: the building's
+// engine first, then the facade, in one realm.
+const NT = (() => {
+    const realm = vm.createContext({});
+    vm.runInContext(fs.readFileSync(ENGINE, 'utf8'), realm);
+    vm.runInContext(fs.readFileSync(TRACE, 'utf8'), realm);
+    return vm.runInContext('NetworkTrace', realm);
+})();
 // Objects made inside the vm carry that realm's prototypes; a JSON round
 // trip makes them plain for toEqual.
 const plain = (v) => JSON.parse(JSON.stringify(v));
@@ -136,7 +157,7 @@ const INLINE_SCRIPT = (() => {
 
 // The engine members the page's inline script uses today, and the only
 // ones it may use (test 12). The specs-only members are never on it.
-const PAGE_ENGINE_MEMBERS = ['BUILDING', 'LEVELS', 'OPENING', 'act', 'againText', 'describe', 'name', 'newShift',
+const PAGE_ENGINE_MEMBERS = ['BUILDING', 'LEVELS', 'OPENING', 'PLAN', 'act', 'againText', 'describe', 'name', 'newShift',
     'nextCall', 'nextShift', 'notes', 'printText', 'view'];
 const SPEC_ONLY_MEMBERS = ['deals', 'shiftFrom', 'read', 'player', 'truth'];
 
@@ -206,7 +227,8 @@ function codeOnly(src) {
 }
 
 // Every use of the engine in a script's code. The global is reached once,
-// as `const NI = window.NetworkIsolation;`, and every other NI must be a
+// as `const NI = window.NetworkTrace;` (the facade: the building's engine
+// is never named), and every other NI must be a
 // member access, NI.name. Anything else (NI['read'], an alias such as
 // `= NI`, a destructuring from NI, NI passed along) is reported as bad,
 // since it could reach a member the list below never sees.
@@ -215,9 +237,11 @@ function engineUses(script) {
     const bad = [];
     const members = new Set();
     let uses = 0;
-    const globals = (code.match(/NetworkIsolation/g) || []).length;
-    const bind = /\bconst NI = window\.NetworkIsolation;/.exec(code);
-    if (globals !== 1 || !bind) bad.push('the engine global is named ' + globals + ' times, not once as const NI = window.NetworkIsolation;');
+    const globals = (code.match(/NetworkTrace/g) || []).length;
+    const bind = /\bconst NI = window\.NetworkTrace;/.exec(code);
+    if (globals !== 1 || !bind) bad.push('the engine global is named ' + globals + ' times, not once as const NI = window.NetworkTrace;');
+    const under = (code.match(/NetworkIsolation/g) || []).length;
+    if (under) bad.push('the engine under the facade is named ' + under + ' times: the page reaches the facade only');
     if (/\b(window|globalThis|self)\s*\[/.test(code)) bad.push('bracket access on the global object');
     const declAt = bind ? bind.index + 'const '.length : -1;
     for (const mm of code.matchAll(/(?<![\w$.])NI(?![\w$])/g)) {
@@ -746,15 +770,15 @@ async function expectLevelButtonsFit(page, where) {
                 clipped: el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1, lines: lines.size };
         });
     });
-    expect(b.map((x) => x.id), where).toEqual(['nfi-level-1', 'nfi-level-2', 'nfi-level-3']);
+    expect(b.map((x) => x.id), where).toEqual(NT.LEVELS.map((row) => 'nfi-level-' + row.id));
+    expect(b.map((x) => x.id), where).toEqual(['nfi-level-1', 'nfi-level-2', 'nfi-level-3', 'nfi-level-4']);
     for (const x of b) {
         expect(x.clipped, where + ': ' + x.text + ' clipped').toBe(false);
         expect(x.lines, where + ': ' + x.text + ' on one line').toBe(1);
         expect(x.left >= 0 && x.right <= x.vw, where + ': ' + x.text + ' inside the window').toBe(true);
         expect(Math.abs(x.left - x.groupLeft) <= 0.5 && Math.abs(x.right - x.groupRight) <= 0.5, where + ': ' + x.text + ' the full width').toBe(true);
     }
-    expect(b[1].top, where + ': stacked').toBeGreaterThanOrEqual(b[0].bottom);
-    expect(b[2].top, where + ': stacked').toBeGreaterThanOrEqual(b[1].bottom);
+    for (let i = 1; i < b.length; i++) expect(b[i].top, where + ': stacked').toBeGreaterThanOrEqual(b[i - 1].bottom);
     return b;
 }
 
@@ -999,6 +1023,522 @@ async function contrastSweep(page) {
     });
 }
 
+// ── Level 4: the depots ────────────────────────────────────────────────
+// The level whose row carries `plan: 'depot'`, mirrored on NT. The page's
+// own words for this level are written out here: the plan's words, the
+// place it gives each box, the headings, the key, and the scope note.
+// The engine's words are read from the engine, but for the few pinned in
+// the tests below where a test is about what a reader sees.
+const DEPOT_ROW = NT.LEVELS.find((row) => row.plan === 'depot');
+const DEPOT = DEPOT_ROW.id;
+const PLAN = plain(NT.PLAN);
+const BOX_IDS = PLAN.boxes.map((b) => b.id);
+const boxSel = (id) => '#nfi-box-' + lower(id);
+const SIDE_WORD = { N: 'north', E: 'east', S: 'south', W: 'west' };
+const placeOf = (id) => {
+    const b = PLAN.boxes.find((x) => x.id === id);
+    if (b.kind === 'room') return SIDE_WORD[b.side] + ' side';
+    return PLAN.heaterHall[id] ? SIDE_WORD[PLAN.heaterHall[id]] + ' hall' : 'mezzanine';
+};
+const boxName = (d) => d.label + ', ' + placeOf(d.id) + ', ' + d.address + ', ' + d.status + (d.stopped ? ', stopped here' : '');
+const PLAN_WORDS = ['North side', 'South side', 'West side', 'East side', 'north hall', 'south hall', 'west hall', 'east hall',
+    'west end', 'Mezzanine', 'east end', 'Vehicle bay', 'Panel', 'Lobby'];
+const LEGEND_IP = 'Triangle: a room with an IP controller.';
+const SKETCH_HEAD = ' · how the trunk ran: the sketch you leave on site';
+// The key's rows; its last row says what the cross marks on this call.
+const SKETCH_KEY = ['Wire order from the panel', "Splice, or the trunk's end, that shows", "Splice, or the trunk's end, well hidden"];
+const KEY_CABLE = 'The break, somewhere in the dashed cable';
+const KEY_SPLICE = 'The break: a splice come apart';
+const PLAN_FOLD = 'The plan in words';
+const SCOPE_DEPOT = 'The depots are made up and simpler than real ones. One thing is wrong on each call, and it is always a ' +
+    'break in the trunk. A real call can have more than one fault, and faults of kinds this page does not model. Here ' +
+    'a break only cuts controllers off. On a real trunk a break also leaves the still-connected section without the ' +
+    'terminator that sat at the far end. It is practice at tracing a trunk with no drawing, not a procedure.';
+// What the live region says as a depot call opens: the call, then each
+// person on site, in the words the page shows for them.
+const openingSaid = (v) => v.jobText + v.says.map((q) => ' ' + q.who + ': ' + q.text).join('');
+const stopsLine = (v) => 'Stops on this call: ' + v.moves.total + '. This shift: ' +
+    (v.notes.reduce((n, c) => n + c.log.length + 1, 0) + v.moves.total) + '.';
+// Spec-only: the wire as dealt, and a box whose stop closes the call (the
+// last live box before the break). The page may use neither (test 12).
+const dealtWire = (shift) => plain(NT.truth(shift)).W.map((i) => BOX_IDS[i]);
+const findStop = (shift) => BOX_IDS[NT.truth(shift).lNode];
+// The break in words for the two places it lies between, worked out here
+// from the engine's reveal (view().reveal, the same thing the page is
+// given), so it checks the page's wording and not the reveal itself.
+// breakPhrase is in the engine's order, live end first, as the engine's
+// own find line says it. pagePhrase is the page's: where only one end is
+// a splice, the plain box comes first.
+const breakPhrase = (rv) => {
+    const spliced = new Set(rv.splices.map((sp) => sp.id));
+    const end = (id) => (spliced.has(id) ? 'the splice above ' + id : id);
+    return rv.break.at ? 'at the splice above ' + rv.break.at : 'between ' + end(rv.break.up) + ' and ' + end(rv.break.down);
+};
+const pagePhrase = (rv) => {
+    const spliced = new Set(rv.splices.map((sp) => sp.id));
+    if (rv.break.at) return 'at the splice above ' + rv.break.at;
+    const up = spliced.has(rv.break.up);
+    const down = spliced.has(rv.break.down);
+    if (up && down) return 'between the splice above ' + rv.break.up + ' and the splice above ' + rv.break.down;
+    if (up) return 'between ' + rv.break.down + ' and the splice above ' + rv.break.up;
+    if (down) return 'between ' + rv.break.up + ' and the splice above ' + rv.break.down;
+    return 'between ' + rv.break.up + ' and ' + rv.break.down;
+};
+
+async function openDepot(page, opts) {
+    const o = await open(page, opts);
+    await page.locator('#nfi-level-' + DEPOT).click();
+    await expect(page.locator('#nfi-level-' + DEPOT)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#nfi-view-depot')).toBeVisible();
+    const shift = NT.newShift(DEPOT, NT.OPENING[DEPOT]);
+    await expect(page.locator('#nfi-job-text')).toHaveText(NT.view(shift).jobText);
+    return { errors: o.errors, shift };
+}
+// A stop at a box, on the page and on the mirror. The result line is the
+// engine's whole line, every time.
+async function stopBox(page, shift, id) {
+    await page.locator(boxSel(id)).click();
+    await page.locator('#nfi-act').click();
+    const r = plain(NT.act(shift, id));
+    await expect(page.locator('#nfi-result')).toHaveText(r.text);
+    expect(await page.locator('#nfi-result').evaluate((el) => el.textContent)).toBe(r.text);
+    return r;
+}
+async function nextDepot(page, shift) {
+    await page.locator('#nfi-next').click();
+    const r = plain(NT.nextCall(shift));
+    await expect(page.locator('#nfi-next')).not.toHaveAttribute('aria-busy', 'true');
+    await expect(page.locator('#nfi-job-text')).toHaveText(NT.view(shift).jobText);
+    return r;
+}
+// New shift with the seed the page will draw, as pressNew does for the
+// building: the mirror's next shift from the same seed.
+async function newDepotShift(page, shift, seed) {
+    await page.evaluate((x) => { Math.random = () => x; }, (seed + 0.5) / 4294967296);
+    await page.locator('#nfi-new').click();
+    const next = NT.nextShift(DEPOT, seed, shift);
+    await expect(page.locator('#nfi-new')).not.toHaveAttribute('aria-busy', 'true');
+    await expect(page.locator('#nfi-job-text')).toHaveText(NT.view(next).jobText);
+    await expect(page.locator('#nfi-moves')).toHaveText('Stops on this call: 0. This shift: 0.');
+    return next;
+}
+// The page against the engine's view of a depot call: the call, what is
+// said, the list, the log, the stops line, every box's spoken name and
+// which box carries which mark.
+async function expectDepotShows(page, shift, where) {
+    const v = plain(NT.view(shift));
+    const got = await page.evaluate(() => {
+        const txt = (id) => document.getElementById(id).textContent;
+        const of = (sel) => Array.from(document.querySelectorAll('#nfi-depot-g ' + sel)).map((e) => e.getAttribute('data-nfi-of')).sort();
+        return {
+            job: txt('nfi-job-text'),
+            says: document.getElementById('nfi-says').hidden ? [] : Array.from(document.querySelectorAll('#nfi-says .nfi-says-one'))
+                .map((d) => ({ who: d.querySelector('p.nfi-says-who').textContent, text: d.querySelector('blockquote.nfi-says-text').textContent })),
+            head: txt('nfi-offl-hd'),
+            offline: Array.from(document.querySelectorAll('#nfi-offl li')).map((li) => li.textContent),
+            online: txt('nfi-onl'),
+            log: Array.from(document.querySelectorAll('#nfi-log-list li')).map((li) => li.textContent),
+            none: document.getElementById('nfi-log-none').hidden,
+            moves: txt('nfi-moves'),
+            hd: txt('nfi-depot-hd'),
+            names: Array.from(document.querySelectorAll('.nfi-box')).map((b) => b.getAttribute('aria-label')),
+            hatch: of('.nfi-pat-off'),
+            wash: of('.nfi-wash'),
+            tri: of('.nfi-ip-mark'),
+            stop: of('.nfi-stop'),
+            ids: Array.from(document.querySelectorAll('#nfi-depot-g text.nfi-t-id, #nfi-depot-g text.nfi-t-eq')).map((t) => [t.getAttribute('data-nfi-of'), t.textContent]),
+            tags: Array.from(document.querySelectorAll('#nfi-depot-g text.nfi-t-tag')).map((t) => [t.getAttribute('data-nfi-of'), t.textContent]),
+            next: document.getElementById('nfi-next').getAttribute('aria-disabled'),
+            chip: document.getElementById('nfi-chip-off').getAttribute('aria-pressed'),
+        };
+    });
+    const offline = v.devices.filter((d) => d.status === 'offline').map((d) => d.id).sort();
+    const on = got.chip === 'true';
+    expect(got.job, where).toBe(v.jobText);
+    expect(got.says, where).toEqual(v.says.map((q) => ({ who: q.who + ':', text: q.text })));
+    expect(got.head, where).toBe(v.lists.offline.head);
+    expect(got.offline, where).toEqual(v.lists.offline.items.map((it) => it.short + ' ' + it.address));
+    expect(got.online, where).toBe(v.lists.online);
+    expect(got.moves, where).toBe(stopsLine(v));
+    expect(got.hd, where).toBe('Depot ' + v.depot + (v.reveal ? SKETCH_HEAD : ''));
+    expect(got.names, where).toEqual(v.devices.map(boxName));
+    expect(got.hatch, where + ': hatched').toEqual(on ? offline : []);
+    expect(got.wash, where + ': washed').toEqual(on ? offline : []);
+    expect(got.tri, where + ': triangles').toEqual(v.devices.filter((d) => d.ip).map((d) => d.id).sort());
+    expect(got.stop, where + ': stopped marks').toEqual(v.devices.filter((d) => d.stopped).map((d) => d.id).sort());
+    expect(Object.fromEntries(got.ids), where).toEqual(Object.fromEntries(v.devices.map((d) => [d.id, d.short])));
+    expect(Object.fromEntries(got.tags), where).toEqual(Object.fromEntries(v.devices.map((d) => [d.id, d.ip ? d.address.replace(/^IP\s+/, '') : d.address])));
+    // The log: the engine's misses, whole, in order; on a closed call the
+    // find's whole line after them.
+    expect(got.log.slice(0, v.log.length), where).toEqual(v.log.map((row) => row.text));
+    expect(got.log.length, where).toBe(v.log.length + (v.reveal ? 1 : 0));
+    expect(got.none, where).toBe(got.log.length > 0);
+    expect(got.next, where).toBe(v.phase === 'closed' ? 'false' : 'true');
+    return v;
+}
+
+// Everything in the card that could carry a box's name, in document
+// order: each element's attribute values (but the ones that are geometry)
+// and then its own text. From it, the longest run of boxes that is also a
+// run of the wire as dealt.
+async function wireRun(page, wire) {
+    const stream = await page.evaluate((ids) => {
+        const esc = (s) => s.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+        const rx = new RegExp('(?<![\\w.-])(' + ids.map(esc).join('|') + ')(?![\\w-]|\\.\\d)', 'g');
+        const GEOMETRY = new Set(['x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'd', 'points', 'width', 'height', 'transform', 'viewBox', 'style']);
+        const out = [];
+        const take = (str) => { for (const m of String(str).matchAll(rx)) out.push(m[1]); };
+        for (const el of document.getElementById('nfi-card').querySelectorAll('*')) {
+            for (const a of el.attributes) if (!GEOMETRY.has(a.name)) take(a.value);
+            for (const n of el.childNodes) if (n.nodeType === 3) take(n.textContent);
+        }
+        return out;
+    }, BOX_IDS);
+    return { stream, run: longestRun(stream, wire) };
+}
+function longestRun(stream, wire) {
+    let best = 0;
+    for (const dir of [wire, wire.slice().reverse()]) {
+        for (let i = 0; i < stream.length; i++) {
+            const at = dir.indexOf(stream[i]);
+            let n = 0;
+            while (at + n < dir.length && i + n < stream.length && stream[i + n] === dir[at + n]) n += 1;
+            if (n > best) best = n;
+        }
+    }
+    return best;
+}
+
+// The sketch on a closed call, against the wire as dealt.
+async function expectSketch(page, shift, where) {
+    const v = plain(NT.view(shift));
+    const rv = v.reveal;
+    const wire = dealtWire(shift);
+    expect(rv, where + ': the engine has revealed the wire').toBeTruthy();
+    expect(rv.wire, where + ': sanity, the revealed wire is the dealt wire').toEqual(wire);
+    const s = await page.evaluate(() => {
+        const g = document.getElementById('nfi-depot-g');
+        const mid = (el) => { const b = el.getBBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+        const box = (el) => { const b = el.getBBox(); return [b.x, b.y, b.width, b.height]; };
+        const marks = Array.from(g.querySelectorAll('#nfi-sketch-marks [data-nfi-seq]')).map((el) => ({
+            seq: Number(el.getAttribute('data-nfi-seq')), of: el.getAttribute('data-nfi-of'), tag: el.tagName.toLowerCase(),
+            cls: Array.from(el.classList).sort().join(' '), at: mid(el), dashed: getComputedStyle(el).strokeDasharray !== 'none',
+            stroke: getComputedStyle(el).stroke }));
+        const rooms = {};
+        g.querySelectorAll('rect.nfi-room[data-nfi-of]').forEach((r) => { rooms[r.getAttribute('data-nfi-of')] = { box: box(r), room: !r.classList.contains('nfi-eq') }; });
+        const words = document.getElementById('nfi-sketch-words');
+        return {
+            marks,
+            nums: Array.from(g.querySelectorAll('#nfi-sketch-marks text.nfi-t-seq')).map((t) => ({ text: t.textContent, at: mid(t), box: box(t) })),
+            wires: Array.from(g.querySelectorAll('#nfi-sketch-wire polyline.nfi-wire')).map((p) => ({ brk: p.classList.contains('nfi-wire-brk'),
+                dashed: getComputedStyle(p).strokeDasharray !== 'none', stroke: getComputedStyle(p).stroke,
+                pts: p.getAttribute('points').trim().split(/\s+/).map((q) => q.split(',').map(Number)) })),
+            others: g.querySelectorAll('#nfi-sketch-wire > :not(polyline.nfi-wire)').length,
+            cross: Array.from(g.querySelectorAll('#nfi-sketch-marks path.nfi-x')).map((x) => ({ of: x.getAttribute('data-nfi-of'), at: mid(x),
+                box: box(x), sw: parseFloat(getComputedStyle(x).strokeWidth) })),
+            rooms,
+            // every word on the plan but the sketch's numbers: a box's name
+            // and address, the plan's own words. Its ink in the plan's units:
+            // its line box with a fifth of the line's height off each side
+            // (as depotGeo takes it), turned with the word where it is turned.
+            words: Array.from(g.querySelectorAll('text')).filter((t) => !t.closest('#nfi-sketch-marks')).map((t) => {
+                const b = t.getBBox();
+                const trim = 0.2 * b.height;
+                const tf = t.transform.baseVal.consolidate();
+                const mx = tf ? tf.matrix : { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+                const pts = [[b.x, b.y + trim], [b.x + b.width, b.y + trim], [b.x, b.y + b.height - trim], [b.x + b.width, b.y + b.height - trim]]
+                    .map((p) => [mx.a * p[0] + mx.c * p[1] + mx.e, mx.b * p[0] + mx.d * p[1] + mx.f]);
+                const xs = pts.map((p) => p[0]);
+                const ys = pts.map((p) => p[1]);
+                return { text: t.textContent, cls: t.getAttribute('class'),
+                    ink: [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)] };
+            }),
+            panel: box(g.querySelector('rect.nfi-head')),
+            hall: box(g.querySelector('rect.nfi-d-hall')),
+            hd: document.getElementById('nfi-depot-hd').textContent,
+            capShown: document.getElementById('nfi-sketch-cap').getClientRects().length > 0,
+            key: Array.from(document.querySelectorAll('#nfi-sketch-key > li')).map((li) => ({ text: li.querySelector(':scope > span').textContent, swatches: li.querySelectorAll(':scope > svg[aria-hidden="true"]').length })),
+            keyBreak: (() => {
+                const parts = Array.from(document.querySelectorAll('#nfi-sketch-key > li:last-child > svg > *'));
+                return { cls: parts.map((el) => Array.from(el.classList).sort().join(' ')),
+                    dashed: getComputedStyle(parts[0]).strokeDasharray !== 'none' };
+            })(),
+            summary: words.querySelector(':scope > summary').textContent.trim(),
+            open: words.open,
+            lead: document.getElementById('nfi-sketch-lead').textContent,
+            list: Array.from(document.querySelectorAll('#nfi-sketch-list > li')).map((li) => li.textContent),
+            listTag: document.getElementById('nfi-sketch-list').tagName,
+        };
+    });
+    const dev = Object.fromEntries(v.devices.map((d) => [d.id, d]));
+    const splice = Object.fromEntries(rv.splices.map((sp) => [sp.id, sp]));
+    // In wire order from the panel: one mark a box, numbered from 1, each
+    // on its own box and numbered with its place on the wire.
+    expect(s.marks.map((m) => m.seq), where).toEqual(wire.map((id, i) => i + 1));
+    expect(s.marks.map((m) => m.of), where + ': the order drawn is the order dealt').toEqual(wire);
+    expect(s.nums.map((n) => n.text), where).toEqual(wire.map((id, i) => String(i + 1)));
+    s.marks.forEach((m, i) => {
+        expect(Math.hypot(m.at[0] - s.nums[i].at[0], m.at[1] - s.nums[i].at[1]), where + ': number ' + (i + 1) + ' sits in its mark').toBeLessThan(2.5);
+        // the mark stands on its box or within a mark's width of it
+        const b = s.rooms[m.of].box;
+        const dx = Math.max(b[0] - m.at[0], 0, m.at[0] - (b[0] + b[2]));
+        const dy = Math.max(b[1] - m.at[1], 0, m.at[1] - (b[1] + b[3]));
+        expect(Math.hypot(dx, dy), where + ': mark ' + (i + 1) + ' stands at ' + m.of).toBeLessThanOrEqual(11);
+    });
+    for (let i = 0; i < s.marks.length; i++) {
+        for (let j = i + 1; j < s.marks.length; j++) {
+            expect(Math.hypot(s.marks[i].at[0] - s.marks[j].at[0], s.marks[i].at[1] - s.marks[j].at[1]),
+                where + ': marks ' + (i + 1) + ' and ' + (j + 1) + ' stand apart').toBeGreaterThanOrEqual(14);
+        }
+    }
+    // Shapes: a round mark for a box on the trunk, a diamond where the
+    // trunk is spliced through or ends above a replaced room; the diamond
+    // dashed where the engine says the splice is well hidden, solid where
+    // it shows. The shape and the dash carry it, not a colour.
+    s.marks.forEach((m) => {
+        const sp = splice[m.of];
+        const here = where + ': the mark at ' + m.of;
+        if (!sp) {
+            expect([m.tag, m.cls, m.dashed], here).toEqual(['circle', 'nfi-node', false]);
+        } else {
+            const brk = rv.break.at === m.of ? ['nfi-node-brk'] : [];
+            expect(m.tag, here).toBe('path');
+            expect(m.cls, here).toBe(['nfi-node', sp.hidden ? 'nfi-node-hid' : 'nfi-node-shown'].concat(brk).sort().join(' '));
+            expect(m.dashed, here + ' is dashed only if well hidden').toBe(sp.hidden);
+        }
+        expect(Boolean(sp), here).toBe(Boolean(dev[m.of].ip));
+    });
+    // The wire: one line a hop, the first from inside the panel, each from
+    // the mark before to its own mark, and never off the hall floor.
+    expect(s.others, where).toBe(0);
+    expect(s.wires.length, where).toBe(wire.length);
+    s.wires.forEach((wr, i) => {
+        const a = wr.pts[0];
+        const b = wr.pts[wr.pts.length - 1];
+        const here = where + ': hop ' + (i + 1);
+        if (i === 0) {
+            expect(a[0] >= s.panel[0] && a[0] <= s.panel[0] + s.panel[2] && a[1] >= s.panel[1] && a[1] <= s.panel[1] + s.panel[3], here + ' starts in the panel').toBe(true);
+        } else {
+            expect(Math.hypot(a[0] - s.marks[i - 1].at[0], a[1] - s.marks[i - 1].at[1]), here + ' starts at the mark before').toBeLessThan(0.6);
+        }
+        expect(Math.hypot(b[0] - s.marks[i].at[0], b[1] - s.marks[i].at[1]), here + ' ends at its mark').toBeLessThan(0.6);
+        for (const p of wr.pts) {
+            for (const id of BOX_IDS) {
+                if (!s.rooms[id].room) continue;
+                const r = s.rooms[id].box;
+                expect(p[0] > r[0] + 0.6 && p[0] < r[0] + r[2] - 0.6 && p[1] > r[1] + 0.6 && p[1] < r[1] + r[3] - 0.6, here + ' turns inside room ' + id).toBe(false);
+            }
+        }
+    });
+    // The break: a splice that came apart is its own red diamond; a break
+    // in a cable is every hop between the two ends, dashed. Either way one
+    // cross, and the dash and the cross carry it beside the colour.
+    const iu = wire.indexOf(rv.break.up);
+    const idn = wire.indexOf(rv.break.down);
+    const broken = s.wires.map((wr, i) => (wr.brk ? i : -1)).filter((i) => i >= 0);
+    if (rv.break.at) {
+        expect(broken, where + ': no hop is the break').toEqual([]);
+        expect(s.marks.filter((m) => m.cls.includes('nfi-node-brk')).map((m) => m.of), where).toEqual([rv.break.at]);
+        expect(s.cross.map((x) => x.of), where).toEqual([rv.break.at]);
+        const m = s.marks.find((x) => x.of === rv.break.at);
+        // The cross stands on a corner of its own mark, its centre 10 out
+        // from the mark's each way (to the page's rounding to 0.01), and
+        // its ink (its box and half its stroke past the arms' ends) covers
+        // no other mark's number (the middle 0.62 of its line box, as
+        // below), no box's name or address and no word of the plan.
+        const c = s.cross[0];
+        expect([c.at[0] - m.at[0], c.at[1] - m.at[1]].map((d) => Math.abs(Math.abs(d) - 10) <= 0.02),
+            where + ': the cross is on a corner of the splice\'s mark').toEqual([true, true]);
+        const ink = grow(c.box, c.sw * 0.3536);
+        const own = wire.indexOf(rv.break.at);
+        const covered = s.nums.filter((n, i) => i !== own && overlaps(ink, [n.box[0], n.box[1] + n.box[3] * 0.19, n.box[2], n.box[3] * 0.62])).map((n) => n.text);
+        expect(covered, where + ': other marks\' numbers the cross covers').toEqual([]);
+        expect(s.words.filter((w) => /\bnfi-t-(id|eq|tag)\b/.test(w.cls)).length, where + ': sanity, every name and address is read').toBe(46);
+        expect(PLAN_WORDS.filter((t) => !s.words.some((w) => w.text === t)), where + ': sanity, every plan word is read').toEqual([]);
+        const under = s.words.filter((w) => overlaps(ink, w.ink)).map((w) => w.text + ' (' + w.cls + ')');
+        expect(under, where + ': names, addresses and plan words the cross covers').toEqual([]);
+        expect(c.box[2], where + ': the cross is never smaller than 3 across').toBeGreaterThanOrEqual(2.99);
+    } else {
+        expect(iu, where + ': the live end comes first on the wire').toBeLessThan(idn);
+        expect(broken, where + ': the hops between the two ends').toEqual(Array.from({ length: idn - iu }, (x, k) => iu + 1 + k));
+        expect(s.marks.filter((m) => m.cls.includes('nfi-node-brk')), where).toEqual([]);
+        expect(s.cross.length, where + ': one cross').toBe(1);
+        // The cross's centre lies on the broken cable's own drawn line,
+        // always (to the page's rounding of its points to 0.01).
+        const toPiece = (c, a, b) => {
+            const len2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;
+            const t = len2 ? Math.max(0, Math.min(1, ((c[0] - a[0]) * (b[0] - a[0]) + (c[1] - a[1]) * (b[1] - a[1])) / len2)) : 0;
+            return Math.hypot(c[0] - (a[0] + t * (b[0] - a[0])), c[1] - (a[1] + t * (b[1] - a[1])));
+        };
+        const off = Math.min(...broken.flatMap((i) => s.wires[i].pts.slice(1).map((p, k) => toPiece(s.cross[0].at, s.wires[i].pts[k], p))));
+        expect(off, where + ': the cross\'s centre is on the broken cable').toBeLessThanOrEqual(0.02);
+        // Where two marks are close the cross is drawn smaller, and it never
+        // covers a mark's number: its ink (its box and half its stroke past
+        // the arms' ends) against each number's ink (the number's own width,
+        // and the middle 0.62 of its line box's height, which holds a digit).
+        const c = s.cross[0];
+        const ink = grow(c.box, c.sw * 0.3536);
+        const covered = s.nums.filter((n) => overlaps(ink, [n.box[0], n.box[1] + n.box[3] * 0.19, n.box[2], n.box[3] * 0.62])).map((n) => n.text);
+        expect(covered, where + ': numbers the cross covers').toEqual([]);
+        expect(c.box[2], where + ': the cross is never smaller than 3 across').toBeGreaterThanOrEqual(2.99);
+    }
+    s.wires.forEach((wr, i) => expect(wr.dashed, where + ': hop ' + (i + 1) + ' is dashed only if broken').toBe(wr.brk));
+    const live = s.wires.find((wr) => !wr.brk);
+    for (const wr of s.wires.filter((x) => x.brk)) expect(wr.stroke, where).not.toBe(live.stroke);
+    // The caption, the key and the same sketch in words.
+    expect(s.hd, where).toBe('Depot ' + v.depot + SKETCH_HEAD);
+    expect(s.capShown, where).toBe(true);
+    expect(s.key.map((k) => k.text), where).toEqual(SKETCH_KEY.concat([rv.break.at ? KEY_SPLICE : KEY_CABLE]));
+    expect(s.key.every((k) => k.swatches === 1), where + ': each key row has its swatch').toBe(true);
+    expect(s.keyBreak, where + ': the last row\'s swatch is the break as drawn').toEqual(rv.break.at
+        ? { cls: ['nfi-node nfi-node-brk nfi-node-shown', 'nfi-x'], dashed: false }
+        : { cls: ['nfi-wire nfi-wire-brk', 'nfi-x'], dashed: true });
+    expect(s.summary, where).toBe('The sketch in words');
+    expect(s.listTag, where).toBe('OL');
+    expect(s.lead, where).toBe('From ' + PLAN.panel.label + ', in wire order. Break ' + pagePhrase(rv) + '.');
+    expect(s.list, where).toEqual(wire.map((id, i) => {
+        const sp = splice[id];
+        const end = i === wire.length - 1;
+        const what = !sp ? '' : sp.hidden ? (end ? "the trunk's end, well hidden" : 'well-hidden splice')
+            : (end ? "the trunk's end, which shows" : 'splice that shows');
+        return dev[id].label + ' · ' + dev[id].address + (sp ? ' · ' + what : '');
+    }));
+    return { v, s };
+}
+
+// The depot plan on the screen: where its rooms, words and buttons are,
+// for what is drawn where and what overlaps what.
+async function depotGeo(page) {
+    return page.evaluate(() => {
+        const g = document.getElementById('nfi-depot-g');
+        const svg = document.getElementById('nfi-depot-svg');
+        const scr = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+        const rooms = {};
+        g.querySelectorAll('rect.nfi-room[data-nfi-of]').forEach((r) => { rooms[r.getAttribute('data-nfi-of')] = scr(r); });
+        // a word's ink: its box with the line's leading taken off
+        const ink = (t) => {
+            const r = t.getBoundingClientRect();
+            const turned = (t.getAttribute('transform') || '').includes('rotate');
+            const trim = 0.2 * (turned ? r.width : r.height);
+            return turned ? [r.left + trim, r.top, r.right - trim, r.bottom] : [r.left, r.top + trim, r.right, r.bottom - trim];
+        };
+        const scale = svg.getBoundingClientRect().width / 336;
+        return {
+            svg: scr(svg),
+            scale,
+            hall: scr(g.querySelector('rect.nfi-d-hall')),
+            bay: scr(g.querySelector('rect.nfi-d-bay')),
+            mezz: scr(g.querySelector('rect.nfi-d-mezz')),
+            panel: scr(g.querySelector('rect.nfi-head')),
+            rooms,
+            texts: Array.from(g.querySelectorAll('text')).map((t) => ({ text: t.textContent, of: t.getAttribute('data-nfi-of'),
+                cls: t.getAttribute('class'), ink: ink(t), px: parseFloat(getComputedStyle(t).fontSize) * scale })),
+            buttons: Array.from(document.querySelectorAll('.nfi-box')).map((b) => ({ id: b.getAttribute('data-nfi-box'), scr: scr(b) })),
+        };
+    });
+}
+const midOf = (r) => [(r[0] + r[2]) / 2, (r[1] + r[3]) / 2];
+const overlap = (a, b, slack) => a[0] < b[2] - slack && b[0] < a[2] - slack && a[1] < b[3] - slack && b[1] < a[3] - slack;
+// No two words on the plan run into each other, and each box's name and
+// address stay inside the box.
+function expectPlanReads(geo, where) {
+    const words = geo.texts.filter((t) => !/nfi-t-seq/.test(t.cls));
+    const clashes = [];
+    for (let i = 0; i < words.length; i++) {
+        for (let j = i + 1; j < words.length; j++) {
+            if (overlap(words[i].ink, words[j].ink, 0.5)) clashes.push(words[i].text + ' on ' + words[j].text);
+        }
+    }
+    expect(clashes, where + ': words that run into each other').toEqual([]);
+    const out = [];
+    for (const t of words) {
+        if (!t.of) continue;
+        const r = geo.rooms[t.of];
+        if (t.ink[0] < r[0] + 0.5 || t.ink[2] > r[2] - 0.5 || t.ink[1] < r[1] || t.ink[3] > r[3]) out.push(t.of + ' "' + t.text + '"');
+    }
+    expect(out, where + ': words that leave their box').toEqual([]);
+    expect(words.filter((t) => t.of).length, where).toBe(46);
+    return words;
+}
+
+// The depot plan's ink, measured: every word against what it lies on (a
+// box's fill with its wash, the hall floor, the bay, a mark's fill), and
+// the marks the sketch and the plan draw against the floor they cross.
+async function depotInk(page) {
+    return page.evaluate(() => {
+        const parse = (s) => {
+            const mm = /rgba?\(([^)]+)\)/.exec(s || '');
+            if (!mm) return null;
+            const p = mm[1].split(/[,\s/]+/).filter(Boolean).map(Number);
+            if (p.length < 3 || p.some((n) => !isFinite(n))) return null;
+            return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+        };
+        const over = (fg, bg) => ({ r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a), a: 1 });
+        const lum = (c) => {
+            const f = (x) => { const s = x / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+            return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+        };
+        const ratio = (a, b) => Math.round((Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05) * 100) / 100;
+        const g = document.getElementById('nfi-depot-g');
+        const svg = g.ownerSVGElement;
+        let page0 = { r: 255, g: 255, b: 255, a: 1 };
+        const layers = [];
+        for (let n = svg; n; n = n.parentElement) {
+            const bg = parse(getComputedStyle(n).backgroundColor);
+            if (bg && bg.a > 0) { layers.push(bg); if (bg.a >= 1) break; }
+        }
+        for (let i = layers.length - 1; i >= 0; i--) page0 = over(layers[i], page0);
+        const paint = (el, prop, under) => {
+            const cs = getComputedStyle(el);
+            const c = parse(cs[prop]);
+            if (!c) return null;
+            c.a *= parseFloat(cs[prop + 'Opacity']) * parseFloat(cs.opacity);
+            return over(c, under);
+        };
+        const one = (sel) => g.querySelector(sel);
+        const floor = paint(one('rect.nfi-d-hall'), 'fill', page0);
+        const bay = paint(one('rect.nfi-d-bay'), 'fill', floor);
+        const boxFill = (id) => {
+            let bg = paint(one('rect.nfi-room[data-nfi-of="' + id + '"]'), 'fill', floor);
+            const wash = one('rect.nfi-wash[data-nfi-of="' + id + '"]');
+            if (wash) bg = paint(wash, 'fill', bg);
+            return bg;
+        };
+        const mid = (el) => { const r = el.getBoundingClientRect(); return [(r.left + r.right) / 2, (r.top + r.bottom) / 2]; };
+        const inside = (p, el) => { const r = el.getBoundingClientRect(); return p[0] > r.left && p[0] < r.right && p[1] > r.top && p[1] < r.bottom; };
+        const under = (el) => {
+            const p = mid(el);
+            if (inside(p, one('rect.nfi-d-bay'))) return ['the bay', bay];
+            if (inside(p, one('rect.nfi-d-hall'))) return ['the floor', floor];
+            return ['the page', page0];
+        };
+        const words = [];
+        g.querySelectorAll('text').forEach((t) => {
+            const of = t.getAttribute('data-nfi-of');
+            let on;
+            if (t.classList.contains('nfi-t-seq')) on = ['its mark', paint(one('#nfi-sketch-marks .nfi-node'), 'fill', floor)];
+            else if (of) on = ['box ' + of + (one('rect.nfi-wash[data-nfi-of="' + of + '"]') ? ' (washed)' : ''), boxFill(of)];
+            else on = under(t);
+            words.push({ what: '"' + t.textContent + '" (' + t.getAttribute('class') + ') on ' + on[0], cls: t.getAttribute('class').split(/\s+/)[0],
+                washed: / \(washed\)$/.test(on[0]), ratio: ratio(paint(t, 'fill', on[1]), on[1]) });
+        });
+        const marks = [];
+        const stroke = (el, name, grounds) => grounds.forEach((gr) => marks.push({ what: name + ' on ' + gr[0], kind: name, ratio: ratio(paint(el, 'stroke', gr[1]), gr[1]) }));
+        const both = [['the floor', floor], ['the bay', bay]];
+        const first = (sel, name, grounds) => { const el = one(sel); if (el) stroke(el, name, grounds); };
+        first('polyline.nfi-wire:not(.nfi-wire-brk)', 'the wire', both);
+        first('polyline.nfi-wire-brk', 'the broken cable', both);
+        first('.nfi-node:not(.nfi-node-brk):not(.nfi-node-hid)', 'a mark', both);
+        first('.nfi-node-hid', 'a well-hidden splice', both);
+        first('.nfi-node-brk', 'the splice that came apart', both);
+        first('path.nfi-x', 'the cross', both);
+        first('rect.nfi-sel', 'the picked outline', both);
+        first('rect.nfi-d-mezz', 'the mezzanine outline', [['the bay', bay]]);
+        g.querySelectorAll('path.nfi-ip-mark').forEach((el) => stroke(el, 'the triangle', [['box ' + el.getAttribute('data-nfi-of'), boxFill(el.getAttribute('data-nfi-of'))]]));
+        return { theme: document.documentElement.getAttribute('data-theme'), sanity: ratio({ r: 255, g: 255, b: 255, a: 1 }, { r: 0, g: 0, b: 0, a: 1 }), words, marks };
+    });
+}
+
 function walkHtml(dir) {
     const out = [];
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -1079,6 +1619,12 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await expect(page.locator('main#main')).toHaveCount(1);
         expect(await page.evaluate(() => typeof window.NetworkIsolation === 'object' &&
             typeof window.NetworkIsolation.view === 'function' && window.NetworkIsolation.OPENING[1] === 9)).toBe(true);
+        // The facade is loaded after it, and opens Levels 1 to 3 where the
+        // engine under it does.
+        expect(await page.evaluate(() => typeof window.NetworkTrace === 'object' && typeof window.NetworkTrace.view === 'function' &&
+            [1, 2, 3].every((n) => window.NetworkTrace.OPENING[n] === window.NetworkIsolation.OPENING[n]))).toBe(true);
+        expect(await page.evaluate(() => Array.from(document.scripts).map((sc) => sc.getAttribute('src')).filter((src) => /network-/.test(src || ''))))
+            .toEqual(['/scripts/network-isolation-engine.js', '/scripts/network-trace-engine.js']);
         const active = page.locator('.site-nav a.active');
         await expect(active).toHaveCount(1);
         await expect(active).toHaveAttribute('href', '/simulators/');
@@ -1902,7 +2448,9 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await expect(page.locator(devSel('109'))).toHaveAttribute('aria-pressed', 'true');
 
         for (const row of NI.LEVELS) await expect(page.locator('#nfi-level-' + row.id)).toHaveText(row.button);
-        await expect(page.getByRole('group', { name: 'Level', exact: true }).getByRole('button')).toHaveCount(3);
+        for (const row of NT.LEVELS) await expect(page.locator('#nfi-level-' + row.id)).toHaveText(row.button);
+        await expect(page.getByRole('group', { name: 'Level', exact: true }).getByRole('button')).toHaveCount(NT.LEVELS.length);
+        expect(NT.LEVELS.length).toBe(NI.LEVELS.length + 1);
 
         // Tabs at 1440 and at 360: aria-selected, a roving tabindex, and
         // the panel labelled by the selected tab.
@@ -2241,7 +2789,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             }
             return n;
         };
-        expect(await floor('.nfi-level-btn')).toBe(3);
+        expect(await floor('.nfi-level-btn')).toBe(4);
         expect(await floor('.nfi-tab')).toBe(6);
         expect(await floor('.nfi-chip')).toBe(2);                   // Level 1: one drawing and Offline
         expect(await floor('#nfi-act, #nfi-next')).toBe(2);
@@ -2258,7 +2806,23 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         expect(await floor('.nfi-chip')).toBe(5);                   // Level 2: four drawings and Offline
         await page.locator('#nfi-level-3').tap();
         expect(await floor('.nfi-name')).toBe(4);
-        expect(measured).toBe(3 + 6 + 2 + 2 + 2 + 5 + 48 + 5 + 4);
+        // Level 4: the plan's twenty-three boxes, the Offline chip alone and
+        // the folds of the rules panel (the rules' groups and the plan in
+        // words); and, once a call is closed, the fold that holds the sketch
+        // in words.
+        await page.locator('#nfi-level-4').tap();
+        await expect(page.locator('#nfi-view-depot')).toBeVisible();
+        await expect(page.locator('#nfi-readout')).toHaveText('Tap a box to see its controller.');
+        expect(await floor('.nfi-box')).toBe(23);
+        expect(await floor('.nfi-chip')).toBe(1);
+        expect(await floor('#nfi-rule-groups summary')).toBe(DEPOT_ROW.ruleGroups.length + 1);
+        expect(await floor('#nfi-act, #nfi-next')).toBe(2);
+        const depot = NT.newShift(DEPOT, NT.OPENING[DEPOT]);
+        await page.locator(boxSel(findStop(depot))).tap();
+        await page.locator('#nfi-act').tap();
+        await expect(page.locator('#nfi-sketch-cap')).toBeVisible();
+        expect(await floor('#nfi-sketch-words > summary')).toBe(1);
+        expect(measured).toBe(4 + 6 + 2 + 2 + 2 + 5 + 48 + 5 + 4 + 23 + 1 + DEPOT_ROW.ruleGroups.length + 1 + 2 + 1);
         await context.close();
     });
 
@@ -2513,7 +3077,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         const s = await page.evaluate(() => {
             const shown = (el) => el.getClientRects().length > 0;
             const all = (sel) => Array.from(document.querySelectorAll(sel));
-            const hide = ['#nfi-level-1', '#nfi-level-2', '#nfi-level-3', '.nfi-tab', '.nfi-chip', '#nfi-act', '#nfi-next', '#nfi-new', '#nfi-again'];
+            const hide = ['#nfi-level-1', '#nfi-level-2', '#nfi-level-3', '#nfi-level-4', '.nfi-tab', '.nfi-chip', '#nfi-act', '#nfi-next', '#nfi-new', '#nfi-again'];
             const keep = ['#nfi-lvl-svg', '#nfi-all-svg', '#nfi-rules li', '#nfi-offl li', '#nfi-offl-hd', '#nfi-job-text',
                 '#nfi-result', '#nfi-score-hd', '#nfi-legend li'];
             return {
@@ -2570,8 +3134,10 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         }
         for (const mm of INLINE_SCRIPT.matchAll(/\$\('(nfi-[a-z0-9-]+)'\)\.hidden\s*=/g)) toggled.add(mm[1]);
         if (/\$\('nfi-devs-' \+ lower\(\w+\)\)\.hidden\s*=/.test(INLINE_SCRIPT)) LEVEL_IDS.forEach((L) => toggled.add('nfi-devs-' + lower(L)));
-        expect([...toggled].sort()).toEqual(['nfi-devs-b', 'nfi-devs-f1', 'nfi-devs-f2', 'nfi-devs-f3', 'nfi-devs-r',
-            'nfi-flak', 'nfi-flak-hd', 'nfi-names', 'nfi-offl', 'nfi-view-all', 'nfi-view-lvl']);
+        expect([...toggled].sort()).toEqual(['nfi-again', 'nfi-again-text', 'nfi-depot-hd', 'nfi-devs-b', 'nfi-devs-f1', 'nfi-devs-f2', 'nfi-devs-f3', 'nfi-devs-r',
+            'nfi-flak', 'nfi-flak-hd', 'nfi-log', 'nfi-log-none', 'nfi-names', 'nfi-offl', 'nfi-ov', 'nfi-page-intro',
+            'nfi-rule-groups', 'nfi-rules', 'nfi-says', 'nfi-sketch-cap', 'nfi-tabs', 'nfi-view-all', 'nfi-view-depot',
+            'nfi-view-lvl']);
         const hides = await page.evaluate((list) => list.map((id) => {
             const el = document.getElementById(id);
             const was = el.hidden;
@@ -2600,9 +3166,28 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         const pageWords = await page.locator('main').evaluate((el) => el.innerText);
         expect(COUNTED.test(pageWords), 'the page counts its levels: ' + (pageWords.match(COUNTED) || [''])[0]).toBe(false);
         expect(COUNTED.test(content), 'the markup counts the levels').toBe(false);
-        const levelWords = NI.LEVELS.flatMap((row) => [row.title, row.button, row.intro, row.chip, ...row.rules]);
+        const levelWords = NT.LEVELS.flatMap((row) => [row.title, row.button, row.intro, row.chip, ...row.rules,
+            ...(row.heads || []), ...(row.ruleGroups || []).map((g) => g.label)]);
+        expect(levelWords.length).toBeGreaterThan(NI.LEVELS.flatMap((row) => row.rules).length + 12);
         expect(levelWords.filter((t) => COUNTED.test(t))).toEqual([]);
-        await expect(page.locator('.nfi-level-btn')).toHaveCount(NI.LEVELS.length);
+        await expect(page.locator('.nfi-level-btn')).toHaveCount(NT.LEVELS.length);
+        // And with the depot level open, the same holds for what is on the page.
+        await page.locator('#nfi-level-' + DEPOT).click();
+        await expect(page.locator('#nfi-view-depot')).toBeVisible();
+        const depotWords = await page.locator('main').evaluate((el) => el.innerText);
+        expect(COUNTED.test(depotWords), 'the depot level counts the levels: ' + (depotWords.match(COUNTED) || [''])[0]).toBe(false);
+        const depotIds = await page.locator('#nfi-card').evaluate((c) => Array.from(c.querySelectorAll('[id]')).map((e) => e.id));
+        expect(depotIds.length).toBeGreaterThan(100);
+        expect(depotIds.filter((id) => id.startsWith('nfi-box-'))).toHaveLength(23);
+        expect(depotIds.filter((id) => !/^nfi-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))).toEqual([]);
+        expect(new Set(depotIds).size, 'no id twice').toBe(depotIds.length);
+        await page.locator('#nfi-level-3').click();
+        await expect(page.locator('#nfi-view-depot')).toBeHidden();
+        // The page knows the depot level by its row's plan, never by its
+        // number: a level put in front of it must not break it.
+        expect(codeOnly(INLINE_SCRIPT)).not.toMatch(/\blevel\s*[!=]==?\s*\d/);
+        expect(codeOnly(INLINE_SCRIPT)).not.toMatch(/\bid\s*[!=]==?\s*4\b/);
+        expect(INLINE_SCRIPT).toContain("state.row.plan === 'depot'");
 
         // A device's place on both drawings comes from its wing, row and
         // col, and a line's stops from the engine's routes, never from a
@@ -2715,5 +3300,1090 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await floorOpen('F1', 'the phone widened', p);
         await expectPageShows(page, p, NI.view(p.shift).startText, 'the phone widened');
         expect(errors.concat(phone.errors)).toEqual([]);
+    });
+
+    // ══ Level 4: the depots ═════════════════════════════════════════════
+
+    test('33 Level 4: the fourth button, and what the page swaps', async ({ page }) => {
+        const { errors } = await open(page, { width: 1440 });
+        expect(DEPOT_ROW.button).toBe('Level 4 · Trace it out');
+        expect(NT.LEVELS.filter((row) => row.plan === 'depot')).toHaveLength(1);
+        const btn = page.locator('#nfi-level-' + DEPOT);
+        await expect(btn).toHaveText(DEPOT_ROW.button);
+        await expect(btn).toHaveAttribute('aria-pressed', 'false');
+        const shownOf = (sels) => page.evaluate((list) => list.map((sel) => {
+            const el = document.querySelector(sel);
+            return !!el && el.getClientRects().length > 0;
+        }), sels);
+        const buildingOnly = ['#nfi-page-intro', '#nfi-tabs', '#nfi-rules', '#nfi-ov', '#nfi-view-lvl', '#nfi-tab-f1', '.nfi-band'];
+        const depotOnly = ['#nfi-view-depot', '#nfi-depot-hd', '#nfi-log', '#nfi-says', '#nfi-rule-groups', '#nfi-lg-tri', '#nfi-plan-words'];
+        const none = (list) => list.map(() => false);
+        const all = (list) => list.map(() => true);
+        // Level 1 as it opens: nothing of the depot shows.
+        expect(await shownOf(buildingOnly)).toEqual(all(buildingOnly));
+        expect(await shownOf(depotOnly.concat(['#nfi-sketch-cap']))).toEqual(none(depotOnly).concat([false]));
+        await expect(page.locator('#nfi-page-intro')).toHaveText(INTRO);
+        await expect(page.locator('#nfi-scope')).toHaveText(SCOPE);
+        await expect(page.locator('#nfi-panel')).toHaveAttribute('role', 'tabpanel');
+
+        // The press paints the busy state first and deals after it: the
+        // click returns with the button marked busy, Level 1 still pressed
+        // and nothing swapped.
+        const mid = await page.evaluate((id) => {
+            const b = document.getElementById(id);
+            b.click();
+            return { busy: b.getAttribute('aria-busy'), pressed: b.getAttribute('aria-pressed'),
+                depot: document.getElementById('nfi-view-depot').hidden, one: document.getElementById('nfi-level-1').getAttribute('aria-pressed') };
+        }, 'nfi-level-' + DEPOT);
+        expect(mid).toEqual({ busy: 'true', pressed: 'false', depot: true, one: 'true' });
+        await expect(btn).toHaveAttribute('aria-pressed', 'true');
+        expect(await btn.getAttribute('aria-busy')).toBeNull();
+        await expect(page.locator('#nfi-level-1')).toHaveAttribute('aria-pressed', 'false');
+
+        const shift = NT.newShift(DEPOT, NT.OPENING[DEPOT]);
+        const v = await expectDepotShows(page, shift, 'the opening call');
+        expect(v.jobText).toBe('Call 1 of 6, Depot A. 14 controllers are offline.');
+        // The live region announces the call and then what is said on site,
+        // in the words the page shows: the job line, then each person's
+        // name as shown (with its colon) and what they say.
+        expect(v.says.length).toBeGreaterThan(0);
+        const said = openingSaid(v);
+        await expect(page.locator('#nfi-result')).toHaveText(said);
+        expect(await page.locator('#nfi-result').evaluate((el) => [el.getAttribute('role'), el.getAttribute('aria-live'), el.textContent]))
+            .toEqual(['status', 'polite', said]);
+        const shown = await page.evaluate(() => Array.from(document.querySelectorAll('#nfi-says .nfi-says-one'))
+            .map((d) => d.querySelector('.nfi-says-who').textContent + ' ' + d.querySelector('.nfi-says-text').textContent));
+        expect(said).toBe(v.jobText + shown.map((t) => ' ' + t).join(''));
+        expect(await shownOf(buildingOnly)).toEqual(none(buildingOnly));
+        expect(await shownOf(depotOnly)).toEqual(all(depotOnly));
+        expect(await shownOf(['#nfi-view-all', '#nfi-names', '#nfi-flak', '#nfi-flak-hd', '#nfi-sketch-cap', '#nfi-notes li'])).toEqual(none([1, 2, 3, 4, 5, 6]));
+        await expect(page.locator('#nfi-scope')).toHaveText(SCOPE_DEPOT);
+        await expect(page.locator('#nfi-panel')).toHaveAttribute('role', 'group');
+        await expect(page.locator('#nfi-panel')).toHaveAttribute('aria-labelledby', 'nfi-depot-hd');
+        await expect(page.getByRole('group', { name: 'Depot ' + v.depot, exact: true })).toHaveCount(1);
+        await expect(page.locator('#nfi-readout')).toHaveText('Click a box to see its controller.');
+        await expect(page.locator('h1')).toHaveCount(1);
+        // What the person on site says: a quotation, straight after the call.
+        expect(v.says.length).toBeGreaterThan(0);
+        const quote = page.locator('#nfi-says blockquote.nfi-says-text');
+        await expect(quote).toHaveText(v.says.map((x) => x.text));
+        await expect(page.locator('#nfi-says p.nfi-says-who')).toHaveText(v.says.map((x) => x.who + ':'));
+        expect(await quote.first().evaluate((el) => [getComputedStyle(el, '::before').content, getComputedStyle(el, '::after').content]))
+            .toEqual(['"“"', '"”"']);
+        expect(await page.evaluate(() => document.getElementById('nfi-job-text').nextElementSibling.id)).toBe('nfi-says');
+
+        // The plan's words: the four sides, the four halls, the mezzanine
+        // and its two ends, the bay, the panel and the lobby. And each is
+        // drawn where it says: every box on the side or in the hall the
+        // engine's plan gives it, the bank west end first.
+        const geo = await depotGeo(page);
+        expectPlanReads(geo, '1440');
+        const labels = geo.texts.filter((t) => !t.of);
+        expect(labels.map((t) => t.text).sort()).toEqual(PLAN_WORDS.slice().sort());
+        const at = Object.fromEntries(labels.map((t) => [t.text, midOf(t.ink)]));
+        const inside = (p, r) => p[0] > r[0] && p[0] < r[2] && p[1] > r[1] && p[1] < r[3];
+        const beyond = (p, side, r) => ({ N: p[1] < r[1], S: p[1] > r[3], W: p[0] < r[0], E: p[0] > r[2] })[side];
+        const rowOf = (side) => PLAN.boxes.filter((b) => b.kind === 'room' && b.side === side).map((b) => geo.rooms[b.id]);
+        expect(inside(midOf(geo.mezz), geo.bay) && inside(midOf(geo.panel), geo.bay) && !inside(midOf(geo.panel), geo.mezz)).toBe(true);
+        for (const b of PLAN.boxes) {
+            const c = midOf(geo.rooms[b.id]);
+            if (b.kind === 'room') {
+                expect(beyond(c, b.side, geo.bay), b.id + ' is on the ' + SIDE_WORD[b.side] + ' side').toBe(true);
+            } else if (PLAN.heaterHall[b.id]) {
+                const h = PLAN.heaterHall[b.id];
+                expect(beyond(c, h, geo.bay), b.id + ' hangs ' + SIDE_WORD[h] + ' of the bay').toBe(true);
+                for (const r of rowOf(h)) expect(beyond(c, h, r), b.id + ' is in the hall, inside the ring of rooms').toBe(false);
+            } else {
+                expect(inside(c, geo.mezz), b.id + ' is on the mezzanine').toBe(true);
+            }
+        }
+        const bank = PLAN.mezzanine.map((id) => midOf(geo.rooms[id])[0]);
+        expect(bank.slice().sort((a, b) => a - b), 'the bank runs west end first').toEqual(bank);
+        expect(PLAN.mezzanine).toEqual(['AH-1', 'AH-2', 'AH-3', 'AH-4']);
+        expect(at['west end'][0] < at.Mezzanine[0] && at.Mezzanine[0] < at['east end'][0]).toBe(true);
+        expect(at['west end'][0]).toBeLessThan(bank[1]);
+        expect(at['east end'][0]).toBeGreaterThan(bank[2]);
+        for (const w of ['west end', 'Mezzanine', 'east end']) expect(inside(at[w], geo.mezz), w + ' is on the mezzanine').toBe(true);
+        for (const w of ['Vehicle bay', 'Panel']) expect(inside(at[w], geo.bay) && !inside(at[w], geo.mezz), w + ' is in the bay').toBe(true);
+        for (const [word, side] of [['North side', 'N'], ['South side', 'S'], ['West side', 'W'], ['East side', 'E']]) {
+            for (const r of rowOf(side)) expect(beyond(at[word], side, r), word + ' is outside its row of rooms').toBe(true);
+        }
+        for (const [word, side] of [['north hall', 'N'], ['south hall', 'S'], ['west hall', 'W'], ['east hall', 'E']]) {
+            expect(beyond(at[word], side, geo.bay), word + ' is ' + SIDE_WORD[side] + ' of the bay').toBe(true);
+            for (const r of rowOf(side)) expect(beyond(at[word], side, r), word + ' is inside the ring of rooms').toBe(false);
+            for (const b of PLAN.boxes) expect(inside(at[word], geo.rooms[b.id]), word + ' is in no box').toBe(false);
+        }
+        expect(beyond(at.Lobby, 'S', geo.bay)).toBe(true);
+        for (const b of PLAN.boxes) expect(inside(at.Lobby, geo.rooms[b.id])).toBe(false);
+
+        // Back to Level 1: the building's own page, as it was.
+        await page.locator('#nfi-level-1').click();
+        await expect(page.locator('#nfi-level-1')).toHaveAttribute('aria-pressed', 'true');
+        expect(await shownOf(buildingOnly)).toEqual(all(buildingOnly));
+        expect(await shownOf(depotOnly.concat(['#nfi-sketch-cap']))).toEqual(none(depotOnly).concat([false]));
+        await expect(page.locator('#nfi-scope')).toHaveText(SCOPE);
+        await expect(page.locator('#nfi-panel')).toHaveAttribute('role', 'tabpanel');
+        await expect(page.locator('#nfi-rules li')).toHaveText(plain(NI.LEVELS[0].rules));
+        await expect(page.locator('#nfi-dev-111')).toHaveAttribute('aria-label', 'Room 111, MAC 5, offline');
+        expect(errors).toEqual([]);
+    });
+
+    test('34 Level 4: twenty-three boxes, named', async ({ page }) => {
+        const { errors, shift } = await openDepot(page, { width: 1440 });
+        let v = plain(NT.view(shift));
+        expect(v.devices.map((d) => d.id)).toEqual(BOX_IDS);
+        expect(BOX_IDS).toHaveLength(23);
+        const read = () => page.$$eval('.nfi-box', (bs) => bs.map((b) => ({ id: b.getAttribute('data-nfi-box'), tag: b.tagName, type: b.getAttribute('type'),
+            name: b.getAttribute('aria-label'), pressed: b.getAttribute('aria-pressed'), tab: b.tabIndex, dom: b.id, text: b.textContent })));
+        let got = await read();
+        // One real button a box, in the plan's own order (round the ring,
+        // the heaters, the bank), each named with its name, where it is,
+        // its address and its state.
+        expect(got.map((b) => b.id)).toEqual(BOX_IDS);
+        expect(got.every((b) => b.tag === 'BUTTON' && b.type === 'button' && b.text === '')).toBe(true);
+        // A box is easier to hit than it is drawn, and its hover wash
+        // covers the drawn box only: inside the button on every side, and
+        // smaller than it wherever the button reaches past the box (each
+        // air handler's reaches down into the bay).
+        const wash = await page.$$eval('.nfi-box', (bs) => bs.map((b) => {
+            const st = getComputedStyle(b, '::before');
+            const r = b.getBoundingClientRect();
+            return { id: b.getAttribute('data-nfi-box'), content: st.content, pos: st.position, events: st.pointerEvents,
+                inset: [st.top, st.right, st.bottom, st.left].map(parseFloat), w: r.width, h: r.height, bg: getComputedStyle(b).backgroundColor };
+        }));
+        for (const w of wash) {
+            expect([w.content, w.pos, w.events], w.id).toEqual(['""', 'absolute', 'none']);
+            expect(w.inset.every((n) => n >= -0.01), w.id + ' ' + w.inset).toBe(true);
+            expect(w.inset[0] + w.inset[2], w.id).toBeLessThan(w.h * 0.6);
+            expect(w.inset[1] + w.inset[3], w.id).toBeLessThan(w.w * 0.6);
+            expect(w.bg, w.id).toBe('rgba(0, 0, 0, 0)');
+        }
+        for (const id of PLAN.mezzanine) expect(wash.find((w) => w.id === id).inset[2], id).toBeGreaterThan(20);
+        await page.locator(boxSel('AH-2')).hover();
+        expect(await page.locator(boxSel('AH-2')).evaluate((b) => [getComputedStyle(b).backgroundColor,
+            getComputedStyle(b, '::before').backgroundColor !== 'rgba(0, 0, 0, 0)'])).toEqual(['rgba(0, 0, 0, 0)', true]);
+        await page.mouse.move(2, 2);
+        expect(got.map((b) => b.dom)).toEqual(BOX_IDS.map((id) => 'nfi-box-' + lower(id)));
+        expect(got.map((b) => b.name)).toEqual(v.devices.map(boxName));
+        for (const d of v.devices) {
+            const name = got.find((b) => b.id === d.id).name;
+            expect(name.startsWith(d.label + ', '), name).toBe(true);
+            expect(name.includes(', ' + d.address + ', '), name).toBe(true);
+            expect(name.endsWith(', ' + d.status), name).toBe(true);
+        }
+        expect(got.filter((b) => b.tab === 0).map((b) => b.id), 'one tab stop').toEqual([BOX_IDS[0]]);
+        expect(got.every((b) => b.pressed === 'false')).toBe(true);
+        // Through the accessibility tree, the opening call's facts written out.
+        await expect(page.getByRole('group', { name: 'Plan of the depot', exact: true }).getByRole('button')).toHaveCount(23);
+        for (const [name, id] of [['Room 105, west side, MAC 1, online', '105'], ['Room 108, north side, MAC 4, offline', '108'],
+            ['Room 115, south side, IP 10.0.4.15, online', '115'], ['Hall heater UH-2, north hall, MAC 22, offline', 'UH-2'],
+            ['Air handler AH-1, mezzanine, MAC 34, online', 'AH-1']]) {
+            await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('id', 'nfi-box-' + lower(id));
+        }
+        // Each button lies over its own box and holds all of it.
+        let geo = await depotGeo(page);
+        for (const b of geo.buttons) {
+            const r = geo.rooms[b.id];
+            expect(b.scr[0] <= r[0] + 0.6 && b.scr[1] <= r[1] + 0.6 && b.scr[2] >= r[2] - 0.6 && b.scr[3] >= r[3] - 0.6, b.id + "'s button holds its box").toBe(true);
+        }
+        for (let i = 0; i < geo.buttons.length; i++) {
+            for (let j = i + 1; j < geo.buttons.length; j++) {
+                expect(overlap(geo.buttons[i].scr, geo.buttons[j].scr, 0.6), geo.buttons[i].id + ' and ' + geo.buttons[j].id + ' overlap').toBe(false);
+            }
+        }
+        // The marks: offline is a hatch and a wash, an IP room a triangle
+        // and its address, and nothing is stopped or picked yet.
+        v = await expectDepotShows(page, shift, 'the opening call');
+        const marks = () => page.evaluate(() => {
+            const of = (sel) => Array.from(document.querySelectorAll('#nfi-depot-g ' + sel)).map((e) => e.getAttribute('data-nfi-of')).sort();
+            const pat = document.querySelector('#nfi-depot-g .nfi-pat-off');
+            return { hatch: of('.nfi-pat-off'), tri: of('.nfi-ip-mark'), stop: of('.nfi-stop'), sel: of('.nfi-sel'),
+                hatchFill: pat ? getComputedStyle(pat).fill.slice(0, 4) : '' };
+        });
+        const offline = v.devices.filter((d) => d.status === 'offline').map((d) => d.id).sort();
+        const ip = v.devices.filter((d) => d.ip).map((d) => d.id).sort();
+        expect(offline).toHaveLength(14);
+        expect(ip).toEqual(['115', '116']);
+        expect(v.devices.filter((d) => d.ip).every((d) => d.status === 'online' && /^IP \d+\.\d+\.\d+\.\d+$/.test(d.address))).toBe(true);
+        expect(await marks()).toEqual({ hatch: offline, tri: ip, stop: [], sel: [], hatchFill: 'url(' });
+        await expect(page.locator('#nfi-lg-states')).toHaveText(LEGEND_L1);
+        await expect(page.locator('#nfi-lg-tri')).toHaveText(LEGEND_IP);
+        expect(await page.locator('#nfi-lg-tri').evaluate((li) => li.querySelectorAll('svg[aria-hidden="true"] .nfi-ip-mark').length)).toBe(1);
+        // The Offline chip, the only chip, takes the hatch off and puts it back.
+        const chips = page.getByRole('group', { name: CHIPS_HEAD, exact: true }).getByRole('button');
+        await expect(chips).toHaveCount(1);
+        await expect(page.getByRole('button', { name: DEPOT_ROW.chip, exact: true })).toHaveAttribute('id', 'nfi-chip-off');
+        await expect(page.locator('#nfi-chip-off')).toHaveAttribute('aria-pressed', 'true');
+        await page.locator('#nfi-chip-off').click();
+        await expect(page.locator('#nfi-chip-off')).toHaveAttribute('aria-pressed', 'false');
+        expect(await marks()).toEqual({ hatch: [], tri: ip, stop: [], sel: [], hatchFill: '' });
+        await expectDepotShows(page, shift, 'the chip off');
+        await page.locator('#nfi-chip-off').click();
+        expect((await marks()).hatch).toEqual(offline);
+        // A pick: pressed, outlined, read out, and the act button named for it.
+        await page.locator(boxSel('105')).click();
+        got = await read();
+        expect(got.filter((b) => b.pressed === 'true').map((b) => b.id)).toEqual(['105']);
+        expect((await marks()).sel).toEqual(['105']);
+        const dsc = plain(NT.describe(shift, '105'));
+        expect(dsc.act.label).toBe('Stop at 105');
+        await expect(page.locator('#nfi-act')).toHaveText(dsc.act.label);
+        await expect(page.locator('#nfi-readout')).toHaveText(dsc.strong + dsc.rest + dsc.status);
+        await page.locator(boxSel('UH-2')).click();
+        expect((await read()).filter((b) => b.pressed === 'true').map((b) => b.id)).toEqual(['UH-2']);
+        const heater = plain(NT.describe(shift, 'UH-2'));
+        await expect(page.locator('#nfi-act')).toHaveText(heater.act.label);
+        await expect(page.locator('#nfi-readout')).toHaveText(heater.strong + heater.rest + heater.status);
+        // A stop: the stopped mark on that box, and ", stopped here" in its name.
+        const r = await stopBox(page, shift, '105');
+        expect(r.solved).toBe(false);
+        expect((await marks()).stop).toEqual(['105']);
+        await expect(page.getByRole('button', { name: 'Room 105, west side, MAC 1, online, stopped here', exact: true })).toHaveCount(1);
+        await expectDepotShows(page, shift, 'after a stop');
+        // Nothing clickable in the game is anything but a <button type=button>,
+        // but the folds' own summaries.
+        const odd = await page.locator('#nfi-card').evaluate((c) => Array.from(c.querySelectorAll('*')).filter((el) =>
+            el.tagName !== 'BUTTON' && el.tagName !== 'SUMMARY' && (el.hasAttribute('tabindex') || el.hasAttribute('onclick') ||
+                el.getAttribute('role') === 'button' || el.tagName === 'A' || el.tagName === 'INPUT')).length);
+        expect(odd).toBe(0);
+        expect(await page.locator('#nfi-card button').evaluateAll((bs) => bs.every((b) => b.getAttribute('type') === 'button'))).toBe(true);
+        geo = await depotGeo(page);
+        expectPlanReads(geo, 'after a stop');
+        expect(errors).toEqual([]);
+    });
+
+    test('35 Level 4: a stop\'s whole line, and the log', async ({ page }) => {
+        const { errors, shift } = await openDepot(page, { width: 1440 });
+        const log = page.locator('#nfi-log-list li');
+        const whole = (sel) => page.locator(sel).evaluateAll((els) => els.map((el) => {
+            const cs = getComputedStyle(el);
+            return el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1 && cs.textOverflow !== 'ellipsis' &&
+                cs.whiteSpace !== 'nowrap' && (cs.webkitLineClamp === 'none' || cs.webkitLineClamp === '');
+        }));
+        await expect(page.getByRole('heading', { name: 'Stops on this call', exact: true })).toBeVisible();
+        expect(await page.locator('#nfi-log-list').evaluate((el) => el.tagName)).toBe('OL');
+        await expect(log).toHaveCount(0);
+        await expect(page.locator('#nfi-log-none')).toBeVisible();
+        await expect(page.locator('#nfi-log-none')).toHaveText('None yet.');
+        await expect(page.locator('#nfi-moves')).toHaveText('Stops on this call: 0. This shift: 0.');
+        await expect(page.locator('#nfi-score-list li')).toHaveCount(0);
+
+        // A miss: the engine's whole line in the result, and the log one line longer.
+        const r1 = await stopBox(page, shift, '105');
+        expect(r1.code).toBe('live');
+        expect(r1.text.startsWith('105 is online and the trunk is live on both sides of it, so the break is further along. Above the ceiling the wire goes on ')).toBe(true);
+        expect(await log.allTextContents()).toEqual([r1.text]);
+        await expect(page.locator('#nfi-log-none')).toBeHidden();
+        expect(await whole('#nfi-result')).toEqual([true]);
+        expect(await whole('#nfi-log-list li')).toEqual([true]);
+        await expect(page.locator('#nfi-moves')).toHaveText('Stops on this call: 1. This shift: 1.');
+        // The same box again: the engine's repeat line, whole, and no new line in the log.
+        const again = await stopBox(page, shift, '105');
+        expect(again.code).toBe('repeat');
+        expect(again.text).toBe('You already stopped at 105. ' + r1.text);
+        expect(await log.allTextContents()).toEqual([r1.text]);
+        await expect(page.locator('#nfi-moves')).toHaveText('Stops on this call: 1. This shift: 1.');
+        // A second miss, on the dead side.
+        const r2 = await stopBox(page, shift, '112');
+        expect(r2.solved).toBe(false);
+        expect(r2.code).not.toBe(r1.code);
+        expect(await log.allTextContents()).toEqual([r1.text, r2.text]);
+        expect(plain(NT.view(shift)).log.map((row) => row.text)).toEqual([r1.text, r2.text]);
+        expect(await whole('#nfi-log-list li')).toEqual([true, true]);
+        await expectDepotShows(page, shift, 'two misses');
+        // The find: its whole line in the result, and last in the log.
+        const r3 = await stopBox(page, shift, findStop(shift));
+        expect(r3.code).toBe('found');
+        expect(r3.text.startsWith('Found it. ')).toBe(true);
+        expect(await log.allTextContents()).toEqual([r1.text, r2.text, r3.text]);
+        await expect(page.locator('#nfi-log-list li.nfi-log-found')).toHaveText([r3.text]);
+        expect(await whole('#nfi-result')).toEqual([true]);
+        expect(await whole('#nfi-log-list li')).toEqual([true, true, true]);
+        await expect(page.locator('#nfi-moves')).toHaveText('Stops on this call: 3. This shift: 3.');
+        await expect(page.locator('#nfi-score-list li')).toHaveText(['Call 1: 3 stops.']);
+        await expectDepotShows(page, shift, 'the call closed');
+        // A closed call: the act button says so in the engine's words, and
+        // picking a box changes neither the log nor the result.
+        await page.locator(boxSel('110')).click();
+        expect(plain(NT.describe(shift, '110')).act).toEqual({ label: 'This call is closed', enabled: false });
+        await expect(page.locator('#nfi-act')).toHaveText('This call is closed');
+        await expect(page.locator('#nfi-act')).toHaveAttribute('aria-disabled', 'true');
+        expect(await log.allTextContents()).toEqual([r1.text, r2.text, r3.text]);
+        await expect(page.locator('#nfi-result')).toHaveText(r3.text);
+
+        // The next call: the press paints its busy state first and deals
+        // after it; then the log starts again, and the shift's list keeps the call.
+        const before = NT.view(shift).jobText;
+        expect(await page.evaluate(() => {
+            const b = document.getElementById('nfi-next');
+            b.click();
+            return [b.getAttribute('aria-busy'), document.getElementById('nfi-job-text').textContent];
+        })).toEqual(['true', before]);
+        const n = plain(NT.nextCall(shift));
+        await expect(page.locator('#nfi-job-text')).toHaveText(NT.view(shift).jobText);
+        expect(await page.locator('#nfi-next').getAttribute('aria-busy')).toBeNull();
+        expect(n.code).toBe('next');
+        expect(n.text).toBe(NT.view(shift).jobText);
+        await expect(page.locator('#nfi-result')).toHaveText(openingSaid(plain(NT.view(shift))));
+        await expect(log).toHaveCount(0);
+        await expect(page.locator('#nfi-log-none')).toBeVisible();
+        await expect(page.locator('#nfi-moves')).toHaveText('Stops on this call: 0. This shift: 3.');
+        await expect(page.locator('#nfi-score-list li')).toHaveText(['Call 1: 3 stops.']);
+        await expect(page.locator('#nfi-next')).toHaveAttribute('aria-disabled', 'true');
+        const v2 = await expectDepotShows(page, shift, 'the second call');
+        expect(v2.says.length).toBeGreaterThan(0);
+        // One stop is "1 stop."
+        const r4 = await stopBox(page, shift, findStop(shift));
+        expect(r4.code).toBe('found');
+        await expect(page.locator('#nfi-score-list li')).toHaveText(['Call 1: 3 stops.', 'Call 2: 1 stop.']);
+        await expect(page.locator('#nfi-moves')).toHaveText('Stops on this call: 1. This shift: 4.');
+        expect(await log.allTextContents()).toEqual([r4.text]);
+        expect(errors).toEqual([]);
+    });
+
+    test('36 Level 4: nothing of the wire while a call is open', async ({ page }) => {
+        const { errors, shift } = await openDepot(page, { width: 1440 });
+        const sketchParts = () => page.evaluate(() => ({
+            wire: document.getElementById('nfi-sketch-wire').childNodes.length,
+            marks: document.getElementById('nfi-sketch-marks').childNodes.length,
+            drawn: document.querySelectorAll('#nfi-card [data-nfi-seq], #nfi-depot-g .nfi-wire, #nfi-depot-g .nfi-node, #nfi-depot-g .nfi-x, #nfi-depot-g .nfi-t-seq').length,
+            cap: document.getElementById('nfi-sketch-cap').hidden,
+            list: document.getElementById('nfi-sketch-list').childNodes.length,
+            lead: document.getElementById('nfi-sketch-lead').textContent,
+            hd: document.getElementById('nfi-depot-hd').textContent,
+            // every element of the plan that carries a box, by layer, in drawing order
+            layers: Array.from(document.querySelectorAll('#nfi-depot-g [data-nfi-of]')).map((e) => e.getAttribute('data-nfi-of')),
+            buttons: Array.from(document.querySelectorAll('.nfi-box')).map((b) => b.getAttribute('data-nfi-box')),
+            picked: document.querySelectorAll('.nfi-box[aria-pressed="true"]').length,
+            chip: document.getElementById('nfi-chip-off').getAttribute('aria-pressed') === 'true',
+            words: document.getElementById('nfi-card').textContent,
+        }));
+        const descents = (list) => list.filter((id, i) => i > 0 && BOX_IDS.indexOf(id) < BOX_IDS.indexOf(list[i - 1])).length;
+        const expectNoWire = async (where) => {
+            const wire = dealtWire(shift);
+            const v = plain(NT.view(shift));
+            // Sanity: there is a wire to hide, it is not the plan's order,
+            // and the engine has handed none of it over.
+            expect(wire.slice().sort(), where).toEqual(BOX_IDS.slice().sort());
+            expect(wire, where).not.toEqual(BOX_IDS);
+            expect(descents(wire), where + ': sanity, the wire doubles back against the plan\'s order').toBeGreaterThanOrEqual(2);
+            expect(v.phase, where).toBe('work');
+            expect('reveal' in v && v.reveal != null, where).toBe(false);
+            const p = await sketchParts();
+            // The page's own sketch holders are empty, and nothing of a sketch is drawn.
+            expect([p.wire, p.marks, p.drawn, p.list, p.lead, p.cap], where).toEqual([0, 0, 0, 0, '', true]);
+            expect(p.hd, where).toBe('Depot ' + v.depot);
+            expect(p.words.includes('The break is') || p.words.includes('Found it'), where).toBe(false);
+            // The buttons are in the plan's order, and the plan is drawn
+            // layer by layer in the plan's order (the boxes, their offline
+            // marks, their words, the stopped marks, the picked outline):
+            // each layer runs up the plan's list, so the only steps back
+            // down it are where one layer ends and the next begins. A
+            // layer drawn in the wire's order would add steps of its own.
+            expect(p.buttons, where).toEqual(BOX_IDS);
+            expect(p.layers.length, where).toBeGreaterThanOrEqual(3 * 23);
+            const layers = 2 + (p.chip && v.devices.some((d) => d.status === 'offline') ? 1 : 0) +
+                (v.devices.some((d) => d.stopped) ? 1 : 0) + p.picked;
+            expect(descents(p.layers), where + ': the plan is drawn in the plan\'s order').toBeLessThanOrEqual(layers - 1);
+            // And the wire is nowhere in the card: no run of boxes in any
+            // attribute or text is longer than the runs the wire shares
+            // with the plan's own order and with the lists in view.
+            const { stream, run } = await wireRun(page, wire);
+            expect(stream.length, where).toBeGreaterThan(100);
+            const lists = BOX_IDS.concat(v.lists.offline.items.map((it) => it.short), v.log.map((row) => row.device));
+            expect(run, where + ': the longest run of the dealt wire in the card').toBeLessThanOrEqual(longestRun(lists.concat(lists), wire));
+            expect(run, where).toBeLessThan(wire.length);
+            return run;
+        };
+        await expectNoWire('the opening call');
+        await stopBox(page, shift, '105');
+        await expectNoWire('after a miss');
+        await stopBox(page, shift, '112');
+        await page.locator(boxSel('AH-3')).click();
+        await expectNoWire('after two misses and a pick');
+        await page.locator('#nfi-chip-off').click();
+        await expectNoWire('with the chip off');
+        await page.locator('#nfi-chip-off').click();
+
+        // The same search finds the wire the moment the call is closed: the
+        // check above can see what it says is not there.
+        const wire = dealtWire(shift);
+        const r = await stopBox(page, shift, findStop(shift));
+        expect(r.code).toBe('found');
+        expect((await wireRun(page, wire)).run).toBe(wire.length);
+        const closed = await sketchParts();
+        expect(closed.wire).toBe(wire.length);
+        expect(closed.drawn).toBeGreaterThan(3 * wire.length);
+        expect([closed.cap, closed.list]).toEqual([false, wire.length]);
+        await expectSketch(page, shift, 'call 1');
+        // It stays through a pick and a press on the closed call ...
+        await page.locator(boxSel('110')).click();
+        await expectSketch(page, shift, 'call 1, after a pick');
+        // ... and is gone when the next call opens, with nothing of the new wire in its place.
+        await nextDepot(page, shift);
+        expect(dealtWire(shift)).not.toEqual(wire);
+        await expectNoWire('the second call');
+        await stopBox(page, shift, BOX_IDS.find((id) => ![findStop(shift), BOX_IDS[NT.truth(shift).fNode]].includes(id)));
+        await expectNoWire('the second call, after a stop');
+        expect(errors).toEqual([]);
+    });
+
+    test('37 Level 4: the sketch left after a call', async ({ page }) => {
+        test.setTimeout(180_000);
+        const { errors, shift } = await openDepot(page, { width: 1440 });
+        // The opening shift's six calls between them hold a break in a
+        // cable, a splice that came apart, splices in view and one well
+        // hidden, and a break with a hidden splice between its two ends.
+        const seen = { cable: 0, splice: 0, shown: 0, hidden: 0, across: 0, end: 0 };
+        for (let call = 1; call <= 6; call++) {
+            const where = 'call ' + call;
+            const r = await stopBox(page, shift, findStop(shift));
+            expect(r.code, where).toBe('found');
+            const { v } = await expectSketch(page, shift, where);
+            const rv = v.reveal;
+            // The engine's own line names the break live end first; the words
+            // under the sketch name the same two places, the plain box first
+            // where only one of them is a splice.
+            expect(r.text.includes('The break is ' + breakPhrase(rv) + '.'), where + ': ' + r.text).toBe(true);
+            await expect(page.locator('#nfi-sketch-lead')).toHaveText('From the panel in the bay, in wire order. Break ' + pagePhrase(rv) + '.');
+            seen[rv.break.at ? 'splice' : 'cable'] += 1;
+            seen.shown += rv.splices.filter((sp) => !sp.hidden).length;
+            seen.hidden += rv.splices.filter((sp) => sp.hidden).length;
+            if (!rv.break.at && rv.wire.indexOf(rv.break.down) - rv.wire.indexOf(rv.break.up) > 1) seen.across += 1;
+            if (rv.splices.some((sp) => sp.id === rv.wire[rv.wire.length - 1])) seen.end += 1;
+            // The sketch in words: folded, and it opens with the keyboard.
+            if (call === 1) {
+                const fold = page.locator('#nfi-sketch-words');
+                expect(await fold.evaluate((d) => [d.tagName, d.className, d.open])).toEqual(['DETAILS', 'prose-fold nfi-sketch-words', false]);
+                await fold.locator('summary').focus();
+                await page.keyboard.press('Enter');
+                expect(await fold.evaluate((d) => d.open)).toBe(true);
+                await expect(page.locator('#nfi-sketch-list > li').first()).toBeVisible();
+                await expect(page.locator('#nfi-sketch-list > li')).toHaveCount(rv.wire.length);
+                expectPlanReads(await depotGeo(page), where + ', the sketch drawn');
+            }
+            if (call < 6) {
+                await nextDepot(page, shift);
+                expect(await page.evaluate(() => [document.getElementById('nfi-sketch-wire').childNodes.length,
+                    document.getElementById('nfi-sketch-marks').childNodes.length, document.getElementById('nfi-sketch-cap').hidden,
+                    document.getElementById('nfi-sketch-list').childNodes.length]), where + ': gone when the next call opens').toEqual([0, 0, true, 0]);
+            }
+        }
+        expect(seen.cable, 'a break in a cable was drawn').toBeGreaterThan(0);
+        expect(seen.splice, 'a splice that came apart was drawn').toBeGreaterThan(0);
+        expect(seen.shown, 'a splice in view was drawn').toBeGreaterThan(0);
+        expect(seen.hidden, 'a well-hidden splice was drawn').toBeGreaterThan(0);
+        expect(seen.across, 'a break across a hidden splice was drawn').toBeGreaterThan(0);
+        expect(seen.end, 'a trunk that ends above a replaced room was drawn').toBeGreaterThan(0);
+        // More wires: the first depot of other shifts, each drawn as dealt.
+        // Seed 4's break ends at a splice on its far side; seed 327's on its
+        // live side, where the page names the plain box first and the
+        // engine's own line does not. Seeds 140, 257, 44 and 121 open on a
+        // splice come apart at 113, 104, 108 and 109, where the corner of
+        // the mark that faces the hall is taken: by a heater's numbered
+        // mark at 113 and 104, by UH-2's name at 108 and 109.
+        let other = shift;
+        const cameApart = {};
+        for (const seed of [5, 4, 23, 61, 150, 297, 327, 140, 257, 44, 121]) {
+            other = await newDepotShift(page, other, seed);
+            const r = await stopBox(page, other, findStop(other));
+            expect(r.code, 'seed ' + seed).toBe('found');
+            const { v } = await expectSketch(page, other, 'seed ' + seed);
+            expect(r.text.includes('The break is ' + breakPhrase(v.reveal) + '.'), 'seed ' + seed + ': ' + r.text).toBe(true);
+            expectPlanReads(await depotGeo(page), 'seed ' + seed);
+            if (v.reveal.break.at) cameApart[seed] = v.reveal.break.at;
+            if (seed === 327) {
+                expect(r.text).toContain('The break is between the splice above 101 and 102.');
+                await expect(page.locator('#nfi-sketch-lead')).toHaveText('From the panel in the bay, in wire order. Break between 102 and the splice above 101.');
+            }
+        }
+        expect([140, 257, 44, 121].map((seed) => cameApart[seed]), 'splices come apart where the hall-side corner is taken').toEqual(['113', '104', '108', '109']);
+        expect(errors).toEqual([]);
+    });
+
+    test('38 Level 4: the rules panel, folded', async ({ page }) => {
+        const { errors, shift } = await openDepot(page, { width: 1440 });
+        const v = plain(NT.view(shift));
+        const groups = plain(DEPOT_ROW.ruleGroups);
+        expect(v.rules).toEqual(plain(DEPOT_ROW.rules));
+        expect(v.heads).toEqual(plain(DEPOT_ROW.heads));
+        expect(v.rules.length).toBeGreaterThan(8);
+        expect(v.heads).toHaveLength(v.rules.length);
+        expect(groups.reduce((n, g) => n + g.count, 0)).toBe(v.rules.length);
+        // The intro is always in view, whole; the building's flat list is not used.
+        await expect(page.locator('#nfi-level-text')).toBeVisible();
+        await expect(page.locator('#nfi-level-text')).toHaveText(v.intro);
+        expect(v.intro).toBe(DEPOT_ROW.intro);
+        await expect(page.getByRole('heading', { name: 'How this level works', exact: true })).toBeVisible();
+        await expect(page.locator('#nfi-rules')).toBeHidden();
+        // The rules' own folds; the plan in words, the panel's last fold, has test 43.
+        const panel = () => page.evaluate(() => Array.from(document.querySelectorAll('#nfi-rule-groups > :not(#nfi-plan-words)')).map((d) => ({
+            tag: d.tagName, cls: d.className, open: d.open, label: d.querySelector(':scope > summary').textContent,
+            heads: Array.from(d.querySelectorAll('.prose-fold-body > p.nfi-rule > .nfi-rule-hd')).map((b) => b.textContent),
+            rules: Array.from(d.querySelectorAll('.prose-fold-body > p.nfi-rule > .nfi-rule-text')).map((x) => x.textContent),
+            paras: Array.from(d.querySelectorAll('.prose-fold-body > p.nfi-rule')).map((x) => x.textContent),
+            shown: Array.from(d.querySelectorAll('p.nfi-rule')).filter((x) => x.checkVisibility()).length,
+            others: d.querySelectorAll('.prose-fold-body > :not(p.nfi-rule)').length + d.querySelectorAll(':scope > :not(summary):not(.prose-fold-body)').length,
+        })));
+        let p = await panel();
+        // The engine's groups, in order, under the engine's labels; every
+        // paragraph the engine's text in the engine's order, each under
+        // the engine's heading for it, but in a fold of one paragraph,
+        // whose own label heads it; and nothing else.
+        const countOf = v.rules.map((rule, i) => {
+            let at = 0;
+            return groups.find((g) => { at += g.count; return i < at; }).count;
+        });
+        expect(groups.some((g) => g.count === 1), 'sanity: a group of one paragraph').toBe(true);
+        expect(groups.some((g) => g.count > 1), 'sanity: a group of more').toBe(true);
+        expect(p.map((g) => [g.tag, g.cls, g.others])).toEqual(groups.map(() => ['DETAILS', 'prose-fold', 0]));
+        expect(p.map((g) => g.label)).toEqual(groups.map((g) => g.label));
+        expect(p.map((g) => g.rules.length)).toEqual(groups.map((g) => g.count));
+        expect(p.flatMap((g) => g.rules)).toEqual(v.rules);
+        expect(p.flatMap((g) => g.heads)).toEqual(v.heads.filter((h, i) => countOf[i] > 1).map((h) => h + '.'));
+        expect(p.map((g, i) => (groups[i].count === 1 ? g.heads.length : null))).toEqual(groups.map((g) => (g.count === 1 ? 0 : null)));
+        expect(p.flatMap((g) => g.paras)).toEqual(v.rules.map((rule, i) => (countOf[i] > 1 ? v.heads[i] + '. ' + rule : rule)));
+        // Folded as the level opens: no group open, no paragraph showing.
+        expect(p.map((g) => [g.open, g.shown])).toEqual(groups.map(() => [false, 0]));
+        await expect(page.getByRole('group', { name: 'How this level works', exact: true }).locator('summary'))
+            .toHaveText(groups.map((g) => g.label).concat([PLAN_FOLD]));
+        // A fold opens from the keyboard and shows its own paragraphs, whole.
+        const second = page.locator('#nfi-rule-groups > details').nth(1);
+        await second.locator('summary').focus();
+        await page.keyboard.press('Enter');
+        p = await panel();
+        expect(p.map((g) => g.open)).toEqual(groups.map((g, i) => i === 1));
+        expect(p.map((g) => g.shown)).toEqual(groups.map((g, i) => (i === 1 ? g.count : 0)));
+        await expect(second.locator('p.nfi-rule').first()).toBeVisible();
+        // The folds stay as the reader left them through a stop and a next call.
+        await stopBox(page, shift, findStop(shift));
+        await nextDepot(page, shift);
+        expect((await panel()).map((g) => g.open)).toEqual(groups.map((g, i) => i === 1));
+        await second.locator('summary').click();
+        expect((await panel()).map((g) => g.open)).toEqual(groups.map(() => false));
+        // Levels 1 to 3 keep their own plain list.
+        await page.locator('#nfi-level-2').click();
+        await expect(page.locator('#nfi-rule-groups')).toBeHidden();
+        await expect(page.locator('#nfi-rules li')).toHaveText(plain(NI.LEVELS[1].rules));
+        await expect(page.locator('#nfi-level-text')).toHaveText(NI.LEVELS[1].intro);
+        expect(errors).toEqual([]);
+    });
+
+    test('39 Level 4: a whole shift by keyboard alone', async ({ page }) => {
+        test.setTimeout(180_000);
+        const { errors } = await open(page, { width: 1440 });
+        const focusedId = () => page.evaluate(() => document.activeElement && document.activeElement.id);
+        const tabTo = async (id, key) => {
+            for (let i = 0; i < 250; i++) {
+                if (await focusedId() === id) return i;
+                await page.keyboard.press(key || 'Tab');
+            }
+            throw new Error('focus never reached #' + id);
+        };
+        await tabTo('nfi-level-' + DEPOT);
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#nfi-view-depot')).toBeVisible();
+        expect(await focusedId(), 'the level button keeps the focus').toBe('nfi-level-' + DEPOT);
+        const shift = NT.newShift(DEPOT, NT.OPENING[DEPOT]);
+        let stops = 0;
+        let roving = BOX_IDS[0];
+        const rows = [];
+        // To a box with the arrow keys from wherever the plan's one tab stop
+        // is, pick it with Enter, then Tab on to the act button and press it.
+        const visit = async (id, jump) => {
+            const to = BOX_IDS.indexOf(id);
+            if (jump) { await page.keyboard.press(jump); roving = jump === 'Home' ? BOX_IDS[0] : BOX_IDS[BOX_IDS.length - 1]; }
+            const from = BOX_IDS.indexOf(roving);
+            for (let i = 0; i < Math.abs(to - from); i++) await page.keyboard.press(to > from ? (i % 2 ? 'ArrowDown' : 'ArrowRight') : (i % 2 ? 'ArrowUp' : 'ArrowLeft'));
+            expect(await focusedId()).toBe('nfi-box-' + lower(id));
+            roving = id;
+            const label = NT.describe(shift, id).act.label;
+            await page.keyboard.press('Enter');
+            await expect(page.locator(boxSel(id))).toHaveAttribute('aria-pressed', 'true');
+            expect(await focusedId(), 'the repaint keeps the focus on the box').toBe('nfi-box-' + lower(id));
+            expect(await page.locator('.nfi-box').evaluateAll((bs) => bs.filter((b) => b.tabIndex === 0).map((b) => b.getAttribute('data-nfi-box'))),
+                'one tab stop on the plan').toEqual([id]);
+            expect(await tabTo('nfi-act'), 'the act button is the next stop after the plan').toBe(1);
+            await expect(page.locator('#nfi-act')).toHaveText(label);
+            await page.keyboard.press('Enter');
+            const r = plain(NT.act(shift, id));
+            stops += 1;
+            await expect(page.locator('#nfi-result')).toHaveText(r.text);
+            expect(await focusedId()).toBe('nfi-act');
+            return r;
+        };
+        for (let call = 1; call <= 6; call++) {
+            const where = 'call ' + call;
+            await expect(page.locator('#nfi-job-text')).toHaveText(NT.view(shift).jobText);
+            await tabTo('nfi-box-' + lower(roving), call === 1 ? 'Tab' : 'Shift+Tab');
+            const t = NT.truth(shift);
+            const target = findStop(shift);
+            let onCall = 0;
+            if (call === 1 || call === 4) {
+                const miss = BOX_IDS.find((id) => id !== target && id !== BOX_IDS[t.fNode] && (t.at == null || id !== BOX_IDS[t.at]));
+                const r0 = await visit(miss, call === 4 ? 'End' : null);
+                expect(r0.solved, where).toBe(false);
+                onCall += 1;
+                await expectDepotShows(page, shift, where + ', after a miss');
+                await tabTo('nfi-box-' + lower(roving), 'Shift+Tab');
+            }
+            const r = await visit(target, call === 2 ? 'Home' : (call === 3 ? 'End' : null));
+            expect(r.code, where).toBe('found');
+            onCall += 1;
+            rows.push('Call ' + call + ': ' + onCall + (onCall === 1 ? ' stop.' : ' stops.'));
+            await expectDepotShows(page, shift, where + ', closed');
+            await expectSketch(page, shift, where);
+            await expect(page.locator('#nfi-score-list li')).toHaveText(rows);
+            if (call < 6) {
+                expect(await tabTo('nfi-next'), 'Next call is the stop after the act button').toBe(1);
+                // Next call paints its busy state first, then deals.
+                await page.keyboard.press('Enter');
+                const n = plain(NT.nextCall(shift));
+                expect(n.code, where).toBe('next');
+                await expect(page.locator('#nfi-result')).toHaveText(openingSaid(plain(NT.view(shift))));
+                expect(await page.locator('#nfi-next').getAttribute('aria-busy')).toBeNull();
+                expect(await focusedId()).toBe('nfi-next');
+            }
+        }
+        // The shift is done: the engine's line, the six rows, and Next call off.
+        const done = plain(NT.nextCall(shift));
+        expect(done.code).toBe('shift-done');
+        expect(stops).toBe(8);
+        expect(done.text.startsWith('Shift done: 6 calls in 8 stops. ')).toBe(true);
+        await expect(page.locator('#nfi-shift')).toHaveText(done.text);
+        await expect(page.locator('#nfi-moves')).toHaveText('Stops on this call: 1. This shift: 8.');
+        await expect(page.locator('#nfi-next')).toHaveAttribute('aria-disabled', 'true');
+        await expectSketch(page, shift, 'the last call, the shift done');
+        // No replay on this level: after six sketches it would be a test of
+        // memory. Same shift again and its line are hidden, not merely off,
+        // so Tab never lands on the button; New shift stands alone.
+        const seed = NT.view(shift).seed;
+        expect(seed).toBe(NT.OPENING[DEPOT]);
+        await expect(page.locator('#nfi-again')).toBeHidden();
+        await expect(page.locator('#nfi-again-text')).toBeHidden();
+        await expect(page.locator('#nfi-new')).toBeVisible();
+        expect(await page.evaluate(() => ['nfi-again', 'nfi-again-text'].map((id) => document.getElementById(id).hidden))).toEqual([true, true]);
+        const tabbed = [];
+        for (let i = 0; i < 60; i++) {
+            await page.keyboard.press('Tab');
+            const at = await page.evaluate(() => {
+                const el = document.activeElement;
+                return { id: el && el.id, inGame: !!(el && el.closest('#nfi-game')) };
+            });
+            if (!at.inGame && tabbed.includes('nfi-new')) break;
+            tabbed.push(at.id);
+        }
+        expect(tabbed, 'Tab reaches New shift').toContain('nfi-new');
+        expect(tabbed, 'Tab never reaches Same shift again').not.toContain('nfi-again');
+        // ... and on Level 1 the button and its line come back.
+        await page.locator('#nfi-level-1').click();
+        await expect(page.locator('#nfi-level-1')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('#nfi-again')).toBeVisible();
+        await expect(page.locator('#nfi-again')).toHaveAttribute('aria-disabled', 'true');
+        expect(await page.evaluate(() => ['nfi-again', 'nfi-again-text'].map((id) => document.getElementById(id).hidden))).toEqual([false, false]);
+        await page.locator('#nfi-level-' + DEPOT).click();
+        await expect(page.locator('#nfi-again')).toBeHidden();
+        await expect(page.locator('#nfi-job-text')).toHaveText(NT.view(NT.newShift(DEPOT, seed)).jobText);
+        // New shift paints a busy state first and deals after it: the click
+        // returns with the button marked busy and the old call still on the page.
+        const busyOn = (id) => page.evaluate((bid) => {
+            const b = document.getElementById(bid);
+            b.click();
+            return [b.getAttribute('aria-busy'), document.getElementById('nfi-moves').textContent];
+        }, id);
+        await stopBox(page, NT.newShift(DEPOT, seed), '105');
+        // New shift: another six depots, dealt from a seed the page picks,
+        // fixed here so the press can be replayed (seed 30 deals in about a
+        // millisecond in Node).
+        await page.evaluate((x) => { Math.random = () => x; }, (30 + 0.5) / 4294967296);
+        expect(await busyOn('nfi-new')).toEqual(['true', 'Stops on this call: 1. This shift: 1.']);
+        await expect(page.locator('#nfi-moves')).toHaveText('Stops on this call: 0. This shift: 0.');
+        expect(await page.locator('#nfi-new').getAttribute('aria-busy')).toBeNull();
+        await expect(page.locator('#nfi-job-text')).toHaveText(/^Call 1 of 6, Depot A\. \d+ controllers? (is|are) offline\.$/);
+        await expect(page.locator('#nfi-again')).toBeHidden();
+        await expect(page.locator('#nfi-again-text')).toBeHidden();
+        await expect(page.locator('.nfi-box')).toHaveCount(23);
+        expect(errors).toEqual([]);
+    });
+
+    test('40 Level 4: phone widths, both themes', async ({ page }) => {
+        test.setTimeout(240_000);
+        for (const [theme, width, height] of [['dark', 320, 740], ['light', 320, 740], ['dark', 390, 844], ['light', 390, 844]]) {
+            const at = theme + ' ' + width;
+            const { errors, shift } = await openDepot(page, { theme, width, height });
+            expect(await page.locator('html').getAttribute('data-theme')).toBe(theme);
+            await expectLevelButtonsFit(page, at);
+            const problems = [];
+            const check = async (label) => {
+                const r = await sideways(page);
+                if (r.doc > r.vw || r.body > r.vw || r.over.length || r.checked < 100) {
+                    problems.push(`${at}, ${label}: doc ${r.doc} body ${r.body} vw ${r.vw}, checked ${r.checked}, ${r.over.join('; ')}`);
+                }
+                const geo = await depotGeo(page);
+                const words = expectPlanReads(geo, at + ', ' + label);
+                expect(geo.svg[2] - geo.svg[0], at + ', ' + label + ': the plan takes the width').toBeGreaterThanOrEqual(width - 26);
+                expect(geo.svg[0] >= 0 && geo.svg[2] <= width, at + ', ' + label + ': the plan is inside the window').toBe(true);
+                expect(Math.min(...words.map((t) => t.px)), at + ', ' + label + ': the smallest word on the plan, px').toBeGreaterThanOrEqual(8);
+                for (const b of geo.buttons) {
+                    expect(b.scr[3] - b.scr[1], at + ', ' + label + ': ' + b.id + ' is a touch target tall').toBeGreaterThanOrEqual(44);
+                    expect(b.scr[2] - b.scr[0], at + ', ' + label + ': ' + b.id + ' is wide enough to hit').toBeGreaterThanOrEqual(30);
+                }
+                return geo;
+            };
+            await check('the opening call');
+            // The plan's words are on the page at this width, every one.
+            expect((await depotGeo(page)).texts.filter((t) => !t.of).map((t) => t.text).sort()).toEqual(PLAN_WORDS.slice().sort());
+            await stopBox(page, shift, '105');
+            await check('after a miss');
+            await expectDepotShows(page, shift, at + ', after a miss');
+            await stopBox(page, shift, findStop(shift));
+            await check('closed, the sketch drawn');
+            await expectSketch(page, shift, at);
+            await page.locator('#nfi-sketch-words > summary').click();
+            await expect(page.locator('#nfi-sketch-list > li').first()).toBeVisible();
+            await check('the sketch in words open');
+            for (const s of await page.locator('#nfi-rule-groups > details > summary').all()) await s.click();
+            await expect(page.locator('#nfi-rule-groups p.nfi-rule').last()).toBeVisible();
+            // the plan in words is one of those folds, and open now too
+            await expect(page.locator('#nfi-plan-words')).toHaveAttribute('open', '');
+            await expect(page.locator('#nfi-plan-words p.nfi-rule').last()).toBeVisible();
+            await check('every rules group open, the plan in words too');
+            await nextDepot(page, shift);
+            await check('the next call');
+            // A call that ends in a splice that came apart, at this width.
+            await stopBox(page, shift, findStop(shift));
+            await nextDepot(page, shift);
+            await stopBox(page, shift, findStop(shift));
+            expect(plain(NT.view(shift)).reveal.break.at).not.toBeNull();
+            await check('a splice that came apart');
+            await expectSketch(page, shift, at + ', call 3');
+            // Another shift, whose first depot has replaced rooms on the
+            // narrow west and east sides: the longer addresses fit there too.
+            const other = await newDepotShift(page, shift, 5);
+            expect(plain(NT.view(other)).devices.filter((d) => d.ip).map((d) => d.id + ' ' + d.address))
+                .toEqual(['105 IP 10.0.4.5', '106 IP 10.0.4.6', '113 IP 10.0.4.13']);
+            await check('replaced rooms on the west and east sides');
+            await stopBox(page, other, findStop(other));
+            await check('their sketch');
+            await expectSketch(page, other, at + ', another shift');
+            expect(problems).toEqual([]);
+            expect(errors).toEqual([]);
+        }
+    });
+
+    test('41 Level 4: contrast, both themes', async ({ page }) => {
+        test.setTimeout(180_000);
+        for (const theme of ['dark', 'light']) {
+            const { errors, shift } = await openDepot(page, { theme, width: 1440 });
+            const failures = [];
+            const seen = new Set();
+            const kinds = new Set();
+            let rows = 0;
+            let words = 0;
+            let washed = 0;
+            const take = async (state) => {
+                const s = await contrastSweep(page);
+                expect(s.theme, state).toBe(theme);
+                expect(s.sanity).toBeCloseTo(21, 5);
+                expect(s.rows.length, state + ': text measured').toBeGreaterThan(40);
+                expect(s.draw, state + ': the building\'s drawings are not on show').toEqual([]);
+                for (const row of s.rows) {
+                    rows += 1;
+                    seen.add(row.cls);
+                    if (!(row.ratio >= 4.5)) failures.push(`${theme} ${state}: ${row.what} ${row.ratio}:1 (${row.ink} on ${row.backdrop}, ${row.px}px)`);
+                }
+                const d = await depotInk(page);
+                expect(d.sanity).toBe(21);
+                expect(d.words.length, state + ': plan words measured').toBeGreaterThanOrEqual(46 + PLAN_WORDS.length);
+                for (const row of d.words) {
+                    words += 1;
+                    seen.add(row.cls);
+                    if (row.washed) washed += 1;
+                    if (!(row.ratio >= 4.5)) failures.push(`${theme} ${state}: plan word ${row.what} ${row.ratio}:1`);
+                }
+                for (const row of d.marks) {
+                    kinds.add(row.kind);
+                    if (!(row.ratio >= 3)) failures.push(`${theme} ${state}: ${row.what} ${row.ratio}:1, a mark under 3:1`);
+                }
+            };
+            for (const s of await page.locator('#nfi-rule-groups > details > summary').all()) await s.click();
+            await expect(page.locator('#nfi-plan-words')).toHaveAttribute('open', '');
+            await take('the opening call, the rules and the plan in words open');
+            await stopBox(page, shift, '105');
+            await page.locator(boxSel('108')).click();
+            await take('after a miss, a box picked');
+            // through to the fifth call: a well-hidden splice, and the break in a cable
+            for (let call = 1; call <= 5; call++) {
+                await stopBox(page, shift, findStop(shift));
+                if (call === 1) {
+                    await page.locator('#nfi-sketch-words > summary').click();
+                    await take('closed, the sketch drawn and in words');
+                }
+                if (call === 3) await take('a splice that came apart');
+                if (call < 5) await nextDepot(page, shift);
+            }
+            await take('a well-hidden splice');
+            await nextDepot(page, shift);
+            await stopBox(page, shift, findStop(shift));
+            await take('the shift done');
+            expect(failures).toEqual([]);
+            expect(rows).toBeGreaterThan(300);
+            expect(words).toBeGreaterThan(350);
+            expect(washed, 'washed words were measured').toBeGreaterThan(20);
+            for (const cls of ['nfi-level-btn', 'nfi-level-text', 'nfi-eyebrow', 'nfi-job-text', 'nfi-says-who', 'nfi-says-text',
+                'nfi-rule-hd', 'nfi-rule-text', 'nfi-depot-hd', 'nfi-readout b', 'nfi-st-offline', 'nfi-act', 'nfi-next', 'nfi-result', 'nfi-moves',
+                'nfi-log-list li', 'nfi-log-found', 'nfi-sketch-key span', 'nfi-sketch-lead', 'nfi-sketch-list li', 'nfi-lg-tri span', 'nfi-lg-states span',
+                'nfi-offl li', 'nfi-offl span', 'nfi-onl', 'nfi-score-list li', 'nfi-shift', 'nfi-shift-btn', 'ref-note', 'nfi-mid',
+                'nfi-t-id', 'nfi-t-eq', 'nfi-t-tag', 'nfi-t-side', 'nfi-t-hall', 'nfi-t-seq']) {
+                expect([...seen], `${theme}: the sweep should have measured .${cls}`).toContain(cls);
+            }
+            for (const kind of ['the wire', 'the broken cable', 'a mark', 'a well-hidden splice', 'the splice that came apart', 'the cross',
+                'the picked outline', 'the mezzanine outline', 'the triangle']) {
+                expect([...kinds], `${theme}: the sweep should have measured ${kind}`).toContain(kind);
+            }
+            expect(errors).toEqual([]);
+        }
+    });
+
+    test('42 Level 4: a second press on New shift made while the call opens is dropped', async ({ browser, baseURL }) => {
+        test.setTimeout(180_000);
+        // A phone, its CPU slowed six times through CDP, and real taps. New
+        // shift's deal works out a figure, and on these seeds it is slow
+        // (a third of a second or more each in Node on a desktop), so a
+        // second tap 300 ms after the first lands while the engine works.
+        // The page must drop it, not deal a second shift after the first.
+        const SLOW = [471, 1567, 19, 960, 603, 476];
+        const context = await browser.newContext({ baseURL, isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
+        const page = await context.newPage();
+        const errors = [];
+        page.on('console', (msg) => { if (msg.type() === 'error') errors.push('console: ' + msg.text()); });
+        page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+        // Spec-side only: note when each of New shift's deals starts and
+        // returns, and when each press on New shift was made.
+        await page.addInitScript(() => {
+            let wrapped;
+            window.__nfiDeals = [];
+            window.__nfiPresses = [];
+            Object.defineProperty(window, 'NetworkTrace', {
+                configurable: true,
+                get() { return wrapped; },
+                set(v) {
+                    wrapped = Object.assign({}, v, {
+                        nextShift() {
+                            const t0 = performance.now();
+                            const out = v.nextShift.apply(v, arguments);
+                            window.__nfiDeals.push([t0, performance.now()]);
+                            return out;
+                        },
+                    });
+                },
+            });
+            document.addEventListener('click', (e) => {
+                if (e.target && e.target.id === 'nfi-new') window.__nfiPresses.push(e.timeStamp);
+            }, true);
+        });
+        await page.goto(URL_PATH);
+        await expect(page.locator('.nfi-dev')).toHaveCount(48);
+        await page.locator('#nfi-level-' + DEPOT).tap();
+        await expect(page.locator('#nfi-view-depot')).toBeVisible();
+        // The lists above New shift change height from call to call, so a
+        // deal can move the button out from under a press already on its
+        // way. The test (not the page) pins the button's row to the foot of
+        // the screen, moved to the body so nothing in the card holds it, so
+        // every tap lands on it whatever the deal does. Its own listener
+        // goes with it.
+        await page.addStyleTag({ content: '.nfi-shift-btns { position: fixed !important; left: 0; right: 0; bottom: 0; z-index: 50; margin: 0 !important; }' });
+        await page.evaluate(() => document.body.appendChild(document.querySelector('.nfi-shift-btns')));
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+        expect(await page.evaluate(() => {
+            const b = document.getElementById('nfi-new').getBoundingClientRect();
+            return document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2).id;
+        }), 'the pinned button is what a tap there hits').toBe('nfi-new');
+        const cdp = await context.newCDPSession(page);
+        const box = await page.locator('#nfi-new').boundingBox();
+        const pt = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        // A tap, its touch down and up sent together: a finger that comes
+        // down and up while the page is frozen does both then, so both
+        // carry that moment's time even though the page sees them later.
+        const tap = () => Promise.all([
+            cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [pt] }),
+            cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+        ]);
+        const seedNext = (seed) => page.evaluate((x) => { Math.random = () => x; }, (seed + 0.5) / 4294967296);
+        // settled: no busy button, two frames painted, and a task after them
+        const settled = async () => {
+            await expect(page.locator('#nfi-new')).not.toHaveAttribute('aria-busy', 'true', { timeout: 20_000 });
+            await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0)))));
+        };
+        const counts = () => page.evaluate(() => ({ deals: window.__nfiDeals.slice(), presses: window.__nfiPresses.slice() }));
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+        const dealt = [];
+        let during = 0;
+        for (let i = 0; i < 5; i++) {
+            await seedNext(SLOW[i]);
+            const before = await counts();
+            await tap();
+            await new Promise((r) => setTimeout(r, 300));
+            await tap();
+            await settled();
+            const after = await counts();
+            const deals = after.deals.slice(before.deals.length);
+            const presses = after.presses.slice(before.presses.length);
+            dealt.push(deals.length);
+            expect(deals.length, 'try ' + (i + 1) + ': shifts dealt by two presses 300 ms apart').toBe(1);
+            expect(presses, 'try ' + (i + 1) + ': both presses reached the page').toHaveLength(2);
+            // not vacuous: the second press was made while the deal was being worked out
+            if (deals.length && presses[1] > deals[0][0] && presses[1] < deals[0][1]) during += 1;
+        }
+        expect(dealt, 'two presses 300 ms apart deal one shift, five times').toEqual([1, 1, 1, 1, 1]);
+        expect(during, 'each second press was made while the engine worked').toBe(5);
+        const moved = Math.abs((await page.locator('#nfi-new').boundingBox()).y - box.y);
+        expect(moved, 'the button stayed under the point tapped').toBeLessThan(1);
+        await expect(page.locator('#nfi-job-text')).toHaveText(/^Call 1 of 6, Depot A\. /);
+        // A press after the new call is painted is a press like any other.
+        await seedNext(SLOW[5]);
+        const before = await counts();
+        await tap();
+        await settled();
+        const after = await counts();
+        expect(after.deals.length - before.deals.length, 'a normal press after the call is painted deals').toBe(1);
+        await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+        await expect(page.locator('#nfi-moves')).toHaveText('Stops on this call: 0. This shift: 0.');
+        expect(errors).toEqual([]);
+        await context.close();
+    });
+
+    test('43 Level 4: the plan in words', async ({ page }) => {
+        const { errors } = await openDepot(page, { width: 1440 });
+        const fold = page.locator('#nfi-plan-words');
+        // Made as a rule fold, the panel's last, and closed as the level opens.
+        expect(await fold.evaluate((d) => [d.tagName, d.className, d.open, d.parentElement.id, d === d.parentElement.lastElementChild,
+            d.querySelector(':scope > summary').textContent, d.querySelectorAll(':scope > .prose-fold-body > :not(p.nfi-rule)').length]))
+            .toEqual(['DETAILS', 'prose-fold', false, 'nfi-rule-groups', true, PLAN_FOLD, 0]);
+        await expect(fold.locator('p.nfi-rule').first()).toBeHidden();
+        const paras = await fold.locator(':scope > .prose-fold-body > p.nfi-rule').allTextContents();
+        expect(paras).toHaveLength(4);
+        // Every box's short name is in it.
+        const all = paras.join(' ');
+        const missing = PLAN.boxes.filter((b) => !new RegExp('(^|[^\\w-])' + b.short.replace(/-/g, '\\-') + '(?![\\w-])').test(all)).map((b) => b.short);
+        expect(PLAN.boxes).toHaveLength(23);
+        expect(missing, 'short names not in the plan in words').toEqual([]);
+        // Each side's list, worked out here from the plan's own coordinates
+        // (x east, y south): clockwise round the building from the lobby,
+        // the gap in the south row. So the west side runs north, the north
+        // side east, the east side south and the south side west.
+        const rooms = (side) => PLAN.boxes.filter((b) => b.kind === 'room' && b.side === side);
+        const xs = rooms('S').map((b) => b.x).sort((a, b) => a - b);
+        let gap = 0;
+        for (let i = 1; i < xs.length; i++) if (xs[i] - xs[i - 1] > xs[gap + 1] - xs[gap]) gap = i - 1;
+        const lobby = (xs[gap] + xs[gap + 1]) / 2;
+        const all4 = PLAN.boxes.filter((b) => b.kind === 'room').map((b) => b.x);
+        expect(lobby, 'the lobby is in the middle of the south side').toBe((Math.min(...all4) + Math.max(...all4)) / 2);
+        const names = (list) => list.map((b) => b.short).join(', ');
+        const southWest = rooms('S').filter((b) => b.x < lobby).sort((a, b) => b.x - a.x);
+        const west = rooms('W').sort((a, b) => b.y - a.y);
+        const north = rooms('N').sort((a, b) => a.x - b.x);
+        const east = rooms('E').sort((a, b) => a.y - b.y);
+        const southEast = rooms('S').filter((b) => b.x > lobby).sort((a, b) => b.x - a.x);
+        // and the rooms are numbered that way round
+        const clockwise = southWest.concat(west, north, east, southEast);
+        expect(clockwise.map((b) => b.id), 'the ring runs clockwise from the lobby').toEqual(PLAN.ring);
+        expect(clockwise.map((b) => Number(b.short)), 'numbered clockwise').toEqual(clockwise.map((b, i) => Number(clockwise[0].short) + i));
+        expect(paras[0]).toBe('The lobby is in the middle of the south side. The rooms ring the building, and the room numbers run clockwise from the lobby.');
+        expect(paras[1]).toBe('South side, from the lobby heading west: ' + names(southWest) + '. West side, heading north: ' + names(west) +
+            '. North side, heading east: ' + names(north) + '. East side, heading south: ' + names(east) +
+            '. South side again, heading west back to the lobby: ' + names(southEast) + '.');
+        // The heaters: the two rooms of each one's hall side drawn nearest
+        // it, worked out from the drawing as it stands on the screen.
+        const geo = await depotGeo(page);
+        const mid = (id) => midOf(geo.rooms[id]);
+        const near = PLAN.boxes.filter((b) => b.kind === 'heater').map((h) => {
+            const side = PLAN.heaterHall[h.id];
+            const k = side === 'N' || side === 'S' ? 0 : 1;
+            const two = rooms(side).sort((a, b) => Math.abs(mid(a.id)[k] - mid(h.id)[k]) - Math.abs(mid(b.id)[k] - mid(h.id)[k])).slice(0, 2)
+                .sort((a, b) => PLAN.ring.indexOf(a.id) - PLAN.ring.indexOf(b.id));
+            // each of the two has some of its wall beside the heater
+            for (const r of two) expect(Math.min(geo.rooms[r.id][k + 2], geo.rooms[h.id][k + 2]) - Math.max(geo.rooms[r.id][k], geo.rooms[h.id][k]),
+                h.id + ' hangs beside ' + r.id).toBeGreaterThan(0);
+            return { h, side, two };
+        });
+        expect(paras[2]).toBe('A hall runs inside the rooms on each side. ' + near.map((n, i) => (i ? n.h.short + ' in the ' : 'Hall heater ' + n.h.short +
+            ' hangs in the ') + SIDE_WORD[n.side] + ' hall outside ' + n.two.map((r) => r.short).join(' and ')).join(', ') + '.');
+        // The bank in its drawn order, west end first, and the panel south of it.
+        const bank = PLAN.mezzanine.slice().sort((a, b) => mid(a)[0] - mid(b)[0]);
+        expect(geo.panel[1], 'the panel is south of the mezzanine').toBeGreaterThan(geo.mezz[3]);
+        expect(PLAN.panel.y).toBeGreaterThan(Math.max(...PLAN.boxes.filter((b) => b.kind === 'bank').map((b) => b.y)));
+        expect(paras[3]).toBe('The vehicle bay is in the middle. The air handlers stand on the mezzanine across the bay, from its west end: ' +
+            bank.join(', ') + '. The panel is in the bay, south of the mezzanine.');
+        // It opens from the keyboard.
+        await fold.locator('summary').focus();
+        await page.keyboard.press('Enter');
+        await expect(fold.locator('p.nfi-rule').last()).toBeVisible();
+        // Levels 1 to 3 have no such fold.
+        for (const level of [1, 2, 3]) {
+            await page.locator('#nfi-level-' + level).click();
+            await expect(page.locator('#nfi-level-' + level)).toHaveAttribute('aria-pressed', 'true');
+            await expect(page.locator('#nfi-plan-words'), 'Level ' + level).toHaveCount(0);
+        }
+        expect(errors).toEqual([]);
+    });
+
+    test('44 Level 4: a well-hidden splice and one that shows look alike while a call is open', async ({ page }) => {
+        // Spec-only: find, with the engine's hidden deal, a call that opens
+        // with a replaced room of each kind (the page never calls truth).
+        const opening = NT.newShift(DEPOT, NT.OPENING[DEPOT]);
+        let seed = 0;
+        let pair = null;
+        for (let s = 1; s < 400 && !pair; s++) {
+            const t = plain(NT.truth(NT.nextShift(DEPOT, s, opening)));
+            const ip = Object.keys(t.ip).map((n) => ({ id: BOX_IDS[Number(n)], hidden: t.ip[n].hidden }));
+            const hid = ip.find((x) => x.hidden);
+            const shows = ip.find((x) => !x.hidden);
+            if (hid && shows) { seed = s; pair = [hid.id, shows.id]; }
+        }
+        expect(pair, 'a call with one of each').not.toBeNull();
+        const { errors } = await openDepot(page, { width: 1440 });
+        const shift = await newDepotShift(page, opening, seed);
+        const v = plain(NT.view(shift));
+        expect(v.phase).toBe('work');
+        const t = plain(NT.truth(shift));
+        expect(pair.map((id) => t.ip[BOX_IDS.indexOf(id)].hidden), 'sanity: one well hidden, one that shows').toEqual([true, false]);
+        const look = (id) => page.evaluate((box) => {
+            const b = document.getElementById('nfi-box-' + box.toLowerCase());
+            const styles = (el, pseudo) => {
+                const cs = getComputedStyle(el, pseudo);
+                const out = {};
+                for (let i = 0; i < cs.length; i++) out[cs[i]] = cs.getPropertyValue(cs[i]);
+                return out;
+            };
+            const attrs = (el) => Array.from(el.attributes).map((a) => a.name).sort();
+            const marks = Array.from(document.querySelectorAll('#nfi-depot-g [data-nfi-of="' + box + '"]')).map((el) => ({
+                tag: el.tagName, cls: el.getAttribute('class'), attrs: attrs(el), kids: el.children.length, style: styles(el, null),
+            }));
+            return {
+                button: { tag: b.tagName, cls: b.className, attrs: attrs(b), html: b.innerHTML, kids: b.children.length,
+                    styleProps: Array.from(b.style).sort(), style: styles(b, null), before: styles(b, '::before') },
+                marks,
+                name: b.getAttribute('aria-label'),
+            };
+        }, id);
+        const a = await look(pair[0]);
+        const b = await look(pair[1]);
+        // Apart from the id, the name and address, and where each stands on the plan.
+        const GEOMETRY = /^(left|top|right|bottom|width|height|inset.*|block-size|inline-size|transform-origin|perspective-origin|--nfi-i[trbl]|x|y|d|cx|cy)$/;
+        const differ = (p, q) => Object.keys(Object.assign({}, p, q)).filter((k) => p[k] !== q[k] && !GEOMETRY.test(k)).sort();
+        expect([a.button.tag, a.button.cls, a.button.attrs, a.button.html, a.button.kids, a.button.styleProps])
+            .toEqual([b.button.tag, b.button.cls, b.button.attrs, b.button.html, b.button.kids, b.button.styleProps]);
+        expect(a.button.attrs).toEqual(['aria-label', 'aria-pressed', 'class', 'data-nfi-box', 'id', 'style', 'tabindex', 'type']);
+        expect(differ(a.button.style, b.button.style), 'the buttons\' computed styles').toEqual([]);
+        expect(differ(a.button.before, b.button.before), 'the buttons\' hover wash').toEqual([]);
+        expect(a.marks.map((m) => [m.tag, m.cls, m.attrs.join(' '), m.kids])).toEqual(b.marks.map((m) => [m.tag, m.cls, m.attrs.join(' '), m.kids]));
+        expect(a.marks.length, 'sanity: each is drawn').toBeGreaterThanOrEqual(4);
+        a.marks.forEach((m, i) => expect(differ(m.style, b.marks[i].style), pair[0] + ' and ' + pair[1] + ': ' + m.cls).toEqual([]));
+        // Their names have the same shape: label, side, address, online.
+        const dev = (id) => v.devices.find((d) => d.id === id);
+        expect([a.name, b.name]).toEqual([boxName(dev(pair[0])), boxName(dev(pair[1]))]);
+        expect(pair.map((id) => [dev(id).ip, dev(id).status])).toEqual([[true, 'online'], [true, 'online']]);
+        expect(errors).toEqual([]);
     });
 });

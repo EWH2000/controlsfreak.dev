@@ -69,6 +69,22 @@ eleventyExcludeFromCollections: true
             color: var(--text);
         }
         .nfi-rules li + li { margin-top: 5px; }
+        /* A level whose panel is long folds it: the site's own disclosure
+           (details.prose-fold in styles.css), one for each group the level
+           row names, every paragraph inside it. Only the summary's size is
+           the page's: it is the menu of the panel here, not a footnote. */
+        .nfi-rule-groups { margin-top: 6px; }
+        .nfi-rule-groups details.prose-fold { margin: 0 0 4px; }
+        .nfi-rule-groups details.prose-fold > summary { font-size: 13px; letter-spacing: 0; }
+        .nfi-intro p.nfi-rule {
+            margin: 0 0 8px;
+            max-width: 70ch;
+            font-size: 15px;
+            line-height: 1.6;
+            color: var(--text);
+        }
+        .nfi-intro p.nfi-rule:last-child { margin-bottom: 2px; }
+        .nfi-rule-hd { color: var(--text-bright); }
 
         /* ── The game ── */
         #nfi-game {
@@ -83,6 +99,7 @@ eleventyExcludeFromCollections: true
         .nfi-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
         .nfi-pane { display: contents; }
         .nfi-ov { display: none; }
+        .nfi-ov[hidden] { display: none; }
 
         /* the call */
         .nfi-job {
@@ -105,6 +122,22 @@ eleventyExcludeFromCollections: true
             margin-top: 12px;
         }
         .nfi-names[hidden] { display: none; }
+        /* what the person on site says: a quotation under the call */
+        .nfi-says {
+            margin-top: 10px;
+            border-left: 2px solid var(--blue);
+            padding: 1px 0 1px 10px;
+        }
+        .nfi-says-one + .nfi-says-one { margin-top: 8px; }
+        .nfi-says-who { font-size: 13px; line-height: 1.4; color: var(--text-dim); }
+        .nfi-says-text {
+            margin-top: 2px;
+            font-size: 15px;
+            line-height: 1.45;
+            color: var(--text-bright);
+        }
+        .nfi-says-text::before { content: '\201C'; }
+        .nfi-says-text::after { content: '\201D'; }
         .nfi-name {
             font: inherit;
             font-size: 15px;
@@ -148,6 +181,7 @@ eleventyExcludeFromCollections: true
             cursor: pointer;
         }
         .nfi-tab:nth-child(3n) { border-right: 0; }
+        .nfi-tabs[hidden] { display: none; }
         .nfi-tab[aria-selected="true"] {
             background: var(--blue-dim);
             color: var(--text-bright);
@@ -166,8 +200,27 @@ eleventyExcludeFromCollections: true
         .nfi-view svg { display: block; width: 100%; height: auto; }
         #nfi-all-svg { background: var(--bg); }
         #nfi-lvl-svg { background: var(--bg-2); }
+        #nfi-depot-svg { background: var(--bg-2); }
         #nfi-all-svg,
-        #nfi-lvl-svg { --nfi-k: 1; }
+        #nfi-lvl-svg,
+        #nfi-depot-svg { --nfi-k: 1; }
+
+        /* the depot: one plan and no tabs, so a title strip stands where
+           the tabs do and says what the drawing under it is */
+        .nfi-depot-hd {
+            margin: 0;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            padding: 9px 10px;
+            font-family: var(--sans);
+            font-size: 14px;
+            font-weight: 400;
+            line-height: 1.4;
+            letter-spacing: 0;
+            text-transform: none;
+            color: var(--text);
+        }
+        .nfi-depot-hd b { color: var(--text-bright); }
 
         /* each band of the All floors drawing is one real button laid over it */
         .nfi-band {
@@ -191,7 +244,9 @@ eleventyExcludeFromCollections: true
         /* each device is one real button laid over the level drawing */
         .nfi-devs { position: absolute; inset: 0; }
         .nfi-devs[hidden] { display: none; }
-        .nfi-dev {
+        .nfi-boxes { position: absolute; inset: 0; }
+        .nfi-dev,
+        .nfi-box {
             position: absolute;
             margin: 0;
             padding: 0;
@@ -200,6 +255,21 @@ eleventyExcludeFromCollections: true
             border-radius: 0;
             cursor: pointer;
             -webkit-tap-highlight-color: transparent;
+        }
+
+        /* a depot box is easier to hit than it is drawn: the hover wash
+           covers the drawn box only, never the margin round it */
+        .nfi-box {
+            --nfi-it: 0;
+            --nfi-ir: 0;
+            --nfi-ib: 0;
+            --nfi-il: 0;
+        }
+        .nfi-box::before {
+            content: '';
+            position: absolute;
+            inset: var(--nfi-it) var(--nfi-ir) var(--nfi-ib) var(--nfi-il);
+            pointer-events: none;
         }
 
         /* the readout and the act bar */
@@ -258,6 +328,16 @@ eleventyExcludeFromCollections: true
             font-weight: 400;
             cursor: default;
         }
+        /* aria-busy: the press has landed and the engine is opening a call
+           (the depot level works out a figure as each call opens) */
+        .nfi-level-btn[aria-busy="true"],
+        .nfi-next[aria-busy="true"],
+        .nfi-shift-btn[aria-busy="true"] {
+            background: var(--blue-dim);
+            border-color: var(--blue);
+            color: var(--text-bright);
+            cursor: progress;
+        }
         p.nfi-result {
             margin: 12px 0 0;
             font-size: 15px;
@@ -269,6 +349,46 @@ eleventyExcludeFromCollections: true
             font-size: 13px;
             color: var(--text-dim);
         }
+
+        /* the depot, once a call is closed: the key to the sketch drawn on
+           the plan, and the same sketch as a list */
+        .nfi-sketch-cap { margin-top: 10px; }
+        .nfi-sketch-key {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 4px 12px;
+            margin: 0 0 8px;
+            padding: 0;
+            list-style: none;
+            font-size: 13px;
+            line-height: 1.3;
+            color: var(--text);
+        }
+        .nfi-sketch-key li { display: flex; gap: 8px; align-items: center; }
+        .nfi-sk-sw { width: 30px; height: 20px; flex: none; overflow: visible; }
+        .nfi-sketch-words .prose-fold-body { padding-bottom: 0.5rem; }
+        p.nfi-sketch-lead { margin: 0 0 6px; font-size: 14px; line-height: 1.5; color: var(--text-bright); }
+        .nfi-sketch-list {
+            margin: 0;
+            padding-left: 2em;
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--text);
+        }
+
+        /* the depot's log: every stop of this call, each with its whole line */
+        .nfi-log { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 10px; }
+        .nfi-log-list {
+            margin: 6px 0 0;
+            padding-left: 1.6em;
+            font-size: 14px;
+            line-height: 1.5;
+            color: var(--text);
+        }
+        .nfi-log-list li + li { margin-top: 6px; }
+        .nfi-log-list li.nfi-log-found { color: var(--text-bright); }
+        .nfi-log-list:empty { display: none; }
+        p.nfi-log-none { margin: 6px 0 0; font-size: 14px; color: var(--text-dim); }
 
         /* the evidence: chips, legend, notes */
         #nfi-chips-hd { margin-top: 18px; }
@@ -301,6 +421,8 @@ eleventyExcludeFromCollections: true
         }
         .nfi-sw { width: 26px; height: 12px; flex: none; overflow: visible; }
         .nfi-sw-box { width: 16px; height: 16px; flex: none; }
+        .nfi-sw-box,
+        .nfi-sk-sw { --nfi-k: 1; }
         .nfi-sw-edge { fill: none; stroke: var(--red); stroke-width: 1; }
         .nfi-sw-edge-flk { fill: none; stroke: var(--amber); stroke-width: 1; stroke-dasharray: 2 2; }
         /* the line under the split swatch's bars: any trunk, so no trunk's colour */
@@ -317,6 +439,7 @@ eleventyExcludeFromCollections: true
            (a 16px box, the 8px gap and a 26px line), so every row's words
            start at the same x */
         .nfi-lg-sw { flex: none; width: 50px; display: flex; gap: 8px; align-items: center; }
+        .nfi-legend-depot .nfi-lg-sw { width: 18px; justify-content: center; }
         .nfi-legend li.nfi-on { color: var(--text); }
         .nfi-notes {
             list-style: none;
@@ -368,6 +491,7 @@ eleventyExcludeFromCollections: true
         p.nfi-shift { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-bright); }
         p.nfi-again-text { margin: 4px 0 0; font-size: 14px; color: var(--text); }
         p.nfi-shift:empty, p.nfi-again-text:empty { display: none; }
+        .nfi-again-text[hidden] { display: none; }
         .nfi-shift-btns {
             display: flex;
             flex-wrap: wrap;
@@ -450,6 +574,39 @@ eleventyExcludeFromCollections: true
         .nfi-cur     { fill: none; stroke: var(--blue); stroke-width: 2; pointer-events: none; }
         .nfi-foc-lvl { display: none; fill: none; stroke: var(--text-bright); stroke-width: 2; stroke-dasharray: 5 4; pointer-events: none; }
 
+        /* ── The depot plan (the level with one plan and no drawing of the
+           wire). Rooms take the rooms' own style above. The hall is the
+           corridor's fill and the bay the page's, so a label in either
+           carries that fill as a halo and a sketched wire passes behind
+           it, never through it. ── */
+        .nfi-d-hall  { fill: var(--bg-2); stroke: var(--border); }
+        .nfi-d-bay   { fill: var(--bg); stroke: var(--border); }
+        .nfi-d-lobby { fill: var(--bg-2); stroke: var(--border); }
+        .nfi-d-mezz  { fill: none; stroke: var(--text-dim); stroke-dasharray: 4 3; }
+        .nfi-room.nfi-eq { fill: var(--surface-2); }
+        .nfi-t-side { font-size: calc(10px * var(--nfi-k)); font-weight: 700; fill: var(--text); }
+        .nfi-t-hall { font-size: calc(9.5px * var(--nfi-k)); fill: var(--text-dim); }
+        .nfi-t-eq   { font-size: calc(11px * var(--nfi-k)); font-weight: 700; fill: var(--text-bright); }
+        .nfi-t-tag.nfi-t-ipaddr { fill: var(--blue-ink); }
+        .nfi-t-seq  { font-size: calc(9px * var(--nfi-k)); font-weight: 700; fill: var(--text-bright); dominant-baseline: central; }
+        .nfi-halo-hall { paint-order: stroke; stroke: var(--bg-2); stroke-width: 3px; stroke-linejoin: round; }
+        .nfi-halo-bay  { paint-order: stroke; stroke: var(--bg); stroke-width: 3px; stroke-linejoin: round; }
+        /* a room with an IP controller: a small open triangle in its corner
+           (a drawing's mark for a later change), and its address in blue ink */
+        .nfi-ip-mark { fill: none; stroke: var(--blue); stroke-width: 1.25; stroke-linejoin: round; }
+
+        /* the sketch, drawn only once a call is closed: the trunk in wire
+           order, a numbered mark at each box, the break */
+        .nfi-wire       { fill: none; stroke: var(--teal); stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+        .nfi-wire-brk   { stroke: var(--red); stroke-dasharray: 5 3; }
+        .nfi-wire-arrow { fill: var(--teal); }
+        .nfi-node       { fill: var(--bg); stroke: var(--teal); stroke-width: 1.5; }
+        .nfi-node-hid   { stroke-dasharray: 2.4 1.8; }
+        .nfi-node-brk   { stroke: var(--red); stroke-width: 2.5; }
+        /* a cross drawn small, between two marks close together, takes a
+           thinner stroke so it still reads as a cross */
+        .nfi-x-small    { stroke-width: 2; }
+
         /* ── Focus rings. Page chrome takes the site's ring; the drawing's
            buttons take a dashed box drawn inside them, so the blue
            selection box still shows through it. ── */
@@ -464,6 +621,7 @@ eleventyExcludeFromCollections: true
             outline-offset: 2px;
         }
         .nfi-dev:focus-visible,
+        .nfi-box:focus-visible,
         .nfi-band:focus-visible {
             outline: 2px dashed var(--text-bright);
             outline-offset: -3px;
@@ -472,7 +630,8 @@ eleventyExcludeFromCollections: true
         /* hover only where there is a hover */
         @media (hover: hover) {
             .nfi-band:hover,
-            .nfi-dev:hover { background: var(--blue-dim); }
+            .nfi-dev:hover,
+            .nfi-box:hover::before { background: var(--blue-dim); }
             .nfi-level-btn:hover,
             .nfi-name:hover,
             .nfi-tab:hover,
@@ -494,8 +653,8 @@ eleventyExcludeFromCollections: true
             }
             #nfi-game { padding: 12px 11px; }
             /* the level buttons stack, each the full width with its words
-               at the left, so no label wraps or clips at 320px and the
-               three read as one list rather than ragged rows */
+               at the left, so no label wraps or clips at 320px and they
+               read as one list rather than ragged rows */
             .nfi-levels { flex-direction: column; }
             .nfi-level-btn { text-align: left; }
         }
@@ -548,6 +707,13 @@ eleventyExcludeFromCollections: true
             }
             .nfi-rules li { break-inside: avoid; margin: 0 0 6px; }
             .nfi-rules li + li { margin-top: 0; }
+            /* the depot level shows no page intro (that is about the
+               building), so its own words take that column, the level
+               buttons stay where they were, and its folded panel stands
+               under them */
+            #nfi-card.nfi-on-depot .nfi-intro p.nfi-level-text { grid-column: 1; grid-row: 1 / 5; }
+            #nfi-card.nfi-on-depot #nfi-rules-hd { grid-column: 2; grid-row: 2; margin-top: 6px; }
+            .nfi-rule-groups { grid-column: 2; grid-row: 3; }
 
             #nfi-game {
                 --nfi-nav-w: clamp(362px, 24.5vw, 470px);
@@ -575,6 +741,10 @@ eleventyExcludeFromCollections: true
             .nfi-ov .nfi-eyebrow { margin-bottom: 6px; }
             .nfi-ov-frame { border: 1px solid var(--border); background: var(--bg); }
             p.nfi-ov-hint { margin: 8px 0 0; font-size: 14px; color: var(--text-dim); }
+            /* the depot has no All floors drawing: its log stands here, beside the plan */
+            .nfi-pane-nav .nfi-log { margin-top: 14px; border-top: 0; padding-top: 0; }
+            .nfi-pane-nav .nfi-log-list { font-size: 15px; }
+            .nfi-pane-nav .nfi-log-list li { text-wrap: pretty; }
 
             /* stage: the All floors tab lives in the navigator instead */
             .nfi-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -596,6 +766,13 @@ eleventyExcludeFromCollections: true
                 margin-inline: auto;
                 width: min(100%, max(336px, calc((100dvh - var(--nfi-top) - 150px) * 336 / 528)));
             }
+            .nfi-view-depot {
+                aspect-ratio: 336 / 278;
+                margin-inline: auto;
+                width: min(100%, max(336px, calc((100dvh - var(--nfi-top) - 190px) * 336 / 278)));
+            }
+            .nfi-depot-hd { font-size: 15px; }
+            .nfi-sketch-key { grid-template-columns: repeat(4, auto); justify-content: start; gap: 4px 22px; font-size: 14px; }
 
             /* evidence */
             #nfi-chips-hd { margin-top: 0; margin-bottom: 6px; }
@@ -695,15 +872,17 @@ eleventyExcludeFromCollections: true
             <h1 class="tool-card-title">Network Fault Isolation</h1>
         </div>
         <div class="tool-body nfi-intro">
-            <p class="page-intro">A made-up building with one router, three trunks and two IP runs. Calls come in. Read what is offline against the drawings, decide where to go, and see how few moves a shift takes you.</p>
+            <p class="page-intro" id="nfi-page-intro">A made-up building with one router, three trunks and two IP runs. Calls come in. Read what is offline against the drawings, decide where to go, and see how few moves a shift takes you.</p>
             <div class="nfi-levels" role="group" aria-label="Level">
                 <button type="button" class="nfi-level-btn" id="nfi-level-1" data-nfi-level="1" aria-pressed="true">Level 1 <span class="nfi-mid">·</span> One trunk</button>
                 <button type="button" class="nfi-level-btn" id="nfi-level-2" data-nfi-level="2" aria-pressed="false">Level 2 <span class="nfi-mid">·</span> Which network</button>
                 <button type="button" class="nfi-level-btn" id="nfi-level-3" data-nfi-level="3" aria-pressed="false">Level 3 <span class="nfi-mid">·</span> Name it first</button>
+                <button type="button" class="nfi-level-btn" id="nfi-level-4" data-nfi-level="4" aria-pressed="false">Level 4 <span class="nfi-mid">·</span> Trace it out</button>
             </div>
             <p class="nfi-level-text" id="nfi-level-text"></p>
             <h2 class="nfi-eyebrow" id="nfi-rules-hd">How this level works</h2>
             <ul class="nfi-rules" id="nfi-rules" aria-labelledby="nfi-rules-hd"></ul>
+            <div class="nfi-rule-groups" id="nfi-rule-groups" role="group" aria-labelledby="nfi-rules-hd" hidden></div>
         </div>
 
         <div class="nfi-game" id="nfi-game">
@@ -722,6 +901,7 @@ eleventyExcludeFromCollections: true
                 <section class="nfi-job" aria-labelledby="nfi-job-hd">
                     <h2 class="nfi-eyebrow" id="nfi-job-hd">The call</h2>
                     <p class="nfi-job-text" id="nfi-job-text"></p>
+                    <div class="nfi-says" id="nfi-says" hidden></div>
                     <div class="nfi-names" id="nfi-names" role="group" aria-labelledby="nfi-names-hd" hidden>
                         <h3 class="nfi-eyebrow" id="nfi-names-hd">Name the problem</h3>
                     </div>
@@ -734,7 +914,7 @@ eleventyExcludeFromCollections: true
             </div>
 
             <div class="nfi-pane nfi-pane-stage" id="nfi-pane-stage">
-                <div class="nfi-tabs" role="tablist" aria-label="View">
+                <div class="nfi-tabs" id="nfi-tabs" role="tablist" aria-label="View">
                     <button type="button" class="nfi-tab" role="tab" id="nfi-tab-all" data-nfi-view="ALL" aria-controls="nfi-panel" aria-selected="true" tabindex="0">All floors</button>
                     <button type="button" class="nfi-tab" role="tab" id="nfi-tab-r" data-nfi-view="R" aria-controls="nfi-panel" aria-selected="false" tabindex="-1">Roof</button>
                     <button type="button" class="nfi-tab" role="tab" id="nfi-tab-f3" data-nfi-view="F3" aria-controls="nfi-panel" aria-selected="false" tabindex="-1">Floor 3</button>
@@ -742,6 +922,7 @@ eleventyExcludeFromCollections: true
                     <button type="button" class="nfi-tab" role="tab" id="nfi-tab-f1" data-nfi-view="F1" aria-controls="nfi-panel" aria-selected="false" tabindex="-1">Floor 1</button>
                     <button type="button" class="nfi-tab" role="tab" id="nfi-tab-b" data-nfi-view="B" aria-controls="nfi-panel" aria-selected="false" tabindex="-1">Basement</button>
                 </div>
+                <h2 class="nfi-depot-hd" id="nfi-depot-hd" hidden></h2>
                 <div id="nfi-panel" role="tabpanel" aria-labelledby="nfi-tab-all">
                     <div class="nfi-plan" id="nfi-plan">
                         <div class="nfi-view nfi-view-all" id="nfi-view-all">
@@ -764,6 +945,12 @@ eleventyExcludeFromCollections: true
                             <div class="nfi-devs" id="nfi-devs-f1" role="group" aria-label="Plan of floor 1" hidden></div>
                             <div class="nfi-devs" id="nfi-devs-b" role="group" aria-label="Plan of the basement" hidden></div>
                         </div>
+                        <div class="nfi-view nfi-view-depot" id="nfi-view-depot" hidden>
+                            <svg id="nfi-depot-svg" viewBox="0 0 336 278" aria-hidden="true" focusable="false">
+                                <g id="nfi-depot-g"></g>
+                            </svg>
+                            <div class="nfi-boxes" id="nfi-boxes" role="group" aria-label="Plan of the depot"></div>
+                        </div>
                     </div>
                     <div class="nfi-bar" id="nfi-bar">
                         <p class="nfi-readout" id="nfi-readout"></p>
@@ -772,6 +959,21 @@ eleventyExcludeFromCollections: true
                     </div>
                     <p class="nfi-result" id="nfi-result" role="status" aria-live="polite"></p>
                     <p class="nfi-moves" id="nfi-moves"></p>
+                    <div class="nfi-sketch-cap" id="nfi-sketch-cap" hidden>
+                        <ul class="nfi-sketch-key" id="nfi-sketch-key"></ul>
+                        <details class="prose-fold nfi-sketch-words" id="nfi-sketch-words">
+                            <summary>The sketch in words</summary>
+                            <div class="prose-fold-body">
+                                <p class="nfi-sketch-lead" id="nfi-sketch-lead"></p>
+                                <ol class="nfi-sketch-list" id="nfi-sketch-list"></ol>
+                            </div>
+                        </details>
+                    </div>
+                    <section class="nfi-log" id="nfi-log" aria-labelledby="nfi-log-hd" hidden>
+                        <h2 class="nfi-eyebrow" id="nfi-log-hd">Stops on this call</h2>
+                        <ol class="nfi-log-list" id="nfi-log-list"></ol>
+                        <p class="nfi-log-none" id="nfi-log-none">None yet.</p>
+                    </section>
                 </div>
             </div>
 
@@ -801,7 +1003,7 @@ eleventyExcludeFromCollections: true
         </div>
 
         <div class="tool-body nfi-outro">
-            <p class="ref-note">The building is made up and simpler than a real one. One thing is wrong on each call, the drawings are complete and right, and only a short list of things can ever be wrong. A real call can have more than one fault, no drawings at all, and causes this page does not model. Here a break only cuts controllers off. On a real trunk a break also leaves the still-connected section without the terminator that sat at the far end. It is practice at reading a list against a drawing, not a procedure.</p>
+            <p class="ref-note" id="nfi-scope">The building is made up and simpler than a real one. One thing is wrong on each call, the drawings are complete and right, and only a short list of things can ever be wrong. A real call can have more than one fault, no drawings at all, and causes this page does not model. Here a break only cuts controllers off. On a real trunk a break also leaves the still-connected section without the terminator that sat at the far end. It is practice at reading a list against a drawing, not a procedure.</p>
         </div>
     </div>
 
@@ -820,26 +1022,32 @@ eleventyExcludeFromCollections: true
 
 {% block scripts %}
 <script src="/scripts/network-isolation-engine.js"></script>
+<script src="/scripts/network-trace-engine.js"></script>
 <script>
     // ─────────────────────────────────────────────────────────────────
-    // Network Fault Isolation, the page. The engine
-    // (/scripts/network-isolation-engine.js, window.NetworkIsolation)
-    // holds every rule and every sentence the game says. This script
-    // draws what view() returns, passes presses in, and owns only the
-    // fixed labels and hints, the geometry of the two drawings, and the
-    // page state below. It reads no shift field itself and keeps
-    // nothing in browser storage: a reload starts at the opening shift.
+    // Network Fault Isolation, the page. The engines hold every rule
+    // and every sentence the game says: /scripts/network-isolation-engine.js
+    // for the building's levels, and over it /scripts/network-trace-engine.js
+    // (window.NetworkTrace), which passes those levels through unchanged
+    // and adds the depot level. The page reaches both through that one
+    // global. This script draws what view() returns, passes presses in,
+    // and owns only the fixed labels and hints, the geometry of the
+    // drawings, and the page state below. It reads no shift field itself
+    // and keeps nothing in browser storage: a reload starts at the
+    // opening shift.
     //
-    // Two drawings: the All floors overview (viewBox -4 -4 336 528) and
-    // one level at a time (viewBox 0 0 336 226). Both are SVG strings
-    // rebuilt on every render and hold nothing focusable. The buttons
-    // are real HTML buttons laid over them and are never rebuilt, so
-    // focus survives every repaint.
+    // Which plan a level plays on is a field of its row (plan: 'depot'),
+    // never its number. The building has two drawings: the All floors
+    // overview (viewBox -4 -4 336 528) and one level at a time (viewBox
+    // 0 0 336 226). The depot has one (viewBox 0 0 336 278). All are SVG
+    // strings rebuilt on every render and hold nothing focusable. The
+    // buttons are real HTML buttons laid over them and are never
+    // rebuilt, so focus survives every repaint.
     // ─────────────────────────────────────────────────────────────────
     (function () {
         'use strict';
 
-        const NI = window.NetworkIsolation;
+        const NI = window.NetworkTrace;
         const BLD = NI.BUILDING;
         const $ = (id) => document.getElementById(id);
 
@@ -856,6 +1064,7 @@ eleventyExcludeFromCollections: true
         // ── page state (the engine's shift is the only game state) ──
         const state = {
             level: 1,
+            row: NI.LEVELS[0],  // the level's row: its plan field picks the building or the depot
             shift: null,
             view: 'ALL',        // what a phone shows
             lvl: 'F2',          // the last level opened, and what the desktop stage shows (see openFloor)
@@ -864,7 +1073,10 @@ eleventyExcludeFromCollections: true
             off: true,          // the Offline chip
             last: {},           // 'level:seed' -> moves, the last finished play of that shift
             again: '',
+            found: null,        // the depot: the line that closed this call, kept for its log
         };
+        // The plan a level plays on is a field of its row, never its number.
+        const isDepot = () => state.row.plan === 'depot';
 
         // ── layout and pointer ──
         const mqDesk = window.matchMedia('(min-width: 1100px)');
@@ -931,8 +1143,13 @@ eleventyExcludeFromCollections: true
             }
             return { x: x, y: y, ux: ux, uy: uy };
         }
-        const cross = (p, of) =>
-            `<path class="nfi-x"${of ? ` data-nfi-of="${of}"` : ''} d="M${r2(p.x - 6)},${r2(p.y - 6)} L${r2(p.x + 6)},${r2(p.y + 6)} M${r2(p.x + 6)},${r2(p.y - 6)} L${r2(p.x - 6)},${r2(p.y + 6)}"/>`;
+        // the cross, 6 out from its centre each way unless a size h is given
+        // (the depot's sketch draws a smaller one where two marks are close)
+        const cross = (p, of, h, cls) => {
+            const d = h || 6;
+            return `<path class="nfi-x${cls ? ' ' + cls : ''}"${of ? ` data-nfi-of="${of}"` : ''} d="M${r2(p.x - d)},${r2(p.y - d)} L${r2(p.x + d)},${r2(p.y + d)} ` +
+                `M${r2(p.x + d)},${r2(p.y - d)} L${r2(p.x - d)},${r2(p.y + d)}"/>`;
+        };
         function splitBars(pts, i, of) {
             let s = '';
             [7.5, 10.5].forEach((d) => {
@@ -1287,6 +1504,454 @@ eleventyExcludeFromCollections: true
             return s;
         }
 
+        // ══ The depot plan: viewBox 0 0 336 278 ═════════════════════════
+        // Drawn from the engine's PLAN alone: the side a room is on and its
+        // rank along that side, never its number. North is up. The north
+        // and south rows run the full width, so their end rooms hold the
+        // corners and still front their own hall; the west and east rooms
+        // stand between them. Inside the ring of rooms is the ring hall,
+        // and inside the hall the bay, with the mezzanine over it.
+        //
+        // Each box below: its drawn box, its button's box (grown into
+        // free space round it, so a thumb can hit it), its words, the
+        // strip its offline pattern fills (clear of the words), where
+        // its stopped mark goes, and where its mark goes in the sketch.
+        // A room's sketch mark sits on its hall-side wall; a heater's and
+        // an air handler's sit beside the box, on the side that is free.
+        const PLAN = NI.PLAN;
+        const DEPOT_W = 336;
+        const DEPOT_H = 278;
+        const D_IN = [53, 58, 283, 220];         // inside the ring of rooms: x0, y0, x1, y1
+        const D_BAY = [92, 104, 152, 90];
+        const D_MEZZ = [94, 108, 148, 46];
+        const D_PANEL = [157, 176, 22, 11];
+        const D_START = [168, 181.5];            // the wire starts inside the panel
+        const NODE_R = 7;
+        const SPLICE_R = 9.5;                    // a splice's mark is a diamond, this far to each point
+        // A mark's number at a phone's size, as half a box round its ink
+        // (measured: two digits' ink up to 11.5 wide and 7 tall, its middle
+        // 0.2 under the mark's centre): SEQ_W for each digit plus a
+        // little, SEQ_H up and down. The cross of a break: X_HALF out from
+        // its centre each way, and its stroke's ink X_INK past that (X_INK_SMALL
+        // for the thinner stroke of a small cross); X_MIN the least it is
+        // ever drawn. wordW: a word's width at a phone's size, from its
+        // letters, a little over what the site's face measures.
+        const SEQ_W = 2.9;
+        const SEQ_H = 3.6;
+        const X_HALF = 6;
+        const X_INK = 1.07;
+        const X_INK_SMALL = 0.71;
+        const X_MIN = 1.5;
+        const EM = { '.': 0.27, ' ': 0.26, '-': 0.4 };
+        const wordW = (s, px) => px * String(s).split('').reduce((n, c) => n + (EM[c] || (/\d/.test(c) ? 0.57 : 0.75)), 0);
+        const DG = {};
+        const D_LOBBY = [];
+        {
+            const roomsOn = (side, key) => PLAN.boxes
+                .filter((b) => b.kind === 'room' && b.side === side)
+                .sort((a, b) => a[key] - b[key]);
+            const front = (x, w) => (Math.max(x, D_IN[0]) + Math.min(x + w, D_IN[2])) / 2;
+            // a row along the north or south wall: the two end slots are 63
+            // wide (44 of wall thickness and 19 of hall frontage), the rest
+            // share what is left
+            const slots = (n) => {
+                const xs = [9];
+                const mid = (318 - 126) / (n - 2);
+                for (let i = 0; i < n; i++) xs.push(xs[i] + (i === 0 || i === n - 1 ? 63 : mid));
+                return xs;
+            };
+            const north = roomsOn('N', 'x');
+            const nx = slots(north.length);
+            north.forEach((b, i) => {
+                const x = nx[i];
+                const w = nx[i + 1] - x;
+                DG[b.id] = { box: [x, 12, w, 46], hit: [x, 0, w, 58], cx: x + w / 2, idY: 28, tagY: 40,
+                    pat: [x + 0.5, 45, w - 1, 12.5], node: [front(x, w), D_IN[1]] };
+            });
+            // the south row keeps the engine's gap: a slot no room stands in is the lobby
+            const south = roomsOn('S', 'x');
+            const first = south[0].x;
+            const sn = Math.round(south[south.length - 1].x - first) + 1;
+            const sx = slots(sn);
+            const taken = {};
+            south.forEach((b) => {
+                const i = Math.round(b.x - first);
+                const x = sx[i];
+                const w = sx[i + 1] - x;
+                taken[i] = true;
+                DG[b.id] = { box: [x, 220, w, 46], hit: [x, 220, w, 58], cx: x + w / 2, idY: 240.5, tagY: 252,
+                    pat: [x + 0.5, 254.5, w - 1, 11], node: [front(x, w), D_IN[3]] };
+            });
+            for (let i = 0; i < sn; i++) {
+                if (!taken[i]) D_LOBBY.push([sx[i], 220, sx[i + 1] - sx[i], 46]);
+            }
+            [['W', 9, D_IN[0]], ['E', 283, D_IN[2]]].forEach((side) => {
+                const col = roomsOn(side[0], 'y');
+                const h = (D_IN[3] - D_IN[1]) / col.length;
+                col.forEach((b, i) => {
+                    const x = side[1];
+                    const y = D_IN[1] + i * h;
+                    DG[b.id] = { box: [x, y, 44, h], hit: [x, y, 44, h], cx: x + 22, idY: y + 19, tagY: y + 31,
+                        pat: [x + 0.5, y + 36, 43, h - 36.5], node: [side[2], y + 40] };
+                });
+            });
+            // one hall heater in each of three halls, 36 by 30 (room for
+            // its address at a phone's width), each clear of the mezzanine
+            // so the hall beside the bank stays open. Its stopped mark
+            // stands just outside the box.
+            const HEATER = {
+                N: { at: [150, 63], hit: [141, 58, 54, 54], stop: [188, 86], node: [142.5, 78] },
+                W: { at: [54.5, 160], hit: [53, 146, 39, 56], stop: [55.5, 192], node: [72, 150.5] },
+                E: { at: [245.5, 160], hit: [244, 146, 39, 56], stop: [273.5, 192], node: [264, 150.5] },
+            };
+            Object.keys(PLAN.heaterHall).forEach((id) => {
+                const h = HEATER[PLAN.heaterHall[id]];
+                const x = h.at[0];
+                const y = h.at[1];
+                DG[id] = { box: [x, y, 36, 30], hit: h.hit, cx: x + 18, idY: y + 12, tagY: y + 22,
+                    pat: [x + 0.5, y + 24, 35, 5.5], stop: h.stop, node: h.node };
+            });
+            // the bank: the air handlers in a row on the mezzanine, west end first
+            const pitch = (D_MEZZ[2] - 2) / PLAN.mezzanine.length;
+            PLAN.mezzanine.forEach((id, i) => {
+                const x = D_MEZZ[0] + 1.25 + i * pitch;
+                const w = pitch - 0.5;
+                DG[id] = { box: [x, 121, w, 31], hit: [D_MEZZ[0] + i * (D_MEZZ[2] / PLAN.mezzanine.length), 112, D_MEZZ[2] / PLAN.mezzanine.length, 62],
+                    cx: x + w / 2, idY: 133, tagY: 143, pat: [x + 0.5, 145.5, w - 1, 6], stop: [x + w - 7.5, 155.5], node: [x + w / 2, 162.5] };
+            });
+        }
+        const BOX_ORDER = PLAN.boxes.map((b) => b.id);
+        const BOX = {};
+        PLAN.boxes.forEach((b) => { BOX[b.id] = b; });
+        // a room's two small marks stand in its top corners, the triangle
+        // left and the stopped mark right. Where the room's place on the
+        // sketch takes one corner, both stand in the other.
+        PLAN.boxes.filter((b) => b.kind === 'room').forEach((b) => {
+            const g = DG[b.id];
+            const y = g.box[1] + 3;
+            const left = g.box[0] + 3.5;
+            const right = g.box[0] + g.box[2] - 10.5;
+            const near = (x) => Math.abs(g.node[0] - (x + 3.5)) < 15 && Math.abs(g.node[1] - (y + 3.5)) < 15;
+            g.tri = near(left) ? [right - 9.5, y] : [left, y];
+            g.stop = near(right) ? [left + 9.5, y] : [right, y];
+        });
+        // where the plan's words lie (the halls' names, the bay's and the
+        // panel's), each with a little air, so the sketched wire can go round them
+        const D_WORDS = [[217, 83.5, 34, 10], [151, 202.5, 34, 10], [67, 94, 9, 36], [260, 94, 9, 36],
+            [97, 182.5, 47, 10], [181, 177.5, 25, 10]].map((r) => [r[0] - 2, r[1] - 2, r[2] + 4, r[3] + 4]);
+        const LANE = 4;
+        // where a box is, in the words the level's lines use for places
+        const placeOf = (b) => (b.kind === 'room' ? PLAN.sides[b.side] + ' side'
+            : b.kind === 'heater' ? PLAN.sides[PLAN.heaterHall[b.id]] + ' hall' : 'mezzanine');
+
+        // text turned to run up the west edge or down the east edge
+        const turned = (x, y, deg, s, cls) =>
+            `<text transform="translate(${r2(x)} ${r2(y)}) rotate(${deg})" class="${cls}" text-anchor="middle">${s}</text>`;
+
+        // ── the sketch, drawn only once a call is closed ──
+        // view().reveal then holds the wire: the boxes in wire order from
+        // the panel, the rooms spliced through (and which of those are
+        // well hidden), and where the break was. Before that the engine
+        // hands the page none of it, and the page draws none of it.
+        //
+        // A hop runs straight from one mark to the next where nothing is
+        // in the way. Where a heater, an air handler or another box's mark
+        // is, it goes round by the shortest way, corner to corner, so the
+        // sketched wire touches only the boxes it goes to.
+        const grown = (b, m) => [b[0] - m, b[1] - m, b[2] + 2 * m, b[3] + 2 * m];
+        // a box cut back to the inside of the ring of rooms, the hall the wire runs in
+        const inRing = (b) => {
+            const x0 = Math.max(b[0], D_IN[0]);
+            const y0 = Math.max(b[1], D_IN[1]);
+            return [x0, y0, Math.min(b[0] + b[2], D_IN[2]) - x0, Math.min(b[1] + b[3], D_IN[3]) - y0];
+        };
+        // does the segment a to b pass through the inside of box r (its edges are clear)?
+        function crosses(a, b, r) {
+            const dx = b[0] - a[0];
+            const dy = b[1] - a[1];
+            let t0 = 0;
+            let t1 = 1;
+            const clip = (p, q) => {
+                if (Math.abs(p) < 1e-9) return q > 0;
+                const t = q / p;
+                if (p < 0) { if (t > t1) return false; if (t > t0) t0 = t; }
+                else { if (t < t0) return false; if (t < t1) t1 = t; }
+                return true;
+            };
+            const e = 0.01;
+            return clip(-dx, a[0] - (r[0] + e)) && clip(dx, r[0] + r[2] - e - a[0]) &&
+                clip(-dy, a[1] - (r[1] + e)) && clip(dy, r[1] + r[3] - e - a[1]) && t1 - t0 > 1e-6;
+        }
+        function hop(a, b, blocks) {
+            const clear = (p, q) => !blocks.some((r) => crosses(p, q, r));
+            if (clear(a, b)) return [a, b];
+            const pts = [a];
+            blocks.forEach((r) => {
+                // each corner remembers which way is out from its box
+                [[r[0], r[1], -1, -1], [r[0] + r[2], r[1], 1, -1], [r[0], r[1] + r[3], -1, 1], [r[0] + r[2], r[1] + r[3], 1, 1]].forEach((c) => {
+                    if (c[0] < D_IN[0] || c[0] > D_IN[2] || c[1] < D_IN[1] || c[1] > D_IN[3]) return;
+                    if (blocks.some((o) => c[0] > o[0] && c[0] < o[0] + o[2] && c[1] > o[1] && c[1] < o[1] + o[3])) return;
+                    pts.push(c);
+                });
+            });
+            pts.push(b);
+            const n = pts.length;
+            const far = pts.map(() => Infinity);
+            const from = pts.map(() => -1);
+            const done = pts.map(() => false);
+            far[0] = 0;
+            for (;;) {
+                let u = -1;
+                for (let i = 0; i < n; i++) if (!done[i] && (u === -1 || far[i] < far[u])) u = i;
+                if (u === -1 || far[u] === Infinity || u === n - 1) break;
+                done[u] = true;
+                for (let w = 1; w < n; w++) {
+                    if (done[w]) continue;
+                    const d = far[u] + Math.hypot(pts[w][0] - pts[u][0], pts[w][1] - pts[u][1]);
+                    if (d < far[w] && clear(pts[u], pts[w])) { far[w] = d; from[w] = u; }
+                }
+            }
+            if (far[n - 1] === Infinity) return null;
+            const out = [];
+            for (let i = n - 1; i !== -1; i = from[i]) out.unshift(pts[i]);
+            return out;
+        }
+        let sketchKey = '';
+        let sketchMade = null;
+        function sketchOf(v) {
+            const rv = v.reveal;
+            const key = v.seed + ':' + v.call + ':' + rv.wire.join(' ');
+            if (key === sketchKey) return sketchMade;
+            const spliced = {};
+            rv.splices.forEach((sp) => { spliced[sp.id] = sp; });
+            // A heater hangs 1.5 off the wall of the rooms beside it, and
+            // those rooms' marks sit on that wall's line. So its block, the
+            // box grown by 2, stops at that line: grown across it, the block
+            // turned the straight hop between those two rooms into a loop
+            // round the heater.
+            const solid = PLAN.boxes.filter((b) => b.kind === 'heater').map((b) => inRing(grown(DG[b.id].box, 2)))
+                .concat([grown(D_MEZZ, 1)]);
+            const panel = grown(D_PANEL, 2);
+            const pad = (id) => { const n = DG[id].node; return [n[0] - 11, n[1] - 11, 22, 22]; };
+            const iu = rv.wire.indexOf(rv.break.up);
+            const idn = rv.wire.indexOf(rv.break.down);
+            // Where two hops turn the same corner, the later one turns it a
+            // lane further out (the fourth and after all on the third lane
+            // out), so their stretches there lie apart. A hop whose route,
+            // moved out so, would leave the inside of the ring of rooms or
+            // run more than 1.5 into something it goes round (a heater, the
+            // mezzanine, the panel, another mark or a word) keeps its plain
+            // route instead, and then it can lie on another hop's line.
+            const turns = {};
+            const hops = rv.wire.map((to, i) => {
+                const fromId = i ? rv.wire[i - 1] : null;
+                const a = fromId ? DG[fromId].node : D_START;
+                const b = DG[to].node;
+                const blocks = solid.concat(i ? [panel] : [],
+                    rv.wire.filter((o) => o !== to && o !== fromId).map(pad));
+                let pts = hop(a, b, blocks.concat(D_WORDS)) || hop(a, b, blocks) || [a, b];
+                const lanes = pts.map((p) => {
+                    if (p.length < 4) return p;
+                    const key = p[0] + ' ' + p[1];
+                    const k = Math.min(turns[key] || 0, 3);
+                    turns[key] = (turns[key] || 0) + 1;
+                    return [p[0] + p[2] * LANE * k, p[1] + p[3] * LANE * k];
+                });
+                const tight = blocks.concat(D_WORDS).map((r) => grown(r, -1.5));
+                const fits = lanes.every((p, j) => p[0] >= D_IN[0] && p[0] <= D_IN[2] && p[1] >= D_IN[1] && p[1] <= D_IN[3] &&
+                    (!j || !tight.some((r) => crosses(lanes[j - 1], p, r))));
+                if (fits) pts = lanes;
+                return { pts: pts, broken: !rv.break.at && i > iu && i <= idn };
+            });
+            // The cross of a break in a cable: its centre on the broken
+            // run's own drawn line, always, on one straight piece of it.
+            // Of the pieces with room for a whole cross, the one whose
+            // middle stands farthest from every other hop, the cross at that
+            // middle, or as near it along the piece as a whole cross fits.
+            // Where no piece has that room (two marks close together), the
+            // roomiest point, and the cross is drawn smaller to fit: never
+            // moved off the line. Room is what the cross leaves readable:
+            // every mark's number, every box's name and address (as wide as
+            // they can run, inside the box), and the plan's own words. On
+            // the piece it takes, a whole cross also stays off the heaters'
+            // and air handlers' boxes where some point lets it.
+            // Each as its middle and half its size, with the gap the cross
+            // leaves round it: a quarter unit round a number, half round a
+            // box's words (the plan's own words carry their air already).
+            const keep = rv.wire.map((id, i) => {
+                const n = DG[id].node;
+                return [n[0], n[1] + 0.2, String(i + 1).length * SEQ_W + 0.65, SEQ_H + 0.25];
+            });
+            v.devices.forEach((d) => {
+                const g = DG[d.id];
+                const half = (s, px) => Math.min(g.box[2] / 2, wordW(s, px) / 2 + 0.5);
+                keep.push([g.cx, g.idY - 3.6, half(d.short, d.kind === 'room' ? 12 : 11), 5.5]);
+                keep.push([g.cx, g.tagY - 3, half(d.ip ? d.address.replace(/^IP\s+/, '') : d.address, 9.5), 5]);
+            });
+            D_WORDS.forEach((r) => { keep.push([r[0] + r[2] / 2, r[1] + r[3] / 2, r[2] / 2, r[3] / 2]); });
+            // a heater's or an air handler's whole box, which a cross may
+            // touch where it must, but stays off where it can
+            const boxes = v.devices.filter((d) => d.kind !== 'room').map((d) => {
+                const g = DG[d.id].box;
+                return [g[0] + g[2] / 2, g[1] + g[3] / 2, g[2] / 2 + 0.5, g[3] / 2 + 0.5];
+            });
+            // how far the ink of a cross centred at p may reach
+            const roomIn = (list, p) => list.reduce((s, b) =>
+                Math.min(s, Math.max(Math.abs(p[0] - b[0]) - b[2], Math.abs(p[1] - b[1]) - b[3])), X_HALF + X_INK);
+            const roomAt = (p) => roomIn(keep, p);
+            const whole = (room) => room >= X_HALF + X_INK - 1e-9;
+            const toPiece = (p, a, b) => {
+                const dx = b[0] - a[0];
+                const dy = b[1] - a[1];
+                const l2 = dx * dx + dy * dy;
+                const t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
+                return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]);
+            };
+            const toHop = (p, pts) => pts.slice(1).reduce((d, q, k) => Math.min(d, toPiece(p, pts[k], q)), Infinity);
+            let at = null;
+            let best = null;
+            hops.forEach((h, hi) => {
+                if (!h.broken) return;
+                for (let i = 1; i < h.pts.length; i++) {
+                    const a = h.pts[i - 1];
+                    const b = h.pts[i];
+                    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+                    const far = hops.reduce((d, o, oi) => (oi === hi ? d : Math.min(d, toHop(mid, o.pts))), Infinity);
+                    // along this piece, about a unit apart, the middle among them
+                    const n = 2 * Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2));
+                    let pick = null;
+                    let clear = null;      // the nearest the middle that is off every box too
+                    for (let k = 0; k <= n; k++) {
+                        const p = [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n];
+                        const c = { p: p, room: roomAt(p), off: Math.abs(k / n - 0.5), far: far };
+                        if (!pick || (whole(c.room) ? !whole(pick.room) || c.off < pick.off
+                            : !whole(pick.room) && (c.room > pick.room + 1e-9 || (c.room > pick.room - 1e-9 && c.off < pick.off)))) pick = c;
+                        if (whole(c.room) && whole(roomIn(boxes, p)) && (!clear || c.off < clear.off)) clear = c;
+                    }
+                    if (clear) pick = clear;
+                    if (!best || (whole(pick.room) ? !whole(best.room) || pick.far > best.far : !whole(best.room) && pick.room > best.room + 1e-9)) best = pick;
+                }
+            });
+            if (best) {
+                const big = best.room - X_INK;
+                const small = big < 4;
+                at = { x: best.p[0], y: best.p[1], s: small ? Math.max(X_MIN, Math.min(4, best.room - X_INK_SMALL)) : Math.min(X_HALF, big), small: small };
+            }
+            // The cross of a splice that came apart: on a corner of its own
+            // mark, its centre 10 out from the mark's each way, always. Of
+            // the four corners, in this order: the one that faces the hall
+            // (on the hall side, towards the middle of the plan), the other
+            // on the hall side, the one on the room's side behind the first,
+            // and the last. It takes the first whose whole cross leaves the
+            // room above (its own mark's number aside: 10 out keeps the
+            // cross's ink off that number's, measured on the screen with a
+            // third of a unit to spare at a phone's size), and of those the
+            // first also off the heaters' and air handlers' boxes where one
+            // is. Where no corner has that room, the roomiest, and the cross
+            // is drawn smaller to fit: never moved off its corner.
+            if (rv.break.at) {
+                const n = DG[rv.break.at].node;
+                const own = rv.wire.indexOf(rv.break.at);
+                const others = keep.filter((b, i) => i !== own);
+                const hx = n[0] < DEPOT_W / 2 ? 1 : -1;
+                const hy = n[1] < DEPOT_H / 2 ? 1 : -1;
+                const side = BOX[rv.break.at].side;
+                const corners = side === 'N' || side === 'S' ? [[hx, hy], [-hx, hy], [hx, -hy], [-hx, -hy]]
+                    : [[hx, hy], [hx, -hy], [-hx, hy], [-hx, -hy]];
+                const room = corners.map((c) => {
+                    const p = [n[0] + 10 * c[0], n[1] + 10 * c[1]];
+                    return { p: p, room: roomIn(others, p) };
+                });
+                const pick = room.find((c) => whole(c.room) && whole(roomIn(boxes, c.p))) || room.find((c) => whole(c.room)) ||
+                    room.reduce((b, c) => (c.room > b.room + 1e-9 ? c : b));
+                const big = pick.room - X_INK;
+                const small = big < 4;
+                at = { x: pick.p[0], y: pick.p[1], s: small ? Math.max(X_MIN, Math.min(4, pick.room - X_INK_SMALL)) : Math.min(X_HALF, big), small: small };
+            }
+            sketchKey = key;
+            sketchMade = { hops: hops, spliced: spliced, cross: at };
+            return sketchMade;
+        }
+        // the break in the level's own words for the two places it lies
+        // between. Where only one of them is a splice, the plain box comes
+        // first ("between 106 and the splice above 105"), so the phrase can
+        // never be heard as one splice above both rooms.
+        function breakWords(rv) {
+            const spliced = {};
+            rv.splices.forEach((sp) => { spliced[sp.id] = true; });
+            const end = (id) => (spliced[id] ? 'the splice above ' + id : id);
+            if (rv.break.at) return 'at the splice above ' + rv.break.at;
+            const pair = spliced[rv.break.up] && !spliced[rv.break.down] ? [rv.break.down, rv.break.up] : [rv.break.up, rv.break.down];
+            return 'between ' + end(pair[0]) + ' and ' + end(pair[1]);
+        }
+
+        function depotSVG(v) {
+            const devs = v.devices;
+            let s = '';
+            // the building: the ring hall is its floor, the bay sits inside it
+            s += rect([9, 12, 318, 254], 'nfi-d-hall') + rect(D_BAY, 'nfi-d-bay') + rect(D_MEZZ, 'nfi-d-mezz');
+            // boxes, then the wash and the pattern
+            devs.forEach((d) => { s += rect(DG[d.id].box, d.kind === 'room' ? 'nfi-room' : 'nfi-room nfi-eq', d.id); });
+            devs.forEach((d) => { s = stateMarks(d, DG[d.id], s); });
+            // the sketched wire lies over the floor and under every word
+            let sk = null;
+            let wire = '';
+            let marks = '';
+            if (v.reveal) {
+                sk = sketchOf(v);
+                sk.hops.forEach((h) => { wire += poly(h.pts, h.broken ? 'nfi-wire nfi-wire-brk' : 'nfi-wire'); });
+                v.reveal.wire.forEach((id, i) => {
+                    const n = DG[id].node;
+                    const sp = sk.spliced[id];
+                    const tag = ` data-nfi-seq="${i + 1}" data-nfi-of="${id}"`;
+                    if (sp) {
+                        const cls = 'nfi-node' + (sp.hidden ? ' nfi-node-hid' : ' nfi-node-shown') + (v.reveal.break.at === id ? ' nfi-node-brk' : '');
+                        marks += `<path class="${cls}"${tag} d="M${r2(n[0])},${r2(n[1] - SPLICE_R)} L${r2(n[0] + SPLICE_R)},${r2(n[1])} ` +
+                            `L${r2(n[0])},${r2(n[1] + SPLICE_R)} L${r2(n[0] - SPLICE_R)},${r2(n[1])} Z"/>`;
+                    } else {
+                        marks += `<circle class="nfi-node"${tag} cx="${r2(n[0])}" cy="${r2(n[1])}" r="${NODE_R}"/>`;
+                    }
+                    marks += T(n[0], n[1] + 0.5, String(i + 1), 'nfi-t-seq', 'middle');
+                });
+                if (sk.cross) marks += cross(sk.cross, v.reveal.break.at || v.reveal.break.down, sk.cross.s, sk.cross.small ? 'nfi-x-small' : '');
+            }
+            s += '<g id="nfi-sketch-wire">' + wire + '</g>';
+            s += rect(D_PANEL, 'nfi-head');
+            // words: the four sides, the halls, the bay
+            s += T(168, 9, 'North side', 'nfi-t-side', 'middle') + T(168, 275, 'South side', 'nfi-t-side', 'middle');
+            s += turned(7.8, 139, -90, 'West side', 'nfi-t-side') + turned(328.2, 139, 90, 'East side', 'nfi-t-side');
+            s += T(234, 91, 'north hall', 'nfi-t-hall nfi-halo-hall', 'middle') + T(168, 210, 'south hall', 'nfi-t-hall nfi-halo-hall', 'middle');
+            s += turned(75, 112, -90, 'west hall', 'nfi-t-hall nfi-halo-hall') + turned(261, 112, 90, 'east hall', 'nfi-t-hall nfi-halo-hall');
+            s += T(98, 117.5, 'west end', 'nfi-t-hall nfi-halo-bay') + T(168, 117.5, 'Mezzanine', 'nfi-t-hall nfi-halo-bay', 'middle') +
+                 T(238, 117.5, 'east end', 'nfi-t-hall nfi-halo-bay', 'end');
+            s += T(98, 190, 'Vehicle bay', 'nfi-t-hall nfi-halo-bay') + T(182, 185, 'Panel', 'nfi-t-hall nfi-halo-bay');
+            D_LOBBY.forEach((b) => { s += T(b[0] + b[2] / 2, b[1] + 27, 'Lobby', 'nfi-t-hall', 'middle'); });
+            // each box's name and address. A room with an IP controller
+            // carries a small triangle, a drawing's mark for a later change.
+            devs.forEach((d) => {
+                const g = DG[d.id];
+                s += T(g.cx, g.idY, d.short, d.kind === 'room' ? 'nfi-t-id' : 'nfi-t-eq', 'middle', d.id);
+                if (d.ip) {
+                    const x = g.tri[0];
+                    const y = g.tri[1];
+                    s += `<path class="nfi-ip-mark" data-nfi-of="${d.id}" d="M${r2(x)},${r2(y + 7.5)} L${r2(x + 8)},${r2(y + 7.5)} L${r2(x + 4)},${r2(y + 0.5)} Z"/>`;
+                    s += T(g.cx, g.tagY, d.address.replace(/^IP\s+/, ''), 'nfi-t-tag nfi-t-ipaddr', 'middle', d.id);
+                } else {
+                    s += T(g.cx, g.tagY, d.address, 'nfi-t-tag', 'middle', d.id);
+                }
+            });
+            // the stopped mark, the same mark the building's levels use
+            devs.forEach((d) => {
+                if (!d.stopped) return;
+                const p = DG[d.id].stop;
+                s += `<path class="nfi-stop" data-nfi-of="${d.id}" d="M${r2(p[0])},${r2(p[1])} h7 v7 h-7 z M${r2(p[0])},${r2(p[1] + 7)} L${r2(p[0] + 7)},${r2(p[1])}"/>`;
+            });
+            // the picked box's outline lies under the sketch's marks, so no number is covered
+            if (state.sel && DG[state.sel]) s += rect(inset(DG[state.sel].box, -1), 'nfi-sel', state.sel);
+            s += '<g id="nfi-sketch-marks">' + marks + '</g>';
+            return s;
+        }
+
         // ══ Buttons and rows built once, at load ════════════════════════
         const v0 = NI.view(NI.newShift(1, NI.OPENING[1]));
         const devBtn = {};
@@ -1317,6 +1982,33 @@ eleventyExcludeFromCollections: true
                 devBtn[id] = b;
             });
         });
+        // the depot's boxes: one real button each, in the engine's list
+        // order (round the ring, then the heaters, then the bank), never
+        // in the order of any wire
+        const boxBtn = {};
+        let rovingBox = BOX_ORDER[0];
+        BOX_ORDER.forEach((id) => {
+            const b = document.createElement('button');
+            const h = DG[id].hit;
+            b.type = 'button';
+            b.className = 'nfi-box';
+            b.id = 'nfi-box-' + lower(id);
+            b.setAttribute('data-nfi-box', id);
+            b.setAttribute('aria-pressed', 'false');
+            b.tabIndex = -1;
+            b.style.left = (h[0] / DEPOT_W * 100) + '%';
+            b.style.top = (h[1] / DEPOT_H * 100) + '%';
+            b.style.width = (h[2] / DEPOT_W * 100) + '%';
+            b.style.height = (h[3] / DEPOT_H * 100) + '%';
+            const g = DG[id].box;
+            const inset = (gap, of) => (Math.max(0, gap) / of * 100) + '%';
+            b.style.setProperty('--nfi-it', inset(g[1] - h[1], h[3]));
+            b.style.setProperty('--nfi-ir', inset(h[0] + h[2] - g[0] - g[2], h[2]));
+            b.style.setProperty('--nfi-ib', inset(h[1] + h[3] - g[1] - g[3], h[3]));
+            b.style.setProperty('--nfi-il', inset(g[0] - h[0], h[2]));
+            $('nfi-boxes').appendChild(b);
+            boxBtn[id] = b;
+        });
 
         const SVG_LINE = (style) =>
             `<svg class="nfi-sw" viewBox="0 0 26 12" aria-hidden="true"><line class="nfi-r-${style}" x1="1" y1="6" x2="25" y2="6"/></svg>`;
@@ -1342,8 +2034,44 @@ eleventyExcludeFromCollections: true
         const LEGEND_OFF = 'Hatched boxes: offline.';
         const LEGEND_OFF_FLAKY = 'Hatched boxes: offline. Dotted boxes: flaky, dropping offline and coming back.';
         const LEGEND_SPLIT = 'Dashed box: may still hold the fault. Two bars across the line: where the trunk is split.';
+        // The depot's own row: the mark a room with an IP controller carries.
+        const LEGEND_IP = 'Triangle: a room with an IP controller.';
+        const SVG_IP = '<svg class="nfi-sw-box" viewBox="0 0 16 16" aria-hidden="true">' +
+            '<path class="nfi-ip-mark" d="M3,13 L13,13 L8,4 Z"/></svg>';
+        // The key to the sketch, shown with it once a call is closed. Its
+        // last row says what the cross marks on this call: a break in a
+        // cable (somewhere along the dashed run, which may pass a splice
+        // well hidden: the engine knows no more than that), or a splice
+        // come apart (its red diamond, the cross on its corner, as drawn).
+        const sketchSw = (inner) => '<svg class="nfi-sk-sw" viewBox="0 0 30 20" aria-hidden="true">' + inner + '</svg>';
+        const SKETCH_KEY = [
+            [sketchSw('<line class="nfi-wire" x1="1" y1="10" x2="29" y2="10"/><circle class="nfi-node" cx="15" cy="10" r="7"/>' +
+                '<text class="nfi-t-seq" x="15" y="10.5" text-anchor="middle">1</text>'), 'Wire order from the panel'],
+            [sketchSw('<path class="nfi-node" d="M15,0.5 L24.5,10 L15,19.5 L5.5,10 Z"/>'), 'Splice, or the trunk\'s end, that shows'],
+            [sketchSw('<path class="nfi-node nfi-node-hid" d="M15,0.5 L24.5,10 L15,19.5 L5.5,10 Z"/>'), 'Splice, or the trunk\'s end, well hidden'],
+        ];
+        const KEY_CABLE = [sketchSw('<line class="nfi-wire nfi-wire-brk" x1="1" y1="10" x2="29" y2="10"/><path class="nfi-x" d="M10,5 L20,15 M20,5 L10,15"/>'),
+            'The break, somewhere in the dashed cable'];
+        const KEY_SPLICE = [sketchSw('<path class="nfi-node nfi-node-shown nfi-node-brk" d="M12,5.85 L18.65,12.5 L12,19.15 L5.35,12.5 Z"/>' +
+            '<path class="nfi-x" d="M14.8,1.3 L23.2,9.7 M23.2,1.3 L14.8,9.7"/>'), 'The break: a splice come apart'];
+        const keyRow = (row) => {
+            const li = document.createElement('li');
+            li.innerHTML = row[0] + '<span></span>';
+            li.lastChild.textContent = row[1];
+            return li;
+        };
+        SKETCH_KEY.forEach((row) => { $('nfi-sketch-key').appendChild(keyRow(row)); });
+        let keyBreak = keyRow(KEY_CABLE);
+        $('nfi-sketch-key').appendChild(keyBreak);
+        function fillKeyBreak(rv) {
+            const row = rv.break.at ? KEY_SPLICE : KEY_CABLE;
+            if (keyBreak.lastChild.textContent === row[1]) return;
+            const li = keyRow(row);
+            keyBreak.parentNode.replaceChild(li, keyBreak);
+            keyBreak = li;
+        }
         function fillFixedLegend(v) {
-            const flaky = v.names.some((n) => n.id === 'talker');
+            const flaky = (v.names || []).some((n) => n.id === 'talker');
             const fixed = $('nfi-lg-states');
             fixed.innerHTML = '<span class="nfi-lg-sw">' + SVG_OFF + (flaky ? SVG_FLK : '') + '</span><span></span>';
             fixed.lastChild.textContent = flaky ? LEGEND_OFF_FLAKY : LEGEND_OFF;
@@ -1358,10 +2086,24 @@ eleventyExcludeFromCollections: true
             } else if (!flaky && marks) {
                 marks.parentNode.removeChild(marks);
             }
+            // a depot's legend has no line swatches to line up with
+            fixed.parentNode.classList.toggle('nfi-legend-depot', isDepot());
+            let ip = $('nfi-lg-tri');
+            if (isDepot() && !ip) {
+                ip = document.createElement('li');
+                ip.id = 'nfi-lg-tri';
+                ip.className = 'nfi-on';
+                ip.innerHTML = '<span class="nfi-lg-sw">' + SVG_IP + '</span><span></span>';
+                ip.lastChild.textContent = LEGEND_IP;
+                fixed.parentNode.appendChild(ip);
+            } else if (!isDepot() && ip) {
+                ip.parentNode.removeChild(ip);
+            }
         }
         const chipBtn = {};
         const legendRow = {};
         let printIds = [];
+        let built = false;
         // A drawing's line shows when its chip is on and the level in play
         // offers it: a chip turned on at one level stays on, but a level
         // that offers fewer drawings (Level 1 offers Trunk A's alone) never
@@ -1369,7 +2111,8 @@ eleventyExcludeFromCollections: true
         const offered = (printId) => !!state.prints[printId] && printIds.indexOf(printId) !== -1;
         function buildEvidence(v) {
             const ids = v.evidence.filter((id) => BLD.prints[id]);
-            if (ids.join(' ') === printIds.join(' ')) return;
+            if (built && ids.join(' ') === printIds.join(' ')) return;
+            built = true;
             printIds = ids;
             const chips = $('nfi-chips');
             const legend = $('nfi-legend');
@@ -1416,20 +2159,187 @@ eleventyExcludeFromCollections: true
             fillFixedLegend(v);
         }
 
+        // The depot level's panel, folded: one disclosure for each group
+        // its row names (ruleGroups: a label and a count each, in order),
+        // or one holding every paragraph where the row names none. Every
+        // paragraph is in the page, in order, word for word. Where the
+        // level heads its paragraphs (heads), each heading stands before
+        // its paragraph, but in a fold of one paragraph, whose own label
+        // already heads it.
+        const RULES_ALL = 'The rules in full';
+        function fillRuleGroups(box, v) {
+            const row = state.row;
+            const named = row.ruleGroups || [];
+            const sum = named.reduce((n, g) => n + g.count, 0);
+            const groups = named.length && sum === v.rules.length ? named : [{ label: RULES_ALL, count: v.rules.length }];
+            const heads = v.heads || row.heads || [];
+            let at = 0;
+            groups.forEach((g, gi) => {
+                const d = document.createElement('details');
+                const sm = document.createElement('summary');
+                const body = document.createElement('div');
+                d.className = 'prose-fold';
+                d.id = 'nfi-rule-group-' + (gi + 1);
+                sm.textContent = g.label;
+                body.className = 'prose-fold-body';
+                v.rules.slice(at, at + g.count).forEach((t, i) => {
+                    const p = document.createElement('p');
+                    const sp = document.createElement('span');
+                    p.className = 'nfi-rule';
+                    if (heads[at + i] && g.count > 1) {
+                        const b = document.createElement('b');
+                        b.className = 'nfi-rule-hd';
+                        b.textContent = heads[at + i] + '.';
+                        p.appendChild(b);
+                        p.appendChild(document.createTextNode(' '));
+                    }
+                    sp.className = 'nfi-rule-text';
+                    sp.textContent = t;
+                    p.appendChild(sp);
+                    body.appendChild(p);
+                });
+                at += g.count;
+                d.appendChild(sm);
+                d.appendChild(body);
+                box.appendChild(d);
+            });
+        }
+
+        // The plan in words. The depot drawing is hidden from a screen
+        // reader, and the level's lines lean on its layout ("toward the
+        // north end of the west hall", "over to the west side", "up to the
+        // mezzanine"), so the panel ends with one more fold, made like a
+        // rule fold, that says where everything stands. Every list in it
+        // comes from the engine's PLAN and the drawing's own geometry
+        // above, never from a list of rooms written here: the ring's runs
+        // of one side each in ring order, the way each run heads from its
+        // rooms' coordinates, the two rooms of its hall drawn nearest each
+        // heater, and the bank in its drawn order.
+        const PLAN_FOLD = 'The plan in words';
+        function planSentences() {
+            const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+            const runs = [];
+            PLAN.ring.forEach((id) => {
+                const last = runs[runs.length - 1];
+                if (last && last.side === BOX[id].side) last.ids.push(id);
+                else runs.push({ side: BOX[id].side, ids: [id] });
+            });
+            const heads = (ids) => {
+                const a = BOX[ids[0]];
+                const b = BOX[ids[1]];
+                if (b.x !== a.x) return b.x > a.x ? 'east' : 'west';
+                return b.y > a.y ? 'south' : 'north';
+            };
+            const ring = runs.map((r, i) => {
+                const side = cap(PLAN.sides[r.side]) + ' side';
+                const list = r.ids.map((id) => BOX[id].short).join(', ');
+                const dir = r.ids.length > 1 ? heads(r.ids) : null;
+                if (!i) return side + ', from the lobby' + (dir ? ' heading ' + dir : '') + ': ' + list + '.';
+                if (i === runs.length - 1 && r.side === runs[0].side) {
+                    return side + ' again,' + (dir ? ' heading ' + dir : '') + ' back to the lobby: ' + list + '.';
+                }
+                return side + (dir ? ', heading ' + dir : '') + ': ' + list + '.';
+            });
+            const heaters = PLAN.boxes.filter((b) => b.kind === 'heater').map((b, i) => {
+                const hall = PLAN.heaterHall[b.id];
+                const k = hall === 'N' || hall === 'S' ? 0 : 1;
+                const mid = (id) => DG[id].box[k] + DG[id].box[k + 2] / 2;
+                const two = PLAN.boxes.filter((r) => r.kind === 'room' && r.side === hall)
+                    .sort((p, q) => Math.abs(mid(p.id) - mid(b.id)) - Math.abs(mid(q.id) - mid(b.id)))
+                    .slice(0, 2)
+                    .sort((p, q) => PLAN.ring.indexOf(p.id) - PLAN.ring.indexOf(q.id))
+                    .map((r) => r.short);
+                return (i ? b.short + ' in the ' : 'Hall heater ' + b.short + ' hangs in the ') + PLAN.sides[hall] + ' hall outside ' +
+                    two[0] + ' and ' + two[1];
+            });
+            const bank = PLAN.mezzanine.slice().sort((a, b) => DG[a].box[0] - DG[b].box[0]).map((id) => BOX[id].short);
+            return [
+                'The lobby is in the middle of the south side. The rooms ring the building, and the room numbers run clockwise from the lobby.',
+                ring.join(' '),
+                'A hall runs inside the rooms on each side. ' + heaters.join(', ') + '.',
+                'The vehicle bay is in the middle. The air handlers stand on the mezzanine across the bay, from its west end: ' +
+                    bank.join(', ') + '. The panel is in the bay, south of the mezzanine.',
+            ];
+        }
+        function fillPlanWords(box) {
+            const d = document.createElement('details');
+            const sm = document.createElement('summary');
+            const body = document.createElement('div');
+            d.className = 'prose-fold';
+            d.id = 'nfi-plan-words';
+            sm.textContent = PLAN_FOLD;
+            body.className = 'prose-fold-body';
+            planSentences().forEach((t) => {
+                const p = document.createElement('p');
+                const sp = document.createElement('span');
+                p.className = 'nfi-rule';
+                sp.className = 'nfi-rule-text';
+                sp.textContent = t;
+                p.appendChild(sp);
+                body.appendChild(p);
+            });
+            d.appendChild(sm);
+            d.appendChild(body);
+            box.appendChild(d);
+        }
+
+        // The page's fixed sentences that are about the building. On the
+        // depot level the page intro is hidden (the level's own words say
+        // what the depot is) and the scope note is the depot's.
+        const SCOPE_BUILDING = $('nfi-scope').textContent;
+        const SCOPE_DEPOT = 'The depots are made up and simpler than real ones. One thing is wrong on each call, and it is always ' +
+            'a break in the trunk. A real call can have more than one fault, and faults of kinds this page does not model. ' +
+            'Here a break only cuts controllers off. On a real trunk a break also leaves the still-connected section without ' +
+            'the terminator that sat at the far end. It is practice at tracing a trunk with no drawing, not a procedure.';
+
         const nameBtn = {};
-        // what a level button changes: the level's words and its name buttons
+        // what a level button changes: the level's words, its name buttons,
+        // and which plan the stage holds
         function applyLevel(v) {
+            const depot = isDepot();
+            $('nfi-card').classList.toggle('nfi-on-depot', depot);
             $('nfi-level-text').textContent = v.intro;
             const rules = $('nfi-rules');
+            const groups = $('nfi-rule-groups');
             rules.textContent = '';
-            v.rules.forEach((t) => {
-                const li = document.createElement('li');
-                li.textContent = t;
-                rules.appendChild(li);
-            });
+            groups.textContent = '';
+            if (depot) {
+                fillRuleGroups(groups, v);
+                fillPlanWords(groups);
+            } else {
+                v.rules.forEach((t) => {
+                    const li = document.createElement('li');
+                    li.textContent = t;
+                    rules.appendChild(li);
+                });
+            }
+            // the building's parts and the depot's: one set shows at a time
+            $('nfi-page-intro').hidden = depot;
+            $('nfi-rules').hidden = depot;
+            $('nfi-rule-groups').hidden = !depot;
+            $('nfi-tabs').hidden = depot;
+            $('nfi-ov').hidden = depot;
+            $('nfi-depot-hd').hidden = !depot;
+            $('nfi-view-depot').hidden = !depot;
+            $('nfi-log').hidden = !depot;
+            // No replay on the depot level: after six sketches it would be a
+            // test of memory, and its line counts moves. New shift stands alone.
+            $('nfi-again').hidden = depot;
+            $('nfi-again-text').hidden = depot;
+            if (depot) {
+                $('nfi-view-all').hidden = true;
+                $('nfi-view-lvl').hidden = true;
+                $('nfi-panel').setAttribute('role', 'group');
+                $('nfi-panel').setAttribute('aria-labelledby', 'nfi-depot-hd');
+            } else {
+                $('nfi-says').hidden = true;
+                $('nfi-sketch-cap').hidden = true;
+                $('nfi-panel').setAttribute('role', 'tabpanel');
+            }
+            $('nfi-scope').textContent = depot ? SCOPE_DEPOT : SCOPE_BUILDING;
             const names = $('nfi-names');
             Object.keys(nameBtn).forEach((id) => { names.removeChild(nameBtn[id]); delete nameBtn[id]; });
-            v.names.forEach((n) => {
+            (v.names || []).forEach((n) => {
                 const b = document.createElement('button');
                 b.type = 'button';
                 b.className = 'nfi-name';
@@ -1489,7 +2399,7 @@ eleventyExcludeFromCollections: true
                 sp.textContent = t;
                 el.appendChild(sp);
             };
-            if (L === 'ALL') { hint(verb() + ' a floor to open it.'); return; }
+            if (L === 'ALL' && !isDepot()) { hint(verb() + ' a floor to open it.'); return; }
             if (state.sel) {
                 const r = NI.describe(state.shift, state.sel);
                 const b = document.createElement('b');
@@ -1504,11 +2414,131 @@ eleventyExcludeFromCollections: true
                 }
                 return;
             }
-            hint(verb() + (LEVEL_HINT[L] || ' a room to see its controller.'));
+            hint(verb() + (isDepot() ? ' a box to see its controller.' : (LEVEL_HINT[L] || ' a room to see its controller.')));
+        }
+
+        // ══ render, the depot: one plan, what is said, the log, and on a
+        // closed call the sketch ═════════════════════════════════════════
+        // The depot's view carries no running total: it is the stops of
+        // the calls already closed (each call's misses and its find) and
+        // of this one.
+        const stopsOf = (v) => v.notes.reduce((n, c) => n + c.log.length + 1, 0) + v.moves.total;
+        const stopWord = (n) => n + (n === 1 ? ' stop.' : ' stops.');
+        function addLine(list, text, cls) {
+            const li = document.createElement('li');
+            if (cls) li.className = cls;
+            li.textContent = text;
+            list.appendChild(li);
+        }
+        function renderDepot(v) {
+            // the call, and what the person on site says about it
+            $('nfi-job-text').textContent = v.jobText;
+            $('nfi-names').hidden = true;
+            const says = $('nfi-says');
+            says.textContent = '';
+            (v.says || []).forEach((q) => {
+                const one = document.createElement('div');
+                const who = document.createElement('p');
+                const text = document.createElement('blockquote');
+                one.className = 'nfi-says-one';
+                who.className = 'nfi-says-who';
+                who.textContent = q.who + ':';
+                text.className = 'nfi-says-text';
+                text.textContent = q.text;
+                one.appendChild(who);
+                one.appendChild(text);
+                says.appendChild(one);
+            });
+            $('nfi-says').hidden = says.childNodes.length === 0;
+
+            // the supervisor's list
+            $('nfi-offl-hd').textContent = v.lists.offline.head;
+            fillCells($('nfi-offl'), v.lists.offline.items);
+            $('nfi-offl').hidden = v.lists.offline.items.length === 0;
+            $('nfi-flak-hd').hidden = true;
+            $('nfi-flak').hidden = true;
+            $('nfi-onl').textContent = v.lists.online;
+
+            // this shift: a row for each closed call, and the engine's
+            // line once the last one is closed. Next call is off there; the
+            // line is the one the engine's nextCall gives at that point,
+            // which changes nothing in a finished shift.
+            const sl = $('nfi-score-list');
+            sl.textContent = '';
+            const calls = v.notes.map((c) => c.log.length + 1);
+            if (v.reveal) calls.push(v.moves.total);
+            calls.forEach((n, i) => addLine(sl, 'Call ' + (i + 1) + ': ' + stopWord(n)));
+            $('nfi-shift').textContent = v.phase === 'done' ? NI.nextCall(state.shift).text : '';
+            $('nfi-again-text').textContent = state.again;
+
+            // chips and legend: the Offline chip alone, and no drawing notes
+            $('nfi-chip-off').setAttribute('aria-pressed', state.off ? 'true' : 'false');
+            $('nfi-lg-states').classList.toggle('nfi-on', state.off);
+            $('nfi-notes').textContent = '';
+
+            // the strip over the plan: which depot, and on a closed call what is drawn on it
+            const hd = $('nfi-depot-hd');
+            const name = document.createElement('b');
+            hd.textContent = '';
+            name.textContent = 'Depot ' + v.depot;
+            hd.appendChild(name);
+            if (v.reveal) appendDotted(hd, ' · how the trunk ran: the sketch you leave on site');
+
+            // the readout, the act bar and the stops line
+            renderReadout(null);
+            const act = NI.describe(state.shift, state.sel).act;
+            $('nfi-act').textContent = act.label;
+            setDisabled($('nfi-act'), !act.enabled);
+            setDisabled($('nfi-next'), v.phase !== 'closed');
+            setDisabled($('nfi-again'), v.phase !== 'done');
+            $('nfi-moves').textContent = 'Stops on this call: ' + v.moves.total + '. This shift: ' + stopsOf(v) + '.';
+
+            // the plan, and its buttons: name, place, address and state
+            $('nfi-depot-g').innerHTML = depotSVG(v);
+            const byId = {};
+            v.devices.forEach((dev) => {
+                const b = boxBtn[dev.id];
+                byId[dev.id] = dev;
+                b.setAttribute('aria-label', dev.label + ', ' + placeOf(BOX[dev.id]) + ', ' + dev.address + ', ' + dev.status +
+                    (dev.stopped ? ', stopped here' : ''));
+                b.setAttribute('aria-pressed', dev.id === state.sel ? 'true' : 'false');
+                b.tabIndex = rovingBox === dev.id ? 0 : -1;
+            });
+
+            // the sketch's key, and the sketch in words: the same boxes in the same order
+            $('nfi-sketch-cap').hidden = !v.reveal;
+            const words = $('nfi-sketch-list');
+            words.textContent = '';
+            $('nfi-sketch-lead').textContent = '';
+            if (v.reveal) {
+                const rv = v.reveal;
+                const sk = sketchOf(v);
+                fillKeyBreak(rv);
+                $('nfi-sketch-lead').textContent = 'From ' + PLAN.panel.label + ', in wire order. Break ' + breakWords(rv) + '.';
+                rv.wire.forEach((id, i) => {
+                    const li = document.createElement('li');
+                    const sp = sk.spliced[id];
+                    const end = i === rv.wire.length - 1;
+                    const what = !sp ? '' : sp.hidden ? (end ? 'the trunk\'s end, well hidden' : 'well-hidden splice')
+                        : (end ? 'the trunk\'s end, which shows' : 'splice that shows');
+                    appendDotted(li, byId[id].label + ' · ' + byId[id].address + (sp ? ' · ' + what : ''));
+                    words.appendChild(li);
+                });
+            }
+
+            // the log: every stop of this call with its whole line, the find last
+            const log = $('nfi-log-list');
+            const found = state.found || (v.reveal && v.last && v.last.code === 'found' ? v.last : null);
+            log.textContent = '';
+            v.log.forEach((row) => addLine(log, row.text));
+            if (v.reveal && found) addLine(log, found.text, 'nfi-log-found');
+            $('nfi-log-none').hidden = log.childNodes.length > 0;
+            fitText();
         }
 
         function render() {
             const v = NI.view(state.shift);
+            if (isDepot()) { renderDepot(v); return; }
             const d = desk();
             const L = shown();
             const all = L === 'ALL';
@@ -1609,12 +2639,14 @@ eleventyExcludeFromCollections: true
         // on a desktop the plan grows with the window, but its words stop
         // at TEXT_MAX_SCALE times their phone size
         function fitText() {
-            const svg = $('nfi-lvl-svg');
-            if (!desk()) { svg.style.setProperty('--nfi-k', '1'); return; }
-            const b = svg.getBoundingClientRect();
-            if (!b.width || !b.height) return;
-            const s = Math.min(b.width / 336, b.height / 226);
-            svg.style.setProperty('--nfi-k', Math.min(1, TEXT_MAX_SCALE / s).toFixed(4));
+            [['nfi-lvl-svg', 226], ['nfi-depot-svg', DEPOT_H]].forEach((plan) => {
+                const svg = $(plan[0]);
+                if (!desk()) { svg.style.setProperty('--nfi-k', '1'); return; }
+                const b = svg.getBoundingClientRect();
+                if (!b.width || !b.height) return;
+                const s = Math.min(b.width / 336, b.height / plan[1]);
+                svg.style.setProperty('--nfi-k', Math.min(1, TEXT_MAX_SCALE / s).toFixed(4));
+            });
         }
 
         // ══ Moves ═══════════════════════════════════════════════════════
@@ -1623,25 +2655,65 @@ eleventyExcludeFromCollections: true
 
         // after a name, an act or a Next call: store the count of a shift
         // just finished, so it is there whichever button comes next
+        // A building level's view counts its shift (shift.done, shift.moves);
+        // the depot's gives its phase, and the page adds up its stops.
+        const doneOf = (v) => (v.shift ? v.shift.done : v.phase === 'done');
+        const countOf = (v) => (v.shift ? v.shift.moves : stopsOf(v));
         function settle(wasDone) {
             const v = NI.view(state.shift);
-            if (v.shift.done && !wasDone) {
+            if (doneOf(v) && !wasDone) {
                 const key = keyOf(v);
-                state.again = NI.againText(v.shift.moves, state.last[key]);
-                state.last[key] = v.shift.moves;
+                state.again = NI.againText(countOf(v), state.last[key]);
+                state.last[key] = countOf(v);
             }
             return v;
         }
 
+        // A building level opens a call on its start line. The depot's
+        // view has none: its call text is the line Next call gives, and
+        // what is announced is that line and then what each person on
+        // site says, in the words the page shows for them.
+        const opening = (v) => v.jobText + (v.says || []).map((q) => ' ' + q.who + ': ' + q.text).join('');
         function deal(shift) {
             state.shift = shift;
             state.sel = null;
             state.again = '';
+            state.found = null;
             const v = NI.view(shift);
             buildEvidence(v);
             render();
-            say(v.startText);
+            say(isDepot() ? opening(v) : v.startText);
         }
+
+        // The depot level works out a figure as each call opens, and that
+        // can take a moment. So a press that opens one of its calls first
+        // shows itself taken (aria-busy, with one frame and one task for
+        // the browser to paint it) and only then calls the engine. While
+        // the engine works the browser cannot answer, so any press made
+        // then waits in its queue; it is dropped, not acted on after. The
+        // guard stays up until one task after the engine returns, and a
+        // click whose own time is earlier than that return is dropped
+        // whenever it arrives (a tap or a click carries the time it was
+        // made; one made from the keyboard may carry a later time, and the
+        // task the guard waits covers it). The building's levels answer at
+        // once, as they always have.
+        let busy = false;
+        let quiet = 0;          // performance.now() when the engine call last returned
+        function later(btn, fn) {
+            busy = true;
+            btn.setAttribute('aria-busy', 'true');
+            window.requestAnimationFrame(() => window.setTimeout(() => {
+                btn.removeAttribute('aria-busy');
+                try {
+                    fn();
+                } finally {
+                    quiet = performance.now();
+                    window.setTimeout(() => { busy = false; }, 0);
+                }
+            }, 0));
+        }
+        // a press on a control the guard covers, made while a call was opening
+        const dropped = (e) => busy || e.timeStamp < quiet;
 
         function onName(id) {
             const wasDone = NI.view(state.shift).shift.done;
@@ -1651,11 +2723,12 @@ eleventyExcludeFromCollections: true
             say(r.text);
         }
 
-        $('nfi-act').addEventListener('click', () => {
-            if (isDisabled($('nfi-act')) || !state.sel) return;
-            const wasDone = NI.view(state.shift).shift.done;
+        $('nfi-act').addEventListener('click', (e) => {
+            if (dropped(e) || isDisabled($('nfi-act')) || !state.sel) return;
+            const wasDone = doneOf(NI.view(state.shift));
             const r = NI.act(state.shift, state.sel);
             const v = settle(wasDone);
+            if (r.code === 'found' && isDepot()) state.found = { device: r.device, text: r.text };
             if (r.code === 'found' && v.marks.length && v.marks[0].net) {
                 const p = printOfNet(v, v.marks[0].net);
                 if (p) state.prints[p] = true;
@@ -1664,14 +2737,19 @@ eleventyExcludeFromCollections: true
             say(r.text);
         });
 
-        $('nfi-next').addEventListener('click', () => {
-            if (isDisabled($('nfi-next'))) return;
-            const wasDone = NI.view(state.shift).shift.done;
+        function nextCall() {
+            const wasDone = doneOf(NI.view(state.shift));
             const r = NI.nextCall(state.shift);
             state.sel = null;
-            settle(wasDone);
+            state.found = null;
+            const v = settle(wasDone);
             render();
-            say(r.text);
+            say(isDepot() && r.code === 'next' ? opening(v) : r.text);
+        }
+        $('nfi-next').addEventListener('click', (e) => {
+            if (dropped(e) || isDisabled($('nfi-next'))) return;
+            if (isDepot()) later($('nfi-next'), nextCall);
+            else nextCall();
         });
 
         // Where a level opens. A level that offers one drawing (Level 1,
@@ -1699,25 +2777,35 @@ eleventyExcludeFromCollections: true
             // shift again are the ways to start over. The evidence is built
             // before the level is applied, so the Offline chip's words go
             // into the chip that stays.
-            $('nfi-level-' + row.id).addEventListener('click', () => {
-                if (row.id === state.level) return;
+            const open = () => {
                 state.level = row.id;
+                state.row = row;
                 const shift = NI.newShift(row.id, NI.OPENING[row.id]);
                 const v = NI.view(shift);
                 openFloor(v);
                 buildEvidence(v);
                 applyLevel(v);
                 deal(shift);
+            };
+            $('nfi-level-' + row.id).addEventListener('click', (e) => {
+                if (dropped(e) || row.id === state.level) return;
+                if (row.plan === 'depot') later($('nfi-level-' + row.id), open);
+                else open();
             });
         });
 
-        $('nfi-new').addEventListener('click', () => {
-            deal(NI.nextShift(state.level, Math.floor(Math.random() * 4294967296), state.shift));
+        $('nfi-new').addEventListener('click', (e) => {
+            if (dropped(e)) return;
+            const go = () => deal(NI.nextShift(state.level, Math.floor(Math.random() * 4294967296), state.shift));
+            if (isDepot()) later($('nfi-new'), go);
+            else go();
         });
 
-        $('nfi-again').addEventListener('click', () => {
-            if (isDisabled($('nfi-again'))) return;
-            deal(NI.newShift(state.level, NI.view(state.shift).seed));
+        $('nfi-again').addEventListener('click', (e) => {
+            if (dropped(e) || isDisabled($('nfi-again'))) return;
+            const go = () => deal(NI.newShift(state.level, NI.view(state.shift).seed));
+            if (isDepot()) later($('nfi-again'), go);
+            else go();
         });
 
         // ══ Views: tabs, bands, devices ═════════════════════════════════
@@ -1729,7 +2817,7 @@ eleventyExcludeFromCollections: true
             if (focusTab) $(TAB_ID[v]).focus();
         }
         VIEWS.forEach((id) => $(TAB_ID[id]).addEventListener('click', () => setView(id, false)));
-        document.querySelector('.nfi-tabs').addEventListener('keydown', (e) => {
+        $('nfi-tabs').addEventListener('keydown', (e) => {
             const list = desk() ? LEVEL_IDS : VIEWS;
             const i = Math.max(0, list.indexOf(shown()));
             let j = null;
@@ -1782,15 +2870,45 @@ eleventyExcludeFromCollections: true
             });
         });
 
+        // the depot's plan: one tab stop, arrows move it in the list's order
+        BOX_ORDER.forEach((id) => {
+            boxBtn[id].addEventListener('click', () => {
+                state.sel = id;
+                rovingBox = id;
+                render();
+            });
+        });
+        $('nfi-boxes').addEventListener('keydown', (e) => {
+            const at = e.target.getAttribute ? e.target.getAttribute('data-nfi-box') : null;
+            const i = BOX_ORDER.indexOf(at);
+            if (i === -1) return;
+            let j = null;
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = Math.max(0, i - 1);
+            else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = Math.min(BOX_ORDER.length - 1, i + 1);
+            else if (e.key === 'Home') j = 0;
+            else if (e.key === 'End') j = BOX_ORDER.length - 1;
+            if (j === null) return;
+            e.preventDefault();
+            boxBtn[BOX_ORDER[i]].tabIndex = -1;
+            rovingBox = BOX_ORDER[j];
+            boxBtn[rovingBox].tabIndex = 0;
+            boxBtn[rovingBox].focus();
+        });
+
         // ══ Layout switching ════════════════════════════════════════════
         // The All floors drawing is one node: inside the tabbed panel under
-        // 1100px, in the navigator from 1100px. Moving it keeps one set of bands.
+        // 1100px, in the navigator from 1100px. Moving it keeps one set of
+        // bands. The depot has no such drawing, so its log takes that place
+        // beside the plan from 1100px, and stands under the stage below it.
         function place() {
             const va = $('nfi-view-all');
+            const log = $('nfi-log');
             if (desk()) {
                 if (va.parentNode !== $('nfi-ov-frame')) $('nfi-ov-frame').appendChild(va);
-            } else if (va.parentNode !== $('nfi-plan')) {
-                $('nfi-plan').insertBefore(va, $('nfi-view-lvl'));
+                if (log.parentNode !== $('nfi-pane-nav')) $('nfi-pane-nav').appendChild(log);
+            } else {
+                if (va.parentNode !== $('nfi-plan')) $('nfi-plan').insertBefore(va, $('nfi-view-lvl'));
+                if (log.parentNode !== $('nfi-panel')) $('nfi-panel').appendChild(log);
             }
         }
         function onMode() {
@@ -1804,7 +2922,11 @@ eleventyExcludeFromCollections: true
         mqDesk.addEventListener('change', onMode);
         mqWide.addEventListener('change', render);
         mqFine.addEventListener('change', render);
-        if ('ResizeObserver' in window) new ResizeObserver(fitText).observe($('nfi-lvl-svg'));
+        if ('ResizeObserver' in window) {
+            const fit = new ResizeObserver(fitText);
+            fit.observe($('nfi-lvl-svg'));
+            fit.observe($('nfi-depot-svg'));
+        }
 
         // the site nav is sticky: measure it, so a plan sized by the
         // window's height leaves room for it (it grows when the font swaps in)
