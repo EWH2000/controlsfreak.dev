@@ -17607,3 +17607,148 @@ until such a level is built; the design notes for one are in
 level on his MAC point".
 
 Open, LOW.
+
+### 357. Level 4 of the network game works out the careful trace's figure when a call opens, on the main thread *(noticed 2026-12-02 by the blind reviewers of PR #704; LOW while the page is hidden)*
+
+`html/scripts/network-trace-engine.js` works out what "a careful trace"
+takes on a call when the call opens (`newShift`, `nextShift` and
+`nextCall` on Level 4). It replays that method on a copy of the call,
+and the method re-reads the screen at every stop, so the cost depends on
+the seed. The work is synchronous.
+
+Measured, as bounds on these samples and no wider. In Node on this box,
+by three reviewers on their own seeds: over 24,000 opens on seeds spread
+over the 32-bit range, median 5 ms, one in a hundred over about 0.2 s,
+28 over half a second, the slowest 1.5 s; a second sample of that size,
+median 4 ms, six over half a second, the slowest 0.63 s; and the first
+call of seeds 1 to 4,000, the slowest 0.79 s. In the page with
+Chromium's CPU throttled six times: over 30 opens at phone size, median
+219 ms from the press to the new call painted, the slowest 4.0 s; a
+reviewer who went looking for slow seeds held the page for about 5.9 s
+on one. A phone was not measured. The typed arrays the reader grows are
+kept and never shrunk: about 16 MB of columns after one long sweep; 21
+MB of array buffers after another.
+
+Two things follow. The page is frozen for the wait, and the pressed
+button's tint is the only sign the press landed (the page marks it
+`aria-busy` first, and a press on the stop bar, Next call, New shift or
+a level button made during the wait is dropped). And the length of the
+wait follows the figure being worked out, so a long pause hints that the
+call is a hard one before any stop is made. It says nothing of where the
+break is.
+
+The remedy belongs in the engine: work the figure out at the stop that
+finds the break, when it is first shown, or in slices after the first
+paint. Not done in PR #704. If the next pass puts this level on a clock
+(`docs/site-ideas-and-friction.md`, `[future: Level 4 on a clock]`),
+that changes what the figure is and how it is worked out, so take it
+then, and before any launch at the latest.
+
+Open, LOW.
+
+### 358. Leftovers from the network game's fourth level *(noticed 2026-12-02 by the builders and blind reviewers of PR #704; each LOW, the page is hidden)*
+
+- **The offline hatch on the game's plans is under 3:1.** Measured in
+  the page at 1440 wide: the hatch lines against the wash they sit on
+  1.76:1 dark and 1.86:1 light (1.65 and 1.82 on a heater or an air
+  handler), and the wash against an online box 1.18 and 1.16. The rules
+  are the three earlier levels' own (`.nfi-hatch-line`, `stroke-opacity:
+  0.42`) and Level 4 did not change them, but on Level 4 a heater or an
+  air handler shows only a thin strip of hatch. Offline is also said by
+  the supervisor's list, the readout and each box's accessible name, so
+  it is not carried by the hatch alone. A hidden page has no blocking
+  contrast sweep. Settle it before a launch.
+- **The after-call sketch is followed by number, not by eye.** Measured
+  on the merged page's own sketch code. Over the 1,800 closed calls of
+  seeds 1 to 300: 29 sketches have no two lines crossing; the median has
+  7 crossings, one in ten has 14 or more, the most is 36; in 371 two
+  hops lie on each other for more than 6 plan units (a hop whose shifted
+  lane does not fit keeps its plain route); and a hop passes within 3.2
+  units of the panel without going to it 1,947 times. A reviewer's wider
+  sweep, 49,800 closed calls over 8,300 seeds: of the 37,705 breaks in a
+  cable, the cross is on the broken stretch's own line in every one. It
+  is full size in 30,747, somewhat smaller in 3,392, and the thin small
+  cross in 3,566 (7.2% of all calls), where the two marks sit close
+  together: between 114 and 115 (1,612), 102 and 103 (1,549), 113 and
+  its hall heater (210), 104 and its hall heater (195). At the smallest
+  the dashed stretch is hidden under the marks and the cross is about 5
+  px across at phone width, a red speck. The opening shift's second call
+  is one. Of the 12,095 splices come apart, the cross covers no other
+  mark's number, no name, no address and no plan word; in the 741 at
+  room 108 it is drawn a little smaller, and one arm crosses the ring of
+  the neighbouring heater's mark and ends inside it. The wire is jumbled
+  on purpose and the numbers carry the order. Nothing the sketch marks
+  is false, but where two hops lie on each other the drawing can read as
+  a tee the wire does not have. A router that keeps hops apart in the
+  halls and across the bay would make it read at a glance. The owner's
+  eye goes on it first.
+- **The page's meta description names only the building levels** ("one
+  router, three MS/TP trunks", naming the problem). It is not read by a
+  search engine while the page is `noindex`. Rewrite it at launch.
+- **`NetworkTrace.truth` is on the public global.** It is the spec's
+  door to the hidden wire, and the page never calls it. One line in a
+  browser console gives the open call's wire. A view also carries its
+  shift's seed, as the earlier levels' views do, and a second shift
+  dealt from that seed gives the same thing. Left as it is: the game is
+  single-player practice.
+- **The first shift on Level 4 is always the same one.** The page opens
+  the level on a fixed seed, so pressing another level and coming back,
+  or reloading, deals the same six calls. "Same shift again" is withheld
+  on this level because a replay hands back breaks already found; the
+  fixed opening is a way round that for one shift. Kept so that the
+  first shift anyone meets is one that was read through. Decide at
+  launch.
+- **Print on Level 4.** Checked by emulation only (print media, 816 px
+  wide, light theme, the folds forced open as `details-print.js` does):
+  the level's text, all six folds, the plan, the call, the lists, and on
+  a closed call the sketch, its key, the sketch in words and the log all
+  printed, and nothing overlapped or ran off the page. Not tried on a
+  printer.
+- **Small things on the page.** At 320 wide the sketch's numbers are 7.9
+  px. With the touch rules in force, six of the depot's boxes are under
+  44 px wide at 390 (40.3 and 42.5) and sixteen at 320 (32.6 to 42.3);
+  the building's floors have up to thirteen at 320 (35.2 to 42.3), and a
+  tap only picks. A hall heater's stopped mark stands outside its box,
+  which has no room for it at 320. The stop log's last row repeats the
+  result line, and at desktop width both are on screen. The heading
+  "Stops on this call" and the count line that begins the same way share
+  their words. A second press on the stop bar straight after a miss is
+  read as a repeat, so the miss's line gives way to "You already stopped
+  at" within a tenth of a second; no stop is added. A press made from
+  the keyboard while the engine works is dropped by the busy flag alone,
+  which was checked in Chromium only. The rules panel's first sentence
+  calls the list the supervisor's report of every controller, online or
+  offline; on the page the list holds the offline ones with a count of
+  the rest, and every address is on the plan.
+- **Small things in the engine and its spec.** Test 5's title still says
+  the never-events never happen; its header says what it does, which is
+  count them over the calls it deals and require zero. Test 3 holds the
+  hiding by the view's keys; a reviewer's stronger check (flip every
+  replaced room's hidden flag and require that no open view and no line
+  at a trunk box changes: 86,297 comparisons, none differed) is not in
+  the spec. The page's test 36 looks for runs of the wire's order in the
+  page, and would not see a leak of one box. `newShift` with the level
+  as the string "4" goes to the other engine, whose error names the
+  wrong game. The page's name handler reads `view().shift.done`, a field
+  a Level 4 view does not have; it cannot be reached on Level 4, whose
+  row has no names. The page's test 42 still leans on the clock: its
+  second tap goes 300 ms after the first and must land after the deal
+  has started, so a runner slower than that can fail a page that is
+  right; it cannot pass one that is wrong. The splice cross's checks run
+  at 1440 wide for four rooms and at phone widths for room 101 only.
+
+Open, LOW.
+
+### 359. `build-board.mjs` publishes on an argument it does not know *(noticed 2026-12-03; LOW)*
+
+`.github/scripts/build-board.mjs` reads two flags, `--dry-run` and
+`--stdout`, each by `process.argv.includes`. Any other argument is
+ignored and the script publishes. During the Level 4 run
+`node .github/scripts/build-board.mjs --help`, run from the main
+checkout, rendered that checkout's `docs/board.md` to the hub and put an
+out-of-date Run line there for about a minute, until the board was
+published again. `.github/scripts/publish-preview.mjs` reads its flags
+the same way. The remedy is small: refuse an argument the script does
+not know, and print the usage.
+
+Open, LOW.

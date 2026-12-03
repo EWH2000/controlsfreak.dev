@@ -1810,6 +1810,273 @@ Dispositions (the assistant's, not his words):
   call with a right first stop that takes skill to read, or a call
   the evidence does not settle, where a good read means fewer
   stops. On his "try again" the assistant makes one more pass at
-  the second kind and builds it, hidden, only if it holds.
+  the second kind and builds it, hidden, only if it holds. He
+  answered both questions the same day (section 39).
 - **Not a build order, and not a launch.** Nothing in his message
   asks for a level to be built or makes the game public.
+
+## 39. With no drawings: ask who has been there, look above the ceiling, then trace *(2026-12-02, afternoon and evening)*
+
+The board had asked him two questions (section 38): at a controller, how
+does he work out where the wire goes next, and which kind of harder does
+he mean. He answered that afternoon, added to the answer in three more
+messages, and that evening answered three further questions. His words
+follow in the order he sent them, typos his. This file is public, so the
+sentences that describe one real site's building and what was found
+there, and the words that say where he works and the kind of customer he
+sees, are left out. One sentence about that site's trunk is kept whole,
+because the level is built on it: some of the failed controllers
+replaced with IP ones. Each gap is marked where it falls. Where the
+design needed what a gap held, the pattern is given in the assistant's
+words.
+
+His answer to the two questions:
+
+> Sometimes it truly is just guesswork based on other evidence, but
+> that's where I go ask the building owner or another tech who has been
+> on site, and that's where those quotes could be helpful. The other
+> thing I do is see which direction above the ceiling it goes, so when
+> you stop at a box it could say "the wire goes into the hall" or "the
+> wire goes to the room towards the end of the hall". And this kind of
+> ties into question 2, the evidence does not settle every call, and
+> sometimes you do just have to start tracing it out physically. I think
+> a cheap way to help would be to add mechanical spaces not just in the
+> core, and I don't just mean swap a regular room for a mechanical one,
+> there's one call that sticks out when thinking about this. [two
+> sentences left out] If that's not enough to confidently build on don't
+> try again, come back and let's talk more.
+
+The two sentences left out describe that call's building. The pattern,
+in the assistant's words: the trunk ran round a ring of rooms, left the
+ring for the heaters in the hallway ceiling, went up to a bank of air
+handlers on a mezzanine, and came back down to the rest of the rooms.
+
+Then, in three more messages the same afternoon:
+
+> One more thing to add as a challenge. On that same bus, the other
+> issue is some of the failed controllers were being replaced with IP
+> based controllers completely separate from the bus, so there were
+> physical and MAC address gaps, making it that much harder
+
+> Generally you do get lucky and the cable is spliced close to the
+> controller that was replaced. However if someone does good quality
+> work that splice will be well hidden.
+
+> I didn't give you exact odds on when the splice is visible because I'm
+> not sure if I'm in the majority [left out: where he works and the kind
+> of customer he sees] I may see more exposed splices, and other poor
+> workmanship like jumbled MACs [rest of the sentence left out] A splice
+> is a likley point for a break. [three sentences left out]
+
+The three sentences left out are about that call.
+
+He also sent a link, in case it could be opened. It could not: the
+site's check for automated visitors refused the request, and the
+assistant did not try to get round it. He then pasted a summary written
+by another assistant. The summary is not his wording and none of it is
+quoted here.
+
+That evening he checked in and the assistant asked three questions.
+Asked how strong a pointer it is when a building's owner says another
+trade had the ceiling open along one side:
+
+> I would say it's a 75% chance that's where the break is if the devices
+> there are offline and I learned there was work being done by someone
+> else, although they could have knocked out power too. It's low hanging
+> fruit to check the aera quickly though so almost always worth it on a
+> real job.
+
+Asked whether it is fair for a well-hidden splice to be the break:
+
+> A hidden splice should never be the problem, if it's hidden, it's good
+> workmanship and should stay together.
+
+Asked whether the page should draw how the trunk really ran once a call
+is closed:
+
+> I like the idea, since alot of the time I'll make a sketch to leave on
+> site after a call like this
+
+Later that evening the assistant reported that two play-testers had
+named the same two annoyances: a stop at a replaced room whose splice is
+well hidden shows nothing and still costs a stop, and the owner's line
+about another trade is sometimes wrong. He replied:
+
+> Annoyance is not just tolerable, but by design to a degree. [one
+> sentence left out] So don't try to refine that element out all the way
+> by any means. Good work.
+
+The sentence left out is about one of his own jobs. The pattern, in the
+assistant's words: he has opened a unit on a job only to find a replaced
+controller there, and it annoyed him too.
+
+He then offered an idea of his own:
+
+> One thing we could do that may help eliminate player frustration while
+> keeping annoyance is to have a time of day instead of number of stops,
+> and a quick check for a replaced controller takes less time than other
+> stops. Thoughts?
+
+The assistant said it was a good change, advised finishing the build in
+stops first, cautioned against a deadline and against travel time at
+first, and asked how long a stop takes. He replied:
+
+> Agreed on keeping the build going now for sure. There is so much
+> variation in the time questions because of building application and
+> controller installation type. UVs in classrooms take a lot longer than
+> controllers in an office above drop ceiling where I could check one in
+> 30 seconds, as opposed to the UV which would take 5 minutes. Or if the
+> room is locked with a key I don't have it's a whole different matter.
+> However I'd say 5 minutes is a good average for the min time. Maybe
+> the office worker wants to know what you're doing, maybe it is a UV,
+> but any less and I feel it wouldn't be enough time to feel significant
+> at all. You said travel time would be hard, but it would solve the
+> issue of spamming the cheap rooms first. But again, agreed we note
+> this and build without time tonight.
+
+And a little later:
+
+> I can say this with confidence, if I'm at a controller in this
+> scenario and can't find anything wrong in 20 minutes, I'm walking away
+> and circling back to it later if I still haven't found my issue, which
+> I have had to do, and I was going to say there's no way to do that
+> fairly, but maybe there is if we incorporate pop up quiz questions you
+> have to get right. But then my concern starts to become
+> overcomplexity, good thing is we're just getting ideas out now and
+> refining tomorrow after this build is done.
+
+And, so that the next day's talk would start in the right place:
+
+> Just to make sure this isn't waisted time tomorrow, the quiz may be
+> too complex, but I don't want it to be a gamble on RNG either, that
+> would be genuinely unfair.
+
+And last:
+
+> Wait I have an idea, what about a mock up of the controller, including
+> it's TX/RX [six words left out], and maybe some wire too, then a y/n
+> if you want to stay or not based on that. Just an idea for both of us
+> for tomorrow.
+
+Dispositions (the assistant's, not his words):
+
+- **Enough to try once more.** His condition was "If that's not enough
+  to confidently build on don't try again, come back and let's talk
+  more." The assistant judged the answer enough for one more design
+  pass, because it names three things no earlier design had: a second
+  source besides the screen (people on site), something a stop tells you
+  besides live or dead (which way the wire runs above the ceiling), and
+  a shape for the building (mechanical spaces off the route). That
+  judgement is the assistant's.
+- **People on site are a source.** "that's where I go ask the building
+  owner or another tech who has been on site, and that's where those
+  quotes could be helpful." Read for the game: each call carries one
+  sentence from the building's owner or from a tech who has been there.
+  What they say, and how often they are right, are the game's own,
+  except where he gave a number (below).
+- **A stop says where the wire goes.** "The other thing I do is see
+  which direction above the ceiling it goes", with his two example
+  lines, "the wire goes into the hall" and "the wire goes to the room
+  towards the end of the hall". In the level a stop that misses, where
+  the trunk shows, says where the wire goes on if the trunk is live
+  there, or where it comes in from if it is dead, as a place on the plan
+  and never a controller's name. The lines are modelled on his two. The
+  wording of each is the assistant's.
+- **The evidence does not settle every call.** "the evidence does not
+  settle every call, and sometimes you do just have to start tracing it
+  out physically." Taken as his answer to the second question: the kind
+  of harder where a good read means fewer stops, not a right first stop
+  on every call. The level's name, "Trace it out", is the assistant's.
+- **Mechanical spaces off the route.** "add mechanical spaces not just
+  in the core, and I don't just mean swap a regular room for a
+  mechanical one". The level's building is made up to that pattern: a
+  ring of rooms, heaters in the hall ceilings, a bank of air handlers on
+  a mezzanine. It is not a drawing of the building he had in mind, and
+  nothing in the game says it is.
+- **Replaced controllers.** "some of the failed controllers were being
+  replaced with IP based controllers completely separate from the bus,
+  so there were physical and MAC address gaps". In the level some rooms
+  show an IP address, stay online, and leave a gap in the MACs. How
+  many, and how often, are the game's numbers.
+- **Splices.** "Generally you do get lucky and the cable is spliced
+  close to the controller that was replaced. However if someone does
+  good quality work that splice will be well hidden." and "A splice is a
+  likley point for a break." In the level a stop at a replaced room
+  shows the splice three times in four and otherwise shows nothing.
+  Three in four is the game's number, not his: "I didn't give you exact
+  odds on when the splice is visible because I'm not sure if I'm in the
+  majority". The rules panel says its odds are for these made-up depots
+  only, and that tidier work hides more splices and keeps its numbers in
+  better order.
+- **A hidden splice is never the break.** "A hidden splice should never
+  be the problem, if it's hidden, it's good workmanship and should stay
+  together." The design before this answer let a well-hidden splice come
+  apart. That was taken out. "Never comes apart", on the panel, is the
+  assistant's reading of "should never be the problem".
+- **Another trade: his number.** "I would say it's a 75% chance that's
+  where the break is if the devices there are offline and I learned
+  there was work being done by someone else". In the level the owner
+  sometimes says another trade had the ceiling open along one side. The
+  side he names always has a controller offline, and three times in four
+  the break can be found from that side. The design had said nine in
+  ten, which was the assistant's number with no source; it is gone. How
+  often the owner has this to say is the game's number. His "although
+  they could have knocked out power too" names a second cause. The level
+  has trunk breaks only; that second cause is not in it. His "low
+  hanging fruit to check the aera quickly" is not modelled either: in
+  this build a stop on the named side costs what any stop costs.
+- **The sketch.** "I like the idea, since alot of the time I'll make a
+  sketch to leave on site after a call like this". Once a call is closed
+  the page draws how the trunk ran, captioned as the sketch left on
+  site.
+- **The pasted summary.** Read as design input only. None of it is
+  quoted or described here.
+- **The annoyances stay.** "Annoyance is not just tolerable, but by
+  design to a degree." and "don't try to refine that element out all the
+  way by any means". Both things the play-testers named are left as they
+  were: a stop at a replaced room whose splice is well hidden shows
+  nothing and still costs a stop, and the other-trade line is wrong one
+  time in four. The line such a stop returns says in one sentence what
+  is there, and no more. The last wording pass had given it two further
+  sentences on what the stop rules out; the assistant cut them, on its
+  own reading of "to a degree". Sentences the play-testers could not
+  read are a different fault, and those were rewritten.
+- **Time of day, travel, walking away: his ideas for the next pass, not
+  built.** He agreed twice that this build goes ahead scored in stops,
+  as measured: "Agreed on keeping the build going now for sure." and
+  "agreed we note this and build without time tonight." What is his: a
+  time of day in place of a count of stops; a quick check at a replaced
+  controller costing less than other stops; "5 minutes is a good average
+  for the min time"; twenty minutes at one controller with nothing found
+  as the point where he walks away and circles back; travel time as what
+  "would solve the issue of spamming the cheap rooms first"; a mock-up
+  of the controller "including it's TX/RX" (the assistant reads that as
+  its transmit and receive lights), "and maybe some wire too", with a
+  yes or no on staying; and two limits on walking away: the quiz "may be
+  too complex", and it must not be "a gamble on RNG". He gave 30 seconds
+  and 5 minutes for checking a controller, by the kind of installation,
+  and 5 minutes as a good least time. The assistant reads those as the
+  quick check. He gave no separate time for a longer stop, a hall heater
+  or a mezzanine unit, and no walking pace. Those are to be asked of
+  him, not made up. The assistant had advised leaving travel time out at
+  first; his point answers that, and the next pass is planned with it.
+  None of this is designed or measured.
+- **The play held twice, and it is built hidden.** Before designing, the
+  assistant set a bar for the level. Three designs came back. The
+  strongest took in his answers and was attacked in two rounds by agents
+  that had not designed it. How it plays held in both rounds on every
+  measure tested. In the first round what broke the bar was sentences on
+  the screen that were untrue as worded on some calls; those were
+  reworded and checked again. The second round's attackers returned it
+  as holding, and still found one sentence false as worded and others
+  that could be misread, and two play-testers could not read several.
+  Those were rewritten in a pass that changed words only, with the deal
+  and the result of every stop checked unchanged. The attackers also
+  found patterns and one long procedure that come close to the bar
+  without breaking it; they are left, and the design notes list them
+  under "What is loose". The level is built as a fourth level of the
+  hidden game, "Trace it out" (PR #704). The bar, the figures and what
+  is left loose are in `docs/site-ideas-and-friction.md`, in the entry
+  that begins "A level with no drawings, third pass".
+- **Not a launch.** The game stays hidden. Nothing in his messages makes
+  it public.
