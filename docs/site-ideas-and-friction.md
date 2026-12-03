@@ -6995,6 +6995,229 @@ the reply he answered, and he did not comment on any level.
     on one fixed seed, and its "Same shift again" button replays a
     shift. On a level whose wire is hidden, both hand a returning
     player six breaks they have already found.
+- **A level with no drawings, third pass: the play held twice, built
+  hidden, 2026-12-02 to 03 (PR #704).** He answered the board's two
+  questions and added to the answer through the afternoon and evening
+  (rulings section 39). This is the one more pass the board had offered.
+  The level is built as Level 4, "Trace it out", of the hidden game. A
+  shift is six calls. Unless a figure names another range it is over the
+  12,000 calls of 2,000 shifts, seeds 1 to 2,000; "the second range" is
+  seeds 20,001 to 22,000.
+  - **What his answer gave that the seven earlier designs lacked.** A
+    second source besides the screen: "ask the building owner or another
+    tech who has been on site". Something a stop says besides live or
+    dead: "which direction above the ceiling it goes". A shape for the
+    building: mechanical spaces off the route, with a trunk that leaves
+    a ring of rooms for the hall ceilings and a mezzanine and comes
+    back. And his word on which kind of harder: "the evidence does not
+    settle every call, and sometimes you do just have to start tracing
+    it out physically."
+  - **The level.** Six calls at six made-up depots built from one plan:
+    a ring of sixteen rooms, three heaters in the hall ceilings, four
+    air handlers on a mezzanine, and the panel in the vehicle bay. Each
+    depot has its own wire, dealt from the seed, and there is no drawing
+    of it. The screen has the plan with its hatching, the supervisor's
+    list of the offline controllers with their addresses, every
+    controller's address on the plan, one sentence from the owner or
+    from a tech who has been there, and a log. The one move is a stop at
+    a controller. Where the trunk shows, a stop finds a break in the
+    cable on either side of it; a stop that misses says whether the
+    trunk is live or dead there, and where the wire goes on if live or
+    comes in from if dead, as a place on the plan and never a
+    controller's name. Some rooms have an IP controller in place of the
+    one that failed: they stay online and have no MAC, and a stop there
+    shows the splice, or the trunk's end, three times in four and
+    nothing otherwise. Once a call closes the page draws how the trunk
+    ran, as the sketch you leave on site. He had said of that idea: "I
+    like the idea, since alot of the time I'll make a sketch to leave on
+    site after a call like this".
+  - **The score.** Stops, set against "a careful trace": a program that
+    is handed only what the screen shows, sketches the likeliest wire,
+    stops where that puts the break, and redraws after each line. It is
+    one plain method's count, not the fewest stops possible (see "What
+    is loose").
+  - **The rules panel states the tendencies the careful trace leans
+    on**: thirteen short paragraphs, 860 words without their headings,
+    sixteen stated odds. It says the odds are for these depots only and
+    that real sites differ. Two of its statements rest on his answers:
+    the other-trade line is right three times in four, his 75%, and a
+    well-hidden splice never comes apart, the assistant's wording of his
+    "should never be the problem". Every other number is the game's.
+  - **The bar, set before designing, and what was measured.** While the
+    design was being drawn up its deal was changed several times with
+    these lines in view. Its first version missed the strongest-reader
+    line, at 82.0% over 1,200 calls, and two later trials missed it, at
+    81.0% and 80.4%; one version in between left what people say worth
+    1.4%, under the 2% line; and three stated odds were loosened to lift
+    what the lines a stop gives are worth from 2.8%, already over the 2%
+    line, to about 6%. The careful trace itself was changed once, after
+    a call on which it took 15 stops.
+    - A first stop at the lowest offline MAC finds the break on under
+      half the calls. Measured: 28.0%, and 27.3% on the second range.
+    - No rule of two sentences or fewer comes within 10% of the careful
+      trace's stops a shift. Measured: the careful trace takes 9.395
+      stops a shift. Of the 209 short rules on the design's own sheet
+      none is within 10%; the best takes 12.543, with a long first
+      sentence, and 14.017 on a strict count. The second round's
+      attacker, holding each sentence to 45 words, reached 11.972, which
+      is 27% over, and 11.954 on the second range.
+    - The strongest reader the attackers could build finds the break on
+      its first stop on at most 80% of calls. Measured on the design's
+      own reader, which the attackers checked and did not beat: 74.7%,
+      and 75.5% on the second range. That reader takes 7.971 stops a
+      shift. A chooser an attacker trained on the first range tied it on
+      the second.
+    - The careful trace takes at most 70% of the stops of a player who
+      guesses, no call dead-ends, and every line is true. Measured over
+      the 1,000 odd seeds: 9.299 stops a shift against the guesser's
+      24.912, which is 37%. Over the 2,000 shifts its worst call takes
+      10 stops.
+    - No pattern that can be seen at a glance is a sure find, 99.5% or
+      better, on over 3% of calls. Measured: none, over every set of one
+      to four features the second attacker drew from 26. Patterns that
+      are nearly sure do exist (see "What is loose").
+    - Each kind of evidence is worth at least 2% of the careful trace's
+      stops. Measured, as the extra stops it takes without each: the
+      lines 6.1%, what people say 5.9%, the plan 17.6%, the MACs 20.0%.
+      The last three are over the 1,000 odd seeds.
+    - Every tendency the careful trace leans on is stated on the screen,
+      every sentence is true as worded, and nothing handed to the page
+      while a call is open carries the wire. This is the bar the
+      attackers found faults against, both rounds, and every fault was
+      in the words (below).
+    - A rule that leans on the shift's earlier calls is not right 95% of
+      the time by calls 5 and 6. Measured: the best such rule on the
+      design's sheet finds on its first stop on 51.9% and 49.9% of those
+      calls; the second round's best on 62.0% and 61.0%, and it costs
+      stops overall.
+  - **First attack round, three attackers.** How it plays held on every
+    measure tested. Two of the three returned it as broken on the words:
+    sentences on the screen that were not true as worded on some calls.
+    Those were reworded and re-checked.
+  - **Two of his three evening answers went into the deal, as facts and
+    not as tuning; the third, the sketch, went into the page.** The
+    other-trade line had been right nine times in ten, a number of the
+    assistant's with no source; it became his three in four, and the
+    owner now names only a side where a controller is offline. A
+    well-hidden splice had been able to come apart; it no longer can.
+    Measured again, every measured bar on how it plays was still met,
+    with nothing tuned. The break is at a splice on 24.0 calls in 100.
+    The other-trade line is said on 22.3 calls in 100 and is right on
+    74.4% of them (76.3% on the second range). A replaced room shows its
+    splice or the trunk's end on 74.3% of such rooms (74.9% on the
+    second range).
+  - **Second attack round, three fresh attackers and two play-testers.**
+    All three attackers returned it as holding.
+    - Rules: the attacker screened about 4,000 short rules on seeds 1 to
+      500 and confirmed the best on both ranges; none comes within 25%
+      of the careful trace. A procedure of about ten sentences and 300
+      words takes 10.329 stops a shift, 9.9% over, and on the second
+      range 10.334, 10.6% over. The bar is about rules of two sentences,
+      and this is not one, but the attacker's own words for it are
+      right: "a knife-edge, not a margin".
+    - Words: an independent reading of the plan checked every clause of
+      every line a stop can return, over both ranges, 552,000 stops, and
+      found none false. What it did find were sentences a reader could
+      take wrongly, one unstated rule, and one parenthesis that was
+      false as worded: "out into the hall" at a room read as that room's
+      own hall heater; "after every other room"; the other-trade
+      paragraph's unstated "only"; the parenthesis, about where the
+      numbering starts, false on 1,141 of the 12,000 calls.
+    - Two play-testers, agents handed only the screen as text, played
+      seeds 3,001 to 3,003, three shifts each: 23 and 24 stops against
+      the careful trace's 28 on the same shifts. Both played from the
+      screen alone and both beat the careful trace. Both could not read
+      several sentences of the panel, both named its length as where a
+      person would give up, and both doubted two of its odds after 18
+      calls. Those two odds hold on both ranges.
+  - **The last wording pass changed words only.** The panel's unreadable
+    sentences were rewritten, the other-trade sentences became a
+    paragraph of their own, each paragraph got a heading of one to three
+    words, and "out into the hall" became "out into the hall to one end
+    of the heater run". Checked against the version the attackers saw:
+    the deal is the same on all 24,000 calls of both ranges, every stop
+    returns the same result code at every controller, and every line
+    reads back to the same meaning.
+  - **Left in on his word: the annoyances.** A stop at a replaced room
+    whose splice is well hidden shows nothing and costs a stop (the
+    careful trace makes such a stop on 6.7% of calls), and the
+    other-trade line is wrong one time in four. "Annoyance is not just
+    tolerable, but by design to a degree." The line such a stop returns
+    says in one sentence what is above the ceiling. The wording pass had
+    added two more on what the stop rules out, and the assistant cut
+    them.
+  - **What is loose.**
+    - "A careful trace" is not the best possible play. The strongest
+      reader takes 15% fewer stops over the 2,000 shifts, and both
+      play-testers beat it over three. The score lines say what a
+      careful trace takes on the call and claim no more.
+    - Patterns that are nearly sure: the second attacker found sets of
+      features that find the break 94% to 95% of the time on 3.6% to
+      5.7% of calls (96% to 97% on 3.3% to 5.6% of the second range's),
+      wider than the design's own sheet had shown. One pattern that
+      reads the other-trade line is right 99.2% of the time on 1.06% of
+      calls.
+    - The ten-sentence procedure above sits on the 10% line.
+    - The panel is long for a game. The page folds it under five
+      headings, closed as the level opens.
+    - The play-testers were agents, not people, and he has not played
+      it. Whether the lines read the way a tech would say them is his to
+      judge.
+    - The level has one cause, a break in the trunk. His "they could
+      have knocked out power too" is not in it.
+    - The after-call sketch is followed by its numbers, not at a glance:
+      the wire is jumbled on purpose, so hops cross and run close
+      (`docs/codebase-issues.md` #358).
+    - Opening a call can pause while the careful trace's figure is
+      worked out (`docs/codebase-issues.md` #357).
+  - **How it is built.** The three shipped levels' engine,
+    `html/scripts/network-isolation-engine.js`, and its spec are not
+    edited. A new classic script beside it,
+    `html/scripts/network-trace-engine.js` (global `NetworkTrace`),
+    holds Level 4 and passes Levels 1 to 3 straight through. It was
+    compared with the tested prototype stop by stop (every call, a stop
+    at every controller, every word returned) over seeds 1 to 2,000, and
+    again after each change to it: 1,200,649 comparisons, no
+    differences. Reviewers who had not written it repeated the
+    comparison on seeds of their own and found none.
+    `tests/network-trace-engine.spec.js` holds the words, the hiding,
+    every stated odd and the never-events to the engine, on fixed seeds.
+  - **The screen.** `html/simulators/network-fault-isolation.html` gains
+    a fourth level button and a depot view. Levels 1 to 3 render as they
+    did apart from the new button: with that button taken out of the
+    layout, 50 of 50 full-page captures of the three levels, at two
+    widths and in both themes, were byte-identical to the page before
+    the change, and a reviewer comparing 423 states at each of two
+    widths against a build of `main` found no difference beyond the
+    button. At 1440 wide the four level buttons take two rows. The blind
+    reviews of the page found real faults, and these were fixed before
+    the merge: the after-call sketch bent the wire round a hall heater
+    between two neighbouring rooms; the break's cross could stand off
+    the broken stretch, and for a splice come apart could land on a
+    neighbouring mark's number; a second press made while a call was
+    opening dealt a second shift; and the plan had no equivalent in
+    words. On Level 4 "Same shift again" is not offered: with the wire
+    hidden, the same shift hands back six breaks already found. The plan
+    is also written out in a fold, "The plan in words". What the reviews
+    found and was left is in `docs/codebase-issues.md` #358.
+  - **[future: Level 4 on a clock]** His ideas of the same evening,
+    written down for the next pass and not designed, measured or built:
+    the score as a time of day in place of a count of stops; a quick
+    check at a replaced controller costing less than other stops; "5
+    minutes" as "a good average for the min time" (the assistant reads
+    that as the quick check); travel time, which "would solve the issue
+    of spamming the cheap rooms first"; walking away from a controller
+    after 20 minutes with nothing found and circling back; and, for
+    making that fair, a mock-up of the controller with its TX/RX (the
+    assistant reads that as its transmit and receive lights) and a yes
+    or no on staying. His two limits on it: the quiz he first thought of
+    "may be too complex", and it must not be "a gamble on RNG". Still to
+    ask him: the time for a longer stop, a hall heater and a mezzanine
+    unit, a walking pace, and what the lights show in each state of the
+    trunk. The deal, the lines and the hiding stand as attacked; a clock
+    re-prices the stops, so the careful trace and the short-rule bar
+    have to be measured again in minutes, with one fresh attack on
+    whether cheap checks hand anyone a shortcut.
 
 ### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; shipped 2026-11-30)*
 
