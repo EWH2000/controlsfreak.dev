@@ -41,12 +41,13 @@
 // THE NUMBERS. Tests are numbered and named 1 to 44 in a fixed order,
 // and comments refer to them by number. The strings written out here are
 // of three kinds. The page's own: its headings, intro, the legend's fixed
-// rows, scope note, readout hints, moves line, the "No. " and "Yes. " it
-// puts before a name, its accessible names and its frontmatter. Facts of
-// the opening shifts. And some of the engine's sentences, pinned on purpose
-// where a test is about what a reader sees: the act button's "Name the
-// problem first", "Stop at 105" and "Split the trunk past ...", two name
-// buttons' words, the list headings, the openings "Found it. " and
+// rows, scope note, readout hints, moves line, the "No. ", "Yes. " and
+// "Maybe. " it puts before a name, its accessible names and its
+// frontmatter. Facts of the opening shifts. And some of the engine's
+// sentences, pinned on purpose where a test is about what a reader sees:
+// the act button's "Name the problem first", "Stop at 105" and "Split the
+// trunk past ...", three name buttons' words, the list headings, the
+// openings "Found it. " and
 // "Shift done", a score row's "Call N: N moves." opening, the two-stop
 // line's "The list and the drawing pointed here in one move." on Level
 // 1, two of Level 1's notes ("Trunk A drawing: only passes through the
@@ -563,7 +564,7 @@ async function expectPageShows(page, m, said, where) {
     expect(seen.job, at + ': the call').toBe(v.jobText);
     expect(seen.namesHidden, at + ': the names group').toBe(v.names.length === 0);
     expect(seen.names, at + ': the name buttons').toEqual(v.names.map((n) => [n.id,
-        (n.state === 'wrong' ? 'No. ' : n.state === 'right' ? 'Yes. ' : '') + n.label,
+        (n.state === 'wrong' ? 'No. ' : n.state === 'right' ? 'Yes. ' : n.state === 'maybe' ? 'Maybe. ' : '') + n.label,
         n.state === 'right' ? 'true' : 'false']));
 
     expect(seen.deviceCount, at).toBe(48);
@@ -1831,6 +1832,38 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await expect(page.locator('#nfi-act')).toHaveText('Stop at 105');
         await expect(page.locator('#nfi-act')).toHaveAttribute('aria-disabled', 'false');
         await expectPageShows(page, m, r.text, 'a controller selected after the name');
+
+        // Call 2 is Trunk A's failed port: one whole trunk offline. A break
+        // may be its cause, so naming one is free, the button reads
+        // "Maybe. " in its own colours and is not pressed, and the call
+        // still waits for the whole-trunk name. Once the router has found
+        // the port, the maybe reads "No. ".
+        r = await pressAct(page, m);
+        expect(r.code).toBe('found');
+        r = await pressNext(page, m);
+        expect(plain(NI.truth(m.shift))).toEqual([{ kind: 'port', net: 'A', at: 0 }]);
+        await expectPageShows(page, m, r.text, 'call 2');
+        r = await pressName(page, m, 'break');
+        expect([r.code, r.counted]).toEqual(['name-maybe', false]);
+        await expectPageShows(page, m, r.text, 'a maybe');
+        await expect(page.locator('#nfi-name-break')).toHaveText('Maybe. A break in the cable');
+        await expect(page.locator('#nfi-name-break')).not.toHaveClass(/nfi-wrong/);
+        await expect(page.locator('#nfi-name-break')).not.toHaveClass(/nfi-right/);
+        await expect(page.locator('#nfi-name-break')).toHaveAttribute('aria-pressed', 'false');
+        await expect(page.locator('#nfi-moves')).toHaveText('Moves on this call: 0. This shift: 2.');
+        await expect(page.locator('#nfi-act')).toHaveText('Name the problem first');
+        r = await pressName(page, m, 'whole');
+        expect([r.code, r.counted]).toEqual(['name-right', false]);
+        await expectPageShows(page, m, r.text, 'the whole-trunk name');
+        await expect(page.locator('#nfi-name-whole')).toHaveText('Yes. One whole trunk offline: its port or its cable');
+        await expect(page.locator('#nfi-name-whole')).toHaveAttribute('aria-pressed', 'true');
+        await expect(page.locator('#nfi-name-break')).toHaveText('Maybe. A break in the cable');
+        r = await stopAt(page, m, 'ROUTER');
+        expect(r.code).toBe('found');
+        await expectPageShows(page, m, r.text, 'the failed port found at the router');
+        await expect(page.locator('#nfi-name-break')).toHaveText('No. A break in the cable');
+        await expect(page.locator('#nfi-name-break')).toHaveClass(/nfi-wrong/);
+        await expect(page.locator('#nfi-moves')).toHaveText('Moves on this call: 1. This shift: 3.');
     });
 
     test('10 a talker call', async ({ page }) => {
@@ -2409,6 +2442,17 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
                     }
                 }
                 expect(NI.view(m.shift).shift.done).toBe(true);
+                // The opening shift's whole trunk offline is a failed port,
+                // marked by the router's found box, so the cross a break
+                // before Trunk A's first controller draws behind 108 is
+                // checked on another shift: seed 16, the smallest seed whose
+                // first call is that break, found by a sweep of the seeds.
+                await pressNew(page, m, 16);
+                expect(NI.view(m.shift).seed).toBe(16);
+                expect(plain(NI.truth(m.shift))).toEqual([{ kind: 'trunk-dark', net: 'A', at: 0 }]);
+                await play(page, m, { until: (v) => v.phase !== 'name' && v.phase !== 'work' });
+                expect(plain(NI.view(m.shift).marks)).toEqual([{ type: 'break', net: 'A', up: 'ROUTER', down: '108' }]);
+                await marksOnTheirViews('Level 3 seed 16, the break before 108 found');
                 expect(errors).toEqual([]);
                 await context.close();
             }
@@ -2535,7 +2579,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await expectLegend(page, 3, true, '360, Level 3');
         await expect(page.locator('#nfi-legend .sr-only'), 'the fixed rows add no hidden text').toHaveCount(4);
         const names = page.getByRole('group', { name: 'Name the problem', exact: true }).getByRole('button');
-        await expect(names).toHaveCount(4);
+        await expect(names).toHaveCount(5);
         for (const n of plain(NI.NAMES)) {
             await expect(page.getByRole('button', { name: n.label, exact: true })).toHaveAttribute('aria-pressed', 'false');
         }
@@ -2805,7 +2849,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await page.locator('#nfi-level-2').tap();
         expect(await floor('.nfi-chip')).toBe(5);                   // Level 2: four drawings and Offline
         await page.locator('#nfi-level-3').tap();
-        expect(await floor('.nfi-name')).toBe(4);
+        expect(await floor('.nfi-name')).toBe(5);
         // Level 4: the plan's twenty-three boxes, the Offline chip alone and
         // the folds of the rules panel (the rules' groups and the plan in
         // words); and, once a call is closed, the fold that holds the sketch
@@ -2822,7 +2866,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await page.locator('#nfi-act').tap();
         await expect(page.locator('#nfi-sketch-cap')).toBeVisible();
         expect(await floor('#nfi-sketch-words > summary')).toBe(1);
-        expect(measured).toBe(4 + 6 + 2 + 2 + 2 + 5 + 48 + 5 + 4 + 23 + 1 + DEPOT_ROW.ruleGroups.length + 1 + 2 + 1);
+        expect(measured).toBe(4 + 6 + 2 + 2 + 2 + 5 + 48 + 5 + 5 + 23 + 1 + DEPOT_ROW.ruleGroups.length + 1 + 2 + 1);
         await context.close();
     });
 

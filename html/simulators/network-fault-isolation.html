@@ -2566,7 +2566,7 @@ eleventyExcludeFromCollections: true
             v.names.forEach((n) => {
                 const b = nameBtn[n.id];
                 if (!b) return;
-                b.textContent = (n.state === 'wrong' ? 'No. ' : n.state === 'right' ? 'Yes. ' : '') + n.label;
+                b.textContent = (n.state === 'wrong' ? 'No. ' : n.state === 'right' ? 'Yes. ' : n.state === 'maybe' ? 'Maybe. ' : '') + n.label;
                 b.classList.toggle('nfi-wrong', n.state === 'wrong');
                 b.classList.toggle('nfi-right', n.state === 'right');
                 b.setAttribute('aria-pressed', n.state === 'right' ? 'true' : 'false');
