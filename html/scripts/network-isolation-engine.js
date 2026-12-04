@@ -864,8 +864,8 @@ const NetworkIsolation = (function () {
                   'The list and the drawings cannot say which, so it has a name of its own. ' +
                   'Naming it a break costs no move, and the answer is maybe. ' +
                   'A stop at the router can say which. There the trunk is swapped with another, each onto the other\'s port, ' +
-                  'and the trouble stays with the port or follows the trunk. Make the router your first stop. ' +
-                  'On one whole trunk offline, a stop at its first controller finds a break before it, and cannot find a failed port.',
+                  'and the trouble stays with the port or follows the trunk. ' +
+                  'On one whole trunk offline make the router your first stop: a stop at its first controller finds a break before it, and cannot find a failed port.',
               'In this building a troublemaker makes every controller on its trunk flaky and takes none offline. ' +
                   'Every trunk in this building starts at the router, and with the router without power the trunks are offline and the IP runs are online.',
               'For a break, one whole trunk offline, a controller offline on its own or the router, you make stops. ' +
@@ -1601,8 +1601,8 @@ const NetworkIsolation = (function () {
         if (m === 1) return 'One move.';
         if (isWhole(f.kind)) {
             return call.stops > 1
-                ? m + ' moves. One stop at the router settles a whole trunk offline.'
-                : m + ' moves. One stop settled it. The rest went on wrong names.';
+                ? m + ' moves. Here one stop at the router settles a whole trunk offline.'
+                : m + ' moves. One stop settled it. The rest went on naming it wrong.';
         }
         return m + ' moves. The list and ' + drawingsWord(row) + ' pointed here in one move.';
     }
@@ -1658,7 +1658,7 @@ const NetworkIsolation = (function () {
     const WHOLE_RIGHT = ['Every controller on one trunk is offline and the other trunks are online.',
         'Of the five, that is one whole trunk offline. Check its port on the router first.'];
     const RIGHT = {
-        'break': ['The offline controllers run to the end of their trunk on its drawing, with nothing online past them.',
+        'break': ['The offline controllers run to the end of their trunk on its drawing, with nothing online past them and at least one online before them.',
             'Of the five, that is a break. Go and find it.'],
         'trunk-dark': WHOLE_RIGHT,
         'port': WHOLE_RIGHT,
@@ -1685,8 +1685,8 @@ const NetworkIsolation = (function () {
                 not = 'Maybe a break';
                 why = 'In this building one whole trunk offline is one of two things: ' +
                     'its port on the router has failed, or its cable has a break before the first controller. ' +
-                    'The list and the drawings cannot say which, so this picture has a name of its own. ' +
-                    'No move is counted for this name here.';
+                    'The list and the drawings cannot say which, so a whole trunk offline has a name of its own. ' +
+                    'Naming it a break costs no move.';
             } else if (isAlone(f.kind)) {
                 why = 'In this building a break takes every controller past it offline, and the controllers past the offline one on its trunk are online.';
             } else if (f.kind === 'talker') {

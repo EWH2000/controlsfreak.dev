@@ -312,8 +312,8 @@ const SPEC_LEVELS = [
               'The list and the drawings cannot say which, so it has a name of its own. ' +
               'Naming it a break costs no move, and the answer is maybe. ' +
               "A stop at the router can say which. There the trunk is swapped with another, each onto the other's port, " +
-              'and the trouble stays with the port or follows the trunk. Make the router your first stop. ' +
-              'On one whole trunk offline, a stop at its first controller finds a break before it, and cannot find a failed port.',
+              'and the trouble stays with the port or follows the trunk. ' +
+              'On one whole trunk offline make the router your first stop: a stop at its first controller finds a break before it, and cannot find a failed port.',
           'In this building a troublemaker makes every controller on its trunk flaky and takes none offline. ' +
               'Every trunk in this building starts at the router, and with the router without power the trunks are offline and the IP runs are online.',
           'For a break, one whole trunk offline, a controller offline on its own or the router, you make stops. ' +
@@ -379,8 +379,8 @@ function specCallScore(f, m, stops) {
     if (m === 1) return 'One move.';
     if (isWhole(f.kind)) {
         return stops > 1
-            ? m + ' moves. One stop at the router settles a whole trunk offline.'
-            : m + ' moves. One stop settled it. The rest went on wrong names.';
+            ? m + ' moves. Here one stop at the router settles a whole trunk offline.'
+            : m + ' moves. One stop settled it. The rest went on naming it wrong.';
     }
     return m + ' moves. The list and the drawings pointed here in one move.';
 }
@@ -577,7 +577,7 @@ function specRight(f) {
     const whole = ['Every controller on one trunk is offline and the other trunks are online.',
         'Of the five, that is one whole trunk offline. Check its port on the router first.'];
     const table = {
-        'break': ['The offline controllers run to the end of their trunk on its drawing, with nothing online past them.',
+        'break': ['The offline controllers run to the end of their trunk on its drawing, with nothing online past them and at least one online before them.',
             'Of the five, that is a break. Go and find it.'],
         'trunk-dark': whole,
         'port': whole,
@@ -601,8 +601,8 @@ function specWrong(picked, f) {
         ['break', ['router'], 'Not a break', 'A break is on one trunk, and controllers on three trunks are offline.'],
         ['break', ['trunk-dark', 'port'], 'Maybe a break', 'In this building one whole trunk offline is one of two things: ' +
             'its port on the router has failed, or its cable has a break before the first controller. ' +
-            'The list and the drawings cannot say which, so this picture has a name of its own. ' +
-            'No move is counted for this name here.'],
+            'The list and the drawings cannot say which, so a whole trunk offline has a name of its own. ' +
+            'Naming it a break costs no move.'],
         ['whole', ['break'], 'Not a whole trunk', 'The offline controllers are on one trunk, and the rest of that trunk is online.'],
         ['whole', ['unpowered', 'card'], 'Not a whole trunk', 'One controller is offline, and the rest of its trunk is online.'],
         ['whole', ['talker'], 'Not a whole trunk offline', 'Nothing is offline. A whole trunk is flaky.'],
@@ -1367,7 +1367,7 @@ test.describe('network-isolation engine', () => {
         // every such break and no failed port.
         expect(NI.LEVELS[2].rules[2]).toContain('One of five things is wrong on a call');
         expect(NI.LEVELS[2].rules[4]).toContain('is one of two things: its port has failed, or its cable has a break before the first controller.');
-        expect(NI.LEVELS[2].rules[4]).toContain('On one whole trunk offline, a stop at its first controller finds a break before it, and cannot find a failed port.');
+        expect(NI.LEVELS[2].rules[4]).toContain('On one whole trunk offline make the router your first stop: a stop at its first controller finds a break before it, and cannot find a failed port.');
         const r5 = checker();
         let wholePictures = 0;
         for (const f of d2) {
@@ -2698,8 +2698,8 @@ test.describe('network-isolation engine', () => {
         // The maybe and the router name on a whole trunk offline, word for
         // word, and the closed call's summary of a failed port.
         const maybeWhy = 'In this building one whole trunk offline is one of two things: its port on the router has failed, ' +
-            'or its cable has a break before the first controller. The list and the drawings cannot say which, so this picture ' +
-            'has a name of its own. No move is counted for this name here.';
+            'or its cable has a break before the first controller. The list and the drawings cannot say which, so a whole trunk offline ' +
+            'has a name of its own. Naming it a break costs no move.';
         const mp = NI.shiftFrom(3, [[fault('port', 'A', 0)]]);
         expect(plain(NI.name(mp, 'break'))).toEqual({ code: 'name-maybe', counted: false, text: 'Maybe a break. ' + maybeWhy, reason: maybeWhy });
         expect(NI.name(mp, 'router').text).toBe('Not the router without power. Every trunk in this building starts at the router, ' +
@@ -2989,8 +2989,8 @@ test.describe('network-isolation engine', () => {
         // settles it when more than one stop was made, and one stop settled
         // it, the rest on wrong names, when one was.
         const POINTED = 'The list and the drawings pointed here in one move';
-        const BY_ROUTER = 'One stop at the router settles a whole trunk offline';
-        const ONE_STOP = 'One stop settled it. The rest went on wrong names';
+        const BY_ROUTER = 'Here one stop at the router settles a whole trunk offline';
+        const ONE_STOP = 'One stop settled it. The rest went on naming it wrong';
         const STOP_LINE = new RegExp('(?:^|\\. )(?:One move|(\\d+) moves\\. (' + POINTED + '|' + BY_ROUTER + '|' +
             ONE_STOP.replace('.', '\\.') + '))\\.$');
         const TALK_LINE = /\. (\d+) moves?\. Splitting what is left at the middle each time never needs more than (\d+) on (Trunk [ABC])\.$/;
