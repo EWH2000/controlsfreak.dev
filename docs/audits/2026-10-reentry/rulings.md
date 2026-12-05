@@ -2080,3 +2080,265 @@ Dispositions (the assistant's, not his words):
   that begins "A level with no drawings, third pass".
 - **Not a launch.** The game stays hidden. Nothing in his messages makes
   it public.
+
+## 40. Playing it through: the port on the router, a ladder, a boss to call, curved lines *(2026-12-03, evening)*
+
+He played the hidden game from Level 1 the day Level 4 merged, and sent
+notes as he went: seven messages in one evening. Each is quoted in full,
+in the order he sent them, typos his. One more message, a question of
+his, is not quoted and is described where it fell. He names the router
+by a product's name; the quotations keep the word as he wrote it, and
+the game, its code and its pages say "the router".
+
+The first came with a picture of one Level 3 call: every controller on
+one trunk offline, the other trunks online.
+
+> Playing through the game now from level 1, this call got me but I feel
+> it may be a bit misleading. There can totally be a break at the
+> beginning of the run, but in this situation, I'd be checking the comm
+> port on the JACE first, probably swapping the networks to different
+> comm ports and see which network stays online. I'm not saying that has
+> to be what we go for, but it's what I'd do. By the way, I saw the
+> screenshot of the bus drawings you said are messy, and you're not
+> wrong, but they also look strikingly similar to the marked up prints
+> I've seen in so many mech/IT rooms.
+
+The assistant put two ways forward: make a failed port a real cause on
+that level, or keep the level as it was and change its words. It also
+asked whether the swap ever turns up a failed port. After playing all
+six calls of Level 4 he wrote:
+
+> I've played through all 6 level 4 calls now, and I think how messy the
+> bus gets should ramp more in difficulty, at first you have a good
+> install and well maintained building with an orderly bus, by call 6
+> it's as bad as it is now if not a bit worse, but I have to say, those
+> were not easy for me. One idea that may help the diagrams look a bit
+> better, either used curved lines which I see on alot of our old sites,
+> or orthogonal lines like a FBE. I like making the port a real cause,
+> it does happen, and not having it when an experienced tech who may not
+> read everything tries it, that would be annoying not to have. By the
+> way apoloigies on the contradiction on my end, the statement seemed
+> valid and logical standalone, but in context I realized the issue.
+
+Asked how many stops the six calls had taken him:
+
+> I got pretty lucky on one call got it right on first try, however one
+> call took me 11 but I started after 5 or so. I think I have a way to
+> avoid people spamming rooms because they give up, because even though
+> I was thinking about it somewhat, I could see someone just clicking at
+> random, not just rushing their thought process. We could have a "call
+> the boss" button that either shows part of the map, or another text
+> hint, also maybe the run should fill in as you go room to room, but
+> with all those changes level 6 should be very hard.
+
+The assistant read "I started after 5 or so" as the point where he began
+to stop with less of a plan, and gave its take on his three ideas: a
+boss who is always right and has a price, a plan that draws only what a
+stop has already said, and a sixth call harder than the level is now. He
+answered:
+
+> You inferred correctly I started using less thought after room 5,
+> that's where I'd head back to the JACE and rethink of call another
+> tech or my boss if applicable, so the number really makes sense. I
+> don't see anything else I really disagree with in what you said and
+> your points all make sense to me.
+
+The assistant took that as his word to go ahead with a second version of
+Level 4, and said so, with "Say stop if you meant only the design talk".
+It also said the clock (section 39) would wait until after that pass. He
+answered:
+
+> I don't think the clock idea is worth the effort, at least for this
+> level, maybe it could be it's own level in the future, and that's the
+> level who's main feature is quiz questions and controller diagrams.
+> Call it "on the clock" and we could even time player decisions. That
+> idea developed as I was typing.
+
+Before the overnight run he asked whether there was anything he could
+answer to help it. The assistant asked three things: which way he leaned
+on the lines of the sketch, what tells him before he starts whether a
+building's bus will be orderly or a mess, and what a boss actually gives
+him on a call. He answered:
+
+> If 1 comes back before I go to bed I'll answer. 2. I would say the
+> biggest tell is the general age and condition of equipment, sometimes
+> you know the kind of budget and rep a place has through other techs,
+> if it's really bad like shift 6 my boss will even warn me if he knows.
+> But yes the building switching either owners or contractors is never a
+> good sign. And when it's had a retrofit that complicates things too.
+> Sometimes when we did a retrofit way before my time all I have is the
+> new drawings but nothing about the original bus. I don't call others
+> much anymore, but when I started, If my boss knew the site, he'd tell
+> me what he remembers that's relevant to the issue, if he hasn'd I'd
+> describe the issue and he would tell me what he would do in my shoes,
+> which shouldn't be the direct answer, but it could be a room very
+> close by or somewhere that helps clear up a confusing part of the run.
+
+Later that night three of the six calls he had played were put on his
+hub, each drawn three ways: as it is, curved, and with square corners.
+He answered:
+
+> Let's go with curved, feels like what you'd see on a job, and it's
+> easy to follow, brilliant work.
+
+Dispositions (the assistant's, not his words):
+
+- **A failed port on the router is a real cause on Level 3.** "I like
+  making the port a real cause, it does happen, and not having it when
+  an experienced tech who may not read everything tries it, that would
+  be annoying not to have." Built hidden (PR #706). Two things in it are
+  his: with one whole trunk offline the first check is the port,
+  "swapping the networks to different comm ports and see which network
+  stays online"; and a failed port "does happen". The rest is the game's
+  own, and the game says it as this made-up building's rule: each trunk
+  has its own port, a failed port takes its whole trunk offline and no
+  other, which trunk it is swapped with, that the swap is put back, and
+  that half the whole-trunk calls are the port.
+- **The rule of December 1 is changed, on his words.** Section 35 reads
+  his "I agree with the rules you made for the building" as agreeing
+  five made-up rules as the building's. The fourth, as the engine's
+  header lists them, read one whole trunk offline as a break next to the
+  router. It now reads as one of two things, a failed port on the router
+  or a break before the first controller, which the list and the
+  drawings cannot tell apart and one stop at the router can. The
+  assistant reads his "apoloigies on the contradiction on my end" as
+  being about that rule: he agreed to it on December 1, and it is not
+  what he does on such a call. That reading is the assistant's. The rule
+  was the assistant's wording, put to him in a list of five, apart from
+  any call.
+- **A name of its own, and "a break" is a maybe.** Level 3 now has five
+  names. The new one, "One whole trunk offline: its port or its cable",
+  is the right name for both causes. Naming such a call "A break in the
+  cable" is answered "Maybe" and costs no move, because half the time it
+  is a break. The assistant had told him that name would cost a move
+  there, and changed it after a blind attack on the design showed that
+  two names could each be defended there. He was told of the change that
+  night and has not played it; he can overrule it. His own second press
+  on that call, "The router without power", still costs a move, and its
+  answer now says a whole trunk offline has a name of its own.
+- **What a stop finds there.** A stop at the router finds either cause,
+  and its words are his swap. A stop at the trunk's first controller
+  finds the break as before; on a failed port it says the cable to that
+  controller is good and points back at the router. That the first
+  controller cannot find a failed port is the game's rule.
+- **What moved, measured.** The engine before the change against the
+  build, on seeds 0 to 19,999, by the builder's script and again by a
+  blind reviewer's own: Levels 1 and 2 were the same in every shift,
+  view and stop, and, in the reviewer's run, in their answer to each of
+  the four older names. Level 3 dealt the same card in the same place on
+  every call; only the kind of the whole-trunk card could differ, and on
+  9,890 of those 20,000 seeds it is now a failed port. The other five
+  cards answered as before, apart from "Of the five" for "Of the four"
+  and the fifth name. Level 4, on seeds 0 to 299, was the same. One
+  thing differs on Levels 1, 2 and 4, which offer no names: asked for
+  the new name, the engine now answers where it used to throw, a request
+  the page never makes (`docs/codebase-issues.md` #360). Both
+  comparisons were made before the last five rewordings. Those changed
+  words on the screen and nothing in the deal; one is on another card,
+  where the reason given for a right "A break in the cable" now ends
+  "and at least one online before them". Level 3 can now deal 147
+  different calls, where it could deal 144. The opening shift changes on
+  purpose: its second call is now a failed port on Trunk A.
+- **How it was checked.** The design was attacked before anything was
+  built, by an agent that had not written it; it came back as sound to
+  build with fixes, and the fixes ruled on were made. The build was then
+  reviewed by two agents that had not seen it, one on the code and one
+  on the words. Both returned it clean. The one on the words listed six
+  places where a sentence could land wrong; five sentences were reworded
+  on them, and a third agent that had seen none of it checked the final
+  head and returned it clean.
+- **The busy drawings stay.** "they also look strikingly similar to the
+  marked up prints I've seen in so many mech/IT rooms." The assistant
+  told him it took that as leave the mess, and he did not object. Read
+  with his word of the day before that annoyance is "by design to a
+  degree" (section 39): lines that cross stay, and only what cannot be
+  read is mended.
+- **Curved lines for the sketch.** "One idea that may help the diagrams
+  look a bit better, either used curved lines which I see on alot of our
+  old sites, or orthogonal lines like a FBE." Shown three of the six
+  calls he had played, each drawn three ways, he picked curves: "feels
+  like what you'd see on a job, and it's easy to follow". It was built
+  twice that night on a branch and is not merged: two blind reviews sent
+  the first build back, and the one round of fixes it was given did not
+  meet the lines set for it. The page draws straight lines as before.
+  What was tried, the figures and the choice put to him are in
+  `docs/site-ideas-and-friction.md`, in the entry that begins "The Level
+  4 sketch in curves".
+- **A ladder for Level 4.** "at first you have a good install and well
+  maintained building with an orderly bus, by call 6 it's as bad as it
+  is now if not a bit worse", and of the six calls as they are, "those
+  were not easy for me." Designed and measured, not built (below).
+- **After five rooms.** "one call took me 11 but I started after 5 or
+  so", and then: "You inferred correctly I started using less thought
+  after room 5, that's where I'd head back to the JACE and rethink of
+  call another tech or my boss if applicable". The assistant's reading
+  of the first was his to confirm, and he did. The design uses five
+  stops with no find as the point where a boss should be worth calling.
+  Five is his; what the game does with it is the game's.
+- **A boss to call.** His idea: a button to call the boss "that either
+  shows part of the map, or another text hint", for the player who would
+  otherwise be "just clicking at random". What a boss gives, in his
+  words: "If my boss knew the site, he'd tell me what he remembers
+  that's relevant to the issue", and if not, "he would tell me what he
+  would do in my shoes, which shouldn't be the direct answer, but it
+  could be a room very close by or somewhere that helps clear up a
+  confusing part of the run." The design has both kinds; of the two
+  things he said the second kind might name, it has the room close by
+  and not the place that clears up a confusing part of the run. That a
+  call costs one stop, that he is always right, and how long a stretch
+  he draws are the game's. He said this is from when he started: "I
+  don't call others much anymore".
+- **The run fills in.** "maybe the run should fill in as you go room to
+  room". Read for the game: the plan draws what each stop has already
+  said in words, and nothing a stop has not said. That limit is the
+  assistant's.
+- **"level 6 should be very hard".** The assistant reads "level 6" here,
+  and "shift 6" in his later message, as the sixth call of Level 4. That
+  reading is the assistant's.
+- **What tells him how a job will go.** "the biggest tell is the general
+  age and condition of equipment"; "the kind of budget and rep a place
+  has through other techs"; "if it's really bad like shift 6 my boss
+  will even warn me if he knows"; "the building switching either owners
+  or contractors is never a good sign"; "when it's had a retrofit that
+  complicates things too", where he may have "the new drawings but
+  nothing about the original bus". In the design each call opens with
+  one sentence about the depot, drawn only from these. The depots are
+  made up.
+- **His word to start, as the assistant took it.** He wrote "I don't see
+  anything else I really disagree with in what you said and your points
+  all make sense to me." The assistant had asked for a go and took this
+  as one, told him so, and added "Say stop if you meant only the design
+  talk". He did not say stop. Taking it as a go is the assistant's
+  reading.
+- **Level 4's second version is designed and measured, and not built.**
+  Before any design the assistant set a bar, and twice that evening told
+  him that if a line of it could not be met it would stop with nothing
+  built and say which. One line, on what the boss gives, was rewritten
+  before any figure was reported, on his account of the two kinds. A
+  designer built a prototype outside the site; a second agent that had
+  not designed it measured it again. The ladder and the plan that fills
+  in met their lines: the second agent's figures for the ladder match
+  the designer's to the last digit, and its own test of the plan found
+  no fault. The boss did not. From the positions a player is in after
+  five stops with no find, one call beat going on by guessing from about
+  half of them for the boss who draws and under three in ten for the
+  boss who names, where the bar asked eight in ten. And read beside the
+  list, the drawing shows where the break is on about two of his calls
+  in five. Two stated odds were also just outside the 3 points allowed,
+  on one range of seeds. So nothing of it is built, the ladder included,
+  and the level he played deals and answers as it did. The assistant's
+  reading is that the bar measured the boss against the wrong player: it
+  used a program that reasons from every line, and his words were "just
+  clicking at random". Changing a bar after the figures are in is his
+  call. The figures, each with its range, are in
+  `docs/site-ideas-and-friction.md`, in the entry that begins "Level 4,
+  second version".
+- **The clock is withdrawn for Level 4.** "I don't think the clock idea
+  is worth the effort, at least for this level". Level 4 stays scored in
+  stops. The two times the board had asked him for are no longer asked.
+  His idea in its place is written down and nothing more: a level of its
+  own, "on the clock", whose "main feature is quiz questions and
+  controller diagrams", where "we could even time player decisions". It
+  is not designed, scheduled or built.
+- **Not a launch.** The game stays hidden. Nothing in his messages makes
+  it public.

@@ -7200,24 +7200,281 @@ the reply he answered, and he did not comment on any level.
     hidden, the same shift hands back six breaks already found. The plan
     is also written out in a fold, "The plan in words". What the reviews
     found and was left is in `docs/codebase-issues.md` #358.
-  - **[future: Level 4 on a clock]** His ideas of the same evening,
-    written down for the next pass and not designed, measured or built:
-    the score as a time of day in place of a count of stops; a quick
-    check at a replaced controller costing less than other stops; "5
-    minutes" as "a good average for the min time" (the assistant reads
-    that as the quick check); travel time, which "would solve the issue
-    of spamming the cheap rooms first"; walking away from a controller
+  - **[withdrawn for Level 4, 2026-12-03; future: a level "on the
+    clock"]** He withdrew the clock for this level the next evening: "I
+    don't think the clock idea is worth the effort, at least for this
+    level, maybe it could be it's own level in the future, and that's
+    the level who's main feature is quiz questions and controller
+    diagrams." He named that level "on the clock" and added that "we
+    could even time player decisions" (rulings section 40, where the
+    message is quoted whole). Level 4 stays scored in stops. The level
+    he names is written down and nothing more: not designed, scheduled
+    or built. His ideas of December 2, kept for whoever designs it: the
+    score as a time of day in place of a count of stops; a quick check
+    at a replaced controller costing less than other stops; "5 minutes"
+    as "a good average for the min time" (the assistant reads that as
+    the quick check); travel time, which "would solve the issue of
+    spamming the cheap rooms first"; walking away from a controller
     after 20 minutes with nothing found and circling back; and, for
     making that fair, a mock-up of the controller with its TX/RX (the
     assistant reads that as its transmit and receive lights) and a yes
     or no on staying. His two limits on it: the quiz he first thought of
-    "may be too complex", and it must not be "a gamble on RNG". Still to
-    ask him: the time for a longer stop, a hall heater and a mezzanine
-    unit, a walking pace, and what the lights show in each state of the
-    trunk. The deal, the lines and the hiding stand as attacked; a clock
-    re-prices the stops, so the careful trace and the short-rule bar
-    have to be measured again in minutes, with one fresh attack on
-    whether cheap checks hand anyone a shortcut.
+    "may be too complex", and it must not be "a gamble on RNG". The
+    board had asked him for two rough times, a longer stop and the walk
+    across a building; he withdrew the clock before answering, and they
+    are no longer asked.
+- **A failed port on the router, on Level 3: built hidden, 2026-12-03 to
+  04 (PR #706).** He played Level 3's call with one whole trunk offline
+  and said what he does on it. His words, what was built from them and
+  what was measured are in rulings section 40. In short: the level has a
+  fifth name, for one whole trunk offline; a stop at the router is the
+  swap he described and finds either cause; and a failed port is dealt
+  on about half of those calls. What the reviews left is in
+  `docs/codebase-issues.md` #360.
+- **The Level 4 sketch in curves: built twice on a branch, not merged,
+  2026-12-04.** The sketch the page draws when a Level 4 call closes
+  joins its marks with straight lines. He was shown three of the six
+  calls he had played, each drawn three ways (as it is, curved, and with
+  square corners), and picked curved (rulings section 40). It was built,
+  sent back by two blind reviews, and given one round of fixes, which
+  did not meet the lines set for it. Neither build is merged and the
+  page draws straight lines as before. Pictures of both builds are on
+  his hub, and the board asks him to choose.
+  - **What the first build did, measured.** It drew each hop as one
+    stroke: an arc, a way round with rounded corners, or, on about one
+    hop in six, a straight line. By the builder, in the page, over the
+    1,800 closed calls of seeds 1 to 300: no stroke entered the air
+    round a mark it does not stop at; stretches where two hops lie on
+    each other, by the mockup's measure, 5,449 against 9,351 for the
+    straight lines, 43,265 plan units long against 140,202; crossings by
+    the same measure (wire that shows, away from stretches that lie on
+    each other, so fewer than #358 counts) 8,539 against 5,596, so more;
+    and the straight drawing's smallest cross was 2.24 units in
+    half-size. By the code reviewer, on a harness of its own, over the
+    3,000 calls of seeds 1 to 500, counting hops whose centre lines run
+    within 1.5 units of each other: pairs sharing more than 30 units 107
+    against 2,151 for the straight lines, total shared length 73,161
+    against 213,123; but 303 of the 3,000 sketches had more shared pairs
+    than their straight drawing and 247 a longer worst run. The break's
+    cross was whole on 2,069 of 2,265 breaks in a cable (1,834 with
+    straight lines) and never under 4.5 units in half-size.
+  - **Why it was sent back.** The reviewer of the pictures, on three
+    seeds: on the opening call two hops in a row run on one line for
+    about 28 units beside a hall heater, so the wire reads as a tee it
+    does not have, in the first sketch anyone meets; at the mezzanine's
+    two south corners hops turn on the same point, and on one call four
+    of them become one stroke; on another the broken hop lies on a live
+    one for about 15 units. The reviewer of the code: about one hop in
+    fourteen was drawn as a bare straight line with no need, where the
+    code's comments promised an arc; a whole cross could touch a mark's
+    outline (111 of 2,265); one clause of a new test could not fail on
+    the calls it ran. The assistant, looking at the pictures: lanes set
+    2 units apart are drawn with a stroke 2.25 units wide, so two lanes
+    are one thick line, which the 1.5-unit count above does not see.
+  - **The round of fixes, measured.** By the fixer alone, in Node on the
+    page's own code, over the 1,800 calls of seeds 1 to 300; not
+    measured again by a second agent. Two hops are counted as reading as
+    one line when their centre lines run closer than the stroke's width
+    plus 0.75 units for 8 units or more, away from a mark they share.
+    The first build is measured at its stroke of 2.25 and the second at
+    its own of 1.5, given as first / second: hops in a row reading as
+    one line, 456 / 1; the broken hop reading as one line with another,
+    520 / 0; places where three or more hops read as one line, 989 / 18;
+    pairs reading as one line, 6,954 / 481, and for more than 30 units,
+    615 / 0; sketches whose worst such run is longer than their straight
+    drawing's, 130 / 0. The thinner line is part of that: measured as if
+    its stroke were still 2.25, the second build gives 339, 170, 283,
+    3,850, 47 and 48 in the same order. Every bare straight stroke left,
+    4,386 where there were 7,182, is one where no arc or way round fits.
+    No cross arm touches a mark's outline, where 70 did.
+  - **What the second build costs.** The halls beside the heaters hold
+    one or two lines, so hops that no longer share a line take the long
+    way. On the opening call the first hop out of the panel runs right
+    round the mezzanine, and on one call the fixer pictured the broken
+    hop does. A cable would not be pulled that way, and the sketch
+    stands for the drawing left on site. Crossings rise: 1,344 against
+    the first build's 863 over seeds 1 to 30, with 92 pairs of hops
+    crossing each other twice or more against 8; on the opening shift's
+    first five calls there are more crossings than in the mockup he
+    picked from (9, 10, 7, 12 and 3 against 4, 6, 5, 8 and 2). Over
+    seeds 1 to 300, whole crosses fall from 1,255 to 1,144. Drawing is
+    slower: in Node on a loaded machine, best of three, over seeds 1 to
+    300, a middle of 140 ms and a worst of 961 ms a sketch, where the
+    first build took 69 and 325. The code reviewer timed the straight
+    code at 9 and 46 over the same seeds. A phone was not measured, and
+    the sketch is worked out on the main thread when a call closes.
+  - **Why neither is in.** The first build did not pass its review. The
+    round of fixes was told to commit nothing unless three lines were
+    met: no doubling back, no broken hop drawn on a live one, no
+    bundles. The second was met. The first is one case short over the
+    1,800 sketches, and the third leaves 18 places and one of the named
+    cases, so nothing was committed, and the assistant had set one round
+    as the limit. The assistant's reading: two builds could not draw a
+    jumbled wire both direct and apart on this plan. The gaps beside the
+    three heaters are a few plan units across where four or five hops
+    want through; the first build's merged lines and the second's
+    detours are two sides of that. The reading is the assistant's. The
+    choice put to him: the straight sketch, the first build (the look he
+    picked, with its tee and its merged corners), or the second (lines
+    apart, with its detours). The assistant's lean, also put to him, is
+    the first build with the doubling back mended and the broken hop
+    kept off live ones, and the merged corners left, which is how the
+    pictures he picked from looked.
+  - **[future: the Level 4 sketch in curves]** On his choice. Both
+    builds are kept by the assistant outside the repository, as patches
+    with their pictures, briefs and reviews. Widening the tight halls on
+    the plan is a change to the plan and its tests, and was not tried.
+- **Level 4, second version: a ladder, a plan that fills in, a boss to
+  call. Designed and measured, not built, 2026-12-03 to 04.** He played
+  all six calls of Level 4 and suggested three things (rulings section
+  40): calls that go from an orderly depot to one "as bad as it is now
+  if not a bit worse", a boss to call, and "maybe the run should fill in
+  as you go room to room". The assistant set a bar before any design. A
+  designer then built a prototype outside the site and measured it, and
+  a second agent that had not designed it measured it again with
+  programs of its own. Two lines of the bar are not met and the second
+  agent found a third, so nothing was built and the level he played
+  deals and answers as it did. Unless a figure says otherwise, figures
+  below are over two ranges of 2,000 shifts, 12,000 calls each: seeds 1
+  to 2,000 and seeds 20,001 to 22,000, given as first / second.
+  - **Three programs stand in for players.** The guesser holds every
+    line a stop gives against every stated rule and picks among the
+    controllers left. The careful trace also reads every stated odd. The
+    follower is new in this pass and reads no odds: it stops at the
+    lowest offline MAC first, then goes where the last line points. None
+    of them is a person, and no person has played this design.
+  - **The bar, set first.** For the ladder: on calls 1 and 2 the
+    follower closes within 2 stops on nine calls in ten; calls 3 and 4
+    each add one named complication; call 5 is the level as shipped;
+    call 6 is rougher, by complications from his own list only, with the
+    follower's mean at least a fifth above call 5 and the follower past
+    five stops with no find on at least one call in five. For the boss:
+    always true and never the direct answer; one price on every call;
+    calling first costs more than tracing carefully; and from the
+    positions a player is in after five stops with no find, one call and
+    then following closes in fewer stops than guessing on from at least
+    80% of them, and within three more stops on nine in ten. For the
+    plan: it draws only what the player has been told. For the words: at
+    most 150 words before call 1, at most 80 on each later card, every
+    sentence true as worded, every stated odd true within 3 points on
+    both ranges. The checks the shipped level passed (no pattern that is
+    a sure find, no short rule near the careful trace) had to hold again
+    on calls 5 and 6. The line on what the boss gives was rewritten
+    once, before any figure was reported, on his own account of two
+    kinds of boss (section 40).
+  - **The ladder holds.** Call 1 is a depot in order: rooms round the
+    ring, then the heaters, then the air handlers, MACs rising along the
+    wire. Call 2 lets the heater run sit anywhere on the trunk. Call 3
+    lets the bank of air handlers sit anywhere too, and a tech who has
+    been there says one thing. Call 4 has controllers replaced by IP
+    ones, the work tidy, so half the splices are well hidden. Call 5 is
+    the shipped level's deal, draw for draw (no difference on 4,000
+    seeds, checked against the engine on `main`). Call 6 has a later job
+    for certain, numbering that starts at any room, three replaced rooms
+    and poor splices. The follower's mean stops by call: 1.000, 1.075,
+    1.286, 1.776, 4.811, 6.471 / 1.000, 1.075, 1.260, 1.607, 5.136,
+    6.452. The careful trace's: 1.000, 1.063, 1.171, 1.246, 1.548, 1.954
+    / 1.000, 1.060, 1.169, 1.254, 1.583, 1.955. On call 6 the follower
+    is past five stops with no find on 47.2% / 46.5% of calls, and never
+    on calls 1 and 2. The second agent's figures are the same to the
+    last digit.
+  - **The plan that fills in holds.** It is a function of what the
+    player has been told and never of the deal: the list, the words of
+    each stop's line, the boss's calls and the find. It draws a hop only
+    where a line's words fit exactly one controller; otherwise it may
+    show the place and no line. By the designer's count, of the hops it
+    drew from lines, 73,357 / 73,126, every one is a true stretch of the
+    wire. The second agent played 8,000 random sequences of moves and
+    found no hop the player had not been told. No program's count of
+    stops changes with it, since the programs read the lines and not the
+    plan. What it is worth to a person was not measured.
+  - **The boss does not meet the bar.** As designed a call costs one
+    stop. A boss who knows the depot draws the trunk on from the live
+    stop furthest along it (the panel if none) to the first stop that
+    read dead, or five controllers if none did; one who does not names
+    one controller near the break that does not find it. From the
+    positions after five stops with no find (2,757 / 2,773 of them), one
+    call and then following beats guessing on from 50.4% / 51.3% for the
+    boss who draws and 29.5% / 25.8% for the boss who names, where the
+    bar asked 80%. Nine in ten within three more stops holds for the
+    first (99.0% / 99.4%) and not for the second (89.2% / 90.4%, and
+    85.7% / 87.2% when tried on every call). At a price of one stop no
+    boss could pass, by the designer's count and the second agent's: the
+    guesser needs 2 stops or fewer from about a third of those
+    positions, and one call and one more stop already cost 2. The boss
+    who names could not pass at any price, since the stop he names never
+    finds. The boss who draws would pass at a quarter of a stop (82.3% /
+    82.7%, the designer's figure). The second agent, on its own sample
+    of positions, measured 50.4% / 50.3% and 29.1% / 26.6% at one stop.
+  - **The assistant's reading of that miss.** The bar measured the boss
+    against the wrong player. His words were about someone "just
+    clicking at random", and the guesser is nothing like that. Measured
+    by the designer beside the bar, not as the bar, and not measured
+    again by the second agent: against a clicker who reads nothing, the
+    boss who draws beats going on from 99.6% / 99.7% of those positions
+    and the boss who names from 94.5% / 94.7%; against the follower
+    going on alone, 65.5% / 65.7% and 52.6% / 53.6%. The yardstick was
+    the assistant's, and changing it after seeing figures is his call,
+    not the assistant's.
+  - **The boss who draws gives the break away.** Found by the second
+    agent. Read beside the list, his drawing shows an online controller
+    wired straight into an offline one on 39.2% / 40.5% of his calls,
+    and from the positions after five stops with no find on 56.1% /
+    58.8%. By the depot's stated rule that is where the cable is broken.
+    The designer's own figure points the same way: a player who reads
+    nothing, makes one stop and calls closes call 6 in 3.2 stops in all
+    on average and never more than 6, where the follower takes 6.5 and
+    the careful trace 2.0. With the drawing cut to five controllers, the
+    designer measured only 53% of the positions after five stops with no
+    find closing within three stops of the call (one figure, not given
+    by range); how much a drawing that short still gives away was not
+    measured. So the boss who brings a stuck player home is also the one
+    who makes the roughest call cheap, and the bar asked for a boss who
+    does the first and never gives the answer.
+  - **The words do not meet the bar to the letter.** Two of 44 stated
+    odds are more than 3 points out on the first range only, by 3.3 and
+    3.2 points, on about 1,000 and 1,700 calls; over 12,000 shifts a
+    range (seeds 1 to 12,000 and 20,001 to 32,000) all 44 are within
+    2.1. The second agent added two that stand. "A call costs one stop"
+    is false where a second call is free. And the promise that no nearer
+    controller could have been named fails on about 0.15% / 0.13% of the
+    second agent's test calls where one is named, where a well-hidden
+    splice sits between. It also counted some stated odds on the dealt
+    wire and found them further out than as draws: "Two times in three
+    the last room before the heaters is on the side of the first heater
+    reached" came out between 71.7% and 75.3% on calls 2 to 6. For the
+    shipped level that one does not stand. Its rules go on to say
+    "Otherwise each sits anywhere, those places included", which puts
+    the count near 72.5%, and the shipped engine's own test holds the
+    dealt wire to that.
+  - **What else is loose.** The step from call 4 to call 5 is a cliff:
+    about 1.7 stops for the follower, then about 5.0. Both ends were
+    fixed by the bar. Call 6 is 1.345 / 1.256 times call 5 for the
+    follower against the 1.2 asked, which is thin on the second range.
+    Call 3 adds two things and a help where the bar asked for one named
+    complication. On call 6 alone the MACs are worth about 2% of the
+    careful trace's stops. Call 1 starts in 149 words by the designer's
+    count and 159 with the line that states the job.
+  - **Not tested.** No person played it. Nothing ran in a browser or on
+    a phone. No new attack was written against calls 1 to 4 or call 6;
+    the short rules and patterns tried were those written against the
+    shipped level. His second kind of named stop, somewhere that clears
+    up a confusing part of the run, was not built; only a best case for
+    any naming rule was measured.
+  - **Why nothing was built, the ladder included.** Twice that evening
+    the assistant had told him that if a line of the bar could not be
+    met it would stop with nothing built and say which. The ladder and
+    the plan met their lines and could be built without the boss. They
+    were not, on that word, and because call 6 was made rougher on the
+    understanding that a boss could be called. The board asks him how
+    much a call to the boss should give and cost, and whether to build
+    the ladder and the plan meanwhile.
+  - **[future: Level 4 as a ladder, with a plan that fills in and a boss
+    to call]** The design, its log, the prototype and both sets of
+    figures are kept by the assistant outside the repository, with the
+    bar as it was set. The speed fix this pass designed for
+    `docs/codebase-issues.md` #357 (the careful trace's figure worked
+    out only when a call closes) is part of it, and #357 stays open.
 
 ### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; shipped 2026-11-30)*
 
