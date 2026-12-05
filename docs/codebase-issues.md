@@ -17639,10 +17639,18 @@ break is.
 
 The remedy belongs in the engine: work the figure out at the stop that
 finds the break, when it is first shown, or in slices after the first
-paint. Not done in PR #704. If the next pass puts this level on a clock
-(`docs/site-ideas-and-friction.md`, `[future: Level 4 on a clock]`),
-that changes what the figure is and how it is worked out, so take it
-then, and before any launch at the latest.
+paint. Not done in PR #704. Take it with the next change to this level,
+and before any launch at the latest.
+
+**2026-12-04.** The design for a second version of Level 4 works the
+figure out when a call closes and never when one opens. Measured in that
+design's prototype, in Node, by a second agent: no call opened with a
+figure over 24,000 calls. Working it out at the close took up to about
+half a second on the roughest call: 0.41 s by the second agent, on seeds
+1 to 2,000 and 20,001 to 22,000, on a machine loaded by another test
+run; 0.50 s by the designer, on seeds 1 to 2,000. That design is not
+built (`docs/site-ideas-and-friction.md`, the entry that begins "Level
+4, second version"), so this entry stays open.
 
 Open, LOW.
 
@@ -17682,6 +17690,13 @@ Open, LOW.
   a tee the wire does not have. A router that keeps hops apart in the
   halls and across the bay would make it read at a glance. The owner's
   eye goes on it first.
+  **2026-12-04.** Two builds of a curved sketch were tried and neither
+  is merged (`docs/site-ideas-and-friction.md`, the entry that begins
+  "The Level 4 sketch in curves"), so the figures above still describe
+  the page. One more, from the reviewer of the first build's code, on
+  the page's straight sketch over the 3,000 calls of seeds 1 to 500:
+  in 471 of the 2,265 breaks in a cable an arm of the cross touches a
+  mark.
 - **The page's meta description names only the building levels** ("one
   router, three MS/TP trunks", naming the problem). It is not read by a
   search engine while the page is `noindex`. Rewrite it at launch.
@@ -17752,3 +17767,41 @@ the same way. The remedy is small: refuse an argument the script does
 not know, and print the usage.
 
 Open, LOW.
+
+### 360. Leftovers from the failed port on Level 3 of the network game *(noticed 2026-12-03 by the builder and blind reviewers of PR #706; each LOW, the page is hidden)*
+
+- **A closed call can show one more "No." than the score counts.** On a
+  failed port, name "A break in the cable", then a wrong name, then the
+  right one, and make one stop at the router. The closed call shows
+  "No." before two names and scores "2 moves. One stop settled it. The
+  rest went on naming it wrong." The break was answered "maybe" and cost
+  no move, and the page said so when it was pressed; it turns to "No."
+  only once the port is found. True as counted, and it can read as a
+  miscount. A reviewer counted 144 of the 378 pairs of deal and order of
+  names that reach that sentence at the router.
+- **The level's rule about a whole trunk offline is its longest.** It
+  runs to 127 words, unchanged by the last rewording, and Level 3's
+  rules to 658 words where they were 523. The case the change was made
+  for is a technician who reads no rules. The name's label, the answer
+  to a right name and the lines at a stop carry the point without the
+  rule. For the owner's eye before a launch.
+- **"its first controller" follows "the router" in that rule.** "On one
+  whole trunk offline make the router your first stop: a stop at its
+  first controller finds a break before it". "its" can be read as the
+  router's or the trunk's. Both are the same controller, so neither
+  reading sends a player wrong.
+- **The page spec never shows a closed call with two names marked
+  "Yes."** That happens on a break before the first controller when "A
+  break in the cable" was tried first. The engine spec pins the two
+  states; the page maps any state the same way; no page test renders it.
+- **Naming the new name on a level with no names answers where it used
+  to throw.** Levels 1, 2 and 4 have no names. `name(shift, 'whole')`
+  there now returns the `no-names` answer, where an unknown name threw.
+  The page cannot reach it. The engine spec pins it on Level 2; the
+  trace spec has no pin for Level 4.
+- **Comments describe one score sentence in its older words.** In the
+  engine and its spec, the comments on the sentence shown after one stop
+  and more than one move still describe the rest as wrong names. They
+  describe and do not quote, and they are accurate.
+
+Open, each LOW.
