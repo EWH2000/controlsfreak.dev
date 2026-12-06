@@ -2342,3 +2342,73 @@ Dispositions (the assistant's, not his words):
   is not designed, scheduled or built.
 - **Not a launch.** The game stays hidden. Nothing in his messages makes
   it public.
+
+## 41. "take B and mend the t", a boss who is right, and the port question *(2026-12-06)*
+
+The board had three lines under *Your turn*: the boss for Level 4's
+second version, the sketch in curves (A, B or C), and the failed port on
+Level 3 (section 40). He answered all three in one message. Its first
+sentence is left out. The rest is quoted whole, typos his.
+
+> [first sentence left out] I agree to take B and mend the t for the
+> curves. Is call 1 shown on there the easier difficulty one? It doesn't
+> look like it so I just want to make sure it's not. It's more important
+> for the boss to be right, if the hint button is still as powerful
+> that's what it's there for. The port question now reads right.
+
+Dispositions (the assistant's, not his words):
+
+- **B, with the tee mended.** "I agree to take B and mend the t for the
+  curves." B is the first curved build of section 40. The board's lean
+  had been B "with the tee mended and the broken stretch never drawn on
+  a live one, and the merged corners left as they are". The assistant
+  read his sentence as his word to put B in once the tee is mended, and
+  as agreeing with that whole lean. He names the tee only. That keeping
+  the broken stretch off live ones is part of what he agreed to is the
+  assistant's reading.
+- **The mend was built twice and is not in.** The first try mended the
+  tee on the opening call and failed both of its blind reviews, chiefly
+  for what it did to other sketches. The second was held to a rule that
+  a mend may not lay a hop 8 plan units or more further on top of other
+  hops than before (the stroke is 2.25 wide; the 8 is the assistant's
+  number). Under that rule it found no stroke that mends the opening
+  call's tee, and it committed nothing. The assistant had set one round
+  of fixes as the limit, so it stopped there. The page draws straight
+  lines as before. What was tried, and the figures, are in
+  `docs/site-ideas-and-friction.md`, in the entry that begins "The Level
+  4 sketch in curves".
+- **The choice goes back to him.** On the opening call the hop from mark
+  20 to mark 21 comes back down the line the hop from 19 to 20 went up.
+  Every stroke the first build has for it that leaves that line goes
+  over mark 17 and through the corner below the mezzanine, where other
+  hops already run. The board asks him to choose, with both pictures on
+  his hub: the curves as first built with the tee left, the curves with
+  that mend, or the straight lines. The assistant's lean, put to him, is
+  the first.
+- **"Is call 1 shown on there the easier difficulty one?"** No, and he
+  was told so the same day. The ladder of section 40 is not built. Every
+  picture on the hub page is of Level 4 as he played it, where the six
+  calls of a shift are dealt alike, and call 1 there is the first call
+  of the opening shift.
+- **The boss.** "It's more important for the boss to be right, if the
+  hint button is still as powerful that's what it's there for." The
+  board had asked which matters more to him: that a call to the boss
+  always gets a player unstuck, or that the last call stays hard even
+  with him. The assistant's lean had been the second. The game has no
+  hint button of its own, and in section 40 he had described a button to
+  call the boss "that either shows part of the map, or another text
+  hint". The assistant reads "the hint button" as that button, and the
+  sentence as an answer for the first: the boss is truthful and a real
+  help, and if that makes the last call easier for a player who calls
+  him, that is what he is there for. On that reading he would be built
+  as designed in section 40, and not weakened. The reading is the
+  assistant's and is the opposite of its own lean. It was put back to
+  him the same day for a yes or a correction, and nothing is built on it
+  until he answers.
+- **The port stands.** "The port question now reads right." The
+  assistant reads this as closing the board's line on the failed port
+  (section 40): the port, the swap at the router and the "Maybe" for "A
+  break in the cable" stay as built. He does not say whether he has
+  played it.
+- **Not a launch.** The game stays hidden. Nothing in his message makes
+  it public.

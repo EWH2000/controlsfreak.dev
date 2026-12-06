@@ -7231,15 +7231,17 @@ the reply he answered, and he did not comment on any level.
   swap he described and finds either cause; and a failed port is dealt
   on about half of those calls. What the reviews left is in
   `docs/codebase-issues.md` #360.
-- **The Level 4 sketch in curves: built twice on a branch, not merged,
-  2026-12-04.** The sketch the page draws when a Level 4 call closes
-  joins its marks with straight lines. He was shown three of the six
-  calls he had played, each drawn three ways (as it is, curved, and with
-  square corners), and picked curved (rulings section 40). It was built,
-  sent back by two blind reviews, and given one round of fixes, which
-  did not meet the lines set for it. Neither build is merged and the
-  page draws straight lines as before. Pictures of both builds are on
-  his hub, and the board asks him to choose.
+- **The Level 4 sketch in curves: four builds, none merged, 2026-12-04
+  to 06.** The sketch the page draws when a Level 4 call closes joins
+  its marks with straight lines. He was shown three of the six calls he
+  had played, each drawn three ways (as it is, curved, and with square
+  corners), and picked curved (rulings section 40). It was built, sent
+  back by two blind reviews, and given one round of fixes, which did not
+  meet the lines set for it. Shown both builds, he took the first with
+  its tee mended (rulings section 41). The mend was then tried twice,
+  and neither try is in. No build is merged and the page draws straight
+  lines as before. Pictures are on his hub, and the board asks him to
+  choose.
   - **What the first build did, measured.** It drew each hop as one
     stroke: an arc, a way round with rounded corners, or, on about one
     hop in six, a straight line. By the builder, in the page, over the
@@ -7320,10 +7322,95 @@ the reply he answered, and he did not comment on any level.
     the first build with the doubling back mended and the broken hop
     kept off live ones, and the merged corners left, which is how the
     pictures he picked from looked.
-  - **[future: the Level 4 sketch in curves]** On his choice. Both
-    builds are kept by the assistant outside the repository, as patches
-    with their pictures, briefs and reviews. Widening the tight halls on
-    the plan is a change to the plan and its tests, and was not tried.
+  - **His pick, and the first try at the mend (2026-12-06).** He took
+    the first build (B below) "and mend the t" (rulings section 41). A
+    last pass was added that moved one hop of any two it judged to read
+    as one line: hops whose centre lines run within 3.0 plan units of
+    each other for 8 units or more, the stroke being 2.25 wide. A moved
+    hop took another stroke of its own or, failing that, a line drawn
+    beside the other hop. By the builder, in Node on the page's code,
+    over the 1,800 sketches of seeds 1 to 300: it changed 740 hops in
+    525 sketches; hops in a row reading as one line fell from 456 to
+    117, and the broken hop reading as one line with another from 520 to
+    109. On the opening call the tee was gone. A sketch took 54.0 ms at
+    the middle, 314.1 at the 99th percentile and 626.0 at the worst,
+    against B's 42.1, 91.3 and 118.3 (best of three, the two
+    interleaved, on a loaded machine). Two blind reviews sent it back.
+    The reviewer of the code: 311 of the 740 changed hops were in pairs
+    that only cross, because the pass's measure counts a shallow
+    crossing as one line; and a comment in the page said, with no
+    exception, that the two hops either side of a mark do not read as
+    one line, where by the reviewer's own run of the page's measure 127
+    pairs of hops in a row still did over seeds 1 to 300 (the builder's
+    run of the round of fixes' script had counted 117). The reviewer of
+    the pictures: on seed 106 call 5 a hop moved off its neighbour was
+    laid along a live hop the length of the north hall, within 3.0 units
+    of it for 87.8 units where it had been 48.2. That reviewer also
+    found the opening call's tee gone, and calls 3 and 6 of the opening
+    shift the same drawing as the first build's.
+  - **Why that try did harm, measured by the assistant.** With a
+    narrower measure, in Node over the 600 sketches of seeds 1 to 100.
+    Two hops are counted as on top of each other when their centre lines
+    run closer than 1.5 units, the same way within 30 degrees, for 8
+    units or more, outside the air of a mark they share. By that measure
+    B has 2 tees of the kind he saw (the hop that leaves a mark on top
+    of the hop that arrived, from the mark) and 44 pairs where the
+    broken hop lies on top of another. The first try's own measure had
+    counted 136 and 182 there. Of the 173 sketches the first try changed
+    in that range, the total length of line on top of line rose in 50,
+    fell in 73 and stayed the same in 50 (counting every stretch on top
+    of another for 4 units or more, and a change of under 1 unit as the
+    same).
+  - **The second try, held to a limit on harm.** One round, the limit
+    set beforehand. The pass looked for those two faults only, mended
+    one only with another stroke the first build had already worked out
+    for one of the two hops, and took a move only if the moved hop then
+    lay on top of other hops less than 8 units further than before. By
+    the fixer, in Node, over the 1,800 sketches of seeds 1 to 300, and
+    not measured again by a second agent: 28 hops changed in 28
+    sketches, 27 for a broken hop on another and 1 for a tee; tees, 6
+    before and 5 after; broken hops on another, 131 and 104; no moved
+    hop lay on others 8 or more further, the most being 6.7. Of the 28
+    sketches it changed, the total length of line on top of line rose in
+    7, fell in 18 and stayed the same in 3, counted as in the paragraph
+    above. On the opening call (seed 434, outside that range) no stroke
+    passed. The hop from mark 20 to 21 has 10 other strokes: 2 stay on
+    the shared line, and 8 leave it over mark 17 and into the corner
+    below the mezzanine, where they lie on other hops 9.2 to 37.1 units
+    further. The hop from 19 to 20 has 5, each over twice its length. On
+    seed 2026 call 4, where the broken hop lies on a live one for 15.4
+    units, no stroke of either hop mends it under that rule: none the
+    pass tries clears it, and one the first build had set aside clears
+    it but lies on other hops 35.8 units further. Drawing time was 52.9,
+    166.9 and 260.2 ms against B's 40.8, 89.1 and 178.3, by the same
+    method. The round was told to commit nothing if the opening call
+    could not be mended, and committed nothing, so no blind review of it
+    was run.
+  - **What is put to him (2026-12-06).** The assistant drew the opening
+    call with the nearest of those strokes, the one 9.2 units further on
+    other hops, by raising the limit from 8 to 10 in a copy of the page,
+    in a test browser at 1440 and at 390 wide. Of the hops on the six
+    calls of the opening shift only that one changes. It no longer
+    shares a line with the hop before it; it passes over mark 17, joins
+    the hops in the corner below the mezzanine, and crosses the words
+    "Vehicle bay". By the assistant's run of the fixer's own script over
+    seeds 1 to 300, the limit at 10 changes 29 hops in 29 sketches where
+    the limit at 8 changes 28. Both pictures are on his hub. The choice:
+    the first build with the tee left on the opening call; the first
+    build with that mend; or the straight sketch. The second carries the
+    pass with it: the other sketches it changes, and its drawing time.
+    The assistant's lean, put to him, is the first. To its eye the
+    mended hop is harder to follow than the tee. And in the design of
+    Level 4's second version call 1 is a depot in order (the next
+    entry), on an opening shift of another seed (the design, kept
+    outside the repository), so if that version is built this wire would
+    no longer be the first sketch a player meets. The 8 units is the
+    assistant's number, not his.
+  - **[future: the Level 4 sketch in curves]** On his choice (the board,
+    2026-12-06). All four builds are kept by the assistant outside the
+    repository, as patches with their briefs, and with their pictures
+    and reviews where there were any. Widening the tight halls on the
+    plan is a change to the plan and its tests, and was not tried.
 - **Level 4, second version: a ladder, a plan that fills in, a boss to
   call. Designed and measured, not built, 2026-12-03 to 04.** He played
   all six calls of Level 4 and suggested three things (rulings section
