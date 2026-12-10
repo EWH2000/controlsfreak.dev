@@ -2412,3 +2412,178 @@ Dispositions (the assistant's, not his words):
   played it.
 - **Not a launch.** The game stays hidden. Nothing in his message makes
   it public.
+
+## 42. "let's move MAC 1", a colour for each stretch, and the boss settled *(2026-12-09)*
+
+The board had two lines under *Your turn*: the tee on the opening call
+of the sketch in curves (1, 2 or 3), and whether the assistant had read
+his sentence on the boss rightly (section 41). He answered both in two
+messages the same evening. Both are quoted whole, typos his.
+
+> I'm back after a little break. I looked at thw tee and I think the
+> fix is something different, let's move MAC 1 and not have it shoot
+> down there first. MAC1 is almost always the easiest to find, normally
+> in a mechanical space or near the end of a building, and having it
+> shoot off like that and then come back up feels a bit unfair in an
+> unrealistic way. However after reconsidering your comment on the boss
+> for the hard call, I agree with your lean now.
+
+> What if we added some sort of border to the line that changes colors
+> either between devices or on a gradient, or we could thin the line
+> out, then I think we may have it if we do one of those based on the
+> screenshots.
+
+Before anything was built the assistant drew both ideas as mock-ups on
+his hub and asked him two questions, each with choices. He picked one
+choice in each. The choices' words are the assistant's, not his:
+
+- The move: "Yes, as drawn (Recommended)", which read "Every depot on
+  the level starts that way: panel, up to the air handlers (MAC 1 to
+  4), then down to the first room (MAC 5 on). The rules panel says so."
+- The line: "D: colour per stretch (Recommended)", which read "Four
+  colours with a dark border. The colour changes at each device, and a
+  stretch never shares a colour with the one before it or with one it
+  runs close to."
+
+Dispositions (the assistant's, not his words):
+
+- **The tee: none of the three.** "I think the fix is something
+  different, let's move MAC 1 and not have it shoot down there first."
+  He chose to change the wire, not the drawing. In the mock-up of the
+  call he had been shown, with the trunk going up to the mezzanine
+  first and nothing else changed, the tee was gone.
+- **The move is built as he confirmed it (PR #709, merged Dec 9).** In
+  every depot of Level 4 the trunk goes from the panel up to the
+  mezzanine first. The air handlers are MAC 1 to 4 and the rooms MAC 5
+  to 20, and the rules panel says so. On the depot he was shown (seed
+  434, call 1) the engine deals the wire of the mock-up he said yes
+  to, box for box: the builder's check, and a blind reviewer's own.
+- **What the assistant decided inside the move.** These are its calls.
+  The board lists all but the first for him.
+  - The level's other draws are kept, so a seed deals the same rooms
+    as before. Over seeds 1 to 300 (1,800 calls), with the air
+    handlers taken out of both wires, the rest of the wire is the same
+    on 1,762 (a blind reviewer's count).
+  - A room always follows the air handlers. The heaters in the hall
+    ceilings never do.
+  - The air handlers' numbers rise along the wire three times in four:
+    MAC 1 is the first box on the wire on 75.0% of 18,000 calls (seeds
+    1 to 3000, a blind reviewer's count). On the rest MAC 1 is the
+    fourth air handler, still on the mezzanine.
+  - "MAC 5 on" is read as "the rooms are MAC 5 to 20". The room right
+    after the air handlers shows MAC 5 on 34.0% of those 18,000 calls,
+    and is a replaced room, which has no MAC, on 12.7% (the same
+    count). The rules give the reason: "Half the time the rooms'
+    numbering starts at the trunk's first room (it is MAC 5, or 20 if
+    the numbers run against the wire, exceptions aside); otherwise at
+    any room." If he meant that the first room is always MAC 5, the
+    deal does not do that.
+  - The opening shift is seed 9, where it was 434. Under the new deal
+    seed 434 no longer has everything the opening shift is there to
+    show: along a careful trace it has no stop that shows nothing and
+    no find past a well-hidden splice (the builder's probe, and a
+    blind reviewer's). He has not seen seed 9's depot. On its first
+    call the two rooms after the air handlers are replaced rooms, so
+    no room there shows MAC 5 or 6.
+  - The tech's line about where the trunk goes first is now about
+    which side of rooms it comes down to from the mezzanine, said
+    outright or with "I think".
+  - On the call he was shown the break moved one room: it was between
+    107 and 108 with 14 offline, and is between 106 and 107 with 15.
+    Over seeds 1 to 300 the break is between the same two boxes on 674
+    of the 1,800 calls (a blind reviewer's count).
+  - The level measures a little easier. The careful trace takes 1.38
+    stops a call on average, where it took 1.57, and 7 at most on one
+    call, where it took 9 (seeds 1 to 300, 1,800 calls, the fixer's
+    script).
+- **One step past the limit on the engine.** The assistant had set one
+  round of fixes for each half as its limit, as it had for the mend in
+  section 41. After that round one of the two blind reviews still had
+  a finding that must change: the "I think" line still said "first".
+  The assistant changed that one sentence by hand and had a third
+  reviewer, who had seen none of it, read the result. It found nothing
+  that must change. He is told.
+- **MAC 1, in his words.** "MAC1 is almost always the easiest to find,
+  normally in a mechanical space or near the end of a building". A
+  field fact from him. No lesson states it yet. In the game MAC 1 is
+  now on the mezzanine in every depot.
+- **The boss is settled.** "after reconsidering your comment on the
+  boss for the hard call, I agree with your lean now." The lean, as
+  the board put it on Dec 5: "My lean is to keep the last call hard: a
+  nearby room or a short stretch of the trunk, never more, for the
+  price of one stop." This replaces the reading in section 41. Nothing
+  of the boss is built. Level 4's second version (section 40) still
+  waits for his word, and its design has to take this boss and the
+  trunk's new start, and be measured again, before anything is built.
+- **The line: D, on the curved build B (PR #710, merged Dec 10).** He
+  asked for "some sort of border to the line that changes colors either
+  between devices or on a gradient, or we could thin the line out". The
+  assistant drew one corner of one sketch four ways: a thinner line, a
+  border alone, colour running along the trunk, and a colour for each
+  stretch. He picked the last. What is built: the curves of B (section
+  40), each live stretch in one of four of the site's colours over a
+  border, the colour changing at every device between live stretches.
+  The break keeps its red dashes. No stretch's path differs from B's: 0
+  of 41,538 over 1,806 sketches (seeds 1 to 300 and 434, six calls each;
+  a blind reviewer's count, against B rebuilt from its kept patch).
+- **The choice he picked promised more than four colours can do.** It
+  said a stretch "never shares a colour ... with one it runs close
+  to". The sentence was the assistant's, written before anything was
+  measured. Taking "close" as within 6 plan units (the stroke is 2.25
+  wide; the 6 is the assistant's number), 88 of the 1,806 sketches,
+  about one in twenty, cannot be coloured in four colours with every
+  close pair apart: a blind reviewer searched each of the 88 exactly
+  and found no such colouring. In those the page takes the colouring
+  with the least length of close line in one colour. Call 1 of the
+  opening shift is one of the 88: two blue stretches cross once in the
+  north hall. His own words offered a colour that changes "between
+  devices", the choice he picked said it changes at each device, and
+  that holds wherever it was measured: 0 of 37,029 pairs of
+  neighbouring live stretches share a colour (the same reviewer). A
+  break that runs over two stretches is red and dashed on both, on 43
+  of the 1,806 sketches (the first blind review of the code). The
+  board tells him, and asks whether that is enough.
+- **Two more limits he is told about.**
+  - In a few sketches the break's cross sits on the end of the next
+    stretch, or on a crossing. Call 3 of the opening shift is one.
+    This change does move the cross a little: at a break in a cable it
+    now keeps clear of every mark's outline (none of the 1,330 touches
+    one), which moved it on 143 of them (a blind reviewer's counts).
+    The cross at a splice that came apart is not checked against the
+    marks and lies over one on 30 of 476, as it did in B (#361). By
+    the assistant's own probe the cross's centre is within 4.5 units
+    of another stretch's line on 46 of the 1,806 sketches, where B as
+    first built had 34. The probe counts the crosses at splices too,
+    and does not tell an end from a crossing.
+  - Where stretches share a hall within about 2 units of each other, a
+    later stretch's border covers most of an earlier one. On call 1 of
+    the opening shift the stretch between two of the heaters lies
+    under its neighbours for about 51 plan units (a blind reviewer's
+    measure). This one comes from where B's stretches run, which this
+    change does not move. The numbers on the marks still give the
+    order.
+- **What the blind reviews of the page said, and what was done.** The
+  first two, one of the code and one of pictures in a browser, sent it
+  back. The frame round the picked box was drawn over the wire, in the
+  blue that is also one of the four colours, so a stretch running along
+  that box was hidden or seemed to change colour: 20 of the 24 closed
+  calls in the pictures review had a stretch along the frame for 8 plan
+  units or more. One round of fixes put the frame under the wire, in the
+  page's text colour, while the sketch shows; counted a pair exactly 6
+  apart as close; and renamed the rules heading "Start, rooms" to "The
+  route", which the engine's last review had asked for. Two fresh
+  reviewers read the result and found nothing that must change.
+- **The colours are the site's own.** The pictures he chose from were
+  mock-ups with their own colours. The page may use only the site's
+  colours, and its teal and blue, the two that alternate along most of
+  a wire, are nearer to each other than the mock-up's pair: a blind
+  reviewer put the difference (CIEDE2000) at 22.2 for the site's pair
+  in the dark theme and 32.8 for the mock-up's. The choice he picked
+  also said "a dark border": the border is the page's floor colour, so
+  it is dark only in the dark theme (#361). The board shows him the
+  built sketch beside one where teal and amber alternate and one that
+  also narrows the border, and asks.
+- **Left as found, and logged.** What the reviews noted and this change
+  did not fix is in `docs/codebase-issues.md` #361.
+- **Not a launch.** The game stays hidden. Nothing in his messages
+  makes it public.

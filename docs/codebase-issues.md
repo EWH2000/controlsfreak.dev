@@ -17805,3 +17805,80 @@ Open, LOW.
   describe and do not quote, and they are accurate.
 
 Open, each LOW.
+
+### 361. Leftovers from the Level 4 trunk's new start and the sketch in curves *(noticed 2026-12-09 to 10 by the builders, fixers and blind reviewers of PRs #709 and #710; each LOW, the page is hidden)*
+
+The sketch (PR #710). Counts are over seeds 1 to 300 and 434, six calls
+each (1,806 sketches), from the blind review of the final head's code
+unless said:
+
+- **No test pins the paths of the stretches.** They are the curved
+  build's, character for character, today. Tests 45 to 48 check where
+  a stroke starts, ends and stays clear, not its shape, so a later
+  change to `strokes` could move one and pass. A reviewer proposed a
+  digest of the opening shift's 138 path strings in test 45; its value
+  was worked out in Node and not confirmed in a browser.
+- **The keyboard focus ring is drawn over the sketch.** The rooms are
+  HTML buttons laid over the drawing, so the dashed `:focus-visible`
+  outline paints above the wire. With focus on a room that a stretch
+  runs along, the ring makes that stretch look dashed, and dashed is
+  the key's sign for the break. The styling is older than the sketch.
+  A fix: while the sketch shows, draw the focus as a solid rectangle
+  in the frame's layer, under the wire, and keep it visible.
+- **A later stretch's border can hide an earlier stretch.** The stroke
+  is 2.25 wide and the border 4.25. Two stretches 1.76 apart leave
+  0.76 of the earlier one showing. A border of 3.25 would leave 1.26.
+  On the owner's board.
+- **Teal and blue are the nearest pair of the four colours, and they
+  alternate along most of every wire.** CIEDE2000 22.2 in the dark
+  theme and 20.0 in the light. Over 40,165 live stretches the four
+  colours are used 19,100 (teal), 17,484 (blue), 2,598 (purple) and
+  983 (amber) times. On the owner's board.
+- **The border is dark only in the dark theme.** It is `--bg`, which
+  in the light theme and in print is 1.05:1 against the hall.
+- **The cross at a splice that came apart is never checked against
+  the marks.** On 30 of 476 such calls it lies over a neighbouring
+  mark. The curved build did the same; the rule that keeps a cross
+  clear of mark outlines is applied to breaks in a cable only.
+- **"The least length" is least to the page's own step of 0.25.**
+  Measured at 0.02, 5 of the 88 sketches that four colours cannot
+  manage have a colouring shorter by 0.07 to 0.19.
+- **The page's close set is a little wide.** With the 0.01 allowance on
+  unrounded lines it takes in 20 pairs drawn 6.0001 to 6.0046 apart.
+  That never changed whether a sketch could be four-coloured.
+- **A colour search that ran past `TONE_STEPS` would be taken as "no
+  four-colouring exists".** The longest search over 1,806 sketches
+  took 246 steps against a cap of 20,000.
+- **Test 51 cannot catch the page dropping the 0.01 allowance.** It
+  reads the opening shift only, where the fixer found nothing the
+  allowance changes. Only a measurement over many seeds holds it.
+- **The hover tint washes the stretches and the cross under the hovered
+  room, and half of a mark.** The styling is older than the sketch.
+- **Three comments.** In the page spec, the comment in the cross
+  test (48) says the cross would overlap the outline of marks 16 and 22;
+  for mark 22 it is the ink box only. In the page, the comment on the
+  box grown by 2 still tells an earlier build's story ("turned"), and
+  a rewrap left one short line in the comment on the ways cache.
+
+The trunk's new start (PR #709):
+
+- **The key list above `dirKey` offers two cases no dealt wire
+  reaches** (a heater "from a room or the bank", the mezzanine "from a
+  room or a heater"), and the paragraph under it repeats itself.
+- **"The spec pins all of that"** in the comment on `OPENING` reads as
+  covering "the lowest seed that shows the level". The claim is true
+  (seeds 1 to 8 each lack something) and no test holds it.
+- **"the fifteen numeric odds"** in the engine header is a count a new
+  rule would make wrong; the spec checks its own count, not the
+  comment.
+- **"the slowest 0.36 s"** in both headers is true of its own sample,
+  and the page spec's list of slow seeds has seeds slower than that.
+- **The spec's list of sentences nobody says adds nothing.** Any
+  sentence outside the five known shapes already counts as untrue.
+  One sentence on the list is in no merged engine: the first build of
+  this change said it, and a review sent that back.
+- **The "People on site" rule names what a tech says and not what
+  the owner says about a later job.** The paragraph before this
+  change had the same gap.
+
+Open, each LOW.
