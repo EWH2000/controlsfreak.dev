@@ -596,15 +596,28 @@ eleventyExcludeFromCollections: true
         .nfi-ip-mark { fill: none; stroke: var(--blue); stroke-width: 1.25; stroke-linejoin: round; }
 
         /* the sketch, drawn only once a call is closed: the trunk in wire
-           order, a numbered mark at each box, the break */
+           order, a numbered mark at each box, the break. Each stretch of
+           wire takes one of four tones, only to tell it from the next and
+           from the stretches it runs close by, and lies on a border of the
+           page's own floor, 1 wider each side, so where two cross the
+           later reads as passing over the earlier. */
         .nfi-wire       { fill: none; stroke: var(--teal); stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
+        .nfi-wire-edge  { fill: none; stroke: var(--bg); stroke-width: 4.25; stroke-linejoin: round; stroke-linecap: round; }
+        .nfi-tone-a     { stroke: var(--teal); }
+        .nfi-tone-b     { stroke: var(--blue); }
+        .nfi-tone-c     { stroke: var(--plum); }
+        .nfi-tone-d     { stroke: var(--amber-fill); }
         .nfi-wire-brk   { stroke: var(--red); stroke-dasharray: 5 3; }
         .nfi-wire-arrow { fill: var(--teal); }
         .nfi-node       { fill: var(--bg); stroke: var(--teal); stroke-width: 1.5; }
         .nfi-node-hid   { stroke-dasharray: 2.4 1.8; }
         .nfi-node-brk   { stroke: var(--red); stroke-width: 2.5; }
-        /* a cross drawn small, between two marks close together, takes a
-           thinner stroke so it still reads as a cross */
+        /* the picked box's outline while the sketch shows: drawn under it,
+           in the body text's ink, which is none of the four tones and not
+           the break's red, so a stretch along the box keeps its own colour */
+        .nfi-sel.nfi-sel-sketch { stroke: var(--text); }
+        /* a cross drawn small, where a splice that came apart has little
+           room round it, takes a thinner stroke so it still reads as a cross */
         .nfi-x-small    { stroke-width: 2; }
 
         /* ── Focus rings. Page chrome takes the site's ring; the drawing's
@@ -1144,7 +1157,7 @@ eleventyExcludeFromCollections: true
             return { x: x, y: y, ux: ux, uy: uy };
         }
         // the cross, 6 out from its centre each way unless a size h is given
-        // (the depot's sketch draws a smaller one where two marks are close)
+        // (the depot's sketch draws a smaller one where it has less room)
         const cross = (p, of, h, cls) => {
             const d = h || 6;
             return `<path class="nfi-x${cls ? ' ' + cls : ''}"${of ? ` data-nfi-of="${of}"` : ''} d="M${r2(p.x - d)},${r2(p.y - d)} L${r2(p.x + d)},${r2(p.y + d)} ` +
@@ -1528,6 +1541,7 @@ eleventyExcludeFromCollections: true
         const D_START = [168, 181.5];            // the wire starts inside the panel
         const NODE_R = 7;
         const SPLICE_R = 9.5;                    // a splice's mark is a diamond, this far to each point
+        const MARK_SW = 1.5;                     // a mark's outline, as .nfi-node draws it
         // A mark's number at a phone's size, as half a box round its ink
         // (measured: two digits' ink up to 11.5 wide and 7 tall, its middle
         // 0.2 under the mark's centre): SEQ_W for each digit plus a
@@ -1639,7 +1653,6 @@ eleventyExcludeFromCollections: true
         // panel's), each with a little air, so the sketched wire can go round them
         const D_WORDS = [[217, 83.5, 34, 10], [151, 202.5, 34, 10], [67, 94, 9, 36], [260, 94, 9, 36],
             [97, 182.5, 47, 10], [181, 177.5, 25, 10]].map((r) => [r[0] - 2, r[1] - 2, r[2] + 4, r[3] + 4]);
-        const LANE = 4;
         // where a box is, in the words the level's lines use for places
         const placeOf = (b) => (b.kind === 'room' ? PLAN.sides[b.side] + ' side'
             : b.kind === 'heater' ? PLAN.sides[PLAN.heaterHall[b.id]] + ' hall' : 'mezzanine');
@@ -1654,11 +1667,16 @@ eleventyExcludeFromCollections: true
         // well hidden), and where the break was. Before that the engine
         // hands the page none of it, and the page draws none of it.
         //
-        // A hop runs straight from one mark to the next where nothing is
-        // in the way. Where a heater, an air handler or another box's mark
-        // is, it goes round by the shortest way, corner to corner, so the
-        // sketched wire touches only the boxes it goes to.
+        // Each hop is one pencil stroke from its mark to the next, the way
+        // a print is marked up on site: one arc, bowed to one side or the
+        // other, where nothing is in its way; where a heater, the
+        // mezzanine, the panel or another box's mark is, a way round it
+        // with its corners rounded off. The hops are chosen against one
+        // another (strokes, below), so where two share a stretch of hall
+        // each keeps a lane of its own if the hall has room for one, and
+        // no hop runs over a mark it does not stop at.
         const grown = (b, m) => [b[0] - m, b[1] - m, b[2] + 2 * m, b[3] + 2 * m];
+        const inRect = (p, r) => p[0] > r[0] && p[0] < r[0] + r[2] && p[1] > r[1] && p[1] < r[1] + r[3];
         // a box cut back to the inside of the ring of rooms, the hall the wire runs in
         const inRing = (b) => {
             const x0 = Math.max(b[0], D_IN[0]);
@@ -1682,40 +1700,842 @@ eleventyExcludeFromCollections: true
             return clip(-dx, a[0] - (r[0] + e)) && clip(dx, r[0] + r[2] - e - a[0]) &&
                 clip(-dy, a[1] - (r[1] + e)) && clip(dy, r[1] + r[3] - e - a[1]) && t1 - t0 > 1e-6;
         }
-        function hop(a, b, blocks) {
-            const clear = (p, q) => !blocks.some((r) => crosses(p, q, r));
-            if (clear(a, b)) return [a, b];
-            const pts = [a];
-            blocks.forEach((r) => {
-                // each corner remembers which way is out from its box
+        // The shortest ways round, for every hop of every sketch. `ends`
+        // are the points the hops run between (the start in the panel,
+        // then every box's mark), `rects` every box a hop may have to go
+        // round. The
+        // function handed back takes two ends and the boxes in the way (by
+        // their places in rects) and gives the shortest way from one end
+        // to the other through the boxes' corners, each corner with the
+        // way out from its box, that crosses none of those boxes; or null.
+        // Which boxes lie across the line between two points is worked out
+        // the first time a hop asks, and kept for the rest.
+        function waysRound(ends, rects) {
+            const pts = ends.map((p) => [p[0], p[1]]);
+            const seen = {};
+            rects.forEach((r) => {
                 [[r[0], r[1], -1, -1], [r[0] + r[2], r[1], 1, -1], [r[0], r[1] + r[3], -1, 1], [r[0] + r[2], r[1] + r[3], 1, 1]].forEach((c) => {
-                    if (c[0] < D_IN[0] || c[0] > D_IN[2] || c[1] < D_IN[1] || c[1] > D_IN[3]) return;
-                    if (blocks.some((o) => c[0] > o[0] && c[0] < o[0] + o[2] && c[1] > o[1] && c[1] < o[1] + o[3])) return;
+                    if (c[0] < D_IN[0] || c[0] > D_IN[2] || c[1] < D_IN[1] || c[1] > D_IN[3] || seen[c.join(' ')]) return;
+                    seen[c.join(' ')] = true;
                     pts.push(c);
                 });
             });
-            pts.push(b);
             const n = pts.length;
-            const far = pts.map(() => Infinity);
-            const from = pts.map(() => -1);
-            const done = pts.map(() => false);
-            far[0] = 0;
-            for (;;) {
-                let u = -1;
-                for (let i = 0; i < n; i++) if (!done[i] && (u === -1 || far[i] < far[u])) u = i;
-                if (u === -1 || far[u] === Infinity || u === n - 1) break;
-                done[u] = true;
-                for (let w = 1; w < n; w++) {
-                    if (done[w]) continue;
-                    const d = far[u] + Math.hypot(pts[w][0] - pts[u][0], pts[w][1] - pts[u][1]);
-                    if (d < far[w] && clear(pts[u], pts[w])) { far[w] = d; from[w] = u; }
+            const W = Math.ceil(rects.length / 32);
+            const bit = (bits, at, k) => { bits[at + (k >> 5)] |= 1 << (k & 31); };
+            const inside = new Uint32Array(n * W);
+            pts.forEach((p, u) => { rects.forEach((r, k) => { if (inRect(p, r)) bit(inside, u * W, k); }); });
+            const across = new Uint32Array(n * n * W);
+            const known = new Uint8Array(n * n);
+            const dist = new Float64Array(n * n);
+            pts.forEach((p, u) => { pts.forEach((q, w) => { dist[u * n + w] = Math.hypot(q[0] - p[0], q[1] - p[1]); }); });
+            const line = (u, w) => {
+                if (!known[u * n + w]) {
+                    const a = pts[u];
+                    const b = pts[w];
+                    rects.forEach((r, k) => {
+                        if (Math.max(a[0], b[0]) <= r[0] || Math.min(a[0], b[0]) >= r[0] + r[2] ||
+                            Math.max(a[1], b[1]) <= r[1] || Math.min(a[1], b[1]) >= r[1] + r[3]) return;
+                        if (crosses(a, b, r)) { bit(across, (u * n + w) * W, k); bit(across, (w * n + u) * W, k); }
+                    });
+                    known[u * n + w] = 1;
+                    known[w * n + u] = 1;
+                }
+                return (u * n + w) * W;
+            };
+            return (from, to, on) => {
+                const mask = new Uint32Array(W);
+                on.forEach((k) => bit(mask, 0, k));
+                const hits = (bits, at) => {
+                    for (let j = 0; j < W; j++) if (bits[at + j] & mask[j]) return true;
+                    return false;
+                };
+                if (!hits(across, line(from, to))) return [pts[from], pts[to]];
+                const far = new Float64Array(n).fill(Infinity);
+                const back = new Int32Array(n).fill(-1);
+                const done = new Uint8Array(n);
+                // the other ends are no way through, nor a corner inside a box in the way
+                for (let u = 0; u < n; u++) done[u] = u < ends.length ? (u !== from && u !== to ? 1 : 0) : (hits(inside, u * W) ? 1 : 0);
+                far[from] = 0;
+                // nearest first, each point counted with the straight distance still to go (so the
+                // search heads for its end and stops when it gets there)
+                const left = (k) => far[k] + dist[k * n + to];
+                for (;;) {
+                    let u = -1;
+                    for (let k = 0; k < n; k++) if (!done[k] && far[k] < Infinity && (u === -1 || left(k) < left(u))) u = k;
+                    if (u === -1 || u === to) break;
+                    done[u] = 1;
+                    for (let w = 0; w < n; w++) {
+                        if (done[w]) continue;
+                        const d = far[u] + dist[u * n + w];
+                        if (d < far[w] && !hits(across, line(u, w))) { far[w] = d; back[w] = u; }
+                    }
+                }
+                if (far[to] === Infinity) return null;
+                const out = [];
+                for (let u = to; u !== -1; u = back[u]) out.unshift(pts[u]);
+                return out;
+            };
+        }
+
+        // A stroke from its pieces (['L', to], ['Q', control, to] or
+        // ['C', control, control, to]): its path, its length, and points
+        // along it never more than STEP apart (a curve of degree k moves at
+        // most k times its control polygon's longest leg for each unit of
+        // its parameter, and is stepped to suit; `step` in place of STEP
+        // for a finer look). With `look`, which says of a point whether it
+        // shows (1), lies under one of the hop's own marks (0) or may not
+        // be drawn at all (-1): which points show, or null as soon as one
+        // may not be drawn.
+        const STEP = 2;
+        const FINE = 0.25;          // the step a break's cross is looked for at, along its hop
+        function stroke(start, pieces, look, step) {
+            let d = 'M' + r2(start[0]) + ',' + r2(start[1]);
+            const pts = [start];
+            const shows = look ? [look(start)] : null;
+            if (shows && shows[0] < 0) return null;
+            let len = 0;
+            let ax = start[0];
+            let ay = start[1];
+            for (let i = 0; i < pieces.length; i++) {
+                const pc = pieces[i];
+                const deg = pc.length - 1;
+                const b = pc[deg];
+                const c1 = pc[1];
+                const c2 = deg === 3 ? pc[2] : c1;
+                d += ' ' + pc[0] + r2(c1[0]) + ',' + r2(c1[1]);
+                if (deg === 3) d += ' ' + r2(c2[0]) + ',' + r2(c2[1]);
+                if (deg > 1) d += ' ' + r2(b[0]) + ',' + r2(b[1]);
+                let leg = Math.hypot(c1[0] - ax, c1[1] - ay);
+                if (deg === 3) leg = Math.max(leg, Math.hypot(c2[0] - c1[0], c2[1] - c1[1]));
+                if (deg > 1) leg = Math.max(leg, Math.hypot(b[0] - c2[0], b[1] - c2[1]));
+                const steps = Math.max(1, Math.ceil(deg * leg / (step || STEP)));
+                let lx = ax;
+                let ly = ay;
+                for (let k = 1; k <= steps; k++) {
+                    const t = k / steps;
+                    const s = 1 - t;
+                    let x;
+                    let y;
+                    if (deg === 1) {
+                        x = s * ax + t * b[0];
+                        y = s * ay + t * b[1];
+                    } else if (deg === 2) {
+                        x = s * s * ax + 2 * s * t * c1[0] + t * t * b[0];
+                        y = s * s * ay + 2 * s * t * c1[1] + t * t * b[1];
+                    } else {
+                        x = s * s * s * ax + 3 * s * s * t * c1[0] + 3 * s * t * t * c2[0] + t * t * t * b[0];
+                        y = s * s * s * ay + 3 * s * s * t * c1[1] + 3 * s * t * t * c2[1] + t * t * t * b[1];
+                    }
+                    const p = [x, y];
+                    if (shows) {
+                        const v = look(p);
+                        if (v < 0) return null;
+                        shows.push(v);
+                    }
+                    len += Math.hypot(x - lx, y - ly);
+                    pts.push(p);
+                    lx = x;
+                    ly = y;
+                }
+                ax = b[0];
+                ay = b[1];
+            }
+            return { d: d, pts: pts, len: len, start: start, pieces: pieces, vis: shows ? Uint8Array.from(shows) : null };
+        }
+
+        // how far p is from the piece of line a to b
+        const toPiece = (p, a, b) => {
+            const dx = b[0] - a[0];
+            const dy = b[1] - a[1];
+            const l2 = dx * dx + dy * dy;
+            const t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
+            return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]);
+        };
+        // where two pieces of line cross (each from its first point up to, not including, its last)
+        const meet = (a, b, c, e) => {
+            const rx = b[0] - a[0];
+            const ry = b[1] - a[1];
+            const sx = e[0] - c[0];
+            const sy = e[1] - c[1];
+            const den = rx * sy - ry * sx;
+            if (Math.abs(den) < 1e-9) return false;
+            const t = ((c[0] - a[0]) * sy - (c[1] - a[1]) * sx) / den;
+            const u = ((c[0] - a[0]) * ry - (c[1] - a[1]) * rx) / den;
+            return t >= 0 && t < 1 && u >= 0 && u < 1;
+        };
+
+        // The strokes of the wire's hops. E is the sketch the hops belong
+        // to (sketchOf builds it).
+        //
+        // Each hop tries a set of strokes: one arc, bowed by one of
+        // several heights to either side; one straight stroke, for a hop
+        // with no room to bow (it pays a little for it); and each of its
+        // shortest ways round (E.ways), with its longest leg bowed or not,
+        // drawn as `rounded` below draws a way round. A stroke that leaves
+        // the hall, runs into a heater, the mezzanine or the panel, or into
+        // the air round a mark it does not stop at, is never drawn; the
+        // plainest way round keeps out of all three, and is drawn where
+        // nothing else is.
+        //
+        // Of the rest each hop keeps the stroke that costs least: its
+        // length, plus a little for each point close by a heater, the
+        // mezzanine or the panel, on one of the plan's words or on the
+        // cross of a splice come apart, and for each corner that reads as
+        // a kink; plus a price for each point it lies beside another hop
+        // (more once the two have lain together for more than a few units,
+        // a touch in passing being one thing and a shared line another, and
+        // three times as much beside the hop before or after it, which would
+        // hide which of the two leaves their shared mark) and for each hop
+        // it crosses. The hop that carries a break's cross pays for having
+        // no room for a whole one. The hops choose in turn, up to three
+        // rounds, each against all the others as they then stand; then a
+        // last look (below) for crossings and shared stretches. So a hop
+        // can still move while the hops after it are chosen.
+        const APART = 3.8;           // two hops whose lines are nearer than this lie on one another
+        const CELL = 4;              // the grid the other hops' points are filed on, for finding the near ones
+        const SHIFTS = [-5, -2, 2, 5];       // the lanes a way round may move over to, either side
+        const KINK = 30;             // the price of a corner that reads as a kink
+        const WIDER = 200;           // how much dearer than a hop's cheapest stroke one may be and still be tried
+        const FIX_NEAR = 1.5;        // two lines this close read as one ...
+        const FIX_RUN = 4;           // ... over a stretch longer than this
+        const FIX_LEN = 40;          // the length a hop may add to get rid of one crossing or one such stretch
+        function strokes(E) {
+            const n = E.marks.length;
+            const inAny = (p, list) => {
+                for (let r = 0; r < list.length; r++) if (inRect(p, list[r])) return true;
+                return false;
+            };
+            // the most room for a cross anywhere along a stroke, looked for as crossOn looks but
+            // against the marks' fill (E.roomy)
+            const roomOf = (i, c) => {
+                let room = 0;
+                const fine = stroke(c.start, c.pieces, null, FINE).pts;
+                for (let k = 0; k < fine.length && room < 2; k++) if (!E.under(i, fine[k], 1)) room = Math.max(room, E.roomy(fine[k], true));
+                return room;
+            };
+            // a stroke's fixed cost, and which of its points show
+            const fixed = (i, c) => {
+                if (!c.vis) c.vis = Uint8Array.from(c.pts, (p) => (E.under(i, p, 0) ? 0 : 1));
+                const solids = E.solids(i);
+                let s = c.len + (c.flat ? 15 : 0) + (c.kinks || 0) * KINK;
+                let shown = 0;
+                for (let k = 0; k < c.pts.length; k++) {
+                    const p = c.pts[k];
+                    if (!c.vis[k]) continue;
+                    if (k && c.vis[k - 1]) shown += Math.hypot(p[0] - c.pts[k - 1][0], p[1] - c.pts[k - 1][1]);
+                    if (inAny(p, solids)) s += 10;
+                    if (inAny(p, D_WORDS)) s += 4;
+                    if (inAny(p, E.keepOff)) s += 60;
+                }
+                // the hop that carries the cross: room for a whole one, and dashes to see either side of it
+                if (E.needs === i) {
+                    const room = roomOf(i, c);
+                    s += (room === 2 ? 0 : room === 1 ? 25 : 250) + (shown < 24 ? 80 : 0);
+                }
+                return s;
+            };
+            const choices = (i) => {
+                const ends = E.ends(i);
+                const a = ends[0];
+                const b = ends[1];
+                const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+                const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+                const out = [];
+                // a point no stroke of this hop may have: in the air round another mark, or
+                // (where it shows) out of the hall or in a heater, the mezzanine or the panel
+                const hard = E.hard(i);
+                const look = (p) => (E.inOtherAir(i, p) ? -1 : E.under(i, p, 0) ? 0 : !E.inHall(p) || inAny(p, hard) ? -1 : 1);
+                const add = (c) => { if (c) out.push(c); return c; };
+                const flat = add(stroke(a, [['L', b]], look));
+                if (flat) flat.flat = true;
+                // an arc: both controls a third of the way in and stood out to one side, h at its height
+                [0.13, 0.2, 0.3, 0.42].map((f) => Math.max(5, f * L)).concat(L < 30 ? [9, 13, 18] : []).forEach((h) => {
+                    [1, -1].forEach((sg) => {
+                        const ox = -u[1] * h * sg * 4 / 3;
+                        const oy = u[0] * h * sg * 4 / 3;
+                        add(stroke(a, [['C', [a[0] + u[0] * L * 0.3 + ox, a[1] + u[1] * L * 0.3 + oy],
+                            [b[0] - u[0] * L * 0.3 + ox, b[1] - u[1] * L * 0.3 + oy], b]], look));
+                    });
+                });
+                // A way round drawn as a stroke. `shift` first moves every leg
+                // between its two ends that far to one side, all of them
+                // together (a lane beside another hop on the same way), each
+                // corner where its two moved legs meet. Then each corner is
+                // stood out from the box corner it turns round by up to
+                // `lane`, as far as the room there allows, and rounded off by
+                // up to `round`, but no further than keeps the stroke off that
+                // box corner's block (`loose`: as far as its legs allow, which
+                // a stroke may do while it stays out of the boxes themselves).
+                // A corner that turns hard with little rounding reads as a
+                // kink, not a pencil's turn, and is counted. Where the room
+                // makes two strokes the same, it is made once.
+                const made = {};
+                const rounded = (way, lane, round, shift, loose) => {
+                    const base = way.map((p) => [p[0], p[1]]);
+                    if (shift) {
+                        const left = (k) => {
+                            const dx = way[k + 1][0] - way[k][0];
+                            const dy = way[k + 1][1] - way[k][1];
+                            const len = Math.hypot(dx, dy) || 1;
+                            return [-dy / len, dx / len];
+                        };
+                        for (let j = 1; j < way.length - 1; j++) {
+                            const n1 = left(j - 1);
+                            const n2 = left(j);
+                            const join = 1 + n1[0] * n2[0] + n1[1] * n2[1];
+                            if (join < 0.6) return;            // too sharp a turn to move both legs alike
+                            base[j] = [way[j][0] + shift * (n1[0] + n2[0]) / join, way[j][1] + shift * (n1[1] + n2[1]) / join];
+                        }
+                    }
+                    const stand = [];
+                    const w = base.map((p, j) => {
+                        const c = way[j];
+                        if (c.length < 4 || (!c[2] && !c[3])) { stand.push(0); return p; }
+                        let off = 0;
+                        for (let o = 1; o <= lane; o++) { if (!E.roomFor(i, [p[0] + c[2] * o, p[1] + c[3] * o])) break; off = o; }
+                        const q = [p[0] + c[2] * off, p[1] + c[3] * off];
+                        // how far out from the box corner, on the side away from the box
+                        stand.push(Math.max(0, (q[0] - c[0]) * c[2] + (q[1] - c[1]) * c[3]) / Math.SQRT2);
+                        return q;
+                    });
+                    const pieces = [];
+                    let kinks = 0;
+                    let key = '';
+                    for (let j = 1; j < w.length - 1; j++) {
+                        const p = w[j - 1];
+                        const c = w[j];
+                        const q = w[j + 1];
+                        const l1 = Math.hypot(c[0] - p[0], c[1] - p[1]) || 1;
+                        const l2 = Math.hypot(q[0] - c[0], q[1] - c[1]) || 1;
+                        const turn = way[j][2] || way[j][3];
+                        const dd = Math.min(turn ? round : 40, l1 * (j === 1 ? 0.85 : 0.5), l2 * (j === w.length - 2 ? 0.85 : 0.5),
+                            turn && !loose ? Math.max(2.5, (stand[j] - 0.6) / 0.36) : 40);
+                        if (dd < 5 && ((c[0] - p[0]) * (q[0] - c[0]) + (c[1] - p[1]) * (q[1] - c[1])) / (l1 * l2) < 0.87) kinks += 1;
+                        key += r2(c[0]) + ',' + r2(c[1]) + ',' + r2(dd) + ' ';
+                        pieces.push(['L', [c[0] + (p[0] - c[0]) * dd / l1, c[1] + (p[1] - c[1]) * dd / l1]]);
+                        pieces.push(['Q', c, [c[0] + (q[0] - c[0]) * dd / l2, c[1] + (q[1] - c[1]) * dd / l2]]);
+                    }
+                    pieces.push(['L', w[w.length - 1]]);
+                    if (made[key]) return;
+                    made[key] = true;
+                    const c = add(stroke(w[0], pieces, look));
+                    if (c) c.kinks = kinks;
+                };
+                const seen = {};
+                const ways = E.ways(i);
+                ways.forEach((pts) => {
+                    if (!pts || pts.length < 3) return;
+                    const key = pts.map((p) => p[0] + ',' + p[1]).join(' ');
+                    if (seen[key]) return;
+                    seen[key] = true;
+                    // the way as it is, and with its longest leg (if over 50) bowed to one side or the other
+                    const variants = [pts];
+                    const legLen = (k) => Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
+                    let long = 1;
+                    for (let k = 2; k < pts.length; k++) if (legLen(k) > legLen(long)) long = k;
+                    if (legLen(long) > 50) {
+                        const p = pts[long - 1];
+                        const q = pts[long];
+                        const len = legLen(long);
+                        [9, -9].forEach((h) => {
+                            const mid = [(p[0] + q[0]) / 2 - (q[1] - p[1]) / len * h, (p[1] + q[1]) / 2 + (q[0] - p[0]) / len * h, 0, 0];
+                            if (E.roomFor(i, mid)) variants.push(pts.slice(0, long).concat([mid], pts.slice(long)));
+                        });
+                    }
+                    variants.forEach((way, vk) => {
+                        // (a bowed way takes fewer: two lanes and the loose rounding, at one radius each)
+                        if (vk) {
+                            [3, 8].forEach((lane) => { rounded(way, lane, 14, 0, false); });
+                            rounded(way, 0, 8, 0, true);
+                            return;
+                        }
+                        [0, 3, 8, 14].forEach((lane) => { [11, 20].forEach((round) => { rounded(way, lane, round, 0, false); }); });
+                        [0].concat(SHIFTS).forEach((shift) => { [6, 11].forEach((round) => { rounded(way, 0, round, shift, true); }); });
+                        SHIFTS.forEach((shift) => { rounded(way, 3, 14, shift, false); });
+                    });
+                });
+                if (!out.length) {
+                    // the plainest way round, corner to corner: clear of every box in its way and of
+                    // the air round every other mark, which its way round goes outside
+                    const plain = ways.find((pts) => pts) || [a, b];
+                    out.push(stroke(a, plain.slice(1).map((p) => ['L', [p[0], p[1]]])));
+                }
+                out.forEach((c) => { c.base = fixed(i, c); });
+                out.sort((p, q) => p.base - q.base);
+                // a stroke dearer than the cheapest by more than WIDER is not tried, to keep the drawing quick
+                return out.filter((c) => c.base <= out[0].base + WIDER);
+            };
+
+            const drawn = [];
+            const tried = [];
+            for (let i = 0; i < n; i++) {
+                tried[i] = choices(i);
+                drawn[i] = tried[i][0];
+            }
+            // the other hops' points, filed by grid cell: head[cell] is the first, nextOf the next
+            // (a ring of cells round the plan, so every cell has neighbours)
+            const cols = Math.ceil(DEPOT_W / CELL) + 2;
+            const rows = Math.ceil(DEPOT_H / CELL) + 2;
+            const cellOf = (p) => (Math.min(cols - 2, Math.max(1, Math.floor(p[0] / CELL) + 1))) * rows +
+                Math.min(rows - 2, Math.max(1, Math.floor(p[1] / CELL) + 1));
+            const head = new Int32Array(cols * rows);
+            let size = 0;
+            tried.forEach((t) => { size += Math.max(...t.map((c) => c.pts.length)); });
+            const nextOf = new Int32Array(size);
+            const hopOf = new Int32Array(size);
+            const ptOf = new Int32Array(size);
+            const file = (skip) => {
+                head.fill(-1);
+                let e = 0;
+                drawn.forEach((c, j) => {
+                    if (j === skip) return;
+                    for (let q = 0; q < c.pts.length; q++) {
+                        if (!c.vis[q]) continue;
+                        const cell = cellOf(c.pts[q]);
+                        hopOf[e] = j;
+                        ptOf[e] = q;
+                        nextOf[e] = head[cell];
+                        head[cell] = e;
+                        e += 1;
+                    }
+                });
+            };
+            const nearAt = new Int32Array(n);
+            const runOf = new Int32Array(n);
+            const price = (i, c, cap) => {
+                let s = c.base;
+                nearAt.fill(-2);
+                for (let k = 0; k < c.pts.length && s < cap; k++) {
+                    if (!c.vis[k]) continue;
+                    const p = c.pts[k];
+                    const mid = cellOf(p);
+                    for (let dx = -rows; dx <= rows; dx += rows) {
+                        for (let dy = -1; dy <= 1; dy++) {
+                            for (let e = head[mid + dx + dy]; e !== -1; e = nextOf[e]) {
+                                const j = hopOf[e];
+                                const q = ptOf[e];
+                                const o = drawn[j];
+                                const ox = p[0] - o.pts[q][0];
+                                const oy = p[1] - o.pts[q][1];
+                                // (two pieces of line, neither longer than STEP, cross only where their ends are that close)
+                                if (ox > 2 * STEP || ox < -2 * STEP || oy > 2 * STEP || oy < -2 * STEP) continue;
+                                // the two hops of one mark part there: not counted close to it
+                                if ((j === i + 1 && E.inMark(p, E.marks[i], 4)) || (j === i - 1 && E.inMark(p, E.marks[j], 4))) continue;
+                                if (nearAt[j] !== k && ox * ox + oy * oy < APART * APART) {
+                                    runOf[j] = nearAt[j] === k - 1 ? runOf[j] + 1 : 1;
+                                    nearAt[j] = k;
+                                    s += (j === i + 1 || j === i - 1 ? 39 : 13) * (runOf[j] > 3 ? 2 : 1);
+                                }
+                                if (k && c.vis[k - 1] && q && o.vis[q - 1] && meet(c.pts[k - 1], p, o.pts[q - 1], o.pts[q])) s += 30;
+                            }
+                        }
+                    }
+                }
+                return s;
+            };
+            // (a round in which no hop changes its mind would be followed by the same round again)
+            for (let round = 0, moved = true; round < 3 && moved; round++) {
+                moved = false;
+                for (let i = 0; i < n; i++) {
+                    file(i);
+                    let best = null;
+                    let cost = Infinity;
+                    for (const c of tried[i]) {
+                        if (c.base >= cost) break;
+                        const s = price(i, c, cost);
+                        if (s < cost) { cost = s; best = c; }
+                    }
+                    if (best !== drawn[i]) moved = true;
+                    drawn[i] = best;
                 }
             }
-            if (far[n - 1] === Infinity) return null;
-            const out = [];
-            for (let i = n - 1; i !== -1; i = from[i]) out.unshift(pts[i]);
+
+            // Then a last look, once along the wire, for what reads wrong: a
+            // place where a hop crosses another, and a stretch of more than
+            // FIX_RUN where its line lies within FIX_NEAR of another's (the
+            // strokes are 2.25 wide, so there the two read as one line). A
+            // hop takes another of its strokes where that has fewer of one
+            // and no more of the other, lies beside the others for no
+            // further, and costs no more than FIX_LEN of length for each one
+            // it gets rid of. Each crossing and each stretch is the other
+            // hop's too, so the sketch's own counts only fall.
+            // (null as soon as a stroke has more crossings or stretches than `cap` allows)
+            const faults = (i, c, cap) => {
+                let crossed = 0;
+                let shared = 0;
+                let sharedLen = 0;
+                const at = [];          // per hop: where this stroke crosses it
+                const run = new Float64Array(n);
+                let open = [];          // the hops this stroke lies beside, up to the last point
+                const close = (j) => { if (run[j] > FIX_RUN) { shared += 1; sharedLen += run[j]; } };
+                nearAt.fill(-2);
+                for (let k = 0; k < c.pts.length; k++) {
+                    if (!c.vis[k]) { open.forEach(close); open = []; continue; }
+                    const p = c.pts[k];
+                    const step = k && c.vis[k - 1] ? Math.hypot(p[0] - c.pts[k - 1][0], p[1] - c.pts[k - 1][1]) : 0;
+                    const near = [];
+                    const mid = cellOf(p);
+                    for (let dx = -rows; dx <= rows; dx += rows) {
+                        for (let dy = -1; dy <= 1; dy++) {
+                            for (let e = head[mid + dx + dy]; e !== -1; e = nextOf[e]) {
+                                const j = hopOf[e];
+                                const q = ptOf[e];
+                                const o = drawn[j];
+                                const ox = p[0] - o.pts[q][0];
+                                const oy = p[1] - o.pts[q][1];
+                                if (ox > 2 * STEP || ox < -2 * STEP || oy > 2 * STEP || oy < -2 * STEP) continue;
+                                // (a piece of line is never longer than STEP, so one whose end is farther than that from p is never near it)
+                                if (nearAt[j] !== k && Math.abs(ox) < FIX_NEAR + STEP && Math.abs(oy) < FIX_NEAR + STEP &&
+                                    ((q && o.vis[q - 1] && toPiece(p, o.pts[q - 1], o.pts[q]) < FIX_NEAR) ||
+                                    (q + 1 < o.pts.length && o.vis[q + 1] && toPiece(p, o.pts[q], o.pts[q + 1]) < FIX_NEAR))) {
+                                    nearAt[j] = k;
+                                    near.push(j);
+                                }
+                                if (step && q && o.vis[q - 1] && meet(c.pts[k - 1], p, o.pts[q - 1], o.pts[q])) {
+                                    if (!at[j]) at[j] = [];
+                                    if (!at[j].some((x) => Math.hypot(x[0] - p[0], x[1] - p[1]) < 3)) { at[j].push(p); crossed += 1; }
+                                }
+                            }
+                        }
+                    }
+                    open.forEach((j) => { if (nearAt[j] !== k) close(j); });
+                    near.forEach((j) => { run[j] = nearAt[j] === k && open.indexOf(j) >= 0 ? run[j] + step : 0; });
+                    open = near;
+                    if (cap && (crossed > cap[0] || shared > cap[1])) return null;
+                }
+                open.forEach(close);
+                if (cap && shared > cap[1]) return null;
+                return [crossed, shared, sharedLen];
+            };
+            for (let i = 0; i < n; i++) {
+                file(i);
+                const now = faults(i, drawn[i], null);
+                if (!now[0] && !now[1]) continue;
+                let best = null;
+                let gain = 0;
+                for (const c of tried[i]) {
+                    if (c.base > drawn[i].base + FIX_LEN * (now[0] + now[1])) break;
+                    if (c === drawn[i]) continue;
+                    const f = faults(i, c, now);
+                    if (!f) continue;
+                    const g = now[0] - f[0] + now[1] - f[1];
+                    if (f[2] > now[2] + 1 || c.base > drawn[i].base + FIX_LEN * g) continue;
+                    if (g > gain || (g === gain && g > 0 && c.base < best.base)) { gain = g; best = c; }
+                }
+                if (best) drawn[i] = best;
+            }
+            return drawn.map((c) => ({ d: c.d, pts: c.pts, vis: c.vis, start: c.start, pieces: c.pieces }));
+        }
+
+        // The cross of a break in a cable, on the drawn strokes: on the
+        // broken run's own line, at a point of it where a whole cross
+        // leaves every number and word readable and stays off the marks
+        // and the heaters' and air handlers' boxes, and of those the point
+        // that stands farthest from the other hops (as far as 9 counts),
+        // then the nearest the middle of its hop. Where no point has room
+        // for a whole cross, the roomiest, and the cross drawn to fit but
+        // never under X_FLOOR from its centre, so it is never a speck.
+        const X_FLOOR = 4.5;
+        function crossOn(hops, E) {
+            // each hop's bounds, so a hop farther than 9 from a point is passed over whole
+            const bounds = hops.map((o) => o.pts.reduce((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])],
+                [Infinity, Infinity, -Infinity, -Infinity]));
+            let best = null;
+            hops.forEach((h, hi) => {
+                if (!h.broken) return;
+                // the points of its line a FINE step apart, each exactly on the curve
+                const fine = stroke(h.start, h.pieces, null, FINE);
+                let run = 0;
+                fine.pts.forEach((p, k) => {
+                    if (k) run += Math.hypot(p[0] - fine.pts[k - 1][0], p[1] - fine.pts[k - 1][1]);
+                    if (E.under(hi, p, 1)) return;
+                    const ok = E.roomy(p);
+                    if (best && ok < best.ok) return;
+                    let far = 9;
+                    if (ok) {
+                        hops.forEach((o, oi) => {
+                            const r = bounds[oi];
+                            if (oi === hi || p[0] < r[0] - far || p[0] > r[2] + far || p[1] < r[1] - far || p[1] > r[3] + far) return;
+                            for (let q = 1; q < o.pts.length; q++) far = Math.min(far, toPiece(p, o.pts[q - 1], o.pts[q]));
+                        });
+                    }
+                    const c = { p: p, ok: ok, room: E.room(p), far: Math.round(far), off: Math.abs(run / fine.len - 0.5) };
+                    if (!best || c.ok > best.ok || (c.ok === best.ok && (c.ok ? c.far > best.far || (c.far === best.far && c.off < best.off)
+                        : c.room > best.room + 1e-9))) best = c;
+                });
+            });
+            if (!best) return null;
+            return { x: best.p[0], y: best.p[1], s: best.ok ? X_HALF : Math.max(X_FLOOR, Math.min(X_HALF, best.room - X_INK)), small: false };
+        }
+
+        // The tones of the wire's hops, as strokes hands them back, each
+        // marked broken or not: one of four for each stretch (a hop, the
+        // wire from one mark to the next), which the page paints with
+        // .nfi-tone-a to -d, so one stretch reads apart from the next. A
+        // stretch never takes the tone of the stretch before it, nor, where
+        // four tones allow, the tone of one whose drawn line comes within
+        // TONE_NEAR of its own anywhere (the whole line, under its marks
+        // too; a crossing counts). Within TONE_NEAR includes TONE_NEAR
+        // itself: the lines are measured unrounded, but each is drawn with
+        // its points rounded to 0.01, which can put a pair exactly
+        // TONE_NEAR apart a hair inside it on the page, so the cut is
+        // TONE_NEAR plus TONE_ROUND, and such a pair is close. A broken
+        // stretch keeps the break's red dashes and takes no part: it has no
+        // tone (-1), and the stretch after it has none before it to differ
+        // from.
+        //
+        // First, in wire order, each stretch takes the lowest tone that
+        // the stretch before it and the close stretches before it leave
+        // free, so most of a sketch alternates the first two tones and the
+        // other two come in only where they are needed. Where that leaves
+        // a stretch none, the first colouring in wire order (each
+        // stretch's tone as low as the tones before it allow) in which no
+        // two close stretches share a tone. Where four tones have no such
+        // colouring, the one in which the least length of line lies within
+        // TONE_NEAR of a line of its own tone (each such pair's length
+        // along both), its tones renamed in the order they first come
+        // along the wire.
+        const TONES = ['a', 'b', 'c', 'd'];      // as the page paints them: .nfi-tone-a to -d
+        const TONE_NEAR = 6;
+        const TONE_ROUND = 0.01;    // a drawn path's points are rounded to 0.01, so lines TONE_NEAR apart may be drawn just inside it
+        const TONE_SLACK = 2;       // a stroke's pieces (STEP long at most) lie within 1 of its curve, so two strokes' distance is within 2 of their lines'
+        const TONE_STEPS = 20000;    // the most steps one search takes, so a sketch is never slow to draw
+        function tonesOf(hops) {
+            const live = [];
+            hops.forEach((h, i) => { if (!h.broken) live.push(i); });
+            const m = live.length;
+            const out = hops.map(() => -1);
+            const cut = TONE_NEAR + TONE_ROUND;     // two lines nearer than this are close
+            // a line's pieces filed by the cell (of `size`) their first point is in
+            const file = (pts, size) => {
+                const cells = new Map();
+                for (let k = 0; k + 1 < pts.length; k++) {
+                    const key = Math.floor(pts[k][0] / size) * 4096 + Math.floor(pts[k][1] / size);
+                    const list = cells.get(key);
+                    if (list) list.push(k);
+                    else cells.set(key, [k]);
+                }
+                return { pts: pts, size: size, cells: cells };
+            };
+            // how near the points A come to the line filed in F, each looked for in the cells round
+            // its own (all that reach as far as a cell less a piece); `stop`: as soon as nearer than
+            // that, which is all a caller asks
+            const nearest = (A, F, stop) => {
+                let best = Infinity;
+                for (let k = 0; k < A.length; k++) {
+                    const cx = Math.floor(A[k][0] / F.size);
+                    const cy = Math.floor(A[k][1] / F.size);
+                    for (let x = cx - 1; x <= cx + 1; x++) {
+                        for (let y = cy - 1; y <= cy + 1; y++) {
+                            const list = F.cells.get(x * 4096 + y);
+                            if (!list) continue;
+                            for (let q = 0; q < list.length; q++) {
+                                best = Math.min(best, toPiece(A[k], F.pts[list[q]], F.pts[list[q] + 1]));
+                                if (best < stop) return best;
+                            }
+                        }
+                    }
+                }
+                return best;
+            };
+            // each stretch's line as drawn, and finer where it is wanted (FINE apart, and so never
+            // more than a hair off its curve)
+            const rough = live.map((i) => file(hops[i].pts, cut + TONE_SLACK + STEP));
+            const fineOf = [];
+            const fine = (a) => fineOf[a] || (fineOf[a] = file(stroke(hops[live[a]].start, hops[live[a]].pieces, null, FINE).pts, cut + FINE));
+            const bounds = live.map((i) => hops[i].pts.reduce((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])],
+                [Infinity, Infinity, -Infinity, -Infinity]));
+            // the stretches close to each, by place in `live`; and the stretch before each, or -1
+            const close = live.map(() => []);
+            const prev = live.map((i, a) => (a && live[a - 1] === i - 1 ? a - 1 : -1));
+            const reach = cut + TONE_SLACK;
+            for (let a = 0; a < m; a++) {
+                for (let b = a + 1; b < m; b++) {
+                    let near = prev[b] === a;           // the two meet at a mark
+                    const p = bounds[a];
+                    const q = bounds[b];
+                    if (!near && p[0] - reach < q[2] && q[0] - reach < p[2] && p[1] - reach < q[3] && q[1] - reach < p[3]) {
+                        const d = Math.min(nearest(rough[a].pts, rough[b], TONE_NEAR - TONE_SLACK), nearest(rough[b].pts, rough[a], TONE_NEAR - TONE_SLACK));
+                        // the lines as drawn decide it, where they are clearly near or clearly not
+                        near = d < TONE_NEAR - TONE_SLACK || (d < reach &&
+                            Math.min(nearest(fine(a).pts, fine(b), cut), nearest(fine(b).pts, fine(a), cut)) < cut);
+                    }
+                    if (near) { close[a].push(b); close[b].push(a); }
+                }
+            }
+            // how long a run of line A lies close to the line filed in F
+            const along = (A, F) => {
+                let s = 0;
+                let was = false;
+                for (let k = 0; k < A.length; k++) {
+                    const is = nearest([A[k]], F, cut) < cut;
+                    if (is && was) s += Math.hypot(A[k][0] - A[k - 1][0], A[k][1] - A[k - 1][1]);
+                    was = is;
+                }
+                return s;
+            };
+            const weights = new Map();
+            const weight = (a, b) => {
+                const key = Math.min(a, b) * 4096 + Math.max(a, b);
+                if (!weights.has(key)) weights.set(key, along(fine(a).pts, fine(b)) + along(fine(b).pts, fine(a)));
+                return weights.get(key);
+            };
+            // The tones of the stretches not toned in `fix` (-1): the colouring with the least
+            // total weight of close stretches that share a tone, never that of the stretch before;
+            // or, `any`, the first in which none do (null if there is none). Each step tones the
+            // stretch with the most tones round it already (then the most close stretches, then
+            // the first on the wire), trying its tones in the order of what they add, lowest
+            // first where they add the same; a way is given up once what it has added and the
+            // least each stretch left would add cannot beat the best found. Where nothing is
+            // toned the four tones are alike, so a step tries one tone not yet used, not three.
+            const search = (fix, any) => {
+                const t = Int8Array.from(fix);
+                const alike = t.every((k) => k < 0);
+                let best = null;
+                let bestCost = any ? 1e-9 : Infinity;
+                let steps = 0;
+                const adds = (a, k) => {
+                    let s = 0;
+                    for (let j = 0; j < close[a].length; j++) {
+                        const b = close[a][j];
+                        if (t[b] !== k) continue;
+                        if (any || prev[a] === b || prev[b] === a) return Infinity;
+                        s += weight(a, b);
+                    }
+                    return s;
+                };
+                const go = (cost) => {
+                    if (steps++ > TONE_STEPS) return;
+                    let pick = -1;
+                    let most = -1;
+                    let bound = cost;
+                    let pickAdds = null;
+                    for (let a = 0; a < m; a++) {
+                        if (t[a] >= 0) continue;
+                        let seen = 0;
+                        close[a].forEach((b) => { if (t[b] >= 0) seen |= 1 << t[b]; });
+                        const ad = [0, 1, 2, 3].map((k) => adds(a, k));
+                        bound += Math.min(...ad);
+                        const sat = (seen & 1) + (seen >> 1 & 1) + (seen >> 2 & 1) + (seen >> 3 & 1);
+                        if (sat > most || (sat === most && close[a].length > close[pick].length)) { pick = a; most = sat; pickAdds = ad; }
+                    }
+                    if (pick < 0) {
+                        if (cost < bestCost) { bestCost = cost; best = Int8Array.from(t); }
+                        return;
+                    }
+                    if (bound >= bestCost) return;
+                    const top = alike ? Math.min(3, Math.max(...t) + 1) : 3;
+                    const order = [0, 1, 2, 3].filter((k) => k <= top && pickAdds[k] < Infinity).sort((x, y) => pickAdds[x] - pickAdds[y] || x - y);
+                    for (const k of order) {
+                        t[pick] = k;
+                        go(cost + pickAdds[k]);
+                        t[pick] = -1;
+                        if (any && best) return;
+                    }
+                };
+                go(0);
+                return best;
+            };
+            const tone = new Int8Array(m).fill(-1);
+            let stuck = false;
+            for (let a = 0; a < m && !stuck; a++) {
+                let used = 0;
+                close[a].forEach((b) => { if (b < a) used |= 1 << tone[b]; });
+                let k = 0;
+                while (k < 4 && (used & (1 << k))) k += 1;
+                if (k < 4) tone[a] = k;
+                else stuck = true;
+            }
+            if (stuck) {
+                const fix = new Int8Array(m).fill(-1);
+                let sol = search(fix, true);
+                if (sol) {
+                    // each stretch in turn, the lowest tone with which the stretches after it can still be toned
+                    for (let a = 0; a < m; a++) {
+                        for (let k = 0; k < sol[a]; k++) {
+                            if (close[a].some((b) => b < a && fix[b] === k)) continue;
+                            fix[a] = k;
+                            const s = search(fix, true);
+                            if (s) { sol = s; break; }
+                        }
+                        fix[a] = sol[a];
+                    }
+                    tone.set(sol);
+                } else {
+                    const s = search(fix, false);
+                    const name = [-1, -1, -1, -1];
+                    let next = 0;
+                    for (let a = 0; a < m; a++) {
+                        if (name[s[a]] < 0) { name[s[a]] = next; next += 1; }
+                        tone[a] = name[s[a]];
+                    }
+                }
+            }
+            live.forEach((i, a) => { out[i] = tone[a]; });
             return out;
         }
+        // What a hop may have to go round is the same on every call, and so
+        // are its ways round: every box is on every wire, and only the
+        // order changes. A heater hangs 1.5 off the wall of the rooms
+        // beside it, and those rooms' marks sit on that wall's line. So its
+        // block, the box grown by 2, stops at that line: grown across it,
+        // the block turned the plain hop between those two rooms into a
+        // loop round the heater.
+        const SK_SOLID = PLAN.boxes.filter((b) => b.kind === 'heater').map((b) => inRing(grown(DG[b.id].box, 2)))
+            .concat([grown(D_MEZZ, 1)]);
+        const SK_PANEL = grown(D_PANEL, 2);
+        // A stroke keeps out of those blocks where it can, and is never
+        // drawn into the boxes themselves (a heater or the panel grown by
+        // a little, the mezzanine by less): between a side heater and the
+        // mezzanine the blocks leave less room than one stroke, the boxes
+        // room for two.
+        const SK_HARD = PLAN.boxes.filter((b) => b.kind === 'heater').map((b) => inRing(grown(DG[b.id].box, 0.75)))
+            .concat([grown(D_MEZZ, 0.25)]);
+        const SK_HARD_PANEL = grown(D_PANEL, 1);
+        // a box's pad: 11 out from its mark's centre each way
+        const SK_PAD = (id) => { const n = DG[id].node; return [n[0] - 11, n[1] - 11, 22, 22]; };
+        // Every box a hop may go round, in one list: the heaters and the
+        // mezzanine; the panel; the plan's words; each heater carried
+        // through to the wall it hangs by (a hop that slips between a
+        // heater and the wall lies on the wall's own hop there, and the two
+        // read as one line); the gap between the air handlers' marks and
+        // the panel (room for one hop there, no more); and every box's pad.
+        // A hop's ways round are its shortest ways with four sets of these
+        // in its way: with the words and without, with the heaters carried
+        // to the walls, and with that gap closed. Its own two marks' pads
+        // are never in its way, and the panel is not in the first hop's,
+        // which starts inside it.
+        const SK_SEALED = SK_SOLID.map((r) => {
+            const x0 = r[0] <= D_IN[0] + 3 ? D_IN[0] - 1 : r[0];
+            const y0 = r[1] <= D_IN[1] + 6 ? D_IN[1] - 1 : r[1];
+            const x1 = r[0] + r[2] >= D_IN[2] - 3 ? D_IN[2] + 1 : r[0] + r[2];
+            return [x0, y0, x1 - x0, r[1] + r[3] - y0];
+        });
+        const SK_GAP = [D_PANEL[0] - 2, D_MEZZ[1] + D_MEZZ[3] - 2, D_PANEL[2] + 4, D_PANEL[1] - D_MEZZ[1] - D_MEZZ[3] + 4];
+        const SK_RECTS = SK_SOLID.concat([SK_PANEL], D_WORDS, SK_SEALED, [SK_GAP], BOX_ORDER.map(SK_PAD));
+        const skRun = (from, count) => Array.from({ length: count }, (x, k) => from + k);
+        const ON_SOLID = skRun(0, SK_SOLID.length);
+        const ON_PANEL = SK_SOLID.length;
+        const ON_WORDS = skRun(ON_PANEL + 1, D_WORDS.length);
+        const ON_SEALED = skRun(ON_PANEL + 1 + D_WORDS.length, SK_SEALED.length);
+        const ON_GAP = ON_PANEL + 1 + D_WORDS.length + SK_SEALED.length;
+        const ON_PAD = (id) => ON_GAP + 1 + BOX_ORDER.indexOf(id);
+        // a hop's ways round, from the box `fromId` (null: the panel) to
+        // `toId`, each found once and kept for every later call
+        let wayFinder = null;
+        const waysKnown = {};
+        function waysOf(fromId, toId) {
+            const key = fromId + '>' + toId;
+            if (waysKnown[key]) return waysKnown[key];
+            if (!wayFinder) wayFinder = waysRound([D_START].concat(BOX_ORDER.map((id) => DG[id].node)), SK_RECTS);
+            const end = (id) => (id ? 1 + BOX_ORDER.indexOf(id) : 0);
+            const rest = (fromId ? [ON_PANEL] : []).concat(BOX_ORDER.filter((id) => id !== fromId && id !== toId).map(ON_PAD));
+            waysKnown[key] = [ON_SOLID.concat(rest, ON_WORDS), ON_SOLID.concat(rest), ON_SEALED.concat(rest), ON_SOLID.concat(rest, [ON_GAP])]
+                .map((on) => wayFinder(end(fromId), end(toId), on));
+            return waysKnown[key];
+        }
+
         let sketchKey = '';
         let sketchMade = null;
         function sketchOf(v) {
@@ -1724,60 +2544,15 @@ eleventyExcludeFromCollections: true
             if (key === sketchKey) return sketchMade;
             const spliced = {};
             rv.splices.forEach((sp) => { spliced[sp.id] = sp; });
-            // A heater hangs 1.5 off the wall of the rooms beside it, and
-            // those rooms' marks sit on that wall's line. So its block, the
-            // box grown by 2, stops at that line: grown across it, the block
-            // turned the straight hop between those two rooms into a loop
-            // round the heater.
-            const solid = PLAN.boxes.filter((b) => b.kind === 'heater').map((b) => inRing(grown(DG[b.id].box, 2)))
-                .concat([grown(D_MEZZ, 1)]);
-            const panel = grown(D_PANEL, 2);
-            const pad = (id) => { const n = DG[id].node; return [n[0] - 11, n[1] - 11, 22, 22]; };
             const iu = rv.wire.indexOf(rv.break.up);
             const idn = rv.wire.indexOf(rv.break.down);
-            // Where two hops turn the same corner, the later one turns it a
-            // lane further out (the fourth and after all on the third lane
-            // out), so their stretches there lie apart. A hop whose route,
-            // moved out so, would leave the inside of the ring of rooms or
-            // run more than 1.5 into something it goes round (a heater, the
-            // mezzanine, the panel, another mark or a word) keeps its plain
-            // route instead, and then it can lie on another hop's line.
-            const turns = {};
-            const hops = rv.wire.map((to, i) => {
-                const fromId = i ? rv.wire[i - 1] : null;
-                const a = fromId ? DG[fromId].node : D_START;
-                const b = DG[to].node;
-                const blocks = solid.concat(i ? [panel] : [],
-                    rv.wire.filter((o) => o !== to && o !== fromId).map(pad));
-                let pts = hop(a, b, blocks.concat(D_WORDS)) || hop(a, b, blocks) || [a, b];
-                const lanes = pts.map((p) => {
-                    if (p.length < 4) return p;
-                    const key = p[0] + ' ' + p[1];
-                    const k = Math.min(turns[key] || 0, 3);
-                    turns[key] = (turns[key] || 0) + 1;
-                    return [p[0] + p[2] * LANE * k, p[1] + p[3] * LANE * k];
-                });
-                const tight = blocks.concat(D_WORDS).map((r) => grown(r, -1.5));
-                const fits = lanes.every((p, j) => p[0] >= D_IN[0] && p[0] <= D_IN[2] && p[1] >= D_IN[1] && p[1] <= D_IN[3] &&
-                    (!j || !tight.some((r) => crosses(lanes[j - 1], p, r))));
-                if (fits) pts = lanes;
-                return { pts: pts, broken: !rv.break.at && i > iu && i <= idn };
-            });
-            // The cross of a break in a cable: its centre on the broken
-            // run's own drawn line, always, on one straight piece of it.
-            // Of the pieces with room for a whole cross, the one whose
-            // middle stands farthest from every other hop, the cross at that
-            // middle, or as near it along the piece as a whole cross fits.
-            // Where no piece has that room (two marks close together), the
-            // roomiest point, and the cross is drawn smaller to fit: never
-            // moved off the line. Room is what the cross leaves readable:
-            // every mark's number, every box's name and address (as wide as
-            // they can run, inside the box), and the plan's own words. On
-            // the piece it takes, a whole cross also stays off the heaters'
-            // and air handlers' boxes where some point lets it.
-            // Each as its middle and half its size, with the gap the cross
-            // leaves round it: a quarter unit round a number, half round a
-            // box's words (the plan's own words carry their air already).
+            const broken = (i) => !rv.break.at && i > iu && i <= idn;
+            // Room for a cross is what it leaves readable: every mark's
+            // number, every box's name and address (as wide as they can
+            // run, inside the box), and the plan's own words. Each as its
+            // middle and half its size, with the gap the cross leaves round
+            // it: a quarter unit round a number, half round a box's words
+            // (the plan's own words carry their air already).
             const keep = rv.wire.map((id, i) => {
                 const n = DG[id].node;
                 return [n[0], n[1] + 0.2, String(i + 1).length * SEQ_W + 0.65, SEQ_H + 0.25];
@@ -1800,43 +2575,7 @@ eleventyExcludeFromCollections: true
                 Math.min(s, Math.max(Math.abs(p[0] - b[0]) - b[2], Math.abs(p[1] - b[1]) - b[3])), X_HALF + X_INK);
             const roomAt = (p) => roomIn(keep, p);
             const whole = (room) => room >= X_HALF + X_INK - 1e-9;
-            const toPiece = (p, a, b) => {
-                const dx = b[0] - a[0];
-                const dy = b[1] - a[1];
-                const l2 = dx * dx + dy * dy;
-                const t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2)) : 0;
-                return Math.hypot(a[0] + t * dx - p[0], a[1] + t * dy - p[1]);
-            };
-            const toHop = (p, pts) => pts.slice(1).reduce((d, q, k) => Math.min(d, toPiece(p, pts[k], q)), Infinity);
             let at = null;
-            let best = null;
-            hops.forEach((h, hi) => {
-                if (!h.broken) return;
-                for (let i = 1; i < h.pts.length; i++) {
-                    const a = h.pts[i - 1];
-                    const b = h.pts[i];
-                    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-                    const far = hops.reduce((d, o, oi) => (oi === hi ? d : Math.min(d, toHop(mid, o.pts))), Infinity);
-                    // along this piece, about a unit apart, the middle among them
-                    const n = 2 * Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2));
-                    let pick = null;
-                    let clear = null;      // the nearest the middle that is off every box too
-                    for (let k = 0; k <= n; k++) {
-                        const p = [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n];
-                        const c = { p: p, room: roomAt(p), off: Math.abs(k / n - 0.5), far: far };
-                        if (!pick || (whole(c.room) ? !whole(pick.room) || c.off < pick.off
-                            : !whole(pick.room) && (c.room > pick.room + 1e-9 || (c.room > pick.room - 1e-9 && c.off < pick.off)))) pick = c;
-                        if (whole(c.room) && whole(roomIn(boxes, p)) && (!clear || c.off < clear.off)) clear = c;
-                    }
-                    if (clear) pick = clear;
-                    if (!best || (whole(pick.room) ? !whole(best.room) || pick.far > best.far : !whole(best.room) && pick.room > best.room + 1e-9)) best = pick;
-                }
-            });
-            if (best) {
-                const big = best.room - X_INK;
-                const small = big < 4;
-                at = { x: best.p[0], y: best.p[1], s: small ? Math.max(X_MIN, Math.min(4, best.room - X_INK_SMALL)) : Math.min(X_HALF, big), small: small };
-            }
             // The cross of a splice that came apart: on a corner of its own
             // mark, its centre 10 out from the mark's each way, always. Of
             // the four corners, in this order: the one that faces the hall
@@ -1868,6 +2607,83 @@ eleventyExcludeFromCollections: true
                 const small = big < 4;
                 at = { x: pick.p[0], y: pick.p[1], s: small ? Math.max(X_MIN, Math.min(4, pick.room - X_INK_SMALL)) : Math.min(X_HALF, big), small: small };
             }
+
+            // The sketch the strokes are drawn in (strokes, crossOn).
+            const n = rv.wire.length;
+            const marks = rv.wire.map((id) => ({ p: DG[id].node, diamond: !!spliced[id] }));
+            // a point inside a mark: a circle's radius, a diamond's reach, each grown by `grow`
+            const inMark = (p, m, grow) => (m.diamond ? Math.abs(p[0] - m.p[0]) + Math.abs(p[1] - m.p[1]) < SPLICE_R + grow * 1.4
+                : Math.hypot(p[0] - m.p[0], p[1] - m.p[1]) < NODE_R + grow);
+            // The air round a mark, which only that mark's own two hops
+            // enter: a circle's radius and 2.5, a diamond's reach and 1.5.
+            // The mark's pad (SK_PAD) holds all of it, so the plainest way
+            // round, which goes outside the pads, keeps out of it.
+            const inAir = (p, m) => (m.diamond ? Math.abs(p[0] - m.p[0]) + Math.abs(p[1] - m.p[1]) < SPLICE_R + 1.5
+                : Math.hypot(p[0] - m.p[0], p[1] - m.p[1]) < NODE_R + 2.5);
+            // the marks near each square of a coarse grid, so a point is held against those alone
+            const SQ = 16;
+            const sw = Math.ceil(DEPOT_W / SQ);
+            const sh = Math.ceil(DEPOT_H / SQ);
+            const sqOf = (x, y) => Math.min(sw - 1, Math.max(0, Math.floor(x / SQ))) * sh + Math.min(sh - 1, Math.max(0, Math.floor(y / SQ)));
+            const nearSq = Array.from({ length: sw * sh }, () => []);
+            marks.forEach((m, k) => {
+                const r = 15;           // past a diamond's reach grown by 3.5, the most any test below asks
+                for (let x = Math.floor((m.p[0] - r) / SQ); x <= Math.floor((m.p[0] + r) / SQ); x++) {
+                    for (let y = Math.floor((m.p[1] - r) / SQ); y <= Math.floor((m.p[1] + r) / SQ); y++) {
+                        const list = nearSq[sqOf(x * SQ, y * SQ)];
+                        if (list.indexOf(k) < 0) list.push(k);
+                    }
+                }
+            });
+            // is p in the air (grow null) or inside, grown by `grow`, of a mark other than hop i's two?
+            const others = (i, p, grow) => {
+                const list = nearSq[sqOf(p[0], p[1])];
+                for (let j = 0; j < list.length; j++) {
+                    const k = list[j];
+                    if (k !== i && k !== i - 1 && (grow === null ? inAir(p, marks[k]) : inMark(p, marks[k], grow))) return true;
+                }
+                return false;
+            };
+            const solids = [SK_SOLID, SK_SOLID.concat([SK_PANEL])];
+            const hard = [SK_HARD, SK_HARD.concat([SK_HARD_PANEL])];
+            const wide = solids.map((list) => list.map((r) => grown(r, 1)));
+            const inHall = (p) => p[0] >= D_IN[0] - 0.3 && p[0] <= D_IN[2] + 0.3 && p[1] >= D_IN[1] - 0.3 && p[1] <= D_IN[3] + 0.3;
+            // each mark's fill, and each as far as its ink reaches: its outline's stroke (.nfi-node)
+            // half out past the fill, and at a diamond's points, where the outline's corners are
+            // mitred, √2 times that
+            const markFill = marks.map((m) => [m.p[0], m.p[1], m.diamond ? SPLICE_R : NODE_R, m.diamond ? SPLICE_R : NODE_R]);
+            const markBoxes = marks.map((m) => {
+                const r = m.diamond ? SPLICE_R + MARK_SW / 2 * Math.SQRT2 : NODE_R + MARK_SW / 2;
+                return [m.p[0], m.p[1], r, r];
+            });
+            const span = (i) => Math.hypot(marks[i].p[0] - (i ? marks[i - 1].p[0] : D_START[0]), marks[i].p[1] - (i ? marks[i - 1].p[1] : D_START[1]));
+            const E = {
+                marks: marks,
+                ends: (i) => [i ? marks[i - 1].p : D_START, marks[i].p],
+                ways: (i) => waysOf(i ? rv.wire[i - 1] : null, rv.wire[i]),
+                inMark: inMark,
+                inHall: inHall,
+                solids: (i) => solids[i ? 1 : 0],
+                hard: (i) => hard[i ? 1 : 0],
+                inOtherAir: (i, p) => others(i, p, null),
+                // room to stand a corner out to at p: in the hall, 1 off what the hop goes round, 3.5 off another mark
+                roomFor: (i, p) => inHall(p) && !wide[i ? 1 : 0].some((r) => inRect(p, r)) && !others(i, p, 3.5),
+                under: (i, p, grow) => inMark(p, marks[i], grow) || (i ? inMark(p, marks[i - 1], grow) : inRect(p, D_PANEL)),
+                // the hop that carries the cross of a break in a cable: the longest of the broken ones
+                needs: rv.break.at ? -1 : skRun(0, n).reduce((b, i) => (broken(i) && (b < 0 || span(i) > span(b)) ? i : b), -1),
+                // the cross of a splice come apart stands where it stands: the hops keep off it where they can
+                keepOff: rv.break.at && at ? [[at.x - at.s - 2, at.y - at.s - 2, 2 * at.s + 4, 2 * at.s + 4]] : [],
+                // room for a whole cross at p: 2 clear of everything, 1 touching a heater's or an air
+                // handler's box, 0 none. A whole cross also stands off every mark's ink, outline and
+                // all. (`fill`: against the marks' fill alone, as strokes prices the hop that carries
+                // the cross; a little looser than the cross itself is placed, so where the two
+                // differ the cross is drawn to fit)
+                roomy: (p, fill) => (whole(roomAt(p)) && whole(roomIn(fill ? markFill : markBoxes, p)) ? (whole(roomIn(boxes, p)) ? 2 : 1) : 0),
+                room: (p) => Math.min(roomAt(p), roomIn(markBoxes, p)),
+            };
+            const hops = strokes(E).map((h, i) => ({ d: h.d, pts: h.pts, start: h.start, pieces: h.pieces, broken: broken(i) }));
+            tonesOf(hops).forEach((k, i) => { hops[i].tone = k; });
+            if (!rv.break.at) at = crossOn(hops, E);
             sketchKey = key;
             sketchMade = { hops: hops, spliced: spliced, cross: at };
             return sketchMade;
@@ -1899,7 +2715,13 @@ eleventyExcludeFromCollections: true
             let marks = '';
             if (v.reveal) {
                 sk = sketchOf(v);
-                sk.hops.forEach((h) => { wire += poly(h.pts, h.broken ? 'nfi-wire nfi-wire-brk' : 'nfi-wire'); });
+                // one stroke a hop, in wire order, each in its tone (the broken ones in the
+                // break's red) and each directly over its own border, so where two cross the
+                // later passes over the earlier
+                sk.hops.forEach((h) => {
+                    wire += `<path class="nfi-wire-edge" d="${h.d}"/>` +
+                        `<path class="nfi-wire ${h.broken ? 'nfi-wire-brk' : 'nfi-tone-' + TONES[h.tone]}" d="${h.d}"/>`;
+                });
                 v.reveal.wire.forEach((id, i) => {
                     const n = DG[id].node;
                     const sp = sk.spliced[id];
@@ -1915,6 +2737,14 @@ eleventyExcludeFromCollections: true
                 });
                 if (sk.cross) marks += cross(sk.cross, v.reveal.break.at || v.reveal.break.down, sk.cross.s, sk.cross.small ? 'nfi-x-small' : '');
             }
+            // the picked box's outline. While the sketch shows, it lies under
+            // the whole sketch (every stretch and border, the marks, the
+            // numbers, the cross) and takes .nfi-sel-sketch, an ink no
+            // stretch is drawn in, so a stretch along the box's edge stays
+            // whole and in its own tone. With no sketch it is drawn after the
+            // plan's words and the stopped mark, in the selection's blue.
+            const sel = state.sel && DG[state.sel] ? rect(inset(DG[state.sel].box, -1), sk ? 'nfi-sel nfi-sel-sketch' : 'nfi-sel', state.sel) : '';
+            if (sk) s += sel;
             s += '<g id="nfi-sketch-wire">' + wire + '</g>';
             s += rect(D_PANEL, 'nfi-head');
             // words: the four sides, the halls, the bay
@@ -1946,8 +2776,8 @@ eleventyExcludeFromCollections: true
                 const p = DG[d.id].stop;
                 s += `<path class="nfi-stop" data-nfi-of="${d.id}" d="M${r2(p[0])},${r2(p[1])} h7 v7 h-7 z M${r2(p[0])},${r2(p[1] + 7)} L${r2(p[0] + 7)},${r2(p[1])}"/>`;
             });
-            // the picked box's outline lies under the sketch's marks, so no number is covered
-            if (state.sel && DG[state.sel]) s += rect(inset(DG[state.sel].box, -1), 'nfi-sel', state.sel);
+            // the picked box's outline with no sketch (see above)
+            if (!sk) s += sel;
             s += '<g id="nfi-sketch-marks">' + marks + '</g>';
             return s;
         }
@@ -2044,9 +2874,14 @@ eleventyExcludeFromCollections: true
         // well hidden: the engine knows no more than that), or a splice
         // come apart (its red diamond, the cross on its corner, as drawn).
         const sketchSw = (inner) => '<svg class="nfi-sk-sw" viewBox="0 0 30 20" aria-hidden="true">' + inner + '</svg>';
+        // the four tones, a short stretch of each on its border: the borders first, so the four
+        // read as one line that changes colour (in the sketch a mark covers each change)
+        const keyRun = (cls) => TONES.map((t, k) => `<line class="${cls(t)}" x1="${1 + 7 * k}" y1="10" x2="${8 + 7 * k}" y2="10"/>`).join('');
+        const KEY_TONES = keyRun(() => 'nfi-wire-edge') + keyRun((t) => 'nfi-wire nfi-tone-' + t);
         const SKETCH_KEY = [
             [sketchSw('<line class="nfi-wire" x1="1" y1="10" x2="29" y2="10"/><circle class="nfi-node" cx="15" cy="10" r="7"/>' +
                 '<text class="nfi-t-seq" x="15" y="10.5" text-anchor="middle">1</text>'), 'Wire order from the panel'],
+            [sketchSw(KEY_TONES), 'Colours only tell one stretch from the next'],
             [sketchSw('<path class="nfi-node" d="M15,0.5 L24.5,10 L15,19.5 L5.5,10 Z"/>'), 'Splice, or the trunk\'s end, that shows'],
             [sketchSw('<path class="nfi-node nfi-node-hid" d="M15,0.5 L24.5,10 L15,19.5 L5.5,10 Z"/>'), 'Splice, or the trunk\'s end, well hidden'],
         ];
@@ -2207,7 +3042,7 @@ eleventyExcludeFromCollections: true
 
         // The plan in words. The depot drawing is hidden from a screen
         // reader, and the level's lines lean on its layout ("toward the
-        // north end of the west hall", "over to the west side", "up to the
+        // north end of the west hall", "over to the west side", "from the
         // mezzanine"), so the panel ends with one more fold, made like a
         // rule fold, that says where everything stands. Every list in it
         // comes from the engine's PLAN and the drawing's own geometry

@@ -26,7 +26,7 @@
 // `data-nfi-of="<device id>"`, which is how a check here knows which box
 // a mark is on, rather than only how many there are.
 //
-// LEVEL 4, THE DEPOTS (tests 33 to 44). The fourth level is not the
+// LEVEL 4, THE DEPOTS (tests 33 to 54). The fourth level is not the
 // building: its row carries `plan: 'depot'`, and its rules and words are
 // the facade's (/scripts/network-trace-engine.js, window.NetworkTrace),
 // which hands Levels 1 to 3 straight through to the engine above. The
@@ -38,7 +38,7 @@
 // The facade's own rules and sentences are held to a written-out copy in
 // tests/network-trace-engine.spec.js, not here.
 //
-// THE NUMBERS. Tests are numbered and named 1 to 44 in a fixed order,
+// THE NUMBERS. Tests are numbered and named 1 to 54 in a fixed order,
 // and comments refer to them by number. The strings written out here are
 // of three kinds. The page's own: its headings, intro, the legend's fixed
 // rows, scope note, readout hints, moves line, the "No. ", "Yes. " and
@@ -1047,7 +1047,9 @@ const PLAN_WORDS = ['North side', 'South side', 'West side', 'East side', 'north
 const LEGEND_IP = 'Triangle: a room with an IP controller.';
 const SKETCH_HEAD = ' · how the trunk ran: the sketch you leave on site';
 // The key's rows; its last row says what the cross marks on this call.
-const SKETCH_KEY = ['Wire order from the panel', "Splice, or the trunk's end, that shows", "Splice, or the trunk's end, well hidden"];
+const SKETCH_KEY = ['Wire order from the panel', 'Colours only tell one stretch from the next', "Splice, or the trunk's end, that shows",
+    "Splice, or the trunk's end, well hidden"];
+const KEY_TONES = 'Colours only tell one stretch from the next';
 const KEY_CABLE = 'The break, somewhere in the dashed cable';
 const KEY_SPLICE = 'The break: a splice come apart';
 const PLAN_FOLD = 'The plan in words';
@@ -1210,6 +1212,208 @@ function longestRun(stream, wire) {
     return best;
 }
 
+// A point inside one of the sketch's marks, as read back from the page: a
+// circle's radius, or a diamond's reach along its diagonals.
+const inSketchMark = (p, m) => (m.tag === 'circle' ? Math.hypot(p[0] - m.at[0], p[1] - m.at[1]) < m.reach
+    : Math.abs(p[0] - m.at[0]) + Math.abs(p[1] - m.at[1]) < m.reach);
+
+// how far p is from the piece of line a to b
+const segDist = (p, a, b) => {
+    const len2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;
+    const t = len2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / len2)) : 0;
+    return Math.hypot(p[0] - (a[0] + t * (b[0] - a[0])), p[1] - (a[1] + t * (b[1] - a[1])));
+};
+
+// The sketch as drawn, read back from the page in the plan's units: the
+// marks (each with its ink: its box grown by half its outline's stroke,
+// and at a diamond's mitred points by √2 times that), each stroke as
+// points a quarter unit apart along it with its paint and the element
+// drawn just before it, the cross, the numbers, every word of the plan
+// (its ink: its line box with a fifth of the line's height off each side,
+// turned with the word), the heaters' and air handlers' boxes, the
+// colours of the page's floor and of the break, and the key's rows.
+async function readStrokes(page) {
+    return page.evaluate(() => {
+        const g = document.getElementById('nfi-depot-g');
+        const box = (el) => { const b = el.getBBox(); return [b.x, b.y, b.width, b.height]; };
+        const mid = (el) => { const b = el.getBBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+        const paint = (el) => { const cs = getComputedStyle(el); return { stroke: cs.stroke, sw: parseFloat(cs.strokeWidth), dashed: cs.strokeDasharray !== 'none' }; };
+        // a token's colour, as the plan would paint it
+        const token = (name) => {
+            const probe = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            probe.style.fill = 'var(' + name + ')';
+            g.appendChild(probe);
+            const c = getComputedStyle(probe).fill;
+            probe.remove();
+            return c;
+        };
+        return {
+            marks: Array.from(g.querySelectorAll('#nfi-sketch-marks [data-nfi-seq]')).map((el) => {
+                const b = box(el);
+                const out = parseFloat(getComputedStyle(el).strokeWidth) / 2 * (el.tagName.toLowerCase() === 'circle' ? 1 : Math.SQRT2);
+                return { seq: Number(el.getAttribute('data-nfi-seq')), of: el.getAttribute('data-nfi-of'), tag: el.tagName.toLowerCase(),
+                    at: mid(el), reach: el.getBBox().width / 2, box: b, ink: [b[0] - out, b[1] - out, b[2] + 2 * out, b[3] + 2 * out] };
+            }),
+            wires: Array.from(g.querySelectorAll('#nfi-sketch-wire > .nfi-wire')).map((p) => {
+                const len = p.getTotalLength();
+                const n = Math.max(1, Math.ceil(len / 0.25));
+                const under = p.previousElementSibling;
+                return Object.assign({ brk: p.classList.contains('nfi-wire-brk'), d: p.getAttribute('d'),
+                    pts: Array.from({ length: n + 1 }, (x, k) => { const q = p.getPointAtLength(len * k / n); return [q.x, q.y]; }),
+                    under: under ? Object.assign({ cls: under.getAttribute('class'), d: under.getAttribute('d') }, paint(under)) : null }, paint(p));
+            }),
+            layer: Array.from(g.querySelectorAll('#nfi-sketch-wire > *')).map((el) => el.getAttribute('class')),
+            others: g.querySelectorAll('#nfi-sketch-wire > :not(.nfi-wire):not(.nfi-wire-edge)').length,
+            // the marks, their numbers and the cross are all drawn after the whole wire
+            marksAfter: !!(g.querySelector('#nfi-sketch-wire').compareDocumentPosition(g.querySelector('#nfi-sketch-marks')) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+                !g.querySelector('#nfi-sketch-wire .nfi-node, #nfi-sketch-wire .nfi-t-seq, #nfi-sketch-wire .nfi-x'),
+            floor: token('--bg'),
+            red: token('--red'),
+            key: Array.from(document.querySelectorAll('#nfi-sketch-key > li')).map((li) => ({ text: li.querySelector(':scope > span').textContent,
+                parts: Array.from(li.querySelectorAll(':scope > svg > *')).map((el) => Object.assign({ cls: el.getAttribute('class') }, paint(el))) })),
+            cross: Array.from(g.querySelectorAll('#nfi-sketch-marks .nfi-x')).map((x) => ({ of: x.getAttribute('data-nfi-of'), at: mid(x),
+                box: box(x), sw: parseFloat(getComputedStyle(x).strokeWidth) })),
+            nums: Array.from(g.querySelectorAll('#nfi-sketch-marks .nfi-t-seq')).map((t) => ({ text: t.textContent, box: box(t) })),
+            words: Array.from(g.querySelectorAll('text')).filter((t) => !t.closest('#nfi-sketch-marks')).map((t) => {
+                const b = t.getBBox();
+                const trim = 0.2 * b.height;
+                const tf = t.transform.baseVal.consolidate();
+                const mx = tf ? tf.matrix : { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+                const pts = [[b.x, b.y + trim], [b.x + b.width, b.y + trim], [b.x, b.y + b.height - trim], [b.x + b.width, b.y + b.height - trim]]
+                    .map((q) => [mx.a * q[0] + mx.c * q[1] + mx.e, mx.b * q[0] + mx.d * q[1] + mx.f]);
+                const xs = pts.map((q) => q[0]);
+                const ys = pts.map((q) => q[1]);
+                return { text: t.textContent, ink: [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)] };
+            }),
+            boxes: Array.from(g.querySelectorAll('.nfi-room.nfi-eq[data-nfi-of]')).map((r) => ({ of: r.getAttribute('data-nfi-of'), box: box(r) })),
+            panel: box(g.querySelector('.nfi-head')),
+        };
+    });
+}
+// Every call of the opening Level 4 shift at each of `widths` (1440 and
+// 390 wide unless it says): the call closed at its find, and `check`
+// handed the sketch as drawn, the engine's reveal and where it is.
+async function eachOpeningSketch(page, check, widths) {
+    for (const width of widths || [1440, 390]) {
+        const { errors, shift } = await openDepot(page, { width, height: width < 700 ? 844 : 900 });
+        for (let call = 1; call <= 6; call++) {
+            const where = width + ' wide, call ' + call;
+            const r = await stopBox(page, shift, findStop(shift));
+            expect(r.code, where).toBe('found');
+            const rv = plain(NT.view(shift)).reveal;
+            check(await readStrokes(page), rv, where);
+            if (call < 6) await nextDepot(page, shift);
+        }
+        expect(errors, width + ' wide').toEqual([]);
+    }
+}
+
+// The colours of the sketch's stretches, worked out here from the drawn
+// lines alone. A stretch is one hop of the wire; two stretches are CLOSE
+// where their drawn lines come within TONE_NEAR of each other anywhere (a
+// crossing counts, and so does TONE_NEAR itself), measured on the points
+// read back a quarter unit apart and the pieces between them. The page
+// counts a pair exactly TONE_NEAR apart on its unrounded lines as close,
+// and draws each line with its points rounded to 0.01, so such a pair can
+// be drawn a hair inside TONE_NEAR (5.9975 is the common case): that pair
+// is close here too.
+const TONE_NEAR = 6;
+const TONE_FILE = TONE_NEAR + 1;    // more than TONE_NEAR and one piece, so nearLine is exact out to TONE_NEAR
+// a line's pieces filed by the square (of TONE_FILE) their first point is in
+function filed(pts) {
+    const cells = new Map();
+    for (let k = 1; k < pts.length; k++) {
+        const key = Math.floor(pts[k - 1][0] / TONE_FILE) * 4096 + Math.floor(pts[k - 1][1] / TONE_FILE);
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key).push(k);
+    }
+    return { pts, cells };
+}
+// how near the point p comes to the line filed in F
+function nearLine(p, F) {
+    let best = Infinity;
+    const cx = Math.floor(p[0] / TONE_FILE);
+    const cy = Math.floor(p[1] / TONE_FILE);
+    for (let x = cx - 1; x <= cx + 1; x++) {
+        for (let y = cy - 1; y <= cy + 1; y++) {
+            for (const k of F.cells.get(x * 4096 + y) || []) best = Math.min(best, segDist(p, F.pts[k - 1], F.pts[k]));
+        }
+    }
+    return best;
+}
+// the live stretches of a sketch read back, their close pairs, and for each
+// pair the length of either line that lies within TONE_NEAR of the other
+function closeStretches(s) {
+    const live = s.wires.map((wr, i) => (wr.brk ? -1 : i)).filter((i) => i >= 0);
+    const F = s.wires.map((wr) => filed(wr.pts));
+    const along = (a, b) => {
+        let len = 0;
+        const A = s.wires[a].pts;
+        let was = nearLine(A[0], F[b]) <= TONE_NEAR;
+        for (let k = 1; k < A.length; k++) {
+            const is = nearLine(A[k], F[b]) <= TONE_NEAR;
+            if (is && was) len += Math.hypot(A[k][0] - A[k - 1][0], A[k][1] - A[k - 1][1]);
+            was = is;
+        }
+        return len;
+    };
+    const pairs = [];
+    for (let x = 0; x < live.length; x++) {
+        for (let y = x + 1; y < live.length; y++) {
+            const a = live[x];
+            const b = live[y];
+            const near = Math.min(...s.wires[a].pts.map((p) => nearLine(p, F[b])), ...s.wires[b].pts.map((p) => nearLine(p, F[a])));
+            if (near <= TONE_NEAR) pairs.push({ a, b, near, len: along(a, b) + along(b, a) });
+        }
+    }
+    return { live, pairs };
+}
+// The least total length of close lines that share a tone, over every way
+// to give each live stretch one of four tones in which no stretch has the
+// tone of the stretch before it (0 where four tones keep every close pair
+// apart): each step tones the stretch with the most tones round it,
+// trying each tone it may take; a way is given up once what it has and
+// the least each stretch left must add cannot beat the best found.
+function leastClash(n, pairs, before) {
+    const nb = Array.from({ length: n }, () => []);
+    pairs.forEach((p) => { nb[p.a].push(p); nb[p.b].push(p); });
+    const t = new Array(n).fill(-1);
+    const other = (p, a) => (p.a === a ? p.b : p.a);
+    const adds = (a, k) => {
+        let sum = 0;
+        for (const p of nb[a]) {
+            if (t[other(p, a)] !== k) continue;
+            if (before(p.a, p.b)) return Infinity;
+            sum += p.len;
+        }
+        return sum;
+    };
+    let best = Infinity;
+    const go = (cost) => {
+        let pick = -1;
+        let most = -1;
+        let bound = cost;
+        for (let a = 0; a < n; a++) {
+            if (t[a] >= 0) continue;
+            const seen = new Set(nb[a].map((p) => t[other(p, a)]).filter((k) => k >= 0));
+            bound += Math.min(...[0, 1, 2, 3].map((k) => adds(a, k)));
+            if (seen.size > most) { most = seen.size; pick = a; }
+        }
+        if (pick < 0) { best = Math.min(best, cost); return; }
+        if (bound >= best) return;
+        const top = Math.min(3, Math.max(...t) + 1);
+        for (let k = 0; k <= top; k++) {
+            const add = adds(pick, k);
+            if (add === Infinity) continue;
+            t[pick] = k;
+            go(cost + add);
+            t[pick] = -1;
+        }
+    };
+    go(0);
+    return best;
+}
+
 // The sketch on a closed call, against the wire as dealt.
 async function expectSketch(page, shift, where) {
     const v = plain(NT.view(shift));
@@ -1223,6 +1427,7 @@ async function expectSketch(page, shift, where) {
         const box = (el) => { const b = el.getBBox(); return [b.x, b.y, b.width, b.height]; };
         const marks = Array.from(g.querySelectorAll('#nfi-sketch-marks [data-nfi-seq]')).map((el) => ({
             seq: Number(el.getAttribute('data-nfi-seq')), of: el.getAttribute('data-nfi-of'), tag: el.tagName.toLowerCase(),
+            reach: el.getBBox().width / 2,
             cls: Array.from(el.classList).sort().join(' '), at: mid(el), dashed: getComputedStyle(el).strokeDasharray !== 'none',
             stroke: getComputedStyle(el).stroke }));
         const rooms = {};
@@ -1231,10 +1436,16 @@ async function expectSketch(page, shift, where) {
         return {
             marks,
             nums: Array.from(g.querySelectorAll('#nfi-sketch-marks text.nfi-t-seq')).map((t) => ({ text: t.textContent, at: mid(t), box: box(t) })),
-            wires: Array.from(g.querySelectorAll('#nfi-sketch-wire polyline.nfi-wire')).map((p) => ({ brk: p.classList.contains('nfi-wire-brk'),
+            // each hop's stroke as drawn, read back as points a quarter unit apart along it
+            wires: Array.from(g.querySelectorAll('#nfi-sketch-wire > .nfi-wire')).map((p) => ({ brk: p.classList.contains('nfi-wire-brk'),
                 dashed: getComputedStyle(p).strokeDasharray !== 'none', stroke: getComputedStyle(p).stroke,
-                pts: p.getAttribute('points').trim().split(/\s+/).map((q) => q.split(',').map(Number)) })),
-            others: g.querySelectorAll('#nfi-sketch-wire > :not(polyline.nfi-wire)').length,
+                pts: (() => {
+                    const len = p.getTotalLength();
+                    const n = Math.max(1, Math.ceil(len / 0.25));
+                    return Array.from({ length: n + 1 }, (x, k) => { const q = p.getPointAtLength(len * k / n); return [q.x, q.y]; });
+                })() })),
+            edges: g.querySelectorAll('#nfi-sketch-wire > .nfi-wire-edge').length,
+            others: g.querySelectorAll('#nfi-sketch-wire > :not(.nfi-wire):not(.nfi-wire-edge)').length,
             cross: Array.from(g.querySelectorAll('#nfi-sketch-marks path.nfi-x')).map((x) => ({ of: x.getAttribute('data-nfi-of'), at: mid(x),
                 box: box(x), sw: parseFloat(getComputedStyle(x).strokeWidth) })),
             rooms,
@@ -1309,10 +1520,13 @@ async function expectSketch(page, shift, where) {
         }
         expect(Boolean(sp), here).toBe(Boolean(dev[m.of].ip));
     });
-    // The wire: one line a hop, the first from inside the panel, each from
-    // the mark before to its own mark, and never off the hall floor.
+    // The wire: one stroke a hop, each on its own border, the first from
+    // inside the panel, each from the mark before to its own mark, and
+    // never off the hall floor where it shows (under its own two marks it
+    // may start out over a room's wall).
     expect(s.others, where).toBe(0);
     expect(s.wires.length, where).toBe(wire.length);
+    expect(s.edges, where + ': a border under each stroke').toBe(wire.length);
     s.wires.forEach((wr, i) => {
         const a = wr.pts[0];
         const b = wr.pts[wr.pts.length - 1];
@@ -1323,13 +1537,13 @@ async function expectSketch(page, shift, where) {
             expect(Math.hypot(a[0] - s.marks[i - 1].at[0], a[1] - s.marks[i - 1].at[1]), here + ' starts at the mark before').toBeLessThan(0.6);
         }
         expect(Math.hypot(b[0] - s.marks[i].at[0], b[1] - s.marks[i].at[1]), here + ' ends at its mark').toBeLessThan(0.6);
-        for (const p of wr.pts) {
-            for (const id of BOX_IDS) {
-                if (!s.rooms[id].room) continue;
-                const r = s.rooms[id].box;
-                expect(p[0] > r[0] + 0.6 && p[0] < r[0] + r[2] - 0.6 && p[1] > r[1] + 0.6 && p[1] < r[1] + r[3] - 0.6, here + ' turns inside room ' + id).toBe(false);
-            }
-        }
+        const own = [s.marks[i]].concat(i ? [s.marks[i - 1]] : []);
+        const inRoom = wr.pts.filter((p) => !own.some((m) => inSketchMark(p, m))).flatMap((p) => BOX_IDS.filter((id) => {
+            if (!s.rooms[id].room) return false;
+            const r = s.rooms[id].box;
+            return p[0] > r[0] + 0.6 && p[0] < r[0] + r[2] - 0.6 && p[1] > r[1] + 0.6 && p[1] < r[1] + r[3] - 0.6;
+        }));
+        expect([...new Set(inRoom)], here + ' runs inside these rooms').toEqual([]);
     });
     // The break: a splice that came apart is its own red diamond; a break
     // in a cable is every hop between the two ends, dashed. Either way one
@@ -1365,23 +1579,26 @@ async function expectSketch(page, shift, where) {
         expect(s.marks.filter((m) => m.cls.includes('nfi-node-brk')), where).toEqual([]);
         expect(s.cross.length, where + ': one cross').toBe(1);
         // The cross's centre lies on the broken cable's own drawn line,
-        // always (to the page's rounding of its points to 0.01).
+        // always (to the page's rounding of its numbers to 0.01, and the
+        // read-back's points a quarter unit apart on a curve).
         const toPiece = (c, a, b) => {
             const len2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;
             const t = len2 ? Math.max(0, Math.min(1, ((c[0] - a[0]) * (b[0] - a[0]) + (c[1] - a[1]) * (b[1] - a[1])) / len2)) : 0;
             return Math.hypot(c[0] - (a[0] + t * (b[0] - a[0])), c[1] - (a[1] + t * (b[1] - a[1])));
         };
         const off = Math.min(...broken.flatMap((i) => s.wires[i].pts.slice(1).map((p, k) => toPiece(s.cross[0].at, s.wires[i].pts[k], p))));
-        expect(off, where + ': the cross\'s centre is on the broken cable').toBeLessThanOrEqual(0.02);
-        // Where two marks are close the cross is drawn smaller, and it never
-        // covers a mark's number: its ink (its box and half its stroke past
-        // the arms' ends) against each number's ink (the number's own width,
-        // and the middle 0.62 of its line box's height, which holds a digit).
+        expect(off, where + ': the cross\'s centre is on the broken cable').toBeLessThanOrEqual(0.05);
+        // The cross never covers a mark's number: its ink (its box and half
+        // its stroke past the arms' ends) against each number's ink (the
+        // number's own width, and the middle 0.62 of its line box's height,
+        // which holds a digit). Where no point of the broken cable has room
+        // for a whole cross it is drawn to fit, but never under 4.5 from its
+        // centre each way (the page's floor), so never under 9 across.
         const c = s.cross[0];
         const ink = grow(c.box, c.sw * 0.3536);
         const covered = s.nums.filter((n) => overlaps(ink, [n.box[0], n.box[1] + n.box[3] * 0.19, n.box[2], n.box[3] * 0.62])).map((n) => n.text);
         expect(covered, where + ': numbers the cross covers').toEqual([]);
-        expect(c.box[2], where + ': the cross is never smaller than 3 across').toBeGreaterThanOrEqual(2.99);
+        expect(c.box[2], where + ': the cross is never smaller than 9 across').toBeGreaterThanOrEqual(9 - 0.01);
     }
     s.wires.forEach((wr, i) => expect(wr.dashed, where + ': hop ' + (i + 1) + ' is dashed only if broken').toBe(wr.brk));
     const live = s.wires.find((wr) => !wr.brk);
@@ -1527,8 +1744,13 @@ async function depotInk(page) {
         const stroke = (el, name, grounds) => grounds.forEach((gr) => marks.push({ what: name + ' on ' + gr[0], kind: name, ratio: ratio(paint(el, 'stroke', gr[1]), gr[1]) }));
         const both = [['the floor', floor], ['the bay', bay]];
         const first = (sel, name, grounds) => { const el = one(sel); if (el) stroke(el, name, grounds); };
-        first('polyline.nfi-wire:not(.nfi-wire-brk)', 'the wire', both);
-        first('polyline.nfi-wire-brk', 'the broken cable', both);
+        // each stroke of the wire on the floor, the bay and its own border
+        const onBorder = (sel, name) => {
+            const el = one(sel);
+            if (el) stroke(el, name, both.concat([['its border', paint(el.previousElementSibling, 'stroke', floor)]]));
+        };
+        ['a', 'b', 'c', 'd'].forEach((t) => onBorder('.nfi-wire.nfi-tone-' + t, 'the wire in tone ' + t));
+        onBorder('.nfi-wire-brk', 'the broken cable');
         first('.nfi-node:not(.nfi-node-brk):not(.nfi-node-hid)', 'a mark', both);
         first('.nfi-node-hid', 'a well-hidden splice', both);
         first('.nfi-node-brk', 'the splice that came apart', both);
@@ -3156,7 +3378,11 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         expect(SOURCE_TEXT).not.toMatch(/#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![\w-])/i);
         expect(SOURCE_TEXT).not.toMatch(/\b(rgba?|hsla?)\(/i);
         expect(SOURCE_TEXT).not.toMatch(/var\(\s*--[\w-]+\s*,/);
-        expect(SOURCE_TEXT).not.toContain('-fill)');
+        // a -fill token paints a drawn line, never type: each one the page
+        // uses is the whole of a stroke in its style block, and nowhere else
+        const fills = SOURCE_TEXT.match(/var\(--[\w-]*-fill\)/g) || [];
+        const fillStrokes = STYLE_BLOCK.match(/(?:^|[{;\s])stroke:\s*var\(--[\w-]*-fill\);/g) || [];
+        expect(fills.length, 'a -fill token is only a stroke').toBe(fillStrokes.length);
         expect(SOURCE_TEXT).not.toContain('--k');
 
         // Every id inside the card starts nfi- and is kebab-case, built
@@ -3690,7 +3916,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         const sketchParts = () => page.evaluate(() => ({
             wire: document.getElementById('nfi-sketch-wire').childNodes.length,
             marks: document.getElementById('nfi-sketch-marks').childNodes.length,
-            drawn: document.querySelectorAll('#nfi-card [data-nfi-seq], #nfi-depot-g .nfi-wire, #nfi-depot-g .nfi-node, #nfi-depot-g .nfi-x, #nfi-depot-g .nfi-t-seq').length,
+            drawn: document.querySelectorAll('#nfi-card [data-nfi-seq], #nfi-depot-g .nfi-wire, #nfi-depot-g .nfi-wire-edge, #nfi-depot-g .nfi-node, #nfi-depot-g .nfi-x, #nfi-depot-g .nfi-t-seq').length,
             cap: document.getElementById('nfi-sketch-cap').hidden,
             list: document.getElementById('nfi-sketch-list').childNodes.length,
             lead: document.getElementById('nfi-sketch-lead').textContent,
@@ -3756,7 +3982,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         expect(r.code).toBe('found');
         expect((await wireRun(page, wire)).run).toBe(wire.length);
         const closed = await sketchParts();
-        expect(closed.wire).toBe(wire.length);
+        expect(closed.wire, 'a stroke and its border for each hop').toBe(2 * wire.length);
         expect(closed.drawn).toBeGreaterThan(3 * wire.length);
         expect([closed.cap, closed.list]).toEqual([false, wire.length]);
         await expectSketch(page, shift, 'call 1');
@@ -4183,7 +4409,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
                 'nfi-t-id', 'nfi-t-eq', 'nfi-t-tag', 'nfi-t-side', 'nfi-t-hall', 'nfi-t-seq']) {
                 expect([...seen], `${theme}: the sweep should have measured .${cls}`).toContain(cls);
             }
-            for (const kind of ['the wire', 'the broken cable', 'a mark', 'a well-hidden splice', 'the splice that came apart', 'the cross',
+            for (const kind of ['the wire in tone a', 'the wire in tone b', 'the wire in tone c', 'the wire in tone d', 'the broken cable', 'a mark', 'a well-hidden splice', 'the splice that came apart', 'the cross',
                 'the picked outline', 'the mezzanine outline', 'the triangle']) {
                 expect([...kinds], `${theme}: the sweep should have measured ${kind}`).toContain(kind);
             }
@@ -4431,5 +4657,329 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         expect([a.name, b.name]).toEqual([boxName(dev(pair[0])), boxName(dev(pair[1]))]);
         expect(pair.map((id) => [dev(id).ip, dev(id).status])).toEqual([[true, 'online'], [true, 'online']]);
         expect(errors).toEqual([]);
+    });
+
+    // The strokes of the sketch, read back from the page on every call of
+    // the opening shift (45 to 48). The strokes are worked out in the
+    // plan's own units, the same at every width, so 45 to 47 look at 1440
+    // wide alone; 48 looks at both, as the words the cross keeps off are
+    // laid out for each width.
+    test('45 Level 4: one stroke for each of the engine\'s hops', async ({ page }) => {
+        test.setTimeout(180_000);
+        await eachOpeningSketch(page, (s, rv, where) => {
+            expect(s.marks.map((m) => m.of), where + ': the marks, in wire order').toEqual(rv.wire);
+            expect(s.wires.length, where + ': strokes').toBe(rv.wire.length);
+            expect(s.others, where + ': nothing else in the wire\'s layer').toBe(0);
+        }, [1440]);
+    });
+
+    test('46 Level 4: each stroke starts at its own mark and ends at the next', async ({ page }) => {
+        test.setTimeout(180_000);
+        await eachOpeningSketch(page, (s, rv, where) => {
+            s.wires.forEach((wr, i) => {
+                const a = wr.pts[0];
+                const b = wr.pts[wr.pts.length - 1];
+                const here = where + ': hop ' + (i + 1);
+                if (i === 0) {
+                    expect(a[0] > s.panel[0] && a[0] < s.panel[0] + s.panel[2] && a[1] > s.panel[1] && a[1] < s.panel[1] + s.panel[3], here + ' starts in the panel').toBe(true);
+                } else {
+                    expect(Math.hypot(a[0] - s.marks[i - 1].at[0], a[1] - s.marks[i - 1].at[1]), here + ' starts at mark ' + i).toBeLessThan(0.6);
+                }
+                expect(Math.hypot(b[0] - s.marks[i].at[0], b[1] - s.marks[i].at[1]), here + ' ends at mark ' + (i + 1)).toBeLessThan(0.6);
+            });
+        }, [1440]);
+    });
+
+    test('47 Level 4: no stroke passes through a mark it does not stop at', async ({ page }) => {
+        test.setTimeout(180_000);
+        await eachOpeningSketch(page, (s, rv, where) => {
+            const through = [];
+            s.wires.forEach((wr, i) => {
+                s.marks.forEach((m, k) => {
+                    if (k === i || k === i - 1) return;
+                    if (wr.pts.some((p) => inSketchMark(p, m))) through.push('hop ' + (i + 1) + ' through mark ' + (k + 1));
+                });
+            });
+            expect(through, where).toEqual([]);
+        }, [1440]);
+    });
+
+    test('48 Level 4: the cross of a break in a cable is whole, on the broken hop, and clear', async ({ page }) => {
+        test.setTimeout(240_000);
+        let cables = 0;
+        let inForce = 0;
+        let wholeRoom = 0;
+        const WORD_AIR = 3.25;
+        // The cross on a closed call with a break in a cable. Hands back
+        // whether some point of the broken hop left room for a whole cross
+        // off the heaters' and air handlers' boxes too, so the clause on the
+        // boxes was in force.
+        const check = (s, rv, where) => {
+            cables += 1;
+            expect(s.cross.length, where + ': one cross').toBe(1);
+            const c = s.cross[0];
+            expect(c.of, where).toBe(rv.break.down);
+            // on the line of a broken hop (to the page's rounding, and the
+            // read-back's points a quarter unit apart on a curve)
+            const iu = rv.wire.indexOf(rv.break.up);
+            const idn = rv.wire.indexOf(rv.break.down);
+            const off = Math.min(...s.wires.flatMap((wr, i) => (i > iu && i <= idn
+                ? wr.pts.slice(1).map((p, k) => segDist(c.at, wr.pts[k], p)) : [Infinity])));
+            expect(off, where + ': the cross\'s centre is on the broken hop').toBeLessThanOrEqual(0.05);
+            // clear: the ink of a cross `half` out from p each way (its box
+            // and half its stroke past the arms' ends) off every mark's ink
+            // (with its outline), every number and every word, each grown by
+            // `air`; and off the heaters' and air handlers' boxes wherever a
+            // point of the broken hop's line leaves room for a whole cross off
+            // them too (where a heater hangs right under a hop along the
+            // wall, no point does)
+            const inkAt = (p, half) => { const h = half + c.sw * 0.3536; return [p[0] - h, p[1] - h, 2 * h, 2 * h]; };
+            const covers = (ink, list, air) => [].concat(
+                s.marks.filter((m) => overlaps(ink, m.ink)).map((m) => 'mark ' + m.seq),
+                s.nums.filter((n) => overlaps(ink, grow([n.box[0], n.box[1] + n.box[3] * 0.19, n.box[2], n.box[3] * 0.62], air || 0))).map((n) => 'number ' + n.text),
+                s.words.filter((w) => overlaps(ink, grow(w.ink, air || 0))).map((w) => '"' + w.text + '"'),
+                list.filter((b) => overlaps(ink, b.box)).map((b) => 'box ' + b.of));
+            const ink = grow(c.box, c.sw * 0.3536);
+            expect(covers(ink, []), where + ': what the cross covers').toEqual([]);
+            const own = (i) => [s.marks[i]].concat(i ? [s.marks[i - 1]] : []);
+            const onBroken = (fits) => s.wires.some((wr, i) => i > iu && i <= idn &&
+                wr.pts.some((p) => !own(i).some((m) => inSketchMark(p, m)) && fits(p)));
+            // whole, 6 out from its centre each way (the size the key draws),
+            // wherever a point of the broken hop leaves room for one; where
+            // none does, drawn to fit but never under 4.5 (the page's floor).
+            // The page measures that room against each box's words as the
+            // full height of their line with half a unit round them, and each
+            // number with a quarter unit round it, which reach as much as 3.2
+            // past their ink, so room here is room with WORD_AIR round every
+            // word and number. (Call 5's broken hop has room by the ink alone, at
+            // the west wall between UH-1's name and mark 12, and none by the
+            // page's measure.)
+            const whole = onBroken((p) => !covers(inkAt(p, 6), [], WORD_AIR).length);
+            if (whole) wholeRoom += 1;
+            expect(c.box[2] / 2, where + ': the cross\'s half-size' + (whole ? '' : ', where no point has room for a whole one'))
+                .toBeGreaterThanOrEqual((whole ? 6 : 4.5) - 0.01);
+            const room = onBroken((p) => !covers(inkAt(p, c.box[2] / 2), s.boxes).length);
+            if (room) expect(covers(ink, s.boxes), where + ': the boxes the cross covers, where it need not').toEqual([]);
+            if (room) inForce += 1;
+            return room;
+        };
+        // The opening shift: on calls 3 and 6 a cross placed against the
+        // marks' fill alone would stand on the outline of mark 16 and of
+        // mark 22.
+        await eachOpeningSketch(page, (s, rv, where) => { if (!rv.break.at) check(s, rv, where); });
+        expect(cables, 'sanity: calls with a break in a cable').toBeGreaterThanOrEqual(8);
+        expect(inForce, 'sanity: calls on which the clause on the boxes was in force').toBeGreaterThan(0);
+        expect(wholeRoom, 'sanity: calls on which the cross had to be whole').toBeGreaterThanOrEqual(cables - 2);
+        // Seed 5's first call: a cross that took no account of the boxes
+        // would stand on UH-1's, though the broken hop has room off it, so
+        // the clause on the boxes is in force there and bites.
+        const { errors, shift } = await openDepot(page, { width: 1440, height: 900 });
+        const other = await newDepotShift(page, shift, 5);
+        const r = await stopBox(page, other, findStop(other));
+        expect(r.code, 'seed 5').toBe('found');
+        const rv = plain(NT.view(other)).reveal;
+        expect(rv.break.at, 'sanity: seed 5 opens on a break in a cable').toBeFalsy();
+        expect(check(await readStrokes(page), rv, 'seed 5, call 1'), 'sanity: on seed 5 the clause on the boxes is in force').toBe(true);
+        expect(errors).toEqual([]);
+    });
+
+    // The colours of the sketch (49 to 54): each stretch in one of four
+    // tones on a border of the page's floor, so the later of two that cross
+    // passes over the earlier; a stretch never in the tone of the one before
+    // it, nor of one its line comes close to where four tones allow it; the
+    // break alone red and dashed; the key saying what the colours are for;
+    // and the picked box's frame under the sketch, in a colour none of its
+    // stretches takes, and blue while no sketch shows.
+    test('49 Level 4: each stretch lies on its own border, drawn just beneath it', async ({ page }) => {
+        test.setTimeout(180_000);
+        await eachOpeningSketch(page, (s, rv, where) => {
+            expect(s.wires.length, where).toBe(rv.wire.length);
+            // the wire's layer, in wire order: a border, then its stretch
+            expect(s.layer, where + ': the wire\'s layer').toEqual(s.wires.flatMap((wr) => ['nfi-wire-edge', wr.brk ? 'nfi-wire nfi-wire-brk' : expect.stringMatching(/^nfi-wire nfi-tone-[a-d]$/)]));
+            s.wires.forEach((wr, i) => {
+                const here = where + ': stretch ' + (i + 1);
+                expect(wr.under, here + ' has an element beneath it').not.toBeNull();
+                expect([wr.under.cls, wr.under.d], here + '\'s border follows its line').toEqual(['nfi-wire-edge', wr.d]);
+                expect(wr.under.stroke, here + '\'s border is the page\'s floor').toBe(s.floor);
+                expect(wr.under.dashed, here + '\'s border is whole').toBe(false);
+                expect([wr.sw, wr.under.sw], here + ': the stretch and its border, wide').toEqual([2.25, 4.25]);
+            });
+            expect(s.marksAfter, where + ': the marks, numbers and cross are drawn over the wire').toBe(true);
+        }, [1440]);
+    });
+
+    test('50 Level 4: no stretch is in the tone of the stretch before it', async ({ page }) => {
+        test.setTimeout(180_000);
+        let pairs = 0;
+        await eachOpeningSketch(page, (s, rv, where) => {
+            const same = [];
+            for (let i = 1; i < s.wires.length; i++) {
+                if (s.wires[i].brk || s.wires[i - 1].brk) continue;
+                pairs += 1;
+                if (s.wires[i].stroke === s.wires[i - 1].stroke) same.push('stretches ' + i + ' and ' + (i + 1));
+            }
+            expect(same, where + ': stretches in the tone of the one before').toEqual([]);
+        }, [1440]);
+        expect(pairs, 'sanity: the pairs looked at').toBeGreaterThanOrEqual(6 * 18);
+    });
+
+    test('51 Level 4: no stretch is in the tone of a stretch it runs close to, where four tones allow', async ({ page }) => {
+        test.setTimeout(240_000);
+        // sanity: the cut takes a pair drawn 5.9975 apart and one exactly
+        // TONE_NEAR apart, and not one 6.01 apart
+        const lane = (y) => ({ brk: false, pts: Array.from({ length: 81 }, (x, k) => [100 + k / 4, y]) });
+        expect([5.9975, TONE_NEAR, 6.01].map((gap) => closeStretches({ wires: [lane(160), lane(160 + gap)] }).pairs.length), 'sanity: the cut')
+            .toEqual([1, 1, 0]);
+        let close = 0;
+        const stuck = [];
+        await eachOpeningSketch(page, (s, rv, where) => {
+            const { live, pairs } = closeStretches(s);
+            close += pairs.length;
+            const index = new Map(live.map((i, x) => [i, x]));
+            const clash = pairs.filter((p) => s.wires[p.a].stroke === s.wires[p.b].stroke);
+            const length = clash.reduce((sum, p) => sum + p.len, 0);
+            const least = leastClash(live.length, pairs.map((p) => ({ a: index.get(p.a), b: index.get(p.b), len: p.len })),
+                (a, b) => live[b] === live[a] + 1);
+            if (least === 0) {
+                expect(clash.map((p) => 'stretches ' + (p.a + 1) + ' and ' + (p.b + 1) + ', ' + p.near.toFixed(2) + ' apart'),
+                    where + ': close stretches in one tone, where four tones keep them apart').toEqual([]);
+            } else {
+                // no four tones keep every close pair apart: the least length
+                // of close line in one tone that four tones allow, no more
+                stuck.push(where);
+                expect(length, where + ': the length of close line in one tone, against the least four tones allow (' + least.toFixed(1) + ')')
+                    .toBeLessThanOrEqual(least + 0.5);
+            }
+        }, [1440]);
+        expect(close, 'sanity: the close pairs looked at').toBeGreaterThan(6 * 20);
+        // the opening shift's first call has no colouring in four tones, so
+        // the clause for such a sketch is looked at too
+        expect(stuck, 'sanity: calls no four tones can colour').toEqual(['1440 wide, call 1']);
+    });
+
+    test('52 Level 4: the break is the one red dashed stretch, and the key says what the colours are for', async ({ page }) => {
+        test.setTimeout(180_000);
+        let cables = 0;
+        await eachOpeningSketch(page, (s, rv, where) => {
+            const iu = rv.wire.indexOf(rv.break.up);
+            const idn = rv.wire.indexOf(rv.break.down);
+            const broken = rv.break.at ? [] : Array.from({ length: idn - iu }, (x, k) => iu + 1 + k);
+            if (broken.length) cables += 1;
+            expect(s.wires.map((wr, i) => (wr.stroke === s.red && wr.dashed ? i : -1)).filter((i) => i >= 0), where + ': the red dashed stretches').toEqual(broken);
+            expect(s.wires.map((wr, i) => (wr.brk ? i : -1)).filter((i) => i >= 0), where + ': the broken stretches').toEqual(broken);
+            s.wires.forEach((wr, i) => {
+                if (broken.includes(i)) return;
+                expect([wr.stroke === s.red, wr.dashed], where + ': stretch ' + (i + 1) + ' is neither red nor dashed').toEqual([false, false]);
+            });
+            // the key's line on the colours, its swatch a short stretch in
+            // each of the four tones, on their borders
+            const row = s.key.find((k) => k.text === KEY_TONES);
+            expect(row, where + ': the key says what the colours are for').toBeTruthy();
+            expect(s.key.filter((k) => k.text === KEY_TONES).length, where).toBe(1);
+            expect(row.parts.map((p) => p.cls), where + ': its swatch').toEqual(['a', 'b', 'c', 'd'].map(() => 'nfi-wire-edge')
+                .concat(['a', 'b', 'c', 'd'].map((t) => 'nfi-wire nfi-tone-' + t)));
+            const tones = row.parts.slice(4).map((p) => p.stroke);
+            expect(new Set(tones).size, where + ': four tones in the swatch').toBe(4);
+            expect(row.parts.slice(0, 4).every((p) => p.stroke === s.floor), where + ': on borders of the floor').toBe(true);
+            s.wires.forEach((wr, i) => {
+                if (!wr.brk) expect(tones, where + ': stretch ' + (i + 1) + ' is in one of the key\'s tones').toContain(wr.stroke);
+            });
+        }, [1440]);
+        expect(cables, 'sanity: calls with a break in a cable').toBeGreaterThanOrEqual(4);
+    });
+
+    test('53 Level 4: four tones, four colours apart from the break\'s, in both themes and in print', async ({ page }) => {
+        test.setTimeout(120_000);
+        for (const [theme, media] of [['dark', 'screen'], ['light', 'screen'], ['dark', 'print']]) {
+            const at = theme + ' ' + media;
+            const { errors, shift } = await openDepot(page, { theme, width: 1440 });
+            const r = await stopBox(page, shift, findStop(shift));
+            expect(r.code, at).toBe('found');
+            await page.emulateMedia({ media });
+            const got = await page.evaluate(() => {
+                const g = document.getElementById('nfi-depot-g');
+                const paint = (cls) => {
+                    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    p.setAttribute('class', cls);
+                    p.setAttribute('d', 'M 0 0 L 1 1');
+                    g.appendChild(p);
+                    const c = getComputedStyle(p).stroke;
+                    p.remove();
+                    return c;
+                };
+                return { tones: ['a', 'b', 'c', 'd'].map((t) => paint('nfi-wire nfi-tone-' + t)), brk: paint('nfi-wire nfi-wire-brk'),
+                    edge: paint('nfi-wire-edge'),
+                    drawn: Array.from(g.querySelectorAll('#nfi-sketch-wire > .nfi-wire:not(.nfi-wire-brk)')).map((p) => getComputedStyle(p).stroke) };
+            });
+            expect(new Set(got.tones).size, at + ': four tones, four colours ' + got.tones.join(' ')).toBe(4);
+            expect(got.tones, at + ': none is the break\'s').not.toContain(got.brk);
+            expect(got.tones, at + ': none is the border\'s').not.toContain(got.edge);
+            expect(got.drawn.length, at + ': sanity, stretches drawn').toBeGreaterThan(15);
+            expect(got.drawn.filter((c) => !got.tones.includes(c)), at + ': every stretch drawn is in one of the four').toEqual([]);
+            await page.emulateMedia({ media: 'screen' });
+            expect(errors).toEqual([]);
+        }
+    });
+
+    test('54 Level 4: the picked box\'s frame lies under the sketch, in an ink no stretch takes', async ({ page }) => {
+        test.setTimeout(120_000);
+        const frame = () => page.evaluate(() => {
+            const g = document.getElementById('nfi-depot-g');
+            const wire = document.getElementById('nfi-sketch-wire');
+            const sel = Array.from(g.querySelectorAll('rect.nfi-sel'));
+            const probe = (cls, prop, value) => {
+                const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                p.setAttribute('class', cls);
+                p.setAttribute('d', 'M 0 0 L 1 1');
+                if (prop) p.style[prop] = value;
+                g.appendChild(p);
+                const c = getComputedStyle(p)[prop || 'stroke'];
+                p.remove();
+                return c;
+            };
+            return {
+                of: sel.map((el) => el.getAttribute('data-nfi-of')),
+                stroke: sel.length ? getComputedStyle(sel[0]).stroke : null,
+                before: sel.length ? !!(sel[0].compareDocumentPosition(wire) & Node.DOCUMENT_POSITION_FOLLOWING) : null,
+                drawn: Array.from(wire.querySelectorAll('.nfi-wire')).map((p) => getComputedStyle(p).stroke),
+                tones: ['a', 'b', 'c', 'd'].map((t) => probe('nfi-wire nfi-tone-' + t)),
+                brk: probe('nfi-wire nfi-wire-brk'),
+                blue: probe('', 'stroke', 'var(--blue)'),
+            };
+        });
+        // a closed call: the frame on `id`, before the wire in document
+        // order, and in a colour that is none of the four tones' and not
+        // the break's
+        const expectUnder = (f, id, where) => {
+            expect(f.of, where + ': sanity, one frame, on the picked box').toEqual([id]);
+            expect(f.drawn.length, where + ': sanity, the sketch is drawn').toBeGreaterThan(15);
+            expect(f.drawn.filter((c) => !f.tones.includes(c) && c !== f.brk), where + ': sanity, every stretch in a tone or the break\'s red').toEqual([]);
+            expect(f.before, where + ': the frame comes before the sketch\'s wire').toBe(true);
+            expect(f.tones.concat([f.brk]).filter((c) => c === f.stroke), where + ': the frame (' + f.stroke + ') is in none of the four tones nor the break\'s red').toEqual([]);
+        };
+        for (const theme of ['dark', 'light']) {
+            const { errors, shift } = await openDepot(page, { theme, width: 1440 });
+            // an open call, no sketch: the frame is the selection's blue
+            await page.locator(boxSel('105')).click();
+            let f = await frame();
+            expect(f.of, theme + ', an open call: sanity, one frame, on the picked box').toEqual(['105']);
+            expect(f.drawn, theme + ', an open call: sanity, no sketch').toEqual([]);
+            expect(f.stroke, theme + ', an open call: the frame is the selection\'s blue').toBe(f.blue);
+            // the call closed at its find, and then another box picked
+            const stop = findStop(shift);
+            const r = await stopBox(page, shift, stop);
+            expect(r.code, theme).toBe('found');
+            expectUnder(await frame(), stop, theme + ', the call closed');
+            const other = BOX_IDS.find((id) => id !== stop);
+            await page.locator(boxSel(other)).click();
+            expectUnder(await frame(), other, theme + ', the call closed, another box picked');
+            // and blue again once the next call opens
+            await nextDepot(page, shift);
+            await page.locator(boxSel('105')).click();
+            f = await frame();
+            expect([f.of, f.drawn], theme + ', the next call: sanity').toEqual([['105'], []]);
+            expect(f.stroke, theme + ', the next call: the frame is the selection\'s blue').toBe(f.blue);
+            expect(errors).toEqual([]);
+        }
     });
 });
