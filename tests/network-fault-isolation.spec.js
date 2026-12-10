@@ -26,7 +26,7 @@
 // `data-nfi-of="<device id>"`, which is how a check here knows which box
 // a mark is on, rather than only how many there are.
 //
-// LEVEL 4, THE DEPOTS (tests 33 to 53). The fourth level is not the
+// LEVEL 4, THE DEPOTS (tests 33 to 54). The fourth level is not the
 // building: its row carries `plan: 'depot'`, and its rules and words are
 // the facade's (/scripts/network-trace-engine.js, window.NetworkTrace),
 // which hands Levels 1 to 3 straight through to the engine above. The
@@ -38,7 +38,7 @@
 // The facade's own rules and sentences are held to a written-out copy in
 // tests/network-trace-engine.spec.js, not here.
 //
-// THE NUMBERS. Tests are numbered and named 1 to 53 in a fixed order,
+// THE NUMBERS. Tests are numbered and named 1 to 54 in a fixed order,
 // and comments refer to them by number. The strings written out here are
 // of three kinds. The page's own: its headings, intro, the legend's fixed
 // rows, scope note, readout hints, moves line, the "No. ", "Yes. " and
@@ -1311,16 +1311,19 @@ async function eachOpeningSketch(page, check, widths) {
 // The colours of the sketch's stretches, worked out here from the drawn
 // lines alone. A stretch is one hop of the wire; two stretches are CLOSE
 // where their drawn lines come within TONE_NEAR of each other anywhere (a
-// crossing counts), measured on the points read back a quarter unit apart
-// and the pieces between them, less TONE_SLACK for the read-back's own
-// rounding on a curve.
+// crossing counts, and so does TONE_NEAR itself), measured on the points
+// read back a quarter unit apart and the pieces between them. The page
+// counts a pair exactly TONE_NEAR apart on its unrounded lines as close,
+// and draws each line with its points rounded to 0.01, so such a pair can
+// be drawn a hair inside TONE_NEAR (5.9975 is the common case): that pair
+// is close here too.
 const TONE_NEAR = 6;
-const TONE_SLACK = 0.02;
-// a line's pieces filed by the square (of TONE_NEAR) their first point is in
+const TONE_FILE = TONE_NEAR + 1;    // more than TONE_NEAR and one piece, so nearLine is exact out to TONE_NEAR
+// a line's pieces filed by the square (of TONE_FILE) their first point is in
 function filed(pts) {
     const cells = new Map();
     for (let k = 1; k < pts.length; k++) {
-        const key = Math.floor(pts[k - 1][0] / TONE_NEAR) * 4096 + Math.floor(pts[k - 1][1] / TONE_NEAR);
+        const key = Math.floor(pts[k - 1][0] / TONE_FILE) * 4096 + Math.floor(pts[k - 1][1] / TONE_FILE);
         if (!cells.has(key)) cells.set(key, []);
         cells.get(key).push(k);
     }
@@ -1329,8 +1332,8 @@ function filed(pts) {
 // how near the point p comes to the line filed in F
 function nearLine(p, F) {
     let best = Infinity;
-    const cx = Math.floor(p[0] / TONE_NEAR);
-    const cy = Math.floor(p[1] / TONE_NEAR);
+    const cx = Math.floor(p[0] / TONE_FILE);
+    const cy = Math.floor(p[1] / TONE_FILE);
     for (let x = cx - 1; x <= cx + 1; x++) {
         for (let y = cy - 1; y <= cy + 1; y++) {
             for (const k of F.cells.get(x * 4096 + y) || []) best = Math.min(best, segDist(p, F.pts[k - 1], F.pts[k]));
@@ -1346,9 +1349,9 @@ function closeStretches(s) {
     const along = (a, b) => {
         let len = 0;
         const A = s.wires[a].pts;
-        let was = nearLine(A[0], F[b]) < TONE_NEAR - TONE_SLACK;
+        let was = nearLine(A[0], F[b]) <= TONE_NEAR;
         for (let k = 1; k < A.length; k++) {
-            const is = nearLine(A[k], F[b]) < TONE_NEAR - TONE_SLACK;
+            const is = nearLine(A[k], F[b]) <= TONE_NEAR;
             if (is && was) len += Math.hypot(A[k][0] - A[k - 1][0], A[k][1] - A[k - 1][1]);
             was = is;
         }
@@ -1360,7 +1363,7 @@ function closeStretches(s) {
             const a = live[x];
             const b = live[y];
             const near = Math.min(...s.wires[a].pts.map((p) => nearLine(p, F[b])), ...s.wires[b].pts.map((p) => nearLine(p, F[a])));
-            if (near < TONE_NEAR - TONE_SLACK) pairs.push({ a, b, near, len: along(a, b) + along(b, a) });
+            if (near <= TONE_NEAR) pairs.push({ a, b, near, len: along(a, b) + along(b, a) });
         }
     }
     return { live, pairs };
@@ -4780,11 +4783,13 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         expect(errors).toEqual([]);
     });
 
-    // The colours of the sketch (49 to 53): each stretch in one of four
+    // The colours of the sketch (49 to 54): each stretch in one of four
     // tones on a border of the page's floor, so the later of two that cross
     // passes over the earlier; a stretch never in the tone of the one before
     // it, nor of one its line comes close to where four tones allow it; the
-    // break alone red and dashed; the key saying what the colours are for.
+    // break alone red and dashed; the key saying what the colours are for;
+    // and the picked box's frame under the sketch, in a colour none of its
+    // stretches takes, and blue while no sketch shows.
     test('49 Level 4: each stretch lies on its own border, drawn just beneath it', async ({ page }) => {
         test.setTimeout(180_000);
         await eachOpeningSketch(page, (s, rv, where) => {
@@ -4820,6 +4825,11 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
 
     test('51 Level 4: no stretch is in the tone of a stretch it runs close to, where four tones allow', async ({ page }) => {
         test.setTimeout(240_000);
+        // sanity: the cut takes a pair drawn 5.9975 apart and one exactly
+        // TONE_NEAR apart, and not one 6.01 apart
+        const lane = (y) => ({ brk: false, pts: Array.from({ length: 81 }, (x, k) => [100 + k / 4, y]) });
+        expect([5.9975, TONE_NEAR, 6.01].map((gap) => closeStretches({ wires: [lane(160), lane(160 + gap)] }).pairs.length), 'sanity: the cut')
+            .toEqual([1, 1, 0]);
         let close = 0;
         const stuck = [];
         await eachOpeningSketch(page, (s, rv, where) => {
@@ -4907,6 +4917,68 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             expect(got.drawn.length, at + ': sanity, stretches drawn').toBeGreaterThan(15);
             expect(got.drawn.filter((c) => !got.tones.includes(c)), at + ': every stretch drawn is in one of the four').toEqual([]);
             await page.emulateMedia({ media: 'screen' });
+            expect(errors).toEqual([]);
+        }
+    });
+
+    test('54 Level 4: the picked box\'s frame lies under the sketch, in an ink no stretch takes', async ({ page }) => {
+        test.setTimeout(120_000);
+        const frame = () => page.evaluate(() => {
+            const g = document.getElementById('nfi-depot-g');
+            const wire = document.getElementById('nfi-sketch-wire');
+            const sel = Array.from(g.querySelectorAll('rect.nfi-sel'));
+            const probe = (cls, prop, value) => {
+                const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                p.setAttribute('class', cls);
+                p.setAttribute('d', 'M 0 0 L 1 1');
+                if (prop) p.style[prop] = value;
+                g.appendChild(p);
+                const c = getComputedStyle(p)[prop || 'stroke'];
+                p.remove();
+                return c;
+            };
+            return {
+                of: sel.map((el) => el.getAttribute('data-nfi-of')),
+                stroke: sel.length ? getComputedStyle(sel[0]).stroke : null,
+                before: sel.length ? !!(sel[0].compareDocumentPosition(wire) & Node.DOCUMENT_POSITION_FOLLOWING) : null,
+                drawn: Array.from(wire.querySelectorAll('.nfi-wire')).map((p) => getComputedStyle(p).stroke),
+                tones: ['a', 'b', 'c', 'd'].map((t) => probe('nfi-wire nfi-tone-' + t)),
+                brk: probe('nfi-wire nfi-wire-brk'),
+                blue: probe('', 'stroke', 'var(--blue)'),
+            };
+        });
+        // a closed call: the frame on `id`, before the wire in document
+        // order, and in a colour that is none of the four tones' and not
+        // the break's
+        const expectUnder = (f, id, where) => {
+            expect(f.of, where + ': sanity, one frame, on the picked box').toEqual([id]);
+            expect(f.drawn.length, where + ': sanity, the sketch is drawn').toBeGreaterThan(15);
+            expect(f.drawn.filter((c) => !f.tones.includes(c) && c !== f.brk), where + ': sanity, every stretch in a tone or the break\'s red').toEqual([]);
+            expect(f.before, where + ': the frame comes before the sketch\'s wire').toBe(true);
+            expect(f.tones.concat([f.brk]).filter((c) => c === f.stroke), where + ': the frame (' + f.stroke + ') is in none of the four tones nor the break\'s red').toEqual([]);
+        };
+        for (const theme of ['dark', 'light']) {
+            const { errors, shift } = await openDepot(page, { theme, width: 1440 });
+            // an open call, no sketch: the frame is the selection's blue
+            await page.locator(boxSel('105')).click();
+            let f = await frame();
+            expect(f.of, theme + ', an open call: sanity, one frame, on the picked box').toEqual(['105']);
+            expect(f.drawn, theme + ', an open call: sanity, no sketch').toEqual([]);
+            expect(f.stroke, theme + ', an open call: the frame is the selection\'s blue').toBe(f.blue);
+            // the call closed at its find, and then another box picked
+            const stop = findStop(shift);
+            const r = await stopBox(page, shift, stop);
+            expect(r.code, theme).toBe('found');
+            expectUnder(await frame(), stop, theme + ', the call closed');
+            const other = BOX_IDS.find((id) => id !== stop);
+            await page.locator(boxSel(other)).click();
+            expectUnder(await frame(), other, theme + ', the call closed, another box picked');
+            // and blue again once the next call opens
+            await nextDepot(page, shift);
+            await page.locator(boxSel('105')).click();
+            f = await frame();
+            expect([f.of, f.drawn], theme + ', the next call: sanity').toEqual([['105'], []]);
+            expect(f.stroke, theme + ', the next call: the frame is the selection\'s blue').toBe(f.blue);
             expect(errors).toEqual([]);
         }
     });

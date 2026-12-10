@@ -612,6 +612,10 @@ eleventyExcludeFromCollections: true
         .nfi-node       { fill: var(--bg); stroke: var(--teal); stroke-width: 1.5; }
         .nfi-node-hid   { stroke-dasharray: 2.4 1.8; }
         .nfi-node-brk   { stroke: var(--red); stroke-width: 2.5; }
+        /* the picked box's outline while the sketch shows: drawn under it,
+           in the body text's ink, which is none of the four tones and not
+           the break's red, so a stretch along the box keeps its own colour */
+        .nfi-sel.nfi-sel-sketch { stroke: var(--text); }
         /* a cross drawn small, where a splice that came apart has little
            room round it, takes a thinner stroke so it still reads as a cross */
         .nfi-x-small    { stroke-width: 2; }
@@ -2265,16 +2269,21 @@ eleventyExcludeFromCollections: true
             return { x: best.p[0], y: best.p[1], s: best.ok ? X_HALF : Math.max(X_FLOOR, Math.min(X_HALF, best.room - X_INK)), small: false };
         }
 
-        // The tones of a run of consecutive hops, as strokes hands them
-        // back, each marked broken or not: one of four for each stretch (a
-        // hop, the wire from one mark to the next), which the page paints
-        // with .nfi-tone-a to -d, so one stretch reads apart from the next.
-        // A stretch never takes the tone of the stretch before it, nor,
-        // where four tones allow, the tone of one whose drawn line comes
-        // within TONE_NEAR of its own anywhere (the whole line, under its
-        // marks too; a crossing counts). A broken stretch keeps the break's
-        // red dashes and takes no part: it has no tone (-1), and the
-        // stretch after it has none before it to differ from.
+        // The tones of the wire's hops, as strokes hands them back, each
+        // marked broken or not: one of four for each stretch (a hop, the
+        // wire from one mark to the next), which the page paints with
+        // .nfi-tone-a to -d, so one stretch reads apart from the next. A
+        // stretch never takes the tone of the stretch before it, nor, where
+        // four tones allow, the tone of one whose drawn line comes within
+        // TONE_NEAR of its own anywhere (the whole line, under its marks
+        // too; a crossing counts). Within TONE_NEAR includes TONE_NEAR
+        // itself: the lines are measured unrounded, but each is drawn with
+        // its points rounded to 0.01, which can put a pair exactly
+        // TONE_NEAR apart a hair inside it on the page, so the cut is
+        // TONE_NEAR plus TONE_ROUND, and such a pair is close. A broken
+        // stretch keeps the break's red dashes and takes no part: it has no
+        // tone (-1), and the stretch after it has none before it to differ
+        // from.
         //
         // First, in wire order, each stretch takes the lowest tone that
         // the stretch before it and the close stretches before it leave
@@ -2286,10 +2295,10 @@ eleventyExcludeFromCollections: true
         // colouring, the one in which the least length of line lies within
         // TONE_NEAR of a line of its own tone (each such pair's length
         // along both), its tones renamed in the order they first come
-        // along the wire. So a stretch's tone can change when stretches
-        // are added after it.
+        // along the wire.
         const TONES = ['a', 'b', 'c', 'd'];      // as the page paints them: .nfi-tone-a to -d
         const TONE_NEAR = 6;
+        const TONE_ROUND = 0.01;    // a drawn path's points are rounded to 0.01, so lines TONE_NEAR apart may be drawn just inside it
         const TONE_SLACK = 2;       // a stroke's pieces (STEP long at most) lie within 1 of its curve, so two strokes' distance is within 2 of their lines'
         const TONE_STEPS = 20000;    // the most steps one search takes, so a sketch is never slow to draw
         function tonesOf(hops) {
@@ -2297,6 +2306,7 @@ eleventyExcludeFromCollections: true
             hops.forEach((h, i) => { if (!h.broken) live.push(i); });
             const m = live.length;
             const out = hops.map(() => -1);
+            const cut = TONE_NEAR + TONE_ROUND;     // two lines nearer than this are close
             // a line's pieces filed by the cell (of `size`) their first point is in
             const file = (pts, size) => {
                 const cells = new Map();
@@ -2331,15 +2341,15 @@ eleventyExcludeFromCollections: true
             };
             // each stretch's line as drawn, and finer where it is wanted (FINE apart, and so never
             // more than a hair off its curve)
-            const rough = live.map((i) => file(hops[i].pts, TONE_NEAR + TONE_SLACK + STEP));
+            const rough = live.map((i) => file(hops[i].pts, cut + TONE_SLACK + STEP));
             const fineOf = [];
-            const fine = (a) => fineOf[a] || (fineOf[a] = file(stroke(hops[live[a]].start, hops[live[a]].pieces, null, FINE).pts, TONE_NEAR + FINE));
+            const fine = (a) => fineOf[a] || (fineOf[a] = file(stroke(hops[live[a]].start, hops[live[a]].pieces, null, FINE).pts, cut + FINE));
             const bounds = live.map((i) => hops[i].pts.reduce((b, q) => [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.max(b[2], q[0]), Math.max(b[3], q[1])],
                 [Infinity, Infinity, -Infinity, -Infinity]));
             // the stretches close to each, by place in `live`; and the stretch before each, or -1
             const close = live.map(() => []);
             const prev = live.map((i, a) => (a && live[a - 1] === i - 1 ? a - 1 : -1));
-            const reach = TONE_NEAR + TONE_SLACK;
+            const reach = cut + TONE_SLACK;
             for (let a = 0; a < m; a++) {
                 for (let b = a + 1; b < m; b++) {
                     let near = prev[b] === a;           // the two meet at a mark
@@ -2349,17 +2359,17 @@ eleventyExcludeFromCollections: true
                         const d = Math.min(nearest(rough[a].pts, rough[b], TONE_NEAR - TONE_SLACK), nearest(rough[b].pts, rough[a], TONE_NEAR - TONE_SLACK));
                         // the lines as drawn decide it, where they are clearly near or clearly not
                         near = d < TONE_NEAR - TONE_SLACK || (d < reach &&
-                            Math.min(nearest(fine(a).pts, fine(b), TONE_NEAR), nearest(fine(b).pts, fine(a), TONE_NEAR)) < TONE_NEAR);
+                            Math.min(nearest(fine(a).pts, fine(b), cut), nearest(fine(b).pts, fine(a), cut)) < cut);
                     }
                     if (near) { close[a].push(b); close[b].push(a); }
                 }
             }
-            // how long a run of line A lies within TONE_NEAR of the line filed in F
+            // how long a run of line A lies close to the line filed in F
             const along = (A, F) => {
                 let s = 0;
                 let was = false;
                 for (let k = 0; k < A.length; k++) {
-                    const is = nearest([A[k]], F, TONE_NEAR) < TONE_NEAR;
+                    const is = nearest([A[k]], F, cut) < cut;
                     if (is && was) s += Math.hypot(A[k][0] - A[k - 1][0], A[k][1] - A[k - 1][1]);
                     was = is;
                 }
@@ -2727,6 +2737,14 @@ eleventyExcludeFromCollections: true
                 });
                 if (sk.cross) marks += cross(sk.cross, v.reveal.break.at || v.reveal.break.down, sk.cross.s, sk.cross.small ? 'nfi-x-small' : '');
             }
+            // the picked box's outline. While the sketch shows, it lies under
+            // the whole sketch (every stretch and border, the marks, the
+            // numbers, the cross) and takes .nfi-sel-sketch, an ink no
+            // stretch is drawn in, so a stretch along the box's edge stays
+            // whole and in its own tone. With no sketch it is drawn after the
+            // plan's words and the stopped mark, in the selection's blue.
+            const sel = state.sel && DG[state.sel] ? rect(inset(DG[state.sel].box, -1), sk ? 'nfi-sel nfi-sel-sketch' : 'nfi-sel', state.sel) : '';
+            if (sk) s += sel;
             s += '<g id="nfi-sketch-wire">' + wire + '</g>';
             s += rect(D_PANEL, 'nfi-head');
             // words: the four sides, the halls, the bay
@@ -2758,8 +2776,8 @@ eleventyExcludeFromCollections: true
                 const p = DG[d.id].stop;
                 s += `<path class="nfi-stop" data-nfi-of="${d.id}" d="M${r2(p[0])},${r2(p[1])} h7 v7 h-7 z M${r2(p[0])},${r2(p[1] + 7)} L${r2(p[0] + 7)},${r2(p[1])}"/>`;
             });
-            // the picked box's outline lies under the sketch's marks, so no number is covered
-            if (state.sel && DG[state.sel]) s += rect(inset(DG[state.sel].box, -1), 'nfi-sel', state.sel);
+            // the picked box's outline with no sketch (see above)
+            if (!sk) s += sel;
             s += '<g id="nfi-sketch-marks">' + marks + '</g>';
             return s;
         }
