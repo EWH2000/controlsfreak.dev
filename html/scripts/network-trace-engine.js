@@ -39,7 +39,7 @@
 //
 // WHERE THE RULES WERE MEASURED. tests/network-trace-engine.spec.js holds
 // them (a pure-Node vm loader that loads the two engines together, as the
-// page does). It measures the sixteen numeric odds the rules panel states
+// page does). It measures the fifteen numeric odds the rules panel states
 // against the dealt wire; the panel's "as likely as any other" statements
 // are not measured. It counts the never-events over the calls its test 5
 // deals and requires zero. With its own reading of the plan it checks,
@@ -72,43 +72,45 @@
 // a second for whether a splice in view took the break; a third for the
 // owner's sentence about another trade, and nothing else. The draws in
 // each stream come in a fixed order, used or not.
-//   - The first crew took the rooms in ring order from a first room, one
-//     way round. In half the depots a later job re-fed a stretch of three
-//     to five rooms (never the first crew's first room or last): the
-//     trunk takes them after all the other rooms, from either end.
-//   - The three heaters run along the hall ceiling (the heater run) and
-//     the four air handlers along the mezzanine (the bank), each before
-//     the first room, between any two or after the last, wired from
-//     either end. Two times in three the last room before the heaters is
-//     on the side of the first heater reached; one time in four the bank
-//     comes straight after the heaters; otherwise each sits anywhere.
-//   - Numbers: rooms are MAC 1 to 16 round the ring from a seam (half the
-//     time where the trunk starts), rising with the wire three times in
-//     four; heaters MAC 21 to 23 and air handlers 31 to 34, each set
-//     rising along the wire three times in four. In one depot in four a
-//     stretch of four or five rooms has its numbers shuffled, if at least
-//     three rooms of the stretch still have a MAC.
+//   - From the panel every trunk goes up to the four air handlers along
+//     the mezzanine (the bank) first, wired from either end, then down to
+//     the rooms. The first crew took the rooms in ring order from a first
+//     room, one way round. In half the depots a later job re-fed a stretch
+//     of three to five rooms (never the first crew's first room or last):
+//     the trunk takes them after all the other rooms, from either end.
+//   - The three heaters run along the hall ceiling (the heater run),
+//     wired from either end, and always after a room: between two rooms
+//     or after the last, so a room always follows the bank. Two times in
+//     three the last room before the heaters is on the side of the first
+//     heater reached; otherwise the heater run comes after any room.
+//   - Numbers: the air handlers are MAC 1 to 4; the rooms MAC 5 to 20
+//     round the ring from a seam (half the time at the trunk's first
+//     room), rising with the wire three times in four; the heaters MAC 21
+//     to 23. The air handlers' and the heaters' numbers each rise along
+//     the wire three times in four. In one depot in four a stretch of four
+//     or five rooms has its numbers shuffled, if at least three rooms of
+//     the stretch still have a MAC.
 //   - One, two or three rooms (3, 4 and 3 depots in ten) have an IP
 //     controller: off the trunk, online, no MAC. Above each the old trunk
 //     is spliced through, or ends if nothing came after. One splice in
 //     four is well hidden, and a stop there shows nothing.
 //   - The break: at least three trunk boxes stay online and three go
-//     offline, and never between two heaters or two air handlers. On one
-//     call in three where a splice that shows can take it within those
-//     limits, one such splice has come apart; otherwise a cable broke
-//     between two places the trunk shows. A well-hidden splice never
-//     comes apart (the owner, 2026-12-02: "A hidden splice should never
-//     be the problem, if it's hidden, it's good workmanship and should
-//     stay together.").
-//   - Someone on site says one thing, and it is true: whether a later job
-//     happened, where the trunk comes off the mezzanine, or where it goes
-//     first. The one exception is a side of rooms first, which is said
-//     only as "I think" and is right nine times in ten. On one
-//     call in four that has both a right and a wrong side with a box
-//     offline, the owner instead says another trade had the ceiling open
-//     along a side, a right side three times in four (the owner,
-//     2026-12-02: "I would say it's a 75% chance that's where the break
-//     is if the devices there are offline").
+//     offline, and never between two heaters or two air handlers, so the
+//     bank, the trunk's first four boxes, is always online. On one call in
+//     three where a splice that shows can take it within those limits,
+//     one such splice has come apart; otherwise a cable broke between two
+//     places the trunk shows. A well-hidden splice never comes apart (the
+//     owner, 2026-12-02: "A hidden splice should never be the problem, if
+//     it's hidden, it's good workmanship and should stay together.").
+//   - Someone on site says one thing, and it is true unless it is said
+//     with "I think": whether a later job happened or not, or the side of
+//     rooms the trunk comes down to from the mezzanine, said outright as a
+//     memory or as "I think" (right nine times in ten). On one call in
+//     four that has both a right and a wrong side with a box offline, the
+//     owner instead says another trade had the ceiling open along a side,
+//     a right side three times in four (the owner, 2026-12-02: "I would
+//     say it's a 75% chance that's where the break is if the devices
+//     there are offline").
 // The rules panel (LEVEL4.rules) states each of these to the player.
 //
 // ── THE LINE (dirKey, phrase) ────────────────────────────────────────
@@ -137,12 +139,12 @@
 // by playing a copy of the call with PERSON, so a page waits on one
 // call's reading at a time and never on a stop. How long that wait is
 // depends on the seed, because the copy replays the careful trace, which
-// re-reads the screen at every stop. A reviewer timed 24,000 opens on
-// seeds spread over the whole 32-bit range, in Node on a desktop: median
-// 5 ms, one in a hundred over about 0.2 s, 28 over half a second, and the
-// slowest 1.5 s, a bound on that sample only. A phone is slower. The
+// re-reads the screen at every stop. Timed over 24,000 opens on seeds
+// spread over the whole 32-bit range, in Node on a desktop: median under
+// a millisecond, one in a hundred over about 0.08 s, 27 over 0.2 s, and
+// the slowest 0.36 s, a bound on that sample only. A phone is slower. The
 // typed columns the reader grows for this (open(), below) are kept for
-// the next open and never shrunk: about 16 MB of them after that sweep.
+// the next open and never shrunk: about 11 MB of them after that sweep.
 // A find's line ends with the score: "One stop." or "N stops.", then "A
 // careful trace takes the same here." or "... takes P here." (plus a
 // sentence of advice when the player took more). After call 6 the line
@@ -219,7 +221,7 @@
 //                view() does not carry it. `plan` and `ruleGroups` are on
 //                the Level 4 row only, so a page branches on the row, never
 //                on a level number.
-//     OPENING    { 1: 9, 2: 36, 3: 291, 4: 434 }, the seed each level
+//     OPENING    { 1: 9, 2: 36, 3: 291, 4: 9 }, the seed each level
 //                opens on (Levels 1 to 3 as NetworkIsolation.OPENING)
 //     PLAN       the depot: { boxes: [{ id, kind ('room' | 'heater' |
 //                'bank'), side, x, y, label, short }] in list order,
@@ -361,6 +363,11 @@ const NetworkTrace = (function () {
     //   HH:<side>       the next heater, along the hall ceiling
     //   M               the mezzanine, from a room or a heater
     //   B:<end>         the next air handler along the bank
+    // On the wire the bank comes first and a room follows it, so a line at
+    // an air handler only says where the wire goes on (B, or S to the first
+    // room), and only the first room's line names the mezzanine (M, coming
+    // in). phrase() words every key both ways all the same: table(), below,
+    // words every key in both directions to read a line back.
     // endWord: along a south or north hall, or the bank, east or west; along
     // a west or east hall, north or south.
     function endWord(from, to) {
@@ -390,13 +397,13 @@ const NetworkTrace = (function () {
             return out ? 'down to the ' + SIDEWORD[p[1]] + ' side' : 'from the ' + SIDEWORD[p[1]] + ' side below';
         }
         if (p[0] === 'H') {
-            // From a room or an air handler the wire only ever meets the
-            // heater run at one of its two ends (UH-1 or UH-3), so the
-            // phrase says so; "the hall" alone read as the heater in this
-            // room's own hall. No comma: a find carries the same words
-            // mid-sentence.
-            if (f.kind === 'room') return out ? 'out into the hall to one end of the heater run' : 'from one end of the heater run in the hall';
-            return out ? 'down into the hall to one end of the heater run' : 'from one end of the heater run in the hall below';
+            // From a room the wire only ever meets the heater run at one of
+            // its two ends (UH-1 or UH-3), so the phrase says so; "the hall"
+            // alone read as the heater in this room's own hall. No comma: a
+            // find carries the same words mid-sentence. The bank never meets
+            // the heater run (a room always follows it), so these are the
+            // words for every H.
+            return out ? 'out into the hall to one end of the heater run' : 'from one end of the heater run in the hall';
         }
         if (p[0] === 'HH') return 'along the hall ceiling ' + (out ? 'to the ' : 'from the ') + SIDEWORD[p[1]] + ' hall';
         if (p[0] === 'M') return out ? 'up to the mezzanine' : 'from the mezzanine';
@@ -408,9 +415,8 @@ const NetworkTrace = (function () {
     // and nothing overrides them. ─────────────────────────────────────
     const DEFAULTS = Object.freeze({
         P_LATER: 0.5,         // a later job re-fed a stretch
-        P_PATTERN: 0.25,      // the bank comes straight after the hall heaters
-        P_UHSIDE: 2 / 3,      // the last room before the heaters is on the first heater's side (the bank can sit between them)
-        P_SEAM: 0.5,          // the numbering starts at the trunk's first room
+        P_UHSIDE: 2 / 3,      // the last room before the heaters is on the first heater's side
+        P_SEAM: 0.5,          // the rooms' numbering starts at the trunk's first room
         P_NUMDIR: 0.75,       // the room numbers go up the way the wire runs
         P_UNITDIR: 0.75,      // the heaters' and air handlers' numbers go up along the wire
         P_NORHYME: 0.25,      // a stretch with its numbers in no order
@@ -439,24 +445,26 @@ const NetworkTrace = (function () {
     }
     const U_RUN = { 1: [16, 17, 18], '-1': [18, 17, 16] };
     const M_RUN = { 1: [19, 20, 21, 22], '-1': [22, 21, 20, 19] };
-    // The wire: the room order R with the heater run at gap gU and the bank
-    // at gap gM (gap g sits before R[g]; gap 16 is after the last room).
-    function wireOf(R, gU, dirU, gM, dirM, uFirst) {
-        const W = [];
+    // The wire: from the panel up to the bank first, wired from end dirM,
+    // then the room order R with the heater run at gap gU. Gap g sits
+    // before R[g], and the heater run's gaps are 1 to 16 (gap 16 is after
+    // the last room), so a room always follows the bank. The bank first on
+    // every trunk is a rule the owner agreed to on 2026-12-09, for his
+    // reason: "MAC1 is almost always the easiest to find, normally in a
+    // mechanical space or near the end of a building".
+    function wireOf(R, gU, dirU, dirM) {
+        const W = M_RUN[dirM].slice();
         for (let g = 0; g <= 16; g++) {
-            const u = g === gU ? U_RUN[dirU] : null;
-            const m = g === gM ? M_RUN[dirM] : null;
-            if (u && m) { if (uFirst) { W.push.apply(W, u); W.push.apply(W, m); } else { W.push.apply(W, m); W.push.apply(W, u); } }
-            else if (u) W.push.apply(W, u);
-            else if (m) W.push.apply(W, m);
+            if (g === gU) W.push.apply(W, U_RUN[dirU]);
             if (g < 16) W.push(R[g]);
         }
         return W;
     }
     // MAC of the room at ring position p, numbered from the seam edge
-    // (between positions e and e+1) going numDir.
+    // (between positions e and e+1) going numDir: the rooms are MAC 5 to 20
+    // (the air handlers have 1 to 4).
     function ringMac(p, e, numDir) {
-        return numDir === 1 ? ((p - (e + 1) + 32) % 16) + 1 : ((e - p + 32) % 16) + 1;
+        return numDir === 1 ? ((p - (e + 1) + 32) % 16) + 5 : ((e - p + 32) % 16) + 5;
     }
 
     // next: the stream that deals the wire, the numbers, the replaced rooms,
@@ -483,12 +491,20 @@ const NetworkTrace = (function () {
             const gaps = [];
             for (let g = 1; g <= 16; g++) if (NODES[R[g - 1]].side === side) gaps.push(g);
             gU = gaps[Math.floor(ru2 * gaps.length)];
-        } else gU = Math.floor(ru3 * 17);
-        const rp = next(); const rm = next(); const ro = next();
-        let gM; let uFirst = true;
-        if (rp < opt.P_PATTERN) gM = gU;
-        else { gM = Math.floor(rm * 17); if (gM === gU) uFirst = ro < 0.5; }
-        const W = wireOf(R, gU, dirU, gM, dirM, uFirst);
+        } else {
+            // One draw, sixteen places (gaps 1 to 16) equally likely: where
+            // the draw times 17 is 1 or more, its whole part is the gap, and
+            // the first seventeenth of the draw is spread over the sixteen,
+            // so each gap gets 1/17 + 1/(17 * 16) = 1/16.
+            const g17 = ru3 * 17;
+            gU = g17 >= 1 ? Math.floor(g17) : 1 + Math.floor(g17 * 16);
+        }
+        // Three draws that place nothing, taken in their turn. They hold
+        // every later draw at its place in the stream: without them every
+        // seed deals a different depot, and each figure the specs write out
+        // for a seed moves.
+        next(); next(); next();
+        const W = wireOf(R, gU, dirU, dirM);
 
         // numbers
         const entryEdge = d === 1 ? (k + 15) % 16 : k;
@@ -500,7 +516,7 @@ const NetworkTrace = (function () {
         const uUp = next() < opt.P_UNITDIR;
         const mUp = next() < opt.P_UNITDIR;
         U_RUN[dirU].forEach((n, i) => { mac[n] = uUp ? 21 + i : 23 - i; });
-        M_RUN[dirM].forEach((n, i) => { mac[n] = mUp ? 31 + i : 34 - i; });
+        M_RUN[dirM].forEach((n, i) => { mac[n] = mUp ? 1 + i : 4 - i; });
 
         // replaced rooms
         const rc = next();
@@ -578,22 +594,16 @@ const NetworkTrace = (function () {
                     // it, so the owner sets those apart and says only what the deal means: no later job re-fed rooms
                     : { who: 'Building owner', text: 'Other than replacing what failed, no outfit has come back and re-fed any of the rooms.', asserts: { type: 'later', value: false } });
             } else if (kind === 1) {
-                const i = W.indexOf(M_RUN[dirM][3]);
-                const nx = i + 1 < W.length ? W[i + 1] : null;
-                if (nx === null) says.push({ who: 'A tech who has been here', text: 'The air handlers were the last thing on that trunk.', asserts: { type: 'bankExit', to: 'end' } });
-                else if (isUH(nx)) says.push({ who: 'A tech who has been here', text: 'I remember the trunk coming off the mezzanine and down into the hall heaters.', asserts: { type: 'bankExit', to: 'hall' } });
-                else says.push({ who: 'A tech who has been here', text: 'I remember the trunk coming off the mezzanine and down to the ' + SIDEWORD[NODES[nx].side] + ' side.', asserts: { type: 'bankExit', to: NODES[nx].side } });
+                const nx = W[4];                                    // the first box after the bank, always a room
+                says.push({ who: 'A tech who has been here', text: 'I remember the trunk coming off the mezzanine and down to the ' + SIDEWORD[NODES[nx].side] + ' side.', asserts: { type: 'bankExit', to: NODES[nx].side } });
             } else {
-                const f = W[0];
+                // the same fact as the memory above, said by a tech who is less sure
+                const f = W[4];
                 const rq3 = draws2[0]; const rq4 = draws2[1];
-                if (isUH(f)) says.push({ who: 'A tech who has been here', text: 'From the panel the trunk goes to the hall heaters first.', asserts: { type: 'first', to: 'hall' } });
-                else if (isAH(f)) says.push({ who: 'A tech who has been here', text: 'From the panel the trunk goes up to the mezzanine first.', asserts: { type: 'first', to: 'bank' } });
-                else {
-                    // a memory, and worded as one: right P_THINK of the time (nine times in ten); wrong, any other side
-                    let side = NODES[f].side;
-                    if (rq3 >= opt.P_THINK) { const others = ['N', 'E', 'S', 'W'].filter((x) => x !== side); side = others[Math.floor(rq4 * 3)]; }
-                    says.push({ who: 'A tech who has been here', text: 'I think the trunk drops into the ' + SIDEWORD[side] + ' side first, but do not hold me to it.', asserts: { type: 'thinkFirst', to: side } });
-                }
+                // worded as a memory: right P_THINK of the time (nine times in ten); wrong, any other side
+                let side = NODES[f].side;
+                if (rq3 >= opt.P_THINK) { const others = ['N', 'E', 'S', 'W'].filter((x) => x !== side); side = others[Math.floor(rq4 * 3)]; }
+                says.push({ who: 'A tech who has been here', text: 'I think the trunk comes off the mezzanine and down to the ' + SIDEWORD[side] + ' side, but do not hold me to it.', asserts: { type: 'thinkFirst', to: side } });
             }
         }
         // Where another trade has been working: what happened in the building,
@@ -627,7 +637,7 @@ const NetworkTrace = (function () {
         // truth() hands to the spec.
         return {
             trade: trade, tradeCan: tradeCan, offSides: offSides, uUp: uUp, mUp: mUp,
-            d: d, k: k, later: later, R: R, gU: gU, dirU: dirU, gM: gM, dirM: dirM, uFirst: uFirst, W: W,
+            d: d, k: k, later: later, R: R, gU: gU, dirU: dirU, dirM: dirM, W: W,
             seamEdge: seamEdge, numDir: numDir, mac: mac, ip: ip, noRhyme: noRhyme, tb: tb, t: t,
             L: L, F: F, lNode: lNode, fNode: fNode, at: at, canSplice: spl.length, says: says,
         };
@@ -649,37 +659,44 @@ const NetworkTrace = (function () {
         // A short heading for each rules paragraph, in the same order. One to
         // three words each, and no claim of their own: each names what its
         // paragraph is about. view() carries them as `heads`.
-        heads: ['The list', 'These depots', 'The rooms', 'Heaters, air handlers', 'The numbers', 'A later job', 'Replaced rooms', 'The break',
+        heads: ['The list', 'These depots', 'Start, rooms', 'Air handlers, heaters', 'The numbers', 'A later job', 'Replaced rooms', 'The break',
                 'Splices', 'A stop', 'People on site', 'Another trade', 'Everything else'],
         rules: [
             'The list is each depot\'s supervisor report, every controller, online or offline, with its address: a MAC on the trunk, or an IP address where a failed controller was replaced. ' +
                 'The panel in the bay, where the trunk starts, is not listed.',
             'Every depot has the same plan and its own wire. ' +
                 'The odds here are for these depots only. Real sites differ: tidier work hides more splices and keeps its numbers in better order.',
-            // True where it stands: how the first crew ran the rooms. The
-            // paragraphs after it say what interrupts that and what changed.
-            'The first crew took the rooms in ring order: from any room, one way round, to the room beside it. ' +
+            // True where it stands: every trunk goes to the bank first, then
+            // the first crew ran the rooms. The paragraphs after it say what
+            // interrupts that and what changed.
+            'From the panel every trunk goes up to the mezzanine first, to the four air handlers, then comes down to the rooms. ' +
+                'The first crew took the rooms in ring order: from any room, one way round, to the room beside it. ' +
                 'Interruptions and later changes follow.',
-            // "The heater run" is the three heaters and "the bank" the four
-            // air handlers; "each" in the Otherwise sentence is those two.
-            'The trunk also takes the three hall heaters, one after another along the hall ceiling (the heater run), and the four air handlers, likewise along the mezzanine (the bank). ' +
-                'Each can sit before the first room, between any two (re-fed or replaced rooms too) or after the last, wired from either end. ' +
-                'Two times in three the last room before the heaters is on the side of the first heater reached. One time in four the bank comes straight after the heaters. ' +
-                'Otherwise each sits anywhere, those places included.',
+            // "One on that side included": the rooms the side rule picks from
+            // are among "any room" too.
+            'The four air handlers are wired one after another along the mezzanine (the bank), from either end. ' +
+                'The trunk also takes the three hall heaters, one after another along the hall ceiling (the heater run), wired from either end. ' +
+                'The heater run always comes after a room: between two rooms (re-fed or replaced rooms too) or after the last. ' +
+                'Two times in three the last room before the heaters is on the side of the first heater reached. ' +
+                'Otherwise the heater run comes after any room, one on that side included.',
             // The two exceptions are named before anything leans on them, so
             // the first room's number is claimed only with them set aside.
             // "Out of order", since a stretch can come out exactly reversed.
-            'The rooms are MAC 1 to 16 in order round the ring, with two exceptions. A replaced room has no MAC. ' +
+            'The air handlers are MAC 1 to 4. The rooms are MAC 5 to 20 in order round the ring, with two exceptions. A replaced room has no MAC. ' +
                 'In one depot in four a stretch of four or five rooms has its own numbers out of order, if at least three of them still have a MAC. ' +
-                'Half the time the numbering starts where the trunk does (its first room is MAC 1, or 16 if the numbers run against the wire, exceptions aside); otherwise at any room. ' +
-                'Three times in four the numbers rise the way the wire runs. The heaters are MAC 21 to 23 and the air handlers 31 to 34; each set rises along the wire three times in four.',
+                'Half the time the rooms\' numbering starts at the trunk\'s first room (it is MAC 5, or 20 if the numbers run against the wire, exceptions aside); otherwise at any room. ' +
+                'Three times in four the rooms\' numbers rise the way the wire runs. The heaters are MAC 21 to 23. ' +
+                'The air handlers\' numbers and the heaters\' each rise along the wire three times in four.',
             'In half the depots a later job re-fed a stretch of three, four or five rooms, never the first crew\'s first room or last: the trunk takes them after all the other rooms, from either end, numbers as they were.',
             // "Finds" is kept for finding the break: a stop at a replaced room
             // SHOWS the splice or the end.
             'Three depots in ten have one room with an IP controller, four have two, three have three. Each is off the trunk and stays online. ' +
                 'Above such a room the old trunk is spliced through, or ends if nothing came after. ' +
                 'Three times in four a stop there shows the splice or the end. Otherwise it is well hidden: the stop shows nothing.',
-            'A break takes every controller past it on the trunk offline and none before it. At least three on the trunk stay online and three go offline, and no break is between two hall heaters or two air handlers.',
+            // The last sentence follows from the two before it and the bank
+            // first on every trunk; it is said so nobody has to work it out.
+            'A break takes every controller past it on the trunk offline and none before it. At least three on the trunk stay online and three go offline, and no break is between two hall heaters or two air handlers. ' +
+                'So the air handlers, the first four on every trunk, are always online.',
             // The owner: "A hidden splice should never be the problem, if it's
             // hidden, it's good workmanship and should stay together." The
             // share is stated over the splices that show.
@@ -694,7 +711,7 @@ const NetworkTrace = (function () {
                 'That is a place on the plan (a side, the hall, the mezzanine), never a box\'s name; sometimes only one box fits. ' +
                 'Where the trunk ends, a miss says so, unless the end is well hidden.',
             'On every call the owner, or a tech who has been here, says one thing. It is true unless they say "I think": then they are right nine times in ten, and when wrong they name any other side. ' +
-                'They say "I think" only about which side of rooms the trunk drops into first. A tech who puts the heaters or the mezzanine first says so outright.',
+                'A tech says which side of rooms the trunk comes down to from the mezzanine: one who remembers it says so outright, and one who is less sure says "I think".',
             // The owner: "I would say it's a 75% chance that's where the break is
             // if the devices there are offline". The sentence is dealt only where
             // a side with a controller offline could be right and another could
@@ -706,7 +723,7 @@ const NetworkTrace = (function () {
                 'He names only a side where a room, or the heater in its hall (the south side has none), is offline. ' +
                 'Three times in four that side is right: a stop at some room on it, online or offline, or at that heater, finds the break. ' +
                 'He says this only where at least one such side is right and another is wrong, and then on one call in four, in place of the call\'s other sentence.',
-            'Where no odds are given, every choice is as likely as any other: the first room, which way round, where the heaters and the bank sit and from which end, ' +
+            'Where no odds are given, every choice is as likely as any other: the first room, which way round, where the heaters sit, from which end they and the bank are wired, ' +
                 'a later job\'s length, then its rooms, the stretch out of order, the rooms replaced, the splice that came apart, ' +
                 'which two controllers side by side on the trunk a broken cable lies between, then which cable where splices that show divide it, ' +
                 'which right or wrong side the owner names, and otherwise what the person on site happens to know.',
@@ -726,12 +743,12 @@ const NetworkTrace = (function () {
     if (LEVEL4.heads.length !== LEVEL4.rules.length) throw new Error('NetworkTrace: a heading for every rules paragraph');
     const LEVELS = Object.freeze(NI.LEVELS.concat([LEVEL4]));
 
-    // The seed each level opens on. Level 4 opens on seed 434, picked to
-    // show the level: along a careful trace's own stops it has a miss on
-    // each side of a break, a stop that shows nothing, a find past a
-    // well-hidden splice and a splice in view come apart, and no call over
-    // four stops. The spec pins all of that.
-    const OPENING = deepFreeze({ 1: NI.OPENING[1], 2: NI.OPENING[2], 3: NI.OPENING[3], 4: 434 });
+    // The seed each level opens on. Level 4 opens on seed 9, the lowest
+    // seed that shows the level: along a careful trace's own stops it has a
+    // miss on each side of a break, a stop that shows nothing, a find past
+    // a well-hidden splice and a splice in view come apart, and no call
+    // over four stops. The spec pins all of that.
+    const OPENING = deepFreeze({ 1: NI.OPENING[1], 2: NI.OPENING[2], 3: NI.OPENING[3], 4: 9 });
 
     const isTrace = (shift) => shift !== null && typeof shift === 'object' && shift.level === 4;
     // The Level 4 path's one shape check, constant time (it walks nothing):
@@ -1140,24 +1157,21 @@ const NetworkTrace = (function () {
         let hit;
         if (/re-fed some of the rooms/.test(text)) return { type: 'later', value: true };
         if (/no outfit has come back and re-fed any of the rooms/.test(text)) return { type: 'later', value: false };
-        if (/The air handlers were the last thing on that trunk/.test(text)) return { type: 'bankExit', to: 'end' };
-        if (/coming off the mezzanine and down into the hall heaters/.test(text)) return { type: 'bankExit', to: 'hall' };
         if ((hit = /coming off the mezzanine and down to the (north|east|south|west) side/.exec(text))) return { type: 'bankExit', to: SIDE_OF[hit[1]] };
-        if (/the trunk goes to the hall heaters first/.test(text)) return { type: 'first', to: 'hall' };
-        if (/the trunk goes up to the mezzanine first/.test(text)) return { type: 'first', to: 'bank' };
-        if ((hit = /I think the trunk drops into the (north|east|south|west) side first/.exec(text))) return { type: 'thinkFirst', to: SIDE_OF[hit[1]] };
+        if ((hit = /I think the trunk comes off the mezzanine and down to the (north|east|south|west) side/.exec(text))) return { type: 'thinkFirst', to: SIDE_OF[hit[1]] };
         if ((hit = /had the ceiling open along the (north|east|south|west) side/.exec(text))) return { type: 'trade', to: SIDE_OF[hit[1]] };
         return null;
     }
 
     // ── PERSON: the careful trace ────────────────────────────────────
-    // A wire is (room order, gU, dirU, gM, dirM, uFirst): a PARENT. A MICRO
-    // adds which of the replaced rooms in the break's gap show their splice,
-    // and where in that gap the break is: in one of the pieces of cable
-    // between the places the trunk shows, or AT a splice in view that has
-    // come apart (a micro with mL === mF: only a stop at that room finds it).
-    // A micro's weight is the chance of its wire and break under the stated
-    // odds, given the screen.
+    // A wire is (room order, gU, dirU, dirM): a PARENT. The bank is first on
+    // every wire, so where it sits is not a choice, and the heater run's gap
+    // gU is 1 to 16. A MICRO adds which of the replaced rooms in the break's
+    // gap show their splice, and where in that gap the break is: in one of
+    // the pieces of cable between the places the trunk shows, or AT a splice
+    // in view that has come apart (a micro with mL === mF: only a stop at
+    // that room finds it). A micro's weight is the chance of its wire and
+    // break under the stated odds, given the screen.
     //
     // Two of the stated rules need care. A well-hidden splice never comes
     // apart, and on one call in three where a splice IN VIEW can take the
@@ -1204,68 +1218,49 @@ const NetworkTrace = (function () {
         return { seam: seam, numDir: numDir, uObs: mac[16] < mac[18] ? 1 : -1, mObs: mac[19] < mac[22] ? 1 : -1 };
     }
 
-    function nextNode(room, gU, dU, gM, dM, uF, n) {
+    // The box after n, and the box before it, on the wire (room order, gU,
+    // dU, dM); -1 past either end. The bank is the wire's first four boxes.
+    function nextNode(room, gU, dU, dM, n) {
         const U = U_RUN[dU]; const M = M_RUN[dM];
         if (n < 16) {
             const g = room.pos[n] + 1;
-            if (gU === g && gM === g) return uF ? U[0] : M[0];
             if (gU === g) return U[0];
-            if (gM === g) return M[0];
             return g < 16 ? room.R[g] : -1;
         }
         if (n <= 18) {
             const j = U.indexOf(n);
             if (j < 2) return U[j + 1];
-            if (gM === gU && uF) return M[0];
             return gU < 16 ? room.R[gU] : -1;
         }
         const j = M.indexOf(n);
         if (j < 3) return M[j + 1];
-        if (gM === gU && !uF) return U[0];
-        return gM < 16 ? room.R[gM] : -1;
+        return room.R[0];
     }
-    function prevNode(room, gU, dU, gM, dM, uF, n) {
+    function prevNode(room, gU, dU, dM, n) {
         const U = U_RUN[dU]; const M = M_RUN[dM];
         if (n < 16) {
             const g = room.pos[n];
-            if (gU === g && gM === g) return uF ? M[3] : U[2];
             if (gU === g) return U[2];
-            if (gM === g) return M[3];
-            return g > 0 ? room.R[g - 1] : -1;
+            return g > 0 ? room.R[g - 1] : M[3];
         }
         if (n <= 18) {
             const j = U.indexOf(n);
             if (j > 0) return U[j - 1];
-            if (gM === gU && !uF) return M[3];
-            return gU > 0 ? room.R[gU - 1] : -1;
+            return room.R[gU - 1];
         }
         const j = M.indexOf(n);
-        if (j > 0) return M[j - 1];
-        if (gM === gU && uF) return U[2];
-        return gM > 0 ? room.R[gM - 1] : -1;
+        return j > 0 ? M[j - 1] : -1;
     }
 
-    function saysHolds(a, room, gU, gM, uF) {
+    // The side of rooms the trunk comes down to from the mezzanine: the
+    // side of the first room, which always follows the bank.
+    function saysHolds(a, room) {
         if (a.type === 'later') return a.value === !!room.later;
-        if (a.type === 'bankExit') {
-            let to;
-            if (gM === gU && !uF) to = 'hall';
-            else if (gM < 16) to = SIDE[room.R[gM]];
-            else to = 'end';
-            return a.to === to;
-        }
-        if (a.type === 'first') {
-            let to;
-            if (gU === 0 && (gM !== 0 || uF)) to = 'hall';
-            else if (gM === 0) to = 'bank';
-            else to = SIDE[room.R[0]];
-            return a.to === to;
-        }
+        if (a.type === 'bankExit') return a.to === SIDE[room.R[0]];
         return true;
     }
-    // A memory worded as one: how well this wire fits it.
-    function thinkWeight(a, room, gU, gM, od) {
-        if (gU === 0 || gM === 0) return 0;            // the trunk's first box would be a unit: they would have said so
+    // The same fact said with "I think": how well this wire fits it.
+    function thinkWeight(a, room, od) {
         return SIDE[room.R[0]] === a.to ? od.P_THINK : (1 - od.P_THINK) / 3;
     }
 
@@ -1276,14 +1271,14 @@ const NetworkTrace = (function () {
     let CAP_P = 1 << 16; let CAP_M = 1 << 16;
     let B = null;
     function alloc() {
-        B = { pRoom: new Int16Array(CAP_P), pgU: new Int8Array(CAP_P), pdU: new Int8Array(CAP_P), pgM: new Int8Array(CAP_P), pdM: new Int8Array(CAP_P),
-              puF: new Int8Array(CAP_P), pL: new Int8Array(CAP_P), pF: new Int8Array(CAP_P), plo: new Int8Array(CAP_P), phi: new Int8Array(CAP_P), pCand: new Int8Array(CAP_P),
+        B = { pRoom: new Int16Array(CAP_P), pgU: new Int8Array(CAP_P), pdU: new Int8Array(CAP_P), pdM: new Int8Array(CAP_P),
+              pL: new Int8Array(CAP_P), pF: new Int8Array(CAP_P), plo: new Int8Array(CAP_P), phi: new Int8Array(CAP_P), pCand: new Int8Array(CAP_P),
               mPar: new Int32Array(CAP_M), mL: new Int8Array(CAP_M), mF: new Int8Array(CAP_M), mMask: new Int8Array(CAP_M), mK: new Int8Array(CAP_M), w: new Float64Array(CAP_M) };
     }
     function growP() {
         CAP_P *= 2;
         const o = B;
-        for (const k of ['pRoom', 'pgU', 'pdU', 'pgM', 'pdM', 'puF', 'pL', 'pF', 'plo', 'phi', 'pCand']) { const a = new o[k].constructor(CAP_P); a.set(o[k]); o[k] = a; }
+        for (const k of ['pRoom', 'pgU', 'pdU', 'pdM', 'pL', 'pF', 'plo', 'phi', 'pCand']) { const a = new o[k].constructor(CAP_P); a.set(o[k]); o[k] = a; }
     }
     function growM() {
         CAP_M *= 2;
@@ -1332,7 +1327,9 @@ const NetworkTrace = (function () {
         const num = readNumbers(view);
         let nOff = 0;
         for (let p = 0; p < 16; p++) if (st[p] === 0) nOff++;
-        const sU = st[16]; const sM = st[19];
+        const sU = st[16];
+        // the bank, first on every trunk, is always online: a screen with it offline fits no wire
+        const bankOn = st[19] === 1 && st[20] === 1 && st[21] === 1 && st[22] === 1;
         const saysAll = view.says.map((q) => readSays(q.text)).filter((a) => a);
         const says = saysAll.filter((a) => a.type !== 'thinkFirst' && a.type !== 'trade');
         const thinks = saysAll.filter((a) => a.type === 'thinkFirst');
@@ -1347,7 +1344,7 @@ const NetworkTrace = (function () {
         for (let p = 0; p < 16; p++) if (st[p] === 2) ipIdx[p] = nIpAll++;
         const HT = hTables(od);
         const cntR = new Int8Array(17);
-        for (let ri = 0; ri < ROOMS.length; ri++) {
+        for (let ri = 0; bankOn && ri < ROOMS.length; ri++) {
             const room = ROOMS[ri];
             const R = room.R;
             // offline rooms must be the tail of the room order (replaced rooms say nothing)
@@ -1365,77 +1362,71 @@ const NetworkTrace = (function () {
             for (let g = 0; g < 16; g++) cntR[g + 1] = cntR[g] + (st[R[g]] === 2 ? 0 : 1);
             const ipJ = [];                      // where the replaced rooms sit in this room order
             for (let g = 0; g < 16; g++) if (st[R[g]] === 2) ipJ.push(g);
-            const uLo = sU === 1 ? 0 : iOn + 1; const uHi = sU === 1 ? iOff : 16;
-            const mLo = sM === 1 ? 0 : iOn + 1; const mHi = sM === 1 ? iOff : 16;
-            for (let gU = uLo; gU <= uHi; gU++) for (let gM = mLo; gM <= mHi; gM++) {
-                for (let uf = 1; uf >= (gU === gM ? 0 : 1); uf--) {
-                    const uF = uf === 1;
-                    const uBefore = gU < gM || (gU === gM && uF);
-                    if (sU === 1 && sM === 0 && !uBefore) continue;
-                    if (sU === 0 && sM === 1 && uBefore) continue;
-                    if (says.length) { let ok = true; for (let q = 0; q < says.length; q++) if (!saysHolds(says[q], room, gU, gM, uF)) { ok = false; break; } if (!ok) continue; }
-                    // how many places the break may be on this wire (the rules: three stay online,
-                    // three go offline, never inside the heater run or the bank)
-                    const aU = cntR[gU] + (uBefore ? 0 : 4); const aM = cntR[gM] + (uBefore ? 3 : 0);
-                    let allowed = nb - 2 * MS + 1;
-                    for (let t = aU + 1; t <= aU + 2; t++) if (t >= MS && t <= nb - MS) allowed--;
-                    for (let t = aM + 1; t <= aM + 3; t++) if (t >= MS && t <= nb - MS) allowed--;
-                    // which splices could take the break on this wire if in view (three boxes online before it,
-                    // three offline after), as a bit each (cand) and a count; how many of them ARE in view is
-                    // not on the screen, so the chance of a cable or of a splice is read from HT where the micros are made
-                    let nS = 0; let cand = 0;
-                    for (let q = 0; q < ipJ.length; q++) { const tJ = cntR[ipJ[q]] + (gU <= ipJ[q] ? 3 : 0) + (gM <= ipJ[q] ? 4 : 0); if (tJ >= MS && tJ <= nb - MS) { nS++; cand |= 1 << ipIdx[R[ipJ[q]]]; } }
-                    let pGM0 = 1;
-                    for (let q = 0; q < thinks.length; q++) pGM0 *= thinkWeight(thinks[q], room, gU, gM, od);
-                    if (pGM0 === 0) continue;
-                    const pGM = pGM0 * (gM === gU ? (uF ? od.P_PATTERN + (1 - od.P_PATTERN) / 34 : (1 - od.P_PATTERN) / 34) : (1 - od.P_PATTERN) / 17);
-                    for (let dU = 1; dU >= -1; dU -= 2) {
-                        const firstSide = dU === 1 ? 'W' : 'E';
-                        const pGU = (gU >= 1 && SIDE[R[gU - 1]] === firstSide ? od.P_UHSIDE / 3 : 0) + (1 - od.P_UHSIDE) / 17;
-                        const wU = pGU * (num.uObs === dU ? od.P_UNITDIR : 1 - od.P_UNITDIR);
-                        for (let dM = 1; dM >= -1; dM -= 2) {
-                            const w = wR * pGM * wU * 0.25 * (num.mObs === dM ? od.P_UNITDIR : 1 - od.P_UNITDIR);
-                            // the last online box and the first offline box of this wire
-                            let L; let lo;
-                            const uIn = sU === 1 && gU >= iOn + 1; const mIn = sM === 1 && gM >= iOn + 1;
-                            if (uIn && (!mIn || !uBefore)) { L = dU === 1 ? 18 : 16; lo = gU; }
-                            else if (mIn) { L = dM === 1 ? 22 : 19; lo = gM; }
-                            else { L = R[iOn]; lo = iOn + 1; }
-                            let F; let hi;
-                            const uOff = sU === 0 && gU <= iOff; const mOff = sM === 0 && gM <= iOff;
-                            if (uOff && (!mOff || uBefore)) { F = dU === 1 ? 16 : 18; hi = gU; }
-                            else if (mOff) { F = dM === 1 ? 19 : 22; hi = gM; }
-                            else { F = R[iOff]; hi = iOff; }
-                            if (nP >= CAP_P) growP();
-                            const pi = nP++;
-                            B.pRoom[pi] = ri; B.pgU[pi] = gU; B.pdU[pi] = dU; B.pgM[pi] = gM; B.pdM[pi] = dM; B.puF[pi] = uf;
-                            B.pL[pi] = L; B.pF[pi] = F; B.plo[pi] = lo; B.phi[pi] = hi; B.pCand[pi] = cand;
-                            const m = hi - lo;
-                            // Every replaced room in the break's stretch could take the break, so nOut of the
-                            // nS sit outside the stretch; none of those has been looked at yet.
-                            if (m <= 0) {
-                                if (nM >= CAP_M) growM();
-                                B.mPar[nM] = pi; B.mL[nM] = L; B.mF[nM] = F; B.mMask[nM] = 0; B.mK[nM] = nS; B.w[nM] = w * HT.cab[0][0][nS] / allowed; nM++;
-                                continue;
-                            }
-                            if (m > nS) throw new Error('NetworkTrace: a replaced room in the break\'s stretch that could not take the break');
-                            const nOut = nS - m;
-                            for (let mask = 0; mask < (1 << m); mask++) {
-                                let pm = 1; let cnt2 = 0;
-                                for (let b = 0; b < m; b++) { if (mask & (1 << b)) { pm *= 1 - od.P_HIDDEN; cnt2++; } else pm *= od.P_HIDDEN; }
-                                const wPiece = w * pm * HT.cab[cnt2][0][nOut] / (allowed * (cnt2 + 1));     // this cable broke
-                                const wSpl = cnt2 > 0 ? w * pm * HT.spl[cnt2][0][nOut] : 0;                 // this splice in view came apart
-                                let prev = L;
-                                for (let b = 0; b <= m; b++) {
-                                    if (b < m && !(mask & (1 << b))) continue;      // a well-hidden splice: the cable runs past it, and it holds
-                                    const cur = b < m ? R[lo + b] : F;
-                                    // a piece of cable between two places the trunk shows: the cable broke
-                                    if (nM + 1 >= CAP_M) growM();
-                                    B.mPar[nM] = pi; B.mL[nM] = prev; B.mF[nM] = cur; B.mMask[nM] = mask; B.mK[nM] = nOut; B.w[nM] = wPiece; nM++;
-                                    // the splice in view at `cur` came apart
-                                    if (b < m && wSpl > 0) { B.mPar[nM] = pi; B.mL[nM] = cur; B.mF[nM] = cur; B.mMask[nM] = mask; B.mK[nM] = nOut; B.w[nM] = wSpl; nM++; }
-                                    prev = cur;
-                                }
+            // what is said is about the room order alone: a later job, or the side of the first room
+            let heard = true;
+            for (let q = 0; q < says.length && heard; q++) heard = saysHolds(says[q], room);
+            if (!heard) continue;
+            let pThink = 1;
+            for (let q = 0; q < thinks.length; q++) pThink *= thinkWeight(thinks[q], room, od);
+            // the heater run's gaps are 1 to 16 (a room always follows the bank): before the first
+            // offline room if the heaters are online, after the last online room if not
+            const uLo = sU === 1 ? 1 : Math.max(1, iOn + 1); const uHi = sU === 1 ? iOff : 16;
+            for (let gU = uLo; gU <= uHi; gU++) {
+                // how many places the break may be on this wire (the rules: three stay online, three go
+                // offline, never inside the bank, which is the trunk's first four, or inside the heater run)
+                const aU = 4 + cntR[gU];
+                let allowed = nb - 2 * MS + 1;
+                for (let t = 1; t <= 3; t++) if (t >= MS && t <= nb - MS) allowed--;
+                for (let t = aU + 1; t <= aU + 2; t++) if (t >= MS && t <= nb - MS) allowed--;
+                // which splices could take the break on this wire if in view (three boxes online before it,
+                // three offline after), as a bit each (cand) and a count; how many of them ARE in view is
+                // not on the screen, so the chance of a cable or of a splice is read from HT where the micros are made
+                let nS = 0; let cand = 0;
+                for (let q = 0; q < ipJ.length; q++) { const tJ = 4 + cntR[ipJ[q]] + (gU <= ipJ[q] ? 3 : 0); if (tJ >= MS && tJ <= nb - MS) { nS++; cand |= 1 << ipIdx[R[ipJ[q]]]; } }
+                for (let dU = 1; dU >= -1; dU -= 2) {
+                    const firstSide = dU === 1 ? 'W' : 'E';
+                    const pGU = (SIDE[R[gU - 1]] === firstSide ? od.P_UHSIDE / 3 : 0) + (1 - od.P_UHSIDE) / 16;
+                    const wU = pGU * (num.uObs === dU ? od.P_UNITDIR : 1 - od.P_UNITDIR);
+                    for (let dM = 1; dM >= -1; dM -= 2) {
+                        const w = wR * pThink * wU * 0.25 * (num.mObs === dM ? od.P_UNITDIR : 1 - od.P_UNITDIR);
+                        // the last online box and the first offline box of this wire: the heater run, a room,
+                        // or (with no room online) the bank's last air handler; the heater run or a room
+                        let L; let lo;
+                        if (sU === 1 && gU >= iOn + 1) { L = dU === 1 ? 18 : 16; lo = gU; }
+                        else if (iOn < 0) { L = dM === 1 ? 22 : 19; lo = 0; }
+                        else { L = R[iOn]; lo = iOn + 1; }
+                        let F; let hi;
+                        if (sU === 0 && gU <= iOff) { F = dU === 1 ? 16 : 18; hi = gU; }
+                        else { F = R[iOff]; hi = iOff; }
+                        if (nP >= CAP_P) growP();
+                        const pi = nP++;
+                        B.pRoom[pi] = ri; B.pgU[pi] = gU; B.pdU[pi] = dU; B.pdM[pi] = dM;
+                        B.pL[pi] = L; B.pF[pi] = F; B.plo[pi] = lo; B.phi[pi] = hi; B.pCand[pi] = cand;
+                        const m = hi - lo;
+                        // Every replaced room in the break's stretch could take the break, so nOut of the
+                        // nS sit outside the stretch; none of those has been looked at yet.
+                        if (m <= 0) {
+                            if (nM >= CAP_M) growM();
+                            B.mPar[nM] = pi; B.mL[nM] = L; B.mF[nM] = F; B.mMask[nM] = 0; B.mK[nM] = nS; B.w[nM] = w * HT.cab[0][0][nS] / allowed; nM++;
+                            continue;
+                        }
+                        if (m > nS) throw new Error('NetworkTrace: a replaced room in the break\'s stretch that could not take the break');
+                        const nOut = nS - m;
+                        for (let mask = 0; mask < (1 << m); mask++) {
+                            let pm = 1; let cnt2 = 0;
+                            for (let b = 0; b < m; b++) { if (mask & (1 << b)) { pm *= 1 - od.P_HIDDEN; cnt2++; } else pm *= od.P_HIDDEN; }
+                            const wPiece = w * pm * HT.cab[cnt2][0][nOut] / (allowed * (cnt2 + 1));     // this cable broke
+                            const wSpl = cnt2 > 0 ? w * pm * HT.spl[cnt2][0][nOut] : 0;                 // this splice in view came apart
+                            let prev = L;
+                            for (let b = 0; b <= m; b++) {
+                                if (b < m && !(mask & (1 << b))) continue;      // a well-hidden splice: the cable runs past it, and it holds
+                                const cur = b < m ? R[lo + b] : F;
+                                // a piece of cable between two places the trunk shows: the cable broke
+                                if (nM + 1 >= CAP_M) growM();
+                                B.mPar[nM] = pi; B.mL[nM] = prev; B.mF[nM] = cur; B.mMask[nM] = mask; B.mK[nM] = nOut; B.w[nM] = wPiece; nM++;
+                                // the splice in view at `cur` came apart
+                                if (b < m && wSpl > 0) { B.mPar[nM] = pi; B.mL[nM] = cur; B.mF[nM] = cur; B.mMask[nM] = mask; B.mK[nM] = nOut; B.w[nM] = wSpl; nM++; }
+                                prev = cur;
                             }
                         }
                     }
@@ -1465,8 +1456,8 @@ const NetworkTrace = (function () {
                 B.w[i] *= (a === T || b === T) ? od.P_TRADE_HIT / r : (1 - od.P_TRADE_HIT) / wr;
             }
         }
-        return { pRoom: B.pRoom.slice(0, nP), pgU: B.pgU.slice(0, nP), pdU: B.pdU.slice(0, nP), pgM: B.pgM.slice(0, nP), pdM: B.pdM.slice(0, nP),
-                 puF: B.puF.slice(0, nP), pL: B.pL.slice(0, nP), pF: B.pF.slice(0, nP), plo: B.plo.slice(0, nP), phi: B.phi.slice(0, nP), pCand: B.pCand.slice(0, nP),
+        return { pRoom: B.pRoom.slice(0, nP), pgU: B.pgU.slice(0, nP), pdU: B.pdU.slice(0, nP), pdM: B.pdM.slice(0, nP),
+                 pL: B.pL.slice(0, nP), pF: B.pF.slice(0, nP), plo: B.plo.slice(0, nP), phi: B.phi.slice(0, nP), pCand: B.pCand.slice(0, nP),
                  mPar: B.mPar.slice(0, nM), mL: B.mL.slice(0, nM), mF: B.mF.slice(0, nM), mMask: B.mMask.slice(0, nM), mK: B.mK.slice(0, nM), w: B.w.slice(0, nM),
                  st: st, od: od, n: nM, nP: nP, ipIdx: ipIdx, HT: HT, looked: 0 };
     }
@@ -1508,11 +1499,11 @@ const NetworkTrace = (function () {
                     if (code === 'nothing') l = 0;
                     else {
                         // the line's place, and "the trunk ends here" (and its absence at any other dead box)
-                        const nb = online ? nextNode(room, S.pgU[pi], S.pdU[pi], S.pgM[pi], S.pdM[pi], S.puF[pi] === 1, n)
-                            : prevNode(room, S.pgU[pi], S.pdU[pi], S.pgM[pi], S.pdM[pi], S.puF[pi] === 1, n);
+                        const nb = online ? nextNode(room, S.pgU[pi], S.pdU[pi], S.pdM[pi], n)
+                            : prevNode(room, S.pgU[pi], S.pdU[pi], S.pdM[pi], n);
                         if (nb < 0 || T[nb] !== key) l = 0;
                         if (l !== 0 && !online) {
-                            const isLast = nextNode(room, S.pgU[pi], S.pdU[pi], S.pgM[pi], S.pdM[pi], S.puF[pi] === 1, n) < 0;
+                            const isLast = nextNode(room, S.pgU[pi], S.pdU[pi], S.pdM[pi], n) < 0;
                             if (isLast !== ln.end) l = 0;
                         }
                     }
@@ -1539,12 +1530,12 @@ const NetworkTrace = (function () {
                     if (!decided) {
                         if ((code === 'live') !== live) l = 0;
                         else {
-                            const nb = live ? nextNode(room, S.pgU[pi], S.pdU[pi], S.pgM[pi], S.pdM[pi], S.puF[pi] === 1, n)
-                                : prevNode(room, S.pgU[pi], S.pdU[pi], S.pgM[pi], S.pdM[pi], S.puF[pi] === 1, n);
+                            const nb = live ? nextNode(room, S.pgU[pi], S.pdU[pi], S.pdM[pi], n)
+                                : prevNode(room, S.pgU[pi], S.pdU[pi], S.pdM[pi], n);
                             l = (nb >= 0 && T[nb] === key) ? factor : 0;
                         }
                         if (l !== 0 && !live) {
-                            const isLast = nextNode(room, S.pgU[pi], S.pdU[pi], S.pgM[pi], S.pdM[pi], S.puF[pi] === 1, n) < 0;
+                            const isLast = nextNode(room, S.pgU[pi], S.pdU[pi], S.pdM[pi], n) < 0;
                             if (isLast !== ln.end) l = 0;
                         }
                     }
