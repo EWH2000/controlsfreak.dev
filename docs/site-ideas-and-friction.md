@@ -7406,11 +7406,88 @@ the reply he answered, and he did not comment on any level.
     outside the repository), so if that version is built this wire would
     no longer be the first sketch a player meets. The 8 units is the
     assistant's number, not his.
-  - **[future: the Level 4 sketch in curves]** On his choice (the board,
-    2026-12-06). All four builds are kept by the assistant outside the
-    repository, as patches with their briefs, and with their pictures
-    and reviews where there were any. Widening the tight halls on the
-    plan is a change to the plan and its tests, and was not tried.
+  - **[future: the Level 4 sketch in curves]** *(built hidden
+    2026-12-10, PR #710, after he moved the wire instead; the next
+    entry)* On his choice (the board, 2026-12-06). All four builds are
+    kept by the assistant outside the repository, as patches with their
+    briefs, and with their pictures and reviews where there were any.
+    Widening the tight halls on the plan is a change to the plan and its
+    tests, and was not tried.
+- **The Level 4 trunk goes up to the mezzanine first, and the sketch is
+  in curves with a colour for each stretch: built hidden, 2026-12-09 to
+  10.** He answered the tee by moving the wire, and suggested a border
+  on the line that changes colour, or a thinner line, for the sketch
+  (rulings section 42). Two pull requests: #709, the engine, and #710,
+  the page. The game stays hidden.
+  - **The move.** In every depot the trunk leaves the panel and goes up
+    to the mezzanine first: the four air handlers are MAC 1 to 4, a
+    room always follows them, and the rooms are MAC 5 to 20. The rules
+    panel says so under the headings "The route" and "The numbers".
+    The level's other draws were kept, so a seed deals the same rooms
+    as before: over seeds 1 to 300 (1,800 calls), with the air handlers
+    taken out of both wires, the rest of the wire is the same on 1,762
+    (a blind reviewer's count).
+  - **What it changed for a player.** The opening shift is seed 9,
+    where it was 434: under the new deal seed 434 no longer has
+    everything the opening shift is there to show. The room right
+    after the air handlers shows MAC 5 on 34.0% of 18,000 calls and is
+    a replaced room on 12.7% (seeds 1 to 3000, a blind reviewer's
+    count), because the rooms' numbering starts at the trunk's first
+    room only half the time, and then runs against the wire (MAC 20)
+    one time in four. The careful trace takes 1.38 stops a call
+    on average, where it took 1.57 (seeds 1 to 300, the fixer's
+    script). The tech's line is now about which side of rooms the
+    trunk comes down to from the mezzanine.
+  - **The sketch.** The curves are the first curved build's (the
+    entry before this one), stretch for stretch: 0 of 41,538 paths
+    differ over 1,806 sketches (seeds 1 to 300 and 434; a blind
+    reviewer's count). Each live stretch takes one of four of the
+    site's colours (`--teal`, `--blue`, `--plum`, `--amber-fill`) over
+    a 4.25 border in `--bg`. Between live stretches the colour always
+    changes at a device (0 of 37,029 such pairs share one, a blind
+    reviewer's count); a break over two stretches is red and dashed on
+    both. Two stretches whose lines come within 6 plan units take
+    different colours wherever four colours allow. The break keeps its
+    red dashes, and at a break in a cable its cross now keeps clear of
+    every mark's outline (0 of 1,330 touch one, a blind reviewer's
+    count; a cross at a splice is not checked, #361). While the sketch
+    shows, the frame round the picked box lies under the wire, in
+    `--text`.
+  - **Where four colours are not enough.** 88 of the 1,806 sketches,
+    about one in twenty, have no colouring in four colours that keeps
+    every close pair apart (a blind reviewer's exact search). There
+    the page takes the colouring with the least length of close line
+    in one colour. Call 1 of the opening shift is one. The choice put
+    to him had said "never"; the board tells him so. A fifth colour
+    would be one the site already uses for something else, such as its
+    green (`--accent`), or a new token in `styles.css`. Wider lanes
+    would change the paths.
+  - **Two limits.** In a few sketches the break's cross sits on the
+    end of the next stretch or on a crossing (call 3 of the opening
+    shift). By the assistant's own probe its centre is within 4.5
+    units of another stretch's line on 46 of the 1,806 sketches,
+    splices included, against 34 in the first curved build: keeping
+    the cross off the marks' outlines made it a little more common.
+    `crossOn` already takes, of the points on the broken stretch with
+    room for the cross, the one furthest from the other stretches
+    (counting up to 9 units), so sliding the cross does not mend it.
+    And where stretches share a hall within about 2 units, a later
+    one's border covers most of an earlier one (call 1 of the opening
+    shift). That comes from where the curved stretches run, which
+    this change does not move.
+  - **Two things put to him with pictures.** The site's teal and blue
+    alternate along most of a wire and are its nearest pair of the
+    four; a picture with teal and amber alternating, and one with a
+    narrower border, are on his hub beside the built sketch. Both were
+    made by a style override in a browser, and neither is in the
+    page.
+  - **Level 4's second version.** The boss is settled as the
+    assistant had leaned, and he now agrees: a nearby room or a short
+    stretch of the trunk, never more, for one stop (rulings section
+    42). The design in the next entry, which carries the marker, was
+    measured with the trunk's old start, so it has to be reworked for
+    the new start and that boss and measured again before it is built.
+    It waits for his word.
 - **Level 4, second version: a ladder, a plan that fills in, a boss to
   call. Designed and measured, not built, 2026-12-03 to 04.** He played
   all six calls of Level 4 and suggested three things (rulings section
