@@ -3519,9 +3519,9 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         expect(got.every((b) => b.pressed === 'false')).toBe(true);
         // Through the accessibility tree, the opening call's facts written out.
         await expect(page.getByRole('group', { name: 'Plan of the depot', exact: true }).getByRole('button')).toHaveCount(23);
-        for (const [name, id] of [['Room 105, west side, MAC 1, online', '105'], ['Room 108, north side, MAC 4, offline', '108'],
+        for (const [name, id] of [['Room 105, west side, MAC 13, offline', '105'], ['Room 108, north side, MAC 14, offline', '108'],
             ['Room 115, south side, IP 10.0.4.15, online', '115'], ['Hall heater UH-2, north hall, MAC 22, offline', 'UH-2'],
-            ['Air handler AH-1, mezzanine, MAC 34, online', 'AH-1']]) {
+            ['Air handler AH-1, mezzanine, MAC 4, online', 'AH-1'], ['Room 116, south side, MAC 7, online', '116']]) {
             await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('id', 'nfi-box-' + lower(id));
         }
         // Each button lies over its own box and holds all of it.
@@ -3547,7 +3547,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         const offline = v.devices.filter((d) => d.status === 'offline').map((d) => d.id).sort();
         const ip = v.devices.filter((d) => d.ip).map((d) => d.id).sort();
         expect(offline).toHaveLength(14);
-        expect(ip).toEqual(['115', '116']);
+        expect(ip).toEqual(['112', '114', '115']);
         expect(v.devices.filter((d) => d.ip).every((d) => d.status === 'online' && /^IP \d+\.\d+\.\d+\.\d+$/.test(d.address))).toBe(true);
         expect(await marks()).toEqual({ hatch: offline, tri: ip, stop: [], sel: [], hatchFill: 'url(' });
         await expect(page.locator('#nfi-lg-states')).toHaveText(LEGEND_L1);
@@ -3582,7 +3582,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         const r = await stopBox(page, shift, '105');
         expect(r.solved).toBe(false);
         expect((await marks()).stop).toEqual(['105']);
-        await expect(page.getByRole('button', { name: 'Room 105, west side, MAC 1, online, stopped here', exact: true })).toHaveCount(1);
+        await expect(page.getByRole('button', { name: 'Room 105, west side, MAC 13, offline, stopped here', exact: true })).toHaveCount(1);
         await expectDepotShows(page, shift, 'after a stop');
         // Nothing clickable in the game is anything but a <button type=button>,
         // but the folds' own summaries.
@@ -3613,18 +3613,18 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await expect(page.locator('#nfi-score-list li')).toHaveCount(0);
 
         // A miss: the engine's whole line in the result, and the log one line longer.
-        const r1 = await stopBox(page, shift, '105');
+        const r1 = await stopBox(page, shift, '116');
         expect(r1.code).toBe('live');
-        expect(r1.text.startsWith('105 is online and the trunk is live on both sides of it, so the break is further along. Above the ceiling the wire goes on ')).toBe(true);
+        expect(r1.text.startsWith('116 is online and the trunk is live on both sides of it, so the break is further along. Above the ceiling the wire goes on ')).toBe(true);
         expect(await log.allTextContents()).toEqual([r1.text]);
         await expect(page.locator('#nfi-log-none')).toBeHidden();
         expect(await whole('#nfi-result')).toEqual([true]);
         expect(await whole('#nfi-log-list li')).toEqual([true]);
         await expect(page.locator('#nfi-moves')).toHaveText('Stops on this call: 1. This shift: 1.');
         // The same box again: the engine's repeat line, whole, and no new line in the log.
-        const again = await stopBox(page, shift, '105');
+        const again = await stopBox(page, shift, '116');
         expect(again.code).toBe('repeat');
-        expect(again.text).toBe('You already stopped at 105. ' + r1.text);
+        expect(again.text).toBe('You already stopped at 116. ' + r1.text);
         expect(await log.allTextContents()).toEqual([r1.text]);
         await expect(page.locator('#nfi-moves')).toHaveText('Stops on this call: 1. This shift: 1.');
         // A second miss, on the dead side.
@@ -3820,7 +3820,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         expect(seen.across, 'a break across a hidden splice was drawn').toBeGreaterThan(0);
         expect(seen.end, 'a trunk that ends above a replaced room was drawn').toBeGreaterThan(0);
         // More wires: the first depot of other shifts, each drawn as dealt.
-        // Seed 4's break ends at a splice on its far side; seed 327's on its
+        // Seed 61's break ends at a splice on its far side; seed 12's on its
         // live side, where the page names the plain box first and the
         // engine's own line does not. Seeds 140, 257, 44 and 121 open on a
         // splice come apart at 113, 104, 108 and 109, where the corner of
@@ -3828,7 +3828,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         // mark at 113 and 104, by UH-2's name at 108 and 109.
         let other = shift;
         const cameApart = {};
-        for (const seed of [5, 4, 23, 61, 150, 297, 327, 140, 257, 44, 121]) {
+        for (const seed of [5, 4, 23, 61, 150, 297, 12, 140, 257, 44, 121]) {
             other = await newDepotShift(page, other, seed);
             const r = await stopBox(page, other, findStop(other));
             expect(r.code, 'seed ' + seed).toBe('found');
@@ -3836,9 +3836,9 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             expect(r.text.includes('The break is ' + breakPhrase(v.reveal) + '.'), 'seed ' + seed + ': ' + r.text).toBe(true);
             expectPlanReads(await depotGeo(page), 'seed ' + seed);
             if (v.reveal.break.at) cameApart[seed] = v.reveal.break.at;
-            if (seed === 327) {
-                expect(r.text).toContain('The break is between the splice above 101 and 102.');
-                await expect(page.locator('#nfi-sketch-lead')).toHaveText('From the panel in the bay, in wire order. Break between 102 and the splice above 101.');
+            if (seed === 12) {
+                expect(r.text).toContain('The break is between the splice above 105 and 106.');
+                await expect(page.locator('#nfi-sketch-lead')).toHaveText('From the panel in the bay, in wire order. Break between 106 and the splice above 105.');
             }
         }
         expect([140, 257, 44, 121].map((seed) => cameApart[seed]), 'splices come apart where the hall-side corner is taken').toEqual(['113', '104', '108', '109']);
@@ -4098,9 +4098,11 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             await stopBox(page, shift, findStop(shift));
             await nextDepot(page, shift);
             await stopBox(page, shift, findStop(shift));
+            await nextDepot(page, shift);
+            await stopBox(page, shift, findStop(shift));
             expect(plain(NT.view(shift)).reveal.break.at).not.toBeNull();
             await check('a splice that came apart');
-            await expectSketch(page, shift, at + ', call 3');
+            await expectSketch(page, shift, at + ', call 4');
             // Another shift, whose first depot has replaced rooms on the
             // narrow west and east sides: the longer addresses fit there too.
             const other = await newDepotShift(page, shift, 5);
@@ -4163,7 +4165,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
                     await page.locator('#nfi-sketch-words > summary').click();
                     await take('closed, the sketch drawn and in words');
                 }
-                if (call === 3) await take('a splice that came apart');
+                if (call === 4) await take('a splice that came apart');
                 if (call < 5) await nextDepot(page, shift);
             }
             await take('a well-hidden splice');
@@ -4193,10 +4195,10 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         test.setTimeout(180_000);
         // A phone, its CPU slowed six times through CDP, and real taps. New
         // shift's deal works out a figure, and on these seeds it is slow
-        // (a third of a second or more each in Node on a desktop), so a
+        // (a quarter of a second or more each in Node on a desktop), so a
         // second tap 300 ms after the first lands while the engine works.
         // The page must drop it, not deal a second shift after the first.
-        const SLOW = [471, 1567, 19, 960, 603, 476];
+        const SLOW = [18975, 11417, 3729, 12045, 2469, 17580];
         const context = await browser.newContext({ baseURL, isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
         const page = await context.newPage();
         const errors = [];

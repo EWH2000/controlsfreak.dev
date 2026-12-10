@@ -37,11 +37,11 @@
 //
 // SEEDS, CHECK BY CHECK, AND TIME. Opening a call works out its par by
 // replaying the careful trace, which re-reads the screen at every stop,
-// so what an open costs depends on the seed: about 14 ms on average over
-// seeds 1 to 2000 in Node on the owner's box. A reviewer timed 24,000
-// opens on seeds spread over the whole 32-bit range on the same box:
-// median 5 ms, one in a hundred over about 0.2 s, 28 over half a second,
-// and the slowest 1.5 s, a bound on that sample only. That cost sets the
+// so what an open costs depends on the seed: about 5 ms on average over
+// seeds 1 to 2000 in Node on the owner's box. Timed over 24,000 opens on
+// seeds spread over the whole 32-bit range on the same box: median under
+// a millisecond, one in a hundred over about 0.08 s, 27 over 0.2 s, and
+// the slowest 0.36 s, a bound on that sample only. That cost sets the
 // seed ranges:
 //   1  Levels 1 to 3 through the facade: newShift and the opening view at
 //      seeds 1 to 200 a level; whole shifts played by the old engine's
@@ -50,9 +50,9 @@
 //      thirteen headings and the rules' five groups; one line of
 //      every shape a stop can print (24, each from a named seed), word
 //      for word and clause by clause against the hidden wire; a
-//      scripted play of seed 434; the same shift dealt twice at seeds 1
-//      to 3; seeds 1 to 10 along a careful trace's own stops, the first
-//      five played twice, and a digest of all ten.
+//      scripted play of seed 9, the opening seed; the same shift dealt
+//      twice at seeds 1 to 3; seeds 1 to 10 along a careful trace's own
+//      stops, the first five played twice, and a digest of all ten.
 //   3  hiding: seeds 1 to 60 (every call open and closed); views after a
 //      miss at every box, seeds 1 to 12; mutation on seeds 1 to 3.
 //   4  every line true: seeds 1 to 200, every call, a stop at every box
@@ -61,15 +61,17 @@
 //   5  the stated odds and the never-events: seeds 1 to 400 (2,400 calls).
 //   6  the score lines: seeds 1 to 8, each call found four ways.
 //   7  par reachable and honest: seeds 1 to 60 found in one stop a call,
-//      and seeds 1 to 10 and 434 along a careful trace's own stops.
+//      and seeds 1 to 10 (the opening seed among them) along a careful
+//      trace's own stops.
 //   8  the yardstick: PERSON's six-call totals at seeds 1 to 60.
 //   9  describe, name, nextShift and the opening seed on Level 4.
 //  10  a Level 4 shift of the wrong shape, and one broken inside: seed 1.
 // Three shared plays are worked out once per worker and reused: seeds 1
 // to 60 found in one stop a call (tests 3, 6, 7, 8), the sweep of seeds 1
 // to 400 (tests 3, 4, 5) and the plays along PERSON's stops (tests 2, 6,
-// 7, 9). Measured on the owner's box in one worker: 25 seconds, and 45
-// while a five-worker job ran beside it on its six cores.
+// 7, 9). Measured on the owner's box in one worker: 13 to 16 seconds,
+// with another project's browser tests running beside it on its six
+// cores.
 //
 // check(cond, message) is expect()'s cheap cousin for sweeps (the old
 // engine spec has the reasoning): it counts checks and collects failures,
@@ -198,7 +200,6 @@ function place(fromId, ph) {
     // one after another along the hall ceiling, the heater run, so a plain
     // reading is its two ends, the heaters in the west and east halls.
     if ((ph === 'out into the hall to one end of the heater run' || ph === 'from one end of the heater run in the hall') && isRoomId(fromId)) return res('room-to-heater', ['UH-1', 'UH-3']);
-    if ((ph === 'down into the hall to one end of the heater run' || ph === 'from one end of the heater run in the hall below') && isAHId(fromId)) return res('bank-to-heater', ['UH-1', 'UH-3']);
     if ((m = /^along the hall ceiling (?:to|from) the (north|east|south|west) hall$/.exec(ph)) && isHeaterId(fromId)) {
         return res('heater-to-heater', Object.keys(HEATER_HALL).filter((h) => h !== fromId && HEATER_HALL[h] === SIDEOF[m[1]]));
     }
@@ -226,11 +227,12 @@ function specRoomOrder(k, d, later) {
     if (later.rev) moved.reverse();
     return walk.slice(0, later.s).concat(walk.slice(later.s + later.len), moved);
 }
-// Rule 5: MAC 1 to 16 round the ring from a seam. Edge e sits between ring
-// positions e and e + 1. Numbering up the ring (nd = +1) gives position
-// e + 1 MAC 1; numbering down it (nd = -1) gives position e MAC 1.
+// Rule 5: the rooms are MAC 5 to 20 round the ring from a seam (the air
+// handlers have 1 to 4). Edge e sits between ring positions e and e + 1.
+// Numbering up the ring (nd = +1) gives position e + 1 MAC 5; numbering
+// down it (nd = -1) gives position e MAC 5.
 function seamMac(p, e, nd) {
-    return nd === 1 ? ((p - e - 1 + 32) % 16) + 1 : ((e - p + 32) % 16) + 1;
+    return nd === 1 ? ((p - e - 1 + 32) % 16) + 5 : ((e - p + 32) % 16) + 5;
 }
 
 // The hidden deal in ids, for the line checks.
@@ -365,20 +367,20 @@ const SPEC_INTRO = 'Six calls at six depots built from one set of plans. Each ha
 const SPEC_RULES = [
     'The list is each depot\'s supervisor report, every controller, online or offline, with its address: a MAC on the trunk, or an IP address where a failed controller was replaced. The panel in the bay, where the trunk starts, is not listed.',
     'Every depot has the same plan and its own wire. The odds here are for these depots only. Real sites differ: tidier work hides more splices and keeps its numbers in better order.',
-    'The first crew took the rooms in ring order: from any room, one way round, to the room beside it. Interruptions and later changes follow.',
-    'The trunk also takes the three hall heaters, one after another along the hall ceiling (the heater run), and the four air handlers, likewise along the mezzanine (the bank). Each can sit before the first room, between any two (re-fed or replaced rooms too) or after the last, wired from either end. Two times in three the last room before the heaters is on the side of the first heater reached. One time in four the bank comes straight after the heaters. Otherwise each sits anywhere, those places included.',
-    'The rooms are MAC 1 to 16 in order round the ring, with two exceptions. A replaced room has no MAC. In one depot in four a stretch of four or five rooms has its own numbers out of order, if at least three of them still have a MAC. Half the time the numbering starts where the trunk does (its first room is MAC 1, or 16 if the numbers run against the wire, exceptions aside); otherwise at any room. Three times in four the numbers rise the way the wire runs. The heaters are MAC 21 to 23 and the air handlers 31 to 34; each set rises along the wire three times in four.',
+    'From the panel every trunk goes up to the mezzanine first, to the four air handlers, then comes down to the rooms. The first crew took the rooms in ring order: from any room, one way round, to the room beside it. Interruptions and later changes follow.',
+    'The four air handlers are wired one after another along the mezzanine (the bank), from either end. The trunk also takes the three hall heaters, one after another along the hall ceiling (the heater run), wired from either end. The heater run always comes after a room: between two rooms (re-fed or replaced rooms too) or after the last. Two times in three the last room before the heaters is on the side of the first heater reached. Otherwise the heater run comes after any room, one on that side included.',
+    'The air handlers are MAC 1 to 4. The rooms are MAC 5 to 20 in order round the ring, with two exceptions. A replaced room has no MAC. In one depot in four a stretch of four or five rooms has its own numbers out of order, if at least three of them still have a MAC. Half the time the rooms\' numbering starts at the trunk\'s first room (it is MAC 5, or 20 if the numbers run against the wire, exceptions aside); otherwise at any room. Three times in four the rooms\' numbers rise the way the wire runs. The heaters are MAC 21 to 23. The air handlers\' numbers and the heaters\' each rise along the wire three times in four.',
     'In half the depots a later job re-fed a stretch of three, four or five rooms, never the first crew\'s first room or last: the trunk takes them after all the other rooms, from either end, numbers as they were.',
     'Three depots in ten have one room with an IP controller, four have two, three have three. Each is off the trunk and stays online. Above such a room the old trunk is spliced through, or ends if nothing came after. Three times in four a stop there shows the splice or the end. Otherwise it is well hidden: the stop shows nothing.',
-    'A break takes every controller past it on the trunk offline and none before it. At least three on the trunk stay online and three go offline, and no break is between two hall heaters or two air handlers.',
+    'A break takes every controller past it on the trunk offline and none before it. At least three on the trunk stay online and three go offline, and no break is between two hall heaters or two air handlers. So the air handlers, the first four on every trunk, are always online.',
     'A splice is a likely place for a break. A well-hidden splice is good work and never comes apart. A splice that shows can come apart only where that leaves at least three on the trunk online and three offline. On one call in three with such a splice, one has come apart: only a stop at that room finds the break.',
     'A stop, one trip to one box, costs one; looking is free. Where the trunk shows, it finds a break in the cable from that box to the next place the trunk shows, on either side. A miss there says whether the trunk is live or dead, and where the wire goes on if live or comes in from if dead. That is a place on the plan (a side, the hall, the mezzanine), never a box\'s name; sometimes only one box fits. Where the trunk ends, a miss says so, unless the end is well hidden.',
-    'On every call the owner, or a tech who has been here, says one thing. It is true unless they say "I think": then they are right nine times in ten, and when wrong they name any other side. They say "I think" only about which side of rooms the trunk drops into first. A tech who puts the heaters or the mezzanine first says so outright.',
+    'On every call the owner, or a tech who has been here, says one thing. It is true unless they say "I think": then they are right nine times in ten, and when wrong they name any other side. A tech says which side of rooms the trunk comes down to from the mezzanine: one who remembers it says so outright, and one who is less sure says "I think".',
     'Sometimes the owner says another trade had the ceiling open along one side (the mezzanine is not a side). He names only a side where a room, or the heater in its hall (the south side has none), is offline. Three times in four that side is right: a stop at some room on it, online or offline, or at that heater, finds the break. He says this only where at least one such side is right and another is wrong, and then on one call in four, in place of the call\'s other sentence.',
-    'Where no odds are given, every choice is as likely as any other: the first room, which way round, where the heaters and the bank sit and from which end, a later job\'s length, then its rooms, the stretch out of order, the rooms replaced, the splice that came apart, which two controllers side by side on the trunk a broken cable lies between, then which cable where splices that show divide it, which right or wrong side the owner names, and otherwise what the person on site happens to know.',
+    'Where no odds are given, every choice is as likely as any other: the first room, which way round, where the heaters sit, from which end they and the bank are wired, a later job\'s length, then its rooms, the stretch out of order, the rooms replaced, the splice that came apart, which two controllers side by side on the trunk a broken cable lies between, then which cable where splices that show divide it, which right or wrong side the owner names, and otherwise what the person on site happens to know.',
 ];
 // One short heading per rules paragraph, in the same order.
-const SPEC_HEADS = ['The list', 'These depots', 'The rooms', 'Heaters, air handlers', 'The numbers', 'A later job', 'Replaced rooms', 'The break', 'Splices', 'A stop', 'People on site', 'Another trade', 'Everything else'];
+const SPEC_HEADS = ['The list', 'These depots', 'Start, rooms', 'Air handlers, heaters', 'The numbers', 'A later job', 'Replaced rooms', 'The break', 'Splices', 'A stop', 'People on site', 'Another trade', 'Everything else'];
 // The rules panel's five groups (the page folds the panel into one
 // disclosure per group, each taking the next `count` paragraphs in order).
 const SPEC_RULE_GROUPS = [
@@ -410,110 +412,110 @@ const SHAPE_LINES = [
         'Room 111 has an IP controller, so it is not on the trunk. The old trunk is spliced through above the ceiling here and it is live, so the break is further along. Above the ceiling the wire goes on to a room further toward the west end of the north hall.'],
     [1, 1, '108', 'found',
         'Found it. 108 has power. The trunk is dead here, and the cable that comes in from a room further toward the east end of the north hall is live at its other end. The break is between 109 and 108.'],
-    [23, 6, '114', 'found',
-        'Found it. 114 has power. The trunk is dead here, and the cable that comes in from the south side is live at its other end. The break is between the splice above 115 and 114.'],
-    [13, 5, '108', 'found',
-        'Found it. 108 has power. The trunk is dead here. The cable that comes in from a room further toward the east end of the north hall runs back above 109, where the splice is well hidden, to 110, and it is live there. The break is between 110 and 108.'],
-    [14, 4, '111', 'found',
-        'Found it. 111 has power. The trunk is dead here. The cable that comes in from the east side runs back above 112, where the splice is well hidden, to the splice above 113, and it is live there. The break is between the splice above 113 and 111.'],
-    [204, 2, '101', 'found',
-        'Found it. 101 has power. The trunk is dead here. The cable that comes in from a room further toward the east end of the south hall runs back above 116 and 115, where the splices are well hidden, to UH-1, and it is live there. The break is between UH-1 and 101.'],
+    [3, 6, '105', 'found',
+        'Found it. 105 has power. The trunk is dead here, and the cable that comes in from the north side is live at its other end. The break is between the splice above 106 and 105.'],
+    [1, 4, '115', 'found',
+        'Found it. 115 has power. The trunk is dead here. The cable that comes in from a room further toward the west end of the south hall runs back above 116, where the splice is well hidden, to 101, and it is live there. The break is between 101 and 115.'],
+    [494, 1, '112', 'found',
+        'Found it. 112 has power. The trunk is dead here. The cable that comes in from the south side runs back above 102, where the splice is well hidden, to the splice above 103, and it is live there. The break is between the splice above 103 and 112.'],
+    [3359, 3, '103', 'found',
+        'Found it. 103 has power. The trunk is dead here. The cable that comes in from a room further toward the north end of the west hall runs back above 104 and 105, where the splices are well hidden, to UH-3, and it is live there. The break is between UH-3 and 103.'],
     [1, 1, '109', 'found',
         'Found it. Live trunk comes into 109, and the cable that goes on to a room further toward the west end of the north hall is dead at its other end. The break is between 109 and 108.'],
-    [4, 1, 'AH-1', 'found',
-        'Found it. Live trunk comes into AH-1, and the cable that goes on down to the north side is dead at its other end. The break is between AH-1 and the splice above 107.'],
-    [13, 5, '110', 'found',
-        'Found it. Live trunk comes into 110, and the cable that goes on to a room further toward the west end of the north hall runs above 109, where the splice is well hidden, to 108, and it is dead there. The break is between 110 and 108.'],
-    [379, 4, '116', 'found',
-        'Found it. Live trunk comes into 116, and the cable that goes on to a room further toward the east end of the south hall runs above 115, where the splice is well hidden, to the splice above 114, and it is dead there. The break is between 116 and the splice above 114.'],
-    [204, 2, 'UH-1', 'found',
-        'Found it. Live trunk comes into UH-1, and the cable that goes on into a room on the south side runs above 115 and 116, where the splices are well hidden, to 101, and it is dead there. The break is between UH-1 and 101.'],
-    [23, 6, '115', 'found',
-        'Found it. Room 115 has an IP controller, so it is not on the trunk. The old trunk is spliced through above the ceiling here. It comes in live, and the cable that goes on over to the east side is dead at its other end. The break is between the splice above 115 and 114.'],
+    [42, 5, 'AH-4', 'found',
+        'Found it. Live trunk comes into AH-4, and the cable that goes on down to the west side is dead at its other end. The break is between AH-4 and the splice above 104.'],
+    [1, 4, '101', 'found',
+        'Found it. Live trunk comes into 101, and the cable that goes on to a room further toward the east end of the south hall runs above 116, where the splice is well hidden, to 115, and it is dead there. The break is between 101 and 115.'],
+    [61, 1, '102', 'found',
+        'Found it. Live trunk comes into 102, and the cable that goes on to a room further toward the east end of the south hall runs above 101, where the splice is well hidden, to the splice above 116, and it is dead there. The break is between 102 and the splice above 116.'],
+    [1186, 5, 'UH-3', 'found',
+        'Found it. Live trunk comes into UH-3, and the cable that goes on into a room on the west side runs above 104 and 105, where the splices are well hidden, to 106, and it is dead there. The break is between UH-3 and 106.'],
+    [3, 6, '106', 'found',
+        'Found it. Room 106 has an IP controller, so it is not on the trunk. The old trunk is spliced through above the ceiling here. It comes in live, and the cable that goes on over to the west side is dead at its other end. The break is between the splice above 106 and 105.'],
     [11, 5, '104', 'found',
         'Found it. Room 104 has an IP controller, so it is not on the trunk. The old trunk is spliced through above the ceiling here. It comes in live, and the cable that goes on over to the east side is dead at its other end. The break is between the splice above 104 and the splice above 114.'],
-    [14, 4, '113', 'found',
-        'Found it. Room 113 has an IP controller, so it is not on the trunk. The old trunk is spliced through above the ceiling here. It comes in live, and the cable that goes on to a room further toward the north end of the east hall runs above 112, where the splice is well hidden, to 111, and it is dead there. The break is between the splice above 113 and 111.'],
-    [4, 1, '107', 'found',
-        'Found it. Room 107 has an IP controller, so it is not on the trunk. The old trunk is spliced through above the ceiling here. It is dead, and the cable that comes in from the mezzanine is live at its other end. The break is between AH-1 and the splice above 107.'],
+    [1056, 3, '110', 'found',
+        'Found it. Room 110 has an IP controller, so it is not on the trunk. The old trunk is spliced through above the ceiling here. It comes in live, and the cable that goes on to a room further toward the west end of the north hall runs above 109, where the splice is well hidden, to 115, and it is dead there. The break is between the splice above 110 and 115.'],
+    [42, 5, '104', 'found',
+        'Found it. Room 104 has an IP controller, so it is not on the trunk. The old trunk is spliced through above the ceiling here. It is dead, and the cable that comes in from the mezzanine is live at its other end. The break is between AH-4 and the splice above 104.'],
     [11, 5, '114', 'found',
         'Found it. Room 114 has an IP controller, so it is not on the trunk. The old trunk is spliced through above the ceiling here. It is dead, and the cable that comes in from the west side is live at its other end. The break is between the splice above 104 and the splice above 114.'],
-    [379, 4, '114', 'found',
-        'Found it. Room 114 has an IP controller, so it is not on the trunk. The old trunk is spliced through above the ceiling here. It is dead. The cable that comes in from the south side runs back above 115, where the splice is well hidden, to 116, and it is live there. The break is between 116 and the splice above 114.'],
-    [2, 2, '109', 'found',
-        'Found it. Room 109 has an IP controller, so it is not on the trunk. The old trunk was spliced through above the ceiling here, and the splice has come apart. The cable that comes in from a room further toward the west end of the north hall is live, and the cable that goes on to a room further toward the east end of the north hall is dead. The break is at the splice above 109.'],
+    [2030, 3, '111', 'found',
+        'Found it. Room 111 has an IP controller, so it is not on the trunk. The old trunk is spliced through above the ceiling here. It is dead. The cable that comes in from the east side runs back above 112, where the splice is well hidden, to 113, and it is live there. The break is between 113 and the splice above 111.'],
+    [2, 2, '101', 'found',
+        'Found it. Room 101 has an IP controller, so it is not on the trunk. The old trunk was spliced through above the ceiling here, and the splice has come apart. The cable that comes in from a room further toward the east end of the south hall is live, and the cable that goes on to a room further toward the west end of the south hall is dead. The break is at the splice above 101.'],
 ];
-// Seed 434 (Level 4's opening seed), played by hand: [move, box, code,
+// Seed 9 (Level 4's opening seed), played by hand: [move, box, code,
 // line]. Two dead stops and a repeat on call 1, Next refused, a find in
 // three stops where a careful trace takes one (so the line gives advice),
-// a stop on the closed call; three stops on call 2 against a careful
-// trace's four; finds in one stop after that; the shift line.
-const TOUR_434 = [
-    ['act', '101', 'dead',
-        '101 has power. The trunk is dead on both sides of it, so the break is back toward the panel. Above the ceiling the wire comes in from the west side.'],
-    ['act', '101', 'repeat',
-        'You already stopped at 101. 101 has power. The trunk is dead on both sides of it, so the break is back toward the panel. Above the ceiling the wire comes in from the west side.'],
+// a stop on the closed call; finds in one stop on calls 2 to 4, the
+// fourth at a splice come apart; on call 5 a live stop at a replaced room
+// and a find past a well-hidden splice, two stops against a careful
+// trace's three; on call 6 a find in one stop against four; the shift
+// line.
+const TOUR_9 = [
+    ['act', '105', 'dead',
+        '105 has power. The trunk is dead on both sides of it, so the break is back toward the panel. Above the ceiling the wire comes in from one end of the heater run in the hall.'],
+    ['act', '105', 'repeat',
+        'You already stopped at 105. 105 has power. The trunk is dead on both sides of it, so the break is back toward the panel. Above the ceiling the wire comes in from one end of the heater run in the hall.'],
     ['next', null, 'not-yet',
         'Close this call first.'],
-    ['act', '102', 'dead',
-        '102 has power. The trunk is dead on both sides of it, so the break is back toward the panel. Above the ceiling the wire comes in from one end of the heater run in the hall.'],
-    ['act', '107', 'found',
-        'Found it. Live trunk comes into 107, and the cable that goes on to a room further toward the east end of the north hall is dead at its other end. The break is between 107 and 108. 3 stops. A careful trace takes 1 here. Sketch the likeliest wire, stop where it puts the break, and redraw it after each line.'],
-    ['act', '101', 'done',
-        'This call is closed. The break is between 107 and 108.'],
+    ['act', '103', 'dead',
+        '103 has power. The trunk is dead on both sides of it, so the break is back toward the panel. Above the ceiling the wire comes in from the south side.'],
+    ['act', '102', 'found',
+        'Found it. 102 has power. The trunk is dead here, and the cable that comes in from a room further toward the east end of the south hall is live at its other end. The break is between 101 and 102. 3 stops. A careful trace takes 1 here. Sketch the likeliest wire, stop where it puts the break, and redraw it after each line.'],
+    ['act', '105', 'done',
+        'This call is closed. The break is between 101 and 102.'],
     ['next', null, 'next',
-        'Call 2 of 6, Depot B. 9 controllers are offline.'],
-    ['act', '114', 'live',
-        '114 is online and the trunk is live on both sides of it, so the break is further along. Above the ceiling the wire goes on over to the west side.'],
-    ['act', '104', 'live',
-        'Room 104 has an IP controller, so it is not on the trunk. The old trunk is spliced through above the ceiling here and it is live, so the break is further along. Above the ceiling the wire goes on to a room further toward the south end of the west hall.'],
+        'Call 2 of 6, Depot B. 3 controllers are offline.'],
+    ['act', '105', 'found',
+        'Found it. Live trunk comes into 105, and the cable that goes on to a room further toward the south end of the west hall is dead at its other end. The break is between 105 and 104. One stop. A careful trace takes the same here.'],
+    ['next', null, 'next',
+        'Call 3 of 6, Depot C. 7 controllers are offline.'],
     ['act', '103', 'found',
-        'Found it. Live trunk comes into 103, and the cable that goes on over to the south side is dead at its other end. The break is between 103 and 102. 3 stops. A careful trace takes 4 here.'],
+        'Found it. Live trunk comes into 103, and the cable that goes on over to the south side is dead at its other end. The break is between 103 and 102. One stop. A careful trace takes the same here.'],
     ['next', null, 'next',
-        'Call 3 of 6, Depot C. 3 controllers are offline.'],
-    ['act', '101', 'found',
-        'Found it. Room 101 has an IP controller, so it is not on the trunk. The old trunk was spliced through above the ceiling here, and the splice has come apart. The cable that comes in from the north side is live, and the cable that goes on to a room further toward the west end of the south hall is dead. The break is at the splice above 101. One stop. A careful trace takes the same here.'],
+        'Call 4 of 6, Depot D. 15 controllers are offline.'],
+    ['act', '107', 'found',
+        'Found it. Room 107 has an IP controller, so it is not on the trunk. The old trunk was spliced through above the ceiling here, and the splice has come apart. The cable that comes in from a room further toward the east end of the north hall is live, and the cable that goes on to a room further toward the west end of the north hall is dead. The break is at the splice above 107. One stop. A careful trace takes the same here.'],
     ['next', null, 'next',
-        'Call 4 of 6, Depot D. 16 controllers are offline.'],
-    ['act', '110', 'found',
-        'Found it. Live trunk comes into 110, and the cable that goes on to a room further toward the west end of the north hall is dead at its other end. The break is between 110 and 109. One stop. A careful trace takes the same here.'],
+        'Call 5 of 6, Depot E. 11 controllers are offline.'],
+    ['act', '111', 'live',
+        'Room 111 has an IP controller, so it is not on the trunk. The old trunk is spliced through above the ceiling here and it is live, so the break is further along. Above the ceiling the wire goes on over to the east side.'],
+    ['act', '102', 'found',
+        'Found it. Live trunk comes into 102, and the cable that goes on over to the west side runs above 103, where the splice is well hidden, to 104, and it is dead there. The break is between 102 and 104. 2 stops. A careful trace takes 3 here.'],
     ['next', null, 'next',
-        'Call 5 of 6, Depot E. 9 controllers are offline.'],
-    ['act', '109', 'found',
-        'Found it. Live trunk comes into 109, and the cable that goes on to a room further toward the east end of the north hall runs above 110, where the splice is well hidden, to 111, and it is dead there. The break is between 109 and 111. One stop. A careful trace takes 2 here.'],
-    ['next', null, 'next',
-        'Call 6 of 6, Depot F. 7 controllers are offline.'],
-    ['act', '108', 'found',
-        'Found it. Live trunk comes into 108, and the cable that goes on to a room further toward the east end of the north hall is dead at its other end. The break is between 108 and 109. One stop. A careful trace takes the same here. Shift done: 6 calls in 10 stops. A careful trace of these six takes 10.'],
+        'Call 6 of 6, Depot F. 6 controllers are offline.'],
+    ['act', '111', 'found',
+        'Found it. Live trunk comes into 111, and the cable that goes on to a room further toward the west end of the north hall is dead at its other end. The break is between 111 and 107. One stop. A careful trace takes 4 here. Shift done: 6 calls in 9 stops. A careful trace of these six takes 11.'],
     ['next', null, 'shift-done',
-        'Shift done: 6 calls in 10 stops. A careful trace of these six takes 10.'],
+        'Shift done: 6 calls in 9 stops. A careful trace of these six takes 11.'],
 ];
 
 // ── Written out here: PERSON, the careful trace, as figures ────────────
 // PERSON is the engine's own reader (it reads a view and nothing else; the
 // engine plays it on a copy of each call to work out par). It is not on
-// the API, so it is held here by what it did when the level was measured,
-// taken from that measurement and not from this engine: its stops, call
-// by call, at seeds 1 to 10 and 434, and its six-call totals at seeds 1 to
-// 60. The 2000-seed figures live in the design record, not here.
+// the API, so it is held here as figures written out from a run of it
+// when the level was measured, never read from the engine while the test
+// runs: its stops, call by call, at seeds 1 to 10 (the opening seed, 9,
+// among them), and its six-call totals at seeds 1 to 60.
 const PERSON_PATHS = {
-    1: [['109'], ['113'], ['103'], ['115'], ['103', '113'], ['102', '106']],
-    2: [['103'], ['115', '109'], ['114'], ['113'], ['106'], ['103']],
-    3: [['115'], ['112'], ['112'], ['101'], ['115'], ['104']],
-    4: [['116', '104', '103', '107'], ['113'], ['109', '114'], ['AH-1', '112', '103', '108'], ['101', '111'], ['114']],
-    5: [['108', '102'], ['106'], ['108', 'AH-4'], ['113'], ['114'], ['UH-1']],
-    6: [['116'], ['108'], ['104'], ['105'], ['108'], ['AH-1']],
-    7: [['110'], ['111', '108'], ['UH-3'], ['102'], ['114'], ['114']],
-    8: [['116', '105'], ['105', 'AH-4', '102', '106'], ['116', '109', '103'], ['UH-1', '115', '101'], ['104', '115'], ['102', '107', '108', '109', '103', '110']],
-    9: [['102'], ['105'], ['UH-1', '102'], ['104'], ['UH-3', 'UH-1', 'AH-1', '105'], ['109']],
-    10: [['112'], ['115'], ['104'], ['104'], ['107'], ['109', 'UH-1', '110', '114', '102', '107']],
-    434: [['107'], ['114', '104', 'UH-1', '103'], ['101'], ['110'], ['110', '109'], ['108']],
+    1: [['109'], ['103', '113'], ['109'], ['116', '101'], ['110', '106', '107', '114'], ['102', '106']],
+    2: [['106'], ['101'], ['113'], ['108'], ['106'], ['103']],
+    3: [['AH-4'], ['113', '114'], ['109'], ['101'], ['115'], ['107', '106']],
+    4: [['106', '109'], ['113'], ['109', '116', '114'], ['112', '103', '108'], ['101', '111'], ['114']],
+    5: [['108', '104'], ['106'], ['109'], ['113'], ['101'], ['110']],
+    6: [['116'], ['109', '110'], ['104'], ['105'], ['108'], ['106']],
+    7: [['109'], ['111', '103', '105', '108'], ['108'], ['102'], ['114'], ['114']],
+    8: [['116', '105'], ['105', 'UH-3'], ['104', 'UH-3'], ['107'], ['115'], ['109']],
+    9: [['101'], ['105'], ['103'], ['107'], ['UH-3', '103', '102'], ['112', '106', 'UH-3', '111']],
+    10: [['115'], ['105', '115'], ['104'], ['104'], ['107'], ['UH-1', '114', '107']],
 };
-const PERSON_TOTALS = [8, 7, 6, 14, 8, 6, 7, 20, 10, 11, 14, 6, 8, 7, 11, 10, 8, 7, 12, 8, 11, 9, 12, 8, 11, 7, 8, 9, 6, 10, 7, 8, 10, 10, 9, 13, 11, 11, 8, 6, 7, 12, 11, 15, 9, 7, 12, 6, 9, 8, 9, 11, 10, 10, 9, 9, 7, 8, 10, 11];
-const PERSON_TOTAL = 562;
+const PERSON_TOTALS = [12, 6, 8, 12, 7, 7, 9, 9, 11, 9, 9, 6, 7, 7, 11, 11, 8, 7, 12, 7, 6, 7, 10, 7, 9, 7, 7, 7, 8, 8, 8, 9, 7, 8, 6, 11, 8, 9, 7, 6, 7, 6, 10, 8, 9, 7, 8, 6, 6, 6, 10, 13, 8, 9, 10, 8, 8, 7, 9, 12];
+const PERSON_TOTAL = 497;
 
 // The pinned digest of seeds 1 to 10 along PERSON's stops (test 2).
-const DIGEST_1_10 = 'd9d2a9dc';
+const DIGEST_1_10 = '6341db49';
 
 const LEVEL_SEEDS = 200;
 const PLAY_SEEDS = 20;
@@ -647,7 +649,7 @@ test.describe('network-trace engine', () => {
         expect(NI.LEVELS.some((r) => 'ruleGroups' in r || 'heads' in r), 'no old row has ruleGroups or heads').toBe(false);
         expect(NT.LEVELS[3].plan).toBe('depot');
         expect(isDeepFrozen(NT.LEVELS)).toBe(true);
-        expect(plain(NT.OPENING)).toEqual({ 1: 9, 2: 36, 3: 291, 4: 434 });
+        expect(plain(NT.OPENING)).toEqual({ 1: 9, 2: 36, 3: 291, 4: 9 });
         expect(isDeepFrozen(NT.OPENING)).toBe(true);
         expect(NT.OPENING[1]).toBe(NI.OPENING[1]);
 
@@ -713,7 +715,7 @@ test.describe('network-trace engine', () => {
         expect(SPEC_RULE_GROUPS.every((g) => Number.isInteger(g.count) && g.count >= 1)).toBe(true);
         expect(SPEC_RULE_GROUPS.reduce((a, g) => a + g.count, 0)).toBe(SPEC_RULES.length);
         expect(NT.LEVELS[3].ruleGroups.reduce((a, g) => a + g.count, 0)).toBe(NT.LEVELS[3].rules.length);
-        const v = plain(NT.view(NT.newShift(4, 434)));
+        const v = plain(NT.view(NT.newShift(4, 9)));
         expect(v.intro).toBe(SPEC_INTRO);
         expect(v.rules).toEqual(SPEC_RULES);
         expect(v.heads).toEqual(SPEC_HEADS);
@@ -722,17 +724,18 @@ test.describe('network-trace engine', () => {
         expect(v.jobText).toBe('Call 1 of 6, Depot A. 14 controllers are offline.');
         expect(v.lists.offline.head).toBe('Supervisor: offline now (14)');
         expect(v.lists.online).toBe('9 controllers are online.');
-        expect(v.says).toEqual([{ who: 'A tech who has been here', text: 'I think the trunk drops into the west side first, but do not hold me to it.' }]);
+        expect(v.says).toEqual([{ who: 'Building owner', text: 'An outfit came back a few years in and re-fed some of the rooms. I could not tell you which ones.' }]);
         expect(v.devices.find((d) => d.id === '115')).toEqual({ id: '115', kind: 'room', side: 'S', x: 5.5, y: 4, label: 'Room 115', short: '115',
             address: 'IP 10.0.4.15', ip: true, mac: null, status: 'online', stopped: false });
         expect(v.devices.find((d) => d.id === 'UH-1')).toEqual({ id: 'UH-1', kind: 'heater', side: 'W', x: 1, y: 2, label: 'Hall heater UH-1', short: 'UH-1',
-            address: 'MAC 23', ip: false, mac: 23, status: 'offline', stopped: false });
+            address: 'MAC 21', ip: false, mac: 21, status: 'offline', stopped: false });
 
         // One line of every shape, from its named seed, call and box, word
         // for word; and clause by clause against the hidden wire, with the
         // box's status on the screen, so every shape is checked against the
-        // wire at least once (one, a find at a replaced room's dead end past
-        // a well-hidden splice, never comes up in test 4's sweep).
+        // wire at least once (test 4's sweep meets one of them, a find at a
+        // replaced room's dead end past a well-hidden splice, too rarely to
+        // rely on).
         const c = checker();
         const kinds = new Set();
         const shifts = {};
@@ -752,9 +755,9 @@ test.describe('network-trace engine', () => {
         finish(c, 2 * SHAPE_LINES.length);
         expect(kinds.size, 'the 24 shapes fall into 16 kinds of line to the line reader').toBe(16);
 
-        // Seed 434 played by hand: every line.
-        const t = NT.newShift(4, 434);
-        TOUR_434.forEach(([move, box, code, line], i) => {
+        // Seed 9 played by hand: every line.
+        const t = NT.newShift(4, 9);
+        TOUR_9.forEach(([move, box, code, line], i) => {
             const r = move === 'act' ? NT.act(t, box) : NT.nextCall(t);
             expect(plain(r).code, 'move ' + (i + 1)).toBe(code);
             expect(r.text, 'move ' + (i + 1)).toBe(line);
@@ -967,7 +970,7 @@ test.describe('network-trace engine', () => {
     });
 
     // ── 5 ──────────────────────────────────────────────────────────────
-    // Each of the sixteen numeric odds the rules panel states, measured
+    // Each of the fifteen numeric odds the rules panel states, measured
     // against the dealt wire over seeds 1 to ODDS_SEEDS (the panel's "as
     // likely as any other" statements are not measured). A count of x
     // successes in n trials is held to within four standard deviations of
@@ -976,12 +979,12 @@ test.describe('network-trace engine', () => {
     // fixed, so nothing here can flake. At this width the test fails each
     // of the three changed constants named below; a smaller change could
     // pass. Over the 2,400 calls four standard deviations are 3.6 points
-    // on the bank-after-the-heaters share (2,400 trials; a quarter moved to
-    // a third shifts it 8), 4.5 points on the splice share (1,727 calls
-    // with a splice that can come apart; a third to a quarter: 8) and 7.5
-    // on the owner's three in four (527 calls where he names a side; to
-    // two in three: 8). The never-events are counted over the same calls,
-    // and each must be an exact zero.
+    // on the heaters' side share (2,400 trials; two in three moved to three
+    // in five shifts it 5.4), 4.3 points on the splice share (1,945
+    // calls with a splice that can come apart; a third to a quarter: 8)
+    // and 7.4 on the owner's three in four (554 calls where he names a
+    // side; to two in three: 8). The never-events are counted over the
+    // same calls, and each must be an exact zero.
     test('5: the stated odds hold on the dealt wire, and the never-events never happen', () => {
         test.setTimeout(90_000);
         const tally = {};
@@ -1002,13 +1005,27 @@ test.describe('network-trace engine', () => {
             'a controller past the break on the trunk online, or one before it offline',
             'the owner, or a tech who has been here, did not say one thing',
             'a sentence without "I think" that is not true',
-            '"I think" said where the trunk goes to the heaters or the mezzanine first',
             'the three hall heaters not one after another (the heater run), or the four air handlers not (the bank)',
+            'a depot whose first four on the wire are not the four air handlers',
+            'a depot where the box after the bank is not a room',
             'the rooms not in the first crew\'s ring order, one way round, with a re-fed stretch after all the other rooms',
-            'the rooms not MAC 1 to 16 in order round the ring, outside one stretch of four or five',
-            'the heaters not MAC 21 to 23, or the air handlers not 31 to 34, in order along the wire',
+            'the rooms not MAC 5 to 20 in order round the ring, outside one stretch of four or five',
+            'a room on the trunk whose MAC is not 5 to 20',
+            'the heaters not MAC 21 to 23, or the air handlers not 1 to 4, in order along the wire',
+            'an air handler whose MAC is not 1 to 4',
+            'an air handler offline',
             'a depot without one, two or three rooms with an IP controller',
             'a splice that shows came apart where that leaves fewer than three on the trunk online, or offline',
+            'a person saying a sentence nobody says',
+        ];
+        // Sentences nobody says: each would claim what the rules state of
+        // every depot, or what no depot can be.
+        const NEVER_SAID = [
+            'From the panel the trunk goes up to the mezzanine first.',
+            'From the panel the trunk goes to the hall heaters first.',
+            'The air handlers were the last thing on that trunk.',
+            'I remember the trunk coming off the mezzanine and down into the hall heaters.',
+            'From the mezzanine the trunk goes to the hall heaters first.',
         ];
         NEVER.forEach((k) => { never[k] = 0; });
         const bump = (k, cond) => { if (!(k in never)) throw new Error('unlisted never-event ' + k); if (cond) never[k] += 1; };
@@ -1024,14 +1041,20 @@ test.describe('network-trace engine', () => {
                 const trunk = W.filter((id) => !ip[id]);
                 const finders = SPEC_IDS.filter((id) => res[id].code === 'found');
 
-                // ¶4: the runs, the bank after the heaters, the last room before the heaters
+                // ¶3 and ¶4: the bank first, a room after it, the runs, the last room before the heaters
                 const hIdx = W.map((id, i) => (isHeaterId(id) ? i : -1)).filter((i) => i >= 0);
                 const aIdx = W.map((id, i) => (isAHId(id) ? i : -1)).filter((i) => i >= 0);
                 bump('the three hall heaters not one after another (the heater run), or the four air handlers not (the bank)', hIdx[2] - hIdx[0] !== 2 || aIdx[3] - aIdx[0] !== 3);
-                odd('one time in four the bank comes straight after the heaters; otherwise each sits anywhere, those places included', 1 / 4 + 3 / 4 * 1 / 34, isAHId(W[hIdx[2] + 1]));
+                bump('a depot whose first four on the wire are not the four air handlers', !W.slice(0, 4).every(isAHId));
+                const afterBank = W[aIdx[3] + 1];                   // the box the trunk comes down to from the mezzanine
+                bump('a depot where the box after the bank is not a room', !isRoomId(afterBank));
+                // Otherwise the heater run comes after any of the sixteen rooms, and the places that fit
+                // the side rule are those after a room on the first heater's side.
+                const sideFirst = HEATER_HALL[W[hIdx[0]]];
+                const fit = W.filter((id) => isRoomId(id) && ROOM[id].side === sideFirst).length;
                 let j = hIdx[0] - 1; while (j >= 0 && !isRoomId(W[j])) j--;
-                odd('two times in three the last room before the heaters is on the side of the first heater reached; otherwise each sits anywhere, those places included', 2 / 3 + 1 / 3 * 3 / 17,
-                    j >= 0 && ROOM[W[j]].side === HEATER_HALL[W[hIdx[0]]]);
+                odd('two times in three the last room before the heaters is on the side of the first heater reached; otherwise the heater run comes after any room, one on that side included', 2 / 3 + 1 / 3 * fit / 16,
+                    j >= 0 && ROOM[W[j]].side === sideFirst);
 
                 // ¶3 and ¶6: the first crew's walk, and a later job
                 const rooms = W.filter(isRoomId).map((id) => Number(id) - 101);
@@ -1062,18 +1085,20 @@ test.describe('network-trace engine', () => {
                         }
                     }
                 }
-                bump('the rooms not MAC 1 to 16 in order round the ring, outside one stretch of four or five', !oneStretch || (offFit.length > 0) !== (deal.noRhyme !== null));
+                bump('the rooms not MAC 5 to 20 in order round the ring, outside one stretch of four or five', !oneStretch || (offFit.length > 0) !== (deal.noRhyme !== null));
+                bump('a room on the trunk whose MAC is not 5 to 20', trunk.filter(isRoomId).some((id) => !(dev[id].mac >= 5 && dev[id].mac <= 20)));
                 const k = rooms[0];
                 const kMac = seamMac(k, best.e, best.nd);
-                odd('half the time the numbering starts where the trunk does; otherwise at any room', 1 / 2 + 1 / 2 * 1 / 16,
-                    best.nd === deal.d ? kMac === 1 : kMac === 16);
-                odd('three times in four the numbers rise the way the wire runs', 3 / 4, best.nd === deal.d);
+                odd('half the time the rooms\' numbering starts at the trunk\'s first room; otherwise at any room', 1 / 2 + 1 / 2 * 1 / 16,
+                    best.nd === deal.d ? kMac === 5 : kMac === 20);
+                odd('three times in four the rooms\' numbers rise the way the wire runs', 3 / 4, best.nd === deal.d);
                 const hMacs = W.filter(isHeaterId).map((id) => dev[id].mac).join();
                 const aMacs = W.filter(isAHId).map((id) => dev[id].mac).join();
-                bump('the heaters not MAC 21 to 23, or the air handlers not 31 to 34, in order along the wire',
-                    ['21,22,23', '23,22,21'].indexOf(hMacs) === -1 || ['31,32,33,34', '34,33,32,31'].indexOf(aMacs) === -1);
+                bump('the heaters not MAC 21 to 23, or the air handlers not 1 to 4, in order along the wire',
+                    ['21,22,23', '23,22,21'].indexOf(hMacs) === -1 || ['1,2,3,4', '4,3,2,1'].indexOf(aMacs) === -1);
+                bump('an air handler whose MAC is not 1 to 4', AHS.some((id) => !(dev[id].mac >= 1 && dev[id].mac <= 4)));
                 odd('the heaters are MAC 21 to 23, rising along the wire three times in four', 3 / 4, hMacs === '21,22,23');
-                odd('the air handlers are MAC 31 to 34, rising along the wire three times in four', 3 / 4, aMacs === '31,32,33,34');
+                odd('the air handlers are MAC 1 to 4, rising along the wire three times in four', 3 / 4, aMacs === '1,2,3,4');
                 let keep = 0;
                 for (let len = 4; len <= 5; len++) for (let st = 0; st < 16; st++) {
                     let left = 0; for (let q = 0; q < len; q++) if (!dev[idOf((st + q) % 16)].ip) left++;
@@ -1099,6 +1124,7 @@ test.describe('network-trace engine', () => {
                 bump('fewer than three on the trunk stay online, or fewer than three go offline', nOn < 3 || st.length - nOn < 3);
                 bump('a call where no stop finds the break', finders.length === 0);
                 bump('a break between two hall heaters or two air handlers', finders.length === 2 && (finders.every(isHeaterId) || finders.every(isAHId)));
+                bump('an air handler offline', AHS.some((id) => dev[id].status !== 'online'));
 
                 // ¶9: a splice that shows takes the break on one call in three where one can
                 bump('a well-hidden splice came apart, or a stop where it is well hidden found the break', finders.some((id) => ip[id] && ip[id].hidden) || (deal.at !== null && deal.ip[deal.at].hidden));
@@ -1112,6 +1138,7 @@ test.describe('network-trace engine', () => {
 
                 // ¶11 and ¶12: what is said
                 bump('the owner, or a tech who has been here, did not say one thing', v.says.length !== 1);
+                bump('a person saying a sentence nobody says', v.says.some((q) => NEVER_SAID.indexOf(q.text) !== -1));
                 const offSides = ['N', 'E', 'S', 'W'].filter((sd) => v.devices.some((d) => d.status === 'offline' && !isAHId(d.id) && sideOfId(d.id) === sd));
                 const findSides = finders.map(sideOfId).filter((sd) => sd !== 'M');
                 const rightOff = offSides.filter((sd) => findSides.indexOf(sd) !== -1);
@@ -1121,22 +1148,17 @@ test.describe('network-trace engine', () => {
                 v.says.forEach((q) => {
                     let m;
                     const t = q.text;
-                    if ((m = /^I think the trunk drops into the (north|east|south|west) side first, but do not hold me to it\.$/.exec(t))) {
-                        bump('"I think" said where the trunk goes to the heaters or the mezzanine first', !isRoomId(W[0]));
-                        if (isRoomId(W[0])) odd('when they say "I think", they are right nine times in ten', 0.9, SIDEOF[m[1]] === ROOM[W[0]].side);
+                    // The side of the first room after the bank, said with "I think" (a depot where that box is
+                    // not a room is a never-event above, and is not measured here).
+                    if ((m = /^I think the trunk comes off the mezzanine and down to the (north|east|south|west) side, but do not hold me to it\.$/.exec(t))) {
+                        if (isRoomId(afterBank)) odd('when they say "I think", they are right nine times in ten', 0.9, SIDEOF[m[1]] === ROOM[afterBank].side);
                         return;
                     }
                     if ((m = /^Another trade had the ceiling open along the (north|east|south|west) side not long ago\.$/.exec(t))) { trade = SIDEOF[m[1]]; return; }
-                    const lastAH = aIdx[3];
-                    const after = W[lastAH + 1];
                     let ok;
                     if (t === 'An outfit came back a few years in and re-fed some of the rooms. I could not tell you which ones.') ok = deal.later !== null;
                     else if (t === 'Other than replacing what failed, no outfit has come back and re-fed any of the rooms.') ok = deal.later === null;
-                    else if (t === 'The air handlers were the last thing on that trunk.') ok = after === undefined;
-                    else if (t === 'I remember the trunk coming off the mezzanine and down into the hall heaters.') ok = isHeaterId(after);
-                    else if ((m = /^I remember the trunk coming off the mezzanine and down to the (north|east|south|west) side\.$/.exec(t))) ok = isRoomId(after) && ROOM[after].side === SIDEOF[m[1]];
-                    else if (t === 'From the panel the trunk goes to the hall heaters first.') ok = isHeaterId(W[0]);
-                    else if (t === 'From the panel the trunk goes up to the mezzanine first.') ok = isAHId(W[0]);
+                    else if ((m = /^I remember the trunk coming off the mezzanine and down to the (north|east|south|west) side\.$/.exec(t))) ok = isRoomId(afterBank) && ROOM[afterBank].side === SIDEOF[m[1]];
                     else ok = false;
                     bump('a sentence without "I think" that is not true', !ok);
                 });
@@ -1155,7 +1177,7 @@ test.describe('network-trace engine', () => {
             const sd = Math.sqrt(t.v);
             return { name, n: t.n, seen: t.x, expected: Math.round(t.ex * 10) / 10, sd: Math.round(sd * 10) / 10, ok: Math.abs(t.x - t.ex) <= 4 * sd };
         });
-        expect(report.length, 'every numeric odd the rules state measured (sixteen)').toBe(16);
+        expect(report.length, 'every numeric odd the rules state measured (fifteen)').toBe(15);
         report.forEach((r) => expect(r.n, r.name + ': trials').toBeGreaterThan(400));
         expect(report.filter((r) => !r.ok)).toEqual([]);
     });
@@ -1282,8 +1304,8 @@ test.describe('network-trace engine', () => {
         // forever and the engine would throw ("par did not close") instead
         // of opening the call: every call that opened above is proof it
         // never stopped twice.
-        const s = NT.newShift(4, 434);
-        NT.act(s, '107'); NT.nextCall(s);
+        const s = NT.newShift(4, 9);
+        NT.act(s, '101'); NT.nextCall(s);
         NT.act(s, '114');
         const v1 = plain(NT.view(s));
         const r = NT.act(s, '114');
@@ -1308,10 +1330,10 @@ test.describe('network-trace engine', () => {
 
     // ── 9 ──────────────────────────────────────────────────────────────
     test('9: describe, name, nextShift and the opening seed on Level 4', () => {
-        const s = NT.newShift(4, 434);
+        const s = NT.newShift(4, 9);
         // describe: the old readout's shape and words, for a depot box.
         expect(plain(NT.describe(s, null))).toEqual({ id: null, act: { label: 'Pick a controller', enabled: false } });
-        expect(plain(NT.describe(s, 'UH-1'))).toEqual({ id: 'UH-1', level: null, strong: 'Hall heater UH-1', rest: ' · MAC 23 · ', status: 'offline',
+        expect(plain(NT.describe(s, 'UH-1'))).toEqual({ id: 'UH-1', level: null, strong: 'Hall heater UH-1', rest: ' · MAC 21 · ', status: 'offline',
             act: { label: 'Stop at UH-1', enabled: true } });
         expect(plain(NT.describe(s, '115'))).toEqual({ id: '115', level: null, strong: 'Room 115', rest: ' · IP 10.0.4.15 · ', status: 'online',
             act: { label: 'Stop at 115', enabled: true } });
@@ -1349,8 +1371,8 @@ test.describe('network-trace engine', () => {
         expect(NT.view(s).moves.total).toBe(0);
         expect(plain(NT.view(s).last)).toEqual(plain(r));
         expect(() => NT.name(s, 'nonsense')).toThrow('NetworkTrace: no name nonsense in this game');
-        NT.act(s, '107');
-        expect(plain(NT.name(s, 'alone'))).toEqual({ code: 'done', counted: false, text: 'This call is closed. The break is between 107 and 108.', reason: '' });
+        NT.act(s, '101');
+        expect(plain(NT.name(s, 'alone'))).toEqual({ code: 'done', counted: false, text: 'This call is closed. The break is between 101 and 102.', reason: '' });
         expect(plain(NT.describe(s, null)).act).toEqual({ label: 'This call is closed', enabled: false });
         expect(plain(NT.describe(s, '101')).act).toEqual({ label: 'This call is closed', enabled: false });
         // nextShift: never the first screen just played; null or another kind of prev is no prev.
@@ -1373,7 +1395,7 @@ test.describe('network-trace engine', () => {
         expect(codes).toContain('nothing');
         expect(texts.some((t) => /where the splices? (is|are) well hidden/.test(t))).toBe(true);
         expect(texts.some((t) => /the splice has come apart/.test(t))).toBe(true);
-        expect(Math.max(...PERSON_PATHS[434].map((p) => p.length))).toBeLessThanOrEqual(4);
+        expect(Math.max(...PERSON_PATHS[NT.OPENING[4]].map((p) => p.length))).toBeLessThanOrEqual(4);
         // The plan the page draws.
         expect(NT.PLAN.boxes.map((b) => b.id)).toEqual(SPEC_IDS);
         NT.PLAN.boxes.forEach((b) => {
