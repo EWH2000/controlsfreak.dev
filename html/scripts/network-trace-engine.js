@@ -659,7 +659,7 @@ const NetworkTrace = (function () {
         // A short heading for each rules paragraph, in the same order. One to
         // three words each, and no claim of their own: each names what its
         // paragraph is about. view() carries them as `heads`.
-        heads: ['The list', 'These depots', 'Start, rooms', 'Air handlers, heaters', 'The numbers', 'A later job', 'Replaced rooms', 'The break',
+        heads: ['The list', 'These depots', 'The route', 'Air handlers, heaters', 'The numbers', 'A later job', 'Replaced rooms', 'The break',
                 'Splices', 'A stop', 'People on site', 'Another trade', 'Everything else'],
         rules: [
             'The list is each depot\'s supervisor report, every controller, online or offline, with its address: a MAC on the trunk, or an IP address where a failed controller was replaced. ' +

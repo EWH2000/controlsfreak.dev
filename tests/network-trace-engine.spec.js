@@ -380,7 +380,7 @@ const SPEC_RULES = [
     'Where no odds are given, every choice is as likely as any other: the first room, which way round, where the heaters sit, from which end they and the bank are wired, a later job\'s length, then its rooms, the stretch out of order, the rooms replaced, the splice that came apart, which two controllers side by side on the trunk a broken cable lies between, then which cable where splices that show divide it, which right or wrong side the owner names, and otherwise what the person on site happens to know.',
 ];
 // One short heading per rules paragraph, in the same order.
-const SPEC_HEADS = ['The list', 'These depots', 'Start, rooms', 'Air handlers, heaters', 'The numbers', 'A later job', 'Replaced rooms', 'The break', 'Splices', 'A stop', 'People on site', 'Another trade', 'Everything else'];
+const SPEC_HEADS = ['The list', 'These depots', 'The route', 'Air handlers, heaters', 'The numbers', 'A later job', 'Replaced rooms', 'The break', 'Splices', 'A stop', 'People on site', 'Another trade', 'Everything else'];
 // The rules panel's five groups (the page folds the panel into one
 // disclosure per group, each taking the next `count` paragraphs in order).
 const SPEC_RULE_GROUPS = [
@@ -515,7 +515,7 @@ const PERSON_TOTALS = [12, 6, 8, 12, 7, 7, 9, 9, 11, 9, 9, 6, 7, 7, 11, 11, 8, 7
 const PERSON_TOTAL = 497;
 
 // The pinned digest of seeds 1 to 10 along PERSON's stops (test 2).
-const DIGEST_1_10 = '6341db49';
+const DIGEST_1_10 = '48148df9';
 
 const LEVEL_SEEDS = 200;
 const PLAY_SEEDS = 20;
