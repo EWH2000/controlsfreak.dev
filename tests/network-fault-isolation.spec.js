@@ -4802,7 +4802,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
                 expect([wr.under.cls, wr.under.d], here + '\'s border follows its line').toEqual(['nfi-wire-edge', wr.d]);
                 expect(wr.under.stroke, here + '\'s border is the page\'s floor').toBe(s.floor);
                 expect(wr.under.dashed, here + '\'s border is whole').toBe(false);
-                expect([wr.sw, wr.under.sw], here + ': the stretch and its border, wide').toEqual([2.25, 4.25]);
+                expect([wr.sw, wr.under.sw], here + ': the stretch and its border, wide').toEqual([2.25, 3.25]);
             });
             expect(s.marksAfter, where + ': the marks, numbers and cross are drawn over the wire').toBe(true);
         }, [1440]);
@@ -4907,10 +4907,24 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
                     p.remove();
                     return c;
                 };
+                const token = (name) => {
+                    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                    p.setAttribute('d', 'M 0 0 L 1 1');
+                    p.style.stroke = 'var(' + name + ')';
+                    g.appendChild(p);
+                    const c = getComputedStyle(p).stroke;
+                    p.remove();
+                    return c;
+                };
                 return { tones: ['a', 'b', 'c', 'd'].map((t) => paint('nfi-wire nfi-tone-' + t)), brk: paint('nfi-wire nfi-wire-brk'),
                     edge: paint('nfi-wire-edge'),
+                    tokens: ['--teal', '--amber-fill', '--plum', '--blue'].map(token),
                     drawn: Array.from(g.querySelectorAll('#nfi-sketch-wire > .nfi-wire:not(.nfi-wire-brk)')).map((p) => getComputedStyle(p).stroke) };
             });
+            // tones a and b take turns along most of the wire, and the owner
+            // picked teal and amber for that pair; c and d step in where two
+            // stretches run close
+            expect(got.tones, at + ': a teal, b amber, c plum, d blue').toEqual(got.tokens);
             expect(new Set(got.tones).size, at + ': four tones, four colours ' + got.tones.join(' ')).toBe(4);
             expect(got.tones, at + ': none is the break\'s').not.toContain(got.brk);
             expect(got.tones, at + ': none is the border\'s').not.toContain(got.edge);
