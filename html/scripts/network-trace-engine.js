@@ -172,15 +172,14 @@
 //     worded "above 108", as the drawing's first place is when it is one.
 //     'The boss: "From X the trunk runs to P1, then P2, then P3."', with
 //     ", where you read it dead" before the full stop where it applies.
-//     (The ", and it ends there" the code provides for never comes: a
-//     drawing from the bank or on from a live stop stops short of the
+//     (A drawing from the bank or on from a live stop stops short of the
 //     trunk's last place, since three on the trunk are offline past the
-//     break, and one that leads in ends on a dead stop. A drawing is three places, or two
-//     where it ends on the dead stop next but one to a splice that came
-//     apart.) He says where the wire runs and never where the
-//     break is, though his drawing can run past it. A call that would put
-//     no hop on the plan that is not already there is not counted
-//     ('boss-same', BOSS_NOTHING).
+//     break, and one that leads in ends on a dead stop. A drawing is three
+//     places, or two where it ends on the dead stop next to a splice that
+//     came apart.) He says where the wire runs and never where the break
+//     is, though his drawing can run past it. A call that would put no hop
+//     on the plan that is not already there is not counted ('boss-same',
+//     BOSS_NOTHING).
 //   Where he does not know it he names one controller, once a call: the
 //     place not yet stopped at where the trunk shows and a stop does not
 //     find, the fewest hops from the break, the dead side on a tie. Any
@@ -201,10 +200,10 @@
 // said, and the find. { stops: [{ id, state ('live' | 'dead' |
 // 'nothing'), end, dir ('out' | 'in' | null), place (the line's words for
 // where), fits: [ids the place fits] }], hops: [{ from, to, by: 'line' |
-// 'boss' | 'find' }], named: [ids the boss named], drawn: [{ run: [ids],
-// ends }], found: { up, down, at } or null }. A line gives a hop only
-// when its place fits exactly one box; otherwise the mark carries the
-// boxes that fit and no hop. A name gives no hop. A hop's `from` is the
+// 'boss' | 'find' }], named: [ids the boss named], drawn: [{ run: [ids]
+// }], found: { up, down, at } or null }. A line gives a hop only when
+// its place fits exactly one box; otherwise the mark carries the boxes
+// that fit and no hop. A name gives no hop. A hop's `from` is the
 // end nearer the panel. A hop by 'line' or 'boss' joins two neighbours
 // on the wire; a hop by 'find' joins the break's two ends, which can have
 // a well-hidden splice between them.
@@ -268,10 +267,10 @@
 // last two stops both missed on the live side), and failing all of those
 // the box most likely to find. It never stops twice at one box: every
 // pick skips the boxes already stopped at. PERSON is a function of the
-// view's devices, says and log. Every call has a box where a stop finds
-// the break, so a par copy closes within 23 stops; parOf's guard, which
-// throws once its loop has run more than 40 times, is a backstop that
-// play cannot reach.
+// view's call, devices, says and log. Every call has a box where a stop
+// finds the break, so a par copy closes within 23 stops; parOf's guard,
+// which throws once its loop has run more than 40 times, is a backstop
+// that play cannot reach.
 //
 // ── THE VIEW, the hiding boundary ────────────────────────────────────
 // view(shift) for Level 4 is built fresh as plain data each time. While a
@@ -311,8 +310,8 @@
 //   boss         { knows (boolean), price (1), calls: [what he has said
 //                on this call, counted calls only, in order: { kind:
 //                'name', name, after, text } or { kind: 'wire', from,
-//                stretch: [ids], to, ends, after, text }; after is the
-//                number of stops made before the call] }
+//                stretch: [ids], to, after, text }; after is the number
+//                of stops made before the call] }
 //   par          null while the call is open; once it is closed, the
 //                careful trace's stops if settle (or nextCall on call 6)
 //                has worked them out, whether before or after the find,
@@ -435,10 +434,10 @@
 //   calls: [ { deal, stops, stopped, log, solved, found, last, par (null
 //   until settle or nextCall works it out), boss: [what he has said],
 //   paid (counted calls), nudged (the five-stops line has been given) } ]
-//   }. view and settle read it; act, boss, settle, nextCall and name
-//   change it; marks never sees it. A call whose par is -1 is a reading
-//   copy (parOf's): nothing works out a par for it, it never calls the
-//   boss, and its score line stops after the stops.
+//   }. view, settle, describe and truth read it; act, boss, settle,
+//   nextCall and name change it; marks never sees it. A call whose par is
+//   -1 is a reading copy (parOf's): nothing works out a par for it, it
+//   never calls the boss, and its score line stops after the stops.
 //   The shape check: view, act, boss, settle, nextCall, describe, name
 //   and truth, handed a value whose level is 4, first check in constant
 //   time that it is an object with an integer index from 0 to 5 and
@@ -620,7 +619,7 @@ const NetworkTrace = (function () {
     // Said once a call, with the fifth stop that does not find; the short
     // form where the boss has been called on this call already, or where
     // a call made now would not be counted.
-    const FIVE_STOPS = 'Five stops and no find. The boss can be called: a call now costs one stop.';
+    const FIVE_STOPS = 'Five stops and no find. A call to the boss costs one stop.';
     const FIVE_STOPS_CALLED = 'Five stops and no find.';
     // A call that is not counted and costs nothing.
     const BOSS_NOTHING = 'The boss has nothing to add to your plan from there. Make another stop first.';
@@ -853,8 +852,11 @@ const NetworkTrace = (function () {
         'Your stops are set against a careful trace: the game\'s own reading of the same screen. ' +
         'The depots get rougher call by call, and each call\'s card says what is new.';
     // The last sentence of every card: which boss the call has, and all
-    // that a counted call to him does.
+    // that a counted call to him does. Card 1's (first) also says, before
+    // a player pays, that the controller he names never finds the break;
+    // cards 3 and 5 keep the short one, for a player who has met him.
     const BOSS_CARD = Object.freeze({
+        first: 'The boss has never been here: for one stop he names a controller to read the trunk at, never the one that finds the break.',
         name: 'The boss has never been here: for one stop he names where to read the trunk.',
         wire: 'The boss knows this depot: for one stop he draws up to three places on the trunk.',
     });
@@ -872,7 +874,7 @@ const NetworkTrace = (function () {
             'New: one to three rooms have an IP controller: online, off the trunk, no MAC. ' +
             'Above each the old trunk is spliced through, or ends, and one time in four that is well hidden: a stop there shows nothing. ' +
             'A splice that shows is a likely place for a break.',
-        'Depot D has been through several contractors, and other techs say it has a poor name. ' +
+        'Depot D has been through several contractors, and other techs say it has a bad reputation. ' +
             'New: in one depot in four like it a stretch of four or five rooms is numbered out of order. ' +
             'The air handlers\' numbers, and the heaters\', each rise along the wire three times in four.',
         'Depot E has changed owners, and nobody tracked what each contractor did. ' +
@@ -1009,7 +1011,7 @@ const NetworkTrace = (function () {
         });
         const groups = [];
         GROUPS.forEach((label, g) => { if (counts[g]) groups.push({ label: label, count: counts[g] }); });
-        return { card: CARD_BODY[c] + ' ' + BOSS_CARD[BOSS_KNOWS[c] ? 'wire' : 'name'], heads: heads, rules: rules, groups: groups };
+        return { card: CARD_BODY[c] + ' ' + BOSS_CARD[BOSS_KNOWS[c] ? 'wire' : (c === 0 ? 'first' : 'name')], heads: heads, rules: rules, groups: groups };
     }));
     // The level row. Its rules, heads and groups are call 1's, for a page
     // that has no shift yet; view() carries each call's own.
@@ -1140,7 +1142,7 @@ const NetworkTrace = (function () {
             // hidden call keeps nothing more about a boss call than this.
             boss: { knows: bossKnows(shift.index), price: PRICE,
                     calls: call.boss.map((b) => (b.kind === 'wire'
-                        ? { kind: 'wire', from: b.from, stretch: b.stretch.slice(), to: b.to, ends: b.ends, after: b.after, text: b.text }
+                        ? { kind: 'wire', from: b.from, stretch: b.stretch.slice(), to: b.to, after: b.after, text: b.text }
                         : { kind: 'name', name: b.name, after: b.after, text: b.text })) },
             par: call.solved ? call.par : null,
             score: call.solved && call.par !== null ? callScoreText4(call) : null,
@@ -1470,12 +1472,11 @@ const NetworkTrace = (function () {
             let fresh = false;
             for (let i = 1; i < run.length; i++) if (!have[run[i - 1] + '>' + run[i]]) fresh = true;
             if (!fresh) return { r: { code: 'boss-same', counted: false, kind: 'wire', from: from, stretch: stretch, to: to, text: BOSS_NOTHING }, entry: null };
-            const ends = s.hi === W.length - 1 && !s.toDead;
             const place = (i, first) => (dl.ip[W[i]] ? 'above ' : (first ? 'to ' : '')) + NODES[W[i]].short;
             const text = 'The boss: "From ' + (dl.ip[W[s.lo]] ? 'above ' : '') + NODES[W[s.lo]].short + ' the trunk runs ' + idx.slice(1).map((i, j) => place(i, j === 0)).join(', then ') +
-                (s.toDead ? ', where you read it dead' : '') + (ends ? ', and it ends there' : '') + '."';
+                (s.toDead ? ', where you read it dead' : '') + '."';
             return { r: { code: 'boss', counted: true, kind: 'wire', from: from, stretch: stretch, to: to, text: text },
-                entry: { kind: 'wire', from: from, stretch: stretch.slice(), to: to, ends: ends, after: call.log.length, text: text } };
+                entry: { kind: 'wire', from: from, stretch: stretch.slice(), to: to, after: call.log.length, text: text } };
         }
         if (call.boss.length) {
             const named = call.boss[call.boss.length - 1].name;
@@ -2106,7 +2107,7 @@ const NetworkTrace = (function () {
     //            cable that broke (none where a splice came apart). `from`
     //            is the end nearer the panel.
     //   named  [id]: a controller the boss named
-    //   drawn  [{ run: [ids, in wire order], ends }]: his drawings, as he gave them
+    //   drawn  [{ run: [ids, in wire order] }]: his drawings, as he gave them
     //   found  null | { up, down, at }
     // Every box a line's place could mean, seen from box `from`. "One end
     // of the heater run" is UH-1 or UH-3; "the next air handler along the
@@ -2138,7 +2139,7 @@ const NetworkTrace = (function () {
         ((view.boss && view.boss.calls) || []).forEach((b) => {
             if (b.kind === 'wire') {
                 const run = (b.from ? [b.from] : []).concat(b.stretch, b.to ? [b.to] : []);
-                out.drawn.push({ run: run, ends: !!b.ends });
+                out.drawn.push({ run: run });
                 for (let i = 1; i < run.length; i++) hop(run[i - 1], run[i], 'boss');
             } else out.named.push(b.name);
         });

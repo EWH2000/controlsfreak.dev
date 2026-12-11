@@ -1081,30 +1081,49 @@ const stopsLine = (v, shift) => {
 // on a new paragraph of the rules, the key to the open plan's marks and
 // the same marks in words.
 const BOSS_BUTTON = 'Call the boss';
-const bossPrice = (v) => 'Costs ' + countWord(v.boss.price, 'stop', 'stops');
+// The words beside his button, from the view's phase, which boss the call
+// has, his price and what he has said on this call: none on a closed call;
+// a boss who draws costs the price and nothing when he has nothing new; a
+// boss who names costs it until he has been called on the call, and
+// nothing to hear him again after. NO_CHARGE: the page's own words after
+// a free answer on an open call.
+const bossLabel = (v) => {
+    if (v.phase !== 'work') return '';
+    const cost = 'Costs ' + countWord(v.boss.price, 'stop', 'stops');
+    if (v.boss.knows) return cost + ', nothing if he has nothing new';
+    return v.boss.calls.length ? 'Already called: no charge to hear it again' : cost;
+};
+const NO_CHARGE = 'No charge.';
 const WAIT_LINE = 'Working out what a careful trace takes here.';
 const RULE_NEW = 'New';
 const MARKS_KEY = {
     live: 'Stop: the trunk read live', dead: 'Stop: the trunk read dead', nothing: 'Stop: nothing to see', end: 'Second ring: the trunk ends here',
     line: 'Solid: read from your own stop', boss: 'Dash and dot: drawn by the boss', hop: 'Arrowhead: away from the panel',
-    named: 'Bubble: named by the boss', fits: "Dotted box: a place a stop's line fits",
+    named: 'Bubble: named by the boss', fits: "Dotted frame: where the last stop's line could lead",
 };
 const MARKS_HEAD = 'Marked on the plan on this call.';
 const MARKS_NONE = 'Nothing yet.';
-// where the boss said the trunk ends: the last place of such a drawing
-const bossEnds = (m) => m.drawn.filter((dr) => dr.ends && dr.run.length).map((dr) => dr.run[dr.run.length - 1]);
+// The boxes framed on the open plan: the ones the LATEST stop's line fits,
+// where it fits several, and no other stop's. A call to the boss is not a
+// stop, so it leaves them; a stop whose line gives a hop or fits nothing
+// leaves none.
+const framedBy = (m) => {
+    const last = m.stops[m.stops.length - 1];
+    return last && last.fits.length > 1 ? last : null;
+};
 // The marks in words, as the page writes them: the engine's words for a
-// place and for each box between the page's own labels.
+// place and for each box between the page's own labels; the boxes framed
+// on the latest stop's row alone, as the plan frames them.
 const marksInWords = (m, v) => {
     const label = Object.fromEntries(v.devices.map((d) => [d.id, d.label]));
     const name = (id) => label[id] || PLAN.panel.label;
     const read = { live: 'trunk live', dead: 'trunk dead', nothing: 'nothing to see' };
-    const by = { line: 'Read from your own stop', boss: 'Drawn by the boss', find: 'The cable that broke' };
+    const by = { line: 'Read from your own stop', boss: 'Drawn by the boss' };
+    const framed = framedBy(m);
     const rows = m.stops.map((st) => 'Stop at ' + name(st.id) + ': ' + read[st.state] + '.' + (st.end ? ' The trunk ends here.' : '') +
         (st.place ? (st.dir === 'out' ? ' The wire goes on ' : ' The wire comes in ') + st.place + '.' : '') +
-        (st.fits.length ? ' That fits ' + st.fits.map(name).join(', ') + '.' : ''));
+        (st === framed ? ' That fits ' + st.fits.map(name).join(', ') + '.' : ''));
     m.hops.forEach((h) => rows.push(by[h.by] + ': ' + name(h.from) + ' to ' + name(h.to) + ', away from the panel.'));
-    [...new Set(bossEnds(m))].forEach((id) => rows.push('The boss: the trunk ends at ' + name(id) + '.'));
     m.named.filter((id) => label[id]).forEach((id) => rows.push('Named by the boss: ' + name(id) + '.'));
     return rows.length ? rows : [MARKS_NONE];
 };
@@ -1154,14 +1173,17 @@ async function stopBox(page, shift, id) {
     return r;
 }
 // A call to the boss, on the page and on the mirror: his words in the
-// result line, whole, whether the call was counted or free.
+// result line, whole, and after a free answer on an open call the page's
+// NO_CHARGE in an element of its own; after a counted one, his words alone.
 async function callBoss(page, shift) {
     await page.locator('#nfi-boss').click();
     const r = plain(NT.boss(shift));
     const v = NT.view(shift);
     bossPast(shift)[v.call - 1] = v.moves.boss;
-    await expect(page.locator('#nfi-result')).toHaveText(r.text);
-    expect(await page.locator('#nfi-result').evaluate((el) => el.textContent)).toBe(r.text);
+    const free = !r.counted && !r.solved;
+    await expect(page.locator('#nfi-result')).toHaveText(free ? r.text + ' ' + NO_CHARGE : r.text);
+    expect(await page.locator('#nfi-result').evaluate((el) => [el.textContent, Array.from(el.children).map((c) => [c.tagName, c.className, c.textContent])]))
+        .toEqual([free ? r.text + ' ' + NO_CHARGE : r.text, free ? [['SPAN', 'nfi-free', NO_CHARGE]] : []]);
     return r;
 }
 // The open plan's marks, read back from the page.
@@ -1220,7 +1242,6 @@ async function readMarks(page) {
             }),
             fits: all('#nfi-marks-under rect.nfi-fit').map((el) => el.getAttribute('data-nfi-fit')),
             pins: all('#nfi-marks-over circle.nfi-pin').map((el) => ({ id: el.getAttribute('data-nfi-pin'), at: at(el), cls: el.getAttribute('class') })),
-            ends: all('#nfi-marks-over circle[data-nfi-ends]').map((el) => el.getAttribute('data-nfi-ends')),
             key: Array.from(document.querySelectorAll('#nfi-marks-key li')).map((li) => [li.getAttribute('data-nfi-key'), li.textContent, li.querySelectorAll('svg[aria-hidden="true"]').length]),
             keyHidden: document.getElementById('nfi-marks-cap').hidden,
             words: box ? [box.hidden, box.querySelector('p').textContent, Array.from(box.querySelectorAll('ul > li')).map((li) => li.textContent)] : null,
@@ -1229,11 +1250,12 @@ async function readMarks(page) {
 }
 // The page's marks against the engine's marks(view), which is all the
 // page may draw of the wire while a call is open: the same stops in the
-// same states, the same hops by the same hand, the same boxes named and
-// framed, and nothing else in the two groups that hold them; the key one
-// row for each kind of mark on the plan; and the same in words at the
-// foot of the plan in words. On a closed call the plan carries none of
-// them (the sketch has the plan).
+// same states, the same hops by the same hand, the same boxes named, the
+// boxes the latest stop's line fits framed (framedBy) and no others, and
+// nothing else in the two groups that hold them; the key one row for each
+// kind of mark on the plan; and the same in words at the foot of the plan
+// in words. On a closed call the plan carries none of them (the sketch has
+// the plan).
 async function expectMarks(page, v, where) {
     const m = plain(NT.marks(v));
     const got = await readMarks(page);
@@ -1244,9 +1266,8 @@ async function expectMarks(page, v, where) {
     }
     expect(m.found, where + ': an open call has no find').toBeNull();
     expect(got.groups, where).toEqual([true, true]);
-    const ends = bossEnds(m);
     expect(got.stops.map((st) => [st.id, st.state, st.end]), where + ': the stops, as marks(view) gives them')
-        .toEqual(m.stops.map((st) => [st.id, st.state, st.end || ends.includes(st.id)]));
+        .toEqual(m.stops.map((st) => [st.id, st.state, !!st.end]));
     expect(got.stops.map((st) => st.cls), where).toEqual(m.stops.map((st) => 'nfi-mk nfi-mk-' + st.state));
     expect(got.hops.map((h) => [h.from, h.to, h.by]), where + ': the hops, as marks(view) gives them').toEqual(m.hops.map((h) => [h.from, h.to, h.by]));
     expect(got.named, where + ': the boxes the boss named').toEqual(m.named);
@@ -1255,15 +1276,15 @@ async function expectMarks(page, v, where) {
         expect(b.own, where + ': the bubble of ' + b.id + ' is on its own box').toBeLessThanOrEqual(3);
         expect(b.other, where + ': the bubble of ' + b.id + ' is nearer its own box than any other').toBeGreaterThan(b.own + 2);
     }
-    const fits = new Set(m.stops.filter((st) => st.fits.length > 1).flatMap((st) => st.fits));
-    expect(got.fits.slice().sort(), where + ': the boxes a line fits, where it fits several').toEqual([...fits].sort());
-    // a hop's end at a box not stopped at lands on a dot; a second ring where the boss said the trunk ends
+    const framed = framedBy(m);
+    const fits = new Set(framed ? framed.fits : []);
+    expect(got.fits.slice().sort(), where + ': the boxes the latest stop\'s line fits, where it fits several, and no others').toEqual([...fits].sort());
+    // a hop's end at a box not stopped at lands on a dot
     const stopped = new Set(m.stops.map((st) => st.id));
     const pins = new Set(m.hops.flatMap((h) => [h.from, h.to]).filter((id) => id !== 'PANEL' && !stopped.has(id)));
     expect(got.pins.map((q) => q.id).sort(), where + ': the dots').toEqual([...pins].sort());
-    expect(got.ends.slice().sort(), where).toEqual(ends.filter((id) => !stopped.has(id)).sort());
     // and nothing else is drawn in the two groups
-    expect(got.inOver, where + ': nothing else over the plan (each dot on its border)').toBe(got.stops.length + 2 * got.pins.length + got.ends.length + got.named.length);
+    expect(got.inOver, where + ': nothing else over the plan (each dot on its border)').toBe(got.stops.length + 2 * got.pins.length + got.named.length);
     expect(got.inUnder, where + ': nothing else under the words').toBe(got.fits.length + 2 * got.hops.length + 2 * got.hops.filter((h) => h.arrow).length);
     // each hop: a stroke on its own border, from its first box's place to
     // its second's, with an arrowhead in its own look that points along it
@@ -1282,7 +1303,7 @@ async function expectMarks(page, v, where) {
     }
     // the key: a row for each kind of mark the plan holds, and no other
     const has = { live: m.stops.some((st) => st.state === 'live'), dead: m.stops.some((st) => st.state === 'dead'),
-        nothing: m.stops.some((st) => st.state === 'nothing'), end: m.stops.some((st) => st.end) || ends.length > 0,
+        nothing: m.stops.some((st) => st.state === 'nothing'), end: m.stops.some((st) => st.end),
         line: m.hops.some((h) => h.by === 'line'), boss: m.hops.some((h) => h.by === 'boss'), hop: m.hops.length > 0,
         named: m.named.length > 0, fits: fits.size > 0 };
     const rows = Object.keys(MARKS_KEY).filter((k) => has[k]);
@@ -1392,7 +1413,7 @@ async function expectDepotShows(page, shift, where) {
     expect(got.card, where + ': the card').toEqual([false, v.card]);
     expect(got.intro[0], where + ': the level\'s words stand on the first call only').toBe(v.call > 1);
     if (v.call === 1) expect(got.intro[1], where).toBe(v.intro);
-    expect(got.boss, where + ': the boss\'s button').toEqual([false, v.phase === 'work' ? 'false' : 'true', BOSS_BUTTON, bossPrice(v)]);
+    expect(got.boss, where + ': the boss\'s button').toEqual([false, v.phase === 'work' ? 'false' : 'true', BOSS_BUTTON, bossLabel(v)]);
     await expectMarks(page, v, where);
     return v;
 }
@@ -3863,7 +3884,8 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             return !!el && el.getClientRects().length > 0;
         }), sels);
         const buildingOnly = ['#nfi-page-intro', '#nfi-tabs', '#nfi-rules', '#nfi-ov', '#nfi-view-lvl', '#nfi-tab-f1', '.nfi-band'];
-        const depotOnly = ['#nfi-view-depot', '#nfi-depot-hd', '#nfi-log', '#nfi-call-card', '#nfi-boss-row', '#nfi-rule-groups', '#nfi-lg-tri', '#nfi-plan-words'];
+        // (the legend's IP row is the depot's too, on a call with an IP room: held below)
+        const depotOnly = ['#nfi-view-depot', '#nfi-depot-hd', '#nfi-log', '#nfi-call-card', '#nfi-boss-row', '#nfi-rule-groups', '#nfi-plan-words'];
         const none = (list) => list.map(() => false);
         const all = (list) => list.map(() => true);
         // Level 1 as it opens: nothing of the depot shows.
@@ -3906,6 +3928,28 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             .map((el) => [el.id, el.getAttribute('role'), el.getAttribute('aria-live'), el.textContent])))
             .toEqual([['nfi-result', 'status', 'polite', v.jobText], ['nfi-more', 'status', 'polite', '']]);
         expect(await page.evaluate(() => document.getElementById('nfi-result').nextElementSibling.id)).toBe('nfi-more');
+        // Empty, it is rendered (not display: none) with its box collapsed, so
+        // it is in the accessibility tree before it first speaks.
+        expect(await page.locator('#nfi-more').evaluate((el) => {
+            const cs = getComputedStyle(el);
+            return [cs.display, el.getClientRects().length, el.getBoundingClientRect().height, cs.marginTop, cs.marginBottom,
+                cs.borderTopWidth, cs.borderBottomWidth, cs.paddingTop, cs.paddingBottom];
+        }), 'the empty second status line: rendered, its box collapsed').toEqual(['block', 1, 0, '0px', '0px', '0px', '0px', '0px', '0px']);
+        expect(await page.locator('main').getByRole('status').evaluateAll((els) => els.map((el) => el.id)), 'both status lines in the tree')
+            .toEqual(['nfi-result', 'nfi-more']);
+        {
+            const cdp = await page.context().newCDPSession(page);
+            const doc = await cdp.send('DOM.getDocument', { depth: 0 });
+            const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: '#nfi-more' });
+            const { node } = await cdp.send('DOM.describeNode', { nodeId });
+            const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+            const ax = nodes.find((n) => n.backendDOMNodeId === node.backendNodeId);
+            expect(ax && [ax.ignored, ax.role && ax.role.value], 'the empty second status line in Chromium\'s accessibility tree').toEqual([false, 'status']);
+            await cdp.detach();
+        }
+        // The opening call has no room with an IP controller, so the legend has no IP row.
+        expect(v.devices.some((d) => d.ip)).toBe(false);
+        await expect(page.locator('#nfi-lg-tri')).toHaveCount(0);
         await expect(page.locator('#nfi-scope')).toHaveText(SCOPE_DEPOT);
         await expect(page.locator('#nfi-panel')).toHaveAttribute('role', 'group');
         await expect(page.locator('#nfi-panel')).toHaveAttribute('aria-labelledby', 'nfi-depot-hd');
@@ -3983,10 +4027,41 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await expect(page.locator('#nfi-says p.nfi-says-who')).toHaveText(v5.says.map((x) => x.who + ':'));
         expect(await quote.first().evaluate((el) => [getComputedStyle(el, '::before').content, getComputedStyle(el, '::after').content]))
             .toEqual(['"“"', '"”"']);
+        // This call has rooms with an IP controller: the legend's IP row is there.
+        expect(v5.devices.some((d) => d.ip)).toBe(true);
+        await expect(page.locator('#nfi-lg-tri')).toHaveText(LEGEND_IP);
+        // A stop that misses, so the key to the plan's marks shows too.
+        const T5 = NT.truth(shift);
+        const miss = BOX_IDS.find((id, n) => n !== T5.lNode && n !== T5.fNode);
+        expect((await stopBox(page, shift, miss)).solved).toBe(false);
+        const depotLines = ['#nfi-says', '#nfi-marks-cap', '#nfi-wait'];
+        const hiddenOf = (sels) => page.evaluate((list) => list.map((sel) => document.querySelector(sel).hidden), sels);
+        expect(await shownOf(depotLines), 'before the switch: what is said, and the key to the marks').toEqual([true, true, false]);
 
         // Back to Level 1: the building's own page, as it was, with its one status region.
         await page.locator('#nfi-level-1').click();
         await expect(page.locator('#nfi-level-1')).toHaveAttribute('aria-pressed', 'true');
+        expect(await hiddenOf(depotLines), 'what is said and the key to the marks are put away').toEqual([true, true, true]);
+        expect(await shownOf(depotLines)).toEqual([false, false, false]);
+        await expect(page.locator('#nfi-lg-tri')).toHaveCount(0);
+        // And from a closed call whose score has not come (the idle working
+        // out held back by the test, so the find shows the waiting line):
+        // a find and the switch in one task put the waiting line away too.
+        await page.evaluate(() => { window.requestIdleCallback = () => 0; });
+        await btn.click();
+        await expect(btn).toHaveAttribute('aria-pressed', 'true');
+        const again = NT.newShift(DEPOT, NT.OPENING[DEPOT]);
+        await expect(page.locator('#nfi-job-text')).toHaveText(NT.view(again).jobText);
+        await page.locator(boxSel(findStop(again))).click();
+        const waited = await page.evaluate(() => {
+            const w = document.getElementById('nfi-wait');
+            document.getElementById('nfi-act').click();
+            const atFind = [w.hidden, w.getClientRects().length > 0, document.getElementById('nfi-result').textContent.startsWith('Found it. ')];
+            document.getElementById('nfi-level-1').click();
+            return [atFind, [w.hidden, document.getElementById('nfi-level-1').getAttribute('aria-pressed')]];
+        });
+        expect(waited, 'the waiting line shown at the find, and put away by the switch').toEqual([[false, true, true], [true, 'true']]);
+        expect(await hiddenOf(depotLines)).toEqual([true, true, true]);
         expect(await shownOf(buildingOnly)).toEqual(all(buildingOnly));
         expect(await shownOf(depotOnly.concat(['#nfi-sketch-cap']))).toEqual(none(depotOnly).concat([false]));
         expect(await page.evaluate(() => [document.getElementById('nfi-more'), document.getElementById('nfi-level-text').hidden,
@@ -4078,8 +4153,8 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         expect(ip).toEqual([]);
         expect(await marks()).toEqual({ hatch: offline, tri: ip, stop: [], sel: [], hatchFill: 'url(' });
         await expect(page.locator('#nfi-lg-states')).toHaveText(LEGEND_L1);
-        await expect(page.locator('#nfi-lg-tri')).toHaveText(LEGEND_IP);
-        expect(await page.locator('#nfi-lg-tri').evaluate((li) => li.querySelectorAll('svg[aria-hidden="true"] .nfi-ip-mark').length)).toBe(1);
+        // the legend's IP row only on a call whose list has a room with an IP controller: not this one
+        await expect(page.locator('#nfi-lg-tri')).toHaveCount(0);
         // The Offline chip, the only chip, takes the hatch off and puts it back.
         const chips = page.getByRole('group', { name: CHIPS_HEAD, exact: true }).getByRole('button');
         await expect(chips).toHaveCount(1);
@@ -4124,6 +4199,8 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         // call is its first with replaced rooms (110 and 111).
         await stopBox(page, shift, findStop(shift));
         await nextDepot(page, shift);
+        expect(plain(NT.view(shift)).devices.some((d) => d.ip), 'sanity: the second call has no IP room either').toBe(false);
+        await expect(page.locator('#nfi-lg-tri')).toHaveCount(0);
         await stopBox(page, shift, findStop(shift));
         await nextDepot(page, shift);
         v = await expectDepotShows(page, shift, 'the third call');
@@ -4133,6 +4210,13 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         expect((await marks()).tri).toEqual(ip3);
         await expect(page.getByRole('button', { name: 'Room 110, north side, IP 10.0.4.10, online', exact: true })).toHaveAttribute('id', 'nfi-box-110');
         expectPlanReads(await depotGeo(page), 'the third call');
+        // and now the legend has its IP row, with the triangle's swatch
+        await expect(page.locator('#nfi-lg-tri')).toHaveText(LEGEND_IP);
+        expect(await page.locator('#nfi-lg-tri').evaluate((li) => li.querySelectorAll('svg[aria-hidden="true"] .nfi-ip-mark').length)).toBe(1);
+        // which goes again on a call with no IP room (a new shift's first)
+        const fresh = await newDepotShift(page, shift, 1);
+        expect(plain(NT.view(fresh)).devices.some((d) => d.ip), 'sanity: a first call has no IP room').toBe(false);
+        await expect(page.locator('#nfi-lg-tri')).toHaveCount(0);
         expect(errors).toEqual([]);
     });
 
@@ -4928,6 +5012,33 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         const moved = Math.abs((await page.locator('#nfi-new').boundingBox()).y - box.y);
         expect(moved, 'the button stayed under the point tapped').toBeLessThan(1);
         await expect(page.locator('#nfi-job-text')).toHaveText(/^Call 1 of 6, Depot A\. /);
+        // A click made while the call was opening that reaches the page only
+        // after the busy guard is down (one queued behind the engine and
+        // handed over late) is dropped by its own time: dropped()'s
+        // `e.timeStamp < quiet`, not `busy`. The click is made in the same
+        // task as a press, before the deal starts, and handed to the button
+        // once the new call is painted and the guard is down. A synthetic
+        // click carries the time it was made.
+        await seedNext(SLOW[4]);
+        const b0 = await counts();
+        await page.evaluate(() => {
+            document.getElementById('nfi-new').click();
+            window.__nfiLate = new MouseEvent('click', { bubbles: true, cancelable: true, view: window });
+        });
+        await settled();
+        const b1 = await counts();
+        expect(b1.deals.length - b0.deals.length, 'the press deals').toBe(1);
+        const lateAt = await page.evaluate(() => window.__nfiLate.timeStamp);
+        expect(lateAt, 'sanity: the late click was made before the deal started').toBeLessThan(b1.deals[b1.deals.length - 1][0]);
+        await page.evaluate(() => document.getElementById('nfi-new').dispatchEvent(window.__nfiLate));
+        await settled();
+        const b2 = await counts();
+        expect(b2.presses.slice(b1.presses.length), 'sanity: the late click reached the page, with its own time').toEqual([lateAt]);
+        expect(b2.deals.length - b1.deals.length, 'a click made before the deal returned, handed over after the guard is down, deals nothing').toBe(0);
+        // the same click made now, after the deal returned, is a press like any other
+        await page.evaluate(() => document.getElementById('nfi-new').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window })));
+        await settled();
+        expect((await counts()).deals.length - b2.deals.length, 'sanity: a click handed over the same way, made now, deals').toBe(1);
         // A press after the new call is painted is a press like any other.
         await seedNext(SLOW[5]);
         const before = await counts();
@@ -5531,22 +5642,35 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             document.getElementById('nfi-boss-price').textContent])).toEqual(['BUTTON', 'button', BOSS_BUTTON, 'false', 'nfi-boss-price', 'Costs 1 stop']);
         await expect(page.getByRole('button', { name: BOSS_BUTTON, exact: true })).toHaveAccessibleDescription('Costs 1 stop');
         await expect(page.locator('#nfi-moves')).toHaveText('Stops on this call: 0. This shift: 0.');
+        // The words beside his button, in each of their four states, as a
+        // reader sees and hears them (written out here, not worked out).
+        const label = async (want, what) => {
+            await expect(page.locator('#nfi-boss-price'), what).toHaveText(want);
+            await expect(page.getByRole('button', { name: BOSS_BUTTON, exact: true }), what).toHaveAccessibleDescription(want);
+        };
+        // call 1, a boss who names, not yet called
+        expect(v.boss.knows).toBe(false);
+        await label('Costs 1 stop', 'a boss who names, not yet called');
         // A counted call: his words in the result, and in the log as an
         // entry of its own with no number; the counter gains his call.
         const r1 = await callBoss(page, shift);
         expect([r1.code, r1.counted]).toEqual(['boss', true]);
         expect(r1.text.startsWith('The boss: "')).toBe(true);
         let st = await state();
+        expect(st.result, 'a counted answer: his words alone').toBe(r1.text);
         expect(st.log).toEqual([['nfi-log-boss', r1.text, 'none', 0]]);
         expect(st.moves).toBe('Stops on this call: 0. Calls to the boss: 1. In all: 1. This shift: 0 stops, 1 call to the boss, 1 in all.');
         v = await expectDepotShows(page, shift, 'after a counted call');
         expect(v.moves).toEqual({ stops: 0, boss: 1, total: 1 });
-        // A free answer (the same question again): his words, and nothing else changes.
+        await label('Already called: no charge to hear it again', 'a boss who names, already called');
+        // A free answer (the same question again): his words, the page's
+        // "No charge." after them in an element of its own, and nothing else changes.
         const r2 = await callBoss(page, shift);
         expect([r2.code, r2.counted]).toEqual(['boss-same', false]);
         expect(r2.text).not.toBe(r1.text);
         const free = await state();
-        expect(free.result).toBe(r2.text);
+        expect(free.result).toBe(r2.text + ' No charge.');
+        expect(await page.locator('#nfi-result > span').evaluateAll((els) => els.map((el) => el.textContent)), 'a repeat from a boss who names').toEqual(['No charge.']);
         expect([free.moves, free.log, free.marks, free.scores], 'a free answer changes no counter, no log and no mark').toEqual([st.moves, st.log, st.marks, st.scores]);
         expect(plain(NT.view(shift)).moves).toEqual({ stops: 0, boss: 1, total: 1 });
         await expectDepotShows(page, shift, 'after a free answer');
@@ -5566,6 +5690,9 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         const found = await stopBox(page, shift, findStop(shift));
         expect(found.code).toBe('found');
         await expect(boss).toHaveAttribute('aria-disabled', 'true');
+        // a closed call: no words beside the dimmed button
+        await expect(page.locator('#nfi-boss-price')).toHaveText('');
+        await expect(page.getByRole('button', { name: BOSS_BUTTON, exact: true })).toHaveAccessibleDescription('');
         const score = plain(NT.settle(shift)).score;
         await expect(page.locator('#nfi-score-list li')).toHaveText(['Call 1: ' + score]);
         const closed = await state();
@@ -5578,12 +5705,52 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         const calls = plain(NT.view(shift)).moves.boss;
         await nextDepot(page, shift);
         await expect(boss).toHaveAttribute('aria-disabled', 'false');
-        await expect(page.locator('#nfi-moves')).toHaveText('Stops on this call: 0. This shift: 2 stops, ' + countWord(calls, 'call to the boss', 'calls to the boss') + ', ' + (2 + calls) + ' in all.');
-        await expectDepotShows(page, shift, 'the next call');
-        // Levels 1 to 3 have no boss.
+        const shiftBefore = 'This shift: 2 stops, ' + countWord(calls, 'call to the boss', 'calls to the boss') + ', ' + (2 + calls) + ' in all.';
+        await expect(page.locator('#nfi-moves')).toHaveText('Stops on this call: 0. ' + shiftBefore);
+        v = await expectDepotShows(page, shift, 'the next call');
+        // call 2, a boss who draws: the price, and nothing when he has nothing new
+        expect(v.boss.knows).toBe(true);
+        await label('Costs 1 stop, nothing if he has nothing new', 'a boss who draws, not yet called');
+        const w1 = await callBoss(page, shift);
+        expect([w1.kind, w1.counted]).toEqual(['wire', true]);
+        st = await state();
+        expect(st.result, 'a counted drawing: his words alone').toBe(w1.text);
+        expect(st.moves).toBe('Stops on this call: 0. Calls to the boss: 1. In all: 1. This shift: 2 stops, ' +
+            countWord(calls + 1, 'call to the boss', 'calls to the boss') + ', ' + (3 + calls) + ' in all.');
+        await label('Costs 1 stop, nothing if he has nothing new', 'a boss who draws, already called');
+        // "nothing to add" from a boss who draws: free, with the page's words after his
+        const w2 = await callBoss(page, shift);
+        expect([w2.code, w2.counted]).toEqual(['boss-same', false]);
+        const free2 = await state();
+        expect(free2.result).toBe(w2.text + ' No charge.');
+        expect(await page.locator('#nfi-result > span').evaluateAll((els) => els.map((el) => el.textContent)), '"nothing to add" from a boss who draws').toEqual(['No charge.']);
+        expect([free2.moves, free2.log, free2.marks, free2.scores], 'a free answer changes no counter, no log and no mark').toEqual([st.moves, st.log, st.marks, st.scores]);
+        await expectDepotShows(page, shift, 'after "nothing to add"');
+        // Levels 1 to 3 have no boss; and the key to the open plan's marks
+        // (his drawing is on it) goes with the switch.
+        expect(await page.locator('#nfi-marks-cap').evaluate((el) => [el.hidden, el.getClientRects().length > 0]), 'before the switch: the key to the marks shows').toEqual([false, true]);
         await page.locator('#nfi-level-1').click();
         await expect(page.locator('#nfi-boss-row')).toBeHidden();
         await expect(page.locator('#nfi-call-card')).toBeHidden();
+        const putAway = () => page.evaluate(() => ['nfi-marks-cap', 'nfi-wait'].map((id) => document.getElementById(id).hidden));
+        expect(await putAway(), 'the key to the marks and the waiting line, put away').toEqual([true, true]);
+        // And the waiting line, from a closed call whose score has not come
+        // (the idle working out held back by the test): a find and the
+        // switch in one task.
+        await page.evaluate(() => { window.requestIdleCallback = () => 0; });
+        await page.locator('#nfi-level-' + DEPOT).click();
+        const again = NT.newShift(DEPOT, NT.OPENING[DEPOT]);
+        await expect(page.locator('#nfi-job-text')).toHaveText(NT.view(again).jobText);
+        await page.locator(boxSel(findStop(again))).click();
+        const waited = await page.evaluate(() => {
+            const w = document.getElementById('nfi-wait');
+            document.getElementById('nfi-act').click();
+            const atFind = [w.hidden, w.getClientRects().length > 0];
+            document.getElementById('nfi-level-1').click();
+            return [atFind, w.hidden, document.getElementById('nfi-level-1').getAttribute('aria-pressed')];
+        });
+        expect(waited, 'the waiting line shown at the find, and put away by the switch').toEqual([[false, true], true, 'true']);
+        expect(await putAway()).toEqual([true, true]);
         expect(errors).toEqual([]);
     });
 
@@ -5591,7 +5758,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         const { errors, shift } = await openDepot(page, { width: 1440 });
         const more = () => page.evaluate(() => {
             const el = document.getElementById('nfi-more');
-            return [el.textContent, el.previousElementSibling.id, el.getAttribute('role'), el.getAttribute('aria-live'), el.getClientRects().length > 0];
+            return [el.textContent, el.previousElementSibling.id, el.getAttribute('role'), el.getAttribute('aria-live'), el.getBoundingClientRect().height > 0];
         });
         // five stops with no find: the engine hands the line over with the fifth, and with no other
         const notes = [];
@@ -5601,7 +5768,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
             notes.push(r.note || '');
             expect(await more(), 'after the stop at ' + id).toEqual([r.note || '', 'nfi-result', 'status', 'polite', !!r.note]);
         }
-        expect(notes).toEqual(['', '', '', '', 'Five stops and no find. The boss can be called: a call now costs one stop.']);
+        expect(notes).toEqual(['', '', '', '', 'Five stops and no find. A call to the boss costs one stop.']);
         // it is a line of its own: not in the stop's line, and not in the log
         expect(await page.locator('#nfi-result').textContent()).not.toContain('Five stops');
         expect((await page.locator('#nfi-log-list li').allTextContents()).join(' ')).not.toContain('Five stops');
@@ -5618,7 +5785,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         // and a call to the boss takes it away as a stop does
         await nextDepotAfterFind(page, shift);
         for (const id of ['101', '102', '113', '114', '115']) await stopBox(page, shift, id);
-        expect((await more())[0]).toBe('Five stops and no find. The boss can be called: a call now costs one stop.');
+        expect((await more())[0]).toBe('Five stops and no find. A call to the boss costs one stop.');
         await callBoss(page, shift);
         expect((await more())[0]).toBe('');
         expect(errors).toEqual([]);
@@ -5632,17 +5799,31 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         const taken = [];
         let hops = 0;
         let fits = 0;
+        // the frame rule's sanity: moments where an earlier stop's line fit
+        // several boxes the latest stop's frames leave out (framing every
+        // such stop would put more up), and moments where a stop took the
+        // frames down because its own line gave a hop or fit nothing
+        let older = 0;
+        let cleared = 0;
         for (let call = 1; call <= 6; call++) {
             const where = 'call ' + call;
             await expectDepotShows(page, shift, where + ', as it opens');
             let n = 0;
             for (;;) {
                 const id = n < 12 ? followLines(shift) : findStop(shift);
+                const framedBefore = framedBy(plain(NT.marks(NT.view(shift))));
                 const r = await stopBox(page, shift, id);
                 n += 1;
                 const v = await expectDepotShows(page, shift, where + ', after stop ' + n + ' at ' + id);
                 const m = plain(NT.marks(v));
-                if (!v.reveal) { hops = Math.max(hops, m.hops.length); fits = Math.max(fits, m.stops.filter((st) => st.fits.length > 1).length); }
+                if (!v.reveal) {
+                    hops = Math.max(hops, m.hops.length);
+                    const framed = framedBy(m);
+                    if (framed) fits += 1;
+                    const now = new Set(framed ? framed.fits : []);
+                    if (m.stops.slice(0, -1).some((st) => st.fits.length > 1 && st.fits.some((b) => !now.has(b)))) older += 1;
+                    if (framedBefore && !framed) cleared += 1;
+                }
                 if (r.code === 'found') break;
             }
             taken.push(n);
@@ -5653,6 +5834,8 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         expect(taken.reduce((a, b) => a + b, 0), 'sanity: the walker made stops that were not finds: ' + taken).toBeGreaterThan(6);
         expect(hops, 'sanity: a hop was drawn from a stop\'s line').toBeGreaterThan(0);
         expect(fits, 'sanity: a line that fits several boxes framed them').toBeGreaterThan(0);
+        expect(older, 'sanity: an earlier stop\'s line fit boxes that are not framed now').toBeGreaterThan(0);
+        expect(cleared, 'sanity: a stop whose line gave a hop or fit nothing took the frames down').toBeGreaterThan(0);
         expect(errors).toEqual([]);
     });
 
@@ -5662,18 +5845,22 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         // A player who calls the boss first on every call, and again after
         // every second stop: after every call and every stop the plan is
         // held to marks(view).
-        const seen = { name: 0, wire: 0, free: 0, bossHops: 0, named: 0 };
+        // framed: calls to the boss made while the latest stop's frames were
+        // up, after which expectDepotShows holds them still up
+        const seen = { name: 0, wire: 0, free: 0, bossHops: 0, named: 0, framed: 0 };
         for (let call = 1; call <= 6; call++) {
             const where = 'call ' + call;
             let n = 0;
             for (;;) {
                 if (n % 2 === 0) {
+                    const framedBefore = framedBy(plain(NT.marks(NT.view(shift))));
                     const b = await callBoss(page, shift);
                     seen[b.counted ? b.kind : 'free'] += 1;
                     const v = await expectDepotShows(page, shift, where + ', after a call to the boss with ' + n + ' stops made');
                     const m = plain(NT.marks(v));
                     seen.bossHops = Math.max(seen.bossHops, m.hops.filter((h) => h.by === 'boss').length);
                     seen.named = Math.max(seen.named, m.named.length);
+                    if (framedBefore) seen.framed += 1;
                 }
                 const id = n < 12 ? followLines(shift) : findStop(shift);
                 const r = await stopBox(page, shift, id);
@@ -5690,6 +5877,7 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         expect(seen.wire, 'sanity: the boss drew a stretch').toBeGreaterThan(0);
         expect(seen.bossHops, 'sanity: hops drawn by the boss were on the plan').toBeGreaterThan(1);
         expect(seen.named, 'sanity: a box he named was badged').toBeGreaterThan(0);
+        expect(seen.framed, 'sanity: the boss was called while a stop\'s frames were up, and they stayed').toBeGreaterThan(0);
         await expect(page.locator('#nfi-shift')).toHaveText(plain(NT.nextCall(shift)).text);
         expect(errors).toEqual([]);
     });
@@ -5742,20 +5930,9 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         expect(three.nothing.shape).toBe('circle.nfi-mk-face');
         expect([three.live.face, three.dead.face, three.nothing.face !== 'none'], 'live and dead on a whole ring, nothing to see on a dashed one').toEqual(['none', 'none', true]);
         expect(new Set([three.live.shape, three.dead.shape, three.nothing.shape, ended.shape]).size).toBe(4);
-        // The find: marks(view) gives it only once the call is closed, when
-        // the sketch has the plan, so its look is the sketch's broken
-        // cable: red short dashes and a cross, between the same two boxes.
-        // Call 5's break is in a cable.
-        for (let call = 3; call < 5; call++) { await stopBox(page, shift, findStop(shift)); await nextDepot(page, shift); }
-        await stopBox(page, shift, findStop(shift));
-        const closed = plain(NT.view(shift));
-        m = plain(NT.marks(closed));
-        expect(m.hops.filter((h) => h.by === 'find')).toEqual([{ from: closed.reveal.break.up, to: closed.reveal.break.down, by: 'find' }]);
-        const find = await look('.nfi-wire-brk');
-        expect(find.dash).not.toBe('none');
-        expect(new Set([line.dash, boss.dash, find.dash]).size, 'three looks, three line patterns').toBe(3);
-        expect(await page.locator('#nfi-depot-g path.nfi-x').count(), 'the find carries the cross, and no arrowhead').toBe(1);
-        expect(await page.locator('#nfi-depot-g .nfi-arr').count()).toBe(0);
+        // the two looks a hop has on the open plan, two line patterns (the
+        // find is never a hop on screen: the sketch has the plan by then)
+        expect(new Set([line.dash, boss.dash]).size, 'two looks, two line patterns').toBe(2);
         expect(errors).toEqual([]);
     });
 
@@ -5840,8 +6017,11 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await expect(page.locator('#nfi-more > span').first()).toHaveText(score2);
         await expect(page.locator('#nfi-wait')).toBeHidden();
         await expect(page.locator('#nfi-result')).toHaveText(f2.text);
-        // A player who presses on before the score comes: Next call fills
-        // the figure in, behind its busy state, and the call's row is there.
+        // A player who presses Next call in the same task as the find: the
+        // find's own score comes first (its frame and task are queued before
+        // Next call's, behind its busy state), and the call's row is there.
+        // Nothing in Next call fetches a score: a score that came after it
+        // would be lost, so a broken order fails the last rows check here.
         await nextDepot(page, shift);
         await expect.poll(async () => (await settles()).length, { timeout: 5000 }).toBe(5);
         const t3 = findStop(shift);
@@ -5994,6 +6174,75 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         await stopBox(page, shift, findStop(shift));
         await expect(page.locator('#nfi-shift')).toHaveText(plain(NT.settle(shift)).shift);
         expect(await stored(), 'the level keeps nothing on the device').toEqual(before);
+        expect(errors).toEqual([]);
+    });
+
+    test('66 Level 4: the shift line when the boss was never called', async ({ page }) => {
+        test.setTimeout(120_000);
+        const { errors, shift } = await openDepot(page, { width: 1440 });
+        // A whole shift without him: on each odd call a stop that misses
+        // first, then the find; the boss is never called.
+        const stops = [];
+        for (let call = 1; call <= 6; call++) {
+            let n = 0;
+            if (call % 2 === 1) {
+                const T = NT.truth(shift);
+                const miss = BOX_IDS.find((id, i) => i !== T.lNode && i !== T.fNode);
+                expect((await stopBox(page, shift, miss)).solved).toBe(false);
+                n += 1;
+            }
+            expect((await stopBox(page, shift, findStop(shift))).code).toBe('found');
+            stops.push(n + 1);
+            await expect(page.locator('#nfi-boss')).toHaveAttribute('aria-disabled', 'true');
+            if (call < 6) await nextDepot(page, shift);
+        }
+        const end = plain(NT.settle(shift));
+        // the line, written out here from the stops made and the careful
+        // trace's figure for each call (the mirror's, read once it is known)
+        const pars = shift.calls.map((c) => c.par);
+        const sum = (a) => a.reduce((x, y) => x + y, 0);
+        const pair = (a) => [a[0] + a[1], a[2] + a[3], a[4] + a[5]];
+        const sp = pair(stops);
+        const pp = pair(pars);
+        const want = 'Shift done: 6 calls in ' + sum(stops) + ' stops. ' + sp[0] + ' on calls 1 and 2, ' + sp[1] + ' on calls 3 and 4, ' + sp[2] + ' on calls 5 and 6.' +
+            ' A careful trace of these six takes ' + sum(pars) + ': ' + pp[0] + ', ' + pp[1] + ' and ' + pp[2] + '.';
+        expect(end.shift, 'the engine\'s own line, as written out here').toBe(want);
+        expect(want).not.toContain('boss');
+        await expect(page.locator('#nfi-shift')).toHaveText(want);
+        // spoken with the last score, and the counter under the plan names no boss either
+        await expect(page.locator('#nfi-more')).toHaveText(end.score + ' ' + want);
+        await expect(page.locator('#nfi-moves')).toHaveText('Stops on this call: ' + stops[5] + '. This shift: ' + sum(stops) + '.');
+        expect(errors).toEqual([]);
+    });
+
+    test('67 Level 4: the boss with nowhere left to send you', async ({ page }) => {
+        test.setTimeout(180_000);
+        const { errors, shift } = await openDepot(page, { width: 1440 });
+        // Call 1, a boss who names: a stop at every controller where a stop
+        // does not find, and then the boss, who has nobody left to name.
+        const T = NT.truth(shift);
+        const rest = BOX_IDS.filter((id, i) => i !== T.lNode && i !== T.fNode);
+        for (const id of rest) expect((await stopBox(page, shift, id)).solved, id).toBe(false);
+        const look = () => page.evaluate(() => ({
+            moves: document.getElementById('nfi-moves').textContent,
+            log: Array.from(document.querySelectorAll('#nfi-log-list li')).map((li) => [li.className, li.textContent]),
+            marks: document.getElementById('nfi-depot-g').innerHTML,
+            badged: document.querySelectorAll('#nfi-depot-g g.nfi-named').length,
+        }));
+        const before = await look();
+        expect(plain(NT.view(shift)).moves).toEqual({ stops: rest.length, boss: 0, total: rest.length });
+        const r = await callBoss(page, shift);
+        expect([r.code, r.counted, r.kind, r.name]).toEqual(['boss-same', false, 'name', null]);
+        // his words show, and the page's "No charge." after them
+        expect(r.text).toBe('The boss: "I do not know that depot, and you have stopped everywhere I would send you."');
+        await expect(page.locator('#nfi-result')).toHaveText(r.text + ' No charge.');
+        expect(await page.locator('#nfi-result > span').evaluateAll((els) => els.map((el) => [el.className, el.textContent]))).toEqual([['nfi-free', 'No charge.']]);
+        // nothing is badged, and no counter, log row or mark moves
+        const after = await look();
+        expect(after.badged, 'nothing badged').toBe(0);
+        expect(after, 'a free answer changes no counter, no log and no mark').toEqual(before);
+        expect(plain(NT.view(shift)).moves).toEqual({ stops: rest.length, boss: 0, total: rest.length });
+        await expectDepotShows(page, shift, 'after an answer with nobody to name');
         expect(errors).toEqual([]);
     });
 });

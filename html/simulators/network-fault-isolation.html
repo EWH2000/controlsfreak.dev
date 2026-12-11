@@ -423,7 +423,9 @@ eleventyExcludeFromCollections: true
             line-height: 1.5;
             color: var(--text);
         }
-        p.nfi-more:empty { display: none; }
+        /* empty, it stays rendered, so the status region is in the
+           accessibility tree before it speaks; only its box collapses */
+        p.nfi-more:empty { margin: 0; border: 0; padding: 0; height: 0; }
         p.nfi-wait { margin: 6px 0 0; font-size: 14px; color: var(--text-dim); }
         .nfi-wait[hidden] { display: none; }
         p.nfi-moves {
@@ -727,17 +729,16 @@ eleventyExcludeFromCollections: true
                         the line said the trunk ends
              a hop      read from one of the player's own stops: a solid
                         stroke with a filled arrowhead; drawn by the boss:
-                        dash and dot with an open one; the cable that
-                        broke: the sketch's own short dashes. The
-                        arrowhead points away from the panel.
+                        dash and dot with an open one. The arrowhead
+                        points away from the panel.
              a bubble   a box the boss named
-             dots       round a box: one of the boxes a stop's line fits ── */
+             dots       round a box: one of the boxes the latest stop's
+                        line fits ── */
         .nfi-fit      { fill: var(--teal-dim); stroke: var(--teal); stroke-width: 1.25; stroke-dasharray: 0.1 3.4; stroke-linecap: round; }
         .nfi-hop      { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; }
         .nfi-hop-edge { fill: none; stroke: var(--bg); stroke-width: 3.25; stroke-linejoin: round; stroke-linecap: round; }
         .nfi-hop-line { stroke: var(--teal); }
         .nfi-hop-boss { stroke: var(--amber-fill); stroke-dasharray: 8 3.5 0.1 3.5; }
-        .nfi-hop-find { stroke: var(--red); stroke-dasharray: 5 3; }
         .nfi-arr      { stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
         .nfi-arr-edge { fill: none; stroke: var(--bg); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
         .nfi-arr-line { fill: var(--teal); stroke: var(--teal); }
@@ -747,7 +748,6 @@ eleventyExcludeFromCollections: true
         .nfi-pin-edge { fill: var(--bg); }
         .nfi-pin-line { stroke: var(--teal); }
         .nfi-pin-boss { stroke: var(--amber-fill); }
-        .nfi-pin-find { stroke: var(--red); }
         .nfi-mk-ring,
         .nfi-mk-face  { fill: var(--bg); stroke-width: 1.5; }
         .nfi-mk-sign  { fill: none; stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
@@ -2889,8 +2889,10 @@ eleventyExcludeFromCollections: true
         // and its arrowhead, at the middle of what shows of it, points
         // away from the panel. A hop whose end is a box not stopped at
         // lands on a dot there. A box the boss named carries a speech
-        // bubble on a corner of its place, the first with room. A line
-        // whose place fits several boxes frames each of them in dots.
+        // bubble on a corner of its place, the first with room. Where the
+        // latest stop's line fits several boxes, each of them is framed in
+        // dots: a call to the boss leaves the frames, and the next stop's
+        // line takes them away (and puts up its own, if it fits several).
         const MK_END = 9.75;            // the second ring, where the trunk ends
         const PIN_R = 2.75;             // a hop's end at a box not stopped at
         const ARROW = 3.6;              // an arrowhead: this far from its middle to its tip, its back and each side
@@ -2933,14 +2935,11 @@ eleventyExcludeFromCollections: true
             const at = (id) => (DG[id] ? DG[id].node : D_START);    // a hop may start at the panel
             const stopped = {};
             m.stops.forEach((st) => { stopped[st.id] = st; });
-            // where the boss said the trunk ends: the last place of such a drawing
-            const bossEnd = {};
-            m.drawn.forEach((dr) => { if (dr.ends && dr.run.length) bossEnd[dr.run[dr.run.length - 1]] = true; });
             // how far the ink at each box's place reaches: a stop's ring, a second ring, or a hop's dot
             const reach = {};
-            m.stops.forEach((st) => { reach[st.id] = st.end || bossEnd[st.id] ? MK_END : NODE_R; });
+            m.stops.forEach((st) => { reach[st.id] = st.end ? MK_END : NODE_R; });
             m.hops.forEach((h) => {
-                [h.from, h.to].forEach((id) => { if (DG[id] && !reach[id]) reach[id] = bossEnd[id] ? PIN_R + 3 : PIN_R; });
+                [h.from, h.to].forEach((id) => { if (DG[id] && !reach[id]) reach[id] = PIN_R; });
             });
             const spots = Object.keys(reach).map((id) => ({ id: id, p: DG[id].node, r: reach[id] }));
             const near = (p, air, a, b) => spots.some((sp) => sp.id !== a && sp.id !== b && Math.hypot(p[0] - sp.p[0], p[1] - sp.p[1]) < sp.r + air);
@@ -2970,10 +2969,13 @@ eleventyExcludeFromCollections: true
                 room: () => 0,
             });
 
-            // under the plan's words: the dotted frames, then each hop on its border with its arrowhead
+            // under the plan's words: the dotted frames, then each hop on its border with its arrowhead.
+            // The frames are the latest stop's alone, where its line fits several boxes (a call to the
+            // boss is not a stop, so it leaves them).
             let under = '';
+            const latest = m.stops.length ? m.stops[m.stops.length - 1] : null;
             const fits = {};
-            m.stops.forEach((st) => { if (st.fits.length > 1) st.fits.forEach((id) => { fits[id] = true; }); });
+            if (latest && latest.fits.length > 1) latest.fits.forEach((id) => { fits[id] = true; });
             BOX_ORDER.forEach((id) => {
                 if (!fits[id]) return;
                 const b = inset(DG[id].box, 1.75);
@@ -2983,7 +2985,6 @@ eleventyExcludeFromCollections: true
                 const by = hops[i].by;
                 under += `<path class="nfi-hop-edge" d="${h.d}"/>` +
                     `<path class="nfi-hop nfi-hop-${by}" data-nfi-from="${hops[i].from}" data-nfi-to="${hops[i].to}" data-nfi-by="${by}" d="${h.d}"/>`;
-                if (by === 'find') return;          // the cable that broke: no way along it is read
                 const shown = [];
                 h.pts.forEach((q, k) => { if (h.vis[k]) shown.push(k); });
                 if (shown.length < 3) return;
@@ -2994,7 +2995,7 @@ eleventyExcludeFromCollections: true
                 under += arrowHead(h.pts[k], [(b[0] - a[0]) / len, (b[1] - a[1]) / len], by);
             });
 
-            // over them: a second ring where the boss said the trunk ends, each hop's dot, each stop's mark, each bubble
+            // over them: each hop's dot, each stop's mark, each bubble
             let over = '';
             const dotted = {};
             hops.forEach((h) => {
@@ -3002,14 +3003,13 @@ eleventyExcludeFromCollections: true
                     if (!DG[id] || stopped[id] || dotted[id]) return;
                     dotted[id] = true;
                     const n = DG[id].node;
-                    if (bossEnd[id]) over += `<circle class="nfi-mk-ring nfi-pin-${h.by}" data-nfi-ends="${id}" cx="${r2(n[0])}" cy="${r2(n[1])}" r="${PIN_R + 3}"/>`;
                     over += `<circle class="nfi-pin-edge" cx="${r2(n[0])}" cy="${r2(n[1])}" r="${PIN_R + 1}"/>` +
                         `<circle class="nfi-pin nfi-pin-${h.by}" data-nfi-pin="${id}" cx="${r2(n[0])}" cy="${r2(n[1])}" r="${PIN_R / 2}"/>`;
                 });
             });
             m.stops.forEach((st) => {
                 const n = DG[st.id].node;
-                const end = st.end || !!bossEnd[st.id];
+                const end = !!st.end;
                 over += `<g class="nfi-mk nfi-mk-${st.state}" data-nfi-mk="${st.id}" data-nfi-state="${st.state}" data-nfi-end="${end}">` +
                     stopFace(st.state, n[0], n[1], end) + '</g>';
             });
@@ -3101,14 +3101,14 @@ eleventyExcludeFromCollections: true
                 live: m.stops.some((st) => st.state === 'live'),
                 dead: m.stops.some((st) => st.state === 'dead'),
                 nothing: m.stops.some((st) => st.state === 'nothing'),
-                end: m.stops.some((st) => st.end) || Object.keys(bossEnd).length > 0,
+                end: m.stops.some((st) => st.end),
                 line: hops.some((h) => h.by === 'line'),
                 boss: hops.some((h) => h.by === 'boss'),
                 named: m.named.some((id) => !!DG[id]),
                 fits: Object.keys(fits).length > 0,
             };
             marksKey = key;
-            marksMade = { m: m, under: under, over: over, kinds: kinds, bossEnd: bossEnd };
+            marksMade = { m: m, under: under, over: over, kinds: kinds, framed: Object.keys(fits).length > 0 ? latest : null };
             return marksMade;
         }
 
@@ -3337,7 +3337,7 @@ eleventyExcludeFromCollections: true
                 arrowHead([15, 10], [1, 0], 'boss')), 'Dash and dot: drawn by the boss'],
             ['hop', sketchSw(arrowHead([9, 10], [1, 0], 'line') + arrowHead([21, 10], [1, 0], 'boss')), 'Arrowhead: away from the panel'],
             ['named', sketchSw('<g class="nfi-named">' + bubble([15, 10.5]) + '</g>'), 'Bubble: named by the boss'],
-            ['fits', sketchSw('<rect class="nfi-fit" x="5" y="2" width="20" height="16"/>'), 'Dotted box: a place a stop\'s line fits'],
+            ['fits', sketchSw('<rect class="nfi-fit" x="5" y="2" width="20" height="16"/>'), 'Dotted frame: where the last stop\'s line could lead'],
         ];
         let marksKeyShown = '';
         function fillMarksKey(told) {
@@ -3359,7 +3359,7 @@ eleventyExcludeFromCollections: true
         const MARKS_HEAD = 'Marked on the plan on this call.';
         const MARKS_NONE = 'Nothing yet.';
         const READ_WORDS = { live: 'trunk live', dead: 'trunk dead', nothing: 'nothing to see' };
-        const BY_WORDS = { line: 'Read from your own stop', boss: 'Drawn by the boss', find: 'The cable that broke' };
+        const BY_WORDS = { line: 'Read from your own stop', boss: 'Drawn by the boss' };
         function marksWords(told, v) {
             const m = told.m;
             const label = {};
@@ -3370,11 +3370,11 @@ eleventyExcludeFromCollections: true
                 let t = 'Stop at ' + name(st.id) + ': ' + READ_WORDS[st.state] + '.';
                 if (st.end) t += ' The trunk ends here.';
                 if (st.place) t += (st.dir === 'out' ? ' The wire goes on ' : ' The wire comes in ') + st.place + '.';
-                if (st.fits.length) t += ' That fits ' + st.fits.map(name).join(', ') + '.';
+                // the boxes framed on the plan: the latest stop's, where its line fits several
+                if (st === told.framed) t += ' That fits ' + st.fits.map(name).join(', ') + '.';
                 rows.push(t);
             });
             m.hops.forEach((h) => { rows.push(BY_WORDS[h.by] + ': ' + name(h.from) + ' to ' + name(h.to) + ', away from the panel.'); });
-            Object.keys(told.bossEnd).forEach((id) => { rows.push('The boss: the trunk ends at ' + name(id) + '.'); });
             m.named.forEach((id) => { if (label[id]) rows.push('Named by the boss: ' + name(id) + '.'); });
             return rows;
         }
@@ -3409,15 +3409,22 @@ eleventyExcludeFromCollections: true
             }
             // a depot's legend has no line swatches to line up with
             fixed.parentNode.classList.toggle('nfi-legend-depot', isDepot());
+            fillLegendIp(v);
+        }
+        // The depot's IP row, on a call whose list has a room with an IP
+        // controller and on no other; renderDepot keeps it in step call by
+        // call, since the row's question changes with the call.
+        function fillLegendIp(v) {
+            const want = isDepot() && v.devices.some((d) => d.ip);
             let ip = $('nfi-lg-tri');
-            if (isDepot() && !ip) {
+            if (want && !ip) {
                 ip = document.createElement('li');
                 ip.id = 'nfi-lg-tri';
                 ip.className = 'nfi-on';
                 ip.innerHTML = '<span class="nfi-lg-sw">' + SVG_IP + '</span><span></span>';
                 ip.lastChild.textContent = LEGEND_IP;
-                fixed.parentNode.appendChild(ip);
-            } else if (!isDepot() && ip) {
+                $('nfi-lg-states').parentNode.appendChild(ip);
+            } else if (!want && ip) {
                 ip.parentNode.removeChild(ip);
             }
         }
@@ -3843,6 +3850,19 @@ eleventyExcludeFromCollections: true
                 ' This shift: ' + countWord(stops, 'stop', 'stops') + ', ' + countWord(boss, 'call to the boss', 'calls to the boss') +
                 ', ' + (stops + v.boss.price * boss) + ' in all.';
         }
+        // What a call to the boss costs, beside his button, read from the
+        // view alone: nothing on a closed call (the button is off); a boss
+        // who draws costs the price, and nothing when he has nothing new; a
+        // boss who names costs it once a call, and nothing to hear him again.
+        // A free answer on an open call carries the page's NO_CHARGE after
+        // his words.
+        const NO_CHARGE = 'No charge.';
+        function bossLabel(v) {
+            if (v.phase !== 'work') return '';
+            const cost = 'Costs ' + countWord(v.boss.price, 'stop', 'stops');
+            if (v.boss.knows) return cost + ', nothing if he has nothing new';
+            return v.boss.calls.length ? 'Already called: no charge to hear it again' : cost;
+        }
         // The line under the result, in its own status region: the nudge
         // that comes with a fifth stop, or a closed call's score once the
         // engine has worked it out. `also` is read out with it and not
@@ -3874,6 +3894,7 @@ eleventyExcludeFromCollections: true
             $('nfi-level-text').hidden = v.call > 1;
             $('nfi-card').classList.toggle('nfi-no-intro', v.call > 1);
             syncRules(v);
+            fillLegendIp(v);
             $('nfi-names').hidden = true;
             const says = $('nfi-says');
             says.textContent = '';
@@ -3937,7 +3958,7 @@ eleventyExcludeFromCollections: true
             setDisabled($('nfi-again'), v.phase !== 'done');
             // the boss: there from the start of every call to its find
             setDisabled($('nfi-boss'), v.phase !== 'work');
-            $('nfi-boss-price').textContent = 'Costs ' + countWord(v.boss.price, 'stop', 'stops');
+            $('nfi-boss-price').textContent = bossLabel(v);
             $('nfi-moves').textContent = movesLine(v);
 
             // the plan, and its buttons: name, place, address and state.
@@ -4162,9 +4183,10 @@ eleventyExcludeFromCollections: true
         // has opened (the figure is kept, nothing comes back), and again
         // once a find is on the screen, when it hands back the call's
         // score line and, on the last call, the shift's. Until then a
-        // closed call shows the page's one waiting line. A call left by
-        // Next call before its score came has it fetched there, behind
-        // the busy guard below.
+        // closed call shows the page's one waiting line. The score always
+        // comes before Next call can leave the call: a press of Next made
+        // with the find, even in the same task, waits a frame and a task
+        // behind the busy guard below, and those come after the find's own.
         let scoreToken = 0;
         function takeScore() {
             const v = NI.view(state.shift);
@@ -4192,11 +4214,10 @@ eleventyExcludeFromCollections: true
             else window.setTimeout(run, 250);
         }
 
-        // Opening one of the depot level's calls can take a moment (Next
-        // call fetches the score of the call it leaves, if that has not
-        // come yet). So a press that opens one of its calls first
-        // shows itself taken (aria-busy, with one frame and one task for
-        // the browser to paint it) and only then calls the engine. While
+        // Opening one of the depot level's calls can take a moment. So a
+        // press that opens one of its calls first shows itself taken
+        // (aria-busy, with one frame and one task for the browser to
+        // paint it) and only then calls the engine. While
         // the engine works the browser cannot answer, so any press made
         // then waits in its queue; it is dropped, not acted on after. The
         // guard stays up until one task after the engine returns, and a
@@ -4257,12 +4278,21 @@ eleventyExcludeFromCollections: true
 
         // The boss, on the depot level. A counted call puts his words in
         // the log and on the plan and costs its price; a free answer says
-        // its line and changes nothing else. Both come from the engine.
+        // its line and changes nothing else. Both come from the engine. On
+        // a free answer the page adds its own NO_CHARGE after his words, in
+        // an element of its own in the same status line, so it is spoken
+        // with them.
         $('nfi-boss').addEventListener('click', (e) => {
             if (dropped(e) || isDisabled($('nfi-boss')) || !isDepot()) return;
             const r = NI.boss(state.shift);
             render();
             say(r.text);
+            if (!r.counted && !r.solved) {
+                const free = document.createElement('span');
+                free.className = 'nfi-free';
+                free.textContent = NO_CHARGE;
+                $('nfi-result').append(' ', free);
+            }
             more('');
         });
 
@@ -4270,8 +4300,9 @@ eleventyExcludeFromCollections: true
             const before = NI.view(state.shift);
             const wasDone = doneOf(before);
             if (isDepot() && before.reveal) {
-                // the call being left: its score if that has not come yet, and its rules, to mark the next call's new ones
-                if (!state.scores[before.call - 1]) takeScore();
+                // the call being left: its rules, to mark the next call's new ones. Its score
+                // is already taken: Next call is on only once the find is, and the find's
+                // scoreSoon queues its frame and task before this press's own (later, below).
                 state.rulesBefore = before.rules.slice();
             }
             const r = NI.nextCall(state.shift);

@@ -474,7 +474,7 @@ const SPEC_CALLS = [
     { // call 1
         card: 'Depot A is a year old and clean. The crew numbered the controllers as they wired them, so the MACs run in wire order: ' +
             'up to the four air handlers, round the rooms, then along the three hall heaters. The boss has never been here: ' +
-            'for one stop he names where to read the trunk.',
+            'for one stop he names a controller to read the trunk at, never the one that finds the break.',
         heads: ['The list', 'This depot', 'The route', 'Air handlers, heaters', 'The numbers', 'The break', 'A stop', 'Everything else', 'The boss'],
         rules: [R_LIST_MAC, R_DEPOT_SAID, R_ROUTE_CREW, R_UNITS_LAST, R_NUMBERS_IN_ORDER, R_BREAK, R_STOP_PLAIN, R_NO_ODDS_1, R_BOSS_NAME],
         groups: [['The list and this depot', 2], ['How this depot was wired and numbered', 3], ['A break, and what a stop shows', 2], ['Where no odds are given', 1], ['The boss', 1]],
@@ -497,7 +497,7 @@ const SPEC_CALLS = [
         groups: [['The list and this depot', 2], ['How this depot was wired and numbered', 4], ['A break, and what a stop shows', 3], ['Where no odds are given', 1], ['The boss', 1]],
     },
     { // call 4
-        card: 'Depot D has been through several contractors, and other techs say it has a poor name. New: ' +
+        card: 'Depot D has been through several contractors, and other techs say it has a bad reputation. New: ' +
             'in one depot in four like it a stretch of four or five rooms is numbered out of order. ' +
             'The air handlers\' numbers, and the heaters\', each rise along the wire three times in four. The boss knows this depot: ' +
             'for one stop he draws up to three places on the trunk.',
@@ -533,7 +533,7 @@ const SPEC_INTRO = 'Six calls at six depots built from one set of plans. Each ha
 const SPEC_BOSS_KNOWS = [false, true, false, true, false, true];
 const SPEC_PRICE = 1;
 const SPEC_REACH = 3;
-const SPEC_FIVE = 'Five stops and no find. The boss can be called: a call now costs one stop.';
+const SPEC_FIVE = 'Five stops and no find. A call to the boss costs one stop.';
 const SPEC_FIVE_CALLED = 'Five stops and no find.';
 const SPEC_BOSS_NOTHING = 'The boss has nothing to add to your plan from there. Make another stop first.';
 const SPEC_BOSS_NAMED = 'The boss has said what he would do. He does not know this depot.';
@@ -544,11 +544,11 @@ const specRepeatText = (id) => 'The boss: "' + id + '. That is where I would rea
 // A drawing in words. run: the places in wire order, the anchor first
 // (on a lead-in the anchor is last, the dead stop, and the drawing is
 // worded from its first place all the same); a replaced room is "above N".
-function specWireText(run, ipOf, toDead, ends) {
+function specWireText(run, ipOf, toDead) {
     const at = (id) => (ipOf(id) ? 'above ' : '') + id;
     const places = run.slice(1).map((id, j) => (ipOf(id) ? 'above ' + id : (j === 0 ? 'to ' : '') + id));
     return 'The boss: "From ' + at(run[0]) + ' the trunk runs ' + places.join(', then ') +
-        (toDead ? ', where you read it dead' : '') + (ends ? ', and it ends there' : '') + '."';
+        (toDead ? ', where you read it dead' : '') + '."';
 }
 // A call's score line, and the shift's, as the rules of the design word them.
 function specScore(m, b, p) {
@@ -801,7 +801,7 @@ const TOUR_3440 = [
         '102 has power. The trunk is dead on both sides of it, so the break is back toward the panel. Above the ceiling the wire comes in from the west side.'],
     ['act', '103', 'dead', 5,
         '103 has power. The trunk is dead on both sides of it, so the break is back toward the panel. Above the ceiling the wire comes in from a room further toward the north end of the west hall.',
-        'Five stops and no find. The boss can be called: a call now costs one stop.'],
+        'Five stops and no find. A call to the boss costs one stop.'],
     ['boss', null, 'boss', 6,
         'The boss: "From UH-2 the trunk runs to UH-3, then 104, then 103, where you read it dead."'],
     ['act', '104', 'dead', 7,
@@ -852,7 +852,7 @@ const PERSON_TOTAL = 436;
 const PERSON_BY_CALL = [60, 64, 67, 64, 82, 99];
 const CALLING_FIRST_BY_CALL = [180, 357, 207, 434, 242, 424];
 // The pinned digest of test 2's plays of seeds 1 to 10.
-const DIGEST_1_10 = 'c26df203';
+const DIGEST_1_10 = '5da4d69d';
 
 // ── Shifts built here ──────────────────────────────────────────────────
 // The six dealt calls of a seed, from truth(), worked out once per worker.
@@ -932,7 +932,7 @@ function specMarks(view) {
     view.boss.calls.forEach((b) => {
         if (b.kind === 'wire') {
             const run = (b.from ? [b.from] : []).concat(b.stretch, b.to ? [b.to] : []);
-            out.drawn.push({ run, ends: !!b.ends });
+            out.drawn.push({ run });
             for (let i = 1; i < run.length; i++) hop(run[i - 1], run[i], 'boss');
         } else out.named.push(b.name);
     });
@@ -964,13 +964,12 @@ function specBoss(T, call, c, marksBefore) {
             if (dead !== -1 && dead > lo && dead <= hi) { hi = dead; toDead = true; }
         }
         const run = W.slice(lo, hi + 1);
-        const ends = hi === W.length - 1 && !toDead;
         const have = new Set(marksBefore.hops.map((h) => h.from + '>' + h.to));
         let fresh = false;
         for (let i = 1; i < run.length; i++) if (!have.has(run[i - 1] + '>' + run[i])) fresh = true;
         const want = { kind: 'wire', run, from: lead ? null : run[0], to: lead ? run[run.length - 1] : null,
-            stretch: lead ? run.slice(0, -1) : run.slice(1), ends, lead, toDead, counted: fresh };
-        want.text = fresh ? specWireText(run, (id) => !!T.ip[id], toDead, ends) : SPEC_BOSS_NOTHING;
+            stretch: lead ? run.slice(0, -1) : run.slice(1), lead, toDead, counted: fresh };
+        want.text = fresh ? specWireText(run, (id) => !!T.ip[id], toDead) : SPEC_BOSS_NOTHING;
         return want;
     }
     if (call.boss.length) {
@@ -1002,7 +1001,7 @@ const OPEN_KEYS = new Set([
     'offline', 'online', 'head', 'items',                                           // lists
     'device', 'code',                                                               // log
     'stops', 'total',                                                               // moves (and boss)
-    'knows', 'price', 'name', 'after', 'from', 'stretch', 'to', 'ends',             // boss
+    'knows', 'price', 'name', 'after', 'from', 'stretch', 'to',                     // boss
     'counted', 'solved', 'note', 'reason',                                          // last
 ]);
 const NOTE_KEYS = new Set(['depot', 'offline', 'log', 'found', 'device', 'code', 'text', 'type', 'net', 'up', 'down', 'at']);
@@ -1147,9 +1146,11 @@ test.describe('network-trace engine', () => {
             expect(w.groups.reduce((a, g) => a + g[1], 0), where + ': the groups fold every paragraph').toBe(w.rules.length);
             expect(w.groups.every((g) => g[1] >= 1)).toBe(true);
             // The card's last sentence says which boss the call has.
+            // (card 1's says too that the controller he names never finds the break)
             expect(w.card.endsWith(SPEC_BOSS_KNOWS[ci]
                 ? ' The boss knows this depot: for one stop he draws up to three places on the trunk.'
-                : ' The boss has never been here: for one stop he names where to read the trunk.'), where).toBe(true);
+                : ci === 0 ? ' The boss has never been here: for one stop he names a controller to read the trunk at, never the one that finds the break.'
+                    : ' The boss has never been here: for one stop he names where to read the trunk.'), where).toBe(true);
             expect(v.boss).toEqual({ knows: SPEC_BOSS_KNOWS[ci], price: SPEC_PRICE, calls: [] });
             expect(v.title).toBe('Trace it out');
         });
@@ -1283,7 +1284,7 @@ test.describe('network-trace engine', () => {
             c.check(v.lists.offline.items.map((x) => x.id).join(',') === offIds, () => where + ': the offline list is not in list order');
             c.check(v.says.every((q) => Object.keys(q).join(',') === 'who,text'), () => where + ': says carries more than words');
             c.check(v.log.every((e) => Object.keys(e).join(',') === 'device,code,text'), () => where + ': log carries more than words');
-            c.check(v.boss.calls.every((b) => Object.keys(b).join(',') === (b.kind === 'wire' ? 'kind,from,stretch,to,ends,after,text' : 'kind,name,after,text')),
+            c.check(v.boss.calls.every((b) => Object.keys(b).join(',') === (b.kind === 'wire' ? 'kind,from,stretch,to,after,text' : 'kind,name,after,text')),
                 () => where + ': what the boss said carries more than what he said');
             // marks(view): the same from a view that has been through JSON,
             // and from a view with nothing but the lines, what the boss said
@@ -1292,7 +1293,7 @@ test.describe('network-trace engine', () => {
             c.check(canon(NT.marks(plain(v))) === m, () => where + ': marks through JSON');
             c.check(canon(NT.marks({ log: plain(v.log), boss: plain(v.boss), marks: [] })) === m, () => where + ': marks reads more than the lines and the boss');
             const mk = keysOf(NT.marks(v), new Set());
-            c.check([...mk].every((k) => ['stops', 'hops', 'named', 'drawn', 'found', 'id', 'state', 'end', 'dir', 'place', 'fits', 'from', 'to', 'by', 'run', 'ends'].indexOf(k) !== -1),
+            c.check([...mk].every((k) => ['stops', 'hops', 'named', 'drawn', 'found', 'id', 'state', 'end', 'dir', 'place', 'fits', 'from', 'to', 'by', 'run'].indexOf(k) !== -1),
                 () => where + ': marks keys');
         };
         const checkResult = (r, keys, where) => {
@@ -1794,6 +1795,11 @@ test.describe('network-trace engine', () => {
                 () => where + ': the count after a call');
             const v = NT.view(s);
             c.check(v.moves.total === call.stops + SPEC_PRICE * call.paid && v.moves.boss === call.paid && v.boss.calls.length === call.paid, () => where + ': the view\'s count');
+            // no sentence of his says the trunk "ends there", and nothing he
+            // said carries an `ends`: not his answer, not what the view keeps
+            // of it, not a drawing marks(view) gives
+            const has = (o) => Object.prototype.hasOwnProperty.call(o, 'ends');
+            if (/ends there/.test(r.text) || has(r) || v.boss.calls.some(has) || NT.marks(v).drawn.some(has)) n.ends++;
             if (want.counted) {
                 const said = v.boss.calls[v.boss.calls.length - 1];
                 c.check(said.text === r.text && said.after === before.log, () => where + ': the view does not keep what he said');
@@ -1801,7 +1807,6 @@ test.describe('network-trace engine', () => {
             n[want.kind]++;
             if (want.counted) n.counted++; else n.free++;
             if (r.text === SPEC_BOSS_NOTHING) n.nothing++;
-            if (/, and it ends there\."$/.test(r.text) || r.ends === true || (want.kind === 'wire' && want.ends)) n.ends++;
             if (r.text === SPEC_BOSS_NAMED) n.named++;
             if (r.text === SPEC_BOSS_NOWHERE) n.nowhere++;
             if (/That is where I would read the trunk/.test(r.text)) n.repeat++;
@@ -1878,12 +1883,13 @@ test.describe('network-trace engine', () => {
         expect(n.wire).toBeGreaterThan(1000);
         for (const k of ['free', 'counted', 'nothing', 'repeat', 'named', 'fromAbove', 'firstAbove', 'lead', 'bank', 'toDead']) expect(n[k], k).toBeGreaterThan(20);
         expect(n.nowhere).toBe(80 * 3 * 2);
-        // Three places, or two where the drawing stops at a dead stop next but
-        // one to a splice that came apart: a live stop and a dead one are never
+        // Three places, or two where the drawing stops at a dead stop next to
+        // a splice that came apart: a live stop and a dead one are never
         // neighbours on the wire (the break is between them), so a drawing
         // never shows one place.
         expect(Object.keys(n.places).map(Number).sort()).toEqual([2, 3]);
-        // His ", and it ends there" never comes: a drawing from a live stop
+        // No answer of his says the trunk "ends there", and no call he made
+        // or drawing of his carries an `ends`: a drawing from a live stop
         // reaches at most the place before the trunk's last (three on the trunk
         // are offline past the break), and one that leads in ends on a dead stop.
         expect(n.ends).toBe(0);
