@@ -7401,18 +7401,53 @@ the reply he answered, and he did not comment on any level.
     pass with it: the other sketches it changes, and its drawing time.
     The assistant's lean, put to him, is the first. To its eye the
     mended hop is harder to follow than the tee. And in the design of
-    Level 4's second version call 1 is a depot in order (the next
-    entry), on an opening shift of another seed (the design, kept
-    outside the repository), so if that version is built this wire would
-    no longer be the first sketch a player meets. The 8 units is the
-    assistant's number, not his.
+    Level 4's second version call 1 is a depot in order (the entry
+    that begins "Level 4, second version"), on an opening shift of
+    another seed (the design, kept outside the repository), so if
+    that version is built this wire would no longer be the first
+    sketch a player meets. The 8 units is the assistant's number, not
+    his.
   - **[future: the Level 4 sketch in curves]** *(built hidden
-    2026-12-10, PR #710, after he moved the wire instead; the next
-    entry)* On his choice (the board, 2026-12-06). All four builds are
+    2026-12-10, PR #710, after he moved the wire instead; the entry
+    that begins "The Level 4 trunk goes up to the mezzanine first")*
+    On his choice (the board, 2026-12-06). All four builds are
     kept by the assistant outside the repository, as patches with their
     briefs, and with their pictures and reviews where there were any.
     Widening the tight halls on the plan is a change to the plan and its
     tests, and was not tried.
+- **Level 4's second version is built: a ladder of six depots, a boss
+  to call, a plan that fills in. Built hidden 2026-12-11 (PR #713),
+  with the sketch's colours as he picked them (PR #712, 2026-12-10).**
+  His word of Dec 10: "Level 4s second version is a go" (rulings
+  section 43). The design in the entry that begins "Level 4, second
+  version" was reworked for the trunk's new start and for a boss who
+  draws three places at most, measured again, checked by three agents
+  that had not seen it designed, and then built. What the level is,
+  how it measured, what the reviews found and what the assistant
+  decided inside it are in rulings section 43. What was noticed and
+  left is in `docs/codebase-issues.md` #362. He has not played it.
+  Ideas it leaves, none built:
+  - **Number the places of a boss's drawing.** A drawing that doubles
+    back along a narrow hall is hard to follow by eye (call 2 of the
+    opening shift, called before any stop). A reviewer proposed
+    numbers at the dots, or the returning hop on the hall's other
+    side. On his board, with a picture.
+  - **A pass on where the sketch's cross goes.** On calls 2 and 5 of
+    the opening shift it can be read as on another cable; over 600
+    sketches it is within 2 plan units of a mark that is not an end
+    of the broken cable on 28. On his board, with pictures.
+  - **Name luck in the score line.** Where no stop on the opening
+    screen was better than even, say so. The attack on the design
+    proposed it, and the assistant left it when it ruled on the
+    checks. The odds such a line would read are in the shipped engine
+    (`findOdds`, which the careful trace falls back on), but nothing
+    hands them to the score line or to the page.
+  - **A better yardstick than the careful trace.** An exact reader
+    beats it on about a quarter of call 6s, and a one-sentence rule
+    beats it on 4.5% of call 2s. Changing it moves call 5's figure off
+    the level he played.
+  - **A step for a reader between calls 3 and 4.** Call 4 is rougher
+    mainly for a player who follows lines.
 - **The Level 4 trunk goes up to the mezzanine first, and the sketch is
   in curves with a colour for each stretch: built hidden, 2026-12-09 to
   10.** He answered the tee by moving the wire, and suggested a border
@@ -7480,14 +7515,17 @@ the reply he answered, and he did not comment on any level.
     four; a picture with teal and amber alternating, and one with a
     narrower border, are on his hub beside the built sketch. Both were
     made by a style override in a browser, and neither is in the
-    page.
+    page. *(2026-12-10: he picked the third picture, teal and amber on
+    the narrower border; in since PR #712.)*
   - **Level 4's second version.** The boss is settled as the
     assistant had leaned, and he now agrees: a nearby room or a short
     stretch of the trunk, never more, for one stop (rulings section
     42). The design in the next entry, which carries the marker, was
     measured with the trunk's old start, so it has to be reworked for
     the new start and that boss and measured again before it is built.
-    It waits for his word.
+    It waits for his word. *(2026-12-10: he gave it. Built hidden
+    2026-12-11, PR #713; the entry that begins "Level 4's second
+    version is built".)*
 - **Level 4, second version: a ladder, a plan that fills in, a boss to
   call. Designed and measured, not built, 2026-12-03 to 04.** He played
   all six calls of Level 4 and suggested three things (rulings section
@@ -7634,11 +7672,15 @@ the reply he answered, and he did not comment on any level.
     much a call to the boss should give and cost, and whether to build
     the ladder and the plan meanwhile.
   - **[future: Level 4 as a ladder, with a plan that fills in and a boss
-    to call]** The design, its log, the prototype and both sets of
+    to call]** *(built hidden 2026-12-11, PR #713, on this design as
+    reworked for the trunk's new start and for a boss who draws three
+    places at most; the entry that begins "Level 4's second version is
+    built")* The design, its log, the prototype and both sets of
     figures are kept by the assistant outside the repository, with the
     bar as it was set. The speed fix this pass designed for
     `docs/codebase-issues.md` #357 (the careful trace's figure worked
     out only when a call closes) is part of it, and #357 stays open.
+    *(#357 is addressed by PR #713.)*
 
 ### BACnet addressing planner and trend capacity planner — tools *(built hidden 2026-11-29, PR #687 and PR #686; shipped 2026-11-30)*
 
