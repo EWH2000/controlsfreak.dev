@@ -2587,3 +2587,248 @@ Dispositions (the assistant's, not his words):
   did not fix is in `docs/codebase-issues.md` #361.
 - **Not a launch.** The game stays hidden. Nothing in his messages
   makes it public.
+
+## 43. Four colours are enough, picture 3, and Level 4's second version *(2026-12-10)*
+
+The board had three lines under *Your turn* (section 42): the sketch's
+colours (1, 2 or 3), whether "wherever four colours can" is enough, and
+whether to build Level 4's second version. He answered all three in one
+message and added a second a little later. One sentence of the first is
+left out. The rest is quoted whole, typos his.
+
+> I played it and I think four colors is okay and agree with your lean
+> for 1.3, I think the thickened boarder is what saves it for the human
+> eye. Level 4s second version is a go. [one sentence left out] I will
+> check the board for any other open questions now.
+
+> Looks like I got everything on the board answered, if you have any
+> more questions let me know.
+
+Before anything was built the assistant asked him two questions, each
+with choices. He picked one choice in each. The choices' words are the
+assistant's, not his:
+
+- The border: "3 as pictured", which read "Teal and amber, with the
+  narrower border from picture 3. It hides less of a neighbouring line
+  where several run in a tight bundle."
+- How much of a trunk a boss tells from memory: "Two or three
+  devices", which read "He remembers a corner: where it goes next from
+  a spot, and the one or two after that."
+
+Dispositions (the assistant's, not his words):
+
+- **Four colours are enough.** "I think four colors is okay". The
+  limit of section 42 stands: where four colours cannot keep every
+  close pair of stretches apart, the page takes the colouring with the
+  least length of close line in one colour.
+- **The colours are picture 3 (PR #712, merged Dec 10).** "agree with
+  your lean for 1.3". The lean was the third picture of the first
+  question: teal and amber take turns along the wire, on a narrower
+  border. His next words, "the thickened boarder is what saves it for
+  the human eye", could be read against a narrower border, so the
+  assistant asked, and he picked "3 as pictured". What is built: amber
+  and blue swap places among the four colours, and the border under
+  each stretch is 3.25 wide, where it was 4.25. No line moves. On
+  calls 1, 3 and 6 of the opening shift as it was then (seed 9) in
+  the dark theme, and call 1 in the light, the page matches the
+  pictures of picture 3 pixel for pixel (the builder's check).
+- **What amber costs in the light theme.** By the PR's figures every
+  colour clears 3:1 against its border and against every surface a
+  line passes over; the lowest is amber on the hall floor, 3.10:1.
+  Past the border, amber is weaker than the blue it replaced beside
+  an offline unit's tinted box (2.94:1, was 4.80), a hatch line (1.73,
+  was 2.82) and a room's outline (2.50, was 4.08). The border always
+  lies between. The builder's brief had a contrast bar wide enough to
+  take in the hatch lines, which were under it before the change. The
+  builder stopped at it; the assistant judged that bar its own and too
+  wide, and went on. He is told. Logged (#362).
+- **A boss tells two or three devices.** A field fact from him, by way
+  of a choice he picked: when a boss tells a piece of a run from
+  memory, it is "Two or three devices". Section 42 settled the boss as
+  "a nearby room or a short stretch of the trunk, never more"; this is
+  how long the stretch is. In the game a boss who knows the depot
+  draws three places on the trunk at most.
+- **Level 4's second version is built (PR #713, merged Dec 11),
+  still hidden.** "Level 4s second version is a go." It is the design
+  of section 40, reworked first for the trunk's new start (section 42)
+  and for the boss above, and measured again before anything was
+  built.
+  - **A ladder.** Six depots, A to F, one a call. Depot A is a year
+    old and its controllers are numbered in wire order. Each later
+    call's card says what is new: the heater run can come after any
+    room (call 2), replaced rooms (3), a stretch of rooms numbered
+    out of order, with the unit numbers against the wire one time in
+    four (4), and on call 5 a stretch re-fed by a later job, room
+    numbers that need not start at the trunk's first room or rise
+    with the wire, and someone on site who says one thing. Call 6 is
+    a depot rougher than any before it. So the steps are not even:
+    call 5 brings in the most that is new, and for a player who
+    follows lines it is the biggest step (2.3 stops to 4.9, below).
+    Call 5 is the level he played after section 42: its deal, its
+    lists and a stop's words at every box are the same (a blind
+    reviewer's check, seeds 1 to 1,000, apart from the score a find's
+    line no longer carries; checked again on the engine as merged,
+    seeds 1 to 300).
+  - **A card on each call**, under the call's line, says what kind
+    of place the depot is and what is new there. The tells are the
+    ones he named in section 40: age and condition, what other techs
+    say of a place, a boss who warns you, owners and contractors
+    changing, a later job.
+  - **A boss to call, for the price of one stop.** Two kinds, from
+    his words in section 40. On calls 2, 4 and 6 the boss knows the
+    depot and draws up to three places on the trunk. On calls 1, 3 and
+    5 he has never been there, and names one controller to read the
+    trunk at, never the one that finds the break. He never says where
+    the break is. An answer that adds nothing costs nothing, and the
+    page says "No charge." after it.
+  - **Five stops.** With a fifth stop that does not find, a line of
+    its own under the stop's line says "Five stops and no find." and,
+    while no call has been paid for on that call and one made now
+    would count, goes on "A call to the boss costs one stop." Five is
+    his number (section 40).
+  - **The plan fills in.** "maybe the run should fill in as you go
+    room to room" (section 40). While a call is open each stop leaves
+    a mark. Where a stop's words fit one box a line is drawn to it,
+    and where they fit several, those boxes are framed until the next
+    stop. What the boss draws is a dash-dot line. The sketch after the
+    find is the one of section 42, unchanged.
+  - **Very hard at the end.** "level 6 should be very hard" (section
+    40). Over seeds 1 to 2,000, a player who starts at the offline
+    controller with the lowest MAC and follows each stop's line takes
+    1.0, 1.1, 2.0, 2.3, 4.9 and 6.7 stops on calls 1 to 6, on average.
+    The careful trace, the game's own reading of the same screen,
+    takes 1.00, 1.04, 1.11, 1.11, 1.34 and 1.66. These are the
+    designer's figures. A blind check reproduced the follower's with a
+    program of its own and the careful trace's by running the
+    engine's own reader, and the builder's run of the built engine
+    gave the same.
+- **The boss, said plainly.**
+  - On call 1 a call only costs the follower above. It finds on its
+    first stop there on every call measured (4,000: seeds 1 to 2,000
+    and 20,001 to 22,000), and a boss called first makes that at
+    least 3 in all: 3 on about 97 calls in 100 for a player who then
+    goes by the lines, 4 on the rest (the re-check's count). The
+    assistant kept him on call 1 so that a player meets this kind of
+    boss where it is cheap, and card 1 says he never names the
+    controller that finds the break.
+  - On call 6 a player who reads nothing and calls at every chance
+    takes 6.1 to 11.8 stops in all, the price included, depending on
+    how he follows a drawing (four ways were tried by the blind check
+    of the figures). Following the lines with no call takes 6.7, and
+    the careful trace 1.7. So none of the four ways gets a player
+    through call 6 cheaply; under the plainest way of following a
+    drawing, leaning on the boss is a little cheaper there than
+    following alone. On that last point a sentence of the design said
+    otherwise. Two of the three checks showed it false, and it was
+    withdrawn before anything was built.
+  - To a player who has given up after five stops, one call is worth
+    its price against following on: a name saves about 2.2 stops, a
+    drawing 0.5 to 1.4 depending on how it is followed (the same
+    check, from the positions the follower was in after five stops
+    with no find, on whichever call: 764 where the boss names and
+    1,157 where he draws, seeds 1 to 2,000). Against going on reading
+    it is not, in the check's words: "the call does no better than
+    guessing on from the same position on 78 to 92 positions in a
+    hundred". That range takes in a guesser's positions and seeds
+    20,001 to 22,000 as well; from the follower's on seeds 1 to 2,000
+    it is 87 to 92.
+- **What the blind checks of the design found, and what was done.**
+  Three agents that had not seen it designed took it on before
+  anything was built. One reproduced the figures; they held. One read
+  every sentence the game can show against what the game does, and
+  found five that were false or misleading as a player reads them.
+  One attacked it: every line of the bar on calls 5 and 6 held, and it
+  found on its own one of those five, a false sentence of the boss's
+  in a corner. The assistant made ten rulings on words and behaviour
+  and put them in the prototype; all of that was before the engine
+  and the page were built. A fourth agent checked those rulings blind
+  (the re-check) and found each new sentence true in every state it
+  drove the prototype into. It finished after the engine was built,
+  while the page was being built and the engine reviewed, so the two
+  wordings that came out of it (cards 1 and 4) went in with the one
+  round of fixes.
+- **How it was built and reviewed.** One agent built the engine and
+  another the page, at the same time, on one branch. A blind review of
+  the engine found nothing that must change. Two blind reviews of the
+  page, one of the code and one by play with pictures, found no line
+  or mark that was false and two things that had to change. The
+  region that carries the five-stops note and the score was hidden
+  while empty, so a screen reader could skip them. And the label
+  beside the boss's button said "Costs 1 stop" in every state, so a
+  free answer looked like a paid one. One round of fixes followed. Two
+  fresh agents then read that head. The one who played it, two whole
+  shifts in three views, found nothing that must change. The one who
+  read the code found every sentence the engine can show true against
+  the hidden wire and nothing of the wire in an open call (27 million
+  checks over 600 seeds), call 5 equal to the level as it was before
+  this change, and Levels 1 to 3 untouched. It sent the page back for
+  one thing: code in the open plan's marks that could never run, under
+  a comment saying it could. The assistant's brief had made "no dead
+  code" a thing that must change; that bar was the assistant's. With
+  its one round of fixes spent, the assistant cut that code by hand
+  (removals from the page, and one test branch that never ran turned
+  into an assertion), and showed that the page's markup is the same
+  before and after on 1,288 screens: eight shifts of Level 4, and
+  Levels 1 to 3 before a visit and Level 1 after it. A third fresh
+  agent reviewed the cut with sweeps and browser drives of its own and
+  found nothing that must change. That is a step past the assistant's
+  own limit of one round of fixes, the second run in a row with one.
+  He is told, and until he says otherwise the limit stays one round.
+- **What the assistant decided inside it.** These are its calls. The
+  board lists all but the last for him.
+  - The price is one stop, and which calls have which boss.
+  - The opening shift is a new depot again (seed 3440, where it was
+    9). It is the lowest seed found on which the first shift shows the
+    ladder: the follower takes 1, 1, 2, 3, 5 and 8 stops, and the
+    careful trace 1, 1, 2, 1, 3 and 2 (the designer's search, seeds 1
+    to 6,000). He has not played it.
+  - The boxes a stop's line could lead to are framed for the latest
+    stop only. As first built the frames stayed for the whole call,
+    and after five stops on call 6 of the opening shift 13 of the 16
+    rooms were framed (the play review's picture).
+  - The words of the price label and "No charge." are the page's.
+  - The five-stops line was first "Five stops and no find. The boss
+    can be called: a call now costs one stop.", which read as if he
+    had just become available.
+  - The folded rules are longer on calls 5 and 6 than the level's
+    were: 940 and 948 words, against 910.
+- **Limits he is told about.**
+  - A boss's drawing that doubles back along a narrow hall is hard to
+    follow by eye. Call 2 of the opening shift is one, if the boss is
+    called before any stop. His sentence gives the order. On the
+    board, with a picture.
+  - On calls 2 and 5 of the opening shift the sketch's cross sits
+    where it can be read as on another cable. The words under the
+    sketch are right. Over seeds 1 to 100 the cross is within 2 plan
+    units of a mark that is not an end of the broken cable on 28 of
+    600 sketches, and on the mark in 7 of those, all seven a splice
+    that came apart in the same room (the fixer's measure). The
+    sketch's drawing is section 42's, unchanged. On the board, with
+    pictures.
+  - While a call is open, teal is a line read from one of the
+    player's own stops and amber the boss's drawing. In the sketch
+    after the find the same two colours only tell one stretch from
+    the next. The line styles differ and both keys say so.
+  - Card 5 says the rooms' numbering "starts at the trunk's first
+    room" over half the time. A reader can take that as "the first
+    room is MAC 5". It is on 41% of the calls where that room has a
+    MAC to read (the re-check's count), and on about a third of all
+    calls (34.0%, section 42's count of the same deal); the folded
+    rule gives the full sentence.
+  - Call 4 is rougher than call 3 for a player who follows lines (2.3
+    stops against 2.0) and barely harder for one who reads: the
+    careful trace takes 1.11 on both over seeds 1 to 2,000, and 1.08
+    against 1.10 over seeds 20,001 to 22,000.
+  - The careful trace is not the best possible reading. On call 2 it
+    takes a second stop on 4.5% of calls where a one-sentence rule
+    never misses (the attack's count), and an exact reader beats it on
+    about a quarter of call 6s. The score line says "a careful trace".
+  - Four colours fall short more often on the rough calls: on 15 of
+    100 sketches of call 6 and 1 of 100 of call 5, and on none of
+    calls 1 to 4 (seeds 1 to 100, the fixer's measure).
+  - When a boss who names has nobody left to name, the label still
+    shows the price. His answer there is free and says so.
+- **Left as found, and logged.** What the reviews noted and this
+  change did not fix is in `docs/codebase-issues.md` #362.
+- **Not a launch.** The game stays hidden. Nothing in his messages
+  makes it public.

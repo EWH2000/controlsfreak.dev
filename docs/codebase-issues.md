@@ -17608,7 +17608,7 @@ level on his MAC point".
 
 Open, LOW.
 
-### 357. Level 4 of the network game works out the careful trace's figure when a call opens, on the main thread *(noticed 2026-12-02 by the blind reviewers of PR #704; LOW while the page is hidden)*
+### 357. Level 4 of the network game works out the careful trace's figure when a call opens, on the main thread *(noticed 2026-12-02 by the blind reviewers of PR #704; LOW while the page is hidden)* *(addressed 2026-12-11 · PR #713, merged)*
 
 `html/scripts/network-trace-engine.js` works out what "a careful trace"
 takes on a call when the call opens (`newShift`, `nextShift` and
@@ -17652,7 +17652,15 @@ run; 0.50 s by the designer, on seeds 1 to 2,000. That design is not
 built (`docs/site-ideas-and-friction.md`, the entry that begins "Level
 4, second version"), so this entry stays open.
 
-Open, LOW.
+**2026-12-11.** Built (PR #713). Opening a call no longer works the
+figure out: `par` and `score` are null until `settle(shift)` is called.
+The page calls it when the browser is idle after a call opens, and
+failing that a frame and a task after the find, when the sketch is
+already drawn. No press handler calls it. A tap made while the idle
+settle runs waits behind it and is then acted on; that wait, and the
+lack of a test on how long `settle` takes, are in #362.
+
+Addressed (2026-12-11, PR #713).
 
 ### 358. Leftovers from the network game's fourth level *(noticed 2026-12-02 by the builders and blind reviewers of PR #704; each LOW, the page is hidden)*
 
@@ -17828,12 +17836,16 @@ unless said:
 - **A later stretch's border can hide an earlier stretch.** The stroke
   is 2.25 wide and the border 4.25. Two stretches 1.76 apart leave
   0.76 of the earlier one showing. A border of 3.25 would leave 1.26.
-  On the owner's board.
+  On the owner's board. *(2026-12-10: he picked the narrower border,
+  and it is 3.25 since PR #712.)*
 - **Teal and blue are the nearest pair of the four colours, and they
   alternate along most of every wire.** CIEDE2000 22.2 in the dark
   theme and 20.0 in the light. Over 40,165 live stretches the four
   colours are used 19,100 (teal), 17,484 (blue), 2,598 (purple) and
-  983 (amber) times. On the owner's board.
+  983 (amber) times. On the owner's board. *(2026-12-10: he picked
+  teal and amber in turns, in since PR #712; blue and purple step in
+  where two stretches run close. What amber costs in the light theme
+  is in #362.)*
 - **The border is dark only in the dark theme.** It is `--bg`, which
   in the light theme and in print is 1.05:1 against the hall.
 - **The cross at a splice that came apart is never checked against
@@ -17880,5 +17892,144 @@ The trunk's new start (PR #709):
 - **The "People on site" rule names what a tech says and not what
   the owner says about a later job.** The paragraph before this
   change had the same gap.
+
+Open, each LOW.
+
+### 362. Leftovers from Level 4's second version and the sketch's colours *(noticed 2026-12-10 to 11 by the builders, fixers and blind reviewers of PRs #712 and #713; each LOW, the page is hidden)*
+
+The sketch's colours (PR #712), in the light theme, by that PR's
+figures:
+
+- **Amber is weaker than the blue it replaced beside three things.**
+  An offline unit's tinted box (2.94:1, was 4.80), a hatch line (1.73,
+  was 2.82) and a room's 1px outline (2.50, was 4.08). The builder
+  measured amber lower still beside a hatch line in a tinted heater
+  or air-handler box: 1.62, where blue was 2.64. The border always
+  lies between. Against its border and every surface a line passes
+  over each colour clears 3:1; the lowest is amber on the hall floor,
+  3.10:1.
+- **The page's contrast test (41) does not measure hatch lines or
+  tinted boxes.** Hatch lines were under 3:1 against every sketch
+  colour before that change too.
+
+The level (PR #713). The engine and the design:
+
+- **The careful trace is not the best reading.** On call 2 it takes a
+  second stop on 4.5% of calls where a one-sentence rule never misses,
+  and an exact reader beats it on about a quarter of call 6s (1.43
+  stops against 1.66; the attack's figures, seeds 1 to 2,000). The
+  score line says "a careful trace". Changing the reader moves call
+  5's figure off the level's as it was before PR #713.
+- **Call 4 is barely harder than call 3 for a player who reads**
+  (the careful trace takes 1.11 on both over seeds 1 to 2,000, 1.08
+  against 1.10 over 20,001 to 22,000); it is clearly harder for one
+  who follows lines (2.3 against 2.0).
+- **Card 5's "starts at the trunk's first room" can be read as "the
+  first room is MAC 5"**. It is on 41% of the calls where that room
+  has a MAC to read (the re-check's count), and on about a third of
+  all calls (34.0% in rulings section 42's count). The folded rule
+  has the whole sentence.
+- **With no stop made, a boss who draws starts at the bank's last air
+  handler**, and so says which air handler is last.
+- **A free "nothing to add" answer still returns `from`, `stretch`
+  and `to`.** Every hop of that run is already on the plan, and the
+  page does not read them (the final code review's sweep).
+- **The rule's "nearer the break along the wire" counts a well-hidden
+  splice as a place.** Counting only places where the trunk shows, the
+  controller a boss names is not the nearest on 11 of 8,438 name calls
+  (the same review).
+- **An answer on a closed call has no `kind`.** The page turns the
+  button off there.
+- **The engine header and the page disagree on one word.** The header
+  says the call in play's stops are `moves.stops`; the page's
+  `stopsOf` adds `moves.total`, which takes in the boss's price. The
+  line that would show it is hidden on Level 4.
+- **Nothing holds how long `settle` takes.** On call 6 the builder
+  saw 0.18 to 0.21 s at worst in Node. A tap made while the idle
+  settle runs waits behind it (the first code review put that at up
+  to about 0.36 s on a desktop).
+- **A comment puts a ceiling in the owner's mouth.** `REACH`'s comment
+  says "a ceiling the owner set on 2026-12-10, never to be raised". He
+  picked the choice "Two or three devices"; that it may never be
+  raised is the assistant's.
+
+The page:
+
+- **The price label is wrong in one state.** When a boss who names
+  has nobody left to name (every controller that does not find has
+  been stopped at), it still reads "Costs 1 stop". His answer there
+  is free and "No charge." follows it. The view gives the page no way
+  to know that state before the press.
+- **A boss's drawing that doubles back along a narrow hall is hard to
+  follow.** Call 2 of the opening shift, called before any stop: three
+  dash-dot hops lie on one another in the east hall. A reviewer
+  proposed numbering the drawing's places at their dots, or laying the
+  returning hop on the hall's other side. On the owner's board.
+- **Teal and amber mean two things.** While a call is open they are
+  a line read from one of the player's stops and the boss's drawing;
+  in the sketch after the find they only tell one stretch from the
+  next. Line styles differ and both keys say so.
+- **The log's boss entries are edged in `--amber` and the plan's boss
+  marks drawn in `--amber-fill`**: two hues in the light theme.
+- **The sketch's cross can sit against a mark that is not an end of
+  the broken cable.** Calls 2 and 5 of the opening shift. Over seeds 1
+  to 100 (600 sketches; the fixer's measure, 300 seeds were asked and
+  a seed took about 19 s in a browser): within 2 plan units of such a
+  mark on 28, on it on 7. All 7 are a splice that came apart in the
+  same room, the case #361 already names. On the owner's board.
+- **Four colours fall short mostly on call 6.** Over the same 600
+  sketches: 15 of call 6's 100, 1 of call 5's, none on calls 1 to 4;
+  on each of the 16 no four-colouring keeps every close pair apart.
+- **The sketch misses two of its own bars on two calls.** Seed 14 call
+  3: the cross covers number 19 (test 37's bar). Seed 42 call 3: the
+  cross covers mark 8 (test 48's bar). The two tests are anchored on
+  other deals (the page builder's note). The sketch's code is PR
+  #710's.
+- **At phone width the marks in a busy corner run together**, and at
+  320 the plan's MAC text is 8.4 px.
+- **An arrowhead points away from the panel also beside a stop that
+  read dead**, where the line says the break is back toward the
+  panel.
+- **The "stopped here" tick has no key** on any level, and stays on
+  the sketch.
+- **The frame of a picked box covers part of the side's name** (with
+  113 picked, "East side" reads "Fast side"). The frame before PR
+  #713 did too.
+- **With "The plan in words" open, a press can move the button just
+  pressed.** At 1440 the stop button rose 125 px after a stop and 162
+  more after a call to the boss (scroll anchoring; the final play
+  review). Focus stays on it.
+- **After a visit to Level 4 its two mark layers stay in the page**,
+  inside the hidden depot view, with no box and out of the
+  accessibility tree.
+- **The shift line uses "calls" for two things**: "6 calls in 51
+  stops and 6 calls to the boss".
+- **Tests.** "Rendered while empty" for the second status region is
+  held only as a call opens (test 33); after the note is taken away,
+  test 58 checks only a height of 0, which a hidden region also has.
+  Test 42 reaches the tap guard's quiet branch with a made-up click,
+  where the test before PR #713 sent real taps with the CPU slowed.
+  On calls 3 to 6 the price label is held through a copy of the
+  page's own rule. Test 31's display check is looser than it reads,
+  test 36's wire-run bound was loosened for the marks' words, and
+  test 48's commentary is stale.
+- **In a picture taken with print styles the site's top nav still
+  shows.** A real print was not checked, and it is not this change.
+
+What the review of the last commit (the cut) noted:
+
+- **`fillRuleGroups` keeps a fallback as dead as the one that was
+  cut**: `v.heads || row.heads || []`, with the `row` that only feeds
+  it. The comment above still says the groups come from the row.
+- **The page spec's mirror still models a hop from the panel and a
+  name that is not a box**, in five places. No test is hollow for it:
+  a hop from the panel would now throw on the page and fail the
+  error check.
+- **The second ring's style rests on an engine rule**: only a dead
+  stop at the wire's last box has one. A live end, if one ever
+  appeared, would paint as a bare disc with no stroke.
+- **Test 57's "counted once a call" runs on the opening shift
+  only.** The reviewer's own sweep saw at most one counted call to a
+  boss who names on each of 3,000 calls.
 
 Open, each LOW.
