@@ -751,13 +751,11 @@ eleventyExcludeFromCollections: true
         .nfi-mk-ring,
         .nfi-mk-face  { fill: var(--bg); stroke-width: 1.5; }
         .nfi-mk-sign  { fill: none; stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
-        .nfi-mk-live .nfi-mk-ring,
         .nfi-mk-live .nfi-mk-face,
         .nfi-mk-live .nfi-mk-sign { stroke: var(--accent); }
         .nfi-mk-dead .nfi-mk-ring,
         .nfi-mk-dead .nfi-mk-face,
         .nfi-mk-dead .nfi-mk-sign { stroke: var(--red); }
-        .nfi-mk-nothing .nfi-mk-ring,
         .nfi-mk-nothing .nfi-mk-face { stroke: var(--text-dim); }
         .nfi-mk-nothing .nfi-mk-face { stroke-dasharray: 2.4 1.8; }
         .nfi-badge    { fill: var(--bg); stroke: var(--amber-fill); stroke-width: 1.5; stroke-linejoin: round; }
@@ -2932,14 +2930,14 @@ eleventyExcludeFromCollections: true
             const m = NI.marks(v);
             const key = v.seed + ':' + v.call + ':' + JSON.stringify(m);
             if (key === marksKey) return marksMade;
-            const at = (id) => (DG[id] ? DG[id].node : D_START);    // a hop may start at the panel
+            const at = (id) => DG[id].node;                         // a hop's two ends are boxes
             const stopped = {};
             m.stops.forEach((st) => { stopped[st.id] = st; });
             // how far the ink at each box's place reaches: a stop's ring, a second ring, or a hop's dot
             const reach = {};
             m.stops.forEach((st) => { reach[st.id] = st.end ? MK_END : NODE_R; });
             m.hops.forEach((h) => {
-                [h.from, h.to].forEach((id) => { if (DG[id] && !reach[id]) reach[id] = PIN_R; });
+                [h.from, h.to].forEach((id) => { if (!reach[id]) reach[id] = PIN_R; });
             });
             const spots = Object.keys(reach).map((id) => ({ id: id, p: DG[id].node, r: reach[id] }));
             const near = (p, air, a, b) => spots.some((sp) => sp.id !== a && sp.id !== b && Math.hypot(p[0] - sp.p[0], p[1] - sp.p[1]) < sp.r + air);
@@ -2947,22 +2945,21 @@ eleventyExcludeFromCollections: true
 
             // the hops, as the sketch would stroke them
             const hops = m.hops;
-            const solids = [SK_SOLID, SK_SOLID.concat([SK_PANEL])];
-            const hard = [SK_HARD, SK_HARD.concat([SK_HARD_PANEL])];
-            const wide = solids.map((list) => list.map((r) => grown(r, 1)));
+            const solids = SK_SOLID.concat([SK_PANEL]);
+            const hard = SK_HARD.concat([SK_HARD_PANEL]);
+            const wide = solids.map((r) => grown(r, 1));
             const inHall = (p) => p[0] >= D_IN[0] - 0.3 && p[0] <= D_IN[2] + 0.3 && p[1] >= D_IN[1] - 0.3 && p[1] <= D_IN[3] + 0.3;
-            const boxed = (i) => (DG[hops[i].from] ? 1 : 0);        // 0: the hop starts inside the panel
             const made = !hops.length ? [] : strokes({
                 marks: hops.map((h) => ({ p: at(h.to) })),
                 ends: (i) => [at(hops[i].from), at(hops[i].to)],
-                ways: (i) => waysOf(boxed(i) ? hops[i].from : null, hops[i].to),
+                ways: (i) => waysOf(hops[i].from, hops[i].to),
                 inMark: (p, mk, grow) => Math.hypot(p[0] - mk.p[0], p[1] - mk.p[1]) < NODE_R + grow,
                 inHall: inHall,
-                solids: (i) => solids[boxed(i)],
-                hard: (i) => hard[boxed(i)],
+                solids: () => solids,
+                hard: () => hard,
                 inOtherAir: (i, p) => near(p, 2.5, hops[i].from, hops[i].to),
-                roomFor: (i, p) => inHall(p) && !wide[boxed(i)].some((r) => inRect(p, r)) && !near(p, 3.5, hops[i].from, hops[i].to),
-                under: (i, p, grow) => within(p, hops[i].to, grow) || (boxed(i) ? within(p, hops[i].from, grow) : inRect(p, D_PANEL)),
+                roomFor: (i, p) => inHall(p) && !wide.some((r) => inRect(p, r)) && !near(p, 3.5, hops[i].from, hops[i].to),
+                under: (i, p, grow) => within(p, hops[i].to, grow) || within(p, hops[i].from, grow),
                 needs: -1,
                 keepOff: [],
                 roomy: () => 2,
@@ -3000,7 +2997,7 @@ eleventyExcludeFromCollections: true
             const dotted = {};
             hops.forEach((h) => {
                 [h.from, h.to].forEach((id) => {
-                    if (!DG[id] || stopped[id] || dotted[id]) return;
+                    if (stopped[id] || dotted[id]) return;
                     dotted[id] = true;
                     const n = DG[id].node;
                     over += `<circle class="nfi-pin-edge" cx="${r2(n[0])}" cy="${r2(n[1])}" r="${PIN_R + 1}"/>` +
@@ -3032,7 +3029,6 @@ eleventyExcludeFromCollections: true
             D_WORDS.concat([D_PANEL]).forEach((r) => { keep.push([r[0] + r[2] / 2, r[1] + r[3] / 2, r[2] / 2, r[3] / 2]); });
             const placed = [];
             m.named.forEach((id) => {
-                if (!DG[id]) return;
                 const g = DG[id];
                 const n = g.node;
                 const bx = g.box;
@@ -3104,7 +3100,7 @@ eleventyExcludeFromCollections: true
                 end: m.stops.some((st) => st.end),
                 line: hops.some((h) => h.by === 'line'),
                 boss: hops.some((h) => h.by === 'boss'),
-                named: m.named.some((id) => !!DG[id]),
+                named: m.named.length > 0,
                 fits: Object.keys(fits).length > 0,
             };
             marksKey = key;
@@ -3364,7 +3360,7 @@ eleventyExcludeFromCollections: true
             const m = told.m;
             const label = {};
             v.devices.forEach((d) => { label[d.id] = d.label; });
-            const name = (id) => label[id] || PLAN.panel.label;
+            const name = (id) => label[id];
             const rows = [];
             m.stops.forEach((st) => {
                 let t = 'Stop at ' + name(st.id) + ': ' + READ_WORDS[st.state] + '.';
@@ -3375,13 +3371,12 @@ eleventyExcludeFromCollections: true
                 rows.push(t);
             });
             m.hops.forEach((h) => { rows.push(BY_WORDS[h.by] + ': ' + name(h.from) + ' to ' + name(h.to) + ', away from the panel.'); });
-            m.named.forEach((id) => { if (label[id]) rows.push('Named by the boss: ' + name(id) + '.'); });
+            m.named.forEach((id) => { rows.push('Named by the boss: ' + name(id) + '.'); });
             return rows;
         }
         let marksWordsShown = null;
         function fillMarksWords(told, v) {
             const ul = $('nfi-plan-marks');
-            if (!ul) return;
             const rows = told ? marksWords(told, v) : null;
             const sig = rows ? 'open\n' + rows.join('\n') : 'closed';
             if (sig === marksWordsShown) return;
@@ -3511,7 +3506,7 @@ eleventyExcludeFromCollections: true
         };
         function fillRuleGroups(box, v) {
             const row = state.row;
-            const named = v.ruleGroups || row.ruleGroups || [];
+            const named = v.ruleGroups || [];
             const sum = named.reduce((n, g) => n + g.count, 0);
             const groups = named.length && sum === v.rules.length ? named : [{ label: RULES_ALL, count: v.rules.length }];
             const heads = v.heads || row.heads || [];
@@ -3870,7 +3865,6 @@ eleventyExcludeFromCollections: true
         // Written only when it changes, so it is spoken once.
         function more(text, also) {
             const el = $('nfi-more');
-            if (!el) return;
             const now = (text || '') + (also ? '\n' + also : '');
             if (el.getAttribute('data-nfi-said') === now) return;
             el.setAttribute('data-nfi-said', now);
@@ -4287,7 +4281,7 @@ eleventyExcludeFromCollections: true
             const r = NI.boss(state.shift);
             render();
             say(r.text);
-            if (!r.counted && !r.solved) {
+            if (!r.counted) {
                 const free = document.createElement('span');
                 free.className = 'nfi-free';
                 free.textContent = NO_CHARGE;

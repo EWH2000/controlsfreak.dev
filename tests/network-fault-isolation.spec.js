@@ -5674,17 +5674,16 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
         expect([free.moves, free.log, free.marks, free.scores], 'a free answer changes no counter, no log and no mark').toEqual([st.moves, st.log, st.marks, st.scores]);
         expect(plain(NT.view(shift)).moves).toEqual({ stops: 0, boss: 1, total: 1 });
         await expectDepotShows(page, shift, 'after a free answer');
-        // A stop after it: numbered 1, the boss's entry above it; then a
-        // second counted call (the stop gave him something new to go on).
+        // A stop after it: numbered 1, the boss's entry above it; then
+        // another call, free again: a boss who names is counted once a call.
         const miss = await stopBox(page, shift, '105');
         st = await state();
         expect(st.log).toEqual([['nfi-log-boss', r1.text, 'none', 0], ['', miss.text, 'decimal', 1]]);
         expect(st.moves).toBe('Stops on this call: 1. Calls to the boss: 1. In all: 2. This shift: 1 stop, 1 call to the boss, 2 in all.');
         const r3 = await callBoss(page, shift);
-        if (r3.counted) {
-            expect((await state()).log.map((row) => [row[0], row[1]])).toEqual([['nfi-log-boss', r1.text], ['', miss.text], ['nfi-log-boss', r3.text]]);
-            await expect(page.locator('#nfi-moves')).toHaveText('Stops on this call: 1. Calls to the boss: 2. In all: 3. This shift: 1 stop, 2 calls to the boss, 3 in all.');
-        }
+        expect(r3.counted, 'a boss who names is counted once a call').toBe(false);
+        expect((await state()).log.map((row) => [row[0], row[1]])).toEqual([['nfi-log-boss', r1.text], ['', miss.text]]);
+        await expect(page.locator('#nfi-moves')).toHaveText('Stops on this call: 1. Calls to the boss: 1. In all: 2. This shift: 1 stop, 1 call to the boss, 2 in all.');
         await expectDepotShows(page, shift, 'after a stop and another call');
         // The find: the call is closed, the button is off, and a press on it does nothing.
         const found = await stopBox(page, shift, findStop(shift));
