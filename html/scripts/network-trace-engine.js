@@ -3,8 +3,9 @@
 // game on /simulators/network-fault-isolation.html. Six calls at six
 // made-up depots built from one set of plans. Each depot's trunk has one
 // break, and nobody has a drawing of the wire. The player reads the
-// supervisor's list (who is offline, and every address), the plan and the
-// one thing someone on site says, then stops at boxes. A stop that misses
+// supervisor's list (who is offline, and every address), the plan, the
+// call's card and rules and, on calls 5 and 6, the one thing someone on
+// site says, then stops at boxes, and may call the boss. A stop that misses
 // says whether the trunk is live or dead there and, above the ceiling,
 // where the wire goes on if live or comes in from if dead, as a place on
 // the plan, never a box's name. Each call's score is set against a
@@ -24,7 +25,9 @@
 // Level 4 shift here and pass every other level straight through, result
 // untouched, but for one thing: on Levels 1 to 3, nextShift hands
 // NetworkIsolation null in place of a prev whose level is 4 (that engine
-// cannot read one). LEVELS is the old engine's three rows plus Level 4's,
+// cannot read one). boss, settle and marks are Level 4's alone: boss and
+// settle throw on a shift of any other level, and marks reads a Level 4
+// view. LEVELS is the old engine's three rows plus Level 4's,
 // and OPENING its three seeds plus Level 4's; BUILDING, againText,
 // printText and notes are the old engine's own. A page that calls
 // NetworkTrace wherever it called NetworkIsolation plays all four levels.
@@ -37,18 +40,30 @@
 // is a pure function of (level, seed). Every rule of Level 4 and every
 // sentence it prints lives in this file.
 //
-// WHERE THE RULES WERE MEASURED. tests/network-trace-engine.spec.js holds
-// them (a pure-Node vm loader that loads the two engines together, as the
-// page does). It measures the fifteen numeric odds the rules panel states
-// against the dealt wire; the panel's "as likely as any other" statements
-// are not measured. It counts the never-events over the calls its test 5
-// deals and requires zero. With its own reading of the plan it checks,
-// clause by clause against the hidden wire, every line returned by a stop
-// at every box over the seeds its test 4 sweeps; it pins one line of every
-// shape a stop can print word for word, and checks that line's clauses
-// too. It holds the score lines to PERSON's stops. The level's words (the
-// intro, the thirteen rules, their thirteen headings, the rules' five
-// groups and a set of whole lines) are held to the spec's own written-out
+// THE SECOND VERSION (this file). The six depots are a ladder: calls 1
+// to 4 are tidier depots than the fifth, each with one more thing to
+// read than the last; call 5 is the level as it first shipped, draw for
+// draw; call 6 is rougher. Each call opens on a card that says what is
+// new at this depot and whether the boss knows it. The boss can be
+// called at any time, for the price of one stop. The plan fills in from
+// what the player has been told. See THE LADDER, THE BOSS and THE PLAN'S
+// MARKS below.
+//
+// WHERE THE RULES ARE MEASURED. tests/network-trace-engine.spec.js (a
+// pure-Node vm loader that loads the two engines together, as the page
+// does). It holds, call by call: each numeric odd a call's rules or card
+// state, against the wire that call deals, and the two a player sees
+// differently from the draw (the heaters' side and where the rooms'
+// numbering starts) to within 3 points of the figure the words give; the
+// never-events behind the flat sentences; the line of a stop at every
+// box, clause by clause against the hidden wire; the boss's answer of
+// either kind after up to six stops of two walkers, rebuilt from the wire
+// and the log; every hop marks() gives, against the view's own words and
+// the wire; call 5 against the first version's deal, line for line, and
+// its careful trace; the score and shift lines against the stops, the
+// calls made and the careful trace; and the level's words (the intro, six
+// cards, each call's rules, headings and groups, and one line of every
+// shape a stop or the boss gives) against the spec's own written-out
 // copy, so a changed word fails there.
 //
 // ── THE DEPOT (made up) ──────────────────────────────────────────────
@@ -61,9 +76,9 @@
 // handlers stand in a row on the mezzanine over the bay (AH-1 at the west
 // end to AH-4 at the east; their `side` is M). The panel in the bay,
 // where the trunk starts, is not a box and is not on the list. PLAN
-// below is all of this as frozen data for the page to draw. Rule 2 tells
-// the player that the odds are for these depots only and that real
-// sites differ.
+// below is all of this as frozen data for the page to draw. The second
+// rule of every call ('This depot') tells the player that the odds are
+// for depots like this one only and that real sites differ.
 //
 // ── THE WIRE (dealCall) ──────────────────────────────────────────────
 // Each call is a depot with its own wire, dealt from the shift's seed
@@ -71,7 +86,9 @@
 // replaced rooms, the cable that broke and what the person on site says;
 // a second for whether a splice in view took the break; a third for the
 // owner's sentence about another trade, and nothing else. The draws in
-// each stream come in a fixed order, used or not.
+// each stream come in a fixed order, used or not. What follows is call
+// 5's deal, DEFAULTS; THE LADDER, below, says what each other call's row
+// changes.
 //   - From the panel every trunk goes up to the four air handlers along
 //     the mezzanine (the bank) first, wired from either end, then down to
 //     the rooms. The first crew took the rooms in ring order from a first
@@ -81,15 +98,18 @@
 //   - The three heaters run along the hall ceiling (the heater run),
 //     wired from either end, and always after a room: between two rooms
 //     or after the last, so a room always follows the bank. Two times in
-//     three the last room before the heaters is on the side of the first
-//     heater reached; otherwise the heater run comes after any room.
+//     three the last room before the heaters is drawn from the side of
+//     the first heater reached; otherwise the heater run comes after any
+//     room, that side's three included, so the player sees the side hold
+//     on 2/3 + 1/3 x 3/16 of calls, nearly three in four.
 //   - Numbers: the air handlers are MAC 1 to 4; the rooms MAC 5 to 20
-//     round the ring from a seam (half the time at the trunk's first
-//     room), rising with the wire three times in four; the heaters MAC 21
-//     to 23. The air handlers' and the heaters' numbers each rise along
-//     the wire three times in four. In one depot in four a stretch of four
-//     or five rooms has its numbers shuffled, if at least three rooms of
-//     the stretch still have a MAC.
+//     round the ring from a seam (half the time drawn at the trunk's first
+//     room, otherwise at any room, that one included: over half the time
+//     as the player sees it), rising with the wire three times in four;
+//     the heaters MAC 21 to 23. The air handlers' and the heaters' numbers
+//     each rise along the wire three times in four. In one depot in four a
+//     stretch of four or five rooms has its numbers shuffled out of order,
+//     if at least three rooms of the stretch still have a MAC.
 //   - One, two or three rooms (3, 4 and 3 depots in ten) have an IP
 //     controller: off the trunk, online, no MAC. Above each the old trunk
 //     is spliced through, or ends if nothing came after. One splice in
@@ -111,7 +131,82 @@
 //     a right side three times in four (the owner, 2026-12-02: "I would
 //     say it's a 75% chance that's where the break is if the devices
 //     there are offline").
-// The rules panel (LEVEL4.rules) states each of these to the player.
+// Call 5's rules (WORDS[4].rules) state each of these to the player.
+//
+// ── THE LADDER (LADDER, oddsOf, WORDS) ───────────────────────────────
+// The deal above is call 5's. Every call draws the same draws in the
+// same order from the same three streams; a call's row of LADDER only
+// changes the number a draw is held against, so no row adds, moves or
+// skips a draw. oddsOf(i) is DEFAULTS with call i + 1's row laid over it.
+//   Call 1, Depot A: in order. The heater run comes after the last room,
+//     no later job, no replaced room, every set of numbers rises along
+//     the wire from the trunk's first room, and nobody speaks.
+//   Call 2, Depot B: the heater run can come after any room.
+//   Call 3, Depot C: and rooms have been replaced (their splices come
+//     with them, at the level's own odds).
+//   Call 4, Depot D: and the numbers were set as the boxes were started
+//     up: a stretch of rooms out of order in one depot in four, the two
+//     sets of unit numbers against the wire one time in four.
+//   Call 5, Depot E: the level as it was (an empty row).
+//   Call 6, Depot F: a later job for certain, room numbers that start at
+//     any room and run either way, three replaced rooms, one splice in
+//     ten well hidden, a splice in view come apart on half the calls
+//     where one can, and nobody speaks of a later job.
+// WORDS[i] is call i + 1's card, rules, headings and groups: the rules a
+// call shows state that call's row and no other, and PERSON on a call
+// reads that call's row and no other (open(), through view.call).
+//
+// ── THE BOSS, boss(shift) ────────────────────────────────────────────
+// A button from the start of every call. A counted call costs PRICE (one
+// stop) and is added to the call's total; the careful trace never calls.
+// BOSS_KNOWS says, call by call, whether he knows the depot (he does not
+// on calls 1, 3 and 5; he does on 2, 4 and 6), and the card's last
+// sentence tells the player which.
+//   Where he knows the depot he draws the wire: at most REACH (three)
+//     places, in the order the trunk runs, onward from the stop that read
+//     live furthest along the trunk, and no further than a stop that read
+//     dead or the trunk's end. With no live stop but a dead one, the three
+//     places that lead in to the dead stop nearest the panel. Before any
+//     stop has read the trunk, the first three places after the bank's
+//     last air handler. A replaced room is one of the three, and it is
+//     worded "above 108", as the drawing's first place is when it is one.
+//     'The boss: "From X the trunk runs to P1, then P2, then P3."', with
+//     ", where you read it dead" before the full stop where it applies.
+//     (A drawing from the bank or on from a live stop stops short of the
+//     trunk's last place, since three on the trunk are offline past the
+//     break, and one that leads in ends on a dead stop. A drawing is three
+//     places, or two where it ends on the dead stop next to a splice that
+//     came apart.) He says where the wire runs and never where the break
+//     is, though his drawing can run past it. A call that would put no hop
+//     on the plan that is not already there is not counted ('boss-same',
+//     BOSS_NOTHING).
+//   Where he does not know it he names one controller, once a call: the
+//     place not yet stopped at where the trunk shows and a stop does not
+//     find, the fewest hops from the break, the dead side on a tie. Any
+//     further call on that call is not counted: before the named stop is
+//     made he repeats the name, and after it he says he has said what he
+//     would do (BOSS_NAMED). Where no such place is left before he has
+//     named one, he says so (BOSS_NOWHERE, `name: null`), not counted.
+//   On a closed call a call to the boss says where the break is, as a
+//     stop on a closed call does ('done', not counted).
+// After five counted stops on a call with no find, the fifth miss carries
+// a line in `note`, once: FIVE_STOPS where no call to the boss has been
+// counted on this call and one made then would be, else
+// FIVE_STOPS_CALLED, which names no boss and no price.
+//
+// ── THE PLAN'S MARKS, marks(view) ────────────────────────────────────
+// What the page may draw on the plan while a call is open, worked out
+// from the view alone: the words of each stop's line, what the boss
+// said, and the find. { stops: [{ id, state ('live' | 'dead' |
+// 'nothing'), end, dir ('out' | 'in' | null), place (the line's words for
+// where), fits: [ids the place fits] }], hops: [{ from, to, by: 'line' |
+// 'boss' | 'find' }], named: [ids the boss named], drawn: [{ run: [ids]
+// }], found: { up, down, at } or null }. A line gives a hop only when
+// its place fits exactly one box; otherwise the mark carries the boxes
+// that fit and no hop. A name gives no hop. A hop's `from` is the
+// end nearer the panel. A hop by 'line' or 'boss' joins two neighbours
+// on the wire; a hop by 'find' joins the break's two ends, which can have
+// a well-hidden splice between them.
 //
 // ── THE LINE (dirKey, phrase) ────────────────────────────────────────
 // dirKey(from, to) names the PLACE the cable heads for from box `from`,
@@ -130,25 +225,34 @@
 // from if dead; where the trunk ends, a miss says so, unless the end is
 // well hidden. A stop at a replaced room with a well-hidden splice (or
 // end) shows nothing. A result is { code, counted, text, device, moves
-// (the call's stops so far), solved }. Unlike Levels 1 to 3 there is no
-// `reason`.
+// (the call's total so far: its stops, plus PRICE for each counted call
+// to the boss), solved }, and on the fifth counted miss of a call `note`
+// (THE BOSS, above). Unlike Levels 1 to 3 there is no `reason`.
 //
 // ── THE SCORE: par is a careful trace ────────────────────────────────
-// A call's par is the number of stops PERSON takes on it. It is worked
-// out when the call opens (newShift for call 1, nextCall for the rest)
-// by playing a copy of the call with PERSON, so a page waits on one
-// call's reading at a time and never on a stop. How long that wait is
+// A call's par is the number of stops PERSON takes on it, on a copy of
+// the call. It is worked out by settle(shift) and nowhere else while a
+// call is open or as it closes: opening a call, a stop and a call to the
+// boss never wait on it. The page calls settle after it has painted: in
+// idle time while the call is open (the figure is kept and nulls come
+// back), or straight after the find is on screen. How long it takes
 // depends on the seed, because the copy replays the careful trace, which
-// re-reads the screen at every stop. Timed over 24,000 opens on seeds
-// spread over the whole 32-bit range, in Node on a desktop: median under
-// a millisecond, one in a hundred over about 0.08 s, 27 over 0.2 s, and
-// the slowest 0.36 s, a bound on that sample only. A phone is slower. The
-// typed columns the reader grows for this (open(), below) are kept for
-// the next open and never shrunk: about 11 MB of them after that sweep.
-// A find's line ends with the score: "One stop." or "N stops.", then "A
-// careful trace takes the same here." or "... takes P here." (plus a
-// sentence of advice when the player took more). After call 6 the line
-// adds the shift's total and the sum of the six pars.
+// re-reads the screen at every stop. In Node on a desktop, over seeds 1
+// to 2,000, run to run: calls 1 to 4 under 7 ms; call 5 about 4 ms on
+// average, the slowest 0.13 to 0.15 s; call 6 about 7 ms on average, the
+// slowest 0.16 to 0.36 s. Bounds on those runs only, and a phone is
+// slower. The typed columns the reader grows
+// for this (open(), below) are kept for the next reading and never
+// shrunk. A find's line does not carry the score. settle's score line is
+// "One stop." or "N stops.", then "A careful trace takes the same here."
+// or "... takes P here." (plus a sentence of advice when the player took
+// more); on a call where the boss was called it is "N stops and a call to
+// the boss: T in all. A careful trace takes P here and never calls.",
+// whatever T comes to. After call 6 settle (and nextCall) give the
+// shift's line: the stops by pair of calls, or, where the boss was called
+// on the shift, the calls to him and what each pair cost in all, price
+// included, so the pairs add up to the total; then the careful trace's
+// figure, by pair too.
 //
 // ── PERSON, the careful trace ────────────────────────────────────────
 // PERSON takes a view() and nothing else: never a shift, never the hidden
@@ -163,10 +267,10 @@
 // last two stops both missed on the live side), and failing all of those
 // the box most likely to find. It never stops twice at one box: every
 // pick skips the boxes already stopped at. PERSON is a function of the
-// view's devices, says and log. Every call has a box where a stop finds
-// the break, so a par copy closes within 23 stops; parOf's guard, which
-// throws once its loop has run more than 40 times, is a backstop that
-// play cannot reach.
+// view's call, devices, says and log. Every call has a box where a stop
+// finds the break, so a par copy closes within 23 stops; parOf's guard,
+// which throws once its loop has run more than 40 times, is a backstop
+// that play cannot reach.
 //
 // ── THE VIEW, the hiding boundary ────────────────────────────────────
 // view(shift) for Level 4 is built fresh as plain data each time. While a
@@ -175,15 +279,21 @@
 // its own copy of each meaning in the hidden call). Once a call is
 // closed, view().reveal carries that call's wire, its splices and its
 // break, so the page can draw how the trunk really ran. The fields:
-//   level 4, title, seed, intro, rules (thirteen strings)
-//   heads        thirteen short headings, one per rules paragraph, in
-//                the same order (LEVEL4.heads)
+//   level 4, title, seed, intro (the level's, the same on every call)
+//   card         this call's card: one sentence about the depot, what is
+//                new here, and a last sentence that says whether the boss
+//                knows the depot
+//   rules        this call's rules (they grow down the ladder)
+//   heads        one short heading per rules paragraph, in order
+//   ruleGroups   [{ label, count }] over this call's rules in order, for
+//                the page to fold the panel into one disclosure a group;
+//                the counts sum to rules.length
 //   chip
 //   call (1 to 6), calls (6), depot ('A' to 'F'),
 //   phase 'work' | 'closed' | 'done' (done: call 6 closed)
 //   jobText      "Call N of 6, Depot X. N controllers are offline."
 //   unit 'stop', evidence ['list', 'addresses', 'says'] (no drawing)
-//   says         [{ who, text }], one a call
+//   says         [{ who, text }]: one on calls 5 and 6, none before
 //   devices      23 rows in list order (rooms 101 to 116, UH-1 to UH-3,
 //                AH-1 to AH-4): { id, kind, side, x, y, label, short,
 //                address ('MAC n' or 'IP 10.0.4.n'), ip (boolean), mac
@@ -195,16 +305,27 @@
 //                (a find is not logged)
 //   notes        earlier calls of the shift: [{ depot, offline: [ids],
 //                log, found }]
-//   moves        { stops, total } (the two are equal on this level)
-//   par          null while the call is open, then the call's par
-//   last         the last result on this call, or null
+//   moves        { stops, boss (counted calls), total (stops + price x
+//                boss) }
+//   boss         { knows (boolean), price (1), calls: [what he has said
+//                on this call, counted calls only, in order: { kind:
+//                'name', name, after, text } or { kind: 'wire', from,
+//                stretch: [ids], to, after, text }; after is the number
+//                of stops made before the call] }
+//   par          null while the call is open; once it is closed, the
+//                careful trace's stops if settle (or nextCall on call 6)
+//                has worked them out, whether before or after the find,
+//                and null until then
+//   score        null whenever par is, else the call's score line
+//   last         the last result of act or name on this call, or null (a
+//                call to the boss is not kept here)
 //   marks        [] while open, then [found]: { type: 'break', net: 'D',
 //                up, down, at } (at: the room whose splice came apart, or
-//                null)
+//                null). Not to be confused with marks(view), below.
 //   reveal       only once the call is closed: { wire: [ids, panel end
 //                first], splices: [{ id, hidden }] in wire order, break:
 //                { up, down, at } }
-// It has no `names`, `startText`, `score`, `shift`, `split` or `suspects`.
+// It has no `names`, `startText`, `shift`, `split` or `suspects`.
 //
 // ── API (window.NetworkTrace) ────────────────────────────────────────
 //
@@ -212,16 +333,11 @@
 //     LEVELS     NetworkIsolation.LEVELS' three rows (the same objects),
 //                then the Level 4 row: { id: 4, title, button, names: [],
 //                chip, evidence, intro, heads, rules, plan: 'depot',
-//                ruleGroups }. `heads` is one short heading per rules
-//                paragraph, in order (view() carries it too). `ruleGroups`
-//                is [{ label, count }], five groups over the rules in
-//                order, for the page to fold the panel into one disclosure
-//                per group: each group takes the next `count` paragraphs,
-//                and the counts sum to rules.length (2, 5, 3, 2, 1 of 13).
-//                view() does not carry it. `plan` and `ruleGroups` are on
-//                the Level 4 row only, so a page branches on the row, never
-//                on a level number.
-//     OPENING    { 1: 9, 2: 36, 3: 291, 4: 9 }, the seed each level
+//                ruleGroups }. Its heads, rules and ruleGroups are call
+//                1's; the page reads each call's from view(). `plan` and
+//                `ruleGroups` are on the Level 4 row only, so a page
+//                branches on the row, never on a level number.
+//     OPENING    { 1: 9, 2: 36, 3: 291, 4: 3440 }, the seed each level
 //                opens on (Levels 1 to 3 as NetworkIsolation.OPENING)
 //     PLAN       the depot: { boxes: [{ id, kind ('room' | 'heater' |
 //                'bank'), side, x, y, label, short }] in list order,
@@ -230,11 +346,11 @@
 //                panel: { id, x, y, label }, sides: { N: 'north', ... } }
 //     BUILDING   NetworkIsolation.BUILDING (Levels 1 to 3's building)
 //
-//   Playing. Level 4 below; any other level is NetworkIsolation's.
+//   Playing. Level 4 below; any other level is NetworkIsolation's, but
+//   for boss, settle and marks, which are Level 4's alone.
 //     newShift(level, seed)      → shift. seed is read as an unsigned
 //                                  32-bit value; the same arguments give
-//                                  deep-equal shifts. Works out call 1's
-//                                  par before it returns.
+//                                  deep-equal shifts. Works out no par.
 //     nextShift(level, seed, prev) → newShift(level, seed) when prev is
 //                                  null or not a Level 4 shift (a prev
 //                                  that fails the shape check below is
@@ -245,13 +361,40 @@
 //                                  said). The shift carries the seed it
 //                                  was dealt from.
 //     view(shift)                → the view above
-//     act(shift, id)             → a stop's result (above). An id that is
-//                                  not a string, or names no box, throws
-//                                  an Error that names it (as 'that' when
-//                                  String() cannot turn it into words).
-//     nextCall(shift)            → { code, counted, text }: next (works
-//                                  out the new call's par) · not-yet ·
-//                                  shift-done
+//     act(shift, id)             → a stop's result (above), with `note`
+//                                  on the fifth counted miss of a call. An
+//                                  id that is not a string, or names no
+//                                  box, throws an Error that names it (as
+//                                  'that' when String() cannot turn it
+//                                  into words).
+//     boss(shift)                → a call to the boss (THE BOSS, above).
+//                                  On an open call: { code, counted, kind
+//                                  ('name' | 'wire'), text, moves (the
+//                                  call's total, this call included),
+//                                  solved: false } plus `name` (null when
+//                                  he has nowhere to send the player), or
+//                                  `from`, `stretch` and `to` (from is
+//                                  null on a lead-in, to is null
+//                                  otherwise). Codes: boss (counted) ·
+//                                  boss-same (nothing new, a repeat, or
+//                                  nowhere left: not counted). On a closed
+//                                  call: { code: 'done', counted: false,
+//                                  text, moves, solved: true }, with no
+//                                  `kind`. Throws on any other level.
+//     settle(shift)              → { par, score, shift }. On an open call
+//                                  it works the par out, keeps it and
+//                                  returns nulls. On a closed call: the
+//                                  par, the score line, and on call 6 the
+//                                  shift's line (else null). The only
+//                                  place a par is worked out while a call
+//                                  is open or as it closes. Throws on any
+//                                  other level.
+//     marks(view)                → what the plan may show (THE PLAN'S
+//                                  MARKS, above). Takes a Level 4 view,
+//                                  so it cannot read the wire.
+//     nextCall(shift)            → { code, counted, text }: next · not-yet
+//                                  · shift-done (fills in any par the page
+//                                  never asked for, for the shift's line)
 //     describe(shift, id)        → the readout for a selected box: { id,
 //                                  level: null (the depot has no floors),
 //                                  strong: label, rest: ' · ' + address
@@ -274,7 +417,7 @@
 //                                  level. A Level 4 view has no shift
 //                                  total: a closed call's stops are its
 //                                  note's log length plus one (its find),
-//                                  and the call in play's are moves.total.
+//                                  and the call in play's are moves.stops.
 //     printText, notes           → NetworkIsolation's (drawings of Levels
 //                                  1 to 3; Level 4 has none)
 //
@@ -288,20 +431,22 @@
 //                                  never call it.
 //
 //   A shift is plain data: { level: 4, seed, index (the call in play),
-//   calls: [ { deal, stops, stopped, log, solved, found, last, par } ] }.
-//   view, act and nextCall read it; act, nextCall and name change it. A
-//   call whose par is -1 is a reading copy (parOf's): its find still ends
-//   "One stop." or "N stops.", but without the sentence that sets the
-//   stops against a careful trace (or, on call 6, the shift's totals).
-//   The shape check: view, act, nextCall, describe, name and truth, handed
-//   a value whose level is 4, first check in constant time that it is an
-//   object with an integer index from 0 to 5 and calls an array of 6, and
-//   otherwise throw 'NetworkTrace: not a shift'. Failing that check is
-//   what is refused by name. A shift that passes it but is broken inside
-//   (a call that has lost its deal, say) is outside the contract: handed
-//   one, the facade may throw, often a bare TypeError, and when act
-//   throws on it the shift is as it was, since act makes every read
-//   before its first change.
+//   calls: [ { deal, stops, stopped, log, solved, found, last, par (null
+//   until settle or nextCall works it out), boss: [what he has said],
+//   paid (counted calls), nudged (the five-stops line has been given) } ]
+//   }. view, settle, describe and truth read it; act, boss, settle,
+//   nextCall and name change it; marks never sees it. A call whose par is
+//   -1 is a reading copy (parOf's): nothing works out a par for it, it
+//   never calls the boss, and its score line stops after the stops.
+//   The shape check: view, act, boss, settle, nextCall, describe, name
+//   and truth, handed a value whose level is 4, first check in constant
+//   time that it is an object with an integer index from 0 to 5 and
+//   calls an array of 6, and otherwise throw 'NetworkTrace: not a
+//   shift'. Failing that check is what is refused by name. A shift that
+//   passes it but is broken inside (a call that has lost its deal, say)
+//   is outside the contract: handed one, the facade may throw, often a
+//   bare TypeError, and when act throws on it the shift is as it was,
+//   since act makes every read before its first change.
 //
 // Consumers: simulators/network-fault-isolation.html (a hidden page).
 // Tests: tests/network-trace-engine.spec.js (pure-Node vm loader, with
@@ -411,8 +556,10 @@ const NetworkTrace = (function () {
         throw new Error('NetworkTrace: no words for ' + key);
     }
 
-    // ── The odds the rules state. The deal and PERSON use exactly these,
-    // and nothing overrides them. ─────────────────────────────────────
+    // ── The odds the rules state. DEFAULTS is the fifth depot's row, the
+    // level as it was dealt before the ladder; LADDER (below) lays a row
+    // over it for each of the other calls. The deal and PERSON use a
+    // call's own row and nothing else. ────────────────────────────────
     const DEFAULTS = Object.freeze({
         P_LATER: 0.5,         // a later job re-fed a stretch
         P_UHSIDE: 2 / 3,      // the last room before the heaters is on the first heater's side
@@ -428,7 +575,57 @@ const NetworkTrace = (function () {
         P_SAYS: 1,            // someone on site has something to say
         P_THINK: 0.9,         // someone who says "I think" is right
         MIN_SIDE: 3,          // at least this many controllers stay online, and at least this many go offline
+        // What an orderly depot switches off. Each of the three is at
+        // the level's old behaviour here, and none adds, moves or skips a
+        // draw: that is what keeps call 5 the deal it always was.
+        UNITS_U: 'any',       // where the heater run sits: 'any' (the rule above) or 'last' (after the last room)
+        P_IP0: 0,             // no room has been replaced
+        SAYS_KINDS: Object.freeze([0, 1, 2]), // what the person on site can speak of: 0 a later job, 1 the side the trunk comes down to, 2 the same with "I think"
     });
+
+    // ── The ladder: six depots, orderly to rough ─────────────────────
+    // A row of odds for each call, laid over DEFAULTS. Call 5's row is
+    // empty: it is the level as it was dealt before the ladder, draw for
+    // draw. Calls 1 to 4 are tidier depots than that, each adding one
+    // named thing to the last; call 6 is rougher.
+    const ORDERLY = { UNITS_U: 'last', P_SEAM: 1, P_NUMDIR: 1, P_UNITDIR: 1, P_LATER: 0, P_NORHYME: 0, P_IP0: 1, P_SAYS: 0, P_TRADE: 0 };
+    const LADDER = deepFreeze([
+        // call 1, Depot A: everything in order
+        Object.assign({}, ORDERLY),
+        // call 2, Depot B: the heater run can come after any room
+        Object.assign({}, ORDERLY, { UNITS_U: 'any' }),
+        // call 3, Depot C: and rooms have been replaced (the splices that brings, at the level's own odds)
+        Object.assign({}, ORDERLY, { UNITS_U: 'any', P_IP0: 0 }),
+        // call 4, Depot D: and the numbers were set as the boxes were commissioned: a stretch of rooms out of
+        // order in one depot in four, the heaters' and the air handlers' numbers against the wire one time in four
+        Object.assign({}, ORDERLY, { UNITS_U: 'any', P_IP0: 0, P_NORHYME: 0.25, P_UNITDIR: 0.75 }),
+        // call 5, Depot E: the level as it was
+        {},
+        // call 6, Depot F: a later job for certain, numbering that starts anywhere and runs either way, three
+        // replaced rooms, poor splices (nine in ten show, and one has come apart on half the calls where one can),
+        // and nobody to speak of a later job (a tech speaks of the side the trunk comes down to, or the owner of
+        // another trade)
+        { P_LATER: 1, P_SEAM: 0, P_NUMDIR: 0.5, P_IP: [0, 0, 1], P_HIDDEN: 0.1, P_SPLICE: 0.5, SAYS_KINDS: [1, 2] },
+    ]);
+    const CALL_ODDS = deepFreeze(LADDER.map((row) => Object.assign({}, DEFAULTS, row)));
+    function oddsOf(c) {
+        return CALL_ODDS[c];
+    }
+    // On calls 2, 4 and 6 the boss knows the depot and draws wire; on calls
+    // 1, 3 and 5 he has never been there and names one controller.
+    const BOSS_KNOWS = Object.freeze([false, true, false, true, false, true]);
+    const PRICE = 1;            // a counted call to the boss costs this many stops, on every call
+    const REACH = 3;            // the most places one drawing shows: a ceiling the owner set on 2026-12-10, never to be raised
+    // Said once a call, with the fifth stop that does not find; the short
+    // form where the boss has been called on this call already, or where
+    // a call made now would not be counted.
+    const FIVE_STOPS = 'Five stops and no find. A call to the boss costs one stop.';
+    const FIVE_STOPS_CALLED = 'Five stops and no find.';
+    // A call that is not counted and costs nothing.
+    const BOSS_NOTHING = 'The boss has nothing to add to your plan from there. Make another stop first.';
+    const BOSS_NAMED = 'The boss has said what he would do. He does not know this depot.';
+    // a first call on a name call with nowhere left to send the player: he has said nothing yet, so BOSS_NAMED would be false
+    const BOSS_NOWHERE = 'The boss: "I do not know that depot, and you have stopped everywhere I would send you."';
 
     // ── The deal ─────────────────────────────────────────────────────
     function ringWalk(k, d) {
@@ -486,7 +683,8 @@ const NetworkTrace = (function () {
         const dirM = next() < 0.5 ? 1 : -1;
         const ru1 = next(); const ru2 = next(); const ru3 = next();
         let gU;
-        if (ru1 < opt.P_UHSIDE) {
+        if (opt.UNITS_U === 'last') gU = 16;
+        else if (ru1 < opt.P_UHSIDE) {
             const side = dirU === 1 ? 'W' : 'E';
             const gaps = [];
             for (let g = 1; g <= 16; g++) if (NODES[R[g - 1]].side === side) gaps.push(g);
@@ -520,7 +718,7 @@ const NetworkTrace = (function () {
 
         // replaced rooms
         const rc = next();
-        const nIp = rc < opt.P_IP[0] ? 1 : (rc < opt.P_IP[0] + opt.P_IP[1] ? 2 : 3);
+        const nIp = rc < opt.P_IP0 ? 0 : (rc < opt.P_IP[0] ? 1 : (rc < opt.P_IP[0] + opt.P_IP[1] ? 2 : 3));
         const pool = [];
         for (let p = 0; p < 16; p++) pool.push(p);
         const ip = {};
@@ -586,7 +784,7 @@ const NetworkTrace = (function () {
         const rq = next(); const rq2 = next(); const draws2 = [next(), next()];
         const says = [];
         if (rq < opt.P_SAYS) {
-            const kind = Math.floor(rq2 * 3);
+            const kind = opt.SAYS_KINDS[Math.floor(rq2 * opt.SAYS_KINDS.length)];
             if (kind === 0) {
                 says.push(later
                     ? { who: 'Building owner', text: 'An outfit came back a few years in and re-fed some of the rooms. I could not tell you which ones.', asserts: { type: 'later', value: true } }
@@ -643,112 +841,198 @@ const NetworkTrace = (function () {
         };
     }
 
-    // ── The level row. Every string exact: the spec holds the intro and
-    // the rules to its own written-out copy. ──────────────────────────
+    // ── The words. Every string exact: the spec holds each to its own
+    // written-out copy. ───────────────────────────────────────────────
+    // The intro is shown above the list on call 1 only; with call 1's card
+    // it is what a player reads to start (150 words at most). It says once,
+    // before play, what "a careful trace" in every score line is. A dead
+    // miss says where the wire comes IN from, so it says both directions.
+    const INTRO = 'Six calls at six depots built from one set of plans. Each has a break in its trunk, and nobody has a drawing of the wire. ' +
+        'When a stop misses, look above the ceiling: where the trunk shows, the stop says where the wire goes on if live, or comes in from if dead. ' +
+        'Your stops are set against a careful trace: the game\'s own reading of the same screen. ' +
+        'The depots get rougher call by call, and each call\'s card says what is new.';
+    // The last sentence of every card: which boss the call has, and all
+    // that a counted call to him does. Card 1's (first) also says, before
+    // a player pays, that the controller he names never finds the break;
+    // cards 3 and 5 keep the short one, for a player who has met him.
+    const BOSS_CARD = Object.freeze({
+        first: 'The boss has never been here: for one stop he names a controller to read the trunk at, never the one that finds the break.',
+        name: 'The boss has never been here: for one stop he names where to read the trunk.',
+        wire: 'The boss knows this depot: for one stop he draws up to three places on the trunk.',
+    });
+    // A card for each call, 80 words at most, shown on that call only. It
+    // opens with one made-up sentence about the depot, which is what tells
+    // the player how far to trust the numbering, then says what is new.
+    const CARD_BODY = Object.freeze([
+        'Depot A is a year old and clean. ' +
+            'The crew numbered the controllers as they wired them, so the MACs run in wire order: up to the four air handlers, round the rooms, then along the three hall heaters.',
+        'Depot B is a few years older, and other techs say its owner spends what it needs. ' +
+            'New: the heater run can come after any room. ' +
+            'Nearly three times in four the last room before the heaters is on the side of the first heater reached; otherwise it is any other room. ' +
+            'Every set of numbers still rises along the wire.',
+        'Depot C is older and it shows: controllers have failed over the years. ' +
+            'New: one to three rooms have an IP controller: online, off the trunk, no MAC. ' +
+            'Above each the old trunk is spliced through, or ends, and one time in four that is well hidden: a stop there shows nothing. ' +
+            'A splice that shows is a likely place for a break.',
+        'Depot D has been through several contractors, and other techs say it has a bad reputation. ' +
+            'New: in one depot in four like it a stretch of four or five rooms is numbered out of order. ' +
+            'The air handlers\' numbers, and the heaters\', each rise along the wire three times in four.',
+        'Depot E has changed owners, and nobody tracked what each contractor did. ' +
+            'New: in half the depots like it a later job re-fed a stretch of rooms. ' +
+            'Over half the time the rooms\' numbering starts at the trunk\'s first room, otherwise at any other room, and three times in four it rises the way the wire runs. ' +
+            'Someone on site says one thing.',
+        'The boss warned you about Depot F: old, cheaply run, passed from contractor to contractor. ' +
+            'A later job has re-fed a stretch of rooms. The rooms\' numbering starts at any room and rises along the wire only half the time. ' +
+            'Three rooms were replaced, poorly: nine splices in ten show, and one has come apart on half the calls where one can.',
+    ]);
+    // The folded rules, a paragraph bank. Each paragraph has a heading, a
+    // group, and its wording for the calls it is shown on: a call shows the
+    // first wording that lists it, and a paragraph with none for a call is
+    // not shown there. Call 5's wordings are the level's old panel but for
+    // these: "depots like this one" for "these depots" (and the heading
+    // 'This depot'), no "On every call" before the people on site, no
+    // pointer sentence after the route, the heaters' side and the start of
+    // the rooms' numbering worded as the player sees them ("Nearly three
+    // times in four", "Over half the time", "any other room"), and the
+    // boss's own paragraph, last.
+    const GROUPS = Object.freeze(['The list and this depot', 'How this depot was wired and numbered', 'A break, and what a stop shows', 'What people say', 'Where no odds are given', 'The boss']);
+    const AH_HEATERS = 'The four air handlers are wired one after another along the mezzanine (the bank), from either end. ' +
+        'The trunk also takes the three hall heaters, one after another along the hall ceiling (the heater run), wired from either end. ';
+    const HEATER_SIDE = 'Nearly three times in four the last room before the heaters is on the side of the first heater reached. Otherwise it is any other room.';
+    const REPLACED = 'Each is off the trunk and stays online. Above such a room the old trunk is spliced through, or ends if nothing came after. ';
+    const SPLICES = 'A splice is a likely place for a break. A well-hidden splice is good work and never comes apart. ' +
+        'A splice that shows can come apart only where that leaves at least three on the trunk online and three offline. ';
+    const NO_ODDS = 'Where no odds are given, every choice is as likely as any other: the first room, which way round, ';
+    const BETWEEN = 'which two controllers side by side on the trunk the broken cable lies between.';
+    const BETWEEN_SPLICES = 'the rooms replaced, the splice that came apart, which two controllers side by side on the trunk a broken cable lies between, then which cable where splices that show divide it';
+    const BANK = [
+        ['The list', 0, [
+            [[1, 2], 'The list is each depot\'s supervisor report, every controller, online or offline, with its MAC, its address on the trunk. The panel in the bay, where the trunk starts, is not listed.'],
+            [[3, 4, 5, 6], 'The list is each depot\'s supervisor report, every controller, online or offline, with its address: a MAC on the trunk, or an IP address where a failed controller was replaced. ' +
+                'The panel in the bay, where the trunk starts, is not listed.'],
+        ]],
+        ['This depot', 0, [
+            [[1, 2], 'Every depot has the same plan and its own wire. What is said here is for depots like this one only. Real sites differ.'],
+            [[3, 4, 5, 6], 'Every depot has the same plan and its own wire. The odds here are for depots like this one only. Real sites differ: tidier work hides more splices and keeps its numbers in better order.'],
+        ]],
+        ['The route', 1, [
+            [[1, 2, 3, 4], 'From the panel every trunk goes up to the mezzanine first, to the four air handlers, then comes down to the rooms. ' +
+                'The crew took the rooms in ring order: from any room, one way round, to the room beside it. No later job has changed that.'],
+            [[5, 6], 'From the panel every trunk goes up to the mezzanine first, to the four air handlers, then comes down to the rooms. ' +
+                'The first crew took the rooms in ring order: from any room, one way round, to the room beside it.'],
+        ]],
+        ['Air handlers, heaters', 1, [
+            [[1], AH_HEATERS + 'The heater run comes after the last room.'],
+            [[2], AH_HEATERS + 'The heater run always comes after a room: between two rooms or after the last. ' + HEATER_SIDE],
+            [[3, 4], AH_HEATERS + 'The heater run always comes after a room: between two rooms (replaced rooms too) or after the last. ' + HEATER_SIDE],
+            [[5, 6], AH_HEATERS + 'The heater run always comes after a room: between two rooms (re-fed or replaced rooms too) or after the last. ' + HEATER_SIDE],
+        ]],
+        ['The numbers', 1, [
+            [[1, 2], 'The air handlers are MAC 1 to 4. The rooms are MAC 5 to 20 in order round the ring, starting at the trunk\'s first room (it is MAC 5) and rising the way the wire runs. ' +
+                'The heaters are MAC 21 to 23. The air handlers\' numbers and the heaters\' each rise along the wire.'],
+            [[3], 'The air handlers are MAC 1 to 4. The rooms are MAC 5 to 20 in order round the ring, starting at the trunk\'s first room and rising the way the wire runs, ' +
+                'but a replaced room has no MAC: the trunk\'s first room is MAC 5 unless it was replaced. ' +
+                'The heaters are MAC 21 to 23. The air handlers\' numbers and the heaters\' each rise along the wire.'],
+            [[4], 'The air handlers are MAC 1 to 4. The rooms are MAC 5 to 20 in order round the ring, with two exceptions. A replaced room has no MAC. ' +
+                'In one depot in four a stretch of four or five rooms has its own numbers out of order, if at least three of them still have a MAC. ' +
+                'The rooms\' numbering starts at the trunk\'s first room (it is MAC 5, exceptions aside) and rises the way the wire runs. The heaters are MAC 21 to 23. ' +
+                'The air handlers\' numbers and the heaters\' each rise along the wire three times in four.'],
+            [[5], 'The air handlers are MAC 1 to 4. The rooms are MAC 5 to 20 in order round the ring, with two exceptions. A replaced room has no MAC. ' +
+                'In one depot in four a stretch of four or five rooms has its own numbers out of order, if at least three of them still have a MAC. ' +
+                'Over half the time the rooms\' numbering starts at the trunk\'s first room (it is MAC 5, or 20 if the numbers run against the wire, exceptions aside); otherwise at any other room. ' +
+                'Three times in four the rooms\' numbers rise the way the wire runs. The heaters are MAC 21 to 23. ' +
+                'The air handlers\' numbers and the heaters\' each rise along the wire three times in four.'],
+            [[6], 'The air handlers are MAC 1 to 4. The rooms are MAC 5 to 20 in order round the ring, with two exceptions. A replaced room has no MAC. ' +
+                'In one depot in four a stretch of four or five rooms has its own numbers out of order, if at least three of them still have a MAC. ' +
+                'The rooms\' numbering starts at any room, and half the time the numbers rise the way the wire runs. The heaters are MAC 21 to 23. ' +
+                'The air handlers\' numbers and the heaters\' each rise along the wire three times in four.'],
+        ]],
+        ['A later job', 1, [
+            [[5], 'In half the depots a later job re-fed a stretch of three, four or five rooms, never the first crew\'s first room or last: the trunk takes them after all the other rooms, from either end, numbers as they were.'],
+            [[6], 'A later job has re-fed a stretch of three, four or five rooms, never the first crew\'s first room or last: the trunk takes them after all the other rooms, from either end, numbers as they were.'],
+        ]],
+        ['Replaced rooms', 1, [
+            [[3, 4, 5], 'Three depots in ten have one room with an IP controller, four have two, three have three. ' + REPLACED +
+                'Three times in four a stop there shows the splice or the end. Otherwise it is well hidden: the stop shows nothing.'],
+            [[6], 'Three rooms have an IP controller. ' + REPLACED + 'Nine times in ten a stop there shows the splice or the end. Otherwise it is well hidden: the stop shows nothing.'],
+        ]],
+        ['The break', 2, [
+            [[1, 2, 3, 4, 5, 6], 'A break takes every controller past it on the trunk offline and none before it. ' +
+                'At least three on the trunk stay online and three go offline, and no break is between two hall heaters or two air handlers. ' +
+                'So the air handlers, the first four on every trunk, are always online.'],
+        ]],
+        ['Splices', 2, [
+            [[3, 4, 5], SPLICES + 'On one call in three with such a splice, one has come apart: only a stop at that room finds the break.'],
+            [[6], SPLICES + 'On half the calls with such a splice, one has come apart: only a stop at that room finds the break.'],
+        ]],
+        ['A stop', 2, [
+            [[1, 2], 'A stop, one trip to one box, costs one; looking is free. It finds a break in the cable from that box to the next on the trunk, on either side. ' +
+                'A miss says whether the trunk is live or dead there, and where the wire goes on if live or comes in from if dead. ' +
+                'That is a place on the plan (a side, the hall, the mezzanine), never a box\'s name; sometimes only one box fits. Where the trunk ends, a miss says so.'],
+            [[3, 4, 5, 6], 'A stop, one trip to one box, costs one; looking is free. Where the trunk shows, it finds a break in the cable from that box to the next place the trunk shows, on either side. ' +
+                'A miss there says whether the trunk is live or dead, and where the wire goes on if live or comes in from if dead. ' +
+                'That is a place on the plan (a side, the hall, the mezzanine), never a box\'s name; sometimes only one box fits. ' +
+                'Where the trunk ends, a miss says so, unless the end is well hidden.'],
+        ]],
+        ['People on site', 3, [
+            [[5, 6], 'The owner, or a tech who has been here, says one thing. It is true unless they say "I think": then they are right nine times in ten, and when wrong they name any other side. ' +
+                'A tech says which side of rooms the trunk comes down to from the mezzanine: one who remembers it says so outright, and one who is less sure says "I think".'],
+        ]],
+        ['Another trade', 3, [
+            [[5, 6], 'Sometimes the owner says another trade had the ceiling open along one side (the mezzanine is not a side). ' +
+                'He names only a side where a room, or the heater in its hall (the south side has none), is offline. ' +
+                'Three times in four that side is right: a stop at some room on it, online or offline, or at that heater, finds the break. ' +
+                'He says this only where at least one such side is right and another is wrong, and then on one call in four, in place of the call\'s other sentence.'],
+        ]],
+        ['Everything else', 4, [
+            [[1], NO_ODDS + 'from which end the heaters and the bank are wired, and ' + BETWEEN],
+            [[2], NO_ODDS + 'where the heaters sit, from which end they and the bank are wired, and ' + BETWEEN],
+            [[3], NO_ODDS + 'where the heaters sit, from which end they and the bank are wired, ' + BETWEEN_SPLICES + '.'],
+            [[4], NO_ODDS + 'where the heaters sit, from which end they and the bank are wired, the stretch out of order, ' + BETWEEN_SPLICES + '.'],
+            [[5, 6], NO_ODDS + 'where the heaters sit, from which end they and the bank are wired, a later job\'s length, then its rooms, the stretch out of order, ' + BETWEEN_SPLICES +
+                ', which right or wrong side the owner names, and otherwise what the person on site happens to know.'],
+        ]],
+        // What the words promise is what bossOffer does, and no more.
+        ['The boss', 5, [
+            [[1, 3, 5], 'The boss has never been here. Once a call, for one stop, he names one controller: ' +
+                'a stop there reads the trunk and misses, and no such place you have not stopped at is nearer the break along the wire.'],
+            [[2, 4, 6], 'The boss knows this depot. For one stop he draws up to three places on the trunk as it really runs: on from your live stop furthest along it, and no further than a stop that read dead. ' +
+                'With no live stop, the three that lead in to your dead stop nearest the panel; with neither, the first three after the air handlers. ' +
+                'He never says where the break is, though the wire he draws can run past it. A call that would add nothing to your plan costs nothing.'],
+        ]],
+    ];
+    // WORDS[c]: call c + 1's card and its folded rules, as view() carries them.
+    const WORDS = deepFreeze([0, 1, 2, 3, 4, 5].map((c) => {
+        const heads = []; const rules = []; const counts = GROUPS.map(() => 0);
+        BANK.forEach((row) => {
+            const v = row[2].find((x) => x[0].indexOf(c + 1) !== -1);
+            if (!v) return;
+            heads.push(row[0]); rules.push(v[1]); counts[row[1]] += 1;
+        });
+        const groups = [];
+        GROUPS.forEach((label, g) => { if (counts[g]) groups.push({ label: label, count: counts[g] }); });
+        return { card: CARD_BODY[c] + ' ' + BOSS_CARD[BOSS_KNOWS[c] ? 'wire' : (c === 0 ? 'first' : 'name')], heads: heads, rules: rules, groups: groups };
+    }));
+    // The level row. Its rules, heads and groups are call 1's, for a page
+    // that has no shift yet; view() carries each call's own.
     const LEVEL4 = deepFreeze({
         id: 4, title: 'Trace it out', button: 'Level 4 · Trace it out', names: [], chip: 'Offline',
         evidence: ['list', 'addresses', 'says'],
-        // The intro's last sentence says once, before play, what "a careful
-        // trace" in every score line is: par, PERSON on the same view. A
-        // dead miss says where the wire comes IN from, so the intro says
-        // both directions, not "which way the wire leaves".
-        intro: 'Six calls at six depots built from one set of plans. Each has a break in its trunk, and nobody has a drawing of the wire. ' +
-               'The list, the MACs and the plan say where to start. When a stop misses, look above the ceiling: ' +
-               'where the trunk shows, the stop says where the wire goes on if live, or comes in from if dead. ' +
-               'Your stops are set against a careful trace: the game\'s own reading of the same screen, which sketches the likeliest wire, stops where that puts the break, and redraws after each stop\'s line.',
-        // A short heading for each rules paragraph, in the same order. One to
-        // three words each, and no claim of their own: each names what its
-        // paragraph is about. view() carries them as `heads`.
-        heads: ['The list', 'These depots', 'The route', 'Air handlers, heaters', 'The numbers', 'A later job', 'Replaced rooms', 'The break',
-                'Splices', 'A stop', 'People on site', 'Another trade', 'Everything else'],
-        rules: [
-            'The list is each depot\'s supervisor report, every controller, online or offline, with its address: a MAC on the trunk, or an IP address where a failed controller was replaced. ' +
-                'The panel in the bay, where the trunk starts, is not listed.',
-            'Every depot has the same plan and its own wire. ' +
-                'The odds here are for these depots only. Real sites differ: tidier work hides more splices and keeps its numbers in better order.',
-            // True where it stands: every trunk goes to the bank first, then
-            // the first crew ran the rooms. The paragraphs after it say what
-            // interrupts that and what changed.
-            'From the panel every trunk goes up to the mezzanine first, to the four air handlers, then comes down to the rooms. ' +
-                'The first crew took the rooms in ring order: from any room, one way round, to the room beside it. ' +
-                'Interruptions and later changes follow.',
-            // "One on that side included": the rooms the side rule picks from
-            // are among "any room" too.
-            'The four air handlers are wired one after another along the mezzanine (the bank), from either end. ' +
-                'The trunk also takes the three hall heaters, one after another along the hall ceiling (the heater run), wired from either end. ' +
-                'The heater run always comes after a room: between two rooms (re-fed or replaced rooms too) or after the last. ' +
-                'Two times in three the last room before the heaters is on the side of the first heater reached. ' +
-                'Otherwise the heater run comes after any room, one on that side included.',
-            // The two exceptions are named before anything leans on them, so
-            // the first room's number is claimed only with them set aside.
-            // "Out of order", since a stretch can come out exactly reversed.
-            'The air handlers are MAC 1 to 4. The rooms are MAC 5 to 20 in order round the ring, with two exceptions. A replaced room has no MAC. ' +
-                'In one depot in four a stretch of four or five rooms has its own numbers out of order, if at least three of them still have a MAC. ' +
-                'Half the time the rooms\' numbering starts at the trunk\'s first room (it is MAC 5, or 20 if the numbers run against the wire, exceptions aside); otherwise at any room. ' +
-                'Three times in four the rooms\' numbers rise the way the wire runs. The heaters are MAC 21 to 23. ' +
-                'The air handlers\' numbers and the heaters\' each rise along the wire three times in four.',
-            'In half the depots a later job re-fed a stretch of three, four or five rooms, never the first crew\'s first room or last: the trunk takes them after all the other rooms, from either end, numbers as they were.',
-            // "Finds" is kept for finding the break: a stop at a replaced room
-            // SHOWS the splice or the end.
-            'Three depots in ten have one room with an IP controller, four have two, three have three. Each is off the trunk and stays online. ' +
-                'Above such a room the old trunk is spliced through, or ends if nothing came after. ' +
-                'Three times in four a stop there shows the splice or the end. Otherwise it is well hidden: the stop shows nothing.',
-            // The last sentence follows from the two before it and the bank
-            // first on every trunk; it is said so nobody has to work it out.
-            'A break takes every controller past it on the trunk offline and none before it. At least three on the trunk stay online and three go offline, and no break is between two hall heaters or two air handlers. ' +
-                'So the air handlers, the first four on every trunk, are always online.',
-            // The owner: "A hidden splice should never be the problem, if it's
-            // hidden, it's good workmanship and should stay together." The
-            // share is stated over the splices that show.
-            'A splice is a likely place for a break. A well-hidden splice is good work and never comes apart. ' +
-                'A splice that shows can come apart only where that leaves at least three on the trunk online and three offline. ' +
-                'On one call in three with such a splice, one has come apart: only a stop at that room finds the break.',
-            // The places are named (the mezzanine is a place, four boxes);
-            // the end is said where the trunk ends, unless that end is well
-            // hidden.
-            'A stop, one trip to one box, costs one; looking is free. Where the trunk shows, it finds a break in the cable from that box to the next place the trunk shows, on either side. ' +
-                'A miss there says whether the trunk is live or dead, and where the wire goes on if live or comes in from if dead. ' +
-                'That is a place on the plan (a side, the hall, the mezzanine), never a box\'s name; sometimes only one box fits. ' +
-                'Where the trunk ends, a miss says so, unless the end is well hidden.',
-            'On every call the owner, or a tech who has been here, says one thing. It is true unless they say "I think": then they are right nine times in ten, and when wrong they name any other side. ' +
-                'A tech says which side of rooms the trunk comes down to from the mezzanine: one who remembers it says so outright, and one who is less sure says "I think".',
-            // The owner: "I would say it's a 75% chance that's where the break is
-            // if the devices there are offline". The sentence is dealt only where
-            // a side with a controller offline could be right and another could
-            // be wrong, so that three in four is exact. Every condition the
-            // readers use is said: which sides he can name, what "right" is,
-            // when he has it to say, how often, and that it replaces the
-            // call's other sentence.
-            'Sometimes the owner says another trade had the ceiling open along one side (the mezzanine is not a side). ' +
-                'He names only a side where a room, or the heater in its hall (the south side has none), is offline. ' +
-                'Three times in four that side is right: a stop at some room on it, online or offline, or at that heater, finds the break. ' +
-                'He says this only where at least one such side is right and another is wrong, and then on one call in four, in place of the call\'s other sentence.',
-            'Where no odds are given, every choice is as likely as any other: the first room, which way round, where the heaters sit, from which end they and the bank are wired, ' +
-                'a later job\'s length, then its rooms, the stretch out of order, the rooms replaced, the splice that came apart, ' +
-                'which two controllers side by side on the trunk a broken cable lies between, then which cable where splices that show divide it, ' +
-                'which right or wrong side the owner names, and otherwise what the person on site happens to know.',
-        ],
-        plan: 'depot',
-        // How the page folds the rules panel: one disclosure per group, each
-        // taking the next `count` paragraphs in order. The counts sum to
-        // rules.length.
-        ruleGroups: [
-            { label: 'The list and these depots', count: 2 },
-            { label: 'How the depots were wired and numbered', count: 5 },
-            { label: 'A break, and what a stop shows', count: 3 },
-            { label: 'What people say', count: 2 },
-            { label: 'Where no odds are given', count: 1 },
-        ],
+        intro: INTRO,
+        heads: WORDS[0].heads, rules: WORDS[0].rules, plan: 'depot', ruleGroups: WORDS[0].groups,
     });
-    if (LEVEL4.heads.length !== LEVEL4.rules.length) throw new Error('NetworkTrace: a heading for every rules paragraph');
     const LEVELS = Object.freeze(NI.LEVELS.concat([LEVEL4]));
 
-    // The seed each level opens on. Level 4 opens on seed 9, the lowest
-    // seed that shows the level: along a careful trace's own stops it has a
-    // miss on each side of a break, a stop that shows nothing, a find past
-    // a well-hidden splice and a splice in view come apart, and no call
-    // over four stops. The spec pins all of that.
-    const OPENING = deepFreeze({ 1: NI.OPENING[1], 2: NI.OPENING[2], 3: NI.OPENING[3], 4: 9 });
+    // The seed each level opens on. Level 4 opens on seed 3440, the lowest
+    // seed whose shift shows the ladder. A player who starts at the offline
+    // controller with the lowest MAC and goes where each line points takes
+    // 1, 1, 2, 3, 5 and 8 stops on its six calls, and the careful trace
+    // 1, 1, 2, 1, 3 and 2. What each card says is new is on that call's
+    // wire: call 2's heater run sits between two rooms; call 3 has a
+    // replaced room in view and one well hidden; call 4 has a stretch of
+    // rooms numbered out of order; call 5 has a later job. The spec pins
+    // all of that.
+    const OPENING = deepFreeze({ 1: NI.OPENING[1], 2: NI.OPENING[2], 3: NI.OPENING[3], 4: 3440 });
 
     const isTrace = (shift) => shift !== null && typeof shift === 'object' && shift.level === 4;
     // The Level 4 path's one shape check, constant time (it walks nothing):
@@ -764,24 +1048,27 @@ const NetworkTrace = (function () {
     }
 
     // ── Shifts: six calls, six depots, six wires ─────────────────────
-    // Three streams made from the seed with the old engine's rng.
+    // A call as the shift holds it. boss: his counted calls, in order;
+    // paid: how many of them (each costs PRICE); nudged: the five-stops
+    // line has been said on this call.
+    function newCall(deal) {
+        return { deal: deal, stops: 0, stopped: [], log: [], solved: false, found: null, last: null, par: null, boss: [], paid: 0, nudged: false };
+    }
+    // Three streams made from the seed with the old engine's rng, and each
+    // call dealt from them in turn with its own row of odds.
     function dealShift4(seed) {
-        const opt = DEFAULTS;
         const s = seed >>> 0;
         const next = NI.rng(s);
         const next2 = NI.rng((Math.imul(s, 0x9E3779B1) ^ 0x5bd1e995) >>> 0);
         const next3 = NI.rng((Math.imul(s, 0x85EBCA6B) ^ 0x27d4eb2f) >>> 0);
         const calls = [];
-        for (let c = 0; c < 6; c++) {
-            calls.push({ deal: dealCall(next, next2, next3, opt), stops: 0, stopped: [], log: [], solved: false, found: null, last: null, par: null });
-        }
+        for (let c = 0; c < 6; c++) calls.push(newCall(dealCall(next, next2, next3, oddsOf(c))));
         return { level: 4, seed: s, index: 0, calls: calls };
     }
-    // A new shift, with call 1's par worked out now: the call is open.
+    // A new shift. No par is worked out here: opening a call never waits
+    // on the careful trace (settle, below).
     function newShift4(seed) {
-        const shift = dealShift4(seed);
-        shift.calls[0].par = parOf(shift);
-        return shift;
+        return dealShift4(seed);
     }
     function newShift(level, seed) {
         return level === 4 ? newShift4(seed) : NI.newShift(level, seed);
@@ -803,7 +1090,6 @@ const NetworkTrace = (function () {
                 shift = dealShift4((shift.seed + 1) >>> 0);
             }
         }
-        shift.calls[0].par = parOf(shift);
         return shift;
     }
 
@@ -835,8 +1121,10 @@ const NetworkTrace = (function () {
             };
         });
         const offline = devices.filter((d) => d.status === 'offline');
+        const words = WORDS[shift.index];
         const v = {
-            level: 4, title: LEVEL4.title, seed: shift.seed, intro: LEVEL4.intro, rules: LEVEL4.rules.slice(), heads: LEVEL4.heads.slice(), chip: LEVEL4.chip,
+            level: 4, title: LEVEL4.title, seed: shift.seed, intro: LEVEL4.intro, card: words.card,
+            rules: words.rules.slice(), heads: words.heads.slice(), ruleGroups: words.groups.map((g) => ({ label: g.label, count: g.count })), chip: LEVEL4.chip,
             call: shift.index + 1, calls: shift.calls.length, depot: DEPOT[shift.index],
             phase: !call.solved ? 'work' : (shift.index === shift.calls.length - 1 ? 'done' : 'closed'),
             jobText: 'Call ' + (shift.index + 1) + ' of ' + shift.calls.length + ', Depot ' + DEPOT[shift.index] + '. ' +
@@ -849,8 +1137,15 @@ const NetworkTrace = (function () {
                      online: (devices.length - offline.length) + ' controllers are online.' },
             log: call.log.map((e) => ({ device: e.device, code: e.code, text: e.text })),
             notes: shift.calls.slice(0, shift.index).map(noteOf),
-            moves: { stops: call.stops, total: call.stops },
+            moves: { stops: call.stops, boss: call.paid, total: call.stops + PRICE * call.paid },
+            // What he has drawn or named on this call, as he said it. The
+            // hidden call keeps nothing more about a boss call than this.
+            boss: { knows: bossKnows(shift.index), price: PRICE,
+                    calls: call.boss.map((b) => (b.kind === 'wire'
+                        ? { kind: 'wire', from: b.from, stretch: b.stretch.slice(), to: b.to, after: b.after, text: b.text }
+                        : { kind: 'name', name: b.name, after: b.after, text: b.text })) },
             par: call.solved ? call.par : null,
+            score: call.solved && call.par !== null ? callScoreText4(call) : null,
             last: call.last ? JSON.parse(JSON.stringify(call.last)) : null,
             marks: call.found ? [JSON.parse(JSON.stringify(call.found))] : [],
         };
@@ -867,40 +1162,88 @@ const NetworkTrace = (function () {
     }
     function view(shift) { return onTrace(shift) ? view4(shift) : NI.view(shift); }
 
-    // ── Par: what the engine's own careful trace takes on this call ──
-    // A copy of the call in play, played by PERSON from its views alone.
-    // The copy's par is -1, so its find ends on its stops alone, without
-    // the sentence that sets them against a careful trace, and it works
-    // out no par of its own.
-    function parOf(shift) {
-        const copy = { level: 4, seed: shift.seed, index: 0,
-            calls: [{ deal: shift.calls[shift.index].deal, stops: 0, stopped: [], log: [], solved: false, found: null, last: null, par: -1 }] };
+    // ── Par: what the engine's own careful trace takes on a call ─────
+    // A fresh copy of one call of the shift (the call in play, or the one
+    // `index` names), played by PERSON from its views alone. The copy's
+    // par is -1, which marks it as a reading copy: nothing works out a par
+    // for it, and its five-stops line is never given (nudged).
+    // The reader is opened once on the call's opening screen and told each
+    // line as it comes: the same picks as opening it afresh at every stop
+    // and reading the whole log again (open, then update for each line),
+    // in a fraction of the time. The careful trace never calls the boss:
+    // it is handed a view and returns a box.
+    function parOf(shift, index) {
+        const i = index === undefined ? shift.index : index;
+        // The copy keeps the call's place in the shift, so the reader gets
+        // that call's number and reads with that call's odds.
+        const copy = { level: 4, seed: shift.seed, index: i, calls: shift.calls.map((c, j) => (j === i ? newCall(c.deal) : c)) };
+        copy.calls[i].par = -1;
+        copy.calls[i].nudged = true;
+        const S = open(view4(copy));
         let guard = 0;
-        while (!copy.calls[0].solved) {
-            const id = person(view4(copy));
-            act4(copy, id);
+        while (!copy.calls[i].solved) {
+            const id = personPick(S, view4(copy));
+            const r = act4(copy, id);
+            if (r.code !== 'found') update(S, { device: id, text: r.text });
             if (++guard > 40) throw new Error('NetworkTrace: par did not close');
         }
-        return copy.calls[0].stops;
+        return copy.calls[i].stops;
     }
 
     // A score line says the par and nothing about what any sketch showed.
-    // m is the call's stops, p its par: act works the line out before it
-    // changes the call.
-    function callScoreText4(m, p) {
-        const head = m === 1 ? 'One stop.' : m + ' stops.';
+    // A call that used the boss says so, and is never set level with the
+    // careful trace, whatever the sum comes to.
+    function callScoreText4(call) {
+        const m = call.stops;
+        const b = call.paid;
+        const p = call.par;
+        const stops = m === 1 ? 'One stop' : m + ' stops';
+        if (b > 0) {
+            const head = stops + ' and ' + (b === 1 ? 'a call to the boss' : b + ' calls to the boss') + ': ' + (m + PRICE * b) + ' in all.';
+            return p < 0 ? head : head + ' A careful trace takes ' + p + ' here and never calls.';
+        }
+        const head = stops + '.';
         if (p < 0) return head;
         if (m === p) return head + ' A careful trace takes the same here.';
         if (m < p) return head + ' A careful trace takes ' + p + ' here.';
         // the advice is its own sentence: it tells the player what to do, and claims nothing about what any sketch showed on this call
         return head + ' A careful trace takes ' + p + ' here. Sketch the likeliest wire, stop where it puts the break, and redraw it after each line.';
     }
-    // The shift's totals, with the call in play's stops and par taken as
-    // given (act, again, works the line out before it changes the call).
-    function shiftDoneText4(shift, stops, par) {
-        const moves = shift.calls.reduce((s, c, j) => s + (j === shift.index ? stops : c.stops), 0);
-        const pars = shift.calls.reduce((s, c, j) => s + (j === shift.index ? par : c.par), 0);
-        return 'Shift done: 6 calls in ' + moves + ' stops. A careful trace of these six takes ' + pars + '.';
+    // The end of the shift, by pair of calls, since the calls differ:
+    // where the stops went, and where a careful trace's go.
+    function shiftDoneText4(shift) {
+        const pair = (f) => [0, 2, 4].map((i) => f(shift.calls[i]) + f(shift.calls[i + 1]));
+        const st = pair((c) => c.stops);
+        const pr = pair((c) => c.par);
+        const stops = st[0] + st[1] + st[2];
+        const boss = shift.calls.reduce((s, c) => s + c.paid, 0);
+        // with a call to the boss the pairs are what each pair cost in all, price included, so they add up to the total
+        const all = pair((c) => c.stops + PRICE * c.paid);
+        const split = (v) => v[0] + ' on calls 1 and 2, ' + v[1] + ' on calls 3 and 4, ' + v[2] + ' on calls 5 and 6.';
+        const head = boss === 0 ? 'Shift done: 6 calls in ' + stops + ' stops. ' + split(st)
+            : 'Shift done: 6 calls in ' + stops + ' stops and ' + (boss === 1 ? 'a call to the boss' : boss + ' calls to the boss') + ', ' + (stops + PRICE * boss) + ' in all: ' + split(all);
+        return head + ' A careful trace of these six takes ' + (pr[0] + pr[1] + pr[2]) + (boss === 0 ? '' : ' and never calls') + ': ' + pr[0] + ', ' + pr[1] + ' and ' + pr[2] + '.';
+    }
+    // The careful trace's figure is worked out here and nowhere else while
+    // a call is open or as it closes: neither opening a call nor a stop
+    // nor a call to the boss works it out. The page calls settle after it
+    // has painted (straight after the find is on screen, or in idle time
+    // while the call is still open: the figure is then kept, nulls come
+    // back, and the later call is instant). On a closed call it returns
+    // the score line; on the last call, the shift's line too.
+    function settle(shift) {
+        if (!onTrace(shift)) throw new Error('NetworkTrace: settle is for Level 4');
+        const call = shift.calls[shift.index];
+        if (call.par === null) call.par = parOf(shift);
+        if (!call.solved) return { par: null, score: null, shift: null };
+        const last = shift.index === shift.calls.length - 1;
+        if (last) fillPars(shift);
+        return { par: call.par, score: callScoreText4(call), shift: last && call.par >= 0 ? shiftDoneText4(shift) : null };
+    }
+    // The shift's line needs all six figures: any the page never asked
+    // for is worked out now.
+    function fillPars(shift) {
+        shift.calls.forEach((c, i) => { if (c.par === null) c.par = parOf(shift, i); });
     }
 
     const nodeName = (dl, n) => (dl.ip[n] ? 'the splice above ' + NODES[n].short : NODES[n].short);
@@ -962,12 +1305,10 @@ const NetworkTrace = (function () {
         if (typeof id !== 'string' || !Object.prototype.hasOwnProperty.call(N_OF, id)) throw new Error('NetworkTrace: no device ' + idWords(id) + ' at this depot');
         const call = shift.calls[shift.index];
         const dl = call.deal;
-        // newShift and nextCall work the par out as the call opens; a call
-        // that reaches here without one works it out now.
-        const par = call.par === null ? parOf(shift) : call.par;
         const n = N_OF[id];
         const d = NODES[n];
         let r;
+        let nudged = call.nudged;
         let stops = call.stops;
         let stopped = null;         // a counted stop: the stopped list with this box added
         let log = null;             // a counted stop that misses: the log with its line added
@@ -993,9 +1334,8 @@ const NetworkTrace = (function () {
                     text: lead + 'Nothing of the trunk shows above the ceiling here: the splice, or the trunk\'s end, is well hidden.' };
             } else if (n === dl.lNode || n === dl.fNode) {
                 found = { type: 'break', net: 'D', up: NODES[dl.lNode].id, down: NODES[dl.fNode].id, at: dl.at === null ? null : NODES[dl.at].id };
-                const text = 'Found it. ' + foundWords(dl, n) + ' ' + callScoreText4(stops, par) +
-                    (shift.index === shift.calls.length - 1 && par >= 0 ? ' ' + shiftDoneText4(shift, stops, par) : '');
-                r = { code: 'found', counted: true, key: null, text: text };
+                // the find only: the score line comes from settle(), after the page has painted
+                r = { code: 'found', counted: true, key: null, text: 'Found it. ' + foundWords(dl, n) };
             } else if (live) {
                 const k = dirKey(n, W[i + 1]);
                 r = { code: 'live', counted: true, key: 'out|' + k,
@@ -1021,13 +1361,21 @@ const NetworkTrace = (function () {
             if (r.code !== 'found') log = call.log.concat([{ device: id, code: r.code, key: r.key, end: !!r.end, text: r.text }]);
             delete r.key;
             delete r.end;
+            // Once a call, in one line, with the fifth stop that does not
+            // find. It names the boss only where he has not been called on
+            // this call and a call made now would be counted.
+            if (r.code !== 'found' && stops === 5 && !call.nudged) {
+                nudged = true;
+                const now = { deal: dl, stops: stops, stopped: stopped, log: log, boss: call.boss, paid: call.paid };
+                r.note = call.paid === 0 && bossOffer(now, shift.index).r.counted ? FIVE_STOPS : FIVE_STOPS_CALLED;
+            }
         }
         r.device = id;
-        r.moves = stops;
+        r.moves = stops + PRICE * call.paid;
         r.solved = found !== null || call.solved;
         const last = JSON.parse(JSON.stringify(r));
         // Every read is made: now the changes.
-        if (call.par === null) call.par = par;
+        call.nudged = nudged;
         if (stopped !== null) { call.stops = stops; call.stopped = stopped; }
         if (found !== null) { call.solved = true; call.found = found; }
         if (log !== null) call.log = log;
@@ -1036,14 +1384,143 @@ const NetworkTrace = (function () {
     }
     function act(shift, id) { return onTrace(shift) ? act4(shift, id) : NI.act(shift, id); }
 
+    // ── The boss ─────────────────────────────────────────────────────
+    // A button, there from the start of every call. A counted call costs
+    // PRICE stops, is always true and never says where the break is. Two
+    // kinds, and the call's card says which the player has.
+    //   He knows the depot (BOSS_KNOWS): he draws at most REACH controllers
+    //   of the trunk as it really runs (bossStretch).
+    //   He does not: he names ONE controller (bossName), once a call.
+    // A call that would put no new hop on the plan is not counted and
+    // costs nothing; nor is a second name. The hidden call keeps what he
+    // said and nothing else. Every read comes before the first change, as
+    // in act.
+    function bossKnows(c) {
+        return BOSS_KNOWS[c];
+    }
+    // The piece of trunk he draws: { lo, hi, lead, toDead }, wire indexes.
+    // He says the trunk runs from W[lo] to W[lo + 1] and so on to W[hi].
+    //   Where a stop has read live: on from the player's last good stop,
+    //   the live stop furthest along the trunk (W[lo]), REACH places at
+    //   most, and no further than a stop that read dead (toDead).
+    //   Where none has, but one has read dead: the REACH places that lead
+    //   in to the dead stop nearest the panel (W[hi]; lead is true). It is
+    //   what he is asked on the phone: what feeds that box.
+    //   Before any stop has read the trunk: on from the bank's last air
+    //   handler, where the trunk comes down to the rooms.
+    // The player's own stop (or the air handler) is the drawing's anchor
+    // and not one of the REACH. A replaced room is a place like any other
+    // and counts as one of them.
+    function bossStretch(call) {
+        const W = call.deal.W;
+        let a = -1;
+        let dead = -1;                                                                   // the dead stop nearest the panel
+        call.log.forEach((e) => {
+            const i = W.indexOf(N_OF[e.device]);
+            if (e.code === 'live') a = Math.max(a, i);
+            if (e.code === 'dead' && (dead === -1 || i < dead)) dead = i;
+        });
+        if (a === -1 && dead !== -1) return { lo: dead - REACH, hi: dead, lead: true, toDead: true };
+        if (a === -1) a = 3;
+        let hi = Math.min(a + REACH, W.length - 1);
+        let toDead = false;
+        if (dead !== -1 && dead > a && dead <= hi) { hi = dead; toDead = true; }
+        return { lo: a, hi: hi, lead: false, toDead: toDead };
+    }
+    // The controller he names: of the places where a stop shows the trunk,
+    // does not find the break and has not been made, the one fewest hops
+    // from the break along the wire (hops to the first dead place that
+    // finds, on the dead side; to the last live place that finds, on the
+    // live side). A tie goes to the dead side.
+    function bossName(call) {
+        const dl = call.deal;
+        const W = dl.W;
+        const iL = W.indexOf(dl.lNode);
+        const iF = W.indexOf(dl.fNode);
+        let best = -1; let bd = 99; let bDead = false;
+        W.forEach((n, i) => {
+            if (i >= iL && i <= iF) return;                                  // the two places that find, and anything well hidden between them
+            if (dl.ip[n] && dl.ip[n].hidden) return;                         // nothing shows there: a wasted trip
+            if (call.stopped.indexOf(NODES[n].id) !== -1) return;
+            const isDead = i > iF;
+            const hops = isDead ? i - iF : iL - i;
+            if (hops < bd || (hops === bd && isDead && !bDead)) { best = n; bd = hops; bDead = isDead; }
+        });
+        return best;
+    }
+    // What a call to the boss would return on this call as it stands, and
+    // what the hidden call would keep of it (entry, on a counted call).
+    // It reads the call and changes nothing.
+    function bossOffer(call, c) {
+        const dl = call.deal;
+        const W = dl.W;
+        if (bossKnows(c)) {
+            const s = bossStretch(call);
+            // run: every place the drawing shows, in wire order. stretch: the
+            // places he adds, three at most. from / to: the anchor, the
+            // player's own stop (or the bank's last air handler), at the
+            // drawing's start (from) or, on a lead-in, at its end (to).
+            const idx = [];
+            for (let i = s.lo; i <= s.hi; i++) idx.push(i);
+            const run = idx.map((i) => NODES[W[i]].id);
+            const from = s.lead ? null : run[0];
+            const to = s.lead ? run[run.length - 1] : null;
+            const stretch = s.lead ? run.slice(0, -1) : run.slice(1);
+            // new to the plan: a hop that no line has pinned and he has not drawn
+            const have = {};
+            marks({ log: call.log, boss: { calls: call.boss }, marks: [] }).hops.forEach((h) => { have[h.from + '>' + h.to] = true; });
+            let fresh = false;
+            for (let i = 1; i < run.length; i++) if (!have[run[i - 1] + '>' + run[i]]) fresh = true;
+            if (!fresh) return { r: { code: 'boss-same', counted: false, kind: 'wire', from: from, stretch: stretch, to: to, text: BOSS_NOTHING }, entry: null };
+            const place = (i, first) => (dl.ip[W[i]] ? 'above ' : (first ? 'to ' : '')) + NODES[W[i]].short;
+            const text = 'The boss: "From ' + (dl.ip[W[s.lo]] ? 'above ' : '') + NODES[W[s.lo]].short + ' the trunk runs ' + idx.slice(1).map((i, j) => place(i, j === 0)).join(', then ') +
+                (s.toDead ? ', where you read it dead' : '') + '."';
+            return { r: { code: 'boss', counted: true, kind: 'wire', from: from, stretch: stretch, to: to, text: text },
+                entry: { kind: 'wire', from: from, stretch: stretch.slice(), to: to, after: call.log.length, text: text } };
+        }
+        if (call.boss.length) {
+            const named = call.boss[call.boss.length - 1].name;
+            return { r: { code: 'boss-same', counted: false, kind: 'name', name: named,
+                text: call.stopped.indexOf(named) === -1 ? 'The boss: "' + NODES[N_OF[named]].short + '. That is where I would read the trunk."' : BOSS_NAMED }, entry: null };
+        }
+        const n = bossName(call);
+        if (n === -1) return { r: { code: 'boss-same', counted: false, kind: 'name', name: null, text: BOSS_NOWHERE }, entry: null };
+        const text = 'The boss: "I do not know that depot. I would read the trunk at ' + NODES[n].short + ' and go by what it shows."';
+        return { r: { code: 'boss', counted: true, kind: 'name', name: NODES[n].id, text: text },
+            entry: { kind: 'name', name: NODES[n].id, after: call.log.length, text: text } };
+    }
+    function boss4(shift) {
+        const call = shift.calls[shift.index];
+        let r;
+        let entry = null;           // a counted call: what the hidden call keeps of it
+        if (call.solved) {
+            r = { code: 'done', counted: false, text: 'This call is closed. The break is ' + whereWords(call.deal) + '.' };
+        } else {
+            const o = bossOffer(call, shift.index);
+            r = o.r;
+            entry = o.entry;
+        }
+        const paid = call.paid + (entry ? 1 : 0);
+        r.moves = call.stops + PRICE * paid;
+        r.solved = call.solved;
+        // Every read is made: now the changes.
+        if (entry) { call.boss = call.boss.concat([entry]); call.paid = paid; }
+        return r;
+    }
+    function boss(shift) {
+        if (!onTrace(shift)) throw new Error('NetworkTrace: the boss is on Level 4 only');
+        return boss4(shift);
+    }
+
     function nextCall(shift) {
         if (!onTrace(shift)) return NI.nextCall(shift);
         const call = shift.calls[shift.index];
         if (!call.solved) return { code: 'not-yet', counted: false, text: 'Close this call first.' };
-        if (shift.index === shift.calls.length - 1) return { code: 'shift-done', counted: false, text: shiftDoneText4(shift, call.stops, call.par) };
+        if (shift.index === shift.calls.length - 1) {
+            fillPars(shift);
+            return { code: 'shift-done', counted: false, text: shiftDoneText4(shift) };
+        }
         shift.index += 1;
-        const opened = shift.calls[shift.index];
-        if (opened.par === null) opened.par = parOf(shift);
         return { code: 'next', counted: false, text: view4(shift).jobText };
     }
 
@@ -1291,10 +1768,11 @@ const NetworkTrace = (function () {
     // could take the break.
     //   cab[c][kv][ku]  the chance a cable broke: 1 where V is 0, else two in three (one call in three, a splice came apart)
     //   spl[c][kv][ku]  the chance one given splice in view came apart: one in three, shared evenly among the V
-    let HT_TABLES = null;
+    const HT_TABLES = {};       // one pair of tables for each depot's (hidden, come apart) odds
     const POP = [0, 1, 1, 2, 1, 2, 2, 3];
     function hTables(od) {
-        if (HT_TABLES) return HT_TABLES;
+        const htKey = od.P_HIDDEN + '|' + od.P_SPLICE;
+        if (HT_TABLES[htKey]) return HT_TABLES[htKey];
         const pv = 1 - od.P_HIDDEN; const ps = od.P_SPLICE;
         const C = [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1]];
         const cab = []; const spl = [];
@@ -1314,14 +1792,15 @@ const NetworkTrace = (function () {
                 }
             }
         }
-        HT_TABLES = { cab: cab, spl: spl };
-        return HT_TABLES;
+        HT_TABLES[htKey] = { cab: cab, spl: spl };
+        return HT_TABLES[htKey];
     }
 
     // open(view): every wire and break the opening screen allows, weighted.
     function open(view) {
         if (!B) alloc();
-        const od = DEFAULTS;
+        // the odds this call's rules state: the call's own row, and nothing else
+        const od = oddsOf(view.call - 1);
         const st = new Int8Array(23);          // 1 online, 0 offline, 2 replaced (IP)
         view.devices.forEach((dv) => { st[N_OF[dv.id]] = dv.ip ? 2 : (dv.status === 'online' ? 1 : 0); });
         const num = readNumbers(view);
@@ -1346,6 +1825,7 @@ const NetworkTrace = (function () {
         const cntR = new Int8Array(17);
         for (let ri = 0; bankOn && ri < ROOMS.length; ri++) {
             const room = ROOMS[ri];
+            if (room.later && od.P_LATER === 0) continue;       // no later job at this depot
             const R = room.R;
             // offline rooms must be the tail of the room order (replaced rooms say nothing)
             let i = 15; let cnt = 0;
@@ -1357,6 +1837,7 @@ const NetworkTrace = (function () {
             let wR = (1 / 32) * (room.later ? od.P_LATER * room.wLater : 1 - od.P_LATER);
             wR *= (num.seam === room.entryEdge ? od.P_SEAM : 0) + (1 - od.P_SEAM) / 16;
             wR *= num.numDir === room.d ? od.P_NUMDIR : 1 - od.P_NUMDIR;
+            if (wR === 0) continue;                             // a room order this depot's numbering rules out
             // trunk rooms before each gap, for counting where a break may be on this wire
             cntR[0] = 0;
             for (let g = 0; g < 16; g++) cntR[g + 1] = cntR[g] + (st[R[g]] === 2 ? 0 : 1);
@@ -1372,6 +1853,7 @@ const NetworkTrace = (function () {
             // offline room if the heaters are online, after the last online room if not
             const uLo = sU === 1 ? 1 : Math.max(1, iOn + 1); const uHi = sU === 1 ? iOff : 16;
             for (let gU = uLo; gU <= uHi; gU++) {
+                if (od.UNITS_U === 'last' && gU !== 16) continue;       // an orderly depot: the heater run comes after the last room
                 // how many places the break may be on this wire (the rules: three stay online, three go
                 // offline, never inside the bank, which is the trunk's first four, or inside the heater run)
                 const aU = 4 + cntR[gU];
@@ -1385,10 +1867,11 @@ const NetworkTrace = (function () {
                 for (let q = 0; q < ipJ.length; q++) { const tJ = 4 + cntR[ipJ[q]] + (gU <= ipJ[q] ? 3 : 0); if (tJ >= MS && tJ <= nb - MS) { nS++; cand |= 1 << ipIdx[R[ipJ[q]]]; } }
                 for (let dU = 1; dU >= -1; dU -= 2) {
                     const firstSide = dU === 1 ? 'W' : 'E';
-                    const pGU = (SIDE[R[gU - 1]] === firstSide ? od.P_UHSIDE / 3 : 0) + (1 - od.P_UHSIDE) / 16;
+                    const pGU = od.UNITS_U === 'last' ? 1 : (SIDE[R[gU - 1]] === firstSide ? od.P_UHSIDE / 3 : 0) + (1 - od.P_UHSIDE) / 16;
                     const wU = pGU * (num.uObs === dU ? od.P_UNITDIR : 1 - od.P_UNITDIR);
                     for (let dM = 1; dM >= -1; dM -= 2) {
                         const w = wR * pThink * wU * 0.25 * (num.mObs === dM ? od.P_UNITDIR : 1 - od.P_UNITDIR);
+                        if (w === 0) continue;                  // a wire this depot's rules do not allow
                         // the last online box and the first offline box of this wire: the heater run, a room,
                         // or (with no room online) the bank's last air handler; the heater run or a room
                         let L; let lo;
@@ -1556,11 +2039,6 @@ const NetworkTrace = (function () {
         for (let i = 0; i < S.n; i++) if (S.w[i] > 0) { mPar[k] = S.mPar[i]; mL[k] = S.mL[i]; mF[k] = S.mF[i]; mMask[k] = S.mMask[i]; mK[k] = S.mK[i]; w[k] = S.w[i]; k++; }
         S.mPar = mPar; S.mL = mL; S.mF = mF; S.mMask = mMask; S.mK = mK; S.w = w; S.n = k;
     }
-    function stateOf(view) {
-        const S = open(view);
-        view.log.forEach((e) => update(S, e));
-        return S;
-    }
 
     // Chance each box finds the break.
     function findOdds(S) {
@@ -1611,7 +2089,67 @@ const NetworkTrace = (function () {
         }
         return exactPick(S, view).id;
     }
-    function person(view) { return personPick(stateOf(view), view); }
+
+    // ── The plan fills in: marks(view) ───────────────────────────────
+    // What the plan may draw while a call is open, as data. It is a
+    // function of three things the player has already been given and never
+    // of the deal: each stop's line read from its WORDS (view.log), what
+    // the boss has drawn or named (view.boss.calls) and the find
+    // (view.marks). A view that has been through JSON gives the same marks.
+    //   stops  [{ id, state ('live' | 'dead' | 'nothing'), end (the line
+    //            said the trunk ends there), dir ('out': the wire goes on
+    //            to the place; 'in': it comes in from it; null), place (the
+    //            line's own words for it), fits (every box those words
+    //            fit) }], one for each stop that missed, in order
+    //   hops   [{ from, to, by }]: a hop is drawn only where what the
+    //            player has been told pins it. by 'line': the line's place
+    //            fits exactly one box. by 'boss': he drew it. by 'find': the
+    //            cable that broke (none where a splice came apart). `from`
+    //            is the end nearer the panel.
+    //   named  [id]: a controller the boss named
+    //   drawn  [{ run: [ids, in wire order] }]: his drawings, as he gave them
+    //   found  null | { up, down, at }
+    // Every box a line's place could mean, seen from box `from`. "One end
+    // of the heater run" is UH-1 or UH-3; "the next air handler along the
+    // bank" is the one beside it toward that end.
+    function fitsOf(from, key) {
+        const p = key.split(':');
+        if (p[0] === 'B') { const to = from + (p[1] === 'east' ? 1 : -1); return isAH(to) && to < NODES.length ? [to] : []; }
+        const out = [];
+        for (let n = 0; n < NODES.length; n++) if (n !== from && dirKey(from, n) === key && (p[0] !== 'H' || n !== 17)) out.push(n);
+        return out;
+    }
+    function marks(view) {
+        const out = { stops: [], hops: [], named: [], drawn: [], found: null };
+        const seen = {};
+        const hop = (a, b, by) => { const k = a + '>' + b; if (!seen[k]) { seen[k] = true; out.hops.push({ from: a, to: b, by: by }); } };
+        view.log.forEach((e) => {
+            const ln = readLine(e.device, e.text);
+            const m = { id: e.device, state: ln.code, end: ln.end, dir: null, place: null, fits: [] };
+            if (ln.key) {
+                const from = N_OF[e.device];
+                const key = ln.key.slice(ln.key.indexOf('|') + 1);
+                m.dir = ln.dir;
+                m.place = phrase(from, key, ln.dir === 'out');
+                m.fits = fitsOf(from, key).map((n) => NODES[n].id);
+                if (m.fits.length === 1) { if (ln.dir === 'out') hop(e.device, m.fits[0], 'line'); else hop(m.fits[0], e.device, 'line'); }
+            }
+            out.stops.push(m);
+        });
+        ((view.boss && view.boss.calls) || []).forEach((b) => {
+            if (b.kind === 'wire') {
+                const run = (b.from ? [b.from] : []).concat(b.stretch, b.to ? [b.to] : []);
+                out.drawn.push({ run: run });
+                for (let i = 1; i < run.length; i++) hop(run[i - 1], run[i], 'boss');
+            } else out.named.push(b.name);
+        });
+        if (view.marks && view.marks.length) {
+            const f = view.marks[0];
+            out.found = { up: f.up, down: f.down, at: f.at };
+            if (f.at === null) hop(f.up, f.down, 'find');
+        }
+        return out;
+    }
 
     // ── The depot, for the page to draw ──────────────────────────────
     const PLAN = deepFreeze({
@@ -1633,6 +2171,9 @@ const NetworkTrace = (function () {
         view: view,
         act: act,
         nextCall: nextCall,
+        boss: boss,
+        settle: settle,
+        marks: marks,
         describe: describe,
         name: name,
         againText: NI.againText,
