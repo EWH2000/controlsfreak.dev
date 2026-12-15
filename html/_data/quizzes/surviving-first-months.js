@@ -10,10 +10,9 @@
 // 4-20 mA live zero, the meter, the 24 VAC conventions and the panel
 // transformer, the photo before a wire comes off, drives (the carrier
 // whine, the order of a first drive start-up, and what a fan left in
-// bypass costs), the 10K sanity check and a heating loop faithfully
-// chasing an open sensor, setpoint versus actual, telling a chattering
-// call from a wiring fault at the contactor, the two senses of
-// deadband, and when to call your senior.
+// bypass costs), the 10K sanity check, setpoint versus actual, telling
+// a chattering call from a wiring fault at the contactor, the two
+// senses of deadband, and when to call your senior.
 // A question added here has to make the reader do work no lesson
 // bank's question already does: choose between causes that live in
 // two different lessons, put the steps of a job in order, or carry a
@@ -136,8 +135,8 @@ module.exports = [
             { id: 'c', text: 'Nameplate into motor data → run and speed sources to network → start from the BMS, read run status → test-run from the keypad' },
             { id: 'd', text: 'Test-run from the keypad → nameplate into motor data → start from the BMS, read run status → run and speed sources to network' }
         ],
-        explain: 'Motor data goes in first, the first thing entered when commissioning a new drive: it is the nameplate copied into the drive, the drive sizes its current limit and builds its model of the motor from it, and wrong motor data either trips on overcurrent at modest loads or quietly cooks the motor. The keypad is for commissioning, so the bench test comes next, with the drive on keypad control. Then the hand-over: the run source and the speed source are separate parameters, and a BMS run command or speed reference is effective only once its own source points at the network. Last, start it from the BMS and read run status back, because that, not the BMS\'s record of what it sent, is what tells you the drive actually started. Start from the BMS before the sources move and the drive ignores it; test from the keypad after they move and it ignores that instead.',
-        learnMore: { href: '/education/vfds.html#parameter-groups', label: 'VFDs — the parameter groups' },
+        explain: 'Motor data goes in first, the first thing entered when commissioning a new drive: it is the nameplate copied into the drive, the drive sizes its current limit and builds its model of the motor from it, and wrong motor data either trips on overcurrent at modest loads or quietly cooks the motor. The keypad is for commissioning, so the bench test comes next, with the drive on keypad control. Then the hand-over: the run source and the speed source are separate parameters, and a BMS run command or speed reference is effective only once its own source points at the network. Last, start it from the BMS and read run status back, because that, not the BMS\'s record of what it sent, is what tells you the drive actually started. Start from the BMS before the sources move and the drive ignores it.',
+        learnMore: { href: '/education/vfds.html#parameter-groups', label: 'VFDs — The Parameter Groups Every Drive Has' },
         tags: ['vfd', 'equipment', 'workflow']
     },
 
@@ -149,7 +148,7 @@ module.exports = [
         answer: 1.95,
         tolerance: 0.1,
         unit: 'times',
-        explain: 'In BYPASS the drive is out of the path: line power goes straight to the motor, so it runs across the line at a fixed 60 Hz, which is full speed. By the cube law, 80 % speed took about 0.8³ ≈ 51 % of full-speed power, so full speed is about 1 ÷ 0.51 ≈ 1.96 times what the fan drew on its drive: roughly double, for every hour the selector stays there. (Real drives lose a few points to inverter and motor inefficiency, so a meter won\'t match the cube law exactly; the shape of the curve is the point.) Bypass keeps a load running while a replacement is on order, and the cube law is what that wait costs.',
+        explain: 'In BYPASS the drive is out of the path: line power goes straight to the motor, so it runs across the line at a fixed 60 Hz, which is full speed. By the cube law, 80 % speed took 0.8³ = 0.512, about 51 % of full-speed power, so full speed is about 1 ÷ 0.512 ≈ 1.95 times what the fan drew on its drive: roughly double, for every hour the selector stays there. (Real drives lose a few points to inverter and motor inefficiency, so a meter won\'t match the cube law exactly; the shape of the curve is the point.) Bypass keeps a load running while a replacement is on order, and the cube law is what that wait costs.',
         learnMore: { href: '/education/vfds.html#cube-law', label: 'VFDs — the cube law' },
         tags: ['vfd', 'equipment']
     },
@@ -165,22 +164,6 @@ module.exports = [
         explain: 'The <strong>10K</strong> in the type name is the resistance at 25°C — that\'s the defining curve point. 10K Type II and Type III both hit exactly <code>10,000 Ω</code> at 25°C; they diverge at higher and lower temperatures. "Sensor at room temp reads ~10 kΩ" is the sanity check that tells you the sensor isn\'t dead before you bother running calibration math against the curve.',
         learnMore: { href: '/tools/thermistor-calculator.html', label: 'Thermistor / RTD Calculator' },
         tags: ['sensors', 'thermistors']
-    },
-
-    // ── Sensors → loops: the loop that obeys a bad input ──
-    {
-        type: 'mcq',
-        id: 'loop-obeys-open-sensor',
-        prompt: 'A reheat zone is roasting: a thermometer in the room reads 78 °F (25.6 °C), yet the 10K space sensor\'s point reads −40 °F (−40.0 °C). The heating loop drives a modulating hot-water valve to hold a 70 °F (21.1 °C) setpoint, and its output sits at 100 % with the valve wide open. Where is the fault?',
-        choices: [
-            { id: 'a', text: 'The tuning: the reset is too fast and the gain too high, so the loop overdrives the valve.' },
-            { id: 'b', text: 'The input: a reading that cold calls for full heat, so the loop obeys a broken sensor circuit.', correct: true },
-            { id: 'c', text: 'The action: a heating loop should be direct-acting, so this one is driving its valve the wrong way.' },
-            { id: 'd', text: 'The output: the valve\'s signal common is floating, so its position has drifted off the command.' }
-        ],
-        explain: 'Work the loop from the number it sees. To the loop the space is at −40 °F (−40.0 °C), far below its 70 °F (21.1 °C) setpoint, and a heating loop is reverse-acting (its output rises as the measurement falls), so 100 % and a wide-open valve are exactly what that reading asks for. The loop and the valve are doing their jobs; the reading is what\'s wrong. A 10K thermistor with a lead cut, or with its return landed somewhere that isn\'t COM, looks like infinite resistance, which the curve reads as full-scale cold: a wildly low temperature, not a blank. Retuning can\'t fix a loop that is right about its input. Direct action is the cooling sense, and a heating loop flipped to it would close the valve on a cold room. A floating common makes a command drift, but this valve sits exactly where it is commanded. Fix the landing first.',
-        learnMore: { href: '/education/controller-wiring.html#inputs', label: 'Controller Wiring — inputs & loop power' },
-        tags: ['sensors', 'controls', 'pid']
     },
 
     // ── Controls: setpoint ≠ actual ───────────────────────

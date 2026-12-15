@@ -103,14 +103,14 @@ module.exports = [
         type: 'gotcha',
         id: 'zero-twenty-ma-no-live-zero',
         prompt: 'A tech sets a 3-wire pressure transmitter for a 0&ndash;20 mA output and configures the input to match, sure that a current loop always shows a broken wire. Months later a field wire breaks. What does the point show?',
-        snippet: '<pre class="quiz-snippet">xmtr output: 0-20 mA\nUI2 set for: 0-20 mA\nscale:  0 mA ->   0 psi\n       20 mA -> 250 psi\nwire breaks: UI2 sees 0 mA\ntech expects: a fault</pre>',
+        snippet: '<pre class="quiz-snippet">xmtr output: 0-20 mA\nUI2 set for: 0-20 mA\nscale:  0 mA ->   0 psi\n       20 mA -> 250 psi\nwire breaks: UI2 sees 0 mA</pre>',
         choices: [
             { id: 'a', text: 'A wire-break fault: a current loop that loses its wire always drops below its range.' },
             { id: 'b', text: 'The last good value: a current input holds its reading once the loop current stops.' },
             { id: 'c', text: '0 psi and no fault: on a 0–20 mA span, 0 mA is the bottom of the range, not below it.', correct: true },
             { id: 'd', text: 'A negative pressure: 0 mA scales below 0 psi, an impossible value no graphic can hide.' }
         ],
-        explain: 'Live zero belongs to where the range <em>starts</em>, not to current versus voltage. A 4–20 mA span puts 0 % at 4 mA, so a dead loop\'s 0 mA lands below the range, where no real reading lives, and faults. A 0–20 mA span puts 0 % at 0 mA, so the input scales the same break to plain range-min: 0 psi, no flag, nothing negative and nothing held, exactly like 0 V on a 0–10 V input. If a broken wire has to announce itself, the signal needs a live zero, such as 4–20 mA.',
+        explain: 'Live zero belongs to where the range <em>starts</em>, not to current versus voltage. A 4–20 mA span puts 0 % at 4 mA, so a dead loop\'s 0 mA lands below the range, where no real reading lives, and the input can call it a fault. A 0–20 mA span puts 0 % at 0 mA, so the input scales the same break to plain range-min: 0 psi, no flag, nothing negative and nothing held, exactly like 0 V on a 0–10 V input. If a broken wire has to announce itself, the signal needs a live zero, such as 4–20 mA.',
         learnMore: { href: '/tools/signal-scaling.html', label: 'Signal Scaling Calculator' },
         tags: ['field-wiring-sensors', 'signals', 'failure-modes']
     },

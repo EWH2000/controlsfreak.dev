@@ -155,7 +155,7 @@ module.exports = [
     {
         type: 'tf',
         id: 'aid-plan-view-tag',
-        prompt: 'Five identical packaged units sit on a roof, and no tag survives on any cabinet or disconnect. Reading the drawing set alone, you can tell which of the five it means by RTU-3.',
+        prompt: 'Five identical packaged units sit on a roof, and no tag survives on any cabinet or disconnect. Reading the drawing set alone, you can still tell which of the five cabinets the drawings call RTU-3.',
         answer: true,
         explain: 'True. The cabinet is only one of the places a schedule tag appears: the same tag names the unit\'s row in the mechanical schedule and labels its symbol on the plan views. The roof plan draws the RTU-3 symbol at that unit\'s spot on the roof, so the drawings still point at one cabinet when every tag on the roof is gone and all five nameplates carry the same model. That is the designer\'s word rather than proof, but losing the tags on the cabinets does not cut the thread.',
         learnMore: { href: '/education/air-unit-identification.html#paper-trail', label: 'Unit Identification — The Paper Trail' },

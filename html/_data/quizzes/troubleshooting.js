@@ -132,11 +132,11 @@ module.exports = [
         prompt: 'A DX system\'s liquid-line subcooling is much HIGHER than spec and head pressure is elevated. Most likely?',
         choices: [
             { id: 'a', text: 'Undercharge — not enough refrigerant, starving the evaporator of liquid.' },
-            { id: 'b', text: 'Overcharge (or a condenser-side restriction): excess liquid backs up in the condenser.', correct: true },
+            { id: 'b', text: 'Overcharge (or a liquid-line restriction): excess liquid backs up in the condenser.', correct: true },
             { id: 'c', text: 'A stuck-open metering device feeding too much refrigerant to the evaporator.' },
             { id: 'd', text: 'Low indoor airflow, dropping the evaporator load faster than the metering device can throttle.' }
         ],
-        explain: 'Subcooling measures how far the liquid leaving the condenser is below its saturation temperature — it tells you how much of the condenser is backed up with liquid. <strong>High subcooling + high head pressure</strong> says too much liquid is stacking in the condenser, which is the overcharge signature (or a restriction/airflow problem on the condenser that keeps it from rejecting heat). <em>Low</em> subcooling points the other way (undercharge). Reading superheat and subcooling together localizes the fault: superheat watches the evaporator feed, subcooling watches the condenser — one undercharge symptom shows on both (high superheat, low subcooling), and the two numbers cross-check each other.',
+        explain: 'Subcooling measures how far the liquid leaving the condenser is below its saturation temperature — it tells you how much of the condenser is backed up with liquid. <strong>High subcooling + high head pressure</strong> says too much liquid is stacking in the condenser. Overcharge is the obvious cause; a restriction in the liquid line downstream is the less obvious one, since it backs liquid up into the condenser and raises head pressure too. <em>Low</em> subcooling points the other way: undercharge, or a condenser not rejecting enough heat. Reading superheat and subcooling together localizes the fault: superheat watches the evaporator feed, subcooling watches the condenser — one undercharge symptom shows on both (high superheat, low subcooling), and the two numbers cross-check each other.',
         learnMore: { href: '/education/superheat-subcooling.html', label: 'Superheat & Subcooling' },
         tags: ['troubleshooting', 'refrigerant', 'subcooling']
     },
@@ -150,7 +150,7 @@ module.exports = [
         choices: [
             { id: 'a', text: 'A garbled poll: no superheat runs that high, so log it for the integrator and move on.' },
             { id: 'b', text: 'The point is typed wrong in the integration: retype it, and the unit itself is fine.' },
-            { id: 'c', text: 'Superheat has slipped below zero, and on a running unit that\'s an emergency direction.', correct: true },
+            { id: 'c', text: 'Superheat has slipped below zero: on a running unit, that\'s an emergency direction.', correct: true },
             { id: 'd', text: 'Superheat is far above any target: the coil is starved, so go looking for an undercharge.' }
         ],
         explain: '<code>6553.2</code> is a raw <code>65532</code> with the 0.1 scale applied, the near-65535 signature of a negative number read as unsigned: superheat is a signed delta that can go below zero, so the point wants INT16, and read signed it is 65532 − 65536 = −4, a superheat of −0.4 °F (−0.2 °C). Retyping the point is right but not the end of it: on a running system a negative superheat is an emergency direction, because liquid may be getting past the evaporator toward the compressor. A starved coil reads high and believable, not a wrapped number, and filing this as a glitch throws away the one reading that matters.',
