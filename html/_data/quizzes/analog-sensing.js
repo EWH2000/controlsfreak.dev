@@ -176,7 +176,7 @@ module.exports = [
         id: 'slope-psi-per-ma',
         prompt: 'The software stores a 4&ndash;20 mA point as a slope and an offset, <code>y = mx + b</code>. For a transmitter spanned <strong>0&ndash;250 psi</strong> (0&ndash;1724 kPa), what is the slope <code>m</code>, in psi per mA?',
         answer: 15.625,
-        tolerance: 0.01,
+        tolerance: 0.03,
         unit: 'psi/mA',
         explain: 'The signal span is 20 − 4 = 16 mA, and it has to cover 250 psi, so <code>m = 250 / 16 = <strong>15.625</strong></code> psi for every mA. The offset follows from the live zero: at 4 mA the value must be 0, so <code>b = −4 × 15.625 = −62.5 psi</code>. Check it at 8 mA: <code>15.625 × 8 − 62.5 = 62.5 psi</code>, the 25%-of-span answer. Dividing 250 by 20 (forgetting the live zero) gives 12.5 and is the tempting slip.',
         learnMore: { href: '/education/analog-sensing.html#ranges-scaling', label: 'Analog Sensing — ranges and scaling' },
@@ -187,7 +187,7 @@ module.exports = [
     {
         type: 'gotcha',
         id: 'scaling-vs-calibration-trim',
-        prompt: 'A 0&ndash;250 psi transmitter reads a touch high against a reference gauge at one known pressure. Both endpoints in the software already match the nameplate. A tech wants to nudge the scale until the numbers agree. What is the better move?',
+        prompt: 'A 0&ndash;250 psi transmitter reads a touch high against a reference gauge at one known pressure. Both endpoints in the software already match the nameplate. What is the right move?',
         snippet: '<pre class="quiz-snippet">nameplate: 0-250 psi\n           4-20 mA\nscale:     4 mA  →   0 psi\n           20 mA → 250 psi\nsymptom:   reads a touch high\n           at one known point</pre>',
         choices: [
             { id: 'a', text: 'Leave the scale alone and apply a calibration trim against the reference.', correct: true },
@@ -236,7 +236,7 @@ module.exports = [
             { id: 'a', text: 'As a real pressure above range max, since the transmitter keeps tracking past 20 mA.' },
             { id: 'b', text: 'As the same fault as 0 mA, since either extreme of the loop means a dead wire.' },
             { id: 'c', text: 'As a calibration error, fixed by trimming the zero against a reference gauge.' },
-            { id: 'd', text: 'As railed or faulted, not data: the signal is past range max, where nothing real lives.', correct: true }
+            { id: 'd', text: 'As railed or faulted, not data: past 20 mA is where no real measurement lives.', correct: true }
         ],
         explain: 'Above 20 mA is the mirror image of the live-zero space: a real transmitter saturates just above full scale, so a reading out there is not a trustworthy measurement. Treat it as railed or faulted, and at best a ceiling that says the truth is at least range max. It is not the same story as 0 mA, which points at a dead loop, and a zero trim cannot cure it.',
         learnMore: { href: '/education/analog-sensing.html#railed', label: 'Analog Sensing — railed signals' },
