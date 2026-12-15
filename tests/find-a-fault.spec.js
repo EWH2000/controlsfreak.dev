@@ -1,4 +1,4 @@
-// The Network Fault Isolation game, driven on the built page.
+// The Find a Fault game, driven on the built page.
 //
 // THIS PAGE IS HIDDEN, AND THAT IS WHY THIS FILE EXISTS. It carries
 // `noindex: true`, `eleventyExcludeFromCollections: true` and no
@@ -71,8 +71,8 @@ const vm   = require('node:vm');
 const { test, expect } = require('@playwright/test');
 const { expectTouchFloorHeight } = require('./touch-floor');
 
-const URL_PATH = '/simulators/network-fault-isolation.html';
-const SLUG     = 'network-fault-isolation';
+const URL_PATH = '/simulators/find-a-fault.html';
+const SLUG     = 'find-a-fault';
 const ROOT     = path.join(__dirname, '..');
 const SITE     = path.join(ROOT, '_site');
 const SOURCE   = path.join(ROOT, 'html', 'simulators', SLUG + '.html');
@@ -125,7 +125,7 @@ const HINT_LEVEL = (verb, L) => verb + (L === 'R' ? ' a unit to see its controll
 // More of the page's own strings: the intro, the chips heading, the
 // scope note, the fixed legend row (its words and its swatches depend on
 // the level) and the second fixed row, Level 3 only.
-const INTRO = 'A made-up building with one router, three trunks and two IP runs. Calls come in. Read what is offline ' +
+const INTRO = 'A made-up building with one router, three BACnet MS/TP trunks and two IP runs. Calls come in. Read what is offline ' +
     'against the drawings, decide where to go, and see how few moves a shift takes you.';
 const CHIPS_HEAD = 'Show on the plan';
 const SCOPE = 'The building is made up and simpler than a real one. One thing is wrong on each call, the drawings are ' +
@@ -137,9 +137,12 @@ const LEGEND_L1 = 'Hatched boxes: offline.';
 const LEGEND_L2 = 'Hatched boxes: offline. Dotted boxes: flaky, dropping offline and coming back.';
 const LEGEND_SPLIT = 'Dashed box: may still hold the fault. Two bars across the line: where the trunk is split.';
 const FRONTMATTER = [
-    'title: Network Fault Isolation — controlsfreak.dev',
-    'description: A made-up building with one router, three MS/TP trunks and two IP runs. Read the offline list ' +
-        'against the drawings, name the problem, then go and find it.',
+    'title: Find a Fault — BACnet Network Troubleshooting Game — controlsfreak.dev',
+    'navLabel: Find a Fault',
+    'description: A BACnet network troubleshooting game. Controllers drop offline on MS/TP trunks and IP runs; ' +
+        'find the fault in the fewest moves, with drawings and without.',
+    'keywords: MS/TP trunk offline controllers dead trunk network fault isolation BACnet IP router switch cable ' +
+        'break troubleshooting game practice',
     'nav: simulators',
     'noindex: true',
     'eleventyExcludeFromCollections: true',
@@ -2070,7 +2073,7 @@ function walkHtml(dir) {
 }
 
 // ══════════════════════════════════════════════════════════════════════
-test.describe('network fault isolation: the hidden page, against its engine', () => {
+test.describe('find a fault: the hidden page, against its engine', () => {
 
     test('1 hidden in the built page', () => {
         expect(fs.existsSync(BUILT), 'the page is built').toBe(true);
@@ -2132,10 +2135,10 @@ test.describe('network fault isolation: the hidden page, against its engine', ()
     test('4 loads', async ({ page }) => {
         const { response, errors } = await open(page);
         expect(response.status()).toBe(200);
-        await expect(page).toHaveTitle('Network Fault Isolation — controlsfreak.dev');
+        await expect(page).toHaveTitle('Find a Fault — BACnet Network Troubleshooting Game — controlsfreak.dev');
         await expect(page.locator('h1')).toHaveCount(1);
-        await expect(page.locator('h1.tool-card-title')).toHaveText('Network Fault Isolation');
-        await expect(page.locator('.section-label')).toHaveText('Simulators · Network Fault Isolation');
+        await expect(page.locator('h1.tool-card-title')).toHaveText('Find a Fault');
+        await expect(page.locator('.section-label')).toHaveText('Simulators · Find a Fault');
         await expect(page.locator('main#main')).toHaveCount(1);
         expect(await page.evaluate(() => typeof window.NetworkIsolation === 'object' &&
             typeof window.NetworkIsolation.view === 'function' && window.NetworkIsolation.OPENING[1] === 9)).toBe(true);

@@ -1,6 +1,8 @@
 ---
-title: Network Fault Isolation — controlsfreak.dev
-description: A made-up building with one router, three MS/TP trunks and two IP runs. Read the offline list against the drawings, name the problem, then go and find it.
+title: Find a Fault — BACnet Network Troubleshooting Game — controlsfreak.dev
+navLabel: Find a Fault
+description: A BACnet network troubleshooting game. Controllers drop offline on MS/TP trunks and IP runs; find the fault in the fewest moves, with drawings and without.
+keywords: MS/TP trunk offline controllers dead trunk network fault isolation BACnet IP router switch cable break troubleshooting game practice
 nav: simulators
 noindex: true
 eleventyExcludeFromCollections: true
@@ -1032,16 +1034,16 @@ eleventyExcludeFromCollections: true
 <main id="main">
 
     <div class="section-header">
-        <span class="section-label">Simulators · Network Fault Isolation</span>
+        <span class="section-label">Simulators · Find a Fault</span>
         <div class="section-line"></div>
     </div>
 
     <div class="tool-card" id="nfi-card">
         <div class="tool-card-header">
-            <h1 class="tool-card-title">Network Fault Isolation</h1>
+            <h1 class="tool-card-title">Find a Fault</h1>
         </div>
         <div class="tool-body nfi-intro">
-            <p class="page-intro" id="nfi-page-intro">A made-up building with one router, three trunks and two IP runs. Calls come in. Read what is offline against the drawings, decide where to go, and see how few moves a shift takes you.</p>
+            <p class="page-intro" id="nfi-page-intro">A made-up building with one router, three BACnet MS/TP trunks and two IP runs. Calls come in. Read what is offline against the drawings, decide where to go, and see how few moves a shift takes you.</p>
             <div class="nfi-levels" role="group" aria-label="Level">
                 <button type="button" class="nfi-level-btn" id="nfi-level-1" data-nfi-level="1" aria-pressed="true">Level 1 <span class="nfi-mid">·</span> One trunk</button>
                 <button type="button" class="nfi-level-btn" id="nfi-level-2" data-nfi-level="2" aria-pressed="false">Level 2 <span class="nfi-mid">·</span> Which network</button>
@@ -1203,7 +1205,7 @@ eleventyExcludeFromCollections: true
 <script src="/scripts/network-trace-engine.js"></script>
 <script>
     // ─────────────────────────────────────────────────────────────────
-    // Network Fault Isolation, the page. The engines hold every rule
+    // Find a Fault, the page. The engines hold every rule
     // and every sentence the game says: /scripts/network-isolation-engine.js
     // for the building's levels, and over it /scripts/network-trace-engine.js
     // (window.NetworkTrace), which passes those levels through unchanged

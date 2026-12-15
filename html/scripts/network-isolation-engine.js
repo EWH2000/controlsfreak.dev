@@ -1,6 +1,6 @@
 // ──────────────────────────────────────────────────────────────────────
 // network-isolation-engine.js — the rules of the find-the-fault game on
-// /simulators/network-fault-isolation.html: one made-up building with one
+// /simulators/find-a-fault.html: one made-up building with one
 // router, three MS/TP trunks and two IP runs, six calls a shift, one fault
 // a call. The player reads the supervisor's offline list against the
 // drawings and goes to find what is wrong.
@@ -540,11 +540,11 @@
 //                                  opts.readsNetwork narrows the walker.
 //   An unknown player kind, or a value that is not a view, throws.
 //
-// Consumers: simulators/network-fault-isolation.html (a hidden page).
+// Consumers: simulators/find-a-fault.html (a hidden page).
 // deals, shiftFrom, read, player and truth are for the specs only, and
 // the page's spec fails if its inline script names any of them.
 // Tests: tests/network-isolation-engine.spec.js (pure-Node vm loader) and
-// tests/network-fault-isolation.spec.js (drives the built page).
+// tests/find-a-fault.spec.js (drives the built page).
 // ──────────────────────────────────────────────────────────────────────
 
 'use strict';

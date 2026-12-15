@@ -1,6 +1,6 @@
 // Engine-direct tests for /scripts/network-isolation-engine.js — the rules
 // of the find-the-fault game on the hidden page
-// /simulators/network-fault-isolation.html. Lives under tests/*.spec.js so
+// /simulators/find-a-fault.html. Lives under tests/*.spec.js so
 // the same `npm test` (Playwright) runner picks it up: Playwright workers
 // are Node processes, and the `page` fixture is simply unused here. Same vm
 // loader as bus-isolation-engine.spec.js: the engine ends in
