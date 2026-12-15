@@ -141,8 +141,9 @@ module.exports = [
         tags: ['modbus', 'exceptions']
     },
 
-    // ── Added when the bank grew: naming, the bit tables and the
-    //    remaining exception codes (all anchored to existing <h2> ids) ──
+    // ── Added when the bank grew: naming, the bit tables, the
+    //    remaining exception codes and the shape of a normal read
+    //    response (all anchored to existing <h2> ids) ──
     {
         type: 'tf',
         id: 'master-slave-same-wire',
@@ -192,11 +193,11 @@ module.exports = [
     },
     {
         type: 'tf',
-        id: 'address-past-documented-range',
-        prompt: 'A vendor manual documents holding registers 0–127. A client sends an FC03 read for register 128 and the reply carries the function byte <code>0x83</code>. The exception code in the next byte should be <code>0x02</code>.',
-        answer: true,
-        explain: 'Registers 0–127 stop one short of 128, so the read asks for an address outside the documented range: that is <code>0x02</code>, Illegal Data Address. FC03 is how the device\'s holding registers are read, so the function is supported and it is not <code>0x01</code>; nothing is being written, so it is not <code>0x03</code>.',
-        learnMore: { href: '/education/modbus-basics.html#exceptions', label: 'Modbus Basics — Exception responses' },
-        tags: ['modbus', 'exceptions', 'addressing']
+        id: 'fc03-normal-response-shape',
+        prompt: 'You send an FC03 read for ten holding registers starting at address 0, and the device answers normally. Between the echoed function code and the register values, the reply repeats the request\'s two-byte starting address and two-byte quantity.',
+        answer: false,
+        explain: 'A normal FC03 reply carries the same server address and function code echoed back, then a byte count, then the requested register values back-to-back. The two-byte starting address and quantity belong to the request; what comes back after the function code is the byte count and the multi-byte payload.',
+        learnMore: { href: '/education/modbus-basics.html#function-codes', label: 'Modbus Basics — Function codes' },
+        tags: ['modbus', 'function-codes', 'framing']
     }
 ];
