@@ -237,7 +237,7 @@ module.exports = [
     {
         type: 'numeric',
         id: 'full-scale-error-ratio',
-        prompt: 'Two duct-static transducers carry the same accuracy spec, written as a percent <em>of full scale</em>. One is ranged 0&ndash;2.5 in. w.c. (0&ndash;625 Pa), the other 0&ndash;10 in. w.c. (0&ndash;2500 Pa), and both read a duct holding <strong>1.5 in. w.c.</strong> (375 Pa). At that reading, how many times the 0&ndash;2.5 unit\'s allowed error is the 0&ndash;10 unit\'s?',
+        prompt: 'Two duct-static transducers carry the same accuracy spec, written as a percent <em>of full scale</em>. One is ranged 0&ndash;2.5 in. w.c. (0&ndash;625 Pa), the other 0&ndash;10 in. w.c. (0&ndash;2500 Pa), and both read a duct holding <strong>1.5 in. w.c.</strong> (375 Pa). At that reading, the 0&ndash;10 unit\'s allowed error is how many times the 0&ndash;2.5 unit\'s?',
         answer: 4,
         tolerance: 0.1,
         unit: 'times',
