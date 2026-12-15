@@ -7415,8 +7415,25 @@ the reply he answered, and he did not comment on any level.
     briefs, and with their pictures and reviews where there were any.
     Widening the tight halls on the plan is a change to the plan and its
     tests, and was not tried.
+- **Renamed and moved, still hidden (2026-12-15, PR #718). The
+  launch is built on a branch and waits for his word.** The page is
+  `html/simulators/find-a-fault.html`, "Find a Fault"; its spec is
+  `tests/find-a-fault.spec.js`. The old address no longer answers
+  and has no redirect. The page's heading says "Find a Fault" and
+  the menu will; the browser tab carries the subtitle and the
+  Simulators card will (where each shows is the assistant's call).
+  Both engines changed in comments only, and a blind reviewer
+  compared them with the old ones deal for deal. Besides the name,
+  two things changed on the page: its description, and the offline
+  hatch, which was under 3:1 against its wash and now holds it
+  (`docs/codebase-issues.md` #358; what was noticed and left is
+  #365). The launch (a `canonical`, the Simulators card, the home
+  count, the BACnet hub, links from two lessons, a version bump) is
+  the branch `feat/find-a-fault-launch`, pushed with no pull request
+  open. It merges only on his word.
 - **The name and the address are settled, and a launch comes before
-  more levels (2026-12-14). Nothing is renamed or moved yet.** The
+  more levels (2026-12-14). The rename and the move followed on
+  2026-12-15, in the entry above.** The
   name is his: "Find a Fault", with the subtitle "BACnet Network
   Troubleshooting Game". The page moves to
   `/simulators/find-a-fault`: "I agree with your lean on where it

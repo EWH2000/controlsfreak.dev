@@ -17674,6 +17674,16 @@ Addressed (2026-12-11, PR #713).
   the supervisor's list, the readout and each box's accessible name, so
   it is not carried by the hatch alone. A hidden page has no blocking
   contrast sweep. Settle it before a launch.
+  **2026-12-15.** Settled in PR #718, the orchestrator's call and
+  listed on the board for the owner: `.nfi-hatch-line` is full
+  `--red` at a width of 3 (the pattern tile draws half of it).
+  Painted, the line against its wash is 3.89:1 dark and 4.58:1 light
+  on a room, and 3.33 and 4.21 on a unit, a panel or a heater. As
+  rendered, the builder's lowest reading (the 95th percentile of a
+  strip, at 1440 and 390 wide) was 3.07. Test 68 of
+  `tests/find-a-fault.spec.js` holds both, and fails on the old
+  rule. The page and its spec moved in the same PR:
+  `html/simulators/find-a-fault.html`, `tests/find-a-fault.spec.js`.
 - **The after-call sketch is followed by number, not by eye.** Measured
   on the merged page's own sketch code. Over the 1,800 closed calls of
   seeds 1 to 300: 29 sketches have no two lines crossing; the median has
@@ -17708,6 +17718,7 @@ Addressed (2026-12-11, PR #713).
 - **The page's meta description names only the building levels** ("one
   router, three MS/TP trunks", naming the problem). It is not read by a
   search engine while the page is `noindex`. Rewrite it at launch.
+  **2026-12-15.** Rewritten in PR #718.
 - **`NetworkTrace.truth` is on the public global.** It is the spec's
   door to the hidden wire, and the page never calls it. One line in a
   browser console gives the open call's wire. A view also carries its
@@ -17721,6 +17732,8 @@ Addressed (2026-12-11, PR #713).
   fixed opening is a way round that for one shift. Kept so that the
   first shift anyone meets is one that was read through. Decide at
   launch.
+  **2026-12-15.** Kept fixed for the launch. The orchestrator's call,
+  listed on the board for the owner.
 - **Print on Level 4.** Checked by emulation only (print media, 816 px
   wide, light theme, the folds forced open as `details-print.js` does):
   the level's text, all six folds, the plan, the call, the lists, and on
@@ -18282,5 +18295,60 @@ PR #716's line, so it cannot tell the two changes apart.
 - **Metering Devices.** The snippet of `txv-off-target-first-move`
   only repeats its prompt, and other questions in the bank already
   rule out two of its wrong choices.
+
+Open, LOW.
+
+### 365. Leftovers from making the network game ready to launch *(noticed 2026-12-15 by the builder and the blind reviewers of PR #718; each LOW)*
+
+On the page as merged, still hidden:
+
+- **Test 68 does not measure a basement panel.** B-1 and B-2 can be
+  offline on Levels 2 and 3. Their fill is the rooftop unit's, so the
+  painted figure is the same (3.33:1 dark, 4.21:1 light), and the
+  test's comment says so. The test's list of kinds would have to
+  grow before one could be measured: its helper names a panel
+  "equipment".
+- **Test 68 holds the hatch's width through its rendered arm only.**
+  Its painted arm does not read the stroke's width. Its rendered arm
+  (the 95th percentile of the strip) does: in the builder's runs at
+  full colour, widths of 1.5, 2 and 2.5 each read under 3 on some box
+  (lowest 2.72, 2.83 and 2.90), against 3.07 at the width of 3 that
+  shipped. A width between 2.5 and 3 was not tried. It also catches
+  the old rule.
+- **The hatch is now the same full red as other marks:** the
+  sketch's cross, the found outline, the broken stretch, a splice
+  come apart, the offline dot and the mark of a stop that read dead.
+  Shape and width tell them apart where opacity used to. Looked at
+  by eye on the six closed calls of Level 4's opening shift at 390
+  wide, both themes: the cross sat clear of every hatch strip. On
+  the same shift mid-call, with stops that read dead on five of its
+  calls: each red stop mark has a face of its own and read clearly
+  where it stood on a strip. Not measured over more shifts.
+- **A box's words against a hatch line fell.** Computed, ink
+  against line: a room's number 6.74:1 to 3.06:1 dark and 7.30:1 to
+  2.96:1 light; the smaller words (a MAC, an address) 4.33 to 4.86
+  before and 2.14 dark, 1.97 light after. The two never touch: the
+  strip is drawn clear of the words, and test 68 asserts no word's
+  ink on it.
+- **The drawing can move about a dozen pixels in the first frames
+  after a scripted scroll.** The cause was not found. Test 68's
+  helper reads the drawing's place until it settles, and takes its
+  capture again if the drawing moved.
+- **The spec's header still says "1 to 54"** and "LEVEL 4, THE
+  DEPOTS (tests 33 to 54)"; the tests run to 68. It was stale before
+  this PR.
+- **`_site` keeps a renamed page.** 11ty does not clean its output,
+  so the old `network-fault-isolation.html` survives a local build
+  after the rename until it is removed by hand. CI builds fresh.
+
+On the launch branch (`feat/find-a-fault-launch`, not merged):
+
+- **The game's JSON-LD says `UtilityApplication`**, the site's
+  default for a simulator, not a game category.
+- **The BACnet hub's cards on the home page and on Guides, and the
+  README's paragraph on that hub, do not mention the game.** Their
+  pills count lessons and tools; the Hydronics and Refrigeration
+  hubs' say "+ Sim" (Forced Air's do not, though that hub links two
+  simulators). True as they stand, and unguarded by any spec.
 
 Open, LOW.
