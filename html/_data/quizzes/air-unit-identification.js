@@ -95,16 +95,6 @@ module.exports = [
         tags: ['forced-air', 'identification', 'heat-pump']
     },
 
-    {
-        type: 'tf',
-        id: 'aid-fan-coil-graphic',
-        prompt: 'A two-foot (0.6 m) box above a ceiling holds a fan and a piped coil, with a grille below it. The BMS graphic draws it as an air handler. The box is still a terminal device, not an air handler.',
-        answer: true,
-        explain: 'True. A fan and a piped coil in a box that small is a fan coil: a hydronic load with a fan on it, barely any ductwork, usually no outside-air connection of its own. The graphic is a label someone typed, and the cabinet outranks it. Naming it correctly keeps you from hunting for stations it never had.',
-        learnMore: { href: '/education/air-unit-identification.html#the-lineup', label: 'Unit Identification — The Lineup' },
-        tags: ['forced-air', 'identification', 'fan-coil']
-    },
-
     // ── The paper trail ────────────────────────────────────
     {
         type: 'numeric',
@@ -137,19 +127,19 @@ module.exports = [
         id: 'aid-schedule-columns',
         prompt: 'You open a mechanical schedule row for the first time. Which two columns does the lesson say are worth reading first?',
         choices: [
-            { id: 'a', text: 'Location and serves.', correct: true },
+            { id: 'a', text: 'Location and what the unit serves.', correct: true },
             { id: 'b', text: 'Design airflow and external static.' },
             { id: 'c', text: 'Coil capacities and electrical data.' },
             { id: 'd', text: 'Manufacturer and model number.' }
         ],
-        explain: 'Where the unit is and what it feeds tell you what you are standing in front of and what depends on it. The airflow, static, coil and electrical columns are design data you will want later. The manufacturer and model are nameplate facts, the factory\'s testimony rather than the designer\'s.',
+        explain: 'Where the unit is and what it feeds tell you what you are standing in front of and what depends on it. The airflow, static, coil and electrical columns are design data you will want later. A model number in the row earns its keep later, when you compare it with the nameplate.',
         learnMore: { href: '/education/air-unit-identification.html#paper-trail', label: 'Unit Identification — The Paper Trail' },
         tags: ['forced-air', 'identification', 'drawings']
     },
     {
         type: 'mcq',
         id: 'aid-nameplate-mismatch',
-        prompt: 'The model number on a unit\'s nameplate appears nowhere in the mechanical schedule. What is the most valuable thing that tells you?',
+        prompt: 'The cabinet is stenciled RTU-3 and the schedule has an RTU-3 row, but the model number on the unit\'s nameplate appears nowhere in the schedule. What is the most valuable thing that tells you?',
         choices: [
             { id: 'a', text: 'Someone replaced the unit and the drawings do not know yet.', correct: true },
             { id: 'b', text: 'The nameplate is sun-bleached and has been misread.' },
@@ -189,6 +179,15 @@ module.exports = [
             { id: 'd', text: 'The schedule row is a typo — a 30,000 CFM unit fits in a ceiling bay.' }
         ],
         explain: 'A two-foot (0.6 m) box with a fan and a piped coil is a fan coil, whatever the graphic says. Thirty thousand CFM (51,000 m³/h) is a built-up unit the size of a small room — it cannot hide in a ceiling bay. When the name, the prints, and the box disagree, believe the box; then start auditing the paper.',
+        learnMore: { href: '/education/air-unit-identification.html#paper-lies', label: 'Unit Identification — When the Paper Lies' },
+        tags: ['forced-air', 'identification', 'documentation']
+    },
+    {
+        type: 'tf',
+        id: 'aid-site-names',
+        prompt: 'A building engineer who has worked the site for years calls a unit by the same name the BMS graphic gives it. That agreement still does not settle what the unit is.',
+        answer: true,
+        explain: 'True. The people on site are supposed to be the living documentation, but they learned the names from the same graphics, so they inherit the same confusion. One source repeated twice is still one witness. The cabinet settles it: where it sits, what is inside, and where its air comes from and goes.',
         learnMore: { href: '/education/air-unit-identification.html#paper-lies', label: 'Unit Identification — When the Paper Lies' },
         tags: ['forced-air', 'identification', 'documentation']
     },
