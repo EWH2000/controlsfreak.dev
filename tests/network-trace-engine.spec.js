@@ -1,5 +1,5 @@
 // Engine-direct tests for /scripts/network-trace-engine.js — Level 4,
-// "Trace it out", of the find-the-fault game on the hidden page
+// "Trace it out", of the find-the-fault game on the page
 // /simulators/find-a-fault.html, and the facade that hands
 // Levels 1 to 3 to /scripts/network-isolation-engine.js. Lives under
 // tests/*.spec.js so the same `npm test` (Playwright) runner picks it up:
@@ -11,11 +11,11 @@
 // global scope, so the trace engine finds NetworkIsolation by name, and
 // reading the two names back out of the context hands both over.
 //
-// The page is hidden (noindex, no canonical), so no manifest sweep walks
-// it, and every sentence the level prints is instructional prose no other
-// test reads. This file is where Level 4's rules and words are held: the
-// words to a copy written out here, apart from the engine, and the rules
-// to measurements made here against the hidden deal.
+// The manifest sweeps load the page but do not play it, and every
+// sentence the level prints is instructional prose. This file is where
+// Level 4's rules and words are held: the words to a copy written out
+// here, apart from the engine, and the rules to measurements made here
+// against the hidden deal.
 //
 // THE SECOND VERSION. The six calls of a shift are a ladder of depots, each
 // with its own row of odds, its own card and its own rules; a boss can be

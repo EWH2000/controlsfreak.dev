@@ -17806,6 +17806,9 @@ Open, LOW.
   for is a technician who reads no rules. The name's label, the answer
   to a right name and the lines at a stop carry the point without the
   rule. For the owner's eye before a launch.
+  **2026-12-15.** Put to him on the board before the launch. His
+  "no objections from me" is read as leaving the rule at its length
+  (rulings section 46; the reading is the assistant's).
 - **"its first controller" follows "the router" in that rule.** "On one
   whole trunk offline make the router your first stop: a stop at its
   first controller finds a break before it". "its" can be read as the
@@ -18302,7 +18305,7 @@ Open, LOW.
 
 ### 365. Leftovers from making the network game ready to launch *(noticed 2026-12-15 by the builder and the blind reviewers of PR #718; each LOW)*
 
-On the page as merged, still hidden:
+On the page as merged in PR #718, while it was still hidden:
 
 - **Test 68 does not measure a basement panel.** B-1 and B-2 can be
   offline on Levels 2 and 3. Their fill is the rooftop unit's, so the
@@ -18343,7 +18346,8 @@ On the page as merged, still hidden:
   so the old `network-fault-isolation.html` survives a local build
   after the rename until it is removed by hand. CI builds fresh.
 
-On the launch branch (`feat/find-a-fault-launch`, not merged):
+On the launch (PR #720, merged 2026-12-15 on his word, rulings
+section 46):
 
 - **The game's JSON-LD says `UtilityApplication`**, the site's
   default for a simulator, not a game category.
@@ -18352,6 +18356,13 @@ On the launch branch (`feat/find-a-fault-launch`, not merged):
   pills count lessons and tools; the Hydronics and Refrigeration
   hubs' say "+ Sim" (Forced Air's do not, though that hub links two
   simulators). True as they stand, and unguarded by any spec.
+- **The home page's "Featured" badge still points at the Coil Freeze
+  Protection lesson**, his pick for the season. Pointing it at the
+  game is an editorial call and his; the board says so.
+- **The old address answers 404.** He was asked and raised no
+  objection (rulings section 46). A redirect would be an entry in
+  `LEGACY_TOOL_REDIRECTS` in `src/worker.js`, which is his to
+  approve.
 
 Open, LOW.
 
@@ -18461,3 +18472,21 @@ field-drill test is a sweep of its own, not started.
 
 Open, LOW.
 
+### 367. `balancing.html` promises a future lesson in body prose *(noticed 2026-12-15 by a read-only scout of the drill idea in rulings section 46; LOW)*
+
+`html/education/balancing.html`, the paragraph that begins "What
+this page doesn't cover", says of the job-site balancing procedure:
+"it'll get its own lesson when it's written. The forward-link is
+recorded; treat this page as the conceptual half and that future one
+as the practical half." The HTML comment under it, and the visible
+"See also" callout after that, call the walk a "future follow-up".
+The rule against coming-soon copy (CLAUDE.md, amended 2026-10-05)
+allows a brief clause at the tail of a scope `ref-note`, not a
+promise in a lesson's body prose. Its remedy: state the scope
+boundary and why, and stop. Before rewording, check what the
+paragraph should now point at: the Air Balancing lesson
+(`education/air-balancing.html`) has a section on proportional
+balancing, for the air side. Not changed in PR #720, which is a
+launch and its record.
+
+Open, LOW.

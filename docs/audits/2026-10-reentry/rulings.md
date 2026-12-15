@@ -3014,3 +3014,65 @@ Dispositions (the assistant's, not his words):
   request.** The page is still "Network Fault Isolation" at its old
   address, hidden. The rename, the move and the launch list are for
   a later pull request. The launch itself takes his word.
+
+## 46. "Clear for launch": Find a Fault goes public, and an idea for the drills *(2026-12-15, morning)*
+
+After the overnight run (section 45) the board had three lines under
+*Your turn*: the launch of Find a Fault; three things on the game for
+his eye (the bolder red hatch on an offline box, the length of Level
+3's rule about a whole trunk offline, and the old address, which had
+stopped working with no redirect); and the three drills that stop
+short of 15 questions. He answered all three in one message. One
+sentence of it is left out and marked; nothing is put in its place.
+The rest is quoted whole, typos his.
+
+> Clear for launch, acknowledged on the 3 games notes, no objections
+> from me. For drills, I think a good category I don't really see
+> would be a mix of types of questions, and simulating working with a
+> certain person of an important day. For example, working with a
+> balancer, a commissioning agent, or a GC/owner. [words left out] No
+> worries if the expansion stalls. Not saying we need more brand new
+> drills, but it could be a good way to set up plenty of questions in
+> existing drills unless it's a thing already and I'm just
+> forgetting. No worries on the cheaper builder idea not paying, it
+> was worth the attempt and now we know.
+
+Dispositions (the assistant's, not his words):
+
+- **The launch.** "Clear for launch" is the word the board's first
+  line asked for. The launch had been built on a branch of its own,
+  read blind and run through the whole test suite before he wrote;
+  PR #720 is that branch with this record added. What it makes
+  public: the page gives search engines its address and no longer
+  asks them to skip it, and it is in the sitemap, the site's search
+  and the Simulators menu; its card is on the Simulators page under
+  "Panel & Wiring" and in a group of its own on the BACnet page; the
+  BACnet MS/TP and Bus Section Isolation lessons link to it; and
+  the home page counts ten simulators. Nothing in the game's own
+  code changes. Where the card sits and what it says are the
+  assistant's calls.
+- **"acknowledged on the 3 games notes, no objections from me."**
+  Read as an answer to each of the three things on the board's
+  second line: the bolder hatch stays, Level 3's rule stays at its
+  length, and no redirect is asked for from the old address. The
+  board had asked him to say so if he had given the old link to
+  anyone; he did not say he had. The reading is the assistant's.
+- **The drills.** His idea is a kind of question, of mixed types,
+  that puts the reader beside one person on an important day: a
+  balancer, a commissioning agent, a general contractor or an owner.
+  He means it for the drills that exist ("Not saying we need more
+  brand new drills"), and he is read as happy for a drill to stop
+  short ("No worries if the expansion stalls"), which the board's
+  third line had asked. Read as leave to try it on the three short
+  drills and to stop if it does not hold. No page changes for it in
+  PR #720; a read-only scout of it found two things that are logged
+  as `docs/codebase-issues.md` #367 and `docs/content-audit.md` #110.
+  What a drill question is held to does not change: its right answer
+  rests on a sentence in a page of the site or on his own words, and
+  it must do something no lesson's quiz already does
+  (`docs/codebase-issues.md` #364).
+- **The cheaper drafter.** "it was worth the attempt and now we
+  know." Drafts stay on the stronger model (section 45).
+- **What comes next is his.** On Dec 14 he wrote "I want to build
+  more levels but I think I'd rather launch first". The launch is
+  done. No level is started until he says which.

@@ -540,7 +540,7 @@
 //                                  opts.readsNetwork narrows the walker.
 //   An unknown player kind, or a value that is not a view, throws.
 //
-// Consumers: simulators/find-a-fault.html (a hidden page).
+// Consumers: simulators/find-a-fault.html.
 // deals, shiftFrom, read, player and truth are for the specs only, and
 // the page's spec fails if its inline script names any of them.
 // Tests: tests/network-isolation-engine.spec.js (pure-Node vm loader) and

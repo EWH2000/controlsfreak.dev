@@ -23,10 +23,10 @@ nav: simulators
 
     <div class="filter-chips" role="group" aria-label="Filter simulators by activity">
         <button type="button" class="filter-chip active" data-category="all" aria-pressed="true">
-            All <span class="filter-chip-count">9</span>
+            All <span class="filter-chip-count">10</span>
         </button>
         <button type="button" class="filter-chip" data-category="panel-wiring" aria-pressed="false">
-            Panel &amp; Wiring <span class="filter-chip-count">2</span>
+            Panel &amp; Wiring <span class="filter-chip-count">3</span>
         </button>
         <button type="button" class="filter-chip" data-category="programming-logic" aria-pressed="false">
             Programming &amp; Logic <span class="filter-chip-count">3</span>
@@ -120,6 +120,15 @@ nav: simulators
             desc:       'A live vapor-compression loop — turn airflow, charge, ambient, and metering superheat and watch suction, head, superheat, subcooling, and a starving coil react on manifold gauges and a live P-T strip. Pairs with the refrigerant lessons.',
             pills:      ['Vapor-Compression', 'Suction / Head', 'Superheat / Subcooling', 'Starve the Coil'],
             category:   'equipment-systems'
+        }) }}
+        {{ navCard({
+            section:    'simulators',
+            href:       '/simulators/find-a-fault.html',
+            titleShort: 'Find a Fault',
+            titleFull:  'Find a Fault — BACnet Network Troubleshooting Game',
+            desc:       'A troubleshooting game on made-up BACnet networks of MS/TP trunks and IP runs. Calls come in: read what is offline, decide where to go, and find the fault. In the level Trace it out, nobody has a drawing of the wire.',
+            pills:      ['BACnet MS/TP', 'IP Runs', 'Offline List', 'Scored Calls'],
+            category:   'panel-wiring'
         }) }}
     </div>
 

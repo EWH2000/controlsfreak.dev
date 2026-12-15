@@ -1,5 +1,5 @@
 // Engine-direct tests for /scripts/network-isolation-engine.js — the rules
-// of the find-the-fault game on the hidden page
+// of the find-the-fault game on the page
 // /simulators/find-a-fault.html. Lives under tests/*.spec.js so
 // the same `npm test` (Playwright) runner picks it up: Playwright workers
 // are Node processes, and the `page` fixture is simply unused here. Same vm
@@ -7,10 +7,10 @@
 // `const NetworkIsolation = (function () { … })();` plus a window guard,
 // so a trailing `; NetworkIsolation;` makes runInNewContext hand it back.
 //
-// The page is hidden (noindex, no canonical), so no manifest sweep walks
-// it, and every sentence the game prints is instructional prose. This file
-// is where the rules and the words are held to a copy written out here,
-// apart from the engine.
+// The manifest sweeps load the page but do not play it, and every
+// sentence the game prints is instructional prose. This file is where
+// the rules and the words are held to a copy written out here, apart
+// from the engine.
 //
 // THE NUMBERS. Tests are numbered in the order the engine was built, so
 // each build step added its own in order. The pinned figures (34 and 147

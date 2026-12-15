@@ -6282,7 +6282,7 @@ trunk in room order, three jobs. Built hidden (PR #675), reworked
 twice on his feedback (PRs #677 and #678), launched on his word
 (PR #679). What its reviews left is codebase-issues #345.
 
-`[future: more levels for the Bus Section Isolation game — multiple floors and networks]`
+`[future: more levels for the Bus Section Isolation game — multiple floors and networks]` *(shipped 2026-12-15 as a page of its own, `simulators/find-a-fault.html`)*
 — the owner, on launch day: "More levels with multiple floors
 and networks is very enticing but I'd say that's something to put on
 list of future items instead of working on it now." Not scoped. The
@@ -7415,22 +7415,35 @@ the reply he answered, and he did not comment on any level.
     briefs, and with their pictures and reviews where there were any.
     Widening the tight halls on the plan is a change to the plan and its
     tests, and was not tried.
+- **Launched 2026-12-15 (PR #720), on his word: "Clear for
+  launch".** The page carries a `canonical` and no `noindex`, so it
+  is in the sitemap, the site's search, the Simulators menu and
+  `tests/pages.js`, and the smoke, phone-width and contrast sweeps
+  walk it. Its card is on the Simulators landing under "Panel &
+  Wiring" and in a group of its own on the BACnet hub; the BACnet
+  MS/TP and Bus Section Isolation lessons link to it; the home page
+  counts ten simulators. Of the three things the board had put to
+  him (the bolder hatch, Level 3's long rule, no redirect from the
+  old address) he wrote "no objections from me". Of more levels he
+  wrote on 2026-12-14 "I want to build more levels but I think I'd
+  rather launch first"; none is started, and which comes next is his
+  to say. His message and how it was read are in rulings section 46.
 - **Renamed and moved, still hidden (2026-12-15, PR #718). The
-  launch is built on a branch and waits for his word.** The page is
+  launch followed the same day, in the entry above.** The page is
   `html/simulators/find-a-fault.html`, "Find a Fault"; its spec is
   `tests/find-a-fault.spec.js`. The old address no longer answers
   and has no redirect. The page's heading says "Find a Fault" and
-  the menu will; the browser tab carries the subtitle and the
-  Simulators card will (where each shows is the assistant's call).
+  the menu does; the browser tab carries the subtitle and the
+  Simulators card does (where each shows is the assistant's call).
   Both engines changed in comments only, and a blind reviewer
   compared them with the old ones deal for deal. Besides the name,
   two things changed on the page: its description, and the offline
   hatch, which was under 3:1 against its wash and now holds it
   (`docs/codebase-issues.md` #358; what was noticed and left is
   #365). The launch (a `canonical`, the Simulators card, the home
-  count, the BACnet hub, links from two lessons, a version bump) is
-  the branch `feat/find-a-fault-launch`, pushed with no pull request
-  open. It merges only on his word.
+  count, the BACnet hub, links from two lessons, a version bump) was
+  the branch `feat/find-a-fault-launch`. It merged on his word as
+  PR #720.
 - **The name and the address are settled, and a launch comes before
   more levels (2026-12-14). The rename and the move followed on
   2026-12-15, in the entry above.** The
@@ -7441,8 +7454,8 @@ the reply he answered, and he did not comment on any level.
   but I think I'd rather launch first", and then "get the find a
   fault game ready for launch". His messages and how each was read
   are in rulings section 45. The launch list is in
-  `docs/codebase-issues.md` #358 and #360. The launch itself takes
-  his word.
+  `docs/codebase-issues.md` #358 and #360. The launch itself took
+  his word, and has it: the entry that begins "Launched 2026-12-15".
 - **Level 4's second version is built: a ladder of six depots, a boss
   to call, a plan that fills in. Built hidden 2026-12-11 (PR #713),
   with the sketch's colours as he picked them (PR #712, 2026-12-10).**
