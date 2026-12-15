@@ -136,7 +136,7 @@ module.exports = [
             { id: 'c', text: 'The value written is out of range.', correct: true },
             { id: 'd', text: 'The device is offline.' }
         ],
-        explain: '<code>0x03</code> Illegal Data Value means the address was valid but the value isn\'t — writing 150 to a 0–100 % register is the canonical example. Contrast: <code>0x02</code> (Illegal Data Address) is a bad <em>address</em>, and <code>0x01</code> (Illegal Function) is an unsupported function code — often FC03 aimed at a register that only exists in the input-register table.',
+        explain: '<code>0x03</code> Illegal Data Value means the address was valid but the value isn\'t — writing 150 to a 0–100 % register is the canonical example. Contrast: <code>0x02</code> (Illegal Data Address) is a bad <em>address</em>, where the function code is fine but the register sits outside the device\'s documented range.',
         learnMore: { href: '/education/modbus-basics.html#exceptions', label: 'Modbus Basics — Exception responses' },
         tags: ['modbus', 'exceptions']
     },

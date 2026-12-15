@@ -14,8 +14,8 @@
 // banks drill different muscles.
 //
 // Later growth round: the slope-and-offset form of the scaling line,
-// scaling versus calibration, the under-range threshold on a 4-20 mA
-// point, the 2-10 V live-zero variant, and a signal above range max.
+// scaling versus calibration, the 2-10 V live-zero variant, and a
+// signal above range max.
 // Every learnMore anchors the section that teaches the idea
 // (ranges-scaling, live-zero, railed); none needed a parent fallback.
 
@@ -198,17 +198,6 @@ module.exports = [
         explain: 'Scaling is the line; calibration is a nudge to it. The endpoints already copy the nameplate, so this is not a range problem, and moving them would break the promise for every other reading just to hide an error at one. A span mismatch looks different: a suspiciously round factor like 2× at every point. A small error at one known point is a trim against a reference.',
         learnMore: { href: '/education/analog-sensing.html#ranges-scaling', label: 'Analog Sensing — ranges and scaling' },
         tags: ['analog-sensing', 'signals', 'scaling', 'calibration']
-    },
-
-    // ── Live zero: under-range is a band, not just zero ───
-    {
-        type: 'tf',
-        id: 'under-range-not-only-zero',
-        prompt: 'A 4&ndash;20 mA point\'s raw signal reads <strong>3.4 mA</strong>. Even though it is not 0 mA, it should be treated as a fault rather than as a very low reading.',
-        answer: true,
-        explain: 'The fault space is everything under the live zero, not only 0 mA. Transmitters declare under-range at about 3.8 mA, so 3.4 mA sits beneath the line where a real measurement can land. Scaled linearly it would show a slightly negative value, or sit clamped at range-min on a front end that clamps. Either way the raw reading says to go look at the loop instead of trusting the graphic.',
-        learnMore: { href: '/education/analog-sensing.html#live-zero', label: 'Analog Sensing — live zero' },
-        tags: ['analog-sensing', 'signals', 'live-zero', 'failure-modes']
     },
 
     // ── Live zero: the 2-10 V variant ─────────────────────

@@ -151,20 +151,6 @@ module.exports = [
         learnMore: { href: '/education/air-unit-identification.html#paper-trail', label: 'Unit Identification — The Paper Trail' },
         tags: ['forced-air', 'identification', 'nameplate']
     },
-    {
-        type: 'mcq',
-        id: 'aid-nameplate-electrical',
-        prompt: 'You are checking whether the wire and breaker feeding a packaged unit match what the factory intended. Which nameplate lines are the ones they were sized from?',
-        choices: [
-            { id: 'a', text: 'Minimum circuit ampacity and maximum overcurrent protection.', correct: true },
-            { id: 'b', text: 'Refrigerant type and factory charge, as stamped on DX units.' },
-            { id: 'c', text: 'Serial number and manufacture date stamped by the factory.' },
-            { id: 'd', text: 'Nominal cooling capacity in the model string.' }
-        ],
-        explain: 'The electrical block of the nameplate carries voltage and phase, minimum circuit ampacity and maximum overcurrent protection, and those are the numbers the wire and breaker are sized from. Refrigerant data and the model string describe the refrigerant side and the capacity, not the supply circuit.',
-        learnMore: { href: '/education/air-unit-identification.html#paper-trail', label: 'Unit Identification — The Paper Trail' },
-        tags: ['forced-air', 'identification', 'nameplate']
-    },
 
 
     // ── When the paper lies ────────────────────────────────

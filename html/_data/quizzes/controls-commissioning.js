@@ -23,21 +23,18 @@
 // Later growth covers why a BO is checked out with its interlocks
 // defeated (the wiring is proven before the logic), the log-then-clear
 // discipline for overrides (including one placed for a good reason),
-// driving a reset input across its range at checkout (the trend
-// question owns the reset that never moves), and the kit that tells
-// controls functional testing apart from the two balancing jobs. The
-// "three jobs" question links the lesson with no fragment: the callout
-// that carries the fact sits above the first subhead and has no id of
-// its own, so the bare URL lands with it in view.
+// and driving a reset input across its range at checkout (the trend
+// question owns the reset that never moves).
 //
 // This bank held 11 before that growth, one past the page's
 // defaultCount of 10 — the hardwired-safety question was cut during
 // the build and the owner asked for it back. That is fine and needs
 // no page-level special casing: the engine draws a random 10 of them
 // per run and presents that subset in bank order, so every question
-// is reachable and a repeat run is a different drill. Grow this bank freely; the page keeps the
-// site-wide defaultCount: 10 and the "Ten questions" intro stays
-// accurate at any bank size. See buildQueue() in quiz-engine.js.
+// is reachable and a repeat run is a different drill. Grow this bank
+// freely; the page keeps the site-wide defaultCount: 10 and the "Ten
+// questions" intro stays accurate at any bank size. See buildQueue()
+// in quiz-engine.js.
 
 module.exports = [
     // ── The idea: checkout runs from the field toward the front end ──
@@ -233,19 +230,5 @@ module.exports = [
         explain: 'A reset is a relationship that holds across a range, so its checkout covers the range: drive the reset input across it and confirm the reset output walks the way the sequence draws it. One reading at today\'s outdoor air checks a single point of that relationship, and a nudge shows only that the setpoint moves near where it already sits. Commanding the setpoint itself takes the reset out of the test altogether, because the plant following a setpoint you forced says nothing about whether the reset would have put it there. Trends are what prove the reset over real operating swings; driving the input is how checkout proves the relationship was built the way the sequence draws it.',
         learnMore: { href: '/education/controls-commissioning.html#ccx-interlocks', label: 'Controls Commissioning — Interlocks and sequence logic' },
         tags: ['commissioning', 'reset', 'sequence', 'method']
-    },
-    {
-        type: 'mcq',
-        id: 'three-jobs-controls-testing-tools',
-        prompt: 'A site schedule lists three jobs that all get called commissioning: hydronic balancing, air balancing, and controls functional testing. Which kit belongs to controls functional testing rather than to either balancing job?',
-        choices: [
-            { id: 'a', text: 'A laptop and a points list', correct: true },
-            { id: 'b', text: 'A manometer and a balancing report' },
-            { id: 'c', text: 'A flow hood and a Pitot tube' },
-            { id: 'd', text: 'A flow meter on a water branch' }
-        ],
-        explain: 'The three jobs share a week on site and get conflated, but they are different work with different tools. The two balancing jobs move fluids, not signals: hydronic balancing sets design flow to every water load, and air balancing does the same for the ductwork. A manometer and a balancing report are their kit, and so are a flow meter on a branch (Hydronic Balancing) and a calibrated flow hood or the Pitot readings of a duct traverse (Air Balancing). Controls functional testing moves signals. It is the point-by-point proof that the DDC does what the sequence says, and its kit is a laptop and a points list. All three have to land before turnover; keeping them separate keeps this one about controls.',
-        learnMore: { href: '/education/controls-commissioning.html', label: 'Controls Commissioning — the three jobs called commissioning' },
-        tags: ['commissioning', 'scope', 'method']
     }
 ];

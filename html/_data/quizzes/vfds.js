@@ -168,7 +168,7 @@ module.exports = [
     {
         type: 'mcq',
         id: 'vfd-scaling-param-group',
-        prompt: 'A drive takes its speed reference from a 4–20 mA signal, but the motor tops out at the wrong frequency at full signal. Which of the six parameter groups holds the scaling that maps that signal to a Hz range?',
+        prompt: 'A drive is set to follow a 4–20 mA signal, but at 20 mA the motor tops out at the wrong frequency. Which of the six parameter groups holds the scaling that maps that signal to a Hz range?',
         choices: [
             { id: 'a', text: 'Motor data, where the nameplate values and the auto-tune live.' },
             { id: 'b', text: 'References and sources, where the preset speeds are configured.', correct: true },
