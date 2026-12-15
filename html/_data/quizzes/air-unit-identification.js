@@ -9,8 +9,9 @@
 // Unit Identification lesson; learnMore hrefs deep-link its <h2>
 // anchors. Coverage: the three questions, the five-family lineup, CV vs
 // VAV, heat-pump and fan-coil look-alikes, schedules and nameplates, and
-// the announce-itself method with its guardrails. Sequential order is the lesson walk: three questions →
-// the lineup → the paper trail → when the paper lies.
+// the announce-itself method with its guardrails. Sequential order is
+// the lesson walk: three questions → the lineup → the paper trail →
+// when the paper lies.
 //
 // Quiz prose is painted post-load (the units walker doesn't reach it),
 // so unit values carry static metric parentheticals per the
@@ -139,11 +140,11 @@ module.exports = [
     {
         type: 'mcq',
         id: 'aid-nameplate-mismatch',
-        prompt: 'The cabinet is stenciled RTU-3 and the schedule has an RTU-3 row, but the model number on the unit\'s nameplate appears nowhere in the schedule. What is the most valuable thing that tells you?',
+        prompt: 'The cabinet is stenciled RTU-3, but the model number in the schedule\'s RTU-3 row is not the one on the unit\'s nameplate. What is the most valuable thing that tells you?',
         choices: [
             { id: 'a', text: 'Someone replaced the unit and the drawings do not know yet.', correct: true },
             { id: 'b', text: 'The nameplate is sun-bleached and has been misread.' },
-            { id: 'c', text: 'The schedule lists only the original design airflow.' },
+            { id: 'c', text: 'The unit is undersized for the zone it is meant to serve.' },
             { id: 'd', text: 'The unit belongs to a different tenant\'s system.' }
         ],
         explain: 'The nameplate is the factory\'s word and the schedule is the designer\'s. When they disagree on the model, the likeliest story is a swap that never reached the drawings, so the schedule\'s other columns may no longer describe the box in front of you. Treat that row as suspect until you have checked the rest.',

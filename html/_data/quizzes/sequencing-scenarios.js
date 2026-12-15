@@ -182,7 +182,7 @@ module.exports = [
             { id: 'c', text: 'Why the outdoor-air damper is not fully shut, since a lockout should close it against all air.' },
             { id: 'd', text: 'Whether the enthalpy sensor drifted, since a lockout comes out of the enthalpy comparison.' }
         ],
-        explain: 'The field uses <em>lockout</em> at both ends of the free-cooling range: a <strong>high-limit</strong> lockout when the outdoor air is too warm or too humid to be worth taking, and a <strong>low-limit</strong> or mixed-air lockout at the cold end, there to protect the coil. Those are two different problems, so a bare "locked out" does not say which one to chase: ask which end. The high limit belongs to every changeover, dry-bulb or enthalpy, not to enthalpy alone. And a lockout does not shut the outdoor air off, because minimum position is the ventilation floor while the building is occupied.',
+        explain: 'The field uses <em>lockout</em> at both ends of the free-cooling range: a <strong>high-limit</strong> lockout when the outdoor air is too warm or too humid to be worth taking, and a <strong>low-limit</strong> or mixed-air lockout at the cold end, there to protect the coil. Those are two different problems, so a bare "locked out" does not say which one to chase: ask which end. The high limit belongs to every changeover, dry-bulb or enthalpy, not to enthalpy alone. And neither lockout shuts the outdoor air off, because minimum position is the ventilation floor while the building is occupied.',
         learnMore: { href: '/education/economizers.html#changeover', label: 'Economizers — The Changeover Decision' },
         tags: ['sequencing-scenarios', 'economizer', 'lockout']
     },

@@ -188,7 +188,7 @@ module.exports = [
         type: 'gotcha',
         id: 'scaling-vs-calibration-trim',
         prompt: 'A 0&ndash;250 psi transmitter reads a touch high against a reference gauge at one known pressure. Here is the point config. What is the right move?',
-        snippet: '<pre class="quiz-snippet">nameplate: 0-250 psi\n           4-20 mA\nscale:     4 mA  →   0 psi\n           20 mA → 250 psi\nsymptom:   reads a touch high\n           at one known point</pre>',
+        snippet: '<pre class="quiz-snippet">nameplate: 0-250 psi\n           4-20 mA\nscale:     4 mA  ->   0 psi\n           20 mA -> 250 psi\nsymptom:   reads a touch high\n           at one known point</pre>',
         choices: [
             { id: 'a', text: 'Leave the scale alone and apply a calibration trim against the reference.', correct: true },
             { id: 'b', text: 'Change the range max in the software until the graphic matches the gauge.' },

@@ -30,12 +30,12 @@
 // that carries the fact sits above the first subhead and has no id of
 // its own, so the bare URL lands with it in view.
 //
-// This bank held 11 before that growth, one past the page's defaultCount of 10 —
-// the hardwired-safety question was cut during the build and the owner
-// asked for it back. That is fine and needs no page-level special
-// casing: the engine draws a random 10 of them per run and presents
-// that subset in bank order, so the 11th is reachable and a repeat run
-// is a different drill. Grow this bank freely; the page keeps the
+// This bank held 11 before that growth, one past the page's
+// defaultCount of 10 — the hardwired-safety question was cut during
+// the build and the owner asked for it back. That is fine and needs
+// no page-level special casing: the engine draws a random 10 of them
+// per run and presents that subset in bank order, so every question
+// is reachable and a repeat run is a different drill. Grow this bank freely; the page keeps the
 // site-wide defaultCount: 10 and the "Ten questions" intro stays
 // accurate at any bank size. See buildQueue() in quiz-engine.js.
 
@@ -214,9 +214,9 @@ module.exports = [
     {
         type: 'tf',
         id: 'good-override-still-gets-logged-and-cleared',
-        prompt: 'Before a winter controller swap you force the DX cooling outputs off, which is the right call at that outdoor temperature. The override was correct, yet it still has to be written down and cleared before turnover.',
+        prompt: 'Before a winter controller swap you force the DX cooling outputs off, which is the right call in that cold. The override was correct, yet it still has to be written down and cleared before turnover.',
         answer: true,
-        explain: 'Overrides are how checkout and swaps happen, so the discipline is accounting for them, not avoiding them. A forced point is invisible to the logic, which keeps executing correctly while being ignored. If the force never shows on the graphics, nobody sees it, and it can ride along quietly until the first hot day arrives as a no-cool call. A good reason to place an override does not remove the need to log it and release it.',
+        explain: 'Overrides are how checkout happens, so the discipline is accounting for them, not avoiding them. A forced point is invisible to the logic, which keeps executing correctly while being ignored. If the force never shows on the graphics, nobody sees it, and it can ride along quietly until the first hot day arrives as a no-cool call. A good reason to place an override does not remove the need to log it and release it.',
         learnMore: { href: '/education/controls-commissioning.html#ccx-overrides', label: 'Controls Commissioning — Override discipline, the safety spine' },
         tags: ['commissioning', 'overrides', 'workflow']
     },

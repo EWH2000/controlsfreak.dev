@@ -215,7 +215,7 @@ module.exports = [
             { id: 'c', text: 'In bypass the motor follows the BMS speed reference through a second contactor.' },
             { id: 'd', text: 'In bypass the motor runs at minimum frequency so it cannot be overloaded.' }
         ],
-        explain: 'The bypass path skips the drive entirely: line power goes straight to the motor across a second contactor, so the motor sees fixed line frequency and runs at full speed. Nothing variable is left in the path, which is why bypass keeps a critical load running while a replacement drive is ordered and does not keep the drive\'s speed control.',
+        explain: 'The bypass path skips the drive entirely: line power goes straight to the motor across a second contactor, so the motor sees fixed line frequency and runs at full speed. Nothing variable is left in the path: bypass keeps a critical load running while a replacement drive is on order, but it gives up the drive\'s speed control.',
         learnMore: { href: '/education/vfds.html#fault-codes', label: 'VFDs — Fault Codes (bypass arrangements follow it)' },
         tags: ['vfd', 'drives', 'bypass', 'troubleshooting']
     }

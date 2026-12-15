@@ -149,7 +149,7 @@ module.exports = [
         id: 'master-slave-same-wire',
         prompt: 'An older vendor manual describes a "master" polling "slaves," while a newer one says "client" and "server." The two documents are describing different protocols with different wire formats.',
         answer: false,
-        explain: 'Only the names have moved on. The function codes and the wire are unchanged: one client sends a request to a specific server\'s address, the server answers and then waits. Expect to meet both vocabularies on the same job, describing the same protocol.',
+        explain: 'Only the names have moved on. The function codes and the wire are unchanged: one client sends a request to a specific server\'s address, the server answers and then waits. Expect to meet both vocabularies, describing the same protocol.',
         learnMore: { href: '/education/modbus-basics.html#what-modbus-is', label: 'Modbus Basics — Client and server' },
         tags: ['modbus', 'client-server']
     },
