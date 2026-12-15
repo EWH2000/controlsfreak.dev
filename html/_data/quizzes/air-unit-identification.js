@@ -8,10 +8,11 @@
 // cf_quiz_air-unit-identification_* localStorage keys. Pairs with the
 // Unit Identification lesson; learnMore hrefs deep-link its <h2>
 // anchors. Coverage: the three questions, the five-family lineup, CV vs
-// VAV, heat-pump and fan-coil look-alikes, schedules and nameplates, and
-// the announce-itself method with its guardrails. Sequential order is
-// the lesson walk: three questions → the lineup → the paper trail →
-// when the paper lies.
+// VAV, heat-pump and fan-coil look-alikes, the schedule tag that ties
+// the cabinet to its schedule row and its plan-view symbol, schedules
+// and nameplates, and the announce-itself method with its guardrails.
+// Sequential order is the lesson walk: three questions → the lineup →
+// the paper trail → when the paper lies.
 //
 // Quiz prose is painted post-load (the units walker doesn't reach it),
 // so unit values carry static metric parentheticals per the
@@ -150,6 +151,15 @@ module.exports = [
         explain: 'The nameplate is the factory\'s word and the schedule is the designer\'s. When they disagree on the model, the likeliest story is a swap that never reached the drawings, so the schedule\'s other columns may no longer describe the box in front of you. Treat that row as suspect until you have checked the rest.',
         learnMore: { href: '/education/air-unit-identification.html#paper-trail', label: 'Unit Identification — The Paper Trail' },
         tags: ['forced-air', 'identification', 'nameplate']
+    },
+    {
+        type: 'tf',
+        id: 'aid-plan-view-tag',
+        prompt: 'Five identical packaged units sit on a roof, and no tag survives on any cabinet or disconnect. Reading the drawing set alone, you can still tell which of the five cabinets the drawings call RTU-3.',
+        answer: true,
+        explain: 'True. The cabinet is only one of the places a schedule tag appears: the same tag names the unit\'s row in the mechanical schedule and labels its symbol on the plan views. The roof plan draws the RTU-3 symbol at that unit\'s spot on the roof, so the drawings still point at one cabinet when every tag on the roof is gone and all five nameplates carry the same model. That is the designer\'s word rather than proof, but losing the tags on the cabinets does not cut the thread.',
+        learnMore: { href: '/education/air-unit-identification.html#paper-trail', label: 'Unit Identification — The Paper Trail' },
+        tags: ['forced-air', 'identification', 'drawings']
     },
 
 
