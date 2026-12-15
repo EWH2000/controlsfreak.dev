@@ -129,7 +129,7 @@ module.exports = [
     {
         type: 'mcq',
         id: 'high-subcooling-overcharge',
-        prompt: 'Same system, different reading: liquid-line subcooling is much HIGHER than spec and head pressure is elevated. Most likely?',
+        prompt: 'A DX system\'s liquid-line subcooling is much HIGHER than spec and head pressure is elevated. Most likely?',
         choices: [
             { id: 'a', text: 'Undercharge — not enough refrigerant, starving the evaporator of liquid.' },
             { id: 'b', text: 'Overcharge (or a condenser-side restriction): excess liquid backs up in the condenser.', correct: true },
