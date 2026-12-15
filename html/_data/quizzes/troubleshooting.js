@@ -27,6 +27,23 @@
 // drive stops short of full speed under the balancing table's row for
 // a pump at its high-speed limit (the parameter groups again, against
 // Hydronic Balancing's diagnosis table).
+//
+// Others put the reader beside one person on one day of the job. On a
+// first callback after turnover, a facility manager shows you an air
+// handler opening its hot-water valve under a running compressor with
+// no alarm: the heating setpoint sits above the cooling setpoint and
+// nothing on the machine is broken (the DDC Workbench's setpoints fold,
+// the paragraph on two setpoints in a customer's hands). That page
+// leaves the remedy a design judgement with no house answer, so the
+// explain keys the diagnosis only, and the overlap is wide enough that
+// no deadband convention changes it. On day 14 of functional testing, a
+// commissioning agent's trend review finds every log full and holding
+// only its first days: which end of the history survived names a log
+// set to stop when full rather than one that overwrites its oldest
+// record (the Trend Capacity Planner's Scope note, which carries no id,
+// so its learnMore links the page; it does not repeat
+// controls-commissioning's trend-buffer-wrap-hours, which assumes an
+// overwriting log and computes how far back it reaches).
 
 module.exports = [
     // ── Comms: BACnet won't discover ──────────────────────
@@ -222,6 +239,40 @@ module.exports = [
         explain: 'At a 100 % command the BMS is asking for all the pump has, which across the line is 60 Hz in the U.S., and this drive stops at 45. Where a drive tops out is its own setup, not the water\'s: the references-and-sources group holds the maximum frequency, the scaling that maps an analog command to a Hz range, and the speed-reference source. Held short of speed the pump makes less pressure, so the far floors, the loads most vulnerable when system pressure drops, starve first, and that is why it reads like a classic unbalanced loop. The balancing table\'s pump-at-its-high-speed-limit row takes that limit to be the pump\'s real one, its after-maintenance row is about work on what the water flows through, which a drive is not, and air in a coil can\'t cap a pump at 45 Hz: set the drive right before anyone re-walks the riser with a manometer.',
         learnMore: { href: '/education/vfds.html#parameter-groups', label: 'VFDs — The Parameter Groups Every Drive Has' },
         tags: ['troubleshooting', 'vfd', 'hydronics']
+    },
+
+    // ── Front end: two setpoints in a customer's hands (gotcha) ──
+    {
+        type: 'gotcha',
+        id: 'crossed-setpoints-after-turnover',
+        prompt: 'Your first callback since turnover: you are at an air handler\'s graphic with the facility manager. The space feels fine and nothing is in alarm, but the readout below has them worried. What is it telling you?',
+        snippet: '<pre class="quiz-snippet">AHU-1           no alarms\nSUPPLY FAN      ON, proven\nHW VALVE CMD    open\nCLG STG 1 CMD   ON\nSPACE    71.0 °F (21.7 °C)\nHTG SP   76.0 °F (24.4 °C)\nCLG SP   66.0 °F (18.9 °C)</pre>',
+        choices: [
+            { id: 'a', text: 'A failed space sensor: the program is answering a temperature that\'s wrong.' },
+            { id: 'b', text: 'A hot-water valve leaking through: cooling is fighting heat nobody asked for.' },
+            { id: 'c', text: 'A crossed setpoint pair: heating is above cooling, so both calls are honest.', correct: true },
+            { id: 'd', text: 'A welded compressor relay: the stage stays on against the program\'s call.' }
+        ],
+        explain: 'Every command on that screen is doing what its own setpoint asks: a 71 °F (21.7 °C) space is well under the 76 °F (24.4 °C) heating setpoint, so the hot-water valve opens, and well over the 66 °F (18.9 °C) cooling setpoint, so the compressor runs. The setpoints are crossed, which happens more often than you would think once both sit on a front end, sometimes on purpose: cooling means cold, the reasoning goes, so its number belongs on the bottom, but a cooling setpoint is the temperature above which cooling starts, not a temperature the cooling makes. Nothing on the machine is broken: the valve and the stage are both <em>commanded</em> on, which rules out a valve leaking past a closed command and a relay stuck past an off one, and the space reading agrees with a room that feels fine. How to set that front end up from here has no house answer; it is a design judgement that turns on who uses it and how well they know it.',
+        learnMore: { href: '/simulators/ddc-workbench.html#ddcw-fold-setpoints', label: 'DDC Workbench — Setpoints and the customer\'s hands' },
+        tags: ['troubleshooting', 'ahu', 'configuration']
+    },
+
+    // ── Commissioning: which end of a full trend log survived (gotcha) ──
+    {
+        type: 'gotcha',
+        id: 'full-trend-log-kept-first-days',
+        prompt: 'Day 14 of functional testing. The commissioning agent sits down with you to review the air handler\'s BACnet trend logs and finds every one reads like the readout below. What decided that the logs kept the start of the test rather than its latest days?',
+        snippet: '<pre class="quiz-snippet">TODAY         day 14\nEVERY AHU-1 TREND LOG:\n  interval    5 min\n  records     1000 of 1000\n  oldest      day 1  08:00\n  newest      day 4  19:15\nCONTROLLER    no restarts</pre>',
+        choices: [
+            { id: 'a', text: 'The logs overwrite when full: the early days are the records they kept.' },
+            { id: 'b', text: 'The logs are set to stop when full: each recorded from empty, then quit.', correct: true },
+            { id: 'c', text: 'The 5-minute interval: it ran every log through its whole buffer by day 4.' },
+            { id: 'd', text: 'A controller restart on day 4: it came back with every log disabled.' }
+        ],
+        explain: 'A full log does one of two things, and its <code>Stop_When_Full</code> property decides which: stop logging, or carry on by overwriting its oldest record. A log that overwrites always holds the newest stretch, so on day 14 it would run up to day 14 and reach back as far as its records go; these hold day 1 to day 4, every one at its full count with nothing since, which is a log that recorded from empty until it filled and then stopped. The interval, with the record count, sets how many days a full log covers in either mode, not which end of the test it keeps, and a controller with no restarts rules a restart out.',
+        learnMore: { href: '/tools/trend-capacity-planner.html', label: 'Trend Capacity Planner' },
+        tags: ['troubleshooting', 'commissioning', 'trends']
     },
 
     // ── Method: change-one-thing discipline ───────────────

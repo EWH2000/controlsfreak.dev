@@ -18272,6 +18272,9 @@ its first use. That wave is also the first whose drafters carry
 PR #716's line, so it cannot tell the two changes apart.
 *(2026-12-15: first use, PR #719. No new drill question of the ninth
 wave was sent back as a repeat; the count is in #366.)*
+*(2026-12-15: second use, PR #721. Two questions written to the
+owner's frame of a day beside one person; neither was sent back.
+#368.)*
 
 **Leftovers.**
 
@@ -18488,5 +18491,83 @@ paragraph should now point at: the Air Balancing lesson
 (`education/air-balancing.html`) has a section on proportional
 balancing, for the air side. Not changed in PR #720, which is a
 launch and its record.
+
+Open, LOW.
+
+### 368. The tenth quiz wave: the owner's frame of a day beside one person, first use *(noticed 2026-12-15 by a read-only scout, the lane's reviewer, a blind read and the assistant; each LOW)*
+
+PR #721 adds two questions to the Troubleshooting drill, which
+brings it to 15. Both are in the frame the owner proposed on
+2026-12-15 (rulings section 46): a question that puts the reader
+beside one person on one important day.
+
+**Before the lane, a scout.** A read-only agent checked the idea
+against the site first:
+
+- No drill built a question around a balancer, a commissioning
+  agent, a general contractor or an owner.
+- What the pages can source is uneven. `education/air-balancing.html`
+  covers a balancer's day and has no quiz bank. A commissioning
+  agent gets passing mentions (`education/coil-selection.html`,
+  `education/air-balancing.html`). A customer changing setpoints
+  gets one paragraph, in the `ddcw-fold-setpoints` section of
+  `simulators/ddc-workbench.html`. A general contractor is in no
+  lesson, tool or simulator.
+- It weighed fifteen candidate questions, five for each short drill.
+  Its verdict for Troubleshooting was yes, from the site's own
+  pages; this wave built two of its candidates there. For Controller
+  Swap and Surviving Your First Months its verdict was that they
+  need facts from the owner; three are put to him on the board. The
+  candidates and the facts they need are kept by the assistant
+  outside the repository.
+- On 2026-12-15 six lessons had no quiz bank: `air-balancing`,
+  `bacnet-services`, `bacnet-vs-modbus`, `bus-section-isolation`,
+  `coil-selection` and `dedicated-outdoor-air`.
+
+**What ran.** Counted from the run journal: 2 drafted and 2 kept.
+One review round, no must-fix, six notes, and 7 evidence rows
+covering both questions. 2 agents, both on Opus, before the last
+read. Six specs passed on the final text, 146 tests in all:
+`quiz-banks`, `quiz-choice-length`, `quiz-tf-balance`,
+`metric-spans`, `link-integrity` and `quiz-selection`. Both
+questions were rendered at 390 wide, question and reveal, and each
+snippet fits. The render script flags the degree sign in the first
+snippet as non-ASCII; older snippets on `main` carry one too.
+
+**The drill test (#364).** The lane named `controls-commissioning`
+`trend-buffer-wrap-hours` as the nearest older question to the
+trend one. A blind read of an earlier head of the branch added, for
+the setpoints one, `wiresheet-traces` `wst-limit-clamps-swapped` (a
+pair set in the wrong order, with nothing broken), which the lane
+had not named. Its verdict on each was that the new question does
+work the older one does not.
+
+**Changed after the lane's review,** and so read again in the PR's
+final head:
+
+- The keyed choice of `crossed-setpoints-after-turnover` opens with
+  "A " like its three neighbours (the lane reviewer's note). It is
+  76 characters among 75, 77 and 73.
+- Its prompt no longer says the facility manager "has had front-end
+  access since turnover day" (a note of both readers): with the
+  clause, the prompt and the choices alone pointed at the key. The
+  header comment follows. The question is still on the easy side,
+  since its snippet shows the two setpoints on neighbouring lines.
+- `html/practice/troubleshooting.html` lists the Trend Capacity
+  Planner among its related tools, because
+  `full-trend-log-kept-first-days` points its `learnMore` there.
+
+**Left as they are** (the lane reviewer's other four notes):
+
+- The snippet of `crossed-setpoints-after-turnover` has its values
+  in two columns.
+- Its `learnMore` lands on `#ddcw-fold-setpoints`, a closed
+  `<details>`: the reader arrives at the summary and has to open it.
+  No other bank links a fold of that page.
+- In `full-trend-log-kept-first-days` the choice that says the logs
+  overwrite refutes itself for a reader who knows what overwriting
+  means.
+- The Trend Capacity Planner's scope note has no id, so that
+  question's `learnMore` links the top of the page.
 
 Open, LOW.
