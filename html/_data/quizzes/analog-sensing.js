@@ -13,9 +13,10 @@
 // arithmetic) use different numbers and a diagnosis framing so the two
 // banks drill different muscles.
 //
-// Later growth round: the slope-and-offset form of the scaling line,
-// scaling versus calibration, the 2-10 V live-zero variant, and a
-// signal above range max.
+// Later growth: the slope-and-offset form of the scaling line,
+// scaling versus calibration, the 2-10 V live-zero variant, a signal
+// above range max, and what a percent-of-full-scale accuracy spec
+// costs on a too-generous range.
 // Every learnMore anchors the section that teaches the idea
 // (ranges-scaling, live-zero, railed); none needed a parent fallback.
 
@@ -230,5 +231,18 @@ module.exports = [
         explain: 'Above 20 mA is the mirror image of the live-zero space: a real transmitter saturates just above full scale, so a reading out there is not a trustworthy measurement. Treat it as railed or faulted, and at best a ceiling that says the truth is at least range max. It is not the same story as 0 mA, which points at a dead loop, and a zero trim cannot cure it.',
         learnMore: { href: '/education/analog-sensing.html#railed', label: 'Analog Sensing — railed signals' },
         tags: ['analog-sensing', 'signals', 'railed', 'failure-modes']
+    },
+
+    // ── Railed: the price of too much headroom ────────────
+    {
+        type: 'numeric',
+        id: 'full-scale-error-ratio',
+        prompt: 'Two duct-static transducers carry the same accuracy spec, written as a percent <em>of full scale</em>. One is ranged 0&ndash;2.5 in. w.c. (0&ndash;625 Pa), the other 0&ndash;10 in. w.c. (0&ndash;2500 Pa), and both read a duct holding <strong>1.5 in. w.c.</strong> (375 Pa). At that reading, the 0&ndash;10 unit\'s allowed error is how many times the 0&ndash;2.5 unit\'s?',
+        answer: 4,
+        tolerance: 0.1,
+        unit: 'times',
+        explain: 'A percent of full scale is a fixed band sized by the range max, not by the reading: the same percent of 10 is <code>10 / 2.5 = <strong>4</strong></code> times the band it makes of 2.5, wherever the duct sits. Both units read the same 1.5 in. w.c., so the 0–10 unit\'s band is four times as large a share of that reading too. An answer of 1 takes "same spec" to mean "same accuracy", which would hold only for a spec written as a percent of the reading. That is the cost of the too-generous range: normal operation sits in the bottom sixth of the 0–10 scale, where a full-scale band becomes a large fraction of the reading.',
+        learnMore: { href: '/education/analog-sensing.html#railed', label: 'Analog Sensing — railed signals' },
+        tags: ['analog-sensing', 'signals', 'railed', 'range-selection']
     }
 ];
