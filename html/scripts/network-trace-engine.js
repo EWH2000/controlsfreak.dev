@@ -1,6 +1,6 @@
 // ──────────────────────────────────────────────────────────────────────
 // network-trace-engine.js — Level 4, "Trace it out", of the find-the-fault
-// game on /simulators/network-fault-isolation.html. Six calls at six
+// game on /simulators/find-a-fault.html. Six calls at six
 // made-up depots built from one set of plans. Each depot's trunk has one
 // break, and nobody has a drawing of the wire. The player reads the
 // supervisor's list (who is offline, and every address), the plan, the
@@ -448,7 +448,7 @@
 //   bare TypeError, and when act throws on it the shift is as it was,
 //   since act makes every read before its first change.
 //
-// Consumers: simulators/network-fault-isolation.html (a hidden page).
+// Consumers: simulators/find-a-fault.html (a hidden page).
 // Tests: tests/network-trace-engine.spec.js (pure-Node vm loader, with
 // network-isolation-engine.js loaded first in the same context).
 // ──────────────────────────────────────────────────────────────────────
