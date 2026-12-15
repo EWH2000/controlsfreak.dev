@@ -187,7 +187,7 @@ module.exports = [
     {
         type: 'gotcha',
         id: 'scaling-vs-calibration-trim',
-        prompt: 'A 0&ndash;250 psi transmitter reads a touch high against a reference gauge at one known pressure. Both endpoints in the software already match the nameplate. What is the right move?',
+        prompt: 'A 0&ndash;250 psi transmitter reads a touch high against a reference gauge at one known pressure. Here is the point config. What is the right move?',
         snippet: '<pre class="quiz-snippet">nameplate: 0-250 psi\n           4-20 mA\nscale:     4 mA  →   0 psi\n           20 mA → 250 psi\nsymptom:   reads a touch high\n           at one known point</pre>',
         choices: [
             { id: 'a', text: 'Leave the scale alone and apply a calibration trim against the reference.', correct: true },
@@ -204,7 +204,7 @@ module.exports = [
     {
         type: 'tf',
         id: 'under-range-not-only-zero',
-        prompt: 'A 4&ndash;20 mA point\'s raw signal reads <strong>3.4 mA</strong>. It isn\'t zero, but it is still below where a healthy measurement lives, so it should be treated as a fault rather than a very low reading.',
+        prompt: 'A 4&ndash;20 mA point\'s raw signal reads <strong>3.4 mA</strong>. Even though it is not 0 mA, it should be treated as a fault rather than as a very low reading.',
         answer: true,
         explain: 'The fault space is everything under the live zero, not only 0 mA. Transmitters declare under-range at about 3.8 mA, so 3.4 mA sits beneath the line where a real measurement can land. Scaled linearly it would show a slightly negative value, or sit clamped at range-min on a front end that clamps. Either way the raw reading says to go look at the loop instead of trusting the graphic.',
         learnMore: { href: '/education/analog-sensing.html#live-zero', label: 'Analog Sensing — live zero' },
