@@ -7415,6 +7415,17 @@ the reply he answered, and he did not comment on any level.
     briefs, and with their pictures and reviews where there were any.
     Widening the tight halls on the plan is a change to the plan and its
     tests, and was not tried.
+- **The name and the address are settled, and a launch comes before
+  more levels (2026-12-14). Nothing is renamed or moved yet.** The
+  name is his: "Find a Fault", with the subtitle "BACnet Network
+  Troubleshooting Game". The page moves to
+  `/simulators/find-a-fault`: "I agree with your lean on where it
+  should live." Of the order he wrote "I want to build more levels
+  but I think I'd rather launch first", and then "get the find a
+  fault game ready for launch". His messages and how each was read
+  are in rulings section 45. The launch list is in
+  `docs/codebase-issues.md` #358 and #360. The launch itself takes
+  his word.
 - **Level 4's second version is built: a ladder of six depots, a boss
   to call, a plan that fills in. Built hidden 2026-12-11 (PR #713),
   with the sketch's colours as he picked them (PR #712, 2026-12-10).**

@@ -18035,3 +18035,164 @@ What the review of the last commit (the cut) noted:
   boss who names on each of 3,000 calls.
 
 Open, each LOW.
+
+### 363. A cheaper drafter tried on the seventh bank wave, and the wave's leftovers *(noticed 2026-12-14 by the drafters, fixers and blind reviewers of PR #716; each LOW, take opportunistically)*
+
+**The trial.** The owner suggested that "question generation can be
+done with a cheap model and then a reviewer can check" (rulings
+section 45). The six banks of this wave were drafted on Sonnet.
+Reviews and fixes stayed on Opus, as on every wave. The drafter's
+brief was the one the Opus drafters had been given, unchanged.
+Counted from each wave's own run journal:
+
+- **Nov 28 (PR #681), Opus drafts.** 29 drafted. Round 1 sent back
+  13 items on 12 questions, 1 for repeating questions
+  (`landed-outputs-power-source`, two of its bank's questions put
+  back together). 1 bank of 6 was clean in round 1. The fixers cut
+  1 draft and wrote its replacement. 28 agents.
+- **Dec 1 (PR #699), Opus drafts.** 30 drafted. Round 1 sent back 12
+  items on 12 questions, 1 for repeating a question. No bank was
+  clean in round 1. The fixers cut 1 draft and wrote its
+  replacement. 36 agents.
+- **Dec 1 (PR #700), Opus drafts.** 26 drafted. Round 1 sent back 8
+  items on 8 questions, 1 for repeating a question
+  (`liquid-line-off-chart`). 2 banks of 6 were clean in round 1. The
+  fixers cut 2 drafts and wrote their replacements. 26 agents.
+- **Dec 14 (PR #716), Sonnet drafts.** 29 drafted. Round 1 sent back
+  21 items on 20 questions, 9 for repeating a question. No bank was
+  clean in round 1. The fixers cut 11 drafts and wrote their
+  replacements. 34 agents.
+
+What this wave's 21 items were:
+
+- **Nine: the question was already asked**, in its own bank or in a
+  neighbouring one. Four were in the Sequencing Scenarios drill,
+  against the Economizers and Equipment Staging banks
+  (`economizer-oa-percent`, `economizer-worst-case-limit`,
+  `economizer-stuck-damper-trend`, `standby-never-runs`). Two were
+  in Controls Commissioning (`ai-parked-at-bottom-of-range`,
+  `unoccupied-mode-whole-response`). One each was in VFDs
+  (`vfd-cube-law-70`), Unit Identification (`aid-fan-coil-graphic`)
+  and Modbus Basics (`scale-tenths-raw-value`, against the Modbus
+  Decoding bank). All nine were cut.
+- **Eight: the answer could be found without the lesson**, from the
+  prompt's wording, from the shape or length of a choice, or from
+  an older question in the same bank.
+- **Four others:** a keyed choice with a false clause in it, a
+  numeric tolerance that marked a correctly rounded answer wrong, an
+  explanation at odds with its lesson, and a prompt that left a
+  wrong choice arguable.
+
+What the last read found. Before the wave was pushed, three readers
+who had seen none of it read the assembled branch. They sent back
+five questions. All five were Sonnet drafts that their bank's own
+reviews had passed, each with the weakness written down as a note;
+the last readers judged that a reader could pick the key from it
+alone.
+
+- **Cut:** `aid-nameplate-electrical` (its keyed choice was the only
+  electrical one, so "wire and breaker" in the prompt picked it),
+  `under-range-not-only-zero` (the explanation of
+  `clamped-min-check-raw`, earlier in the bank, states its answer)
+  and `three-jobs-controls-testing-tools` (it could be worked out by
+  elimination).
+- **Reworded:** the prompt of `vfd-scaling-param-group` no longer
+  says "speed reference", which named the keyed group. The
+  explanation of `illegal-data-value-0x03`, a question already on
+  the site, no longer says what `0x01` means, which
+  `exception-illegal-function-fc06` keys on.
+
+So 15 of the 29 Sonnet drafts ship, beside the 11 questions the Opus
+fixers wrote: 26 new questions. Unit Identification, Analog Sensing
+and Controls Commissioning stop at 14. This entry does not count
+what the last reads of the earlier waves found, so this step has
+nothing to stand beside.
+
+What it cost. Only the six drafts ran on the cheaper model. Every
+bank then needed a fix round and five of the six needed two, and the
+Opus fixers wrote 11 of the 26 questions that ship. The agent count
+is in the range of the waves before it. On this wave the cheaper
+drafts saved little, if anything.
+
+What the trial does not show. It is one wave of six banks. The
+brief was written for Opus and never told the drafter to read the
+banks next door: only the reviewer's brief named them. The
+Sequencing Scenarios drill draws on lessons that have banks of
+their own, which is where a drafter that does not read those banks
+repeats them, and all five of its drafts were replaced.
+
+What changed. `.claude/workflows/quiz-bank-growth.js` drafts on Opus
+unless `args.draftModel` is `'sonnet'`, and its drafter's brief now
+says to read every bank that points at a source lesson before
+writing. A second trial should hand the cheaper drafter that brief,
+on banks paired with one lesson before any drill.
+
+**Leftovers.** What the wave's agents raised and the merge did not
+need.
+
+- **Give-aways between questions.** Each needs both questions drawn
+  into one run. The explanations of `aid-cooling-call-probe` and
+  `aid-announce-itself` cue each other's keyed choices. The last
+  clause of `aid-site-names`'s explanation restates the keyed
+  choice of `aid-three-questions`. `vfd-ground-fault-cause`'s
+  explanation answers `vfd-undervoltage-cause`. A wrong choice of
+  `vfd-motor-current-trend` restates the keyed idea of
+  `vfd-run-status-feedback`.
+- **Modbus Basics leans on exception responses.** 5 of its 15
+  questions are on them, and three share one pattern: a `0x8x`
+  byte, then read the code byte.
+- **Notes the reviewers classed as advisory, left as they were.**
+  `slope-psi-per-ma` uses the lesson's own worked numbers, so it can
+  be answered from memory, and its exact answer, 15.625, has the
+  shape the number box reads two ways; the tolerance takes 15.6 and
+  15.63. `aid-site-names` says "still does not settle", which leans
+  True. The prompt of `vfd-ground-fault-cause` defines the fault.
+  `vfd-bypass-still-variable` asks "What is wrong with that
+  thinking?", which rules out the one choice that would make the
+  tech right. `good-override-still-gets-logged-and-cleared` is a
+  true statement close to one lesson sentence.
+  `master-slave-same-wire` does not say which transport either
+  manual covers. `economizer-enthalpy-warmer-oa` is one step from a
+  sentence of the Psychrometrics Basics lesson.
+  `economizer-non-integrated-read` overlaps the Economizers bank's
+  `eco-integrated`, as an application of it.
+  `two-ten-volt-live-zero` overlaps Commanding Actuators'
+  `why-2-10-exists`, from the reading side.
+  `above-range-max-signal`'s explanation calls the space above
+  20 mA "the mirror image of the live-zero space", a framing the
+  lesson does not use.
+- **Snippet lines over the 30-character guide.** One line of
+  `economizer-non-integrated-read` is 35 characters and one line of
+  `exception-illegal-function-fc06`, the request, is 32. Neither box
+  scrolled sideways when rendered 390 px wide.
+- **Older snippets in these banks still carry characters outside
+  ASCII:** `aid-paper-lies-gotcha`, `config-span-mismatch`,
+  `vfd-wont-run-from-bms`, `bo-command-and-watch-the-equipment`,
+  `hardwired-trip-must-act-on-its-own` and `economizer-low-limit`.
+  The new snippet's arrow was replaced with "->". This is the last
+  item of #354 again: whether a phone draws them depends on its
+  fallback font, which was not checked.
+- **The VFDs lesson's "Bypass Arrangements" heading has no id**
+  (`html/education/vfds.html`), so `vfd-bypass-still-variable`
+  links to `#fault-codes`, the section before it. The bank's header
+  comment calls that "the nearest parent"; it is a sibling.
+- **Header comments that say a little more than the questions do.**
+  Analog Sensing's "Every learnMore anchors the section that
+  teaches the idea" is true of the new ones only. Modbus Basics'
+  section comment names "the bit tables" and "the remaining
+  exception codes", and the new questions cover coils and
+  exceptions `0x01` and `0x04`. Sequencing Scenarios' header says
+  questions the Economizers and Equipment Staging banks ask "are
+  left to them", and one new question applies one of theirs.
+- **True/false across the site still leans False.** After this wave
+  67 of the 115 true/false questions are keyed False.
+- **From the last read's notes.** `aid-nameplate-mismatch` dropped
+  the lesson's condition that the schedule has never heard of the
+  model, so as written the mismatch could also mean the stencil is
+  on the wrong cabinet; no choice says that, so the key stands. The
+  Modbus Basics explanations name each other's exception codes, a
+  pattern the new questions extend. The Unit Identification page's
+  intro lists the quiz's topics and does not name nameplates or the
+  people on site.
+
+Open, LOW.
