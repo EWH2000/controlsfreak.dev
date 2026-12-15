@@ -3,8 +3,8 @@
 // THE PAGE WAS BUILT HIDDEN, AND THIS FILE WAS ITS ONLY COVER. Launched,
 // it carries a `canonical` and sits in tests/pages.js, so smoke.spec.js,
 // responsive.spec.js and contrast-sweep.spec.js render it with every
-// other page: they load it and sweep it, they do not play it. Everything
-// the game does is still held here and nowhere else, so a check left out
+// other page: they load it and sweep it, they do not play it. Playing
+// the page is still held here and nowhere else, so a check left out
 // here is a check nobody runs. Tests 1 to 3 pin the launched status
 // itself, from the source and the build output: the canonical, no
 // noindex, the sitemap, the search index, the Simulators menu, the
@@ -146,8 +146,9 @@ const FRONTMATTER = [
     'nav: simulators',
 ].join('\n');
 // Where the page is, once launched: the clean form every crawl signal
-// carries, the .html form the site's own links and search index use, and
-// the two titles.
+// carries, its title as the search index lists it, and its label in the
+// Simulators menu. (URL_PATH, above, is the .html form the site's own
+// links and search index use.)
 const CLEAN_URL = 'https://controlsfreak.dev/simulators/find-a-fault';
 const TITLE_CLEAN = 'Find a Fault — BACnet Network Troubleshooting Game';
 const NAV_LABEL = 'Find a Fault';
@@ -2219,16 +2220,6 @@ async function hatchInk(page, svgSel, ids) {
         expect(still, svgSel + ': the drawing held its place through the shots').toBe(true);
         return geo.rows.map((r, i) => Object.assign({}, r, out.rows[i]));
     }
-}
-
-function walkHtml(dir) {
-    const out = [];
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-        const p = path.join(dir, e.name);
-        if (e.isDirectory()) out.push(...walkHtml(p));
-        else if (e.name.endsWith('.html')) out.push(p);
-    }
-    return out;
 }
 
 // ══════════════════════════════════════════════════════════════════════
