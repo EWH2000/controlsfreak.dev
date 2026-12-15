@@ -29,21 +29,21 @@
 // Hydronic Balancing's diagnosis table).
 //
 // Others put the reader beside one person on one day of the job. On a
-// first callback after turnover, a facility manager with front-end
-// access shows you an air handler opening its hot-water valve under a
-// running compressor with no alarm: the heating setpoint sits above the
-// cooling setpoint and nothing on the machine is broken (the DDC
-// Workbench's setpoints fold, the paragraph on two setpoints in a
-// customer's hands). That page leaves the remedy a design judgement
-// with no house answer, so the explain keys the diagnosis only, and the
-// overlap is wide enough that no deadband convention changes it. On day
-// 14 of functional testing, a commissioning agent's trend review finds
-// every log full and holding only its first days: which end of the
-// history survived names a log set to stop when full rather than one
-// that overwrites its oldest record (the Trend Capacity Planner's Scope
-// note, which carries no id, so its learnMore links the page; it does
-// not repeat controls-commissioning's trend-buffer-wrap-hours, which
-// assumes an overwriting log and computes how far back it reaches).
+// first callback after turnover, a facility manager shows you an air
+// handler opening its hot-water valve under a running compressor with
+// no alarm: the heating setpoint sits above the cooling setpoint and
+// nothing on the machine is broken (the DDC Workbench's setpoints fold,
+// the paragraph on two setpoints in a customer's hands). That page
+// leaves the remedy a design judgement with no house answer, so the
+// explain keys the diagnosis only, and the overlap is wide enough that
+// no deadband convention changes it. On day 14 of functional testing, a
+// commissioning agent's trend review finds every log full and holding
+// only its first days: which end of the history survived names a log
+// set to stop when full rather than one that overwrites its oldest
+// record (the Trend Capacity Planner's Scope note, which carries no id,
+// so its learnMore links the page; it does not repeat
+// controls-commissioning's trend-buffer-wrap-hours, which assumes an
+// overwriting log and computes how far back it reaches).
 
 module.exports = [
     // ── Comms: BACnet won't discover ──────────────────────
@@ -245,12 +245,12 @@ module.exports = [
     {
         type: 'gotcha',
         id: 'crossed-setpoints-after-turnover',
-        prompt: 'Your first callback since turnover: you are at an air handler\'s graphic with the facility manager, who has had front-end access since turnover day. The space feels fine and nothing is in alarm, but the readout below has them worried. What is it telling you?',
+        prompt: 'Your first callback since turnover: you are at an air handler\'s graphic with the facility manager. The space feels fine and nothing is in alarm, but the readout below has them worried. What is it telling you?',
         snippet: '<pre class="quiz-snippet">AHU-1           no alarms\nSUPPLY FAN      ON, proven\nHW VALVE CMD    open\nCLG STG 1 CMD   ON\nSPACE    71.0 °F (21.7 °C)\nHTG SP   76.0 °F (24.4 °C)\nCLG SP   66.0 °F (18.9 °C)</pre>',
         choices: [
             { id: 'a', text: 'A failed space sensor: the program is answering a temperature that\'s wrong.' },
             { id: 'b', text: 'A hot-water valve leaking through: cooling is fighting heat nobody asked for.' },
-            { id: 'c', text: 'Crossed setpoints: heating is set above cooling, so both calls are honest.', correct: true },
+            { id: 'c', text: 'A crossed setpoint pair: heating is above cooling, so both calls are honest.', correct: true },
             { id: 'd', text: 'A welded compressor relay: the stage stays on against the program\'s call.' }
         ],
         explain: 'Every command on that screen is doing what its own setpoint asks: a 71 °F (21.7 °C) space is well under the 76 °F (24.4 °C) heating setpoint, so the hot-water valve opens, and well over the 66 °F (18.9 °C) cooling setpoint, so the compressor runs. The setpoints are crossed, which happens more often than you would think once both sit on a front end, sometimes on purpose: cooling means cold, the reasoning goes, so its number belongs on the bottom, but a cooling setpoint is the temperature above which cooling starts, not a temperature the cooling makes. Nothing on the machine is broken: the valve and the stage are both <em>commanded</em> on, which rules out a valve leaking past a closed command and a relay stuck past an off one, and the space reading agrees with a room that feels fine. How to set that front end up from here has no house answer; it is a design judgement that turns on who uses it and how well they know it.',
