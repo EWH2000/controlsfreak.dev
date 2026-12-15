@@ -187,7 +187,7 @@ module.exports = [
         id: 'aid-site-names',
         prompt: 'A building engineer who has worked the site for years calls a unit by the same name the BMS graphic gives it. That agreement still does not settle what the unit is.',
         answer: true,
-        explain: 'True. The people on site are supposed to be the living documentation, but they learned the names from the same graphics, so they inherit the same confusion. One source repeated twice is still one witness. The cabinet settles it: where it sits, what is inside, and where its air comes from and goes.',
+        explain: 'True. The people on site are supposed to be the living documentation, but they may have learned the names from that same graphic, and where it is wrong they inherit the same confusion. A name that may share the graphic\'s origin is not a second, independent witness. The cabinet settles it: where it sits, what is inside, and where its air comes from and goes.',
         learnMore: { href: '/education/air-unit-identification.html#paper-lies', label: 'Unit Identification — When the Paper Lies' },
         tags: ['forced-air', 'identification', 'documentation']
     },
