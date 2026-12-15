@@ -8,6 +8,25 @@
 // IN and OUT, not memorizing one fix. Explanations are inline; learnMore
 // points only at pages that exist and genuinely cover the concept behind
 // the symptom.
+//
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset (buildQueue() in quiz-engine.js). Coverage runs
+// symptom by symptom: a device that pings but won't discover from
+// another subnet, a Modbus exception, a garbled float, low ΔT, an
+// air-bound coil, superheat and subcooling read for direction, drives
+// that trip on a start or run at zero hertz, and the change-one-thing
+// habit. The questions added later each set two sources against each
+// other, two lessons or two sections of one: a superheat point that
+// wraps when its signed value is read unsigned (Modbus Decoding's
+// signed and scaling sections against the abnormal readings of
+// Superheat & Subcooling; its learnMore goes to the scaling section,
+// where the signed-and-scaled misread is taught), a drive whose motor
+// data still describes a motor that was replaced (the VFDs lesson's
+// parameter groups against its fault table), and a pump whose new
+// drive stops short of full speed under the balancing table's row for
+// a pump at its high-speed limit (the parameter groups again, against
+// Hydronic Balancing's diagnosis table).
 
 module.exports = [
     // ── Comms: BACnet won't discover ──────────────────────
@@ -122,6 +141,23 @@ module.exports = [
         tags: ['troubleshooting', 'refrigerant', 'subcooling']
     },
 
+    // ── Refrigerant over Modbus: a superheat that wraps (gotcha) ──
+    {
+        type: 'gotcha',
+        id: 'superheat-wraps-over-modbus',
+        prompt: 'A packaged unit\'s points reach the BMS over Modbus. Its superheat point, in °F, has shown believable values all morning; now, with the compressor still running, it reads as below. What is the reading most likely telling you?',
+        snippet: '<pre class="quiz-snippet">RTU-3 via Modbus\ncompressor:  running\nsuperheat:   6553.2\nread as:     UINT16\nscale:       0.1</pre>',
+        choices: [
+            { id: 'a', text: 'A garbled poll: no superheat runs that high, so log it for the integrator and move on.' },
+            { id: 'b', text: 'The point is typed wrong in the integration: retype it, and the unit itself is fine.' },
+            { id: 'c', text: 'Superheat has slipped below zero, and on a running unit that\'s an emergency direction.', correct: true },
+            { id: 'd', text: 'Superheat is far above any target: the coil is starved, so go looking for an undercharge.' }
+        ],
+        explain: '<code>6553.2</code> is a raw <code>65532</code> with the 0.1 scale applied, the near-65535 signature of a negative number read as unsigned: superheat is a signed delta that can go below zero, so the point wants INT16, and read signed it is 65532 − 65536 = −4, a superheat of −0.4 °F (−0.2 °C). Retyping the point is right but not the end of it: on a running system a negative superheat is an emergency direction, because liquid may be getting past the evaporator toward the compressor. A starved coil reads high and believable, not a wrapped number, and filing this as a glitch throws away the one reading that matters.',
+        learnMore: { href: '/education/modbus-decoding.html#scaling', label: 'Modbus Decoding — Scaling and engineering units' },
+        tags: ['troubleshooting', 'modbus', 'superheat']
+    },
+
     // ── VFD: overcurrent on accel (gotcha) ────────────────
     {
         type: 'gotcha',
@@ -139,6 +175,22 @@ module.exports = [
         tags: ['troubleshooting', 'vfd', 'drives']
     },
 
+    // ── VFD: overcurrent after a motor swap ───────────────
+    {
+        type: 'mcq',
+        id: 'motor-swap-stale-motor-data',
+        prompt: 'A supply fan\'s failed motor was replaced last week with a healthy motor, the closest match the supplier had in stock. Since then its drive has tripped on overcurrent at modest load, long after the fan reached speed. Which is the likeliest cause?',
+        choices: [
+            { id: 'a', text: 'A drive cooling fan that has quit, letting the drive\'s heatsink run hot.' },
+            { id: 'b', text: 'The drive\'s motor data, still describing the motor that came out.', correct: true },
+            { id: 'c', text: 'Line voltage that sags each time the new motor picks up its load.' },
+            { id: 'd', text: 'An accel ramp too short to bring the new motor\'s rotor up to speed.' }
+        ],
+        explain: 'The drive sizes its current limit, and the model it builds of the motor, from motor data someone copied in off the nameplate: full-load amps, rated voltage, frequency and speed. That data is entered once at commissioning and rarely touched again, so after a swap to a motor that is only a close match it still describes the one that came out, and wrong motor data is one of the usual causes of an overcurrent trip at modest load (the other way it goes wrong is a drive that quietly cooks the motor). An overheating drive trips its own category, drive overtemp, and a sagging line trips undervoltage. A ramp that is too short trips during acceleration, and these trips come long after the fan is up to speed.',
+        learnMore: { href: '/education/vfds.html#parameter-groups', label: 'VFDs — The Parameter Groups Every Drive Has' },
+        tags: ['troubleshooting', 'vfd', 'drives']
+    },
+
     // ── VFD: run command vs speed reference ───────────────
     {
         type: 'mcq',
@@ -153,6 +205,23 @@ module.exports = [
         explain: 'A drive takes two independent commands: a <strong>run/enable</strong> (start) and a <strong>speed reference</strong> (how fast). They come from different places — run might be a hardwired contact or a BACnet binary, while the reference is a 0-10 V / 4-20 mA / network analog. A drive can be commanded to run and faithfully run at <em>0 Hz</em> because its speed reference is zero or missing — and a proof-of-run that just watches the run relay will happily report "running." The fix is to check the <em>reference</em> source and value, not the start logic. This run-vs-reference split is the single most common "it says it\'s on but nothing moves" trap on drives.',
         learnMore: { href: '/education/vfds.html#run-vs-speed', label: 'VFDs — run command vs speed reference' },
         tags: ['troubleshooting', 'vfd', 'drives']
+    },
+
+    // ── VFD × hydronics: a pump short of full speed (gotcha) ──
+    {
+        type: 'gotcha',
+        id: 'new-drive-short-of-full-speed',
+        prompt: 'A heating-water pump\'s drive was replaced last month. Since then the top floors run cold on winter mornings, when the BMS drives the pump\'s speed reference to 100 % and the index-circuit DP still sits below setpoint. What do the readings below point to first?',
+        snippet: '<pre class="quiz-snippet">HW PUMP DRIVE (new)\nspeed ref:    100 %\noutput:       45.0 Hz\nindex DP:     below setpoint\nnear floors:  comfortable\nfar floors:   cold</pre>',
+        choices: [
+            { id: 'a', text: 'Flow distribution: the near floors take more than design and starve the far ones.' },
+            { id: 'b', text: 'The new drive\'s setup: at a 100 % command it stops at 45 Hz, short of full speed.', correct: true },
+            { id: 'c', text: 'The system curve: the work last month moved it, so the old balance is now void.' },
+            { id: 'd', text: 'Air at the high point: the top-floor coils are air-bound and pass little water.' }
+        ],
+        explain: 'At a 100 % command the BMS is asking for all the pump has, which across the line is 60 Hz in the U.S., and this drive stops at 45. Where a drive tops out is its own setup, not the water\'s: the references-and-sources group holds the maximum frequency, the scaling that maps an analog command to a Hz range, and the speed-reference source. Held short of speed the pump makes less pressure, so the far floors, the loads most vulnerable when system pressure drops, starve first, and that is why it reads like a classic unbalanced loop. The balancing table\'s pump-at-its-high-speed-limit row takes that limit to be the pump\'s real one, its after-maintenance row is about work on what the water flows through, which a drive is not, and air in a coil can\'t cap a pump at 45 Hz: set the drive right before anyone re-walks the riser with a manometer.',
+        learnMore: { href: '/education/vfds.html#parameter-groups', label: 'VFDs — The Parameter Groups Every Drive Has' },
+        tags: ['troubleshooting', 'vfd', 'hydronics']
     },
 
     // ── Method: change-one-thing discipline ───────────────
