@@ -32,6 +32,19 @@
 // into default runs. Setting Questions to All presents every question,
 // in bank order.
 //
+// COVERAGE, by idea rather than by lesson: the permissive chain and
+// the sense each safety reports in, the trip latch and its reset, the
+// band-edge cluster, the reset chain and its clamp (with an alarm
+// tapped ahead of the clamp), the SELECT that switches setpoints
+// (its two value wires swapped under an honest mode bit), derived
+// setpoints that fan out, scaling and binary-input polarity configured
+// off the sheet, and the reading habits a trace runs on (the grey
+// branch, what a permitting chain proves, pruning with a healthy
+// sibling). The swapped SELECT and the tapped alarm came in when the
+// bank grew; each sits at the end of its section (red herrings, then
+// configuration), and neither one's explain answers a question drawn
+// after it.
+//
 // FIGURES: three questions carry a `figure` — the kebab-case id of a
 // hidden <svg> in the static figure bank on practice/wiresheet-traces.html.
 // Reserved for the questions where TOPOLOGY is the puzzle (which pin a
@@ -85,6 +98,21 @@ module.exports = [
         explain: 'The two safeties report in opposite senses, which is normal and is exactly what makes this sheet dangerous. The freeze stat is normally closed, so healthy reads TRUE and it belongs on the AND raw. The smoke detector is a trip-sense contact, so healthy reads FALSE and it is the one that needs inverting. The NOT is on the wrong leg — it turns the freeze stat\'s healthy TRUE into a FALSE and holds the permit down, which is the complaint you were called for. The important half of this question is the fix. Deleting the NOT does not even start the unit, because the smoke input\'s healthy FALSE now holds the permit down. It also silently converts the smoke interlock into an <em>enable</em>: a genuine trip reading TRUE would satisfy it. The NOT does not need removing, it needs moving. A safety fault that presents as a nuisance is the most likely one to get "fixed" wrong, because the tempting fix is the one that looks like it removes the fault.',
         learnMore: { href: '/education/boolean-logic-latches.html', label: 'Boolean Logic & Latches — permissive chains' },
         tags: ['wiresheet-traces', 'logic', 'inverted-safety', 'trace']
+    },
+    {
+        type: 'gotcha',
+        id: 'wst-select-pins-swapped',
+        prompt: 'A zone runs cool all through the occupied day, and its trend shows it holding warmer overnight, in setback hours, than it does at noon. A colleague has seen this shape before: "Symptoms that flip with conditions. The heating comparison is backwards." The sheet reads as below at 10:00 on an occupied weekday. Which block is lying?',
+        snippet: '<pre class="quiz-snippet">10:00, occupied weekday\nOCC (sched bit):    TRUE\nOCC SP (const):     70\nUNOCC SP (const):   65\nSELECT out:         65\nSPACE TEMP (AI):    66\nHEAT  TEMP &lt; SP:    FALSE\nHEAT CALL (BO):     OFF</pre>',
+        choices: [
+            { id: 'a', text: 'The heating comparison: a reversed test flips the symptoms, so the call runs backwards.' },
+            { id: 'b', text: 'The schedule bit: it is inverted, so the zone sits in setback by day and occupied at night.' },
+            { id: 'c', text: 'The SELECT itself: it is stuck passing its setback input, whatever its bit is saying.' },
+            { id: 'd', text: 'The SELECT\'s wiring: the setback and occupied constants are landed on each other\'s pins.', correct: true }
+        ],
+        explain: 'Walk it back from the call: given 66 against 65, FALSE is the honest answer (a reversed heating test would be calling at 66), so the first wire that disagrees with the sequence is the setpoint, 65 in occupied hours. At the SELECT, read the bit first, as the mode-switch idiom says: TRUE at 10:00 on an occupied day is honest, so a SELECT passing the setback has the setback landed on the pin that bit picks, and the occupied 70 flows on only when the bit drops at night. That is the warm overnight trend, which a SELECT stuck on its setback could never draw. A reversal is a hint, not a verdict: a backwards comparison flips with the weather, and this one flips with the clock, because the swapped wires are the two the schedule bit chooses between.',
+        learnMore: { href: '/education/setpoint-math-reset.html#select', label: 'Setpoint Math & Reset — the SELECT block' },
+        tags: ['wiresheet-traces', 'logic', 'red-herring', 'configuration']
     },
 
     // ── Inverted safety: chains that permit correctly today ────────
@@ -191,6 +219,18 @@ module.exports = [
         explain: 'The set comparator asks "is the space below B," and B is the upper edge — so it goes TRUE the moment the space drops through <strong>74 °F (23.3 °C)</strong>, two degrees above setpoint. The two B wires are crossed, and the result is worse than a shifted band: between 70 and 74 both comparators are TRUE at once, so on a set-dominant latch the call is held on across the entire band it was supposed to float in. The unit heats until the space clears 74 &mdash; and the reset comparator, watching the 70 edge, will not release it there either. Every block is honest and every constant is right; only the two wires are transposed, and the sheet still looks exactly like the band-edge idiom because it <em>is</em> the band-edge idiom. That is the argument for reading an idiom\'s pins after you name it: recognizing the shape tells you what each pin should be doing, and here the shape is what makes the fault invisible.',
         learnMore: { href: '/education/comparators-and-deadband.html', label: 'Comparators & Deadband — the band edges' },
         tags: ['wiresheet-traces', 'logic', 'configuration', 'deadband']
+    },
+    {
+        type: 'numeric',
+        id: 'wst-alarm-tapped-before-clamp',
+        prompt: 'A hot-water reset runs the outdoor-air temperature through a MULTIPLY (&times;&minus;1.0), an ADD (+190) and a LIMIT (130&ndash;180) to the HW setpoint AO; the sheet computes in °F. A low-supply alarm was added later: a SUBTRACT takes 5 off a setpoint wire, and an A &lt; B comparator alarms when the supply-water temperature, on A, falls below the SUBTRACT\'s output, on B. The SUBTRACT takes its input from the ADD\'s output pin. The coldest mornings now bring the alarm in, while the supply water sits right on the setpoint the AO is sending. Below what outdoor-air temperature does the alarm fire with the supply on setpoint?',
+        answer: 5,
+        tolerance: 0.5,
+        unit: '°F',
+        inputmode: 'numeric',
+        explain: '<strong>5 °F (&minus;15.0 °C).</strong> Below 10 °F (&minus;12.2 °C) outdoors the line asks for more than 180, so the LIMIT holds the AO at 180 and the supply sits there, while the ADD keeps climbing and the alarm reads the ADD: its threshold is 190 &minus; OAT &minus; 5, or 185 &minus; OAT, and a supply held at 180 is below that once the outdoor air is under 5. At 10 the ADD and the LIMIT only begin to part; the alarm waits until the 5 °F (2.8 °C) offset is used up. A LIMIT protects only what is wired downstream of it, so a block tapped ahead of the clamp sees the unclamped line, and the warm end has the mirror fault: past 60 outdoors the tap sinks below the 130 floor, so a real low supply would fall further before the alarm spoke.',
+        learnMore: { href: '/education/setpoint-math-reset.html#reset', label: 'Setpoint Math & Reset — a line plus a clamp' },
+        tags: ['wiresheet-traces', 'logic', 'configuration', 'reset']
     },
 
     // ── Reading habits the traps depend on ────────────────────────
