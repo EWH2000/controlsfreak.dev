@@ -1,7 +1,7 @@
 ---
 title: Find a Fault — BACnet Network Troubleshooting Game — controlsfreak.dev
 navLabel: Find a Fault
-description: A BACnet network troubleshooting game. Controllers drop offline on MS/TP trunks and IP runs; find the fault in the fewest moves, with drawings and without.
+description: A BACnet network troubleshooting game. Controllers drop offline on MS/TP trunks and IP runs; read the list, go and find the fault, with drawings and without.
 keywords: MS/TP trunk offline controllers dead trunk network fault isolation BACnet IP router switch cable break troubleshooting game practice
 nav: simulators
 noindex: true
@@ -645,7 +645,9 @@ eleventyExcludeFromCollections: true
         /* the offline hatch, in full --red. Its pattern tile clips a stroke
            centred on the tile's edge to the half inside, so a width of 3
            draws 1.5 units. That holds 3:1 against the wash, in both themes,
-           on every kind of box (WCAG 1.4.11; test 68 measures it). */
+           on both fills a box can have (WCAG 1.4.11). Test 68 of
+           tests/find-a-fault.spec.js measures it on rooms, rooftop units
+           and hall heaters. */
         .nfi-hatch-line { stroke: var(--red); stroke-width: 3; }
         .nfi-flake-sq   { fill: none; stroke: var(--amber); stroke-opacity: 0.7; stroke-width: 1; }
 
@@ -1047,7 +1049,7 @@ eleventyExcludeFromCollections: true
             <h1 class="tool-card-title">Find a Fault</h1>
         </div>
         <div class="tool-body nfi-intro">
-            <p class="page-intro" id="nfi-page-intro">A made-up building with one router, three BACnet MS/TP trunks and two IP runs. Calls come in. Read what is offline against the drawings, decide where to go, and see how few moves a shift takes you.</p>
+            <p class="page-intro" id="nfi-page-intro">A made-up building with one router, three trunks and two IP runs. Calls come in. Read what is offline against the drawings, decide where to go, and see how few moves a shift takes you.</p>
             <div class="nfi-levels" role="group" aria-label="Level">
                 <button type="button" class="nfi-level-btn" id="nfi-level-1" data-nfi-level="1" aria-pressed="true">Level 1 <span class="nfi-mid">·</span> One trunk</button>
                 <button type="button" class="nfi-level-btn" id="nfi-level-2" data-nfi-level="2" aria-pressed="false">Level 2 <span class="nfi-mid">·</span> Which network</button>
