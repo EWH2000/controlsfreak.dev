@@ -7,7 +7,9 @@
 // kebab-case and stable across edits — they namespace the
 // cf_quiz_air-unit-identification_* localStorage keys. Pairs with the
 // Unit Identification lesson; learnMore hrefs deep-link its <h2>
-// anchors. Sequential order is the lesson walk: three questions →
+// anchors. Coverage: the three questions, the five-family lineup, CV vs
+// VAV, heat-pump and fan-coil look-alikes, schedules and nameplates, and
+// the announce-itself method with its guardrails. Sequential order is the lesson walk: three questions →
 // the lineup → the paper trail → when the paper lies.
 //
 // Quiz prose is painted post-load (the units walker doesn't reach it),
@@ -93,6 +95,16 @@ module.exports = [
         tags: ['forced-air', 'identification', 'heat-pump']
     },
 
+    {
+        type: 'tf',
+        id: 'aid-fan-coil-graphic',
+        prompt: 'A two-foot (0.6 m) box above a ceiling holds a fan and a piped coil, with a grille below it. The BMS graphic draws it as an air handler. The box is still a terminal device, not an air handler.',
+        answer: true,
+        explain: 'True. A fan and a piped coil in a box that small is a fan coil: a hydronic load with a fan on it, barely any ductwork, usually no outside-air connection of its own. The graphic is a label someone typed, and the cabinet outranks it. Naming it correctly keeps you from hunting for stations it never had.',
+        learnMore: { href: '/education/air-unit-identification.html#the-lineup', label: 'Unit Identification — The Lineup' },
+        tags: ['forced-air', 'identification', 'fan-coil']
+    },
+
     // ── The paper trail ────────────────────────────────────
     {
         type: 'numeric',
@@ -119,6 +131,50 @@ module.exports = [
         learnMore: { href: '/education/air-unit-identification.html#paper-trail', label: 'Unit Identification — The Paper Trail' },
         tags: ['forced-air', 'identification', 'drawings']
     },
+
+    {
+        type: 'mcq',
+        id: 'aid-schedule-columns',
+        prompt: 'You open a mechanical schedule row for the first time. Which two columns does the lesson say are worth reading first?',
+        choices: [
+            { id: 'a', text: 'Location and serves.', correct: true },
+            { id: 'b', text: 'Design airflow and external static.' },
+            { id: 'c', text: 'Coil capacities and electrical data.' },
+            { id: 'd', text: 'Manufacturer and model number.' }
+        ],
+        explain: 'Where the unit is and what it feeds tell you what you are standing in front of and what depends on it. The airflow, static, coil and electrical columns are design data you will want later. The manufacturer and model are nameplate facts, the factory\'s testimony rather than the designer\'s.',
+        learnMore: { href: '/education/air-unit-identification.html#paper-trail', label: 'Unit Identification — The Paper Trail' },
+        tags: ['forced-air', 'identification', 'drawings']
+    },
+    {
+        type: 'mcq',
+        id: 'aid-nameplate-mismatch',
+        prompt: 'The model number on a unit\'s nameplate appears nowhere in the mechanical schedule. What is the most valuable thing that tells you?',
+        choices: [
+            { id: 'a', text: 'Someone replaced the unit and the drawings do not know yet.', correct: true },
+            { id: 'b', text: 'The nameplate is sun-bleached and has been misread.' },
+            { id: 'c', text: 'The schedule lists only the original design airflow.' },
+            { id: 'd', text: 'The unit belongs to a different tenant\'s system.' }
+        ],
+        explain: 'The nameplate is the factory\'s word and the schedule is the designer\'s. When they disagree on the model, the likeliest story is a swap that never reached the drawings, so the schedule\'s other columns may no longer describe the box in front of you. Treat that row as suspect until you have checked the rest.',
+        learnMore: { href: '/education/air-unit-identification.html#paper-trail', label: 'Unit Identification — The Paper Trail' },
+        tags: ['forced-air', 'identification', 'nameplate']
+    },
+    {
+        type: 'mcq',
+        id: 'aid-nameplate-electrical',
+        prompt: 'You are checking whether the wire and breaker feeding a packaged unit match what the factory intended. Which nameplate lines are the ones they were sized from?',
+        choices: [
+            { id: 'a', text: 'Minimum circuit ampacity and maximum overcurrent protection.', correct: true },
+            { id: 'b', text: 'Refrigerant type and factory charge, as stamped on DX units.' },
+            { id: 'c', text: 'Serial number and manufacture date stamped by the factory.' },
+            { id: 'd', text: 'Nominal cooling capacity in the model string.' }
+        ],
+        explain: 'The electrical block of the nameplate carries voltage and phase, minimum circuit ampacity and maximum overcurrent protection, and those are the numbers the wire and breaker are sized from. Refrigerant data and the model string describe the refrigerant side and the capacity, not the supply circuit.',
+        learnMore: { href: '/education/air-unit-identification.html#paper-trail', label: 'Unit Identification — The Paper Trail' },
+        tags: ['forced-air', 'identification', 'nameplate']
+    },
+
 
     // ── When the paper lies ────────────────────────────────
     {
@@ -147,6 +203,21 @@ module.exports = [
             { id: 'd', text: 'Command the OA dampers full open and watch which space drifts warm.' }
         ],
         explain: 'Command the season that\'s asleep — after checking it really is: with the boiler verified off and the loop cold, a heating-valve command moves a signal, not the building (plenty of plants run hot water all summer for reheat, so confirm before you trust it). Where there\'s no LED to watch, meter the output terminals. Killing fans and pulling disconnects announce themselves to the occupants, not just to you. Keep it brief, command a specific output rather than a demand, skip life-safety and freeze-risk paths, and release every override — then watch it actually return to auto.',
+        learnMore: { href: '/education/air-unit-identification.html#paper-lies', label: 'Unit Identification — When the Paper Lies' },
+        tags: ['forced-air', 'identification', 'overrides']
+    },
+    {
+        type: 'gotcha',
+        id: 'aid-cooling-call-probe',
+        prompt: 'It is January. You cannot tell which rooftop unit a BMS point belongs to, so you command its first-stage cooling to see which cabinet reacts. Why is that the wrong probe?',
+        snippet: '<pre class="quiz-snippet">MONTH     JANUARY\nPOINT     RTU-? COOL STAGE 1\nCOMMAND   ON (override)\nGOAL      find the cabinet</pre>',
+        choices: [
+            { id: 'a', text: 'A cooling call is a sequence, and the economizer may open the OA damper.', correct: true },
+            { id: 'b', text: 'A cooling call is only a software flag, with no real output wired behind it.' },
+            { id: 'c', text: 'Only a heating-valve command is allowed to be overridden.' },
+            { id: 'd', text: 'A cooling call can only be tested by metering the compressor.' }
+        ],
+        explain: 'On a packaged unit a first-stage cooling call is not one output but a sequence, and an integrated economizer answers it by opening the outside-air damper. In January that is a freeze-risk path. Command one specific output that cannot matter this season instead, keep it brief, tell the operator, and release it afterward.',
         learnMore: { href: '/education/air-unit-identification.html#paper-lies', label: 'Unit Identification — When the Paper Lies' },
         tags: ['forced-air', 'identification', 'overrides']
     },
