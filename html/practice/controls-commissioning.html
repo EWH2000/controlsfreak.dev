@@ -76,7 +76,7 @@ keywords: point-to-point checkout functional testing startup commissioning overr
         // so the FAQPage JSON-LD emitted from head.njk can read the same source.
         const questions = {{ quizzes['controls-commissioning'] | safeScriptJson | safe }};
 
-        // defaultCount is the site-wide 10 even though this bank holds 11 —
+        // defaultCount is the site-wide 10 even though this bank holds more —
         // the engine draws a random 10 of them and presents that subset in
         // bank order, so nothing is stranded and a repeat run is a different
         // drill. See buildQueue() in quiz-engine.js.

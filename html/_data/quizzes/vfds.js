@@ -6,7 +6,11 @@
 // Schema lives in html/scripts/quiz-engine.js's header. `id`s are
 // kebab-case and stable across edits — they namespace the
 // cf_quiz_vfds_* localStorage keys. Pairs with the VFDs lesson;
-// learnMore hrefs deep-link its <h2> anchors.
+// learnMore hrefs deep-link its <h2> anchors. Coverage: what a VFD
+// is, the cube law, run vs. speed sources, the six parameter groups,
+// network points, fault categories and the manual bypass. The bypass
+// section has no id, so its question anchors the nearest parent,
+// #fault-codes.
 
 module.exports = [
     // ── What a VFD is ──────────────────────────────────────
@@ -105,6 +109,20 @@ module.exports = [
         learnMore: { href: '/education/vfds.html#network', label: 'VFDs — Network Integration' },
         tags: ['vfd', 'drives', 'network']
     },
+    {
+        type: 'mcq',
+        id: 'vfd-motor-current-trend',
+        prompt: 'A drive on a supply fan is integrated over the network, and you are choosing which of its points the BMS should log. Which one is an early indicator of mechanical trouble?',
+        choices: [
+            { id: 'a', text: 'Motor current, the analog the drive reports back as it runs.', correct: true },
+            { id: 'b', text: 'Run status, the binary the drive reports back once it starts.' },
+            { id: 'c', text: 'Active fault code, the code the drive reports back after a trip.' },
+            { id: 'd', text: 'Speed reference, the analog the BMS writes out to the drive.' }
+        ],
+        explain: 'At minimum the BMS should be logging actual Hz, motor current and the active fault code, and motor current is an early indicator of mechanical trouble. That fits the fault table: a mechanical bind is a usual cause of a motor-overload trip, and that trip is the drive\'s thermal model judging that the current, sustained, would overheat the motor. Run status only tells you the drive actually started, a fault code is reported once a fault has happened, and the speed reference is a value the BMS writes, not feedback.',
+        learnMore: { href: '/education/vfds.html#network', label: 'VFDs — Network Integration' },
+        tags: ['vfd', 'drives', 'network']
+    },
 
     // ── Fault codes ────────────────────────────────────────
     {
@@ -144,5 +162,61 @@ module.exports = [
         explain: 'False. A drive cycling through a fault every few minutes is telling you something is still wrong — reading the fault category and fixing the root cause is the difference between solving the problem and burning the motor. Auto-reset clears the alarm; it does not fix what tripped it.',
         learnMore: { href: '/education/vfds.html#fault-codes', label: 'VFDs — Fault Codes' },
         tags: ['vfd', 'drives', 'faults']
+    },
+
+    // ── Parameter groups ───────────────────────────────────
+    {
+        type: 'mcq',
+        id: 'vfd-scaling-param-group',
+        prompt: 'A drive is set to follow a 4–20 mA signal, but at 20 mA the motor tops out at the wrong frequency. Which of the six parameter groups holds the scaling that maps that signal to a Hz range?',
+        choices: [
+            { id: 'a', text: 'Motor data, where the nameplate values and the auto-tune live.' },
+            { id: 'b', text: 'References and sources, where the preset speeds are configured.', correct: true },
+            { id: 'c', text: 'Ramps, where the accel and decel times are set in seconds.' },
+            { id: 'd', text: 'Faults and protection, where the trip history and auto-reset sit.' }
+        ],
+        explain: 'The references-and-sources group holds the speed-reference source, the minimum and maximum frequency the reference may take, preset speeds, and the scaling from a 4–20 mA input to a Hz range. Motor data is nameplate information for the current limit and auto-tune, ramps only set how fast the drive moves between speeds, and faults and protection govern what happens after a trip.',
+        learnMore: { href: '/education/vfds.html#parameter-groups', label: 'VFDs — The Parameter Groups Every Drive Has' },
+        tags: ['vfd', 'drives', 'parameters']
+    },
+    {
+        type: 'tf',
+        id: 'vfd-terminal-assignable',
+        prompt: 'On one drive a spare digital input is set up as a run command. On a second drive of the same model, the same terminal could legitimately be assigned as a fault reset or a preset-speed select.',
+        answer: true,
+        explain: 'True. A drive\'s physical inputs and outputs are software-assignable, so the I/O configuration group is the map from terminal to logical function. That is why you read it before wiring anything and verify it afterward, rather than assuming a terminal does what its label or the last drive suggests.',
+        learnMore: { href: '/education/vfds.html#parameter-groups', label: 'VFDs — The Parameter Groups Every Drive Has' },
+        tags: ['vfd', 'drives', 'parameters']
+    },
+
+    // ── Fault categories & bypass ──────────────────────────
+    {
+        type: 'mcq',
+        id: 'vfd-ground-fault-cause',
+        prompt: 'A drive trips on a ground fault, meaning it detected current leaking to ground. Which is a typical cause?',
+        choices: [
+            { id: 'a', text: 'Damaged motor cable or water in the conduit on the motor run.', correct: true },
+            { id: 'b', text: 'A blocked filter that has let the drive heatsink overheat.' },
+            { id: 'c', text: 'A decel ramp that is too steep for a high-inertia load.' },
+            { id: 'd', text: 'Incoming line voltage that has sagged during a big motor start.' }
+        ],
+        explain: 'Current leaking to ground points at the motor circuit: a damaged motor cable, motor insulation breakdown, water in the conduit, or the wrong cable type on a long run. A blocked filter is drive overtemp, a steep decel ramp is overvoltage, and a line sag is undervoltage; each of those has a different fault category with its own root cause.',
+        learnMore: { href: '/education/vfds.html#fault-codes', label: 'VFDs — Fault Codes' },
+        tags: ['vfd', 'drives', 'faults']
+    },
+    {
+        type: 'gotcha',
+        id: 'vfd-bypass-still-variable',
+        prompt: 'A critical exhaust fan\'s drive faults, so a tech flips the panel selector from DRIVE to BYPASS and the fan keeps running. The tech says it is still running as a variable-speed fan, just without the drive\'s display. What is wrong with that thinking?',
+        snippet: '<pre class="quiz-snippet">selector: OFF / DRIVE / BYPASS\nwas:      DRIVE\nnow:      BYPASS\nmotor:    running</pre>',
+        choices: [
+            { id: 'a', text: 'In bypass the motor runs across the line at full speed, with no drive.', correct: true },
+            { id: 'b', text: 'In bypass the motor holds its last speed until the drive is replaced.' },
+            { id: 'c', text: 'In bypass the motor follows the BMS speed reference through a second contactor.' },
+            { id: 'd', text: 'In bypass the motor runs at minimum frequency so it cannot be overloaded.' }
+        ],
+        explain: 'The bypass path skips the drive entirely: line power goes straight to the motor across a second contactor, so the motor sees fixed line frequency and runs at full speed. Nothing variable is left in the path: bypass keeps a critical load running while a replacement drive is on order, but it gives up the drive\'s speed control.',
+        learnMore: { href: '/education/vfds.html#fault-codes', label: 'VFDs — Fault Codes (bypass arrangements follow it)' },
+        tags: ['vfd', 'drives', 'bypass', 'troubleshooting']
     }
 ];
