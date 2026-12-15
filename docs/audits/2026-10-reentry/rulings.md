@@ -2881,3 +2881,136 @@ Dispositions (the assistant's, not his words):
   his board.
 - **Not a launch.** The game stays hidden. Nothing in his messages
   makes it public.
+
+## 45. "let's get some quiz agents fired up", a cheaper drafter, and the game's name *(2026-12-14, late evening)*
+
+The board had one line under *Your turn* (section 44): what comes
+next, the network game, a quiz wave, or the PID tuner mock-up. He
+answered in four messages over the evening and sent a fifth at
+bedtime. One passage of the first is left out and marked; nothing is
+put in its place. The rest is quoted whole, typos his.
+
+> First let's get some quiz agents fired up, that goal has been
+> hanging over our heads [words left out] I think question generation
+> can be done with a cheap model and then a reviewer can check, if you
+> weren't already doing that. I have a couple of ideas for a name of
+> the network game, but it depends on how much the name is going to
+> impact SEO. I want to build more levels but I think I'd rather
+> launch first.
+
+The assistant answered each part. Its words are the assistant's, not
+his. On the quizzes it said the drafts had been written on Opus until
+then; that this wave's would be drafted on Sonnet and still reviewed
+blind and fixed on Opus; that it would count what the reviewers sent
+back and say whether it paid; and that if the drafts held up, the
+banks still under 15 would follow the same night unless he said "one
+wave". On the name it said a page's name carries little search weight
+beside the words in its title, heading and description; that a search
+for "network fault isolation" returns patents and IT vendors'
+documents; and that "BACnet MS/TP troubleshooting" returns vendors'
+guides and no practice game. It asked for his ideas, and said the
+page's address is free to change before a launch and costs a redirect
+after one. He wrote:
+
+> So my creative idea was "Find a Fault" since it's catchy, but I
+> think it would need a subtitle with MS/TP in the name.
+
+The assistant said two web searches had found no game or product of
+that name, and that it had checked no trademark register. It said the
+game is not only MS/TP, since its building has two IP runs beside the
+three trunks, and offered three subtitles; its lean was "BACnet MS/TP
+& IP Troubleshooting Game". It proposed that the menu and the page's
+own heading say only "Find a Fault", with the subtitle in the page's
+title and on its card. And it asked whether the address moves to
+`/simulators/find-a-fault`, with a lean of yes. He wrote:
+
+> How about a subtitle of BMS Network Troubleshooting Game. Shorter
+> than some and plenty broad
+
+The assistant said BMS is the site's own word; that a search for "BMS
+troubleshooting" returns battery management systems almost entirely;
+and that one word swapped gives "BACnet Network Troubleshooting
+Game". Its lean was his wording as he wrote it. It asked about the
+address again. He wrote:
+
+> Yeah let's say BACnet Network Troubleshooting Game. The only people
+> we may miss out on is someone working on a Lon network or some other
+> one I haven't heard of. And that's few and far between. I agree with
+> your lean on where it should live.
+
+And at bedtime, while the first wave was being assembled, in full:
+
+> I'm headed to bed, you're clear to work on more quiz waves if you
+> need work. Other than that get the find a fault game ready for
+> launch. Will check in first thing in the morning
+
+Dispositions (the assistant's, not his words):
+
+- **His word for the quizzes.** "First let's get some quiz agents
+  fired up", and at bedtime "you're clear to work on more quiz
+  waves". Sections 34 and 35 read a word as one wave. Before the
+  second message the assistant had told him that, if the drafts
+  held up, it would run the banks still under 15 wave after wave
+  the same night unless he said "one wave"; he did not say it. On
+  this wave the cheaper drafts did not pay (below). The assistant
+  started the night's second wave, drafted on Opus, at 22:15,
+  before the bedtime message came in at about 22:28; that start
+  was its own call. From the bedtime message on, the waves rest on
+  it, which covers more waves in his own words.
+- **The cheaper drafter is his idea, and it was tried on one wave.**
+  "question generation can be done with a cheap model and then a
+  reviewer can check". Six banks were drafted on Sonnet, with Opus
+  reviewing blind and fixing as on every wave. In the first round
+  the reviewers sent back 21 items on 20 of the 29 drafts, against
+  13, 12 and 8 items on the three Opus-drafted waves before it, and
+  the fixers cut 11 of the 29 drafts and wrote questions in their
+  place, against 1, 1 and 2. The count, what the send-backs were and
+  what the trial does not show are in `docs/codebase-issues.md`
+  #363. The readers of the assembled wave then sent back five more
+  of the Sonnet drafts: three were cut, one was reworded, and for
+  the fifth an older question's explanation that gave it away was
+  reworded. It did not pay on this wave. The lane drafts on Opus again
+  unless it is told otherwise, the waves that follow this one the
+  same night are drafted on Opus, and the drafter's brief gains a
+  line the trial showed it lacked. Those three are the assistant's
+  calls, and they are on his board.
+- **The wave.** Modbus Basics, VFDs and the Sequencing Scenarios
+  drill go from 10 questions to 15. Unit Identification and Analog
+  Sensing go from 10 to 14 and the Controls Commissioning drill
+  from 11 to 14, each one short because the last read cut a
+  question: 26 new questions. Eleven of the 42 banks are then under
+  15, Modbus Decoding among them, which stays at 10.
+- **One question had a fourth read.** The lane's rule is that a bank
+  not clean after its third review loses the question. In Unit
+  Identification the third review left `aid-nameplate-mismatch`
+  open and wrote its fix out. The assistant applied that fix word
+  for word, with the cut as the fallback, and the reader of the
+  assembled wave read it again and kept it. Six sentences the
+  reviewers had noted without requiring a change were also changed,
+  each to the reviewer's own wording; the same readers sent none of
+  the six back. Both are on his board.
+- **The game's name is his: "Find a Fault".** "my creative idea was
+  "Find a Fault" since it's catchy". The subtitle is "BACnet Network
+  Troubleshooting Game": "Yeah let's say BACnet Network
+  Troubleshooting Game". The one word that differs from his own
+  wording of the message before was the assistant's suggestion, and
+  the choice was his. That the menu and the page's own heading say
+  only "Find a Fault" is the assistant's proposal, put to him twice
+  and not answered.
+- **What the subtitle leaves out, in his words.** "someone working
+  on a Lon network or some other one I haven't heard of. And that's
+  few and far between."
+- **The address moves to `/simulators/find-a-fault`.** "I agree
+  with your lean on where it should live." Changing a URL is his to
+  approve (`CLAUDE.md`, *Workflow*). This is that approval, for this
+  page, before any launch.
+- **Launch first, then more levels.** "I want to build more levels
+  but I think I'd rather launch first", and "get the find a fault
+  game ready for launch". Read as: the page is made ready to launch
+  under its new name and at its new address, still hidden, and more
+  levels wait until after a launch. His "ready for launch" is not
+  read as the launch.
+- **Nothing is renamed, moved or launched by this section's pull
+  request.** The page is still "Network Fault Isolation" at its old
+  address, hidden. The rename, the move and the launch list are for
+  a later pull request. The launch itself takes his word.
