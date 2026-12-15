@@ -1,6 +1,28 @@
 // Question bank for the Surviving Your First Months field drill,
 // exposed to Nunjucks as `quizzes['surviving-first-months']`. See the
 // sibling modbus-decoding.js header for the data-vs-template rationale.
+//
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset (buildQueue() in quiz-engine.js), shown in bank
+// order under the page's sequential default. Coverage follows the
+// first months of the job: lockout and proving a circuit dead, the
+// 4-20 mA live zero, the meter, the 24 VAC conventions and the panel
+// transformer, the photo before a wire comes off, drives (the carrier
+// whine, the order of a first drive start-up, and what a fan left in
+// bypass costs), the 10K sanity check, setpoint versus actual, telling
+// a chattering call from a wiring fault at the contactor, the two
+// senses of deadband, and when to call your senior.
+// A question added here has to make the reader do work no lesson
+// bank's question already does: choose between causes that live in
+// two different lessons, put the steps of a job in order, or carry a
+// lesson fact into a situation only the field creates. A lesson fact
+// restated in a field setting is left to its lesson's bank.
+// The bypass question's arithmetic is the cube law, so it deep-links
+// #cube-law; the VFDs lesson's "Bypass Arrangements" heading carries
+// no id. The contactor question sits ahead of the deadband-reading
+// gotcha, whose explain mentions a call buzzing on its setpoint, so
+// that explain can't cue it under the sequential order.
 
 module.exports = [
     // ── Safety: LOTO + verify dead ────────────────────────
@@ -102,6 +124,35 @@ module.exports = [
         tags: ['vfd', 'equipment']
     },
 
+    // ── Equipment: a first drive start-up, in order ───────
+    {
+        type: 'mcq',
+        id: 'first-drive-startup-order',
+        prompt: 'Your first drive start-up on your own: a new supply-fan drive, landed and powered, that the BMS will run over the network. In what order does the job go?',
+        choices: [
+            { id: 'a', text: 'Nameplate into motor data → test-run from the keypad → run and speed sources to network → start from the BMS, read run status', correct: true },
+            { id: 'b', text: 'Test-run from the keypad → nameplate into motor data → run and speed sources to network → start from the BMS, read run status' },
+            { id: 'c', text: 'Nameplate into motor data → run and speed sources to network → start from the BMS, read run status → test-run from the keypad' },
+            { id: 'd', text: 'Test-run from the keypad → nameplate into motor data → start from the BMS, read run status → run and speed sources to network' }
+        ],
+        explain: 'Motor data goes in first, the first thing entered when commissioning a new drive: it is the nameplate copied into the drive, the drive sizes its current limit and builds its model of the motor from it, and wrong motor data either trips on overcurrent at modest loads or quietly cooks the motor. The keypad is for commissioning, so the bench test comes next, with the drive on keypad control. Then the hand-over: the run source and the speed source are separate parameters, and a BMS run command or speed reference is effective only once its own source points at the network. Last, start it from the BMS and read run status back, because that, not the BMS\'s record of what it sent, is what tells you the drive actually started. Start from the BMS before the sources move and the drive ignores it.',
+        learnMore: { href: '/education/vfds.html#parameter-groups', label: 'VFDs — The Parameter Groups Every Drive Has' },
+        tags: ['vfd', 'equipment', 'workflow']
+    },
+
+    // ── Equipment: the fan left in bypass ─────────────────
+    {
+        type: 'numeric',
+        id: 'bypass-left-on-cube-law',
+        prompt: 'First visit to a site: an exhaust fan\'s drive panel has its selector in BYPASS, and a note on the door says the drive faulted last month. On the drive, the fan ran at 80 % speed. By the cube law, roughly how many times its old power is the fan drawing now?',
+        answer: 1.95,
+        tolerance: 0.1,
+        unit: 'times',
+        explain: 'In BYPASS the drive is out of the path: line power goes straight to the motor, so it runs across the line at a fixed 60 Hz, which is full speed. By the cube law, 80 % speed took 0.8³ = 0.512, about 51 % of full-speed power, so full speed is about 1 ÷ 0.512 ≈ 1.95 times what the fan drew on its drive: roughly double, for every hour the selector stays there. (Real drives lose a few points to inverter and motor inefficiency, so a meter won\'t match the cube law exactly; the shape of the curve is the point.) Bypass keeps a load running while a replacement is on order, and the cube law is what that wait costs.',
+        learnMore: { href: '/education/vfds.html#cube-law', label: 'VFDs — the cube law' },
+        tags: ['vfd', 'equipment']
+    },
+
     // ── Sensors: 10K thermistor at room temp ──────────────
     {
         type: 'numeric',
@@ -124,6 +175,23 @@ module.exports = [
         explain: 'The setpoint is a <em>target</em> the controller tries to maintain, not the value the room will sit at. Real sequences add a deadband so heating and cooling don\'t fight each other; the PID loop has a steady-state offset proportional to the load; and the sensor itself has noise. A space-temp reading of <code>73.5°F</code> at a <code>72°F</code> setpoint isn\'t a fault — it\'s a system doing its job. Setpoint chasers (techs trying to drive the actual to within <code>0.1°F</code> of setpoint) are usually fighting deadband and PID behavior, not solving anything.',
         learnMore: { href: '/education/pid-basics.html', label: 'PID Basics' },
         tags: ['controls', 'pid']
+    },
+
+    // ── Controls: is it the wiring or the logic? ──────────
+    {
+        type: 'gotcha',
+        id: 'contactor-chatter-read-command',
+        prompt: 'Your first solo call: a zone\'s heating contactor clacks in and out every few seconds. The space temperature wobbles a few tenths of a degree around its setpoint, and the last tech wrote "loose wire at the BO?" on the ticket. Watching the contactor against the controller\'s trend of BO1, the output that drives it, you log the lines below. Where does the fault live?',
+        snippet: '<pre class="quiz-snippet">time  BO1 cmd  contactor\n0:00  ON       in\n0:04  OFF      out\n0:07  ON       in\n0:11  OFF      out\n0:14  ON       in</pre>',
+        choices: [
+            { id: 'a', text: 'In the logic: BO1\'s own command flips each time, so the controller is calling for every pull-in.', correct: true },
+            { id: 'b', text: 'In the wiring: a loose BO-C feed drops the coil out while the controller\'s command holds steady.' },
+            { id: 'c', text: 'In the contactor: a failing coil lets it drop out on its own while BO1 is still commanded on.' },
+            { id: 'd', text: 'In the sensor: a healthy one holds a steady value, so a reading that wobbles at setpoint is bad.' }
+        ],
+        explain: 'Read the command before you chase the wiring. A BO switches only on the controller\'s command, and this log shows BO1\'s command itself flipping in step with every pull-in and drop-out, so the controller is asking for each one and the BO-C feed, the contactor and its coil are just obeying. A loose feed or a failing coil would drop the contactor while the command held ON, and the log never shows that. The wobble is not a fault either: a real analog input jitters a few tenths of a degree scan to scan. A call hung on a single threshold at the setpoint re-answers its question every time that jitter crosses the line, and that is chatter. The fix belongs on the sheet: split the one line into two, with a latch to remember between them, so the call sets and resets at different values.',
+        learnMore: { href: '/education/comparators-and-deadband.html#chatter', label: 'Comparators & Deadband — chatter' },
+        tags: ['controls', 'workflow']
     },
 
     // ── Controls: reading a term in context ───────────────

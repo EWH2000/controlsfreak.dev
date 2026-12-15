@@ -23,8 +23,15 @@
 // Later growth covers why a BO is checked out with its interlocks
 // defeated (the wiring is proven before the logic), the log-then-clear
 // discipline for overrides (including one placed for a good reason),
-// and driving a reset input across its range at checkout (the trend
-// question owns the reset that never moves).
+// driving a reset input across its range at checkout (the trend
+// question owns the reset that never moves), and what a blank override
+// log in a turnover record tells the next tech (the record leaves the
+// overrides listed as cleared, so a log with no entries proves nothing
+// about their release). The turnover-record question sits after the
+// override questions, so in the default Sequential order it comes after
+// them; a reader who picks Random order can meet it first, which is why
+// its explanation restates that checkout runs on overrides instead of
+// leaning on them.
 //
 // This bank held 11 before that growth, one past the page's
 // defaultCount of 10 — the hardwired-safety question was cut during
@@ -230,5 +237,22 @@ module.exports = [
         explain: 'A reset is a relationship that holds across a range, so its checkout covers the range: drive the reset input across it and confirm the reset output walks the way the sequence draws it. One reading at today\'s outdoor air checks a single point of that relationship, and a nudge shows only that the setpoint moves near where it already sits. Commanding the setpoint itself takes the reset out of the test altogether, because the plant following a setpoint you forced says nothing about whether the reset would have put it there. Trends are what prove the reset over real operating swings; driving the input is how checkout proves the relationship was built the way the sequence draws it.',
         learnMore: { href: '/education/controls-commissioning.html#ccx-interlocks', label: 'Controls Commissioning — Interlocks and sequence logic' },
         tags: ['commissioning', 'reset', 'sequence', 'method']
+    },
+
+    // ── Turnover: the record, read by the next tech ──────
+    {
+        type: 'gotcha',
+        id: 'blank-override-log-at-turnover',
+        prompt: 'A year after turnover you take over this air handler and open its turnover record. The checklist shows every point passed, and the override log is blank: not one entry. What does that blank log tell you about the outputs?',
+        snippet: '<pre class="quiz-snippet">TURNOVER RECORD   AHU-2\nchecklist     all points PASS\nissues log    2 open items\noverride log  (no entries)</pre>',
+        choices: [
+            { id: 'a', text: 'That none was ever forced: each output passed its test under automatic control.' },
+            { id: 'b', text: 'That their release is unproven: checkout forced them, and none is listed as cleared.', correct: true },
+            { id: 'c', text: 'That every one was released: the list was walked back to zero before turnover.' },
+            { id: 'd', text: 'That none is still forced: the front end would flag any force that was left in place.' }
+        ],
+        explain: 'Checkout runs on overrides: there is no way to test an output without commanding it away from what the sequence wants, so a checklist of passed outputs means forces were set, and this log never recorded one. Walking the list back to zero is meant to end with the overrides cleared <em>and listed as cleared</em>, and a log with no entries cannot show that any output was released to automatic. The front end will not settle it either, because a force can ride along without ever showing as overridden on the graphics. The record exists so the next tech can read what was proven, and on the overrides this one proves nothing.',
+        learnMore: { href: '/education/controls-commissioning.html#ccx-turnover', label: 'Controls Commissioning — Documentation and turnover' },
+        tags: ['commissioning', 'overrides', 'turnover', 'documentation']
     }
 ];

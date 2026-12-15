@@ -136,7 +136,7 @@ module.exports = [
             { id: 'c', text: 'The motor data is wrong, so the drive\'s internal model of the motor is off.' },
             { id: 'd', text: 'The cooling fan has failed, so the heatsink is overheating.' }
         ],
-        explain: 'When you decelerate a spinning load faster than it wants to coast down, the motor acts as a generator and pushes energy back into the DC bus, driving its voltage above the trip threshold. The fix is a longer decel ramp so the energy bleeds off gently, or a brake resistor / regenerative front end to dump it. Overcurrent and wrong motor data are accel-side / startup causes, not this decel-to-stop signature.',
+        explain: 'When you decelerate a spinning load faster than it wants to coast down, the motor acts as a generator and pushes energy back into the DC bus, driving its voltage above the trip threshold. The fix is a longer decel ramp so the energy bleeds off gently, or a brake resistor / regenerative front end to dump it. A steep accel ramp trips on overcurrent while the motor speeds up, and wrong motor data can trip on overcurrent at modest loads; neither is this decel-to-stop signature.',
         learnMore: { href: '/education/vfds.html#fault-codes', label: 'VFDs — Fault Codes' },
         tags: ['vfd', 'drives', 'faults', 'troubleshooting']
     },

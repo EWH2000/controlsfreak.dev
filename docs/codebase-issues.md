@@ -17674,6 +17674,16 @@ Addressed (2026-12-11, PR #713).
   the supervisor's list, the readout and each box's accessible name, so
   it is not carried by the hatch alone. A hidden page has no blocking
   contrast sweep. Settle it before a launch.
+  **2026-12-15.** Settled in PR #718, the orchestrator's call and
+  listed on the board for the owner: `.nfi-hatch-line` is full
+  `--red` at a width of 3 (the pattern tile draws half of it).
+  Painted, the line against its wash is 3.89:1 dark and 4.58:1 light
+  on a room, and 3.33 and 4.21 on a unit, a panel or a heater. As
+  rendered, the builder's lowest reading (the 95th percentile of a
+  strip, at 1440 and 390 wide) was 3.07. Test 68 of
+  `tests/find-a-fault.spec.js` holds both, and fails on the old
+  rule. The page and its spec moved in the same PR:
+  `html/simulators/find-a-fault.html`, `tests/find-a-fault.spec.js`.
 - **The after-call sketch is followed by number, not by eye.** Measured
   on the merged page's own sketch code. Over the 1,800 closed calls of
   seeds 1 to 300: 29 sketches have no two lines crossing; the median has
@@ -17708,6 +17718,7 @@ Addressed (2026-12-11, PR #713).
 - **The page's meta description names only the building levels** ("one
   router, three MS/TP trunks", naming the problem). It is not read by a
   search engine while the page is `noindex`. Rewrite it at launch.
+  **2026-12-15.** Rewritten in PR #718.
 - **`NetworkTrace.truth` is on the public global.** It is the spec's
   door to the hidden wire, and the page never calls it. One line in a
   browser console gives the open call's wire. A view also carries its
@@ -17721,6 +17732,8 @@ Addressed (2026-12-11, PR #713).
   fixed opening is a way round that for one shift. Kept so that the
   first shift anyone meets is one that was read through. Decide at
   launch.
+  **2026-12-15.** Kept fixed for the launch. The orchestrator's call,
+  listed on the board for the owner.
 - **Print on Level 4.** Checked by emulation only (print media, 816 px
   wide, light theme, the folds forced open as `details-print.js` does):
   the level's text, all six folds, the plan, the call, the lists, and on
@@ -18254,6 +18267,8 @@ that restates a lesson fact with the same key a must-fix whose
 remedy is a cut. It has not been shown to work: the ninth wave is
 its first use. That wave is also the first whose drafters carry
 PR #716's line, so it cannot tell the two changes apart.
+*(2026-12-15: first use, PR #719. No new drill question of the ninth
+wave was sent back as a repeat; the count is in #366.)*
 
 **Leftovers.**
 
@@ -18284,3 +18299,165 @@ PR #716's line, so it cannot tell the two changes apart.
   rule out two of its wrong choices.
 
 Open, LOW.
+
+### 365. Leftovers from making the network game ready to launch *(noticed 2026-12-15 by the builder and the blind reviewers of PR #718; each LOW)*
+
+On the page as merged, still hidden:
+
+- **Test 68 does not measure a basement panel.** B-1 and B-2 can be
+  offline on Levels 2 and 3. Their fill is the rooftop unit's, so the
+  painted figure is the same (3.33:1 dark, 4.21:1 light), and the
+  test's comment says so. The test's list of kinds would have to
+  grow before one could be measured: its helper names a panel
+  "equipment".
+- **Test 68 holds the hatch's width through its rendered arm only.**
+  Its painted arm does not read the stroke's width. Its rendered arm
+  (the 95th percentile of the strip) does: in the builder's runs at
+  full colour, widths of 1.5, 2 and 2.5 each read under 3 on some box
+  (lowest 2.72, 2.83 and 2.90), against 3.07 at the width of 3 that
+  shipped. A width between 2.5 and 3 was not tried. It also catches
+  the old rule.
+- **The hatch is now the same full red as other marks:** the
+  sketch's cross, the found outline, the broken stretch, a splice
+  come apart, the offline dot and the mark of a stop that read dead.
+  Shape and width tell them apart where opacity used to. Looked at
+  by eye on the six closed calls of Level 4's opening shift at 390
+  wide, both themes: the cross sat clear of every hatch strip. On
+  the same shift mid-call, with stops that read dead on five of its
+  calls: each red stop mark has a face of its own and read clearly
+  where it stood on a strip. Not measured over more shifts.
+- **A box's words against a hatch line fell.** Computed, ink
+  against line: a room's number 6.74:1 to 3.06:1 dark and 7.30:1 to
+  2.96:1 light; the smaller words (a MAC, an address) 4.33 to 4.86
+  before and 2.14 dark, 1.97 light after. The two never touch: the
+  strip is drawn clear of the words, and test 68 asserts no word's
+  ink on it.
+- **The drawing can move about a dozen pixels in the first frames
+  after a scripted scroll.** The cause was not found. Test 68's
+  helper reads the drawing's place until it settles, and takes its
+  capture again if the drawing moved.
+- **The spec's header still says "1 to 54"** and "LEVEL 4, THE
+  DEPOTS (tests 33 to 54)"; the tests run to 68. It was stale before
+  this PR.
+- **`_site` keeps a renamed page.** 11ty does not clean its output,
+  so the old `network-fault-isolation.html` survives a local build
+  after the rename until it is removed by hand. CI builds fresh.
+
+On the launch branch (`feat/find-a-fault-launch`, not merged):
+
+- **The game's JSON-LD says `UtilityApplication`**, the site's
+  default for a simulator, not a game category.
+- **The BACnet hub's cards on the home page and on Guides, and the
+  README's paragraph on that hub, do not mention the game.** Their
+  pills count lessons and tools; the Hydronics and Refrigeration
+  hubs' say "+ Sim" (Forced Air's do not, though that hub links two
+  simulators). True as they stand, and unguarded by any spec.
+
+Open, LOW.
+
+### 366. The ninth quiz wave: the drill test's first use, one cut, two older explanations, and leftovers *(noticed 2026-12-15 by the lane reviewers and the last readers of PR #719; each LOW, take opportunistically)*
+
+**What ran.** The ninth bank wave (PR #719) grew Field Wiring &
+Sensors from 10 to 15, Wiresheet Traces from 13 to 15, and Unit
+Identification, Analog Sensing and Controls Commissioning from 14
+to 15; Troubleshooting from 10 to 13 and Surviving Your First
+Months from 11 to 14. It was drafted on Opus, and it is the first
+wave whose drafters carried both PR #716's line (read every bank
+that points at the same lesson) and PR #717's field-drill test.
+Counted from the run journal: 17 drafted (5, 2, 1, 1, 1, 3, 4).
+Round 1 sent back 4 items, one to a bank, none for a repeat: an
+answer that was also a number in its own prompt
+(`wst-alarm-tapped-before-clamp`), a numeric prompt that could be
+read as the reciprocal (`full-scale-error-ratio`), an older prompt
+that opened "Same system" in a bank that is now sampled
+(`high-subcooling-overcharge`), and an untrue header comment in
+`controls-commissioning`. 3 banks of 7 were clean in round 1. The
+fixers cut nothing. 22 agents, before the last reads.
+
+**The drill test's first use.** Fifteen of the 17 drafts were for
+the wave's five drills. The two readers of the assembled wave sent
+back none of the fifteen as a repeat of a lesson bank's question.
+For thirteen of them a reader names the nearest lesson-bank
+question and says what the new one does past it. Of the other two, one
+was cut as a give-away (below) and `blank-override-log-at-turnover`
+drew notes but no repeat. The Troubleshooting drafter's notes list
+more than ten candidates it dropped itself, five as repeats of a named
+bank question, and it stopped at three ("Only three drafts passed the
+field-drill test"). So #364's remedy held on its first use. The wave
+cannot tell the drill test from PR #716's line: both were new to
+these drafters.
+
+**What the last read cut.** One question, and not for a repeat:
+`loop-obeys-open-sensor` in Surviving Your First Months. A room
+thermometer at 78 °F beside a point at −40 °F tells a reader the
+reading is false, and only one choice blames the reading. The
+reader found no clean replacement: a version that hides the reading
+makes the reversed-action choice defensible, and one that asks
+which input fault it is repeats `field-wiring-sensors`'
+`thermistor-open-vs-short`. The lane's reviewer had seen it ("makes
+the input easy to spot") and passed it as a note. The drill stops
+at 14.
+
+**Two older explanations corrected in the same PR.**
+
+- `troubleshooting` / `high-subcooling-overcharge`: its explanation
+  gave "a restriction/airflow problem on the condenser that keeps
+  it from rejecting heat" as a cause of high subcooling.
+  `education/superheat-subcooling.html` gives a condenser not
+  rejecting enough heat as a cause of LOW subcooling, and a
+  liquid-line restriction as the second cause of high. The
+  explanation and the keyed choice now follow the lesson. The lane's
+  reviewer and the last reader both found it.
+- `vfds` / `vfd-overvoltage-decel`: its explanation called wrong
+  motor data an "accel-side / startup" cause. The lesson has that
+  trip "at modest loads", and the wave's new
+  `motor-swap-stale-motor-data` keys on it. Both last readers and
+  the lane's reviewer found it.
+
+**Kept against a reader's advice.** The last reader who found the
+first of those would also cut `high-subcooling-overcharge`. With
+its prompt reworded to stand alone it asks much of what
+`superheat-subcooling`'s `restricted-liquid-line` asks, and the two
+key differently (overcharge, with the restriction in brackets; the
+restriction). With the explanation corrected the two no longer
+disagree, and an existing question is not a growth wave's to cut
+(#364). It stays. Whether older drill questions are held to the
+field-drill test is a sweep of its own, not started.
+
+**Leftovers.**
+
+- **Field Wiring & Sensors.** In `zero-twenty-ma-no-live-zero` the
+  snippet's own scale line refutes the negative-pressure choice. In
+  `curve-mismatch-hot-end` the prompt's figures rule out one choice,
+  and the linked tool's generated table reads 1,120 and 1,320 Ω at
+  185 °F where the prompt has the published 1.07 and 1.26 kΩ (the
+  tool's own notes give the published pair and say its table
+  drifts). In `external-loop-supply-return` the prompt and snippet
+  rule out the "nothing more" choice, and "the loop the lesson
+  draws" is in the lesson's prose, not its diagram.
+- **Surviving Your First Months.** `bypass-left-on-cube-law` shares
+  its setting with `vfds`' `vfd-bypass-still-variable`; the reader
+  passed it narrowly. In `first-drive-startup-order` the order with
+  the keypad test last is now refuted only by the order itself; the
+  confirming reader offered a sentence from the lesson's hand-over
+  line. `setpoint-vs-actual`, earlier in the bank, undercuts one
+  wrong choice of `contactor-chatter-read-command`.
+- **Troubleshooting.** `motor-swap-stale-motor-data` is the thinnest
+  of the three (one lesson, two sections).
+  `new-drive-short-of-full-speed`'s keyed choice is the only one
+  that quotes the snippet's figures. `high-subcooling-overcharge`'s
+  link has no anchor; `#abnormal` exists.
+- **Wiresheet Traces.** `wst-select-pins-swapped` is the bank's
+  third question keyed on a transposed pair, and its snippet has a
+  double space in one row. The bank's two true/false questions are
+  both keyed False, so the next one added must be True.
+- **Analog Sensing.** `full-scale-error-ratio` uses the same duct
+  and ranges as `range-pick-mid-span`, and its explanation rules
+  out one of that question's choices.
+- **Controls Commissioning.** `blank-override-log-at-turnover`'s
+  keyed choice is the only one that declines to conclude. The
+  header comment's "in the default Sequential order it comes after
+  them" leaves out a sampled run that draws it without them.
+
+Open, LOW.
+
