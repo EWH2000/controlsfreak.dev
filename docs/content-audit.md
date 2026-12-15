@@ -4108,3 +4108,24 @@ in PR #699: the question is older than that wave, which added
 questions and changed no existing one.
 
 Open.
+
+### 110. The airflow tool's worked example names an "earlier mismatch" it never shows, and its note says one reading separates the causes *(flagged 2026-12-15, a read-only scout of the drill idea in rulings section 46; LOW)*
+
+`html/tools/airflow.html`, the worked example. Its third step ends:
+"the configured K checks out, so the earlier mismatch was somewhere
+else." Nothing before it shows a mismatch: the intro gives a box
+with K = 1000 and a velocity pressure of 0.36, and the first two
+steps compute 600 CFM from them. The `ref-note` under the list
+says: "A box that reads wrong against the hood usually has a wrong
+K, a kinked sensing line, or a pickup mounted too close to the inlet
+elbow. The back-solve separates the first cause from the other two
+in one reading." As the example computes it, the back-solve is the
+hood's flow over the root of the box's own velocity pressure. A box
+that reads wrong against the hood gives a back-solved K that differs
+from the configured one, and it is not shown how a single reading
+then tells a wrong K from a pressure signal that is itself wrong.
+Both sentences want a check against the tool and a rewrite if they
+do not hold. Until then no quiz question is keyed on the note. Not
+changed in PR #720, which is a launch and its record.
+
+Open.
