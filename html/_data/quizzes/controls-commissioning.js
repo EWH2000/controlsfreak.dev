@@ -20,12 +20,15 @@
 // duplicated span-math-fifty-percent outright (same 2-10 V actuator,
 // same 50 % command, same 6 V answer) and had to be replaced.
 //
-// Later growth covers the live-zero catch on an analog input, the
-// log-then-clear discipline for overrides (including one placed for a
-// good reason), what an unoccupied-mode interlock check has to confirm,
-// and how controls functional testing differs from the two balancing
-// jobs. The "three jobs" question anchors #ccx-p2p because the lesson's
-// opening section carries no id of its own.
+// Later growth covers why a BO is checked out with its interlocks
+// defeated (the wiring is proven before the logic), the log-then-clear
+// discipline for overrides (including one placed for a good reason),
+// driving a reset input across its range at checkout (the trend
+// question owns the reset that never moves), and the kit that tells
+// controls functional testing apart from the two balancing jobs. The
+// "three jobs" question links the lesson with no fragment: the callout
+// that carries the fact sits above the first subhead and has no id of
+// its own, so the bare URL lands with it in view.
 //
 // This bank held 11 before that growth, not the 10 every other bank holds —
 // the hardwired-safety question was cut during the build and the owner
@@ -195,19 +198,18 @@ module.exports = [
 
     // ── Added with the growth wave ───────────────────────
     {
-        type: 'gotcha',
-        id: 'ai-parked-at-bottom-of-range',
-        prompt: 'You are checking a 4&ndash;20 mA transmitter feeding an AI. The room is not cold, yet the point sits at the very bottom of its range. A tech reads this as a low reading. What is the better first read?',
-        snippet: '<pre class="quiz-snippet">AI:     OAT-1   (4-20 mA)\nvalue:  bottom of range\nloop:   not yet measured</pre>',
+        type: 'mcq',
+        id: 'bo-interlocks-defeated-wiring-first',
+        prompt: 'Checking out a supply-fan BO, you defeat the fan\'s interlocks and log that override. Then you command the BO on and off, and the supply fan starts and stops with it. What has that test proven?',
         choices: [
-            { id: 'a', text: 'A wiring question, because a live zero means 0 mA is a broken loop, not a signal.', correct: true },
-            { id: 'b', text: 'A scaling question, because a low reading always means the range was set too wide.' },
-            { id: 'c', text: 'A sensor-type question, because the wrong curve is the usual cause of a floor reading.' },
-            { id: 'd', text: 'A genuine low reading, because the point is at the bottom of range and tracking it.' }
+            { id: 'a', text: 'The wiring alone, since the interlocks were out of the path and need a test of their own.', correct: true },
+            { id: 'b', text: 'The wiring and the interlocks both, since nothing stopped the fan at any point while it ran.' },
+            { id: 'c', text: 'The fan\'s sequence, since the fan answered every command the way its program would have.' },
+            { id: 'd', text: 'Nothing yet, since a BO only passes its checkout with every interlock live in the path.' }
         ],
-        explain: 'On a 4&ndash;20 mA loop, 4 mA is a real signal and 0 mA is a broken loop, so an AI parked at the very bottom of its range points at the wiring before it points at the weather. A scaling error would still track across range, and a wrong type curve belongs to resistance sensors. Confirm what the loop is actually carrying, then step a known current across the range.',
-        learnMore: { href: '/education/controls-commissioning.html#ccx-method', label: 'Controls Commissioning — The method, per point type' },
-        tags: ['commissioning', 'ai', 'method']
+        explain: 'You command the BO on with the interlocks defeated <em>so you can prove the wiring before you prove the logic</em>. With them out of the path, a fan that starts and stops on command shows the output is wired to it, and that is all it shows. Nothing stopping the fan says nothing about the interlocks, because they could not have stopped it. It says nothing about the sequence either: there is no way to test an output without commanding it away from what the sequence wants. Splitting the two is the point of defeating them. The wiring is proven first, and the logic gets proven as its own step.',
+        learnMore: { href: '/education/controls-commissioning.html#ccx-overrides', label: 'Controls Commissioning — Override discipline, the safety spine' },
+        tags: ['commissioning', 'bo', 'interlocks', 'method']
     },
     {
         type: 'tf',
@@ -220,30 +222,30 @@ module.exports = [
     },
     {
         type: 'mcq',
-        id: 'unoccupied-mode-whole-response',
-        prompt: 'The sequence puts the unit into unoccupied mode on a schedule. You command unoccupied from the front end and the mode point changes. What else has to be confirmed before that interlock counts as verified?',
+        id: 'reset-driven-across-its-range',
+        prompt: 'The sequence resets the heating-water supply setpoint from outdoor air. The outdoor-air sensor has already passed its own checkout. At checkout, how do you prove the reset itself?',
         choices: [
-            { id: 'a', text: 'That setbacks, damper positions and fan state all follow the mode, as the sequence says.', correct: true },
-            { id: 'b', text: 'That the schedule object itself holds its entries after the controller is restarted.' },
-            { id: 'c', text: 'That the mode point returns to occupied on its own after the next scheduled start.' },
-            { id: 'd', text: 'That the occupancy sensor on the zone wall reads correctly at the controller input.' }
+            { id: 'a', text: 'Drive the reset input across its range and watch the setpoint walk the way the sequence draws it.', correct: true },
+            { id: 'b', text: 'Read the setpoint at today\'s outdoor air and confirm it sits where the reset schedule puts it.' },
+            { id: 'c', text: 'Nudge the outdoor-air value a little and confirm the setpoint moves the way the reset schedule says.' },
+            { id: 'd', text: 'Command the setpoint to each end of its range and confirm the plant follows each of those commands.' }
         ],
-        explain: 'A sequence is a set of relationships: this condition changes, so those outputs respond. Verifying one means making the condition real and watching the whole programmed reaction, not confirming that the trigger point merely reads. A mode point can flip while a setback, a damper or a fan never follows it.',
+        explain: 'A reset is a relationship that holds across a range, so its checkout covers the range: drive the reset input across it and confirm the reset output walks the way the sequence draws it. One reading at today\'s outdoor air checks a single point of that relationship, and a nudge shows only that the setpoint moves near where it already sits. Commanding the setpoint itself takes the reset out of the test altogether, because the plant following a setpoint you forced says nothing about whether the reset would have put it there. Trends are what prove the reset over real operating swings; driving the input is how checkout proves the relationship was built the way the sequence draws it.',
         learnMore: { href: '/education/controls-commissioning.html#ccx-interlocks', label: 'Controls Commissioning — Interlocks and sequence logic' },
-        tags: ['commissioning', 'interlocks', 'sequence']
+        tags: ['commissioning', 'reset', 'sequence', 'method']
     },
     {
         type: 'mcq',
         id: 'three-jobs-controls-testing-tools',
-        prompt: 'A schedule lists three jobs that all get called commissioning: hydronic balancing, air balancing, and controls functional testing. Which pairing of job and working tools is right for controls functional testing?',
+        prompt: 'A site schedule lists three jobs that all get called commissioning: hydronic balancing, air balancing, and controls functional testing. Which kit belongs to controls functional testing rather than to either balancing job?',
         choices: [
-            { id: 'a', text: 'A laptop and a points list, proving the DDC does what the sequence says.', correct: true },
-            { id: 'b', text: 'A manometer and a balancing report, setting design flow to each load.' },
-            { id: 'c', text: 'A flow hood and a ductwork drawing, setting design airflow to each grille.' },
-            { id: 'd', text: 'A laptop and a pump curve, setting design flow through each water coil.' }
+            { id: 'a', text: 'A laptop and a points list', correct: true },
+            { id: 'b', text: 'A manometer and a balancing report' },
+            { id: 'c', text: 'A flow hood and a Pitot tube' },
+            { id: 'd', text: 'A flow meter on a water branch' }
         ],
-        explain: 'The three jobs share a week on site and get conflated, but they are different work. Hydronic and air balancing move fluids and set design flow to each load or duct run. Controls functional testing moves signals: it is the point-by-point proof that the controller does what its sequence says. All three have to land before turnover, and keeping them separate keeps this one about controls.',
-        learnMore: { href: '/education/controls-commissioning.html#ccx-p2p', label: 'Controls Commissioning — Point-to-point checkout' },
+        explain: 'The three jobs share a week on site and get conflated, but they are different work with different tools. The two balancing jobs move fluids, not signals: hydronic balancing sets design flow to every water load, and air balancing does the same for the ductwork. A manometer and a balancing report are their kit, and so are a flow meter on a branch (Hydronic Balancing) and a calibrated flow hood or the Pitot readings of a duct traverse (Air Balancing). Controls functional testing moves signals. It is the point-by-point proof that the DDC does what the sequence says, and its kit is a laptop and a points list. All three have to land before turnover; keeping them separate keeps this one about controls.',
+        learnMore: { href: '/education/controls-commissioning.html', label: 'Controls Commissioning — the three jobs called commissioning' },
         tags: ['commissioning', 'scope', 'method']
     }
 ];
