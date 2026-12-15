@@ -15,10 +15,20 @@
 // different subset (buildQueue() in quiz-engine.js). Coverage tracks
 // the lesson's sections — what the metering device holds, the TXV's
 // force balance and which way it moves on a load drop, the EEV's loop
-// and its weak spots against the TXV, and the worked example's
-// superheat arithmetic and needle motion. The needle-motion
-// question sits in the worked-example section its learnMore names,
-// after the spring question. The two are written apart on purpose:
+// and its weak spots against the TXV, the two surfaces and one of the
+// first things to check on a TXV that runs the wrong superheat, and
+// the worked example's superheat arithmetic and needle motion. The
+// surfaces question draws its wrong choices from both sides of the
+// trade (a wrench move, a BMS habit, a belief about load), so the
+// bulb is not the only choice a TXV could offer. Its wrench move
+// tells a reader that turning the adjustment screw moves the
+// superheat, as the EEV weak-spot question already does ("the wrench
+// job is the TXV's"); neither names the spring the spring question
+// asks about.
+//
+// The needle-motion question sits in the worked-example section its
+// learnMore names, after the spring question. The two are written
+// apart on purpose:
 // its prompt says nothing of turns or a data sheet, and its explain
 // ties "turns" to the adjustment screw without naming the spring or
 // the target superheat the spring question asks about, so neither
@@ -193,6 +203,23 @@ module.exports = [
         explain: 'When valve position hard-rails at 0% or 100% with superheat still off-target, the loop is out of authority: it has opened (or closed) as far as it can and the process variable still won\'t come to setpoint, so the problem is no longer the metering device\'s opening. Wide open + high superheat means the coil simply isn\'t getting enough refrigerant for reasons upstream of the valve — undercharge, a restriction, a mis-measured load, or a drifting sensor. Chasing the valve is the wrong move.',
         learnMore: { href: '/education/metering-devices-txv-eev.html#eev', label: 'TXVs vs. EEVs — The EEV' },
         tags: ['refrigeration', 'metering', 'eev', 'troubleshooting']
+    },
+
+    // ── Same job, two different surfaces ───────────────────
+    {
+        type: 'gotcha',
+        id: 'txv-off-target-first-move',
+        prompt: 'A TXV-fed packaged unit is running its superheat off target, and a recheck later finds it still off. Which of these is one of the first moves worth making?',
+        snippet: '<pre class="quiz-snippet">unit:    packaged, TXV-fed\nSH:      off target\nrecheck: still off target</pre>',
+        choices: [
+            { id: 'a', text: 'Check the BMS: it trends the TXV\'s valve position for you.' },
+            { id: 'b', text: 'Check the load: a TXV\'s superheat just floats with it.' },
+            { id: 'c', text: 'Check the bulb: loose straps and lost charges are common.', correct: true },
+            { id: 'd', text: 'Turn the adjustment screw until the numbers come back right.' }
+        ],
+        explain: 'The bulb\'s spot on the suction line is one of the first things to check when a TXV runs the wrong superheat: a loose strap, missing insulation and a lost bulb charge are all common. Turning the screw until the numbers come back right retunes a valve that may be working fine, faithfully answering a bulb that no longer reads the line. A TXV doesn\'t let superheat float with the load either: it modulates to hold its target, so a load swing moves superheat only until the system settles back at that target. And it puts no position on a network; a BMS watching a TXV unit usually sees only suction and discharge pressure.',
+        learnMore: { href: '/education/metering-devices-txv-eev.html#surfaces', label: 'TXVs vs. EEVs — Same job, two different surfaces' },
+        tags: ['refrigeration', 'metering', 'txv', 'field', 'troubleshooting']
     },
 
     // ── A worked example ───────────────────────────────────
