@@ -11,8 +11,9 @@
 // The bank is deliberately larger than the page's defaultCount (10):
 // the engine samples an overflowing bank, so each run draws a
 // different subset (buildQueue() in quiz-engine.js). Coverage follows
-// the job: documenting the old landing, the sensor inputs and the
-// trunk's termination before anything comes out; re-landing power on
+// the job: documenting the old landing before anything comes out,
+// configuring the sensor inputs, and the trunk's termination;
+// re-landing power on
 // a shared transformer, an output whose type changed between models,
 // and an RS-485 pair whose terminal letters changed between brands;
 // carrying over the station address and the device instance, and
@@ -83,8 +84,8 @@ module.exports = [
     {
         type: 'gotcha',
         id: 'trunk-ab-letters-inverted',
-        prompt: 'The replacement MS/TP controller is a different brand from the one it replaces. The tech re-landed the trunk pair by the terminal letters, as below. What went wrong?',
-        snippet: '<pre class="quiz-snippet">old unit:  + and − terminals\nnew unit:  A and B terminals\nlanded:    old + wire on A\n           old − wire on B\nbefore:    whole trunk online\nafter:     whole trunk offline</pre>',
+        prompt: 'The replacement MS/TP controller is a different brand from the one it replaces. The tech re-landed the trunk pair as below. What went wrong?',
+        snippet: '<pre class="quiz-snippet">old unit:  + and - terminals\nnew unit:  A and B terminals\nlanded:    old + wire on A\n           old - wire on B\nbefore:    whole trunk online\nafter:     whole trunk offline</pre>',
         choices: [
             { id: 'a', text: 'The new unit is set to a different baud rate from the rest of the trunk.' },
             { id: 'b', text: 'The new unit was given a new device instance in place of the old controller\'s.' },

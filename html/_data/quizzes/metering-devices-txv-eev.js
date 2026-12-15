@@ -214,10 +214,10 @@ module.exports = [
         choices: [
             { id: 'a', text: 'Check the BMS: it trends the TXV\'s valve position for you.' },
             { id: 'b', text: 'Leave it: a TXV\'s superheat just floats with the load.' },
-            { id: 'c', text: 'Check the bulb: loose straps and lost charges are common.', correct: true },
+            { id: 'c', text: 'Check the bulb: loose straps and lost bulb charges are common.', correct: true },
             { id: 'd', text: 'Turn the adjustment screw until the numbers come back right.' }
         ],
-        explain: 'The bulb\'s spot on the suction line is one of the first things to check when a TXV runs the wrong superheat: a loose strap, missing insulation and a lost bulb charge are all common. Turning the screw until the numbers come back right retunes a valve that may be working fine, faithfully answering a bulb that no longer reads the line. Leaving it rests on a false belief too: a TXV doesn\'t let superheat float with the load. It modulates to hold its target, so a load swing moves superheat only until the system settles back at that target, and this one was still off at the recheck. And it puts no position on a network; on the refrigerant side, a BMS watching a TXV unit usually sees only suction and discharge pressure.',
+        explain: 'The bulb\'s spot on the suction line is one of the first things to check when a TXV runs the wrong superheat: a loose strap, missing insulation and a lost bulb charge are all common. Turning the screw until the numbers come back right retunes a valve that may be working fine, faithfully answering a bulb that no longer reads the line. Leaving it rests on a false belief too: a TXV doesn\'t let superheat float with the load. It modulates to hold its target, so a load swing moves superheat only until the system settles back near that target, and this one was still off at the recheck. And a TXV puts no position on a network; on the refrigerant side, a BMS watching a TXV unit usually sees only suction and discharge pressure.',
         learnMore: { href: '/education/metering-devices-txv-eev.html#surfaces', label: 'TXVs vs. EEVs — Same job, two different surfaces' },
         tags: ['refrigeration', 'metering', 'txv', 'field', 'troubleshooting']
     },

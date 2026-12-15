@@ -204,7 +204,7 @@ module.exports = [
         type: 'gotcha',
         id: 'cdb-one-sided-reset-line',
         prompt: 'The cooling stat below sits on a sheet you have just inherited; read its plain numbers as °F. Where does the cooling call latch on, and where does it drop?',
-        snippet: '<pre class="quiz-snippet">SP const           74\nDB const            1\nTEMP &gt; SP + DB  ──→  S\nTEMP &lt; SP       ──→  R\nlatch Q         ──→  COOL</pre>',
+        snippet: '<pre class="quiz-snippet">SP const           74\nDB const            1\nTEMP &gt; SP + DB  -->  S\nTEMP &lt; SP       -->  R\nlatch Q         -->  COOL</pre>',
         choices: [
             { id: 'a', text: 'On above 75 °F (23.9 °C), off below 73 °F (22.7 °C).' },
             { id: 'b', text: 'On above 75 °F (23.9 °C), off below 74 °F (23.3 °C).', correct: true },
