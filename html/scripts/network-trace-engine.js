@@ -448,7 +448,7 @@
 //   bare TypeError, and when act throws on it the shift is as it was,
 //   since act makes every read before its first change.
 //
-// Consumers: simulators/find-a-fault.html (a hidden page).
+// Consumers: simulators/find-a-fault.html.
 // Tests: tests/network-trace-engine.spec.js (pure-Node vm loader, with
 // network-isolation-engine.js loaded first in the same context).
 // ──────────────────────────────────────────────────────────────────────

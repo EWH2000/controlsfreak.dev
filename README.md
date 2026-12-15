@@ -484,6 +484,11 @@ paired with an Education explainer for the underlying concepts.
   scenario for the capacity-fade / auxiliary-heat story. Pairs with
   the refrigerant-cycle, superheat / subcooling, and metering-device
   lessons.
+- **Find a Fault** — a BACnet troubleshooting game: controllers drop
+  offline on made-up MS/TP trunks and IP runs; read the offline list
+  against the drawings, decide where to go, and find the fault in the
+  fewest moves. In *Trace it out* nobody has a drawing of the wire.
+  Pairs with the BACnet MS/TP and Bus Section Isolation lessons.
 
 ### Education
 

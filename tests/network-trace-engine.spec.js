@@ -1,5 +1,5 @@
 // Engine-direct tests for /scripts/network-trace-engine.js — Level 4,
-// "Trace it out", of the find-the-fault game on the hidden page
+// "Trace it out", of the find-the-fault game on the page
 // /simulators/find-a-fault.html, and the facade that hands
 // Levels 1 to 3 to /scripts/network-isolation-engine.js. Lives under
 // tests/*.spec.js so the same `npm test` (Playwright) runner picks it up:

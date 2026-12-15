@@ -1,15 +1,14 @@
 // The Find a Fault game, driven on the built page.
 //
-// THIS PAGE IS HIDDEN, AND THAT IS WHY THIS FILE EXISTS. It carries
-// `noindex: true`, `eleventyExcludeFromCollections: true` and no
-// `canonical`, so it is absent from the sitemap and therefore from
-// tests/pages.js, the manifest smoke.spec.js, responsive.spec.js and
-// contrast-sweep.spec.js walk. None of them will ever render it (CLAUDE.md,
-// Gotchas: "Any new hidden page needs its own hand-written spec"). So this
-// file is the page's only cover: a check left out here is a check nobody
-// runs. It also pins the hidden status itself, from the build output, so a
-// later edit cannot quietly pull the page into the sitemap, the search
-// index or the nav before the owner launches it.
+// THE PAGE WAS BUILT HIDDEN, AND THIS FILE WAS ITS ONLY COVER. Launched,
+// it carries a `canonical` and sits in tests/pages.js, so smoke.spec.js,
+// responsive.spec.js and contrast-sweep.spec.js render it with every
+// other page: they load it and sweep it, they do not play it. Everything
+// the game does is still held here and nowhere else, so a check left out
+// here is a check nobody runs. Tests 1 to 3 pin the launched status
+// itself, from the source and the build output: the canonical, no
+// noindex, the sitemap, the search index, the Simulators menu, the
+// landing and the shared manifest.
 //
 // THE MIRROR. Every rule, and every sentence the game says but the page's
 // own words listed under THE NUMBERS, is the engine's
@@ -117,8 +116,8 @@ const lower = (s) => s.toLowerCase();
 const devSel = (id) => '#nfi-dev-' + lower(id);
 const tabSel = (v) => (v === 'ALL' ? '#nfi-tab-all' : '#nfi-tab-' + lower(v));
 
-// The strings the page owns, and its hidden-page frontmatter, written out
-// so the page is held to them, not to itself.
+// The strings the page owns, and its frontmatter, written out so the
+// page is held to them, not to itself.
 const HINT_ALL = (verb) => verb + ' a floor to open it.';
 const HINT_LEVEL = (verb, L) => verb + (L === 'R' ? ' a unit to see its controller.'
     : L === 'B' ? ' a panel to see its controller.' : ' a room to see its controller.');
@@ -141,13 +140,17 @@ const FRONTMATTER = [
     'navLabel: Find a Fault',
     'description: A BACnet network troubleshooting game. Controllers drop offline on MS/TP trunks and IP runs; ' +
         'find the fault in the fewest moves, with drawings and without.',
+    'canonical: https://controlsfreak.dev/simulators/find-a-fault.html',
     'keywords: MS/TP trunk offline controllers dead trunk network fault isolation BACnet IP router switch cable ' +
         'break troubleshooting game practice',
     'nav: simulators',
-    'noindex: true',
-    'eleventyExcludeFromCollections: true',
 ].join('\n');
-const HIDDEN_COMMENT = "{# HIDDEN: noindex, no canonical, excluded from collections. Do not add to tests/pages.js. Launch is the owner's call. #}";
+// Where the page is, once launched: the clean form every crawl signal
+// carries, the .html form the site's own links and search index use, and
+// the two titles.
+const CLEAN_URL = 'https://controlsfreak.dev/simulators/find-a-fault';
+const TITLE_CLEAN = 'Find a Fault — BACnet Network Troubleshooting Game';
+const NAV_LABEL = 'Find a Fault';
 // The button over each head is its room, not its box.
 const HEAD_HIT = { ROUTER: [120, 16, 48, 70], SWITCH: [120, 16, 96, 70] };
 
@@ -2229,63 +2232,53 @@ function walkHtml(dir) {
 }
 
 // ══════════════════════════════════════════════════════════════════════
-test.describe('find a fault: the hidden page, against its engine', () => {
+test.describe('find a fault: the page, against its engine', () => {
 
-    test('1 hidden in the built page', () => {
+    test('1 launched in the built page', () => {
         expect(fs.existsSync(BUILT), 'the page is built').toBe(true);
         const html = fs.readFileSync(BUILT, 'utf8');
-        expect(html).toContain('<meta name="robots" content="noindex">');
-        expect(html).not.toContain('rel="canonical"');
-        expect(html).not.toContain('og:url');
-        expect(html).not.toContain('application/ld+json');
+        expect(html, 'no noindex, in any form').not.toMatch(/<meta[^>]+name="robots"/);
+        expect(html).not.toContain('noindex');
+        // the canonical and og:url, in the clean form
+        expect(html.match(/<link rel="canonical"[^>]*>/g)).toEqual(['<link rel="canonical" href="' + CLEAN_URL + '">']);
+        expect(html.match(/<meta property="og:url"[^>]*>/g)).toEqual(['<meta property="og:url" content="' + CLEAN_URL + '">']);
     });
 
-    test('2 hidden in the source', () => {
+    test('2 launched in the source', () => {
         const fm = /^---\n([\s\S]*?)\n---\n/.exec(SOURCE_TEXT);
         expect(fm, 'the source opens with frontmatter').not.toBeNull();
-        expect(fm[1], 'the frontmatter is exactly the hidden page\'s, as written out above').toBe(FRONTMATTER);
-        // The description guard never sees an excluded page, so 140 to 160
-        // is held here.
+        expect(fm[1], 'the frontmatter is exactly the launched page\'s, as written out above').toBe(FRONTMATTER);
         const desc = /^description: (.*)$/m.exec(fm[1])[1];
         expect(desc.length).toBeGreaterThanOrEqual(140);
         expect(desc.length).toBeLessThanOrEqual(160);
-        // The HIDDEN comment at the top of the content block.
-        const content = SOURCE_TEXT.split('{% block content %}')[1];
-        expect(content.trimStart().startsWith(HIDDEN_COMMENT), 'the HIDDEN comment opens the content block').toBe(true);
+        // The HIDDEN comment went with the hidden status.
+        expect(SOURCE_TEXT).not.toContain('{# HIDDEN');
     });
 
-    test('3 hidden everywhere else', () => {
+    test('3 launched everywhere else', () => {
         const sitemap = fs.readFileSync(path.join(SITE, 'sitemap.xml'), 'utf8');
-        expect(sitemap, 'sanity: the sitemap lists the simulators').toContain('/simulators/staging-sequencer');
-        expect(sitemap).not.toContain(SLUG);
+        expect(sitemap.split('<loc>' + CLEAN_URL + '</loc>').length - 1, 'the sitemap lists the page once, clean').toBe(1);
 
         const index = JSON.parse(fs.readFileSync(path.join(SITE, 'search-index.json'), 'utf8'));
-        const urls = index.map((e) => e.url);
-        expect(urls, 'sanity: the search index lists the simulators').toContain('/simulators/staging-sequencer.html');
-        expect(urls.filter((u) => u.includes(SLUG))).toEqual([]);
-        expect(JSON.stringify(index)).not.toContain(SLUG);
+        const mine = index.filter((e) => e.url.includes(SLUG));
+        expect(mine.map((e) => [e.url, e.title, e.section]), 'the search index lists the page once')
+            .toEqual([['/simulators/find-a-fault.html', TITLE_CLEAN, 'simulators']]);
 
-        const pages = walkHtml(SITE);
-        expect(pages.length, 'sanity: the build has pages').toBeGreaterThan(100);
-        const linking = [];
-        let others = 0;
-        for (const p of pages) {
-            if (p === BUILT) continue;
-            others += 1;
-            const html = fs.readFileSync(p, 'utf8');
-            if (html.includes(SLUG)) linking.push(path.relative(SITE, p));
+        // The Simulators menu, on the page itself and on another page
+        for (const file of [BUILT, path.join(SITE, 'index.html')]) {
+            const html = fs.readFileSync(file, 'utf8');
+            const menu = /<div class="nav-menu" id="nav-simulators-menu" hidden>([\s\S]*?)<\/div>/.exec(html);
+            expect(menu, path.relative(SITE, file) + ': the Simulators menu').not.toBeNull();
+            const items = Array.from(menu[1].matchAll(/<a class="nav-menu-item" href="([^"]+)">([^<]*)<\/a>/g)).map((x) => [x[1], x[2]]);
+            expect(items.filter((x) => x[0].includes(SLUG)), path.relative(SITE, file) + ': the menu item').toEqual([['/simulators/find-a-fault.html', NAV_LABEL]]);
         }
-        expect(others).toBe(pages.length - 1);
-        expect(linking, 'no other built page names the page, in an href, a nav menu or anywhere').toEqual([]);
 
         const landing = fs.readFileSync(path.join(SITE, 'simulators', 'index.html'), 'utf8');
-        expect(landing, 'sanity: the landing lists a simulator').toContain('/simulators/staging-sequencer.html');
-        expect(landing).not.toContain(SLUG);
-        // No entry in the shared manifest: the omission is correct and must
-        // not be "fixed".
+        expect(landing.match(/<a class="nav-card[^"]*"[^>]*href="\/simulators\/find-a-fault\.html">/g), 'the landing carries one card, under Panel & Wiring')
+            .toEqual(['<a class="nav-card nav-card--simulators" data-category="panel-wiring" href="/simulators/find-a-fault.html">']);
+        // In the shared manifest, so the site-wide sweeps render it.
         const PAGES = require('./pages');
-        expect(PAGES.length).toBeGreaterThan(100);
-        expect(PAGES.filter((p) => p.url.includes(SLUG))).toEqual([]);
+        expect(PAGES.filter((p) => p.url.includes(SLUG)).map((p) => p.url)).toEqual(['/simulators/find-a-fault.html']);
     });
 
     test('4 loads', async ({ page }) => {
