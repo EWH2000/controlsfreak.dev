@@ -20,7 +20,17 @@
 // duplicated span-math-fifty-percent outright (same 2-10 V actuator,
 // same 50 % command, same 6 V answer) and had to be replaced.
 //
-// This bank holds 11, not the 10 every other bank happens to hold —
+// Later growth covers why a BO is checked out with its interlocks
+// defeated (the wiring is proven before the logic), the log-then-clear
+// discipline for overrides (including one placed for a good reason),
+// driving a reset input across its range at checkout (the trend
+// question owns the reset that never moves), and the kit that tells
+// controls functional testing apart from the two balancing jobs. The
+// "three jobs" question links the lesson with no fragment: the callout
+// that carries the fact sits above the first subhead and has no id of
+// its own, so the bare URL lands with it in view.
+//
+// This bank held 11 before that growth, one past the page's defaultCount of 10 —
 // the hardwired-safety question was cut during the build and the owner
 // asked for it back. That is fine and needs no page-level special
 // casing: the engine draws a random 10 of them per run and presents
@@ -184,5 +194,58 @@ module.exports = [
         explain: 'The deliverable is not a working building — it is the <em>proof</em> that the building was verified, point by point, with a name and a date on it. The completed point-to-point checklist is that proof: every I/O point, what it was exercised with, the observed value or state, pass or fail, and a note wherever something had to be corrected. Anything still open goes on the issues log so nothing falls through the seam between "commissioned" and "occupied." The second reason the record matters is the next tech: a year from now, when a sensor drifts or a controller gets swapped, whoever is standing at that panel should be able to read what "right" looked like on the day it was proven. That is what turning a system over means — not "it runs," but "here is the proof it runs, and here is how you will know when it stops."',
         learnMore: { href: '/education/controls-commissioning.html#ccx-turnover', label: 'Controls Commissioning — Documentation and turnover' },
         tags: ['commissioning', 'turnover', 'documentation']
+    },
+
+    // ── Added with the growth wave ───────────────────────
+    {
+        type: 'mcq',
+        id: 'bo-interlocks-defeated-wiring-first',
+        prompt: 'Checking out a supply-fan BO, you defeat the fan\'s interlocks and log that override. Then you command the BO on and off, and the supply fan starts and stops with it. What has that test proven?',
+        choices: [
+            { id: 'a', text: 'The wiring alone, since the interlocks were out of the path and need a test of their own.', correct: true },
+            { id: 'b', text: 'The wiring and the interlocks both, since nothing stopped the fan at any point while it ran.' },
+            { id: 'c', text: 'The fan\'s sequence, since the fan answered every command the way its program would have.' },
+            { id: 'd', text: 'Nothing yet, since a BO only passes its checkout with every interlock live in the path.' }
+        ],
+        explain: 'You command the BO on with the interlocks defeated <em>so you can prove the wiring before you prove the logic</em>. With them out of the path, a fan that starts and stops on command shows the output is wired to it, and that is all it shows. Nothing stopping the fan says nothing about the interlocks, because they could not have stopped it. It says nothing about the sequence either: there is no way to test an output without commanding it away from what the sequence wants. Splitting the two is the point of defeating them. The wiring is proven first, and the logic gets proven as its own step.',
+        learnMore: { href: '/education/controls-commissioning.html#ccx-overrides', label: 'Controls Commissioning — Override discipline, the safety spine' },
+        tags: ['commissioning', 'bo', 'interlocks', 'method']
+    },
+    {
+        type: 'tf',
+        id: 'good-override-still-gets-logged-and-cleared',
+        prompt: 'Before a winter controller swap you force the DX cooling outputs off, which is the right call at that outdoor temperature. The override was correct, yet it still has to be written down and cleared before turnover.',
+        answer: true,
+        explain: 'Overrides are how checkout and swaps happen, so the discipline is accounting for them, not avoiding them. A forced point is invisible to the logic, which keeps executing correctly while being ignored. If the force never shows on the graphics, nobody sees it, and it can ride along quietly until the first hot day arrives as a no-cool call. A good reason to place an override does not remove the need to log it and release it.',
+        learnMore: { href: '/education/controls-commissioning.html#ccx-overrides', label: 'Controls Commissioning — Override discipline, the safety spine' },
+        tags: ['commissioning', 'overrides', 'workflow']
+    },
+    {
+        type: 'mcq',
+        id: 'reset-driven-across-its-range',
+        prompt: 'The sequence resets the heating-water supply setpoint from outdoor air. The outdoor-air sensor has already passed its own checkout. At checkout, how do you prove the reset itself?',
+        choices: [
+            { id: 'a', text: 'Drive the reset input across its range and watch the setpoint walk the way the sequence draws it.', correct: true },
+            { id: 'b', text: 'Read the setpoint at today\'s outdoor air and confirm it sits where the reset schedule puts it.' },
+            { id: 'c', text: 'Nudge the outdoor-air value a little and confirm the setpoint moves the way the reset schedule says.' },
+            { id: 'd', text: 'Command the setpoint to each end of its range and confirm the plant follows each of those commands.' }
+        ],
+        explain: 'A reset is a relationship that holds across a range, so its checkout covers the range: drive the reset input across it and confirm the reset output walks the way the sequence draws it. One reading at today\'s outdoor air checks a single point of that relationship, and a nudge shows only that the setpoint moves near where it already sits. Commanding the setpoint itself takes the reset out of the test altogether, because the plant following a setpoint you forced says nothing about whether the reset would have put it there. Trends are what prove the reset over real operating swings; driving the input is how checkout proves the relationship was built the way the sequence draws it.',
+        learnMore: { href: '/education/controls-commissioning.html#ccx-interlocks', label: 'Controls Commissioning — Interlocks and sequence logic' },
+        tags: ['commissioning', 'reset', 'sequence', 'method']
+    },
+    {
+        type: 'mcq',
+        id: 'three-jobs-controls-testing-tools',
+        prompt: 'A site schedule lists three jobs that all get called commissioning: hydronic balancing, air balancing, and controls functional testing. Which kit belongs to controls functional testing rather than to either balancing job?',
+        choices: [
+            { id: 'a', text: 'A laptop and a points list', correct: true },
+            { id: 'b', text: 'A manometer and a balancing report' },
+            { id: 'c', text: 'A flow hood and a Pitot tube' },
+            { id: 'd', text: 'A flow meter on a water branch' }
+        ],
+        explain: 'The three jobs share a week on site and get conflated, but they are different work with different tools. The two balancing jobs move fluids, not signals: hydronic balancing sets design flow to every water load, and air balancing does the same for the ductwork. A manometer and a balancing report are their kit, and so are a flow meter on a branch (Hydronic Balancing) and a calibrated flow hood or the Pitot readings of a duct traverse (Air Balancing). Controls functional testing moves signals. It is the point-by-point proof that the DDC does what the sequence says, and its kit is a laptop and a points list. All three have to land before turnover; keeping them separate keeps this one about controls.',
+        learnMore: { href: '/education/controls-commissioning.html', label: 'Controls Commissioning — the three jobs called commissioning' },
+        tags: ['commissioning', 'scope', 'method']
     }
 ];
