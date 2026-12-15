@@ -7425,17 +7425,19 @@ the reply he answered, and he did not comment on any level.
   that had not seen it designed, and then built. What the level is,
   how it measured, what the reviews found and what the assistant
   decided inside it are in rulings section 43. What was noticed and
-  left is in `docs/codebase-issues.md` #362. He has not played it.
+  left is in `docs/codebase-issues.md` #362. He played it and signed
+  it off as it stands on 2026-12-14 (rulings section 44).
   Ideas it leaves, none built:
   - **Number the places of a boss's drawing.** A drawing that doubles
     back along a narrow hall is hard to follow by eye (call 2 of the
     opening shift, called before any stop). A reviewer proposed
     numbers at the dots, or the returning hop on the hall's other
-    side. On his board, with a picture.
+    side. He left it as it is on 2026-12-14 (rulings section 44).
   - **A pass on where the sketch's cross goes.** On calls 2 and 5 of
     the opening shift it can be read as on another cable; over 600
     sketches it is within 2 plan units of a mark that is not an end
-    of the broken cable on 28. On his board, with pictures.
+    of the broken cable on 28. He left it as it is on 2026-12-14
+    (rulings section 44).
   - **Name luck in the score line.** Where no stop on the opening
     screen was better than even, say so. The attack on the design
     proposed it, and the assistant left it when it ruled on the
