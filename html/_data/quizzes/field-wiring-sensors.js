@@ -8,6 +8,23 @@
 // shielding, and sourcing vs sinking. Explanations are inline; learnMore
 // points only at the tools/lessons that genuinely cover the concept
 // (Thermistor / Signal Scaling tools exist; BACnet Basics for AI/AO).
+//
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset (buildQueue() in quiz-engine.js), and 'sequential'
+// keeps bank order inside the draw. Later growth carries the layer one
+// step past what the lesson banks next door ask: a 10K curve mismatch
+// read at the hot end, where its error changes sign; a 0-20 mA span,
+// a current signal with no live zero; recovering an unlabeled
+// transmitter's range from two reference points; the return leg of a
+// dedicated loop-power supply; and the rail an RTD's open pins to,
+// opposite a thermistor's. Placement: each new question sits after the
+// older question whose answer its own explain states (the hot-end
+// mismatch after the 10K defining point, the 0-20 mA trap after the
+// live-zero contrast, the two-point solve after the 12 mA scaling, the
+// dedicated supply after loop power, the RTD open after the
+// thermistor's open-vs-short), so no explain answers a question drawn
+// later in the same run.
 
 module.exports = [
     // ── Sensors: 10K thermistor curve point ───────────────
@@ -30,6 +47,22 @@ module.exports = [
         prompt: 'A 10K thermistor\'s resistance changes by the same number of ohms per degree across its whole range, so a linear scale converts resistance to temperature accurately.',
         answer: false,
         explain: 'Thermistors are <em>steeply non-linear</em> — the resistance-vs-temperature curve is exponential, with far more ohms-per-degree at cold temperatures than at hot ones. That\'s why a controller stores a lookup curve (or the Steinhart-Hart coefficients) for each thermistor type rather than a single slope. Treat it as linear and your error grows toward the ends of the range. RTDs, by contrast, are close enough to linear that a slope-and-offset gets you most of the way.',
+        learnMore: { href: '/tools/thermistor-calculator.html', label: 'Thermistor / RTD Calculator' },
+        tags: ['field-wiring-sensors', 'sensors', 'thermistors']
+    },
+
+    // ── Sensors: a curve mismatch at the hot end ──────────
+    {
+        type: 'mcq',
+        id: 'curve-mismatch-hot-end',
+        prompt: 'A heating-water sensor is a 10K <strong>Type III</strong> part, but its point is configured as <strong>10K Type II</strong>. At 185 °F (85.0 °C) the published tables put a Type II element at about <code>1.07 kΩ</code> and a Type III at about <code>1.26 kΩ</code>. With the water truly at 185 °F (85.0 °C), what does the point read?',
+        choices: [
+            { id: 'a', text: 'High by several degrees: the Type III part puts more ohms on the input, and more ohms reads hotter.' },
+            { id: 'b', text: 'Low by several degrees: on a Type II curve, those extra ohms belong to water colder than this.', correct: true },
+            { id: 'c', text: 'High by several degrees, just as a Type III part on a Type II config reads high near freezing.' },
+            { id: 'd', text: 'Dead-on: the two 10K curves part ways only at the cold end, so hot water reads true on either.' }
+        ],
+        explain: 'The input sees the Type III part\'s 1.26 kΩ and looks it up on the Type II curve it was given; a 10K thermistor\'s resistance rises as it cools, and on that curve 185 °F (85.0 °C) is 1.07 kΩ, so 1.26 kΩ belongs to colder water and the point reads <strong>low</strong>, plausibly, by several degrees. Near freezing the mismatch runs the other way: at 32 °F (0.0 °C) the Type III part reads about 29.5 kΩ against the Type II curve\'s 32.7 kΩ, fewer ohms, so there the point reads high. The two curves agree only at 77 °F (25.0 °C), so "Type III on a Type II config reads high" holds on a cold morning and is backwards on a hot pipe. And on an NTC, more ohms never means hotter.',
         learnMore: { href: '/tools/thermistor-calculator.html', label: 'Thermistor / RTD Calculator' },
         tags: ['field-wiring-sensors', 'sensors', 'thermistors']
     },
@@ -65,6 +98,23 @@ module.exports = [
         tags: ['field-wiring-sensors', 'signals', '4-20ma']
     },
 
+    // ── Signals: a current span with no live zero ─────────
+    {
+        type: 'gotcha',
+        id: 'zero-twenty-ma-no-live-zero',
+        prompt: 'A tech sets a 3-wire pressure transmitter for a 0&ndash;20 mA output and configures the input to match, sure that a current loop always shows a broken wire. Months later a field wire breaks. What does the point show?',
+        snippet: '<pre class="quiz-snippet">xmtr output: 0-20 mA\nUI2 set for: 0-20 mA\nscale:  0 mA ->   0 psi\n       20 mA -> 250 psi\nwire breaks: UI2 sees 0 mA\ntech expects: a fault</pre>',
+        choices: [
+            { id: 'a', text: 'A wire-break fault: a current loop that loses its wire always drops below its range.' },
+            { id: 'b', text: 'The last good value: a current input holds its reading once the loop current stops.' },
+            { id: 'c', text: '0 psi and no fault: on a 0–20 mA span, 0 mA is the bottom of the range, not below it.', correct: true },
+            { id: 'd', text: 'A negative pressure: 0 mA scales below 0 psi, an impossible value no graphic can hide.' }
+        ],
+        explain: 'Live zero belongs to where the range <em>starts</em>, not to current versus voltage. A 4–20 mA span puts 0 % at 4 mA, so a dead loop\'s 0 mA lands below the range, where no real reading lives, and faults. A 0–20 mA span puts 0 % at 0 mA, so the input scales the same break to plain range-min: 0 psi, no flag, nothing negative and nothing held, exactly like 0 V on a 0–10 V input. If a broken wire has to announce itself, the signal needs a live zero, such as 4–20 mA.',
+        learnMore: { href: '/tools/signal-scaling.html', label: 'Signal Scaling Calculator' },
+        tags: ['field-wiring-sensors', 'signals', 'failure-modes']
+    },
+
     // ── Signals: numeric scaling ──────────────────────────
     {
         type: 'numeric',
@@ -74,6 +124,19 @@ module.exports = [
         tolerance: 1,
         unit: 'psi',
         explain: '12 mA is the exact middle of the 4-20 mA span: <code>(12 − 4) / (20 − 4) = 8/16 = 50%</code> of range. 50% of 0-250 psi is <strong>125 psi</strong>. The trap is dividing by 20 instead of by the 16 mA span (which gives 60% → 150 psi) — the live zero means you subtract the 4 mA floor first, then divide by the 16 mA span, not the full 20.',
+        learnMore: { href: '/tools/signal-scaling.html', label: 'Signal Scaling Calculator' },
+        tags: ['field-wiring-sensors', 'signals', 'scaling']
+    },
+
+    // ── Signals: recovering a lost range from two points ──
+    {
+        type: 'numeric',
+        id: 'two-point-recover-span',
+        prompt: 'A 4&ndash;20 mA pressure transmitter\'s range label is gone. With a reference gauge on the same tap you record two steady points: <strong>6.0 mA at 25 psi</strong> and <strong>18.0 mA at 175 psi</strong>. Treating the output as the straight line it is built to be, what pressure does its 20 mA stand for, in psi?',
+        answer: 200,
+        tolerance: 1,
+        unit: 'psi',
+        explain: 'Two known pairs fix the whole line; that is the two-point slope-and-offset solve. The slope is <code>(175 − 25) / (18 − 6) = 150 / 12 = 12.5</code> psi per mA, and 20 mA sits 2 mA above the 18 mA point, so it stands for <code>175 + 2 × 12.5 = <strong>200 psi</strong></code>. Check the other end: 4 mA sits 2 mA below the 6 mA point, at <code>25 − 25 = 0 psi</code>, so this is a 0–200 psi part. The tempting slip is scaling from zero, <code>175 × 20 / 18 ≈ 194 psi</code>, which forgets that 0 psi lives at 4 mA, not at 0 mA.',
         learnMore: { href: '/tools/signal-scaling.html', label: 'Signal Scaling Calculator' },
         tags: ['field-wiring-sensors', 'signals', 'scaling']
     },
@@ -106,6 +169,23 @@ module.exports = [
             { id: 'd', text: 'It doesn\'t need power — it\'s passive on two wires, just like a 10K thermistor.' }
         ],
         explain: 'A 2-wire (loop-powered) transmitter is clever: it sits in series in the current loop and regulates how much current flows — 4 mA minimum, up to 20 mA — and that same current is what runs its electronics. The minimum is 4 mA partly because the device needs <em>some</em> current just to stay alive, which is another reason the zero is "live." But it only works if the loop actually has a DC supply in it; if the controller\'s input is passive (no loop power) you must add an external 24 VDC supply, or nothing reads. A <strong>3-wire</strong> transmitter takes separate power and signal conductors instead.',
+        learnMore: { href: '/education/controller-wiring.html#inputs', label: 'Controller Wiring — inputs & loop power' },
+        tags: ['field-wiring-sensors', 'wiring', 'loop-power']
+    },
+
+    // ── Wiring: the return leg of a dedicated loop supply ──
+    {
+        type: 'gotcha',
+        id: 'external-loop-supply-return',
+        prompt: 'This controller has no loop-power terminal, so a tech adds a dedicated 24 VDC supply for a 2-wire 4&ndash;20 mA transmitter on UI3, set for current. Every landed conductor buzzes out continuous, yet UI3 reads 0 mA. What does the landing below still need?',
+        snippet: '<pre class="quiz-snippet">24 VDC +  -> xmtr +\nxmtr -    -> UI3 (mA)\n24 VDC -  -> (nothing landed)\nUI3 reads 0 mA, flat</pre>',
+        choices: [
+            { id: 'a', text: 'Nothing more: both transmitter leads are landed, so the DC loop is already a complete circuit.' },
+            { id: 'b', text: 'The supply\'s − belongs on COM: the loop current leaves UI3 through COM and needs that path back home.', correct: true },
+            { id: 'c', text: 'The supply\'s − belongs on the transmitter\'s −, so the full 24 VDC sits directly across the transmitter.' },
+            { id: 'd', text: 'The transmitter\'s + belongs on 24V~ instead, so the controller\'s own transformer drives the loop.' }
+        ],
+        explain: 'Walk the loop the lesson draws: DC out to the transmitter\'s +, through the transmitter, into the input on the − side, and through a small internal resistor whose bottom sits on <strong>COM</strong>. LOOP+ is the controller\'s own supply, referenced to COM like everything else on it, so that path closes inside the controller; a dedicated supply has no such link, so its − has to land on COM for the current to get home, and left floating the loop is open and UI3 reads 0 mA, like a broken wire. Tie the − to the transmitter\'s − instead and the transmitter runs, but its current goes straight home around UI3, which still reads nothing. And 24V~ is the AC hot leg, with no DC for the transmitter to regulate.',
         learnMore: { href: '/education/controller-wiring.html#inputs', label: 'Controller Wiring — inputs & loop power' },
         tags: ['field-wiring-sensors', 'wiring', 'loop-power']
     },
@@ -157,5 +237,21 @@ module.exports = [
         explain: 'A 10K thermistor\'s resistance rises as it gets colder, so an <strong>open</strong> circuit (effectively infinite ohms) drives the reading to the <em>cold</em> rail — a sensor showing −40°F outside on a mild day is the classic "cut wire / loose terminal" signature, not real weather. A <strong>shorted</strong> sensor (near-zero ohms) does the opposite and pins <em>hot</em>. Knowing which rail a fault drives toward lets you read the failure direction off the value: extreme cold ⇒ suspect open, extreme hot ⇒ suspect short. (A 0-10 V or 4-20 mA sensor fails differently — that\'s the live-zero advantage in another question.)',
         learnMore: { href: '/tools/thermistor-calculator.html', label: 'Thermistor / RTD Calculator' },
         tags: ['field-wiring-sensors', 'sensors', 'failure-modes']
+    },
+
+    // ── Sensors: which rail an RTD's open pins to ─────────
+    {
+        type: 'mcq',
+        id: 'rtd-open-reads-hot',
+        prompt: 'A Pt1000 RTD on a chilled-water supply pipe suddenly pins at the <strong>hot</strong> end of its range and stays there. Which fault fits that reading?',
+        choices: [
+            { id: 'a', text: 'A short: a reading pinned at the hot rail means a short, on an RTD the same as on a 10K thermistor.' },
+            { id: 'b', text: 'Lead resistance: a long 2-wire run adds ohms, and enough of them drive an RTD up to its top rail.' },
+            { id: 'c', text: 'An open: RTD ohms rise with temperature, so a cut lead\'s infinite ohms read as the hottest value.', correct: true },
+            { id: 'd', text: 'Induced noise: a shield grounded at both ends couples in enough to drive the input to its top rail.' }
+        ],
+        explain: 'Which rail a fault drives toward follows the sensor\'s curve, not a rule of thumb: a 10K thermistor\'s resistance rises as it cools, so an open\'s infinite ohms read cold and a short\'s near-zero ohms read hot. An RTD runs the other way, its resistance rising with temperature, so the same cut lead reads <strong>hot</strong> and a short reads cold; "hot rail means short" is the thermistor\'s rule, and on an RTD it sends you hunting the wrong fault. Lead resistance on a 2-wire RTD reads as steady extra degrees, not a rail. A shield grounded at both ends makes a reading noisier, not pinned.',
+        learnMore: { href: '/tools/thermistor-calculator.html', label: 'Thermistor / RTD Calculator' },
+        tags: ['field-wiring-sensors', 'sensors', 'failure-modes', 'rtd']
     }
 ];
