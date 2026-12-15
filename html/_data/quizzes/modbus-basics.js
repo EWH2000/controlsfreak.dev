@@ -141,7 +141,7 @@ module.exports = [
         tags: ['modbus', 'exceptions']
     },
 
-    // ── Added when the bank grew: naming, scale, the bit tables and the
+    // ── Added when the bank grew: naming, the bit tables and the
     //    remaining exception codes (all anchored to existing <h2> ids) ──
     {
         type: 'tf',
@@ -153,52 +153,49 @@ module.exports = [
         tags: ['modbus', 'client-server']
     },
     {
-        type: 'numeric',
-        id: 'scale-tenths-raw-value',
-        prompt: 'A manual says holding register 12 holds a temperature in tenths of a degree Fahrenheit. A read returns the raw value <code>524</code>. What temperature does that represent?',
-        answer: 52.4,
-        tolerance: 0.05,
-        unit: '°F',
-        inputmode: 'decimal',
-        explain: 'The register is only sixteen bits: nothing on the wire says it is in tenths, so the vendor\'s documentation supplies the scale. In tenths, a raw <code>524</code> means 52.4 °F. Without the manual, the same 524 could just as easily be read as 524 of something.',
-        learnMore: { href: '/education/modbus-basics.html#what-modbus-is', label: 'Modbus Basics — What Modbus is, and isn\'t' },
-        tags: ['modbus', 'data-model', 'scaling']
+        type: 'tf',
+        id: 'exception-server-failure-0x04',
+        prompt: 'A power meter answers a read with the function byte <code>0x83</code> followed by <code>0x04</code>. The meter is reporting a fault inside itself, not a problem with the register address the client asked for.',
+        answer: true,
+        explain: '<code>0x04</code> is Server Failure: an internal device error (a sensor fault, an internal comms problem on a multi-board unit, a coprocessor that didn\'t answer), so the device can\'t produce a meaningful answer. An address outside the documented range comes back as <code>0x02</code>, Illegal Data Address, instead.',
+        learnMore: { href: '/education/modbus-basics.html#exceptions', label: 'Modbus Basics — Exception responses' },
+        tags: ['modbus', 'exceptions']
     },
     {
         type: 'mcq',
         id: 'coil-for-writable-enable',
-        prompt: 'An older industrial controller exposes a remote enable that the client must be able to switch on and off. Which Modbus table fits a writable single bit like that?',
+        prompt: 'An older industrial controller exposes its remote enable as a coil. Which function code does the client send to switch that single coil on?',
         choices: [
-            { id: 'a', text: 'Coils, read with FC01 and written with FC05 or FC15', correct: true },
-            { id: 'b', text: 'Discrete inputs, read with FC02 only' },
-            { id: 'c', text: 'Input registers, read with FC04 only' },
-            { id: 'd', text: 'Holding registers, written with FC06 or FC16' }
+            { id: 'a', text: 'FC05', correct: true },
+            { id: 'b', text: 'FC06' },
+            { id: 'c', text: 'FC01' },
+            { id: 'd', text: 'FC02' }
         ],
-        explain: 'A coil is a writable bit, used for enables, overrides and commanded states, and it descends from the energizing coil of a control relay. Discrete inputs are also single bits but the client can only read them, and the register tables hold 16-bit words rather than single bits.',
+        explain: 'A coil is a writable bit (enables, overrides, commanded states), read with FC01 and written with FC05 (one) or FC15 (many). FC06 is the single write for a <em>holding register</em>, and FC02 reads discrete inputs, which the client cannot change.',
         learnMore: { href: '/education/modbus-basics.html#data-tables', label: 'Modbus Basics — The four data tables' },
         tags: ['modbus', 'data-model', 'coils']
     },
     {
         type: 'gotcha',
         id: 'exception-illegal-function-fc06',
-        prompt: 'A read-only sensor server has no write support. You try to write one register to it and see this on the wire (after the address byte). What does it mean?',
+        prompt: 'You send a write to device #1 and see this on the wire. What is the device telling you?',
         snippet: '<pre class="quiz-snippet">request:   01 06 00 0C 00 64 ...\nresponse:  01 86 01 ...</pre>',
         choices: [
-            { id: 'a', text: 'FC06 failed with exception <code>0x01</code> — Illegal Function.', correct: true },
-            { id: 'b', text: 'FC06 failed with exception <code>0x02</code> — Illegal Data Address.' },
-            { id: 'c', text: 'FC06 failed with exception <code>0x03</code> — Illegal Data Value.' },
-            { id: 'd', text: 'FC06 succeeded and the device echoed one register back.' }
+            { id: 'a', text: 'It does not implement that function code at all.', correct: true },
+            { id: 'b', text: 'The register address is outside its documented range.' },
+            { id: 'c', text: 'The value written is outside the allowed range.' },
+            { id: 'd', text: 'It hit an internal fault and cannot answer.' }
         ],
-        explain: 'The function byte <code>0x86</code> is <code>0x06 | 0x80</code>, so this is an exception, and the byte after it (<code>0x01</code>) says why: the server does not implement that function code at all. Nothing is wrong with the register address or the value, which is the difference from <code>0x02</code> and <code>0x03</code>.',
+        explain: 'The function byte <code>0x86</code> is <code>0x06 | 0x80</code>, so this is an exception, and the byte after it, <code>0x01</code>, is Illegal Function: the server doesn\'t implement that function code at all. A read-only device hit with FC06 is the textbook case. The exception says nothing about the register address or the value; a bad address is <code>0x02</code> and a bad value is <code>0x03</code>.',
         learnMore: { href: '/education/modbus-basics.html#exceptions', label: 'Modbus Basics — Exception responses' },
         tags: ['modbus', 'exceptions', 'troubleshooting']
     },
     {
         type: 'tf',
         id: 'address-past-documented-range',
-        prompt: 'A vendor manual documents holding registers 0–127. A client sends a valid FC03 read for register 200 and gets an exception back. The exception code should be <code>0x02</code>, Illegal Data Address.',
+        prompt: 'A vendor manual documents holding registers 0–127. A client sends an FC03 read for register 128 and the reply carries the function byte <code>0x83</code>. The exception code in the next byte should be <code>0x02</code>.',
         answer: true,
-        explain: 'The function code is supported, so it is not <code>0x01</code>, and no value is being written, so it is not <code>0x03</code>. Register 200 sits outside the device\'s documented range, which is exactly what <code>0x02</code> reports.',
+        explain: 'Registers 0–127 stop one short of 128, so the read asks for an address outside the documented range: that is <code>0x02</code>, Illegal Data Address. FC03 is how the device\'s holding registers are read, so the function is supported and it is not <code>0x01</code>; nothing is being written, so it is not <code>0x03</code>.',
         learnMore: { href: '/education/modbus-basics.html#exceptions', label: 'Modbus Basics — Exception responses' },
         tags: ['modbus', 'exceptions', 'addressing']
     }
