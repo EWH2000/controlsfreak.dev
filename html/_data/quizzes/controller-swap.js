@@ -13,14 +13,11 @@
 // different subset (buildQueue() in quiz-engine.js). Coverage follows
 // the job: documenting the old landing before anything comes out,
 // configuring the sensor inputs, and the trunk's termination;
-// re-landing power on
-// a shared transformer, an output whose type changed between models,
-// and an RS-485 pair whose terminal letters changed between brands;
-// carrying over the station address and the device instance, and
-// leaving the balancing valves where they are; then the software
-// side — the backup, confirming the replacement's identity from its
-// I-Am, reading its discovered BACnet/IP address, re-binding
-// graphics, and commissioning past "the points read".
+// re-landing power on a shared transformer; carrying over the station
+// address and the device instance, and leaving the balancing valves
+// where they are; then the software side — the backup, confirming the
+// replacement's identity from its I-Am, re-binding graphics, and
+// commissioning past "the points read".
 
 module.exports = [
     // ── Hardware: before you pull anything ────────────────
@@ -71,30 +68,6 @@ module.exports = [
         explain: 'True. Neither AC leg is "positive", but whichever leg lands on 24COM becomes that controller\'s 0 V reference, and many controllers half-wave rectify their 24 VAC, which makes them polarity-sensitive. Flip the leads on the replacement and its COM sits on the opposite leg from its neighbour\'s, a full 24 V apart, so the jumper between the two commons bridges the two legs of the one secondary: a dead short, a blown fuse, or a fried input. On a shared transformer every COM lands on the same leg — one more reason to photograph the old landing before it comes apart.',
         learnMore: { href: '/education/controller-wiring.html#power', label: 'Controller Wiring — power & the shared common' },
         tags: ['controller-swap', 'hardware', 'power']
-    },
-    {
-        type: 'tf',
-        id: 'triac-bo-on-dc-circuit',
-        prompt: 'The replacement is a different model whose binary outputs are triacs; the old controller\'s were dry relay contacts. A BO that switched a small DC circuit on the old unit can move to a triac output on the new one unchanged, since both kinds of output just switch a leg to a load.',
-        answer: false,
-        explain: 'False. Both outputs switch a leg to a load, but a triac is not a dry contact. It handles 24 VAC only (on a DC load it latches on and can\'t interrupt it), it isn\'t a floating, isolated contact, and its small off-state leakage can hold a sensitive load partly energized. That makes it the wrong switch for a DC circuit, or for one that has to be proved truly de-energized — so a landing that worked on a relay output is not automatically right on a triac.',
-        learnMore: { href: '/education/controller-wiring.html#outputs', label: 'Controller Wiring — outputs' },
-        tags: ['controller-swap', 'hardware', 'outputs']
-    },
-    {
-        type: 'gotcha',
-        id: 'trunk-ab-letters-inverted',
-        prompt: 'The replacement MS/TP controller is a different brand from the one it replaces. The tech re-landed the trunk pair as below. What went wrong?',
-        snippet: '<pre class="quiz-snippet">old unit:  + and - terminals\nnew unit:  A and B terminals\nlanded:    old + wire on A\n           old - wire on B\nbefore:    whole trunk online\nafter:     whole trunk offline</pre>',
-        choices: [
-            { id: 'a', text: 'The new unit is set to a different baud rate from the rest of the trunk.' },
-            { id: 'b', text: 'The new unit was given a new device instance in place of the old controller\'s.' },
-            { id: 'c', text: 'The pair is landed with + and − reversed at the new unit\'s A and B terminals.', correct: true },
-            { id: 'd', text: 'The new unit\'s MAC address sits above the Max_Master the rest of the trunk uses.' }
-        ],
-        explain: 'A whole trunk going dead right after one device is re-landed fits a polarity swap introduced mid-trunk: one device landed inverted can drag the whole segment down, because its transceiver actively drives the pair inverted. The letters are where this one came from — A and B aren\'t defined the same way by every manufacturer, so trust the + and −, or the wire colors of a consistent install, over them. A wrong baud or a MAC above <code>Max_Master</code> leaves the one new device missing while everything else stays fine, and the token ring runs on MAC addresses, not on the device instance.',
-        learnMore: { href: '/education/bacnet-mstp.html#two-wires', label: 'BACnet MS/TP — The two wires' },
-        tags: ['controller-swap', 'hardware', 'mstp', 'rs485']
     },
 
     // ── Hardware: addressing ──────────────────────────────
@@ -174,18 +147,6 @@ module.exports = [
         explain: 'An <code>I-Am</code> carries four things — the device instance number, the maximum APDU length, segmentation support, and the vendor ID — and nothing else is negotiated. That is enough to settle the identity question the swap turns on: did the new unit take the old instance? The device\'s name, model and firmware version are properties of its Device object, and point values are properties of each point\'s object; a discovery tool fetches those with later <code>ReadProperty</code> calls, not from the <code>I-Am</code>.',
         learnMore: { href: '/education/bacnet-basics.html#who-is-i-am', label: 'BACnet Basics — Who-Is / I-Am' },
         tags: ['controller-swap', 'software', 'addressing']
-    },
-    {
-        type: 'numeric',
-        id: 'discovered-hex-last-octet',
-        prompt: 'After a BACnet/IP swap, a workstation\'s discovery dialog lists the replacement\'s address as the hex string <code>C0A8016E</code>. You want to confirm it came up at the address you gave it. What is the last octet of the IP address that hex encodes?',
-        answer: 110,
-        tolerance: 0,
-        unit: '',
-        inputmode: 'numeric',
-        explain: 'Eight hex characters are four bytes: the IPv4 address alone, with the default port 47808 (<code>0xBAC0</code>) assumed. Byte by byte, <code>C0</code> = 192, <code>A8</code> = 168, <code>01</code> = 1, and <code>6E</code> = 6 × 16 + 14 = 110, so the replacement is at 192.168.1.110. A 12-character string carries the port as well, and one that ends in anything other than <code>BAC0</code> means a non-default port.',
-        learnMore: { href: '/education/bacnet-networking.html#hex-blob', label: 'BACnet Networking — Reading the hex blob' },
-        tags: ['controller-swap', 'software', 'bacnet-ip', 'addressing']
     },
     {
         type: 'mcq',
