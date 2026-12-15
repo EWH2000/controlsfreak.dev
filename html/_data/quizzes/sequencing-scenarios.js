@@ -9,12 +9,15 @@
 // genuinely cover the concept, deep-linked to the relevant section where
 // the lesson has one.
 //
-// Coverage: plant staging (the deadband, lead/lag rotation and keeping a
-// standby honest), the AHU economizer (damper assembly and the mixing
-// arithmetic, the changeover decision, where free cooling sits in the
-// cooling sequence, field failures and the low limit), dehumidification
-// and reheat, and the boiler plant's reset schedule. The
-// learnMore anchors deep-link to each lesson's own section ids.
+// Coverage: plant staging (why stage, the deadband, lead/lag rotation),
+// the AHU economizer (what changeover does, dry-bulb vs enthalpy, the
+// humidity sensors differential enthalpy needs and the warmer-but-drier
+// air it can take, the two ends of a lockout, the non-integrated
+// commissioning read, the low limit), dehumidification and reheat (dew
+// point, and backing it out of a temperature-and-RH sensor), and the
+// boiler plant's reset schedule. The learnMore anchors deep-link to each
+// lesson's own section ids. Questions the Economizers and Equipment
+// Staging banks already ask are left to them.
 
 module.exports = [
     // ── Plant staging: why stage at all ───────────────────
@@ -168,72 +171,74 @@ module.exports = [
         tags: ['sequencing-scenarios', 'ahu', 'sat-reset']
     },
 
-    // ── Economizer: the mixing arithmetic, run backwards ──
-    {
-        type: 'numeric',
-        id: 'economizer-oa-percent',
-        prompt: 'On a cool morning the outdoor air is 55 °F (12.8 °C) and the return air is 75 °F (23.9 °C). The economizer loop wants 60 °F (15.6 °C) mixed air. Assuming a straight-line mix, what percent outdoor air should the dampers deliver?',
-        answer: 75,
-        tolerance: 1,
-        unit: '% OA',
-        inputmode: 'decimal',
-        explain: 'Free cooling is the mixing-box arithmetic run backwards: <code>% OA = (MA − RA) ÷ (OA − RA) × 100</code>. Here that is (60 − 75) ÷ (55 − 75) × 100 = 75 %, or (15.6 − 23.9) ÷ (12.8 − 23.9) × 100 ≈ 75 % in metric. Three-quarters outdoor air lands on the mixed-air setpoint, so the coil valve never has to open. The dampers still never close below minimum position while the building is occupied.',
-        learnMore: { href: '/education/economizers.html#damper-assembly', label: 'Economizers — One Signal, Three Dampers' },
-        tags: ['sequencing-scenarios', 'economizer', 'mixing']
-    },
-
-    // ── Economizer: where free cooling sits in the sequence ─
+    // ── Economizer: "locked out" has two ends ─────────────
     {
         type: 'mcq',
-        id: 'economizer-first-stage',
-        prompt: 'An air handler calls for cooling on a mild day, and the changeover check says outdoor air is a better deal than return air. What does the sequence do first?',
+        id: 'economizer-lockout-which-end',
+        prompt: 'A service ticket reads only "AHU-3 economizer locked out." Before you chase anything, what is worth asking first?',
         choices: [
-            { id: 'a', text: 'Starts the first compressor stage or opens the chilled-water valve, with the dampers held at minimum.' },
-            { id: 'b', text: 'Modulates the dampers up from minimum toward 100 % outdoor air, keeping mechanical cooling off for now.', correct: true },
-            { id: 'c', text: 'Runs mechanical cooling and the dampers together, so neither one has to carry the whole load.' },
-            { id: 'd', text: 'Drives the dampers to 100 % outdoor air at once and holds them there until the call ends.' }
+            { id: 'a', text: 'Which end tripped it: the high limit on warm or humid air, or the low limit at the cold end.', correct: true },
+            { id: 'b', text: 'Nothing more: in the field, "locked out" means the high limit found the outdoor air too warm.' },
+            { id: 'c', text: 'Why the outdoor-air damper is not fully shut, since a lockout should close it against all air.' },
+            { id: 'd', text: 'Whether the enthalpy sensor drifted, since a lockout comes out of the enthalpy comparison.' }
         ],
-        explain: 'When the unit needs cooling and the changeover gate is open, free cooling is stage one: the dampers modulate up from minimum to hold the mixed-air setpoint, and mechanical cooling stays off. Only when the dampers reach 100 % outdoor air and the load is still unmet does the compressor or chilled-water valve join in. An integrated economizer then keeps the dampers open while mechanical cooling makes up the difference; an older non-integrated unit snaps the dampers back to minimum the moment the first compressor stage starts.',
+        explain: 'The field uses <em>lockout</em> at both ends of the free-cooling range: a <strong>high-limit</strong> lockout when the outdoor air is too warm or too humid to be worth taking, and a <strong>low-limit</strong> or mixed-air lockout at the cold end, there to protect the coil. Those are two different problems, so a bare "locked out" does not say which one to chase: ask which end. The high limit belongs to every changeover, dry-bulb or enthalpy, not to enthalpy alone. And a lockout does not shut the outdoor air off, because minimum position is the ventilation floor while the building is occupied.',
+        learnMore: { href: '/education/economizers.html#changeover', label: 'Economizers — The Changeover Decision' },
+        tags: ['sequencing-scenarios', 'economizer', 'lockout']
+    },
+
+    // ── Economizer: the non-integrated commissioning read ─
+    {
+        type: 'gotcha',
+        id: 'economizer-non-integrated-read',
+        prompt: 'Commissioning an air handler with DX cooling on a mild day, you trend the economizer as the cooling load climbs past what 100 % outdoor air can carry. What does the trend say about the unit?',
+        snippet: '<pre class="quiz-snippet">changeover    ECONOMIZE\nOA dmpr cmd   100 %\nDX stage 1    OFF -> ON\nOA dmpr cmd   100 % -> minimum\nchangeover    ECONOMIZE (unchanged)</pre>',
+        choices: [
+            { id: 'a', text: 'It runs non-integrated; worth asking whether that is its configuration or its vintage.', correct: true },
+            { id: 'b', text: 'It runs integrated: the dampers step back so the compressor can carry its share of the load.' },
+            { id: 'c', text: 'The high limit tripped as stage one started, so the dampers rode back to minimum as designed.' },
+            { id: 'd', text: 'The damper actuator failed as stage one started, and the blades dropped back to minimum.' }
+        ],
+        explain: 'With the changeover still saying economize, the damper command fell to minimum the moment DX stage 1 started. That is a <em>non-integrated</em> economizer: mechanical cooling replaces the outdoor air instead of joining it. Older and simpler units work that way; an <em>integrated</em> one would hold the dampers wide open and let the compressor make up only the difference. On a unit you are commissioning, the question worth asking is whether it was configured that way or is simply an older unit built that way. The high limit can also send the dampers to minimum, but here the changeover never changed its answer, and it was the command that moved, so the blades did what they were told.',
         learnMore: { href: '/education/economizers.html#first-stage', label: 'Economizers — First Stage of Cooling' },
         tags: ['sequencing-scenarios', 'economizer', 'staging']
     },
 
-    // ── Economizer: stuck dampers show up in MA-T (gotcha) ─
+    // ── Economizer: the sensors differential enthalpy needs ─
     {
-        type: 'gotcha',
-        id: 'economizer-stuck-damper-trend',
-        prompt: 'A tech commands the economizer to 100 % outdoor air on a cool day. The trend shows mixed-air temperature sitting right on return-air temperature. What does that say?',
-        snippet: '<pre class="quiz-snippet">cmd:   OA damper 100 %\nOA-T:  cool\nRA-T:  warm\nMA-T:  tracks RA-T</pre>',
+        type: 'mcq',
+        id: 'economizer-differential-enthalpy-sensors',
+        prompt: 'A retrofit adds a differential enthalpy changeover to an air handler that has only dry-bulb sensors today. What humidity sensing has to be added?',
         choices: [
-            { id: 'a', text: 'The economizer is working, and mixed air is simply slow to settle after the command.' },
-            { id: 'b', text: 'The blades never moved: with the dampers truly open, mixed air would track outdoor air.', correct: true },
-            { id: 'c', text: 'The mixed-air sensor is the problem, so that reading proves nothing about damper position.' },
-            { id: 'd', text: 'The dampers are hunting, and the mixed-air reading averages out to return-air temperature.' }
+            { id: 'a', text: 'A humidity sensor in the outdoor air and a second one in the return air.', correct: true },
+            { id: 'b', text: 'One outdoor humidity sensor; the return enthalpy comes from its dry-bulb.' },
+            { id: 'c', text: 'One humidity sensor in the mixed air, where the economizer loop reads.' },
+            { id: 'd', text: 'None; the controller works both enthalpies out from the dry-bulbs it has.' }
         ],
-        explain: 'The command is a wish; mixed-air temperature is the witness, because the same mixing arithmetic that sizes the damper position also predicts what the sensor should read. Commanded to 100 % on a cool day with MA-T on top of RA-T, the blades never moved: a seized actuator, a broken linkage or a loose set screw. Hunting would show as mixed air swinging, not sitting still, and a settling delay would not hold it on return-air temperature. The same check run the other way catches a damper stuck open on a cold morning.',
-        learnMore: { href: '/education/economizers.html#field-failures', label: 'Economizers — Where Economizers Fail in the Field' },
-        tags: ['sequencing-scenarios', 'economizer', 'diagnosis']
-    },
-
-    // ── Economizer: worst-case dry-bulb limit (True) ──────
-    {
-        type: 'tf',
-        id: 'economizer-worst-case-limit',
-        prompt: 'A building with no humidity sensor can still keep its economizer from importing heat, by setting a fixed dry-bulb changeover limit near 62.4 °F (16.9 °C) for a 75 °F (23.9 °C), 50 % RH return, at the price of giving up some warm-but-dry free-cooling hours.',
-        answer: true,
-        explain: 'Below that dry-bulb temperature even saturated outdoor air carries less total heat than the return air, so no humidity can make economizing a bad deal. The psychrometrics are done once, on paper, and the limit is set at the worst case. The price is the warm-but-dry mornings that an enthalpy changeover would have used, but the economizer can never be tricked into heating the building with "free cooling." It is also why a trustworthy humidity sensor is the real upgrade: without one, the worst-case limit is the safe choice.',
+        explain: 'Enthalpy is total heat, sensible plus latent, and the latent half rides in the air\'s moisture, which a dry-bulb sensor cannot see. A differential enthalpy changeover compares the outdoor air\'s enthalpy against the return\'s, so each airstream needs its own humidity reading: two sensors, where a changeover against a fixed enthalpy limit needs only the outdoor one. Those sensors are part of the price of enthalpy changeover, and humidity sensors drift.',
         learnMore: { href: '/education/economizers.html#changeover', label: 'Economizers — The Changeover Decision' },
         tags: ['sequencing-scenarios', 'economizer', 'enthalpy']
     },
 
-    // ── Plant staging: a standby that never runs (False) ──
+    // ── Economizer: enthalpy can take warmer air (True) ───
     {
         type: 'tf',
-        id: 'standby-never-runs',
-        prompt: 'An idle standby pump that never runs is being preserved, so keeping it out of the lead rotation is the safe way to protect it for the day it is needed.',
+        id: 'economizer-enthalpy-warmer-oa',
+        prompt: 'A differential enthalpy changeover can approve free cooling on outdoor air that reads warmer than the return air.',
+        answer: true,
+        explain: 'True. A differential enthalpy changeover compares total heat, the outdoor air\'s enthalpy against the return\'s, not temperature. Outdoor air that is warmer than the return but drier can carry less total heat, and then it genuinely is the better deal. A dry-bulb changeover sees only the warmer thermometer reading and says no, so that free cooling is missed. It is the mirror image of the deceptive air that reads cooler on the thermometer and carries more total heat in fact.',
+        learnMore: { href: '/education/economizers.html#changeover', label: 'Economizers — The Changeover Decision' },
+        tags: ['sequencing-scenarios', 'economizer', 'enthalpy']
+    },
+
+    // ── Dehumidification: dew point from DB + RH (False) ──
+    {
+        type: 'tf',
+        id: 'dehum-dewpoint-from-db-rh',
+        prompt: 'A space\'s only humidity sensing is a wall sensor that reports temperature and RH, so a dehumidification sequence there cannot control on dew point until a dedicated dew-point sensor goes in.',
         answer: false,
-        explain: 'A pump that never runs is not being preserved; it is deteriorating a different way. Bearings take a set and seals dry out, so the day it is finally called on is the day you find it does not work. Rotating the lead, ideally by accumulated runtime, keeps every unit proven, and many sequences add a brief scheduled exercise of an idle pump for the same reason. Redundancy is only real if the standby has been run and the swap to it is automatic.',
-        learnMore: { href: '/education/equipment-staging.html#rotation', label: 'Equipment Staging — Lead/Lag and Rotation' },
-        tags: ['sequencing-scenarios', 'staging', 'lead-lag']
+        explain: 'False. At a fixed pressure, moist air has two independent properties: pick any two, dry-bulb and RH for instance, and dew point falls out as arithmetic along with the rest. Back the dew point out of the sensor you already have and you have the number to control on. A chilled-mirror dew-point sensor is a real instrument, but it is less common in HVAC. Temperature and RH is the everyday pair, and also the one with the most footguns, so a dew point worked out from it is only as good as the RH reading behind it.',
+        learnMore: { href: '/education/psychrometrics-basics.html#two-lock', label: 'Psychrometrics Basics — Two Properties Lock the Rest' },
+        tags: ['sequencing-scenarios', 'dehumidification', 'dew-point']
     }
 ];
