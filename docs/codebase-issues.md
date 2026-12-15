@@ -17964,7 +17964,8 @@ The page:
   follow.** Call 2 of the opening shift, called before any stop: three
   dash-dot hops lie on one another in the east hall. A reviewer
   proposed numbering the drawing's places at their dots, or laying the
-  returning hop on the hall's other side. On the owner's board.
+  returning hop on the hall's other side. The owner left it as it
+  is on 2026-12-14 (rulings section 44).
 - **Teal and amber mean two things.** While a call is open they are
   a line read from one of the player's stops and the boss's drawing;
   in the sketch after the find they only tell one stretch from the
@@ -17976,7 +17977,8 @@ The page:
   to 100 (600 sketches; the fixer's measure, 300 seeds were asked and
   a seed took about 19 s in a browser): within 2 plan units of such a
   mark on 28, on it on 7. All 7 are a splice that came apart in the
-  same room, the case #361 already names. On the owner's board.
+  same room, the case #361 already names. The owner left it as it
+  is on 2026-12-14 (rulings section 44).
 - **Four colours fall short mostly on call 6.** Over the same 600
   sketches: 15 of call 6's 100, 1 of call 5's, none on calls 1 to 4;
   on each of the 16 no four-colouring keeps every close pair apart.

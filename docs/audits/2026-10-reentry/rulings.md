@@ -2832,3 +2832,52 @@ Dispositions (the assistant's, not his words):
   change did not fix is in `docs/codebase-issues.md` #362.
 - **Not a launch.** The game stays hidden. Nothing in his messages
   makes it public.
+
+## 44. Level 4 is signed off as it stands *(2026-12-14)*
+
+The board had three lines under *Your turn*, put there at the end of
+the run of section 43: play Level 4's second version, whether to
+number the places of a boss's drawing, and what to do about the
+sketch's red cross on two calls of the opening shift. He played it and
+wrote, quoted whole, typos his:
+
+> I played it and I am very impressed. I think I'm ready to sign off on
+> level 4 unless you have any concerns. It feels reallt polished and
+> the difficulty ramp/boss is as good as it can get without more
+> feedback from others playing it.
+
+The assistant answered with one question. Its words are the
+assistant's, not his. It said it had no concern that should hold the
+sign-off. It named two things known to be loose as worth his knowing:
+on a phone the plan's marks crowd in a busy corner, and in the light
+theme amber stands out less than blue did beside an offline unit (both
+in `docs/codebase-issues.md` #362). It said the drawing and the cross
+were still unanswered on his board, and asked how he wanted to close
+Level 4. It offered four choices: sign off as it stands, number the
+drawing first, the cross pass first, or both first. It marked the
+first as its recommendation; on the board its lean had been to number
+the places and to make the pass. He picked none of the four and typed
+his own answer, quoted whole:
+
+> As it stands, while I understand your concern, the skill of reading
+> hard to read prints isn't bad to teach in the background, we've snuck
+> in teaching like this before. Don't get me wrong it's a balance but I
+> hope that makes sense.
+
+Dispositions (the assistant's, not his words):
+
+- **Level 4 is signed off as built.** "As it stands". The level is
+  PR #713's, with the sketch's colours of PR #712 (section 43). No
+  file of the site changed for this section.
+- **The boss's drawing and the sketch's cross stay as they are.**
+  Both were named in the question he answered with "As it stands".
+  His reason: "the skill of reading hard to read prints isn't bad to
+  teach in the background", and "it's a balance". The assistant reads
+  that as covering both, and as of a piece with section 39, where
+  annoyance is "by design to a degree". Neither is to be built unless
+  he asks. Both stay described in #362.
+- **What would tell more, in his words:** "more feedback from others
+  playing it". Nothing is built on that. What comes next is a line on
+  his board.
+- **Not a launch.** The game stays hidden. Nothing in his messages
+  makes it public.
