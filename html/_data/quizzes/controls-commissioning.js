@@ -30,7 +30,7 @@
 // that carries the fact sits above the first subhead and has no id of
 // its own, so the bare URL lands with it in view.
 //
-// This bank held 11 before that growth, not the 10 every other bank holds —
+// This bank held 11 before that growth, one past the page's defaultCount of 10 —
 // the hardwired-safety question was cut during the build and the owner
 // asked for it back. That is fine and needs no page-level special
 // casing: the engine draws a random 10 of them per run and presents
