@@ -28,8 +28,10 @@
 // log in a turnover record tells the next tech (the record leaves the
 // overrides listed as cleared, so a log with no entries proves nothing
 // about their release). The turnover-record question sits after the
-// override questions: its explanation restates that checkout runs on
-// overrides, so it never comes before the questions that teach it.
+// override questions, so in the default Sequential order it comes after
+// them; a reader who picks Random order can meet it first, which is why
+// its explanation restates that checkout runs on overrides instead of
+// leaning on them.
 //
 // This bank held 11 before that growth, one past the page's
 // defaultCount of 10 — the hardwired-safety question was cut during
