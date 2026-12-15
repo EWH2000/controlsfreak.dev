@@ -6,7 +6,11 @@
 // Schema lives in html/scripts/quiz-engine.js's header. `id`s are
 // kebab-case and stable across edits — they namespace the
 // cf_quiz_vfds_* localStorage keys. Pairs with the VFDs lesson;
-// learnMore hrefs deep-link its <h2> anchors.
+// learnMore hrefs deep-link its <h2> anchors. Coverage: what a VFD
+// is, the cube law, run vs. speed sources, the six parameter groups,
+// network points, fault categories and the manual bypass. The bypass
+// section has no id, so its question anchors the nearest parent,
+// #fault-codes.
 
 module.exports = [
     // ── What a VFD is ──────────────────────────────────────
@@ -144,5 +148,74 @@ module.exports = [
         explain: 'False. A drive cycling through a fault every few minutes is telling you something is still wrong — reading the fault category and fixing the root cause is the difference between solving the problem and burning the motor. Auto-reset clears the alarm; it does not fix what tripped it.',
         learnMore: { href: '/education/vfds.html#fault-codes', label: 'VFDs — Fault Codes' },
         tags: ['vfd', 'drives', 'faults']
+    },
+
+    // ── Parameter groups ───────────────────────────────────
+    {
+        type: 'mcq',
+        id: 'vfd-scaling-param-group',
+        prompt: 'A drive takes its speed reference from a 4–20 mA signal, but the motor tops out at the wrong frequency at full signal. Which of the six parameter groups holds the scaling that maps that signal to a Hz range?',
+        choices: [
+            { id: 'a', text: 'Motor data, where the nameplate values and the auto-tune live.' },
+            { id: 'b', text: 'References and sources, which also carry the min and max frequency.', correct: true },
+            { id: 'c', text: 'Ramps, where the accel and decel times are set in seconds.' },
+            { id: 'd', text: 'Faults and protection, where the trip history and auto-reset sit.' }
+        ],
+        explain: 'The references-and-sources group holds the speed-reference source, the minimum and maximum frequency the reference may take, preset speeds, and the scaling from a 4–20 mA input to a Hz range. Motor data is nameplate information for the current limit and auto-tune, ramps only set how fast the drive moves between speeds, and faults and protection govern what happens after a trip.',
+        learnMore: { href: '/education/vfds.html#parameter-groups', label: 'VFDs — The Parameter Groups Every Drive Has' },
+        tags: ['vfd', 'drives', 'parameters']
+    },
+    {
+        type: 'tf',
+        id: 'vfd-terminal-assignable',
+        prompt: 'On one drive a spare digital input is set up as a run command. On a second drive of the same model, the same terminal could legitimately be assigned as a fault reset or a preset-speed select.',
+        answer: true,
+        explain: 'True. A drive\'s physical inputs and outputs are software-assignable, so the I/O configuration group is the map from terminal to logical function. That is why you read it before wiring anything and verify it afterward, rather than assuming a terminal does what its label or the last drive suggests.',
+        learnMore: { href: '/education/vfds.html#parameter-groups', label: 'VFDs — The Parameter Groups Every Drive Has' },
+        tags: ['vfd', 'drives', 'parameters']
+    },
+
+    // ── Fault categories & bypass ──────────────────────────
+    {
+        type: 'mcq',
+        id: 'vfd-ground-fault-cause',
+        prompt: 'A drive trips on a ground fault, meaning it detected current leaking to ground. Which is a typical cause?',
+        choices: [
+            { id: 'a', text: 'Damaged motor cable or water in the conduit on the motor run.', correct: true },
+            { id: 'b', text: 'A blocked filter that has let the drive heatsink overheat.' },
+            { id: 'c', text: 'A decel ramp that is too steep for a high-inertia load.' },
+            { id: 'd', text: 'Incoming line voltage that has sagged during a big motor start.' }
+        ],
+        explain: 'Current leaking to ground points at the motor circuit: a damaged motor cable, motor insulation breakdown, water in the conduit, or the wrong cable type on a long run. A blocked filter is drive overtemp, a steep decel ramp is overvoltage, and a line sag is undervoltage; each of those has a different fault category with its own root cause.',
+        learnMore: { href: '/education/vfds.html#fault-codes', label: 'VFDs — Fault Codes' },
+        tags: ['vfd', 'drives', 'faults']
+    },
+    {
+        type: 'gotcha',
+        id: 'vfd-bypass-still-variable',
+        prompt: 'A critical exhaust fan\'s drive faults, so a tech flips the panel selector from DRIVE to BYPASS and the fan keeps running. The tech says it is still running as a variable-speed fan, just without the drive\'s display. What is wrong with that thinking?',
+        snippet: '<pre class="quiz-snippet">selector: OFF / DRIVE / BYPASS\nwas:      DRIVE\nnow:      BYPASS\nmotor:    running</pre>',
+        choices: [
+            { id: 'a', text: 'In bypass the motor runs across the line at full speed, with no drive.', correct: true },
+            { id: 'b', text: 'In bypass the motor holds its last speed until the drive is replaced.' },
+            { id: 'c', text: 'In bypass the motor follows the BMS speed reference through a second contactor.' },
+            { id: 'd', text: 'In bypass the motor runs at minimum frequency so it cannot be overloaded.' }
+        ],
+        explain: 'The bypass path skips the drive entirely: line power goes straight to the motor across a second contactor, so the motor sees fixed line frequency and runs at full speed. Nothing variable is left in the path, which is why bypass keeps a critical load running while a replacement drive is ordered and does not keep the drive\'s speed control.',
+        learnMore: { href: '/education/vfds.html#fault-codes', label: 'VFDs — Fault Codes (bypass arrangements follow it)' },
+        tags: ['vfd', 'drives', 'bypass', 'troubleshooting']
+    },
+
+    // ── The cube law, at another point ─────────────────────
+    {
+        type: 'numeric',
+        id: 'vfd-cube-law-70',
+        prompt: 'A centrifugal supply fan on a VFD is slowed to 70 % of rated speed. By the cube law, roughly what percent of rated power does it draw?',
+        answer: 34,
+        tolerance: 1.5,
+        unit: '%',
+        explain: 'Power scales roughly as speed cubed, so 0.7³ = 0.343, about 34 % of rated power. A real drive and motor lose a few points to inefficiency, especially at very low speed, so the meter reads a bit above the figure, but the steep shape of the curve is the reason a drive pays for itself at part load.',
+        learnMore: { href: '/education/vfds.html#cube-law', label: 'VFDs — The Cube Law' },
+        tags: ['vfd', 'drives', 'cube-law']
     }
 ];
