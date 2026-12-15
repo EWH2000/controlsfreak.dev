@@ -7,6 +7,17 @@
 // and the software work (backup, download, graphics, commissioning).
 // Explanations are inline; learnMore points at the existing lessons only
 // where they genuinely cover the underlying concept.
+//
+// The bank is deliberately larger than the page's defaultCount (10):
+// the engine samples an overflowing bank, so each run draws a
+// different subset (buildQueue() in quiz-engine.js). Coverage follows
+// the job: documenting the old landing before anything comes out,
+// configuring the sensor inputs, and the trunk's termination;
+// re-landing power on a shared transformer; carrying over the station
+// address and the device instance, and leaving the balancing valves
+// where they are; then the software side — the backup, confirming the
+// replacement's identity from its I-Am, re-binding graphics, and
+// commissioning past "the points read".
 
 module.exports = [
     // ── Hardware: before you pull anything ────────────────
@@ -46,6 +57,17 @@ module.exports = [
         explain: 'RS-485 wants exactly two terminations: one at each physical end of the daisy-chain, matched to the cable impedance to kill reflections. A device in the middle of the run is not terminated. If the controller you removed happened to be an end-of-line device, the new one needs its EOL jumper/resistor set the same way — and if you\'ve mid-spanned a device that used to be the end, you\'ve now got the wrong count and a flaky bus.',
         learnMore: { href: '/education/bacnet-mstp.html', label: 'BACnet MS/TP — termination & trunk wiring' },
         tags: ['controller-swap', 'hardware', 'mstp', 'rs485']
+    },
+
+    // ── Hardware: re-landing ──────────────────────────────
+    {
+        type: 'tf',
+        id: 'shared-transformer-flipped-leads',
+        prompt: 'The failed controller shares its 24 VAC transformer with a second controller, and a jumper ties the two controllers\' COM terminals together. Land the replacement\'s power with the two secondary leads the other way round from the old landing, and the result can be a blown transformer fuse — even though 24 VAC has no positive leg.',
+        answer: true,
+        explain: 'True. Neither AC leg is "positive", but whichever leg lands on 24COM becomes that controller\'s 0 V reference, and many controllers half-wave rectify their 24 VAC, which makes them polarity-sensitive. Flip the leads on the replacement and its COM sits on the opposite leg from its neighbour\'s, a full 24 V apart, so the jumper between the two commons bridges the two legs of the one secondary: a dead short, a blown fuse, or a fried input. On a shared transformer every COM lands on the same leg — one more reason to photograph the old landing before it comes apart.',
+        learnMore: { href: '/education/controller-wiring.html#power', label: 'Controller Wiring — power & the shared common' },
+        tags: ['controller-swap', 'hardware', 'power']
     },
 
     // ── Hardware: addressing ──────────────────────────────
@@ -111,6 +133,20 @@ module.exports = [
         ],
         explain: 'Get the backup first. A controller that still communicates is the easiest place to recover the as-built program, point list, tuning, schedules, and trims — all the site-specific work that isn\'t in any vendor default. Once the unit is dead or pulled, you\'re rebuilding from drawings and memory. A new controller ships blank; the value is in the configuration you\'re about to lose.',
         tags: ['controller-swap', 'software', 'backup']
+    },
+    {
+        type: 'mcq',
+        id: 'i-am-confirms-instance',
+        prompt: 'The replacement is on the network and you fire a <code>Who-Is</code>. It answers with an <code>I-Am</code>. What can that answer alone confirm?',
+        choices: [
+            { id: 'a', text: 'That its <code>Object_Name</code> matches the old controller\'s name.' },
+            { id: 'b', text: 'That its firmware version matches the old controller\'s firmware.' },
+            { id: 'c', text: 'That its points read the same values the old controller\'s did.' },
+            { id: 'd', text: 'That it answers to the old controller\'s device instance number.', correct: true }
+        ],
+        explain: 'An <code>I-Am</code> carries four things — the device instance number, the maximum APDU length, segmentation support, and the vendor ID — and nothing else is negotiated. That is enough to settle the identity question the swap turns on: did the new unit take the old instance? The device\'s name, model and firmware version are properties of its Device object, and point values are properties of each point\'s object; a discovery tool fetches those with later <code>ReadProperty</code> calls, not from the <code>I-Am</code>.',
+        learnMore: { href: '/education/bacnet-basics.html#who-is-i-am', label: 'BACnet Basics — Who-Is / I-Am' },
+        tags: ['controller-swap', 'software', 'addressing']
     },
     {
         type: 'mcq',

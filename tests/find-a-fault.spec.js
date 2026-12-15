@@ -124,7 +124,7 @@ const HINT_LEVEL = (verb, L) => verb + (L === 'R' ? ' a unit to see its controll
 // More of the page's own strings: the intro, the chips heading, the
 // scope note, the fixed legend row (its words and its swatches depend on
 // the level) and the second fixed row, Level 3 only.
-const INTRO = 'A made-up building with one router, three BACnet MS/TP trunks and two IP runs. Calls come in. Read what is offline ' +
+const INTRO = 'A made-up building with one router, three trunks and two IP runs. Calls come in. Read what is offline ' +
     'against the drawings, decide where to go, and see how few moves a shift takes you.';
 const CHIPS_HEAD = 'Show on the plan';
 const SCOPE = 'The building is made up and simpler than a real one. One thing is wrong on each call, the drawings are ' +
@@ -139,7 +139,7 @@ const FRONTMATTER = [
     'title: Find a Fault — BACnet Network Troubleshooting Game — controlsfreak.dev',
     'navLabel: Find a Fault',
     'description: A BACnet network troubleshooting game. Controllers drop offline on MS/TP trunks and IP runs; ' +
-        'find the fault in the fewest moves, with drawings and without.',
+        'read the list, go and find the fault, with drawings and without.',
     'canonical: https://controlsfreak.dev/simulators/find-a-fault.html',
     'keywords: MS/TP trunk offline controllers dead trunk network fault isolation BACnet IP router switch cable ' +
         'break troubleshooting game practice',
@@ -6397,7 +6397,9 @@ test.describe('find a fault: the page, against its engine', () => {
         // The kinds: a room on a floor and in the depot, a rooftop unit
         // (the fill an air handler has too; an air handler is never
         // offline: the building's engine keeps the IP ring healthy, and
-        // Level 4's keeps the bank online) and a hall heater.
+        // Level 4's keeps the bank online) and a hall heater. A basement
+        // panel can be offline and is not measured here: its fill is the
+        // rooftop unit's, so the painted figure is the same.
         const failures = [];
         let measured = 0;
         const hold = (where, rows) => {

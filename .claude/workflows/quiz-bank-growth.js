@@ -3,8 +3,9 @@
 //   Workflow({ name: 'quiz-bank-growth', args: { banks: ['building-pressure', 'vav-systems'], sessionUrl: 'https://claude.ai/code/session_…' } })
 //
 // Grows each named bank from its current size toward the ruled target of
-// 15 questions (owner, 2026-08-20). One bank → one worktree-isolated Opus
-// drafter, which commits and pushes a branch and opens NO pull request →
+// 15 questions (owner, 2026-08-20). One bank → one worktree-isolated
+// drafter (Opus unless args.draftModel says 'sonnet'), which commits
+// and pushes a branch and opens NO pull request →
 // up to three blind Opus reviews with an Opus fixer between them. A lane
 // reports `clean` only when its LAST step was a review of the final head
 // that came back with no must-fix: a fix is never the last thing that
@@ -51,11 +52,15 @@
 // sentence) no longer matches its reviewed head: that change is read by
 // the PR's blind review of the final head instead.
 //
-// MODELS: drafts, reviews and fixes are all Opus. That is the
-// assistant's reading of the owner's rule of 2026-11-28 on agent models
-// (CLAUDE.md §Workflow has his words and the tiers). Every agent()
-// call names its model, because a call that does not inherits the
-// session's.
+// MODELS: reviews and fixes are Opus. The draft is Opus unless
+// args.draftModel says 'sonnet'. The owner, 2026-12-14: "question
+// generation can be done with a cheap model and then a reviewer can
+// check". One wave was drafted on Sonnet that night. How it compared
+// with the Opus-drafted waves before it, and what to hand a Sonnet
+// drafter before trying it again, is in docs/codebase-issues.md #363.
+// The reviewer is what a bank's quality rests on, so it does not move
+// down with the drafter. Every agent() call names its model, because
+// a call that does not inherits the session's.
 //
 // args.banks        required — bank slugs (html/_data/quizzes/<slug>.js), or
 //                   objects { slug, lesson?, why?, port? }. A slug whose
@@ -70,8 +75,12 @@
 // args.sessionUrl   optional — appended as the Claude-Session line in
 //                   commits; omit it and only the Co-Authored-By line is
 //                   written.
-// args.coAuthor     optional — the Co-Authored-By name (default
-//                   'Claude Opus 5.5', the model the lanes run on).
+// args.draftModel   optional — the drafter's model: 'opus' (default)
+//                   or 'sonnet'. Reviews and fixes stay Opus either way.
+// args.coAuthor     optional — the Co-Authored-By name on a FIXER's
+//                   commits (default 'Claude Opus 5.5', the model the
+//                   fixers run on). A drafter's commits name the
+//                   model that drafted.
 // args.basePort     optional — first local port (default 9601; bank i uses
 //                   basePort + 3i for the drafter and +2 for the fixer, so
 //                   no two lanes ever share one; reviewers serve nothing).
@@ -91,10 +100,10 @@
 // questions, so the orchestrator's PR body invites a swap.
 export const meta = {
   name: 'quiz-bank-growth',
-  description: 'Grow named quiz banks toward the ruled 15-question target: Opus drafts, Opus reviews blind, one pushed branch per bank for the orchestrator to assemble into one PR and merge behind the gate',
+  description: 'Grow named quiz banks toward the ruled 15-question target: Opus drafts (or Sonnet, args.draftModel), Opus reviews blind, one pushed branch per bank for the orchestrator to assemble into one PR and merge behind the gate',
   whenToUse: 'When the quiz-growth arc needs another wave of banks grown; pass the slugs in args.banks',
   phases: [
-    { title: 'Draft', detail: 'Opus writes the new questions per bank from the paired lesson(s)', model: 'opus' },
+    { title: 'Draft', detail: 'Opus (or args.draftModel) writes the new questions per bank from the paired lesson(s)', model: 'opus' },
     { title: 'Review', detail: 'Opus checks every new question blind, from the diff and the source pages', model: 'opus' },
     { title: 'Fix', detail: 'Opus applies must-fix findings', model: 'opus' },
   ],
@@ -106,7 +115,11 @@ if (!args || !Array.isArray(args.banks) || args.banks.length === 0) {
 const TARGET = args.target || 15
 const BASE_PORT = args.basePort || 9601
 const SESSION = args.sessionUrl ? `\nClaude-Session: ${args.sessionUrl}` : ''
-const ATTR_COMMIT = `Co-Authored-By: ${args.coAuthor || 'Claude Opus 5.5'} <noreply@anthropic.com>${SESSION}`
+const DRAFT_MODEL = args.draftModel || 'opus'
+if (DRAFT_MODEL !== 'sonnet' && DRAFT_MODEL !== 'opus') throw new Error(`quiz-bank-growth: args.draftModel must be 'sonnet' or 'opus', not ${JSON.stringify(args.draftModel)}`)
+const attr = (name) => `Co-Authored-By: ${name} <noreply@anthropic.com>${SESSION}`
+const ATTR_DRAFT = attr(DRAFT_MODEL === 'sonnet' ? 'Claude Sonnet 5.5' : 'Claude Opus 5.5')
+const ATTR_FIX = attr(args.coAuthor || 'Claude Opus 5.5')
 const LOCK = args.browserLock
   ? `ONE BROWSER JOB AT A TIME on this box: prefix EVERY command that starts Playwright or a browser with 'flock ${args.browserLock} ' (for example 'flock ${args.browserLock} npx playwright test -c playwright.local.config.js tests/quiz-banks.spec.js'). The command waits its turn; that wait is expected, so give it a long timeout and do not start a second one beside it.`
   : 'Run one Playwright command at a time, never two side by side.'
@@ -146,23 +159,23 @@ const TF_RULE = `TRUE/FALSE BALANCE: a quiz-taker learns a bank's habit. (a) A b
 
 const OWNER_STANCES = `OWNER STANCES (docs/audits/2026-10-reentry/rulings.md §18 and the 2026-11-26 rulings — honour them in prompts and explains): derivative has limited use in HVAC (most programmers leave it at zero) and is never the first knob on a lagging coil; a coil or terminal valve may be two-way OR three-way (mixing or diverting); say "modulating" before you imply a 0–100 % command, because two-position valves exist; 'deadband' has two senses — disambiguate; the house spelling in visible text is "freeze stat" (two words); mixed-air temperature is not a fast loop; no vendor product names; never the phrase 'plain English'; no coming-soon promises; the practice landing's pills describe the RUN (defaultCount), not the bank, so do not touch them. Every fact in a prompt, a choice or an explain must be in the source lesson (or, for a neighbouring fact, in the lesson the explain names), above all every number, threshold, "first suspect" and trend snippet — never invent a field figure; if the lesson does not carry it, the question does not either. Where the lesson hedges ('most often', 'some', 'commonly'), a question says that or LESS, never more: several of those hedges are the owner's own field statements. An explain never tells the reader what ANOTHER page or tool will show when they try it ("the tuner shows…", "open the simulator and watch…"): nobody drove that page for this bank, and one such sentence shipped the opposite of what the page does.`
 
-const WRITER_RULES = `
+const writerRules = (attrLine) => `
 GROUND RULES: you are worktree-isolated — run 'git rev-parse --show-toplevel' and 'git worktree list' first and never touch the primary checkout (the first line of 'git worktree list'). A fresh worktree has no node_modules: link the primary checkout's, 'ln -s <primary>/node_modules node_modules' (this box ignores it through .git/info/exclude; never stage it; run 'npm ci' only if that directory does not exist). 'git fetch origin' first. Absolute paths; no 'cd' in compound commands. Stage files BY NAME — never 'git add -A' or 'git add .'. Ports 8000–8099 and 9474–9498 are taken on this box; use only the PORT given. Any throwaway Playwright config is named 'playwright.local.config.js' (ignored the same way), lives in your worktree root and is never staged or committed; it requires the repo's playwright.config.js, sets use.baseURL to http://localhost:<PORT>, testDir to your worktree's tests dir, and webServer { command: 'npm run build && python3 -m http.server <PORT> --directory _site', url: 'http://localhost:<PORT>/sitemap.xml', cwd: <worktree>, reuseExistingServer: false }. ${LOCK} Run Playwright in the foreground. Leave no server running ('pgrep -af "http.server <PORT>"' empty) when you finish. Never force-push, never rebase a pushed branch, never use sudo. You open NO pull request and you never merge: the orchestrator assembles the banks into one PR. Do not delete your worktree.
 ${OWNER_STANCES}
 ${SCHEMA}
 ${TF_RULE}
 This brief is a hypothesis: if the repo disagrees with it, the repo wins — report the discrepancy in your notes rather than forcing the brief.
 Commit messages end with exactly:
-${ATTR_COMMIT}
+${attrLine}
 `
 
 function draftPrompt(b) {
-  return `${WRITER_RULES}
+  return `${writerRules(ATTR_DRAFT)}
 LANE: grow the '${b.slug}' quiz bank to ${TARGET} questions (ruled bank target). Create branch '${b.branch}' from origin/main, PORT ${b.port}. Why this bank now: ${b.why}.
 
-Read first, in this order: ${b.file} (the existing questions — header comment, id style, tags, learnMore anchors, tone; count them, that is your starting size), the source lesson(s) IN FULL: html${b.lesson} — if that path does not exist this bank is a FIELD DRILL, so read html/practice/${b.slug}.html's intro and relatedLinks plus the existing bank's learnMore hrefs to find its source lessons and read those instead; every question must be answerable from a page the practice page already points at. Then one grown bank for the house shape ('git log --oneline -- html/_data/quizzes/air-handlers.js' and 'git show' the growth commit from PR #609: how the questions were added, how the header's coverage sentence was updated, how learnMore anchors were chosen). Also read tests/quiz-banks.spec.js and tests/metric-spans.js's header so you know what the shape and metric guards check.
+Read first, in this order: ${b.file} (the existing questions — header comment, id style, tags, learnMore anchors, tone; count them, that is your starting size), the source lesson(s) IN FULL: html${b.lesson} — if that path does not exist this bank is a FIELD DRILL, so read html/practice/${b.slug}.html's intro and relatedLinks plus the existing bank's learnMore hrefs to find its source lessons and read those instead; every question must be answerable from a page the practice page already points at. Then one grown bank for the house shape ('git log --oneline -- html/_data/quizzes/air-handlers.js' and 'git show' the growth commit from PR #609: how the questions were added, how the header's coverage sentence was updated, how learnMore anchors were chosen). Also read tests/quiz-banks.spec.js and tests/metric-spans.js's header so you know what the shape and metric guards check. Then read the banks next door: for each source lesson, 'grep -l' its path (for example 'education/vfds.html') across html/_data/quizzes/*.js, and read every bank that points at it. A new question must not ask in substance what one of those banks, or this one, already asks, and must not be answered by one of their explains; on 2026-12-14 the first-round reviews sent nine drafts back for exactly that (docs/codebase-issues.md #363). FIELD DRILL TEST: a drill's question must make the reader do work that no lesson bank's question already makes them do: choose between two causes that live in two different lessons, put the steps of the job in order, or carry a lesson fact one step further than its lesson does, into something only this job creates. A lesson fact restated in the job's setting, with the same key as a question in that lesson's bank, repeats it in substance however well it fits the drill; on 2026-12-14 a last read cut three such questions of the five written for one drill (docs/codebase-issues.md #364). If too few questions pass this test to reach ${TARGET}, write fewer and say so in your notes: a drill that stops short is the right result.
 
-Write the questions needed to reach ${TARGET}, covering sections the existing bank does not test (name the coverage in the bank header's coverage sentence and keep that sentence countable-but-uncounted — never 'these fifteen questions'). ADD only: do not reword, re-key or remove an existing question; if an existing question would give away a new one, place the new one elsewhere in the file and say so in your notes. Mix types: at least one 'gotcha' (the field-trap shape — the thing a tech believes that is wrong), at least one 'numeric' if the source has arithmetic, the rest mcq/tf. Rules: ids kebab-case, stable, unique in the file; prompts are plain prose + inline ${INLINE_HTML} only (NO SVG — prompts are stripped to text for the FAQPage JSON-LD); every learnMore.href points at an id that EXISTS on the lesson ('grep -n 'id="' on the lesson; lesson subheads are <h2 class="subhead" id="…">); if the right section has no id, anchor the nearest parent section and say so in the header comment — do not add ids to the lesson in this lane); any °F figure with a metric twin uses the static parenthetical form '48 °F (8.9 °C)', metric to one decimal, deltas computed from the displayed operands (tests/metric-spans.spec.js checks these); every figure an explain cites must agree with the lesson AND with every other question in the bank; distractors are plausible field answers, each pointing the tempting way; the right answer must not be findable by its length: write all the choices of a question at about the same length and in the same grammatical shape, with the keyed choice sometimes the longest, sometimes the shortest and mostly neither, and put its reasoning in 'explain' (tests/quiz-choice-length.spec.js holds the whole bank to four targets given in its header; run it); 'explain' teaches the why in two to four sentences, says why the tempting wrong answers are wrong, never contradicts the lesson, and NEVER refers to a choice by its letter or position ("option b", "the first choice") — name the idea instead. A snippet keeps each line to 30 characters or fewer where it can, so it fits a phone without scrolling sideways (measure it at 375px if in doubt); a table that needs its columns may run wider, and then it scrolls with an edge marker. Tags follow the existing bank's vocabulary. Do NOT change defaultCount on the practice page, the landing card or its pills, README counts, or the lesson: '${b.file}' is the ONLY file your commit touches. The FAQPage JSON-LD grows automatically.
+Write the questions needed to reach ${TARGET} (a drill may stop short: see the FIELD DRILL TEST above), covering sections the existing bank does not test (name the coverage in the bank header's coverage sentence and keep that sentence countable-but-uncounted — never 'these fifteen questions'). ADD only: do not reword, re-key or remove an existing question; if an existing question would give away a new one, place the new one elsewhere in the file and say so in your notes. Mix types: at least one 'gotcha' (the field-trap shape — the thing a tech believes that is wrong), at least one 'numeric' if the source has arithmetic, the rest mcq/tf. Rules: ids kebab-case, stable, unique in the file; prompts are plain prose + inline ${INLINE_HTML} only (NO SVG — prompts are stripped to text for the FAQPage JSON-LD); every learnMore.href points at an id that EXISTS on the lesson ('grep -n 'id="' on the lesson; lesson subheads are <h2 class="subhead" id="…">); if the right section has no id, anchor the nearest parent section and say so in the header comment — do not add ids to the lesson in this lane); any °F figure with a metric twin uses the static parenthetical form '48 °F (8.9 °C)', metric to one decimal, deltas computed from the displayed operands (tests/metric-spans.spec.js checks these); every figure an explain cites must agree with the lesson AND with every other question in the bank; distractors are plausible field answers, each pointing the tempting way; the right answer must not be findable by its length: write all the choices of a question at about the same length and in the same grammatical shape, with the keyed choice sometimes the longest, sometimes the shortest and mostly neither, and put its reasoning in 'explain' (tests/quiz-choice-length.spec.js holds the whole bank to four targets given in its header; run it); 'explain' teaches the why in two to four sentences, says why the tempting wrong answers are wrong, never contradicts the lesson, and NEVER refers to a choice by its letter or position ("option b", "the first choice") — name the idea instead. A snippet keeps each line to 30 characters or fewer where it can, so it fits a phone without scrolling sideways (measure it at 375px if in doubt); a table that needs its columns may run wider, and then it scrolls with an edge marker. Tags follow the existing bank's vocabulary. Do NOT change defaultCount on the practice page, the landing card or its pills, README counts, or the lesson: '${b.file}' is the ONLY file your commit touches. The FAQPage JSON-LD grows automatically.
 
 Verify: 'npm run build'; run tests/quiz-banks.spec.js, tests/quiz-choice-length.spec.js, tests/metric-spans.spec.js and tests/link-integrity.spec.js in full, then the smoke spec filtered to /practice/${b.slug}.html; also load the built practice page with a tiny Playwright script and confirm it mounts without console errors and a new question can be answered and revealed. Report counts.
 
@@ -190,7 +203,7 @@ The new question ids, as far as the lane knows: ${JSON.stringify(ids)}. A fixer 
 For EACH new question in ${b.file}, and for any EXISTING question the diff changes (an earlier fix round may have edited one because a reviewer asked for it: judge the edited text exactly as you would new text), check against the source lesson(s) (html${b.lesson}, or the pages the practice page points at for a drill) and your own domain knowledge of building controls / HVAC (domain knowledge may REFUTE a question; it never stands in for a source the lesson does not carry):
 1. Is the keyed answer actually correct? Could a competent tech defend a different choice? (A defensible alternative = must-fix: reword or re-key.)
 2. Does the explain contradict the lesson, the site's other lessons, physics, or the OWNER STANCES above? Any number wrong? Any °F figure with no metric parenthetical, any parenthetical mis-rounded, or a delta not computed from the displayed operands? Does any fact, number, threshold, "first suspect" or trend snippet appear that the source lesson does not carry (an invented field figure = must-fix: remove it)? Does anything say MORE than the lesson where the lesson hedges (must-fix: use the lesson's hedge)? Does any explain say what another page or tool will show?
-3. Does the prompt leak the answer, or does a 'gotcha' name the trap in the prompt? Does the question duplicate an existing one in this bank or a neighbouring bank in substance, or does an existing question in this bank give it away? Can the keyed choice be picked by its length or its shape (much longer or much shorter than the others, or the only one with a reason clause)? Does anything cite a choice by letter or position, or use "all / none of the above"? For a numeric: is the tolerance tight, and is the answer times or divided by 1000 clearly not believable? TRUE/FALSE BALANCE: count the true/false answers in the bank at this commit and among the questions the diff adds. A bank with three or more true/false questions all keyed one way, or two or more new ones all keyed one way, is a must-fix (rewrite one new question as the opposite statement, from the lesson). A new True statement that only repeats a lesson sentence is advisory. A remedy targets the NEW question (move it, reword it, cut it); name an edit to an existing question only when nothing else can work, and say in the fix that it is one.
+3. Does the prompt leak the answer, or does a 'gotcha' name the trap in the prompt? Does the question duplicate an existing one in this bank or a neighbouring bank in substance, or does an existing question in this bank give it away? In a FIELD DRILL a neighbouring bank is the bank of every lesson the drill's questions point at, and fitting the drill is no defence: a new question that restates a lesson fact in the job's setting, with the same key as a question in that lesson's bank, duplicates it in substance. That is a must-fix, not a note, and its remedy is to cut the question (the bank may stop short of ${TARGET}). Can the keyed choice be picked by its length or its shape (much longer or much shorter than the others, or the only one with a reason clause)? Does anything cite a choice by letter or position, or use "all / none of the above"? For a numeric: is the tolerance tight, and is the answer times or divided by 1000 clearly not believable? TRUE/FALSE BALANCE: count the true/false answers in the bank at this commit and among the questions the diff adds. A bank with three or more true/false questions all keyed one way, or two or more new ones all keyed one way, is a must-fix (rewrite one new question as the opposite statement, from the lesson). A new True statement that only repeats a lesson sentence is advisory. A remedy targets the NEW question (move it, reword it, cut it); name an edit to an existing question only when nothing else can work, and say in the fix that it is one.
 4. Does the learnMore anchor exist as an id in the lesson source ('grep -n' it), and is it the RIGHT section?
 5. Vendor product names, 'plain English', coming-soon promises, 'deadband' used ambiguously, a spelling other than "freeze stat" in visible text, HTML in prompts or explains beyond ${INLINE_HTML}? (Advisory only: a new snippet line over 30 characters that is not a table needing its columns.)
 6. Did the header's coverage sentence stay countable-but-uncounted? Was an existing question changed? An edit confined to what a give-away or a contradiction needs, and sound under items 1 to 5, is acceptable; any other change to an existing question is a must-fix (restore it). Was anything outside the bank file touched ('git diff origin/main...${head} --stat' must list ${b.file} and nothing else)?
@@ -212,7 +225,7 @@ const REVIEW_SCHEMA = {
 }
 
 function fixPrompt(b, head, v) {
-  return `${WRITER_RULES}
+  return `${writerRules(ATTR_FIX)}
 Fix the '${b.slug}' bank per the reviewer. The branch '${b.branch}' is checked out in the drafter's worktree, so do NOT check it out by name: in your own worktree run 'git fetch origin' then 'git checkout --detach ${head}'. PORT ${b.port + 2}. Apply EXACTLY these must-fix items to ${b.file}:
 ${JSON.stringify(v.mustFix, null, 2)}
 Keep ids stable unless a fix says to re-key; a question you REPLACE with a different one gets a new id: list the old id in cutIds and the new one in addedIds. If a fix cannot be made without inventing a number or a claim the source lesson does not carry, CUT the question instead (the bank then ships one short of ${TARGET}) and list its id in cutIds. Touch no other file, and edit an EXISTING question only when a must-fix item names that edit (say so in notes). Re-run tests/quiz-banks.spec.js, tests/quiz-choice-length.spec.js, tests/metric-spans.spec.js and tests/link-integrity.spec.js. Commit ('quiz: review fixes to the ${b.slug} bank', the body naming each fix) and push with 'git push origin HEAD:refs/heads/${b.branch}' (a plain fast-forward; never force). Return headSha ('git rev-parse HEAD' after the push), cutIds (the ids you cut or replaced, or an empty list), addedIds (the ids of questions you added, or an empty list) and notes.`
@@ -231,7 +244,7 @@ const sameCommit = (x, y) => typeof x === 'string' && typeof y === 'string' && x
 
 const results = await pipeline(
   BANKS,
-  (b) => agent(draftPrompt(b), { label: `draft:${b.slug}`, phase: 'Draft', model: 'opus', isolation: 'worktree', schema: DRAFT_SCHEMA }),
+  (b) => agent(draftPrompt(b), { label: `draft:${b.slug}`, phase: 'Draft', model: DRAFT_MODEL, isolation: 'worktree', schema: DRAFT_SCHEMA }),
   async (d, b) => {
     if (!d || !d.headSha) return { slug: b.slug, status: 'draft-failed', branch: b.branch, file: b.file, clean: false, reviewedFinalHead: false }
     if (d.newQuestions.length === 0) return { slug: b.slug, status: 'nothing-added', branch: b.branch, file: b.file, headSha: d.headSha, clean: false, reviewedFinalHead: false, notes: d.notes }
