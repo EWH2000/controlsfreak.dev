@@ -109,6 +109,20 @@ module.exports = [
         learnMore: { href: '/education/vfds.html#network', label: 'VFDs — Network Integration' },
         tags: ['vfd', 'drives', 'network']
     },
+    {
+        type: 'mcq',
+        id: 'vfd-motor-current-trend',
+        prompt: 'A drive on a supply fan is integrated over the network, and you are choosing which of its points the BMS should log. Which one is an early indicator of mechanical trouble?',
+        choices: [
+            { id: 'a', text: 'Motor current, the analog the drive reports back as it runs.', correct: true },
+            { id: 'b', text: 'Run status, the binary the drive reports back once it starts.' },
+            { id: 'c', text: 'Active fault code, the code the drive reports back after a trip.' },
+            { id: 'd', text: 'Speed reference, the analog the BMS writes out to the drive.' }
+        ],
+        explain: 'At minimum the BMS should be logging actual Hz, motor current and the active fault code, and motor current is an early indicator of mechanical trouble. That fits the fault table: a mechanical bind is a usual cause of a motor-overload trip, and that trip is the drive\'s thermal model judging that the current, sustained, would overheat the motor. Run status only tells you the drive actually started, a fault code is reported once a fault has happened, and the speed reference is a value the BMS writes, not feedback.',
+        learnMore: { href: '/education/vfds.html#network', label: 'VFDs — Network Integration' },
+        tags: ['vfd', 'drives', 'network']
+    },
 
     // ── Fault codes ────────────────────────────────────────
     {
@@ -157,7 +171,7 @@ module.exports = [
         prompt: 'A drive takes its speed reference from a 4–20 mA signal, but the motor tops out at the wrong frequency at full signal. Which of the six parameter groups holds the scaling that maps that signal to a Hz range?',
         choices: [
             { id: 'a', text: 'Motor data, where the nameplate values and the auto-tune live.' },
-            { id: 'b', text: 'References and sources, which also carry the min and max frequency.', correct: true },
+            { id: 'b', text: 'References and sources, where the preset speeds are configured.', correct: true },
             { id: 'c', text: 'Ramps, where the accel and decel times are set in seconds.' },
             { id: 'd', text: 'Faults and protection, where the trip history and auto-reset sit.' }
         ],
@@ -204,18 +218,5 @@ module.exports = [
         explain: 'The bypass path skips the drive entirely: line power goes straight to the motor across a second contactor, so the motor sees fixed line frequency and runs at full speed. Nothing variable is left in the path, which is why bypass keeps a critical load running while a replacement drive is ordered and does not keep the drive\'s speed control.',
         learnMore: { href: '/education/vfds.html#fault-codes', label: 'VFDs — Fault Codes (bypass arrangements follow it)' },
         tags: ['vfd', 'drives', 'bypass', 'troubleshooting']
-    },
-
-    // ── The cube law, at another point ─────────────────────
-    {
-        type: 'numeric',
-        id: 'vfd-cube-law-70',
-        prompt: 'A centrifugal supply fan on a VFD is slowed to 70 % of rated speed. By the cube law, roughly what percent of rated power does it draw?',
-        answer: 34,
-        tolerance: 1.5,
-        unit: '%',
-        explain: 'Power scales roughly as speed cubed, so 0.7³ = 0.343, about 34 % of rated power. A real drive and motor lose a few points to inefficiency, especially at very low speed, so the meter reads a bit above the figure, but the steep shape of the curve is the reason a drive pays for itself at part load.',
-        learnMore: { href: '/education/vfds.html#cube-law', label: 'VFDs — The Cube Law' },
-        tags: ['vfd', 'drives', 'cube-law']
     }
 ];
