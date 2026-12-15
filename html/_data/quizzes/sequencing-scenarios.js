@@ -8,6 +8,16 @@
 // Explanations are inline; learnMore points only at pages that exist and
 // genuinely cover the concept, deep-linked to the relevant section where
 // the lesson has one.
+//
+// Coverage: plant staging (why stage, the deadband, lead/lag rotation),
+// the AHU economizer (what changeover does, dry-bulb vs enthalpy, the
+// humidity sensors differential enthalpy needs and the warmer-but-drier
+// air it can take, the two ends of a lockout, the non-integrated
+// commissioning read, the low limit), dehumidification and reheat (dew
+// point, and backing it out of a temperature-and-RH sensor), and the
+// boiler plant's reset schedule. The learnMore anchors deep-link to each
+// lesson's own section ids. Questions the Economizers and Equipment
+// Staging banks already ask are left to them.
 
 module.exports = [
     // ── Plant staging: why stage at all ───────────────────
@@ -159,5 +169,76 @@ module.exports = [
         explain: 'Supply-air-temp reset saves reheat and chiller energy by not over-cooling when the zones don\'t need it — great for <em>sensible</em> load. But dehumidification depends on the coil running <strong>below the dew point</strong>; reset the supply air warm enough and the coil leaving temp rises above dew point and latent removal stops. On a humid day the zones can be satisfied for temperature while space humidity quietly climbs. That\'s why good SAT-reset sequences include a humidity high-limit that suspends or limits the reset when space (or return) RH/dew-point rises — the two objectives, energy and moisture, pull against each other and the sequence has to arbitrate.',
         learnMore: { href: '/education/psychrometrics-basics.html', label: 'Psychrometrics Basics' },
         tags: ['sequencing-scenarios', 'ahu', 'sat-reset']
+    },
+
+    // ── Economizer: "locked out" has two ends ─────────────
+    {
+        type: 'mcq',
+        id: 'economizer-lockout-which-end',
+        prompt: 'A service ticket reads only "AHU-3 economizer locked out." Before you chase anything, what is worth asking first?',
+        choices: [
+            { id: 'a', text: 'Which end tripped it: the high limit on warm or humid air, or the low limit at the cold end.', correct: true },
+            { id: 'b', text: 'Nothing more: in the field, "locked out" means the high limit found the outdoor air too warm.' },
+            { id: 'c', text: 'Why the outdoor-air damper is not fully shut, since a lockout should close it against all air.' },
+            { id: 'd', text: 'Whether the enthalpy sensor drifted, since a lockout comes out of the enthalpy comparison.' }
+        ],
+        explain: 'The field uses <em>lockout</em> at both ends of the free-cooling range: a <strong>high-limit</strong> lockout when the outdoor air is too warm or too humid to be worth taking, and a <strong>low-limit</strong> or mixed-air lockout at the cold end, there to protect the coil. Those are two different problems, so a bare "locked out" does not say which one to chase: ask which end. The high limit belongs to every changeover, dry-bulb or enthalpy, not to enthalpy alone. And a lockout does not shut the outdoor air off, because minimum position is the ventilation floor while the building is occupied.',
+        learnMore: { href: '/education/economizers.html#changeover', label: 'Economizers — The Changeover Decision' },
+        tags: ['sequencing-scenarios', 'economizer', 'lockout']
+    },
+
+    // ── Economizer: the non-integrated commissioning read ─
+    {
+        type: 'gotcha',
+        id: 'economizer-non-integrated-read',
+        prompt: 'Commissioning an air handler with DX cooling on a mild day, you trend the economizer as the cooling load climbs past what 100 % outdoor air can carry. What does the trend say about the unit?',
+        snippet: '<pre class="quiz-snippet">changeover    ECONOMIZE\nOA dmpr cmd   100 %\nDX stage 1    OFF -> ON\nOA dmpr cmd   100 % -> minimum\nchangeover    ECONOMIZE (unchanged)</pre>',
+        choices: [
+            { id: 'a', text: 'It runs non-integrated; worth asking whether that is its configuration or its vintage.', correct: true },
+            { id: 'b', text: 'It runs integrated: the dampers step back so the compressor can carry its share of the load.' },
+            { id: 'c', text: 'The high limit tripped as stage one started, so the dampers rode back to minimum as designed.' },
+            { id: 'd', text: 'The damper actuator failed as stage one started, and the blades dropped back to minimum.' }
+        ],
+        explain: 'With the changeover still saying economize, the damper command fell to minimum the moment DX stage 1 started. That is a <em>non-integrated</em> economizer: mechanical cooling replaces the outdoor air instead of joining it. Older and simpler units work that way; an <em>integrated</em> one would hold the dampers wide open and let the compressor make up only the difference. On a unit you are commissioning, the question worth asking is whether it was configured that way or is simply an older unit built that way. The high limit can also send the dampers to minimum, but here the changeover never changed its answer, and it was the command itself that dropped to minimum, so the controller sent the dampers there; a failed actuator would leave the command where it was. Whether the blades followed is for MA-T to say: the command is a wish.',
+        learnMore: { href: '/education/economizers.html#first-stage', label: 'Economizers — First Stage of Cooling' },
+        tags: ['sequencing-scenarios', 'economizer', 'staging']
+    },
+
+    // ── Economizer: the sensors differential enthalpy needs ─
+    {
+        type: 'mcq',
+        id: 'economizer-differential-enthalpy-sensors',
+        prompt: 'A retrofit adds a differential enthalpy changeover to an air handler that has only dry-bulb sensors today. What humidity sensing has to be added?',
+        choices: [
+            { id: 'a', text: 'A humidity sensor in the outdoor air and a second one in the return air.', correct: true },
+            { id: 'b', text: 'One outdoor humidity sensor; the return enthalpy comes from its dry-bulb.' },
+            { id: 'c', text: 'One humidity sensor in the mixed air, where the economizer loop reads.' },
+            { id: 'd', text: 'None; the controller works both enthalpies out from the dry-bulbs it has.' }
+        ],
+        explain: 'Enthalpy is total heat, sensible plus latent, and the latent half rides in the air\'s moisture, which a dry-bulb sensor cannot see. A differential enthalpy changeover compares the outdoor air\'s enthalpy against the return\'s, so each airstream needs its own humidity reading: two sensors, where a changeover against a fixed enthalpy limit needs only the outdoor one. Those sensors are part of the price of enthalpy changeover, and humidity sensors drift.',
+        learnMore: { href: '/education/economizers.html#changeover', label: 'Economizers — The Changeover Decision' },
+        tags: ['sequencing-scenarios', 'economizer', 'enthalpy']
+    },
+
+    // ── Economizer: enthalpy can take warmer air (True) ───
+    {
+        type: 'tf',
+        id: 'economizer-enthalpy-warmer-oa',
+        prompt: 'A differential enthalpy changeover can approve free cooling on outdoor air that reads warmer than the return air.',
+        answer: true,
+        explain: 'True. A differential enthalpy changeover compares total heat, the outdoor air\'s enthalpy against the return\'s, not temperature. Outdoor air that is warmer than the return but drier can carry less total heat, and then it genuinely is the better deal. A dry-bulb changeover sees only the warmer thermometer reading and says no, so that free cooling is missed. It is the mirror image of the deceptive air that reads cooler on the thermometer and carries more total heat in fact.',
+        learnMore: { href: '/education/economizers.html#changeover', label: 'Economizers — The Changeover Decision' },
+        tags: ['sequencing-scenarios', 'economizer', 'enthalpy']
+    },
+
+    // ── Dehumidification: dew point from DB + RH (False) ──
+    {
+        type: 'tf',
+        id: 'dehum-dewpoint-from-db-rh',
+        prompt: 'A space\'s only humidity sensing is a wall sensor that reports temperature and RH, so a dehumidification sequence there cannot control on dew point until a dedicated dew-point sensor goes in.',
+        answer: false,
+        explain: 'False. At a fixed pressure, moist air has two independent degrees of freedom: pick any two independent properties, dry-bulb and RH for instance, and dew point falls out as arithmetic along with the rest. Back the dew point out of the sensor you already have and you have the number to control on. A chilled-mirror dew-point sensor is a real instrument, but it is less common in HVAC. Temperature and RH is the everyday pair, and also the one with the most footguns, so a dew point worked out from it is only as good as the RH reading behind it.',
+        learnMore: { href: '/education/psychrometrics-basics.html#two-lock', label: 'Psychrometrics Basics — Two Properties Lock the Rest' },
+        tags: ['sequencing-scenarios', 'dehumidification', 'dew-point']
     }
 ];
