@@ -642,7 +642,11 @@ eleventyExcludeFromCollections: true
         .nfi-wash     { fill: var(--red-dim); }
         .nfi-pat-off  { fill: url(#nfi-hatch); }
         .nfi-pat-flk  { fill: url(#nfi-flake); }
-        .nfi-hatch-line { stroke: var(--red); stroke-opacity: 0.42; stroke-width: 1.5; }
+        /* the offline hatch, in full --red. Its pattern tile clips a stroke
+           centred on the tile's edge to the half inside, so a width of 3
+           draws 1.5 units. That holds 3:1 against the wash, in both themes,
+           on every kind of box (WCAG 1.4.11; test 68 measures it). */
+        .nfi-hatch-line { stroke: var(--red); stroke-width: 3; }
         .nfi-flake-sq   { fill: none; stroke: var(--amber); stroke-opacity: 0.7; stroke-width: 1; }
 
         /* one set of line styles, used by both drawings, the chips and the legend */

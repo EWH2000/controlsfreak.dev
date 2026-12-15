@@ -2062,6 +2062,162 @@ async function depotInk(page) {
     });
 }
 
+// ── The offline hatch, measured ────────────────────────────────────────
+// codebase-issues #358 found the hatch at 1.65 to 1.86:1 against the wash
+// it lies on, under WCAG 1.4.11's 3:1 for graphics. hatchInk(page, svgSel,
+// ids) measures it on the offline boxes `ids` of one drawing, and returns
+// one row a box:
+//   line      the hatch line's paint (its stroke at its stroke-opacity)
+//             over the wash over the box's fill: the line at full coverage;
+//   rendered  the drawing shot at one image pixel per CSS px, with the
+//             hatch and without it (its rects hidden: they hold nothing
+//             but the lines). A pixel the two shots differ on is a line
+//             pixel, and the shot without is the exact wash under it. The
+//             95th percentile of those pixels' contrast, so a line too thin
+//             to fill a pixel fails here even where its colour would pass;
+//   labels    each of the box's words against the wash;
+//   ink       a third shot with the drawing's words hidden: the pixels in
+//             the hatch strip that the words change. The strip is drawn
+//             clear of the words, so a word is never read against a line.
+// A shot taken again at the end must match the first, and the drawing's
+// place on the screen must be the same after the shots as before them, or
+// the capture is taken again: a repaint between shots would read as hatch,
+// and a drawing that moved would put the strips somewhere else.
+async function hatchInk(page, svgSel, ids) {
+    await page.mouse.move(0, 0);
+    for (let attempt = 1; ; attempt++) {
+        // centred, so the sticky site nav is never over it; then the
+        // drawing's place is read until five reads running agree (it can
+        // move a dozen pixels in the first frames after the scroll)
+        await page.evaluate(async (sel) => {
+            const el = document.querySelector(sel);
+            el.scrollIntoView({ block: 'center', behavior: 'instant' });
+            const at = () => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].join(); };
+            const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 40))));
+            let last = at();
+            for (let i = 0, same = 0; i < 50 && same < 5; i++) {
+                await frame();
+                const now = at();
+                same = now === last ? same + 1 : 0;
+                last = now;
+            }
+        }, svgSel);
+        const measure = () => page.evaluate(({ svgSel, ids }) => {
+            const parse = (s) => {
+                const mm = /rgba?\(([^)]+)\)/.exec(s || '');
+                const p = mm[1].split(/[,\s/]+/).filter(Boolean).map(Number);
+                return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+            };
+            const over = (fg, bg) => ({ r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a), a: 1 });
+            const lum = (c) => {
+                const f = (x) => { const s = x / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+                return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b);
+            };
+            const ratio = (a, b) => Math.round((Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05) * 100) / 100;
+            const paint = (el, prop, under) => {
+                const cs = getComputedStyle(el);
+                const c = parse(cs[prop]);
+                c.a *= parseFloat(cs[prop + 'Opacity']) * parseFloat(cs.opacity);
+                return over(c, under);
+            };
+            const svg = document.querySelector(svgSel);
+            let back = { r: 255, g: 255, b: 255, a: 1 };
+            const layers = [];
+            for (let n = svg; n; n = n.parentElement) {
+                const bg = parse(getComputedStyle(n).backgroundColor);
+                if (bg.a > 0) { layers.push(bg); if (bg.a >= 1) break; }
+            }
+            for (let i = layers.length - 1; i >= 0; i--) back = over(layers[i], back);
+            const hatch = document.querySelector('#nfi-hatch line');
+            const sr = svg.getBoundingClientRect();
+            const clip = { x: Math.floor(sr.left), y: Math.floor(sr.top), width: Math.ceil(sr.right) - Math.floor(sr.left), height: Math.ceil(sr.bottom) - Math.floor(sr.top) };
+            const rows = ids.map((id) => {
+                const q = (sel) => svg.querySelector(sel + '[data-nfi-of="' + id + '"]');
+                const box = q('rect.nfi-room');
+                const wash = paint(q('rect.nfi-wash'), 'fill', paint(box, 'fill', back));
+                const cls = box.getAttribute('class');
+                const kind = /^UH-/.test(id) ? 'a heater' : /^RTU-/.test(id) ? 'a rooftop unit' : /^AHU?-/.test(id) ? 'an air handler'
+                    : cls === 'nfi-room' ? 'a room' : 'equipment';
+                const pr = q('rect.nfi-pat-off').getBoundingClientRect();
+                return {
+                    id, kind,
+                    line: ratio(paint(hatch, 'stroke', wash), wash),
+                    labels: Array.from(svg.querySelectorAll('text[data-nfi-of="' + id + '"]')).map((t) => [t.textContent, ratio(paint(t, 'fill', wash), wash)]),
+                    strip: [Math.ceil(pr.left) - clip.x, Math.ceil(pr.top) - clip.y, Math.floor(pr.right) - clip.x, Math.floor(pr.bottom) - clip.y],
+                };
+            });
+            return { clip, rows, inView: sr.top >= 0 && sr.bottom <= innerHeight && sr.left >= 0 && sr.right <= innerWidth };
+        }, { svgSel, ids });
+        const geo = await measure();
+        expect(geo.inView, svgSel + ' is whole in the window').toBe(true);
+        const shot = async (css) => {
+            await page.evaluate((c) => {
+                let el = document.getElementById('nfi-test-hatch');
+                if (!el) { el = document.createElement('style'); el.id = 'nfi-test-hatch'; document.head.appendChild(el); }
+                el.textContent = c;
+                return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+            }, css);
+            return (await page.screenshot({ clip: geo.clip })).toString('base64');
+        };
+        const shots = [
+            await shot(''),
+            await shot(svgSel + ' .nfi-pat-off { visibility: hidden !important; }'),
+            await shot(svgSel + ' text { visibility: hidden !important; }'),
+            await shot(''),
+        ];
+        await page.evaluate(() => document.getElementById('nfi-test-hatch').remove());
+        const out = await page.evaluate(async ({ shots, rows }) => {
+            const decode = async (b64) => {
+                const bin = atob(b64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+                const canvas = document.createElement('canvas');
+                canvas.width = bmp.width;
+                canvas.height = bmp.height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(bmp, 0, 0);
+                return { w: bmp.width, h: bmp.height, d: ctx.getImageData(0, 0, bmp.width, bmp.height).data };
+            };
+            const [A, B, C, A2] = await Promise.all(shots.map(decode));
+            const steady = A.d.every((v, i) => v === A2.d[i]);
+            const lum = (d, i) => {
+                const f = (x) => { const s = x / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+                return 0.2126 * f(d[i]) + 0.7152 * f(d[i + 1]) + 0.0722 * f(d[i + 2]);
+            };
+            const same = (P, Q, i) => P.d[i] === Q.d[i] && P.d[i + 1] === Q.d[i + 1] && P.d[i + 2] === Q.d[i + 2];
+            return {
+                steady, w: A.w,
+                rows: rows.map((r) => {
+                    const [x0, y0, x1, y1] = r.strip;
+                    const ks = [];
+                    let ink = 0;
+                    let total = 0;
+                    for (let y = y0; y < y1; y++) {
+                        for (let x = x0; x < x1; x++) {
+                            const i = (y * A.w + x) * 4;
+                            total += 1;
+                            if (!same(A, C, i)) { ink += 1; continue; }
+                            if (same(A, B, i)) continue;
+                            const la = lum(A.d, i);
+                            const lb = lum(B.d, i);
+                            ks.push((Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05));
+                        }
+                    }
+                    ks.sort((a, b) => a - b);
+                    return { rendered: ks.length ? Math.round(ks[Math.floor(0.95 * (ks.length - 1))] * 100) / 100 : 0, share: ks.length / total, ink };
+                }),
+            };
+        }, { shots, rows: geo.rows });
+        expect(out.w, svgSel + ': one image pixel per CSS px').toBe(geo.clip.width);
+        const still = JSON.stringify(await measure()) === JSON.stringify(geo);
+        if ((!out.steady || !still) && attempt < 5) continue;
+        expect(out.steady, svgSel + ': the drawing painted the same at the end of the shots').toBe(true);
+        expect(still, svgSel + ': the drawing held its place through the shots').toBe(true);
+        return geo.rows.map((r, i) => Object.assign({}, r, out.rows[i]));
+    }
+}
+
 function walkHtml(dir) {
     const out = [];
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -6246,6 +6402,65 @@ test.describe('find a fault: the hidden page, against its engine', () => {
         expect(plain(NT.view(shift)).moves).toEqual({ stops: rest.length, boss: 0, total: rest.length });
         await expectDepotShows(page, shift, 'after an answer with nobody to name');
         expect(errors).toEqual([]);
+    });
+
+    test('68 the offline hatch holds 3:1 against its wash on every kind of box, both themes', async ({ page }) => {
+        test.setTimeout(300_000);
+        // The pairs, each held on every offline box measured (hatchInk,
+        // above): the hatch line against the wash it lies on, at 3:1, as
+        // painted and as rendered; each of the box's words against that
+        // wash, at 4.5:1; and no word's ink on the hatch strip at all.
+        // The kinds: a room on a floor and in the depot, a rooftop unit
+        // (the fill an air handler has too; an air handler is never
+        // offline: the building's engine keeps the IP ring healthy, and
+        // Level 4's keeps the bank online) and a hall heater.
+        const failures = [];
+        let measured = 0;
+        const hold = (where, rows) => {
+            for (const r of rows) {
+                measured += 1;
+                const pair = `${where}: the hatch on ${r.kind} ${r.id}'s wash`;
+                if (!(r.line >= 3)) failures.push(`${pair}, painted ${r.line}:1`);
+                if (!(r.rendered >= 3)) failures.push(`${pair}, rendered ${r.rendered}:1`);
+                if (!(r.share > 0.15)) failures.push(`${pair}: only ${Math.round(r.share * 100)}% of the strip is line`);
+                if (r.ink !== 0) failures.push(`${where}: ${r.ink} pixels of ${r.kind} ${r.id}'s words on its hatch strip`);
+                for (const [text, k] of r.labels) if (!(k >= 4.5)) failures.push(`${where}: "${text}" on ${r.kind} ${r.id}'s wash ${k}:1`);
+            }
+            return rows.map((r) => r.kind);
+        };
+        const offlineOf = (v) => v.devices.filter((d) => d.status === 'offline').map((d) => d.id);
+        for (const theme of ['dark', 'light']) {
+            for (const width of [1440, 390]) {
+                const kinds = new Set();
+                const { m, errors } = await open(page, { theme, width });
+                // Level 1's opening call: rooms on Floors 1 and 3
+                const v1 = NI.view(m.shift);
+                const f3 = offlineOf(v1).filter((id) => LEVEL_OF[id] === 'F3');
+                expect(f3.length, 'Floor 3 has rooms offline').toBeGreaterThan(2);
+                await show(page, m, 'F3');
+                hold(`${theme} ${width} Floor 3`, await hatchInk(page, '#nfi-lvl-svg', f3)).forEach((k) => kinds.add(k));
+                await show(page, m, 'ALL');
+                hold(`${theme} ${width} All floors`, await hatchInk(page, '#nfi-all-svg', offlineOf(v1))).forEach((k) => kinds.add(k));
+                // Level 2, a shift whose first call has rooftop units offline
+                await pressLevel(page, m, 2);
+                await pressNew(page, m, 6);
+                const units = offlineOf(NI.view(m.shift));
+                expect([...units].sort(), 'seed 6 opens with rooftop units offline').toEqual(['RTU-2', 'RTU-3', 'RTU-4']);
+                await show(page, m, 'R');
+                hold(`${theme} ${width} the roof`, await hatchInk(page, '#nfi-lvl-svg', units)).forEach((k) => kinds.add(k));
+                await show(page, m, 'ALL');
+                hold(`${theme} ${width} All floors, the roof`, await hatchInk(page, '#nfi-all-svg', units)).forEach((k) => kinds.add(k));
+                expect(errors).toEqual([]);
+                // Level 4's opening call: rooms and the three heaters
+                const d = await openDepot(page, { theme, width });
+                await expect(page.locator('#nfi-wait')).toBeHidden();
+                hold(`${theme} ${width} the depot`, await hatchInk(page, '#nfi-depot-svg', offlineOf(plain(NT.view(d.shift))))).forEach((k) => kinds.add(k));
+                expect([...kinds].sort(), `${theme} ${width}: every kind of box was measured`).toEqual(['a heater', 'a rooftop unit', 'a room']);
+                expect(d.errors).toEqual([]);
+            }
+        }
+        expect(failures).toEqual([]);
+        expect(measured).toBeGreaterThan(100);
     });
 });
 
