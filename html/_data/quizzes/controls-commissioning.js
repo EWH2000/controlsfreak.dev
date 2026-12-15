@@ -20,7 +20,14 @@
 // duplicated span-math-fifty-percent outright (same 2-10 V actuator,
 // same 50 % command, same 6 V answer) and had to be replaced.
 //
-// This bank holds 11, not the 10 every other bank happens to hold —
+// Later growth covers the live-zero catch on an analog input, the
+// log-then-clear discipline for overrides (including one placed for a
+// good reason), what an unoccupied-mode interlock check has to confirm,
+// and how controls functional testing differs from the two balancing
+// jobs. The "three jobs" question anchors #ccx-p2p because the lesson's
+// opening section carries no id of its own.
+//
+// This bank held 11 before that growth, not the 10 every other bank holds —
 // the hardwired-safety question was cut during the build and the owner
 // asked for it back. That is fine and needs no page-level special
 // casing: the engine draws a random 10 of them per run and presents
@@ -184,5 +191,59 @@ module.exports = [
         explain: 'The deliverable is not a working building — it is the <em>proof</em> that the building was verified, point by point, with a name and a date on it. The completed point-to-point checklist is that proof: every I/O point, what it was exercised with, the observed value or state, pass or fail, and a note wherever something had to be corrected. Anything still open goes on the issues log so nothing falls through the seam between "commissioned" and "occupied." The second reason the record matters is the next tech: a year from now, when a sensor drifts or a controller gets swapped, whoever is standing at that panel should be able to read what "right" looked like on the day it was proven. That is what turning a system over means — not "it runs," but "here is the proof it runs, and here is how you will know when it stops."',
         learnMore: { href: '/education/controls-commissioning.html#ccx-turnover', label: 'Controls Commissioning — Documentation and turnover' },
         tags: ['commissioning', 'turnover', 'documentation']
+    },
+
+    // ── Added with the growth wave ───────────────────────
+    {
+        type: 'gotcha',
+        id: 'ai-parked-at-bottom-of-range',
+        prompt: 'You are checking a 4&ndash;20 mA transmitter feeding an AI. The room is not cold, yet the point sits at the very bottom of its range. A tech reads this as a low reading. What is the better first read?',
+        snippet: '<pre class="quiz-snippet">AI:     OAT-1   (4-20 mA)\nvalue:  bottom of range\nloop:   not yet measured</pre>',
+        choices: [
+            { id: 'a', text: 'A wiring question, because a live zero means 0 mA is a broken loop, not a signal.', correct: true },
+            { id: 'b', text: 'A scaling question, because a low reading always means the range was set too wide.' },
+            { id: 'c', text: 'A sensor-type question, because the wrong curve is the usual cause of a floor reading.' },
+            { id: 'd', text: 'A genuine low reading, because the point is at the bottom of range and tracking it.' }
+        ],
+        explain: 'On a 4&ndash;20 mA loop, 4 mA is a real signal and 0 mA is a broken loop, so an AI parked at the very bottom of its range points at the wiring before it points at the weather. A scaling error would still track across range, and a wrong type curve belongs to resistance sensors. Confirm what the loop is actually carrying, then step a known current across the range.',
+        learnMore: { href: '/education/controls-commissioning.html#ccx-method', label: 'Controls Commissioning — The method, per point type' },
+        tags: ['commissioning', 'ai', 'method']
+    },
+    {
+        type: 'tf',
+        id: 'good-override-still-gets-logged-and-cleared',
+        prompt: 'Before a winter controller swap you force the DX cooling outputs off, which is the right call at that outdoor temperature. The override was correct, yet it still has to be written down and cleared before turnover.',
+        answer: true,
+        explain: 'Overrides are how checkout and swaps happen, so the discipline is accounting for them, not avoiding them. A forced point is invisible to the logic, which keeps executing correctly while being ignored. If the force never shows on the graphics, nobody sees it, and it can ride along quietly until the first hot day arrives as a no-cool call. A good reason to place an override does not remove the need to log it and release it.',
+        learnMore: { href: '/education/controls-commissioning.html#ccx-overrides', label: 'Controls Commissioning — Override discipline, the safety spine' },
+        tags: ['commissioning', 'overrides', 'workflow']
+    },
+    {
+        type: 'mcq',
+        id: 'unoccupied-mode-whole-response',
+        prompt: 'The sequence puts the unit into unoccupied mode on a schedule. You command unoccupied from the front end and the mode point changes. What else has to be confirmed before that interlock counts as verified?',
+        choices: [
+            { id: 'a', text: 'That setbacks, damper positions and fan state all follow the mode, as the sequence says.', correct: true },
+            { id: 'b', text: 'That the schedule object itself holds its entries after the controller is restarted.' },
+            { id: 'c', text: 'That the mode point returns to occupied on its own after the next scheduled start.' },
+            { id: 'd', text: 'That the occupancy sensor on the zone wall reads correctly at the controller input.' }
+        ],
+        explain: 'A sequence is a set of relationships: this condition changes, so those outputs respond. Verifying one means making the condition real and watching the whole programmed reaction, not confirming that the trigger point merely reads. A mode point can flip while a setback, a damper or a fan never follows it.',
+        learnMore: { href: '/education/controls-commissioning.html#ccx-interlocks', label: 'Controls Commissioning — Interlocks and sequence logic' },
+        tags: ['commissioning', 'interlocks', 'sequence']
+    },
+    {
+        type: 'mcq',
+        id: 'three-jobs-controls-testing-tools',
+        prompt: 'A schedule lists three jobs that all get called commissioning: hydronic balancing, air balancing, and controls functional testing. Which pairing of job and working tools is right for controls functional testing?',
+        choices: [
+            { id: 'a', text: 'A laptop and a points list, proving the DDC does what the sequence says.', correct: true },
+            { id: 'b', text: 'A manometer and a balancing report, setting design flow to each load.' },
+            { id: 'c', text: 'A flow hood and a ductwork drawing, setting design airflow to each grille.' },
+            { id: 'd', text: 'A laptop and a pump curve, setting design flow through each water coil.' }
+        ],
+        explain: 'The three jobs share a week on site and get conflated, but they are different work. Hydronic and air balancing move fluids and set design flow to each load or duct run. Controls functional testing moves signals: it is the point-by-point proof that the controller does what its sequence says. All three have to land before turnover, and keeping them separate keeps this one about controls.',
+        learnMore: { href: '/education/controls-commissioning.html#ccx-p2p', label: 'Controls Commissioning — Point-to-point checkout' },
+        tags: ['commissioning', 'scope', 'method']
     }
 ];
