@@ -18196,3 +18196,91 @@ need.
   people on site.
 
 Open, LOW.
+
+### 364. Drill questions that repeat a lesson bank's, and the eighth wave's leftovers *(noticed 2026-12-14 by the lane reviewers and the last readers of PR #717; each LOW, take opportunistically)*
+
+**What the last read cut.** The eighth bank wave (PR #717) grew
+Comparators and Deadband from 13 to 15, Metering Devices from 14 to
+15 and the Controller Swap drill from 10 to 12. It was drafted on
+Opus, but without the line PR #716 added to the drafter's brief
+(read every bank that points at the same lesson before writing):
+this wave's drafter prompts do not carry it. Counted from the run
+journal: 8 drafted (2, 1 and 5). Round 1 sent back 2 items on 1
+question (`txv-off-target-first-move`), neither for a repeat. 2 banks
+of 3 were clean in round 1. The fixer cut nothing. 8 agents.
+
+The drill's lane reviewer wrote, as an advisory note, that four of
+its five new questions "test, in a swap setting, a fact that a
+lesson bank already tests", and passed the bank: "each new question
+adds something only a swap has". The reader of the assembled wave
+made three of the four a must-fix, and they were cut:
+
+- `discovered-hex-last-octet`: `bacnet-networking`'s
+  `hex-blob-decode` is the same decode of the same kind of string.
+- `triac-bo-on-dc-circuit`: `controller-wiring`'s
+  `triac-vs-relay-bo` keys the same fact.
+- `trunk-ab-letters-inverted`: `bacnet-mstp`'s
+  `whole-trunk-dead-shape` has the same symptom, the same key and
+  two of the same wrong choices, and `ab-polarity-trap` has the
+  terminal letters.
+
+Read side by side, each one's explanation is close to a copy of the
+older one. `shared-transformer-flipped-leads` (beside
+`controller-wiring`'s `shared-transformer-crossed-legs`) was the
+reader's closest call among the questions kept, and stays, with
+`i-am-confirms-instance`. So 5 of the 8 drafts ship. The reader
+found no swap-specific fact in the drill's four wiring and BACnet
+lessons that a bank does not already ask, so the drill stops at 12
+and is not topped up.
+
+**What it says about #363.** These repeats were written by an Opus
+drafter and passed by an Opus lane reviewer as a note. The drafter
+did not have the new line, but read three lesson banks anyway and
+wrote in its notes: "The facts still overlap with those banks, but
+the prompts don't." So the stronger drafter writes a drill's repeats
+too, and knowing the banks did not stop it: the lane's review did
+not hold a drill to the banks of its lessons, and the last read did.
+#363's count of first-round send-backs stands (20 of 29 drafts on
+Sonnet, 1 of 8 here). It says nothing about what a last read then
+cuts, which was 3 of these 8. Six of the nine first-round repeats on
+PR #716 were also in its two drills.
+
+**The remedy, in the same PR.**
+`.claude/workflows/quiz-bank-growth.js`: the drafter's brief gains
+a field-drill test (a drill's question must make the reader do work
+that no lesson bank's question already makes them do; write fewer
+if too few pass), and the reviewer's brief makes a drill question
+that restates a lesson fact with the same key a must-fix whose
+remedy is a cut. It has not been shown to work: the ninth wave is
+its first use. That wave is also the first whose drafters carry
+PR #716's line, so it cannot tell the two changes apart.
+
+**Leftovers.**
+
+- **Older Controller Swap questions that sit close to a lesson
+  bank's.** The lane reviewer named three that were on `main`
+  before this wave: `eol-resistor-placement` beside `bacnet-mstp`'s
+  `eol-two-ends` (the last reader named this one too: "By the
+  standard applied above it is a repeat in substance"), and, both
+  beside questions in `bacnet-networking`, `mstp-master-address-max`
+  (`mstp-mac-size`) and `device-instance-reuse`
+  (`device-instance-is-forever`). An existing question is not a
+  growth wave's to cut.
+- **A give-away inside the drill.** Drawn before
+  `device-instance-reuse`, `i-am-confirms-instance` hands over its
+  answer (the keyed choice and the explain both turn on whether the
+  new unit took the old instance). The reviewer called it mild: the two
+  are meant to sit together.
+- **The drill's header does not describe `mstp-master-address-max`.**
+  "Carrying over the station address" covers it only loosely; the
+  question asks for the valid range. No clause is false.
+- **Comparators and Deadband.** The last sentence of
+  `cdb-modulating-closes-a-loop`'s explanation nearly repeats the
+  close of `cdb-band-too-narrow`'s; both quote the same lesson
+  line. `cdb-one-sided-reset-line` is tagged `terminology` and tests
+  reading the edges off a sheet.
+- **Metering Devices.** The snippet of `txv-off-target-first-move`
+  only repeats its prompt, and other questions in the bank already
+  rule out two of its wrong choices.
+
+Open, LOW.
