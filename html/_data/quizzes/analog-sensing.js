@@ -12,6 +12,12 @@
 // controller-wiring; the overlapping concepts here (live zero, scaling
 // arithmetic) use different numbers and a diagnosis framing so the two
 // banks drill different muscles.
+//
+// Later growth round: the slope-and-offset form of the scaling line,
+// scaling versus calibration, the under-range threshold on a 4-20 mA
+// point, the 2-10 V live-zero variant, and a signal above range max.
+// Every learnMore anchors the section that teaches the idea
+// (ranges-scaling, live-zero, railed); none needed a parent fallback.
 
 module.exports = [
     // ── Ranges: what the nameplate promises ───────────────
@@ -162,5 +168,78 @@ module.exports = [
         explain: 'Both extremes fail, in opposite directions. Range-topped at the setpoint, the sensor rails during exactly the events you most need to see — every abnormal excursion vanishes over the ceiling. Oversized, normal operation lives in the bottom 15% of the scale, where an accuracy spec written as a percent <em>of full scale</em> becomes a big slice of the reading. Mid-span buys both resolution and headroom. And the any-range-works answer confuses <em>correct</em> with <em>useful</em>: scaling faithfully maps whatever the sensor can say — it can\'t add precision or extend the ceiling.',
         learnMore: { href: '/education/analog-sensing.html#railed', label: 'Analog Sensing — railed signals' },
         tags: ['analog-sensing', 'signals', 'railed', 'range-selection']
+    },
+
+    // ── Ranges: slope and offset ──────────────────────────
+    {
+        type: 'numeric',
+        id: 'slope-psi-per-ma',
+        prompt: 'The software stores a 4&ndash;20 mA point as a slope and an offset, <code>y = mx + b</code>. For a transmitter spanned <strong>0&ndash;250 psi</strong> (0&ndash;1724 kPa), what is the slope <code>m</code>, in psi per mA?',
+        answer: 15.625,
+        tolerance: 0.01,
+        unit: 'psi/mA',
+        explain: 'The signal span is 20 − 4 = 16 mA, and it has to cover 250 psi, so <code>m = 250 / 16 = <strong>15.625</strong></code> psi for every mA. The offset follows from the live zero: at 4 mA the value must be 0, so <code>b = −4 × 15.625 = −62.5 psi</code>. Check it at 8 mA: <code>15.625 × 8 − 62.5 = 62.5 psi</code>, the 25%-of-span answer. Dividing 250 by 20 (forgetting the live zero) gives 12.5 and is the tempting slip.',
+        learnMore: { href: '/education/analog-sensing.html#ranges-scaling', label: 'Analog Sensing — ranges and scaling' },
+        tags: ['analog-sensing', 'signals', 'scaling']
+    },
+
+    // ── Ranges: scaling versus calibration ────────────────
+    {
+        type: 'gotcha',
+        id: 'scaling-vs-calibration-trim',
+        prompt: 'A 0&ndash;250 psi transmitter reads a touch high against a reference gauge at one known pressure. Both endpoints in the software already match the nameplate. A tech wants to nudge the scale until the numbers agree. What is the better move?',
+        snippet: '<pre class="quiz-snippet">nameplate: 0-250 psi\n           4-20 mA\nscale:     4 mA  →   0 psi\n           20 mA → 250 psi\nsymptom:   reads a touch high\n           at one known point</pre>',
+        choices: [
+            { id: 'a', text: 'Leave the scale alone and apply a calibration trim against the reference.', correct: true },
+            { id: 'b', text: 'Change the range max in the software until the graphic matches the gauge.' },
+            { id: 'c', text: 'Swap the input to 0–10 V so that the scaling arithmetic comes out cleaner.' },
+            { id: 'd', text: 'Treat it as a span mismatch and rescale both endpoints by the same factor.' }
+        ],
+        explain: 'Scaling is the line; calibration is a nudge to it. The endpoints already copy the nameplate, so this is not a range problem, and moving them would break the promise for every other reading just to hide an error at one. A span mismatch looks different: a suspiciously round factor like 2× at every point. A small error at one known point is a trim against a reference.',
+        learnMore: { href: '/education/analog-sensing.html#ranges-scaling', label: 'Analog Sensing — ranges and scaling' },
+        tags: ['analog-sensing', 'signals', 'scaling', 'calibration']
+    },
+
+    // ── Live zero: under-range is a band, not just zero ───
+    {
+        type: 'tf',
+        id: 'under-range-not-only-zero',
+        prompt: 'A 4&ndash;20 mA point\'s raw signal reads <strong>3.4 mA</strong>. It isn\'t zero, but it is still below where a healthy measurement lives, so it should be treated as a fault rather than a very low reading.',
+        answer: true,
+        explain: 'The fault space is everything under the live zero, not only 0 mA. Transmitters declare under-range at about 3.8 mA, so 3.4 mA sits beneath the line where a real measurement can land. Scaled linearly it would show a slightly negative value, or sit clamped at range-min on a front end that clamps. Either way the raw reading says to go look at the loop instead of trusting the graphic.',
+        learnMore: { href: '/education/analog-sensing.html#live-zero', label: 'Analog Sensing — live zero' },
+        tags: ['analog-sensing', 'signals', 'live-zero', 'failure-modes']
+    },
+
+    // ── Live zero: the 2-10 V variant ─────────────────────
+    {
+        type: 'mcq',
+        id: 'two-ten-volt-live-zero',
+        prompt: 'A point is wired as <strong>2&ndash;10 V</strong> rather than 0&ndash;10 V. A raw reading of 0 V arrives at the input. How does that compare with 0 V on a 0&ndash;10 V point?',
+        choices: [
+            { id: 'a', text: 'It means the same thing: 0 V is range-min on either signal and looks like a valid low.' },
+            { id: 'b', text: 'It is below the 2 V floor, so it can only be a fault, as 0 mA is on a 4–20 mA point.', correct: true },
+            { id: 'c', text: 'It is the legitimate range-min, and 2 V simply marks where the point starts to move.' },
+            { id: 'd', text: 'It is worse, since a voltage input cannot show a broken wire at all.' }
+        ],
+        explain: 'A 2–10 V signal is the voltage version of a live zero: the bottom of the range is a real 2 V, so the space below it is somewhere no genuine measurement can land. That moves "broken" out of the legal range, exactly as 4 mA does for a current loop. A plain 0–10 V input has no such space, so there 0 V stays ambiguous.',
+        learnMore: { href: '/education/analog-sensing.html#live-zero', label: 'Analog Sensing — live zero' },
+        tags: ['analog-sensing', 'signals', 'live-zero']
+    },
+
+    // ── Railed: a signal above range max ──────────────────
+    {
+        type: 'mcq',
+        id: 'above-range-max-signal',
+        prompt: 'A 4&ndash;20 mA point is scaled 0&ndash;250 psi. Its raw signal reads <strong>22 mA</strong>, which an unclamped graphic scales to 281.25 psi (1939 kPa). How should that be read?',
+        choices: [
+            { id: 'a', text: 'As a real pressure above range max, since the transmitter keeps tracking past 20 mA.' },
+            { id: 'b', text: 'As the same fault as 0 mA, since either extreme of the loop means a dead wire.' },
+            { id: 'c', text: 'As a calibration error, fixed by trimming the zero against a reference gauge.' },
+            { id: 'd', text: 'As railed or faulted, not data: the signal is past range max, where nothing real lives.', correct: true }
+        ],
+        explain: 'Above 20 mA is the mirror image of the live-zero space: a real transmitter saturates just above full scale, so a reading out there is not a trustworthy measurement. Treat it as railed or faulted, and at best a ceiling that says the truth is at least range max. It is not the same story as 0 mA, which points at a dead loop, and a zero trim cannot cure it.',
+        learnMore: { href: '/education/analog-sensing.html#railed', label: 'Analog Sensing — railed signals' },
+        tags: ['analog-sensing', 'signals', 'railed', 'failure-modes']
     }
 ];
