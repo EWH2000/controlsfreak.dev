@@ -180,7 +180,7 @@ test('Add load raises the output and Subtract load lowers it', async ({ page }) 
         await freshLoop(page, key);
         await expect(page.locator('#pid-now-out')).toHaveText('62.5 %');
         await page.click('#pid-load-add');
-        // measured 68.8 / 71.9 / 72.5 / 72.2 % one chart width after the press
+        // measured 72.5 % on all four one chart width after the press
         expect(await pctOut(page), `${key}: Add load`).toBeGreaterThanOrEqual(65.5);
         await expect(page.locator('#pid-load-level')).toHaveText('Load +1 (needs +10 % output)');
         await expect(page.locator('#pid-load-pips i.on')).toHaveCount(1);
@@ -273,8 +273,8 @@ test('the Since readouts start empty and count from the last change', async ({ p
     await setNoise(page, 0);
     await freshLoop(page, 'med');
     await page.click('#pid-load-add');
-    await expect(page.locator('#pid-peak')).toHaveText('1.08 °F');
-    await expect(page.locator('#pid-back')).toHaveText('after 6:01 min');
+    await expect(page.locator('#pid-peak')).toHaveText('0.73 °F');
+    await expect(page.locator('#pid-back')).toHaveText('after 90 s');
     await expect(page.locator('#pid-back')).not.toHaveClass(/warn/);
 
     await page.selectOption('#pid-proc', 'slow');
@@ -298,25 +298,37 @@ test('Back inside reports while the loop runs', async ({ page }) => {
     await expect(page.locator('#pid-back')).toHaveText(/^still outside/);
     await expect(page.locator('#pid-back')).toHaveClass(/warn/);
     await page.clock.runFor(17000);
-    await expect(page.locator('#pid-back')).toHaveText('after 6:01 min');
+    await expect(page.locator('#pid-back')).toHaveText('after 90 s');
     await expect(page.locator('#pid-back')).not.toHaveClass(/warn/);
     expect(errors).toEqual([]);
 });
 
 test('an unstable tuning hunts at Typical', async ({ page }) => {
+    // Too Hot pressed on a loop holding setpoint on Decent PI at the
+    // starting load, on the reheat coil and on the fan: the output reaches
+    // both limits within two chart widths (the fan showed both within 1.09
+    // widths on a hundred seeds), and Back inside never reports a return.
+    // Not "never left": the tile truthfully says that for a moment after
+    // the press on some seeds. And not after an Add load, where "after ..."
+    // can appear between swings.
     const errors = watchErrors(page);
     await open(page);
     await setNoise(page, 2);
-    await page.selectOption('#pid-proc', 'vhigh');
     await toRunning(page);
     await page.clock.pauseAt(FIXED + 60000);
-    await page.click('#pid-preset-hot');
-    const seen = new Set();
-    for (let i = 0; i < 40 && !(seen.has('0%') && seen.has('100%')); i++) {
-        await page.clock.runFor(500);
-        seen.add((await page.locator('#pid-eq-out-pct').textContent()).trim());
+    for (const key of ['vhigh', 'fast']) {
+        await page.click('#pid-preset-decent');
+        await page.selectOption('#pid-proc', key);
+        await toRunning(page);
+        await page.click('#pid-preset-hot');
+        const seen = new Set();
+        for (let i = 0; i < 80 && !(seen.has('0%') && seen.has('100%')); i++) {
+            await page.clock.runFor(500);
+            seen.add((await page.locator('#pid-eq-out-pct').textContent()).trim());
+            expect(await page.locator('#pid-back').textContent(), `${key}, poll ${i}`).not.toMatch(/^after/);
+        }
+        expect(seen.has('0%') && seen.has('100%'), `${key} output seen: ${[...seen].join(' ')}`).toBe(true);
     }
-    expect(seen.has('0%') && seen.has('100%'), `output seen: ${[...seen].join(' ')}`).toBe(true);
     expect(errors).toEqual([]);
 });
 
@@ -329,10 +341,10 @@ test('Step from rest: closed, summarised, and still the live three figures', asy
         + ' · settling ' + await page.locator('#pid-settle').textContent()
         + ' · error ' + await page.locator('#pid-err').textContent();
     await expect(page.locator('#pid-step-state')).toHaveText(await composed());
-    await expect(page.locator('#pid-step-state')).toContainText('settling > 8 min');
+    await expect(page.locator('#pid-step-state')).toContainText('settling 2:17 min');
 
     await page.click('#pid-preset-aggr');
-    await expect(page.locator('#pid-step-state')).toContainText('settling 86 s');
+    await expect(page.locator('#pid-step-state')).toContainText('settling 66 s');
     await expect(page.locator('#pid-step-state')).toHaveText(await composed());
 
     const three = async () => [
@@ -350,13 +362,14 @@ test('Step from rest: closed, summarised, and still the live three figures', asy
     }
 
     // A response still hunting when the window ends prints no settling
-    // time: reheat + Too Hot last enters the band 1 s before its 10-minute
-    // window closes and leaves it again within one lag plus dead time
-    // after it.
-    await page.selectOption('#pid-proc', 'vhigh');
+    // time: fan + Too Hot is inside the band only for its last three
+    // samples (simulatePid's own figure is 79.73 s of an 80 s window) and,
+    // run on past the window, is outside it again at the next sample.
+    await page.selectOption('#pid-proc', 'fast');
     await page.click('#pid-preset-hot');
-    await expect(page.locator('#pid-settle')).toHaveText(/^> /);
+    await expect(page.locator('#pid-settle')).toHaveText('> 80 s');
     await expect(page.locator('#pid-settle')).toHaveClass(/warn/);
+    await expect(page.locator('#pid-over')).toHaveText('7.3%');
     // A response that settles late in the window and stays settled keeps
     // its time: the 2-way valve at Gain 5, Reset 0.5 enters the band at
     // 7:16 of its 8 minutes and does not leave it.
@@ -452,7 +465,7 @@ test('reduced motion: starts paused; a change runs one chart width ahead', async
     expect(errors).toEqual([]);
 });
 
-test('changing equipment restarts at setpoint and re-ranges rate', async ({ page }) => {
+test('changing equipment restarts at setpoint and re-ranges reset and rate', async ({ page }) => {
     const errors = watchErrors(page);
     await open(page);
     await toRunning(page);
@@ -464,11 +477,84 @@ test('changing equipment restarts at setpoint and re-ranges rate', async ({ page
     expect(await sample(page), 'one chart width ahead').toBe(n + 600);
     await page.selectOption('#pid-proc', 'slow');
     await expect(page.locator('#pid-kd')).toHaveAttribute('max', '2');
+    await expect(page.locator('#pid-ki')).toHaveAttribute('max', '2.5');
     await expect(page.locator('#pid-load-level')).toHaveText('Load as started');
     expect(await sample(page)).toBe(601);
     await expect(page.locator('#pid-last-change')).toHaveText('No change yet.');
-    await expect(sr).toHaveText('Equipment changed. The loop starts at its setpoint.');
+    await expect(sr).toHaveText('Equipment changed. Decent PI set for this equipment. The loop starts at its setpoint.');
     await expect(sr).toHaveText(/^Step from rest\. Overshoot /);
+    expect(errors).toEqual([]);
+});
+
+test('each equipment has its own four tunings', async ({ page }) => {
+    // The chips set the engine's pidPresets(key) for the equipment selected,
+    // and every value lands exactly on its slider's step.
+    const errors = watchErrors(page);
+    await open(page);
+    await page.click('#pid-settings > summary');
+    for (const key of ['fast', 'med', 'slow', 'vhigh']) {
+        await page.selectOption('#pid-proc', key);
+        const want = await page.evaluate((k) => ({ reset: PID_RESET[k], tunings: pidPresets(k) }), key);
+        await expect(page.locator('#pid-ki')).toHaveAttribute('max', String(want.reset.max));
+        await expect(page.locator('#pid-ki')).toHaveAttribute('step', String(want.reset.step));
+        for (const name of ['sluggish', 'decent', 'aggr', 'hot']) {
+            await page.click('#pid-preset-' + name);
+            const at = `${key} ${name}`;
+            expect(Number(await page.locator('#pid-kc').inputValue()), `${at}: gain`).toBe(want.tunings[name].kc);
+            expect(Number(await page.locator('#pid-ki').inputValue()), `${at}: reset`).toBe(want.tunings[name].rep);
+            expect(Number(await page.locator('#pid-kd').inputValue()), `${at}: rate`).toBe(0);
+            await expect(page.locator('#pid-preset-' + name)).toHaveAttribute('aria-pressed', 'true');
+            await expect(page.locator('[data-preset][aria-pressed="true"]')).toHaveCount(1);
+        }
+    }
+    // The reset sub-line for each of the fan's tunings and one row of each
+    // other scene, in the field style.
+    const sub = page.locator('#pid-ki-sub');
+    const rows = [
+        ['fast', 'sluggish', 'Ti 0.50 min · 30 s · 2.00 rep/min'],
+        ['fast', 'decent', 'Ti 0.13 min · 8.0 s · 7.50 rep/min'],
+        ['fast', 'aggr', 'Ti 0.067 min · 4.0 s · 15.00 rep/min'],
+        ['fast', 'hot', 'Ti 0.017 min · 1.0 s · 60.00 rep/min'],
+        ['med', 'hot', 'Ti 0.094 min · 5.6 s · 10.65 rep/min'],
+        ['slow', 'sluggish', 'Ti 16.7 min · 1000 s · 0.06 rep/min'],
+        ['vhigh', 'hot', 'Ti 0.083 min · 5.0 s · 12.00 rep/min'],
+    ];
+    for (const [key, name, line] of rows) {
+        await page.selectOption('#pid-proc', key);
+        await page.click('#pid-preset-' + name);
+        await expect(sub, `${key} ${name}`).toHaveText(line);
+    }
+    // The fan's Too Hot in each Parameter Style's reset read-out.
+    await page.selectOption('#pid-proc', 'fast');
+    await page.click('#pid-preset-hot');
+    await expect(page.locator('#pid-ki-val')).toHaveText('60.00');
+    await page.selectOption('#pid-conv', 'timeSec');
+    await expect(page.locator('#pid-ki-val')).toHaveText('1.0');
+    await page.selectOption('#pid-conv', 'timeMin');
+    await expect(page.locator('#pid-ki-val')).toHaveText('0.017');
+    expect(errors).toEqual([]);
+});
+
+test('changing equipment keeps a named tuning and carries a hand-set one', async ({ page }) => {
+    // A pressed chip follows the equipment; a slider move un-presses the
+    // chips (codebase-issues #374), and then the reset thumb keeps its
+    // share of the range: 15 of the fan's 75 is 0.5 of the radiator's 2.5.
+    const errors = watchErrors(page);
+    await open(page);
+    const sr = page.locator('#pid-sr-status');
+    await page.selectOption('#pid-proc', 'fast');
+    await expect(page.locator('#pid-kc')).toHaveValue('4.2');
+    await expect(page.locator('#pid-ki')).toHaveValue('7.5');
+    await expect(page.locator('#pid-preset-decent')).toHaveAttribute('aria-pressed', 'true');
+    await expect(sr).toHaveText('Equipment changed. Decent PI set for this equipment. The loop starts at its setpoint.');
+    await page.locator('#pid-ki').evaluate((el) => { el.value = '15'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await expect(page.locator('[data-preset][aria-pressed="true"]')).toHaveCount(0);
+    await expect(page.locator('[data-preset].active')).toHaveCount(0);
+    await page.selectOption('#pid-proc', 'slow');
+    await expect(page.locator('#pid-ki')).toHaveValue('0.5');
+    await expect(page.locator('#pid-kc')).toHaveValue('4.2');
+    await expect(page.locator('[data-preset][aria-pressed="true"]')).toHaveCount(0);
+    await expect(sr).toHaveText('Equipment changed. The loop starts at its setpoint.');
     expect(errors).toEqual([]);
 });
 

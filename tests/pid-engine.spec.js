@@ -155,19 +155,6 @@ function runSince(L, proc, n, onStep) {
     return s;
 }
 
-// The page's PID_PRESETS, read from its source so a retune fails here.
-function pagePresets() {
-    const page = fs.readFileSync(
-        path.join(__dirname, '..', 'html', 'simulators', 'pid-tuner.html'),
-        'utf8',
-    );
-    const out = {};
-    for (const m of page.matchAll(/^\s*(\w+):\s*\{\s*kc:\s*([\d.]+),\s*ki:\s*([\d.]+),\s*kd:\s*([\d.]+)\s*\}/gm)) {
-        out[m[1]] = { kc: Number(m[2]), ki: Number(m[3]), kd: Number(m[4]) };
-    }
-    return out;
-}
-
 test('createPidLoop from rest matches simulatePid on 576 cases', () => {
     let worst = 0;
     let cases = 0;
@@ -357,57 +344,85 @@ test('noise: output held, the stops behave as his limits and the noise note say'
 test('noise: at Typical a well-tuned discharge-air loop reads within ±0.1 °F most of the time', () => {
     // His words: "I get mine within 0.1 most of the time if I have a good
     // sensor and time with the PID". "Most" is read as more than half.
+    // Well-tuned is the scene's own Decent PI.
     for (const key of ['med', 'vhigh']) {
         for (const seed of SEEDS) {
-            const L = makeLoop(key, { stop: 2, seed });
+            const L = makeLoop(key, { ...pidPresets(key).decent, stop: 2, seed });
             let inside = 0;
             for (let i = 0; i < 20 * WIDTH; i++) {
                 L.step();
                 if (Math.abs(L.meas - L.sp) <= 0.1 + 1e-9) inside++;
             }
-            // measured 94.4–97.3 % (med), 91.8–95.0 % (vhigh)
+            // measured 97.3–98.7 % (med), 87.3–92.7 % (vhigh)
             expect(inside / (20 * WIDTH), `${key}, seed ${seed}`).toBeGreaterThan(0.5);
         }
     }
 });
 
-test('noise: an unstable tuning hunts on its own at Typical', () => {
-    const railsWithin = (L, n) => {
-        for (let i = 0; i < n; i++) {
-            L.step();
-            if (L.u <= 0 || L.u >= 100) return true;
-        }
-        return false;
-    };
-    for (const seed of SEEDS) {
-        // measured 0.13–0.19 widths
-        expect(railsWithin(makeLoop('vhigh', { kc: 14, rep: 4, stop: 2, seed, prefill: false }), WIDTH),
-            `vhigh Too Hot, seed ${seed}`).toBe(true);
-        // measured 0.15–0.26 widths
-        expect(railsWithin(makeLoop('vhigh', { kc: 20, rep: 0, stop: 2, seed, prefill: false }), WIDTH),
-            `vhigh Kc 20 reset 0, seed ${seed}`).toBe(true);
+// Steps until the output first sits at 0 % or 100 %, within n steps; null
+// if it does not.
+function stepsToLimit(L, n) {
+    for (let i = 1; i <= n; i++) {
+        L.step();
+        if (L.u <= 0 || L.u >= 100) return i;
     }
-});
+    return null;
+}
 
-test('noise: at Perfect an unstable tuning sits still until disturbed', () => {
-    const proc = PID_PROC.vhigh;
-    const L = makeLoop('vhigh', { kc: 14, rep: 4, stop: 0, prefill: false });
-    for (let i = 0; i < 2 * WIDTH; i++) {
-        L.step();
-        expect(Math.abs(L.pv - proc.sp)).toBeLessThan(1e-9);
+test('Too Hot starts on its own at Typical and can wait at Perfect, on every scene', () => {
+    // Pins the Loop Speed paragraph's "with the sensor noise at Typical it
+    // starts to hunt on its own, and at Perfect it can sit still on
+    // setpoint until something disturbs it, then hunts; a leftover error
+    // too small to see is enough to start it".
+    for (const key of Object.keys(PID_PROC)) {
+        const proc = PID_PROC[key];
+        const { hot, decent } = pidPresets(key);
+        // (a) Typical, from settleAt with no prefill: at a limit within one
+        // width (measured 0.07–0.61 width over the scenes).
+        for (const seed of SEEDS) {
+            expect(stepsToLimit(makeLoop(key, { ...hot, stop: 2, seed, prefill: false }), WIDTH),
+                `${key} Too Hot at Typical, seed ${seed}`).not.toBeNull();
+        }
+        // (b) Perfect, an exact start: still for two widths, then at a limit
+        // within half a width of Add load (measured 0.08–0.11).
+        let L = makeLoop(key, { ...hot, stop: 0, prefill: false });
+        for (let i = 0; i < 2 * WIDTH; i++) {
+            L.step();
+            expect(Math.abs(L.pv - proc.sp), `${key}: an exact start sits still`).toBeLessThan(1e-9);
+        }
+        L.loadPct = 10;
+        expect(stepsToLimit(L, WIDTH / 2), `${key}: Add load starts it`).not.toBeNull();
+        // (c) Perfect, an exact start, a load of one billionth of a percent
+        // of output: at a limit within two widths (measured 1.28–1.40).
+        // This leg sets the disturbance itself.
+        L = makeLoop(key, { ...hot, stop: 0 });
+        L.loadPct = 1e-9;
+        expect(stepsToLimit(L, 2 * WIDTH), `${key}: a disturbance too small to see starts it`).not.toBeNull();
+        // (d) The reader's path: Perfect, Decent PI, Add load, six widths,
+        // then Too Hot with nothing else touched. The rounding residue the
+        // load change leaves behind (4.0e-15 to 9.9e-14) starts it: at a
+        // limit within two widths (measured 1.55–1.72). If a change to
+        // createPidLoop fails this leg while (c) passes, the residue has
+        // changed: re-read the tuner's sentence before touching the test.
+        L = makeLoop(key, { ...decent, stop: 0 });
+        L.loadPct = 10;
+        for (let i = 0; i < 6 * WIDTH; i++) L.step();
+        L.Kc = hot.kc; L.rep = hot.rep; L.rate = hot.rate;
+        expect(stepsToLimit(L, 2 * WIDTH), `${key}: a leftover residue starts it`).not.toBeNull();
     }
-    L.loadPct = 10;
-    let railed = false;
-    for (let i = 0; i < WIDTH && !railed; i++) {
-        L.step();
-        railed = L.u <= 0 || L.u >= 100;
+    // The reheat coil also hunts at Typical on gain alone (20, reset off):
+    // measured 0.15–0.26 width.
+    for (const seed of SEEDS) {
+        expect(stepsToLimit(makeLoop('vhigh', { kc: 20, rep: 0, stop: 2, seed, prefill: false }), WIDTH),
+            `vhigh Kc 20 reset 0, seed ${seed}`).not.toBeNull();
     }
-    expect(railed, 'after Add load the output reaches a limit within one width (measured 0.07)').toBe(true);
 });
 
 test('noise: at Rough the loop chases the reading and moves the real process', () => {
+    // On each scene's Decent PI. Measured: larger at Rough on 12 of 12
+    // seeds on every scene, by 1.9 to 5.2 times.
     const swing = (key, stop, seed) => {
-        const L = makeLoop(key, { stop, seed });
+        const L = makeLoop(key, { ...pidPresets(key).decent, stop, seed });
         let lo = Infinity, hi = -Infinity;
         for (let i = 0; i < 4 * WIDTH; i++) {
             L.step();
@@ -423,34 +438,34 @@ test('noise: at Rough the loop chases the reading and moves the real process', (
     }
 });
 
-test('braking is judged on the reading: noise trips the pause once rate is turned up, most on the fan, least on the radiator', () => {
-    // Pins the tuner's modelling note. Decent PI, Add load, six widths.
-    const paused = (key, frac, stop, seed) => {
-        const L = makeLoop(key, { rate: frac * PID_DMAX[key], stop, seed });
+test('braking is judged on the reading: with a little rate the noise trips the pause, far more on the fan', () => {
+    // Pins the tuner's modelling note. Each scene's Decent PI, Add load,
+    // six widths, rate at a fifth of each slider on its 0.01-min step
+    // (0.03 / 0.10 / 0.40 / 0.10 min).
+    const paused = (key, rate, stop, seed) => {
+        const L = makeLoop(key, { ...pidPresets(key).decent, rate, stop, seed });
         L.gatePaused = 0;
         L.loadPct = 10;
         for (let i = 0; i < 6 * WIDTH; i++) L.step();
         return L.gatePaused;
     };
+    const fifth = (key) => Number((0.2 * PID_DMAX[key]).toFixed(2));
     for (const seed of SEEDS) {
-        // A fifth of each rate slider: the reading rule pauses on every
-        // scene (measured fast 1,322–1,387; med 64–86; vhigh 72–110; slow
-        // 3–8, the thin margin). A rule moved onto the true process reads
-        // 0 on med, slow and vhigh here.
-        for (const key of Object.keys(PID_PROC)) {
-            expect(paused(key, 0.2, 2, seed), `${key} at 0.2 × rate, seed ${seed}`).toBeGreaterThan(0);
-        }
-        // Half of each slider: most on the fan, least on the radiator
-        // (measured fast 1,400–1,447; med 68–113; vhigh 79–125; slow 3–9).
+        // At Typical: measured fast 887–959; med 20–44; slow 2–9; vhigh 0.
+        // The reheat coil's 0 holds at Clean and Typical only: at Noisy
+        // and Rough the noise trips it there too.
         const c = {};
-        for (const key of Object.keys(PID_PROC)) c[key] = paused(key, 0.5, 2, seed);
-        expect(c.fast, `seed ${seed}`).toBeGreaterThan(Math.max(c.med, c.vhigh));
-        expect(c.slow, `seed ${seed}`).toBeLessThan(Math.min(c.med, c.vhigh));
+        for (const key of Object.keys(PID_PROC)) c[key] = paused(key, fifth(key), 2, seed);
+        expect(c.fast, `seed ${seed}: the fan pauses`).toBeGreaterThan(0);
+        expect(c.fast, `seed ${seed}: far more on the fan`).toBeGreaterThan(5 * Math.max(c.med, c.slow, c.vhigh));
+        expect(c.vhigh, `seed ${seed}: the reheat coil not at all`).toBe(0);
+        // With rate at zero it never trips.
+        for (const key of Object.keys(PID_PROC)) expect(paused(key, 0, 2, seed), `${key} rate 0, seed ${seed}`).toBe(0);
     }
-    // With a perfect sensor nothing pauses: the counts above are the noise.
-    for (const key of Object.keys(PID_PROC)) {
-        for (const frac of [0.2, 0.5]) expect(paused(key, frac, 0, 1), `${key} Perfect ${frac}`).toBe(0);
-    }
+    // With a perfect sensor nothing pauses at a fifth of the slider: the
+    // counts above are the noise. (Higher up the fan's slider the pause
+    // trips without noise: 1,597 at 0.07 min, codebase-issues #370.)
+    for (const key of Object.keys(PID_PROC)) expect(paused(key, fifth(key), 0, 1), `${key} Perfect`).toBe(0);
 });
 
 test('createPidSince: the since-the-last-change states', () => {
@@ -497,19 +512,20 @@ test('createPidSince: the since-the-last-change states', () => {
     s.push(70, 71.5);
     expect(s.read().peak).toBeCloseTo(1.5, 9);
 
-    // On the real loop: med, Decent PI, Perfect, after the prefill.
-    let L = makeLoop('med');
+    // On the real loop: med, the valve's Decent PI, Perfect, after the
+    // prefill.
+    let L = makeLoop('med', pidPresets('med').decent);
     L.loadPct = 10;
     r = runSince(L, proc, WIDTH).read();
     expect(r.state).toBe('back');
-    expect(fmtDur(r.sec)).toBe('6:01 min');
-    expect(r.peak.toFixed(2)).toBe('1.08');
+    expect(fmtDur(r.sec)).toBe('90 s');
+    expect(r.peak.toFixed(2)).toBe('0.73');
 
-    L = makeLoop('med');
+    L = makeLoop('med', pidPresets('med').decent);
     L.sp = proc.sp + 0.1 * (proc.sp - proc.bias);       // one Raise setpoint
     r = runSince(L, proc, WIDTH).read();
     expect(r.state).toBe('back');
-    expect(fmtDur(r.sec)).toBe('3:23 min');
+    expect(fmtDur(r.sec)).toBe('34 s');
     expect(r.peak.toFixed(2)).toBe('1.50');
 });
 
@@ -525,6 +541,9 @@ test('createPidSince: the since-the-last-change states', () => {
 // Sluggish is a quarter of that gain and reset, Aggressive twice both,
 // Too Hot four times the gain and eight times the reset, each rounded once
 // to the slider's steps after the multiplying.
+const tunerSource = () => fs.readFileSync(
+    path.join(__dirname, '..', 'html', 'simulators', 'pid-tuner.html'), 'utf8');
+
 const TUNINGS = {
     fast:  { sluggish: { kc: 1,   rep: 2,    rate: 0 }, decent: { kc: 4.2, rep: 7.5,  rate: 0 }, aggr: { kc: 8.3, rep: 15,   rate: 0 }, hot: { kc: 16.7, rep: 60,    rate: 0 } },
     med:   { sluggish: { kc: 1,   rep: 0.35, rate: 0 }, decent: { kc: 3.9, rep: 1.35, rate: 0 }, aggr: { kc: 7.8, rep: 2.65, rate: 0 }, hot: { kc: 15.6, rep: 10.65, rate: 0 } },
@@ -553,6 +572,10 @@ test('the sixteen tunings and the reset ranges are the stated rule\'s', () => {
         }
     }
     expect(pairs.size, 'sixteen different tunings, four per equipment').toBe(16);
+    // The tuner reads them from here and keeps no table of its own.
+    const page = tunerSource();
+    expect(page).not.toContain('PID_PRESETS');
+    expect(page).toContain('pidPresets(');
 });
 
 test('Decent PI is the bump-test rule\'s answer for the scene\'s own model', () => {
@@ -642,6 +665,11 @@ test('the settling read-out shows a time exactly when the loop keeps it', () => 
     expect(positions).toBe(1239);
     expect(gridShown).toBe(426);
     expect(bad).toEqual([]);
+    // (f) The tuner calls this function and no longer carries the rule inline.
+    const page = tunerSource();
+    expect(page).toContain('pidSettleHeld(');
+    expect(page).not.toContain('createPidLoop(proc)');
+    expect(page).not.toMatch(/\bstayed\b/);
     // Not covered, and stated in codebase-issues #370: with rate above zero
     // a swing can start after the run-on. The reheat coil at 3 / 7 / 0.25
     // shows "2:56 min", then from the third window on holds a swing at
@@ -678,45 +706,293 @@ test('simulatePid, PID_PROC and PID_DMAX are what main has', () => {
     expect(basics).not.toMatch(/\b(PID_RESET|pidStartRule|PID_PRESET_MULT|PID_GAIN_STEP|pidPresets|pidSettleHeld)\b/);
 });
 
-// ── Prose pins ────────────────────────────────────────────────────────
-// Each test below pins one sentence the tuner (Loop Speed Reference, the
-// dead ÷ τ note, the Step-from-rest note) or education/duct-static-
-// control.html prints about the running loop. The presets are read from
-// the page, not copied here, so retuning a preset or PID_PROC.fast
-// (codebase-issues #340, the planned second pass) fails here first:
-// re-true the sentences in the same change. That pass will key the
-// presets per equipment; the regex in pagePresets() will need the new
-// shape then.
+// ── The four names behave as named ─────────────────────────────────────
+// Section 3.2 of the second pass's design, as tests: from a loop holding
+// setpoint at the starting load, one change (Add load, Subtract load,
+// Raise, Lower), six chart widths, with a perfect sensor and at Typical on
+// the twelve test seeds; and the step from rest. Each threshold sits in a
+// gap between what two names measure; the bracket in each comment is the
+// worst value over the four scenes. They hold on these twelve seeds, not
+// on every seed: over a hundred seeds four Typical lines miss, each on one
+// seed, so do not add seeds here without re-reading that table. "Back"
+// means the since-readout's 'back' or 'never-left'; "first back" is the
+// time it prints, in chart widths.
 
-test('the hottest preset is the one with the most gain', () => {
-    const presets = pagePresets();
-    expect(Object.keys(presets).length, 'preset rows found').toBeGreaterThanOrEqual(4);
-    expect(presets.hot, 'PID_PRESETS.hot not found in pid-tuner.html').toBeTruthy();
-    expect(Math.max(...Object.values(presets).map((p) => p.kc))).toBe(presets.hot.kc);
+const CHANGES = [{ load: 10 }, { load: -10 }, { nudge: 1 }, { nudge: -1 }];
+
+// One change from a settled loop on `tuning` at noise stop `stop`, the
+// page's way: settleAt, the 601-step prefill, the change, then `widths`
+// chart widths with the since-readout fed the true process before each
+// step.
+function runChange(key, tuning, change, stop, seed, widths = 6) {
+    const proc = PID_PROC[key];
+    const L = makeLoop(key, { kc: tuning.kc, rep: tuning.rep, rate: tuning.rate, stop, seed });
+    const step = proc.sp - proc.bias;
+    let dir;                                   // the side the change pushes the process to
+    if (change.load) { L.loadPct = change.load; dir = change.load > 0 ? -1 : 1; }
+    else { L.sp = proc.sp + change.nudge * 0.1 * step; dir = change.nudge > 0 ? -1 : 1; }
+    const s = createPidSince(proc, L.dt);
+    let firstBack = null, everBack = false, withdrawn = 0, wasBack = false, far = 0;
+    let out = 0, ulo = Infinity, uhi = -Infinity, readErr = 0;
+    const states = [];
+    for (let i = 0; i < widths * WIDTH; i++) {
+        const pv = L.pv;
+        L.step();
+        s.push(pv, L.sp);
+        const d = pv - L.sp;
+        far = Math.max(far, -dir * d);
+        const r = s.read();
+        const back = r.state === 'back' || r.state === 'never-left';
+        if (back && firstBack === null) firstBack = r.sec;
+        if (back) everBack = true;
+        if (wasBack && !back) withdrawn++;
+        wasBack = back;
+        if ((i + 1) % WIDTH === 0) states.push(back);
+        if (i >= (widths - 1) * WIDTH) {             // the last width
+            if (Math.abs(d) > s.band) out++;
+            ulo = Math.min(ulo, L.u); uhi = Math.max(uhi, L.u);
+            readErr = Math.max(readErr, Math.abs(L.meas - L.sp));
+        }
+    }
+    return {
+        firstBack: firstBack === null ? Infinity : firstBack / proc.win,
+        everBack, withdrawn, states, end: states[states.length - 1], far,
+        overPct: change.nudge ? far / (0.1 * Math.abs(step)) * 100 : null,
+        outLast: out / WIDTH, uSwing: uhi - ulo, readErr,
+    };
+}
+
+// The four changes on one tuning: P with a perfect sensor (one run each),
+// T at Typical (twelve seeds each, 48 runs).
+function namedRuns(key, tuning) {
+    return {
+        P: CHANGES.map((c) => runChange(key, tuning, c, 0, 1)),
+        T: CHANGES.flatMap((c) => SEEDS.map((seed) => runChange(key, tuning, c, 2, seed))),
+    };
+}
+function fromRest(key, t) {
+    const sim = simulatePid(PID_PROC[key], t.kc, t.rep, t.rate);
+    const held = pidSettleHeld(sim, PID_PROC[key], t.kc, t.rep, t.rate);
+    return { overshoot: sim.overshoot, shown: held !== null, settled: held };
+}
+
+test('Sluggish behaves as named on every scene: back late, without crossing', () => {
+    for (const key of Object.keys(PID_PROC)) {
+        const t = pidPresets(key).sluggish;
+        const { P, T } = namedRuns(key, t);
+        P.forEach((a, n) => {
+            const at = `${key} Perfect, change ${n}`;
+            expect(a.far, `${at}: never past setpoint`).toBeLessThan(1e-6);        // largest 0.0000
+            expect(a.end, `${at}: back at the end`).toBe(true);
+            expect(a.firstBack, `${at}: first back after one width`).toBeGreaterThan(1);   // earliest 1.29
+        });
+        T.forEach((x, n) => {
+            const at = `${key} Typical, run ${n}`;
+            expect(x.states[0], `${at}: not back one width after the change`).toBe(false);
+            expect(x.end, `${at}: back at the end`).toBe(true);
+            expect(x.firstBack, `${at}: first back after 0.75 width`).toBeGreaterThan(0.75);  // earliest 1.00
+        });
+        const r = fromRest(key, t);
+        expect(r.overshoot, `${key} from rest: no overshoot`).toBeLessThan(0.05);
+        expect(r.shown, `${key} from rest: no settling time`).toBe(false);
+    }
 });
 
-test('the duct-static scene rides out a load change on its hottest preset with a perfect sensor', () => {
-    const { hot } = pagePresets();
-    const proc = PID_PROC.fast;
-    for (const load of [10, -10]) {
-        const L = makeLoop('fast', { kc: hot.kc, rep: hot.ki, rate: hot.kd });
-        L.loadPct = load;
-        let crossings = 0, sign = 0;
-        const s = runSince(L, proc, WIDTH, (pv) => {
-            const d = pv - L.sp;
-            const sg = Math.abs(d) < 1e-9 ? 0 : Math.sign(d);
-            if (sg && sign && sg !== sign) crossings++;
-            if (sg) sign = sg;
+test('Decent PI behaves as named on every scene: back promptly, no overshoot', () => {
+    for (const key of Object.keys(PID_PROC)) {
+        const proc = PID_PROC[key];
+        const t = pidPresets(key).decent;
+        const { P, T } = namedRuns(key, t);
+        P.forEach((a, n) => {
+            const at = `${key} Perfect, change ${n}`;
+            expect(a.firstBack, `${at}: first back within half a width`).toBeLessThanOrEqual(0.5);   // latest 0.37
+            expect(a.withdrawn, `${at}: never withdrawn`).toBe(0);
+            expect(a.end, `${at}: back at the end`).toBe(true);
         });
-        expect(crossings, `load ${load}: the true PV never crosses setpoint`).toBe(0);   // measured 0
-        expect(s.read().state, `load ${load}: back inside within one width`).toBe('back');  // measured 5 s
+        expect(P[2].overPct, `${key}: Raise overshoots under 1 % of the nudge`).toBeLessThan(1);   // largest 0.06 %
+        expect(P[3].overPct, `${key}: Lower overshoots under 1 % of the nudge`).toBeLessThan(1);
+        expect(P[0].far, `${key}: Add load does not cross setpoint`).toBeLessThan(1e-6);
+        expect(P[1].far, `${key}: Subtract load does not cross setpoint`).toBeLessThan(1e-6);
+        T.forEach((x, n) => {
+            const at = `${key} Typical, run ${n}`;
+            expect(x.firstBack, `${at}: first back within half a width`).toBeLessThanOrEqual(0.5);  // latest 0.42
+            expect(x.end, `${at}: back at the end`).toBe(true);
+            expect(x.withdrawn, `${at}: withdrawn at most twice`).toBeLessThanOrEqual(2);           // most 1
+        });
+        const r = fromRest(key, t);
+        expect(r.overshoot, `${key} from rest: no overshoot`).toBeLessThan(0.05);
+        expect(r.shown, `${key} from rest: a settling time`).toBe(true);
+        expect(r.settled, `${key} from rest: inside half the window`).toBeLessThanOrEqual(0.5 * proc.win);  // latest 0.42
+    }
+});
+
+test('Aggressive behaves as named on every scene: quicker than Decent PI, overshoots, still settles', () => {
+    for (const key of Object.keys(PID_PROC)) {
+        const t = pidPresets(key).aggr;
+        const { P, T } = namedRuns(key, t);
+        const D = CHANGES.slice(0, 2).map((c) => runChange(key, pidPresets(key).decent, c, 0, 1));
+        P.forEach((a, n) => {
+            const at = `${key} Perfect, change ${n}`;
+            expect(a.firstBack, `${at}: first back within half a width`).toBeLessThanOrEqual(0.5);   // latest 0.27
+            expect(a.withdrawn, `${at}: never withdrawn`).toBe(0);
+            expect(a.end, `${at}: back at the end`).toBe(true);
+        });
+        // 0.07 against 0.19 width on three scenes, 0.27 against 0.37 on the
+        // reheat coil.
+        expect(P[0].firstBack, `${key}: back from Add load sooner than Decent PI`).toBeLessThan(D[0].firstBack);
+        expect(P[1].firstBack, `${key}: back from Subtract load sooner than Decent PI`).toBeLessThan(D[1].firstBack);
+        expect(P[2].overPct, `${key}: Raise overshoots`).toBeGreaterThanOrEqual(20);     // least 29.4 %
+        expect(P[3].overPct, `${key}: Lower overshoots`).toBeGreaterThanOrEqual(20);
+        T.forEach((x, n) => {
+            const at = `${key} Typical, run ${n}`;
+            expect(x.firstBack, `${at}: first back within half a width`).toBeLessThanOrEqual(0.5);  // latest 0.39
+            // Inside the band 80 % of the sixth width or more (least 86 %).
+            // "Still settles" at Typical means this, not a verdict that never
+            // flickers: on the fan the noise withdraws it 4 to 13 times.
+            expect(x.outLast, `${at}: inside the band most of the sixth width`).toBeLessThanOrEqual(0.2);
+        });
+        expect(fromRest(key, t).shown, `${key} from rest: a settling time`).toBe(true);
+    }
+});
+
+test('Too Hot behaves as named on every scene: does not come back, keeps swinging', () => {
+    // As wide as what was run: from the starting load, one change. Away
+    // from the starting load, near the top of the output, the readout can
+    // say back between swings, so no sentence may say "never".
+    for (const key of Object.keys(PID_PROC)) {
+        const t = pidPresets(key).hot;
+        const { P, T } = namedRuns(key, t);
+        for (const [stopName, runs] of [['Perfect', P], ['Typical', T]]) {
+            runs.forEach((x, n) => {
+                const at = `${key} ${stopName}, run ${n}`;
+                expect(x.everBack, `${at}: never reads back`).toBe(false);
+                // Least outside 78 % (Perfect), 71 % (Typical); least swing
+                // 72.7 and 72.3 points.
+                expect(x.outLast, `${at}: outside the band most of the sixth width`).toBeGreaterThanOrEqual(0.6);
+                expect(x.uSwing, `${at}: the output swings 50 points or more`).toBeGreaterThanOrEqual(50);
+            });
+        }
+        const r = fromRest(key, t);
+        expect(r.overshoot, `${key} from rest: an overshoot`).toBeGreaterThanOrEqual(0.05);
+        expect(r.shown, `${key} from rest: no settling time`).toBe(false);
+    }
+});
+
+// ── Prose pins ────────────────────────────────────────────────────────
+// Each test below pins one sentence the tuner (Loop Speed Reference, the
+// dead ÷ τ note, the Step-from-rest note, the modelling note) or
+// education/duct-static-control.html prints about the running loop. The
+// presets are read from the engine's pidPresets(key), not copied here, so
+// retuning a preset, the rule behind them or PID_PROC fails here first:
+// re-true the sentences in the same change.
+
+test('the hottest preset is the one with the most gain', () => {
+    for (const key of Object.keys(PID_PROC)) {
+        const p = pidPresets(key);
+        expect(Math.max(...Object.values(p).map((t) => t.kc)), key).toBe(p.hot.kc);
+    }
+});
+
+test('the fan hunts on Too Hot, past ±0.1 in. w.c. at Typical', () => {
+    // Pins the Loop Speed paragraph: "On the duct-static scene at Typical
+    // that hunt carries the reading more than 0.1 in. w.c. from setpoint"
+    // and "From the load the scene starts at, the reading dips about 0.25
+    // in. w.c. below setpoint and rises about 0.15 in. w.c. above it".
+    const proc = PID_PROC.fast;
+    const hot = pidPresets('fast').hot;
+    const largest = (L, widths, from = 0) => {
+        let m = 0;
+        for (let i = 0; i < widths * WIDTH; i++) {
+            L.step();
+            if (i >= from * WIDTH) m = Math.max(m, Math.abs(L.meas - L.sp));
+        }
+        return m;
+    };
+    // (a) Perfect, an exact start, no change: still for two widths.
+    expect(largest(makeLoop('fast', { ...hot, stop: 0 }), 2), 'an exact start sits still').toBeLessThan(1e-9);
+    // (b) Perfect after Add load and after Subtract load, twenty widths:
+    // measured 0.159 and 0.168.
+    for (const load of [10, -10]) {
+        const L = makeLoop('fast', { ...hot, stop: 0 });
+        L.loadPct = load;
+        const m = largest(L, 20);
+        expect(m, `Perfect, load ${load}`).toBeGreaterThan(0.1);
+        expect(m, `Perfect, load ${load}`).toBeLessThan(0.5);
+    }
+    // (c) Clean to Rough, load as started, after Add, after Subtract, twenty
+    // widths: past 0.1 on every run (smallest 0.190); under 0.5 at Clean,
+    // Typical and Noisy (largest 0.360). Rough is not held under 0.5: long
+    // runs there touch it.
+    for (const stop of [1, 2, 3, 4]) {
+        for (const load of [0, 10, -10]) {
+            for (const seed of SEEDS) {
+                const L = makeLoop('fast', { ...hot, stop, seed });
+                L.loadPct = load;
+                const m = largest(L, 20);
+                expect(m, `stop ${stop}, load ${load}, seed ${seed}`).toBeGreaterThan(0.1);
+                if (stop < 4) expect(m, `stop ${stop}, load ${load}, seed ${seed}`).toBeLessThan(0.5);
+            }
+        }
+    }
+    // (d) Typical, six widths: the output runs from limit to limit.
+    for (const seed of SEEDS) {
+        const L = makeLoop('fast', { ...hot, stop: 2, seed });
+        let lo = Infinity, hi = -Infinity;
+        for (let i = 0; i < 6 * WIDTH; i++) { L.step(); lo = Math.min(lo, L.u); hi = Math.max(hi, L.u); }
+        expect(lo, `seed ${seed}: reaches 0 %`).toBe(0);
+        expect(hi, `seed ${seed}: reaches 100 %`).toBe(100);
+    }
+    // (e) and (f): the least favourable level the page allows, two Add load
+    // presses one width apart and then a Raise. (e) Typical, widths two to
+    // twenty: past 0.1 on every run (smallest 0.160). (f) Perfect: the loop
+    // still hunts (the output's range over widths three to twenty is 29.9
+    // points), but the clipped swing keeps the reading within 0.065 in.
+    // w.c. there. So no sentence may say the hunt passes 0.1 at every
+    // noise setting: the page's sentence is scoped to Typical.
+    const topLevel = (stop, seed) => {
+        const L = makeLoop('fast', { ...hot, stop, seed });
+        for (let k = 0; k < 2; k++) { L.loadPct += 10; for (let i = 0; i < WIDTH; i++) L.step(); }
+        L.sp = proc.sp + 0.1 * (proc.sp - proc.bias);
+        return L;
+    };
+    for (const seed of SEEDS) {
+        expect(largest(topLevel(2, seed), 20, 1), `top level, Typical, seed ${seed}`).toBeGreaterThan(0.1);
+    }
+    const T = topLevel(0, 1);
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < 20 * WIDTH; i++) {
+        T.step();
+        if (i >= 2 * WIDTH) { lo = Math.min(lo, T.u); hi = Math.max(hi, T.u); }
+    }
+    expect(hi - lo, 'top level, Perfect: the output still swings').toBeGreaterThanOrEqual(25);
+    // (g) Typical, load as started, widths two to twenty: the reading dips
+    // further below setpoint than it rises above it. Measured below 0.250–
+    // 0.260, above 0.145–0.170 (0.245–0.290 and 0.140–0.175 over a hundred
+    // seeds). The sentence is scoped to the load the scene starts at: at
+    // other levels the hunt's size differs, and near the top of the output
+    // it is smaller.
+    for (const seed of SEEDS) {
+        const L = makeLoop('fast', { ...hot, stop: 2, seed });
+        let below = 0, above = 0;
+        for (let i = 0; i < 20 * WIDTH; i++) {
+            L.step();
+            if (i < WIDTH) continue;
+            const e = L.meas - L.sp;
+            below = Math.max(below, -e);
+            above = Math.max(above, e);
+        }
+        expect(below, `seed ${seed}: dips about 0.25 below`).toBeGreaterThan(0.2);
+        expect(below, `seed ${seed}: dips about 0.25 below`).toBeLessThan(0.3);
+        expect(above, `seed ${seed}: rises about 0.15 above`).toBeGreaterThan(0.1);
+        expect(above, `seed ${seed}: rises about 0.15 above`).toBeLessThan(0.2);
+        expect(above, `seed ${seed}: lopsided`).toBeLessThan(below);
     }
 });
 
 // The overshoot of one setpoint nudge, as % of the nudge, over three widths.
 function nudgeOvershoot(key, p, dir, stop = 0, seed = 1) {
     const proc = PID_PROC[key];
-    const L = makeLoop(key, { kc: p.kc, rep: p.ki, rate: p.kd, stop, seed });
+    const L = makeLoop(key, { kc: p.kc, rep: p.rep, rate: p.rate, stop, seed });
     const d = dir * 0.1 * (proc.sp - proc.bias);
     L.sp = proc.sp + d;
     let over = 0;
@@ -728,47 +1004,22 @@ function nudgeOvershoot(key, p, dir, stop = 0, seed = 1) {
     return over / Math.abs(d) * 100;
 }
 
-test('a setpoint nudge shows what the hottest preset costs on the duct-static scene, and Decent PI does not overshoot', () => {
-    const { hot, decent } = pagePresets();
-    for (const dir of [1, -1]) {
-        // measured 22.2 % (raise) and 35.9 % (lower)
-        expect(nudgeOvershoot('fast', hot, dir), `Too Hot, dir ${dir}`).toBeGreaterThan(20);
-        // measured 0.00 both ways
-        expect(nudgeOvershoot('fast', decent, dir), `Decent PI, dir ${dir}`).toBeLessThan(0.05);
-    }
-});
-
-test('at Typical noise the hottest preset works the fan\'s output several times harder than Decent PI', () => {
-    const { hot, decent } = pagePresets();
-    const outSwing = (p, seed) => {
-        const L = makeLoop('fast', { kc: p.kc, rep: p.ki, rate: p.kd, stop: 2, seed });
-        let lo = Infinity, hi = -Infinity;
-        for (let i = 0; i < 4 * WIDTH; i++) {
-            L.step();
-            if (i >= WIDTH) { lo = Math.min(lo, L.u); hi = Math.max(hi, L.u); }
-        }
-        return hi - lo;
-    };
-    for (const seed of SEEDS) {
-        // "Several" read as at least 3×; measured 7.4–11.0 over the seeds.
-        expect(outSwing(hot, seed) / outSwing(decent, seed), `seed ${seed}`).toBeGreaterThanOrEqual(3);
-    }
-});
-
 test('the reheat coil hunts at Typical once the gain is cranked, and a nudge then overshoots and won\'t settle', () => {
+    // Gain 20 with the reheat coil's own Decent PI reset (1.5).
     const proc = PID_PROC.vhigh;
+    const rep = pidPresets('vhigh').decent.rep;
     for (const seed of SEEDS) {
-        const L = makeLoop('vhigh', { kc: 20, rep: 0.5, stop: 2, seed, prefill: false });
+        const L = makeLoop('vhigh', { kc: 20, rep, stop: 2, seed, prefill: false });
         let railed = false;
         for (let i = 0; i < WIDTH && !railed; i++) {
             L.step();
             railed = L.u <= 0 || L.u >= 100;
         }
-        expect(railed, `seed ${seed}: the output reaches a limit within one width`).toBe(true);  // 0.15–0.24
+        expect(railed, `seed ${seed}: the output reaches a limit within one width`).toBe(true);  // 0.12–0.23
     }
     // Perfect, Raise setpoint: overshoots, and never settles over three widths.
-    expect(nudgeOvershoot('vhigh', { kc: 20, ki: 0.5, kd: 0 }, 1)).toBeGreaterThan(20);   // measured 175.3 %
-    const L = makeLoop('vhigh', { kc: 20, rep: 0.5 });
+    expect(nudgeOvershoot('vhigh', { kc: 20, rep, rate: 0 }, 1)).toBeGreaterThan(20);   // measured 175.9 %
+    const L = makeLoop('vhigh', { kc: 20, rep });
     L.sp = proc.sp + 0.1 * (proc.sp - proc.bias);
     runSince(L, proc, 3 * WIDTH, (pv, s) => {
         expect(['outside', 'inside']).toContain(s.read().state);
@@ -776,17 +1027,17 @@ test('the reheat coil hunts at Typical once the gain is cranked, and a nudge the
 });
 
 test('with reset off the well-behaved buckets only get partway: a nudge rings at the top of the gain slider but settles with a perfect sensor', () => {
-    // "With reset off" is load-bearing: on the radiator, top gain with
-    // Decent PI's reset (0.5) keeps hunting after a nudge even with a
-    // perfect sensor (measured: still swinging about 0.72 °F peak to peak
+    // "With reset off" is load-bearing: on the radiator, top gain with its
+    // own Decent PI reset (0.25) keeps hunting after a nudge even with a
+    // perfect sensor (measured: still swinging about 0.652 °F peak to peak
     // six widths on), which the sentence must not deny.
-    const R = makeLoop('slow', { kc: 20, rep: 0.5 });
+    const R = makeLoop('slow', { kc: 20, rep: pidPresets('slow').decent.rep });
     R.sp = PID_PROC.slow.sp + 0.1 * (PID_PROC.slow.sp - PID_PROC.slow.bias);
-    expect(runSince(R, PID_PROC.slow, 3 * WIDTH).read().state, 'slow, reset 0.5: not settled').not.toBe('back');
+    expect(runSince(R, PID_PROC.slow, 3 * WIDTH).read().state, 'slow, Decent PI reset: not settled').not.toBe('back');
     for (const key of ['fast', 'med', 'slow']) {
         const proc = PID_PROC[key];
         // measured 33.8 % / 38.0 % / 38.3 %
-        expect(nudgeOvershoot(key, { kc: 20, ki: 0, kd: 0 }, 1), key).toBeGreaterThan(20);
+        expect(nudgeOvershoot(key, { kc: 20, rep: 0, rate: 0 }, 1), key).toBeGreaterThan(20);
         const L = makeLoop(key, { kc: 20, rep: 0 });
         L.sp = proc.sp + 0.1 * (proc.sp - proc.bias);
         // measured back after 15 s / 1:56 min / 31:04 min
@@ -795,30 +1046,32 @@ test('with reset off the well-behaved buckets only get partway: a nudge rings at
 });
 
 test('a small change can overshoot more than the step from rest', () => {
-    // The Step-from-rest note: a nudge holds the output at its limit for
-    // less time than the step from rest, or not at all, so the same tuning
-    // can overshoot more on the trend.
-    const presets = pagePresets();
-    const { aggr, hot } = presets;
-    const vAggr = nudgeOvershoot('vhigh', aggr, 1);                 // measured 162.2 %
-    expect(vAggr).toBeGreaterThan(simulatePid(PID_PROC.vhigh, aggr.kc, aggr.ki, aggr.kd).overshoot);  // 19.5 %
-    const mHot = nudgeOvershoot('med', hot, 1);                     // measured 34.2 %
-    expect(mHot).toBeGreaterThan(simulatePid(PID_PROC.med, hot.kc, hot.ki, hot.kd).overshoot);       // 0.8 %
+    // The Step-from-rest note: the trend's smaller changes can overshoot
+    // more than the step from rest, and Aggressive shows why with the noise
+    // at Perfect: a nudge leaves the output off its limits, while the step
+    // from rest holds it at a limit for part of the climb.
+    const vAggr = pidPresets('vhigh').aggr, mHot = pidPresets('med').hot;
+    expect(nudgeOvershoot('vhigh', vAggr, 1))                       // measured 49.3 %
+        .toBeGreaterThan(simulatePid(PID_PROC.vhigh, vAggr.kc, vAggr.rep, vAggr.rate).overshoot);  // 20.6 %
+    expect(nudgeOvershoot('med', mHot, 1))                          // measured 67.2 %
+        .toBeGreaterThan(simulatePid(PID_PROC.med, mHot.kc, mHot.rep, mHot.rate).overshoot);       // 8.0 %
 
     // Samples at 0 % or 100 % over one chart width: the step from rest
     // against a Raise-setpoint nudge from a settled loop, perfect sensor.
-    // Measured (rest / nudge): Too Hot fast 47 / 10, med 45 / 10, slow
-    // 283 / 257, vhigh 398 / 365; Aggressive fast 28 / 0, med 27 / 0,
-    // slow 62 / 20, vhigh 53 / 14; Sluggish and Decent PI 0 / 0.
+    // Measured (rest / nudge): Too Hot fast 154 / 121, med 160 / 131, slow
+    // 154 / 121, vhigh 279 / 259; Aggressive fast 36 / 0, med 33 / 0,
+    // slow 36 / 0, vhigh 13 / 0; Decent PI fast 17 / 0, med 14 / 0, slow
+    // 17 / 0, vhigh 0 / 0; Sluggish 0 / 0.
     const atLimit = (u) => u <= 0 || u >= 100;
     for (const key of Object.keys(PID_PROC)) {
         const proc = PID_PROC[key];
+        const presets = pidPresets(key);
         for (const name of ['sluggish', 'decent', 'aggr', 'hot']) {
             const p = presets[name];
-            const r = simulatePid(proc, p.kc, p.ki, p.kd);
+            const r = simulatePid(proc, p.kc, p.rep, p.rate);
             let rest = 0;
             for (let i = 0; i < WIDTH; i++) if (atLimit(r.u[i])) rest++;
-            const L = makeLoop(key, { kc: p.kc, rep: p.ki, rate: p.kd });
+            const L = makeLoop(key, { kc: p.kc, rep: p.rep, rate: p.rate });
             L.sp = proc.sp + 0.1 * (proc.sp - proc.bias);
             let nudge = 0;
             for (let i = 0; i < WIDTH; i++) { L.step(); if (atLimit(L.u)) nudge++; }
@@ -827,5 +1080,41 @@ test('a small change can overshoot more than the step from rest', () => {
                 expect(nudge, `${key} ${name}: and for less time`).toBeLessThan(rest);
             }
         }
+        // Aggressive: a nudge either way leaves the output off its limits
+        // for three widths; from rest it is at a limit for part of the climb
+        // (measured 36 / 33 / 36 / 13 of 601 samples).
+        const a = presets.aggr;
+        for (const dir of [1, -1]) {
+            const L = makeLoop(key, { kc: a.kc, rep: a.rep, rate: a.rate });
+            L.sp = proc.sp + dir * 0.1 * (proc.sp - proc.bias);
+            let n = 0;
+            for (let i = 0; i < 3 * WIDTH; i++) { L.step(); if (atLimit(L.u)) n++; }
+            expect(n, `${key} Aggressive, nudge ${dir}: off its limits`).toBe(0);
+        }
+        const r = simulatePid(proc, a.kc, a.rep, a.rate);
+        expect(r.u.filter(atLimit).length, `${key} Aggressive from rest: at a limit part of the climb`).toBeGreaterThanOrEqual(10);
+    }
+});
+
+test('a little rate damps Aggressive\'s nudge, and more leaves its output swinging after a load change', () => {
+    // Pins the modelling note's two rate sentences. Perfect, each scene's
+    // Aggressive. Measured: Raise overshoot 29.5 / 30.4 / 29.4 % at rate 0,
+    // 5.1 / 4.3 / 7.3 % at 0.01 / 0.03 / 0.10 min; after Add load at 0.05 /
+    // 0.25 / 1.00 min the output swings 70.7 / 65.5 / 59.3 points in the
+    // sixth width, the same in widths 2, 6, 12, 20 and 40.
+    const LITTLE = { fast: 0.01, med: 0.03, slow: 0.10 };
+    const MORE = { fast: 0.05, med: 0.25, slow: 1.00 };
+    for (const key of ['fast', 'med', 'slow']) {
+        const a = pidPresets(key).aggr;
+        expect(nudgeOvershoot(key, a, 1), `${key} rate 0`).toBeGreaterThanOrEqual(20);
+        expect(nudgeOvershoot(key, { ...a, rate: LITTLE[key] }, 1), `${key} rate ${LITTLE[key]}`).toBeLessThan(10);
+        const L = makeLoop(key, { ...a, rate: MORE[key] });
+        L.loadPct = 10;
+        let lo = Infinity, hi = -Infinity;
+        for (let i = 0; i < 6 * WIDTH; i++) {
+            L.step();
+            if (i >= 5 * WIDTH) { lo = Math.min(lo, L.u); hi = Math.max(hi, L.u); }
+        }
+        expect(hi - lo, `${key} rate ${MORE[key]}: the output keeps swinging`).toBeGreaterThanOrEqual(50);
     }
 });

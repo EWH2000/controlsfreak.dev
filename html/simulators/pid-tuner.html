@@ -441,17 +441,17 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 <div class="slider-field">
                     <div class="slider-head">
                         <label id="pid-kc-lbl" for="pid-kc">Gain (Kc)</label>
-                        <span class="slider-val" id="pid-kc-val">2.0</span>
+                        <span class="slider-val" id="pid-kc-val">3.9</span>
                     </div>
-                    <input type="range" id="pid-kc" min="0" max="20" step="0.1" value="2">
+                    <input type="range" id="pid-kc" min="0" max="20" step="0.1" value="3.9">
                     <span class="slider-sub" id="pid-kc-sub"></span>
                 </div>
                 <div class="slider-field">
                     <div class="slider-head">
                         <label id="pid-ki-lbl" for="pid-ki">Reset (rep/min)</label>
-                        <span class="slider-val" id="pid-ki-val">0.50</span>
+                        <span class="slider-val" id="pid-ki-val">1.35</span>
                     </div>
-                    <input type="range" id="pid-ki" min="0" max="6" step="0.05" value="0.5">
+                    <input type="range" id="pid-ki" min="0" max="15" step="0.05" value="1.35">
                     <span class="slider-sub" id="pid-ki-sub"></span>
                 </div>
                 <div class="slider-field">
@@ -540,10 +540,11 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                  ids and labels: simulatePid, one step from rest with a
                  perfect sensor. Settling Time counts only if the process,
                  run on past the window by one lag plus dead time, stays
-                 inside the band (see runStepFigures). Closed by default; the
-                 summary repeats the three values so a slider move still
-                 answers at a glance. (Owner-visible proposal: if it should
-                 stand open, drop the <details> wrapper and the summary.) -->
+                 inside the band (pidSettleHeld in pid-engine.js). Closed by
+                 default; the summary repeats the three values so a slider
+                 move still answers at a glance. (Owner-visible proposal: if
+                 it should stand open, drop the <details> wrapper and the
+                 summary.) -->
             <details class="prose-fold" id="pid-step">
                 <summary><span class="pid-fold-title">Step from rest</span><span id="pid-step-state">overshoot — · settling — · error —</span></summary>
                 <div class="prose-fold-body">
@@ -564,9 +565,10 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                     <p class="pid-note" id="pid-step-note">
                         This tuning taking the loop from rest to setpoint in one move, with a perfect
                         sensor and no load change. The three figures follow the sliders. The trend above
-                        is the same loop already at setpoint, answering smaller changes; a small change
-                        holds the output at its limit for less time, or not at all, so the same tuning can
-                        overshoot more there.
+                        is the same loop already at setpoint, answering smaller changes, and a tuning can
+                        overshoot more there than from rest. Aggressive shows it with the noise at
+                        Perfect: a nudge leaves the output off its limits, while the step from rest holds
+                        it at a limit for part of the climb, and reset waits while it is there.
                     </p>
                 </div>
             </details>
@@ -622,7 +624,9 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             <p class="pid-note">
                 The process above is a simple first-order model with dead time.
                 It's here to build a feel for what each knob does, not to hand you gains for a real system.
-                The <em>Reveal loop details</em> panel below states the model's assumptions — including an
+                The four tunings under <em>Try a Tuning</em> are worked out from the model by a rule, a
+                different set for each Equipment; they are not field values. The <em>Reveal loop
+                details</em> panel below states the rule and the model's assumptions — including an
                 anti-windup refinement that lets the derivative here damp overshoot more cleanly than a
                 generic controller's.
             </p>
@@ -641,7 +645,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 <h2 class="ps-section-label" style="margin-top:1.75rem;">Loop Speed Reference</h2>
 
                 <p style="margin-bottom:1.1rem;font-size:0.9rem;line-height:1.75;color:var(--text);">
-                    "Fast loop / slow loop" is loose shorthand for the dominant time constant — roughly how long the process takes to get most of the way to a new value after the output changes. Loops with longer time constants and more dead time need a slower reset. Speed is not a license to tune hot, though. This model's duct-static scene is forgiving, and that is the model, not the field: with the sensor noise at Perfect it rides out a load change even on Too Hot. A setpoint nudge shows what that tuning costs — it overshoots, where Decent PI does not — and so does the noise: at Typical, Too Hot works the fan's output several times harder than Decent PI. A real static loop is tuned gently. Part of the reason is what a miss costs. If duct static sags for a second it is not ideal, but it is not generally a problem. Compare the differential pressure on a water-source heat-pump loop, where the heat pumps trip if it drops too low — that loop is tuned more aggressively. The Equipment selector picks one of the buckets below:
+                    "Fast loop / slow loop" is loose shorthand for the dominant time constant — roughly how long the process takes to get most of the way to a new value after the output changes. Loops with longer time constants and more dead time need a slower reset. Speed is not a license to tune hot, though. Each Equipment here has its own four tunings, worked out from its model by a rule and not taken from a job. Decent PI is what the bump-test rule further down this page gives for that model's time constant, dead time and process gain. Sluggish is a quarter of that answer's gain and reset, Aggressive is twice both, and Too Hot is four times the gain with eight times the reset. Each is rounded to the slider's steps after the multiplying, so the sliders do not always show exact multiples of one another. Too Hot is past the stability limit on every Equipment here: with the sensor noise at Typical it starts to hunt on its own, and at Perfect it can sit still on setpoint until something disturbs it, then hunts; a leftover error too small to see is enough to start it. On the duct-static scene at Typical that hunt carries the reading more than <span data-us="0.1 in. w.c." data-metric="25 Pa">0.1 in. w.c.</span> from setpoint. From the load the scene starts at, the reading dips about <span data-us="0.25 in. w.c." data-metric="62 Pa">0.25 in. w.c.</span> below setpoint and rises about <span data-us="0.15 in. w.c." data-metric="37 Pa">0.15 in. w.c.</span> above it. From field experience, not a standard: most poorly tuned static loops that got through commissioning swing around <span data-us="±0.25 in. w.c." data-metric="±62 Pa">±0.25 in. w.c.</span>, and <span data-us="±0.5 in. w.c." data-metric="±124 Pa">±0.5 in. w.c.</span> is about the worst bad tuning gets. The rule treats every loop alike, and the field does not: a real static loop is tuned gently. Part of the reason is what a miss costs. If duct static sags for a second it is not ideal, but it is not generally a problem. Compare the differential pressure on a water-source heat-pump loop, where the heat pumps trip if it drops too low — that loop is tuned more aggressively. The other part is downstream: the VAV boxes may run loops of their own, decoupled from the fan's, and a static loop tuned hard can end up fighting them. Where those loops are coupled to the fan's, or there are no boxes, a static loop can be tuned as aggressively as the discharge-air valve, by the same rule. This model has no boxes downstream, so its fan tunings come from the same rule as the valve's; on a job whose boxes run their own decoupled loops, the static loop is tuned more gently than that. The Equipment selector picks one of the buckets below:
                 </p>
 
                 <div class="table-scroll">
@@ -673,7 +677,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 </div>
 
                 <p class="pid-note">
-                    The ratio that matters most for controllability is dead&nbsp;time&nbsp;÷&nbsp;τ. Below ~0.2 the loop is well-behaved; up around 0.5 you need to be careful (slower gain, longer reset); past 1.0 you're usually fighting transport delay, and a Smith predictor or feedforward starts to look attractive. The first three buckets above all sit comfortably under 0.2, which is most HVAC — though toward the slow end of a bucket's range the ratio climbs. The fourth, <strong>reheat at the end of a long run</strong> (dead&nbsp;÷&nbsp;τ&nbsp;≈&nbsp;0.5), is the one to pick when you want to <em>see</em> the symptoms in the next table: crank the gain on it and, with the sensor noise at Typical, it starts to hunt on its own; nudge the setpoint and it overshoots, then rings, then won't settle. With reset off, the well-behaved buckets only get partway there: at the top of the gain slider a nudge rings, but with a perfect sensor it settles.
+                    The ratio that matters most for controllability is dead&nbsp;time&nbsp;÷&nbsp;τ. Below ~0.2 the loop is well-behaved; up around 0.5 you need to be careful (slower gain); past 1.0 you're usually fighting transport delay, and a Smith predictor or feedforward starts to look attractive. The first three buckets above all sit comfortably under 0.2, which is most HVAC — though toward the slow end of a bucket's range the ratio climbs. The fourth, <strong>reheat at the end of a long run</strong> (dead&nbsp;÷&nbsp;τ&nbsp;≈&nbsp;0.5), is the one to pick when you want to <em>see</em> the symptoms in the next table: crank the gain on it and, with the sensor noise at Typical, it starts to hunt on its own; nudge the setpoint and it overshoots, then rings, then won't settle. With reset off, the well-behaved buckets only get partway there: at the top of the gain slider a nudge rings, but with a perfect sensor it settles.
                 </p>
 
                 <h2 class="ps-section-label" style="margin-top:2.25rem;">Symptom → Tuning Move</h2>
@@ -699,7 +703,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 </table>
 
                 <p class="pid-note" style="margin-top:1.5rem;">
-                    One modeling note: the simulated loop's integrator pauses while derivative action is braking hard toward setpoint, so adding rate damps overshoot more cleanly here than on a controller that lacks that anti-windup refinement. The controller judges that braking on its reading, as a real one must. So with sensor noise on and the rate turned up, the noise itself trips the pause part of the time and reset acts more slowly than its number says: most on the fast fan loop, least on the radiator. With rate at zero it never trips. Load changes reach the process through the same dead time as the output, and the sensor's own lag is applied to the noise only, because the model's time constant and dead time already describe the process as the sensor sees it. The rate slider also re-ranges with the Equipment — useful derivative time scales with the loop's time constant, so it stretches from a few seconds on a fast loop to a couple of minutes on a slow one.
+                    One modeling note: the simulated loop's integrator pauses while derivative action is braking hard toward setpoint, so adding rate damps overshoot more cleanly here than on a controller that lacks that anti-windup refinement. The controller judges that braking on its reading, as a real one must. So with sensor noise on and the rate turned up, the noise itself trips the pause part of the time and reset acts more slowly than its number says. On Decent PI at Typical, with rate at a fifth of its slider, that happens far more on the fast fan loop than on the valve or the radiator, and on the reheat coil not at all. With rate at zero it never trips. Rate here works on the reading with no filter, and these tunings carry enough gain that a little goes a long way. With the noise at Perfect on Aggressive, rate 0.01&nbsp;min on the fan, 0.03 on the valve or 0.10 on the radiator takes most of the overshoot out of a setpoint nudge; at 0.05, 0.25 and 1.00 a load change leaves that same tuning's output swinging across more than half its range, and it keeps swinging. Load changes reach the process through the same dead time as the output, and the sensor's own lag is applied to the noise only, because the model's time constant and dead time already describe the process as the sensor sees it. The reset and rate sliders both re-range with the Equipment — a useful integral or derivative time scales with the loop's time constant. Rate stretches from a few seconds on a fast loop to a couple of minutes on a slow one; reset tops out at about ten repeats per time constant, from 75 repeats a minute on the fan to 2.5 on the radiator.
                 </p>
             </details>
 
@@ -787,7 +791,9 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 per&nbsp;%&nbsp;of&nbsp;output), the same convention as the sliders — if your platform takes a
                 proportional band in engineering units instead, PB&nbsp;in&nbsp;EU&nbsp;=&nbsp;PB&nbsp;%&nbsp;×&nbsp;span&nbsp;÷&nbsp;100.
                 The seeded example (τ&nbsp;120&nbsp;s, θ&nbsp;15&nbsp;s, K&nbsp;=&nbsp;1) computes to Kc&nbsp;2.0,
-                reset&nbsp;0.50&nbsp;rep/min — the same numbers as the Decent&nbsp;PI preset above.
+                reset&nbsp;0.50&nbsp;rep/min. Each Equipment's Decent&nbsp;PI above is this same rule's answer for
+                that scene's model — its τ, θ and process gain are on the <em>This loop</em> line under
+                <em>Reveal loop details</em> — rounded to the slider's steps.
             </p>
 
         </div>
@@ -813,7 +819,8 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
 
 {% block scripts %}
 <!-- Shared simulation core — the FOPDT process model + discrete-time stepping
-     (PID_PROC, PID_DMAX, simulatePid, fmtDur) and the tuner's continuous loop
+     (PID_PROC, PID_DMAX, simulatePid, fmtDur; PID_RESET, pidStartRule,
+     PID_PRESET_MULT, pidPresets, pidSettleHeld) and the tuner's continuous loop
      beside it (createPidLoop, createPidSince, pidNoiseSpec, pidRandom); the
      unit-aware delta helpers (formatPidDelta, pidConvertDelta, pidUnit); and
      the tuner's trend history + painter (createPidHistory, pidStripAxisLabel, drawPidStrip).
@@ -834,12 +841,6 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
     (function () {
         'use strict';
 
-        const PID_PRESETS = {
-            sluggish: { kc: 0.5,  ki: 0.10, kd: 0 },
-            decent:   { kc: 2.0,  ki: 0.50, kd: 0 },
-            aggr:     { kc: 6.0,  ki: 2.00, kd: 0 },
-            hot:      { kc: 14.0, ki: 4.00, kd: 0 },
-        };
         const $ = id => document.getElementById(id);
         const elText = (id, t) => { const e = $(id); if (e) e.textContent = t; };
 
@@ -882,6 +883,10 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         const canvas = $('pid-canvas');
 
         let key = null, proc = null, loop = null;
+        // The pressed tuning chip's name, or null once a slider has moved
+        // since: the four tunings are per equipment (pidPresets), so an
+        // equipment change needs to know which, if any, to set.
+        let activePreset = 'decent';
         let since = null, sinceWords = '';        // the readouts since the last change
         let loadLevel = 0, spLevel = 0;
         let noiseStop = NOISE_DEFAULT;
@@ -905,10 +910,12 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // They follow every slider input, preset click and equipment change.
         // One change from the earlier page: Settling Time counts only if the
         // process, run on past the window by one lag plus dead time, stays
-        // inside the band. simulatePid
-        // reports the last entry into the band, so a response still hunting
-        // at the window's end could otherwise print a time; reheat + Too Hot
-        // printed 9:59 of 10 min while swinging rail to rail.
+        // inside the band; the check is pidSettleHeld in pid-engine.js.
+        // simulatePid reports the last entry into the band, so a response
+        // still hunting at the window's end could otherwise print a time;
+        // with the per-equipment tunings the case is the fan on Too Hot,
+        // where simulatePid's own figure is 79.73 s of an 80 s window and the
+        // process leaves the band again at the next sample.
         let stepLast = null;   // last step result, kept so a units flip can reformat
         function readSliders() {
             return {
@@ -932,23 +939,9 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             overEl.textContent = sim.overshoot < 0.05 ? 'none' : sim.overshoot.toFixed(1) + '%';
             overEl.classList.toggle('warn', sim.overshoot > 20);
 
-            const proc = PID_PROC[k];
-            let stayed = sim.settled !== null;
-            if (stayed) {
-                // Run the same step on past the window by one lag plus dead time
-                // (createPidLoop from rest reproduces simulatePid) and ask the
-                // process to stay inside the band all the way.
-                const ext = createPidLoop(proc);
-                ext.Kc = Kc; ext.rep = rep; ext.rate = rate;
-                const band = 0.02 * Math.abs(sim.step);
-                const last = 600 + Math.ceil((proc.tau + proc.dead) / ext.dt);
-                for (let i = 0; i <= last; i++) {
-                    if (i > 600 && Math.abs(ext.pv - proc.sp) > band) { stayed = false; break; }
-                    ext.step();
-                }
-            }
-            setEl.textContent = stayed ? fmtDur(sim.settled) : '> ' + fmtDur(sim.win);
-            setEl.classList.toggle('warn', !stayed);
+            const held = pidSettleHeld(sim, PID_PROC[k], Kc, rep, rate);
+            setEl.textContent = held === null ? '> ' + fmtDur(sim.win) : fmtDur(held);
+            setEl.classList.toggle('warn', held === null);
 
             // The engine's ssErr is SP − PV: positive = PV settled BELOW SP.
             // The mini-sims on /education/pid-basics.html flip the sign to show
@@ -1295,7 +1288,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 const ratio = p.dead / p.tau;
                 elText('pid-loop-detail',
                     'This loop — ' + PID_SPEED[k] + ': τ ≈ ' + fmtDur(p.tau) +
-                    ', dead time ≈ ' + fmtDur(p.dead) + ', dead ÷ τ ≈ ' + ratio.toFixed(2) + '. ' +
+                    ', dead time ≈ ' + fmtDur(p.dead) + ', dead ÷ τ ≈ ' + ratio.toFixed(2) + ', process gain K ≈ ' + (p.kproc * 100 / p.range).toFixed(2) + '. ' +
                     // Buckets match the spoiler note's regimes: under ~0.2
                     // well-behaved, around 0.5 "be careful", past 1.0
                     // dead-time dominated. The vhigh preset (0.50) gets the
@@ -1303,7 +1296,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                     // line used to contradict the note three paragraphs
                     // down (audit-2026-06 polish).
                     (ratio < 0.2 ? 'Easy to control — dead time is a small fraction of the lag.'
-                     : ratio < 1.0 ? 'Be careful — dead time is a real fraction of the lag; slower gain, longer reset.'
+                     : ratio < 1.0 ? 'Be careful — dead time is a real fraction of the lag; slower gain.'
                      : 'Dead-time dominated — you are fighting transport delay; back gain way off and lean on reset, or it rings then runs away.'));
             }
             fanAngle = 0;
@@ -1365,8 +1358,12 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // Relabel the three sliders for the chosen parameter style. The slider
         // values are always canonical (gain, repeats/min, minutes); these only
         // change the displayed names and units. Ti = 1 / reset, Td = rate, PB = 100 / Kc.
-        const fmtSec = s => Math.round(s).toString();
-        const fmtTiMin = rep => { const ti = 1 / rep; return (ti >= 10 ? ti.toFixed(1) : ti.toFixed(2)); };
+        const fmtSec = s => Math.round(s).toString();                    // Td
+        const fmtTiSec = s => (s < 10 ? s.toFixed(1) : Math.round(s).toString());
+        const fmtTiMin = rep => {
+            const ti = 1 / rep;
+            return ti >= 10 ? ti.toFixed(1) : ti >= 0.1 ? ti.toFixed(2) : ti.toFixed(3);
+        };
 
         function updatePidLabels(Kc, rep, rate) {
             const set = (id, t) => { document.getElementById(id).textContent = t; };
@@ -1375,7 +1372,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             const intOff = rep <= 0;
             const propOff = Kc <= 0;
             const tdMin = rate.toFixed(2), tdSec = fmtSec(rate * 60);
-            const tiMin = intOff ? null : fmtTiMin(rep), tiSec = intOff ? null : fmtSec(60 / rep);
+            const tiMin = intOff ? null : fmtTiMin(rep), tiSec = intOff ? null : fmtTiSec(60 / rep);
             const pb = propOff ? null : Math.round(100 / Kc);
 
             let kcLbl = 'Gain (Kc)', kcVal = Kc.toFixed(1);
@@ -1455,9 +1452,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
 
             const gain = dpv / dco;                                     // signed process gain
             const K    = Math.abs(gain);
-            const lam  = 3 * dead;
-            const kc   = (1 / K) * tau / (dead + lam);
-            const ti   = Math.min(tau, 4 * (dead + lam));               // minutes
+            const { kc, ti } = pidStartRule(K, tau, dead);              // ti in minutes
             const rep  = 1 / ti;
             const pb   = 100 / kc;
 
@@ -1466,7 +1461,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 : (kc >= 10 ? kc.toFixed(1) : kc.toFixed(2));
             tiEl.textContent = conv === 'field'   ? rep.toFixed(2)
                              : conv === 'timeMin' ? fmtTiMin(rep)
-                             :                      fmtSec(ti * 60);
+                             :                      fmtTiSec(ti * 60);
 
             // Acting direction follows the SIGN OF THE RATIO, not ΔPV alone —
             // a downward bump entered as trended (both negative) is still a
@@ -1512,33 +1507,59 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         }
 
         // ── Wiring ────────────────────────────────────────────────────
-        // Equipment changed: re-range the rate slider for the new loop speed
-        // (keeping the thumb's fraction of the range), then restart at setpoint.
+        // The reset and rate sliders' ranges for an equipment. Max and step go
+        // in before any value, or the browser clamps the value to the old range.
+        function setRanges(k) {
+            const ki = $('pid-ki');
+            ki.max = PID_RESET[k].max;
+            ki.step = PID_RESET[k].step;
+            $('pid-kd').max = PID_DMAX[k];
+        }
+        function setTuning(p) {
+            $('pid-kc').value = p.kc;
+            $('pid-ki').value = p.rep;
+            $('pid-kd').value = p.rate;
+        }
+        // Press one tuning chip, or none (btn null). Scoped to the preset chips
+        // only — the bump-test unit toggle below shares the .btn-row/.copy-btn
+        // chrome and keeps its own active state.
+        function pressChip(btn) {
+            document.querySelectorAll('[data-preset]').forEach(b => {
+                const on = b === btn;
+                b.classList.toggle('active', on);
+                b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+        }
+        const chipFor = name => document.querySelector('[data-preset="' + name + '"]');
+
+        // Equipment changed: re-range the reset and rate sliders for the new
+        // loop speed, then set the pressed tuning for the new equipment or,
+        // if none is pressed, keep each thumb's fraction of its range; then
+        // restart at setpoint.
         function pidProcChanged() {
             const k = $('pid-proc').value;
-            const s = $('pid-kd');
-            const frac = parseFloat(s.max) > 0 ? parseFloat(s.value) / parseFloat(s.max) : 0;
-            s.max = PID_DMAX[k];
-            s.value = (frac * PID_DMAX[k]).toFixed(2);
+            const ki = $('pid-ki'), kd = $('pid-kd');
+            const frac = s => (parseFloat(s.max) > 0 ? parseFloat(s.value) / parseFloat(s.max) : 0);
+            const fi = frac(ki), fd = frac(kd);
+            setRanges(k);
+            if (activePreset) {
+                setTuning(pidPresets(k)[activePreset]);
+            } else {
+                const r = PID_RESET[k];
+                ki.value = Number((Math.round(fi * r.max / r.step) * r.step).toFixed(6));
+                kd.value = (fd * PID_DMAX[k]).toFixed(2);
+            }
             startScene();
-            say('Equipment changed. The loop starts at its setpoint.');
+            const chip = activePreset ? chipFor(activePreset) : null;
+            say('Equipment changed. '
+                + (chip ? chip.textContent.trim() + ' set for this equipment. ' : '')
+                + 'The loop starts at its setpoint.');
         }
 
         function pidPreset(name, btn) {
-            const p = PID_PRESETS[name];
-            $('pid-kc').value = p.kc;
-            $('pid-ki').value = p.ki;
-            $('pid-kd').value = p.kd;
-            // Scope to the preset chips only — the bump-test unit toggle below
-            // shares the .btn-row/.copy-btn chrome and keeps its own active state.
-            document.querySelectorAll('[data-preset]').forEach(b => {
-                b.classList.remove('active');
-                b.setAttribute('aria-pressed', 'false');
-            });
-            if (btn) {
-                btn.classList.add('active');
-                btn.setAttribute('aria-pressed', 'true');
-            }
+            setTuning(pidPresets($('pid-proc').value)[name]);
+            activePreset = name;
+            pressChip(btn || chipFor(name));
             runStepFigures();
             applyTuning();
             markChange('T', 'tuning set to ' + (btn ? btn.textContent.trim() : name));
@@ -1549,7 +1570,10 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // the loop runs (or is held) the tuning applies at once; while paused
         // it applies on `change` (release, or each keyboard step), which then
         // runs one chart width ahead.
+        // Moving a slider un-presses the tuning chips: the numbers are no
+        // longer a named tuning's (codebase-issues #374).
         function sliderInput() {
+            if (activePreset) { activePreset = null; pressChip(null); }
             runStepFigures();
             if (runState() === 'paused') return;
             applyTuning();
@@ -1627,6 +1651,12 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
 
         // ── Init ──
         readTokens();
+        // The ranges and Decent PI for whatever Equipment the select holds: a
+        // browser that restores form fields on reload can hand over one the
+        // markup's ranges do not match.
+        setRanges($('pid-proc').value);
+        setTuning(pidPresets($('pid-proc').value).decent);
+        pressChip(chipFor('decent'));
         startScene();
         applyRunState();
         runStartCalc();
