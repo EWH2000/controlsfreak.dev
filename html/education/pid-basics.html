@@ -261,7 +261,8 @@ keywords: gain reset rate proportional integral derivative offset loop error
 {% block scripts %}
 <!-- Shared simulation core (PID_PROC, PID_DMAX, simulatePid, fmtDur) plus the
      canvas drawer and unit-aware delta formatter (drawPidChart, formatPidDelta).
-     The same files drive /simulators/pid-tuner.html. Classic scripts (not modules),
+     /simulators/pid-tuner.html loads the same two files, but draws its trend
+     with /scripts/pid-strip.js. Classic scripts (not modules),
      loaded before the IIFE below so it can reach those globals by name. -->
 <script src="/scripts/pid-engine.js"></script>
 <script src="/scripts/pid-chart.js"></script>
@@ -271,7 +272,7 @@ keywords: gain reset rate proportional integral derivative offset loop error
     // engine. Each exposes ONE knob (P, then I, then D) and keeps the others
     // fixed, re-running the simulation on every change. The simulation logic
     // lives in /scripts/pid-engine.js; this is just slider / chip / canvas
-    // glue — the same shape as the full tuner's inline script, only smaller.
+    // glue.
     // ─────────────────────────────────────────────────────────────────────
     (function () {
         'use strict';

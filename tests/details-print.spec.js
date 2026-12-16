@@ -7,13 +7,15 @@
 // is missing. Nothing else in the suite would notice — and nothing did,
 // for as long as the three idioms existed.
 //
-// The site runs three of them, and the count is the reason the shim is
-// site-wide rather than per-page:
-//   * details.tool-preamble — 30 tool pages
+// The site runs three of them, and how widely they are used is the reason
+// the shim is site-wide rather than per-page:
+//   * details.tool-preamble — the tool pages
 //   * .pid-spoiler          — simulators/pid-tuner.html
-//   * details.prose-fold    — the two DDC Workbench pages
-// A per-page <script> tag would have to be remembered 33 times, and the
-// 34th page would print closed with nothing failing. So this file also
+//   * details.prose-fold    — the DDC Workbench pages, Find a Fault and
+//                             the PID tuner
+// A per-page <script> tag would have to be remembered on every one of
+// them, and the next page to add a <details> would print closed with
+// nothing failing. So this file also
 // pins the WIRING (the layout loads it) alongside the behaviour — a
 // page with no <details> is the case that proves it is not per-page.
 //

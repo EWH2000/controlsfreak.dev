@@ -22,11 +22,11 @@
 // ── Why site-wide, and why bare `details` ────────────────────────────
 // The site runs three disclosure idioms and they are not rare:
 // details.tool-preamble on 30 tool pages, .pid-spoiler on pid-tuner,
-// details.prose-fold on the two DDC Workbench pages. Owner ruling
-// 2026-08-10: ALL of them print open, which the pilot's original
-// per-page load could not deliver — a script loaded on two pages
-// reaches two pages, and widening its selector would have changed
-// nothing on the other 31. Per-page <script> tags across 33 pages is a
+// details.prose-fold on the DDC Workbench pages, Find a Fault and the
+// PID tuner. Owner ruling 2026-08-10: ALL of them print open, which the
+// pilot's original per-page load could not deliver — a script loaded on
+// two pages reaches two pages, and widening its selector would have
+// changed nothing on the other 31. Per-page <script> tags across 33 pages is a
 // drift generator: the 34th page to add a <details> would silently
 // print closed again, and nothing would fail.
 //
