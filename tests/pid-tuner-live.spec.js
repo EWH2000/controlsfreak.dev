@@ -311,6 +311,9 @@ test('an unstable tuning hunts at Typical', async ({ page }) => {
     // Not "never left": the tile truthfully says that for a moment after
     // the press on some seeds. And not after an Add load, where "after ..."
     // can appear between swings.
+    // Two scenes of up to 80 polls each took 23 s alone on a quiet box and
+    // passed 30 s under a full-suite load once, so the budget is wider.
+    test.setTimeout(90000);
     const errors = watchErrors(page);
     await open(page);
     await setNoise(page, 2);
