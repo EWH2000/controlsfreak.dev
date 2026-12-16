@@ -18802,7 +18802,7 @@ Open. The `fmtDur` fix is LOW and can ride with the tuner's rework.
   Rough, defaulting to Typical and sized per equipment (`PID_NOISE`).
   So a tuning past the loop's limit hunts on its own at the default
   (pinned: *an unstable tuning hunts on its own at Typical*); at
-  Perfect it still sits still until disturbed, and the page says so.
+  Perfect it can still sit still until disturbed, and the page says so.
 - **The anti-windup gate still trips on noise when rate is turned
   up.** This is kept as the mockup had it, not fixed. The controller
   judges braking on its reading, as a real controller must; judging
@@ -18822,7 +18822,7 @@ Open. The `fmtDur` fix is LOW and can ride with the tuner's rework.
 
 Resolved 2026-12-16 except the fan-scene point, which #340 carries.
 
-### 371. Two comments called `details.prose-fold` a DDC Workbench idiom after Find a Fault adopted it *(noticed 2026-12-16 while building the continuous PID tuner; LOW, comment-only, fixed in the same change)*
+### 371. Three comments called `details.prose-fold` a DDC Workbench idiom after Find a Fault adopted it *(noticed 2026-12-16 while building the continuous PID tuner; LOW, comment-only, fixed in the same change)*
 
 `html/scripts/details-print.js:23-25` said the fold was used "on the
 two DDC Workbench pages", `tests/details-print.spec.js:11-14` listed

@@ -810,7 +810,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
      (PID_PROC, PID_DMAX, simulatePid, fmtDur) and the tuner's continuous loop
      beside it (createPidLoop, createPidSince, pidNoiseSpec, pidRandom); the
      unit-aware delta helpers (formatPidDelta, pidConvertDelta, pidUnit); and
-     the tuner's trend history + painter (createPidHistory, drawPidStrip).
+     the tuner's trend history + painter (createPidHistory, pidStripAxisLabel, drawPidStrip).
      Defined as globals on classic scripts so the IIFE-wrapped inline script
      below can reach them by name. -->
 <script src="/scripts/pid-engine.js"></script>
@@ -1259,10 +1259,10 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // longer names — it's a spoiler now).
         const PID_SPEED = { fast: 'fast loop', med: 'medium loop', slow: 'slow loop', vhigh: 'dead-time-dominant' };
 
-        // Show the scene for `k` and set the sensor labels. The flow pools
-        // are (re)built by writeFlowDensity now the SVG has real geometry — a
-        // display:none SVG reports zero-length paths, so a hidden scene's
-        // flow never registered.
+        // Show the scene for `k` and set the sensor labels. writeFlowDensity(true)
+        // then gives the visible scene its density and empties the hidden ones:
+        // a hidden scene's paths still report their length, so without that it
+        // would keep a particle pool of its own.
         function showScene(k) {
             const meta = PID_EQ[k];
             document.querySelectorAll('.pid-eq-scene').forEach(s => s.classList.add('hidden'));

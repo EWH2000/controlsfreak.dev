@@ -3,10 +3,12 @@
 // the loop's samples and the canvas painter that draws it
 //
 // Loaded only by simulators/pid-tuner.html, after /scripts/pid-engine.js
-// and /scripts/pid-chart.js (it uses pidUnit / pidConvertDelta from the
-// latter only through the page). A classic script exposing two globals, the
-// same pattern as the engine. It touches no DOM and no `window` at load
-// time, so tests/pid-strip.spec.js can load it in Node through `vm`.
+// and /scripts/pid-chart.js (it calls nothing from either; the page hands
+// it what it needs). A classic script exposing three functions
+// (createPidHistory, pidStripAxisLabel, drawPidStrip) and two constants
+// (PID_STRIP_TUNE_MERGE, PID_STRIP_GRID), the same pattern as the engine.
+// It touches no DOM and no `window` at load time, so
+// tests/pid-strip.spec.js can load it in Node through `vm`.
 //
 // API:
 //
@@ -23,6 +25,11 @@
 //       instead of adding a second, so a slider drag moves one tick rather
 //       than drawing a picket fence. Old ticks expire with their samples,
 //       so memory is bounded for any session length.
+//
+//   pidStripAxisLabel(procKey, t) → string
+//       The time-axis label: whole seconds on the fan, minutes to one
+//       decimal elsewhere ("12.2 min", "12 min" when whole), a leading −
+//       for history before the equipment was picked.
 //
 //   drawPidStrip(canvas, hist, opts)
 //       Full repaint of the trend (process variable, setpoint, ±2 % band)
