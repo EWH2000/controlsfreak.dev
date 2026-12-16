@@ -494,3 +494,57 @@ test('a long run stays error-free', async ({ page }) => {
     }
     expect(errors).toEqual([]);
 });
+
+// The first screen the owner picked (2026-12-16, picture C of three): a
+// one-line introduction, Equipment and the four tunings on one row, and
+// the three sliders under the trend, inside #pid-sim, just above Load and
+// Setpoint. So a laptop opens on the equipment picture and the top of the
+// moving trend. Tied to that picture's shape, not to its pixels.
+test('the first screen: the equipment picture and the trend, with the sliders under it', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(URL);
+
+    const order = await page.evaluate(() => {
+        const sim = document.getElementById('pid-sim');
+        const canvas = document.getElementById('pid-canvas');
+        const sliders = document.querySelector('.pid-controls');
+        const upset = document.querySelector('.pid-upset');
+        const before = (a, b) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+        const row = document.getElementById('pid-proc').closest('.form-row');
+        return {
+            allInsideSim: [canvas, sliders, upset].every((el) => sim.contains(el)),
+            canvasBeforeSliders: before(canvas, sliders),
+            slidersBeforeUpset: before(sliders, upset),
+            tuningsInEquipmentRow: row !== null && [...document.querySelectorAll('[data-preset]')].every((b) => row.contains(b)),
+        };
+    });
+    expect(order).toEqual({ allInsideSim: true, canvasBeforeSliders: true, slidersBeforeUpset: true, tuningsInEquipmentRow: true });
+
+    const at = await page.evaluate(() => {
+        const box = (sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; };
+        return {
+            scrollY: window.scrollY, h: window.innerHeight, strip: box('.pid-eq-strip'), canvasTop: box('#pid-canvas').top,
+            proc: box('#pid-proc'), tunings: [...document.querySelectorAll('[data-preset]')].map((b) => b.getBoundingClientRect()).map((r) => ({ top: r.top, bottom: r.bottom })),
+        };
+    });
+    expect(at.scrollY, 'no scroll').toBe(0);
+    expect(at.tunings.length, 'four tunings').toBe(4);
+    for (const t of at.tunings) {
+        expect(t.top, 'a tuning sits beside Equipment, not under it').toBeLessThan(at.proc.bottom);
+        expect(t.bottom, 'a tuning sits above the equipment picture').toBeLessThanOrEqual(at.strip.top);
+    }
+    expect(at.strip.top, 'the whole equipment picture is on screen').toBeGreaterThanOrEqual(0);
+    expect(at.strip.bottom, 'the whole equipment picture is on screen').toBeLessThanOrEqual(at.h);
+    expect(at.canvasTop, 'the top of the trend is on screen').toBeGreaterThanOrEqual(0);
+    expect(at.canvasTop, 'the top of the trend is on screen').toBeLessThan(at.h);
+
+    // The introduction's warning left it but not the page: read without
+    // opening anything.
+    const realSystem = page.locator('#main p', { hasText: 'not to hand you gains for a real system' });
+    await expect(realSystem).toBeVisible();
+    expect(await realSystem.evaluate((el) => el.closest('details') === null), 'outside every fold').toBe(true);
+
+    await expect(page.getByRole('heading', { name: /continuous simulator/i })).toHaveCount(0);
+    expect(errors).toEqual([]);
+});

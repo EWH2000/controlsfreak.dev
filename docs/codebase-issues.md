@@ -18865,3 +18865,74 @@ draw. `pid-chart.js`'s comment now says the stamp has no reader. A
 later engine pass can drop both, with a grep for consumers first.
 
 Open, LOW.
+
+### 373. In the minute after a deploy, a request under the new `?v=` can be answered with the old file *(noticed 2026-12-16 on production after PR #725 deployed; LOW)*
+
+What was measured, on one deploy. PR #725 merged at about 20:06 UTC on
+2026-12-16 (`22317be`, v3.97.0). About a minute later production served
+the rebuilt tuner's HTML while a fetch of
+`/scripts/pid-engine.js?v=3.97.0` returned a script in which a count of
+three names the merge added (`createPidLoop`, `createPidSince` and
+`PID_NOISE`; the new page calls the first two) came to 0, and PID
+Basics' HTML was still the v3.96.0 page. Some fifteen seconds after
+that, one fetch of the address returned 7,461 bytes in a shell capture
+that drops the final newline (the file from before the merge is 7,462
+bytes; the merged file is 18,192), and the next fetch, moments later,
+was identical to `main`. From about a minute and a half after the merge,
+six of six fetches returned the 18,192-byte file, and a browser drive of
+the live tuner and of PID Basics ran without an error. The headers of
+the stale responses were not captured.
+
+No page requests that address. `simulators/pid-tuner.html` and
+`education/pid-basics.html` load `/scripts/pid-engine.js` with no `v`,
+and that address is served `cache-control: public, max-age=0,
+must-revalidate` (measured). The `?v=3.97.0` was the assistant's own,
+added to the check. So for a per-page script a stale copy cannot outlive
+the window: a browser that opened the tuner in it could have run the new
+page against the old engine, and because every load revalidates, the
+first load after the window gets the new file.
+
+Where it could last longer. `styles.css` and the site-wide scripts
+loaded from `layouts/page.njk` are requested with `?v={{ site.version
+}}`, and `assetCacheControl` in `src/worker.js` marks such a response
+immutable whenever the request carries a `v`, whatever its value (`if
+(fingerprintable && url.searchParams.has("v"))`). The sample above shows
+a new-version address answered with a file the size of the one from
+before the merge, without the new names. If that happened to one of
+those files, then by the code the old bytes would go out marked
+keep-for-a-year, and a browser could hold them under the new address
+until the next version bump or a hard refresh. That was not observed:
+`styles.css` and `details-print.js`, the two such files #725 changed,
+were each compared with `main` under `?v=3.97.0` once, about a minute
+and a half after the merge, and were identical. `details-print.js`
+changed in comments only, and `styles.css` in comments and the removal
+of two rules with no remaining user.
+
+What is not established: where the old bytes came from (an edge still on
+the previous deploy, or a cache entry), what headers they carried, and
+whether the window is the same length on every deploy. Entry #84
+accepted that a change without a version bump stays stale; this is a
+different case, a change with a bump.
+
+A possible cure, not built: mark a response immutable only when `v`
+equals the version the running build shipped, and leave any other value
+on the revalidate default. A Worker still on the previous deploy would
+then see a `v` that is not its own and would not mark its bytes
+immutable. `src/worker.js` is the owner's. Left as it is: the window is
+short and no harm was observed.
+
+Open, LOW.
+
+### 374. A tuning button on the PID tuner stays pressed after a slider is moved *(noticed 2026-12-16 by a blind reviewer of the first-screen change; LOW, older than that change)*
+
+On `html/simulators/pid-tuner.html`, `pidPreset` is the only code that
+writes the four Try a Tuning buttons' `aria-pressed` and `active` state;
+the sliders' `input` handler (`sliderInput`) does not touch them. So
+after Decent PI is pressed and Gain is moved, Decent PI still reads as
+pressed although the loop no longer runs that tuning. The first-screen
+change did not touch this code. The design for the tuner's second pass
+(a set of tunings for each piece of equipment) un-presses all four
+buttons when a slider moves, so the fix is to land with that pass and is
+not made here.
+
+Open, LOW.

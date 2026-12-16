@@ -218,19 +218,15 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
              since that part IS reference content. -->
         <div class="tool-body">
 
-            <p class="tool-preamble" style="margin-bottom:1.5rem;">
-                A toy loop, not your loop — the process below is a simple first-order model with dead time.
-                It's here to build a feel for what each knob does, not to hand you gains for a real system.
-                The <em>Reveal loop details</em> panel below states the model's assumptions — including an
-                anti-windup refinement that lets the derivative here damp overshoot more cleanly than a
-                generic controller's.
+            <p class="tool-preamble" style="margin-bottom:1rem;">
+                A toy loop, not your loop: it builds a feel for what each knob does.
                 <strong>New to PID?</strong> <a href="/education/pid-basics.html">Start with the basics →</a>
             </p>
 
-            <h2 class="subhead">Continuous Simulator</h2>
-
-            <!-- Parameter Style moved into the Simulator settings fold below
-                 the readouts; Equipment keeps its half-row width. -->
+            <!-- Equipment and Try a Tuning share one row (they stack at phone
+                 width, Equipment first). Parameter Style lives in the
+                 Simulator settings fold below the readouts; the three
+                 sliders sit inside #pid-sim, under the trend. -->
             <div class="form-row">
                 <div class="field">
                     <label for="pid-proc">Equipment</label>
@@ -241,42 +237,14 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         <option value="vhigh">Reheat coil · end of a long duct run</option>
                     </select>
                 </div>
-            </div>
-
-            <div class="field" role="group" aria-labelledby="pid-preset-lbl" style="margin-bottom:1.25rem;">
-                <span id="pid-preset-lbl" class="field-label">Try a Tuning</span>
-                <div class="btn-row">
-                    <button class="copy-btn"        id="pid-preset-sluggish" data-preset="sluggish" aria-pressed="false">Sluggish</button>
-                    <button class="copy-btn active" id="pid-preset-decent"   data-preset="decent" aria-pressed="true">Decent PI</button>
-                    <button class="copy-btn"        id="pid-preset-aggr"     data-preset="aggr" aria-pressed="false">Aggressive</button>
-                    <button class="copy-btn"        id="pid-preset-hot"      data-preset="hot" aria-pressed="false">Too Hot</button>
-                </div>
-            </div>
-
-            <div class="pid-controls">
-                <div class="slider-field">
-                    <div class="slider-head">
-                        <label id="pid-kc-lbl" for="pid-kc">Gain (Kc)</label>
-                        <span class="slider-val" id="pid-kc-val">2.0</span>
+                <div class="field" role="group" aria-labelledby="pid-preset-lbl">
+                    <span id="pid-preset-lbl" class="field-label">Try a Tuning</span>
+                    <div class="btn-row">
+                        <button class="copy-btn"        id="pid-preset-sluggish" data-preset="sluggish" aria-pressed="false">Sluggish</button>
+                        <button class="copy-btn active" id="pid-preset-decent"   data-preset="decent" aria-pressed="true">Decent PI</button>
+                        <button class="copy-btn"        id="pid-preset-aggr"     data-preset="aggr" aria-pressed="false">Aggressive</button>
+                        <button class="copy-btn"        id="pid-preset-hot"      data-preset="hot" aria-pressed="false">Too Hot</button>
                     </div>
-                    <input type="range" id="pid-kc" min="0" max="20" step="0.1" value="2">
-                    <span class="slider-sub" id="pid-kc-sub"></span>
-                </div>
-                <div class="slider-field">
-                    <div class="slider-head">
-                        <label id="pid-ki-lbl" for="pid-ki">Reset (rep/min)</label>
-                        <span class="slider-val" id="pid-ki-val">0.50</span>
-                    </div>
-                    <input type="range" id="pid-ki" min="0" max="6" step="0.05" value="0.5">
-                    <span class="slider-sub" id="pid-ki-sub"></span>
-                </div>
-                <div class="slider-field">
-                    <div class="slider-head">
-                        <label id="pid-kd-lbl" for="pid-kd">Rate (Td, min)</label>
-                        <span class="slider-val" id="pid-kd-val">0.00</span>
-                    </div>
-                    <input type="range" id="pid-kd" min="0" max="0.5" step="0.01" value="0">
-                    <span class="slider-sub" id="pid-kd-sub"></span>
                 </div>
             </div>
 
@@ -287,7 +255,8 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             </div>
 
             <!-- ── The running simulator (#pid-sim) ─────────────────────────
-                 From the equipment strip down to the Now tiles. The loop runs
+                 From the equipment strip down to the Now tiles, with the
+                 three sliders between the trend and Load. The loop runs
                  only while some of this is on screen, the tab is visible and
                  the reader has not paused it; #pid-sim[data-run] says which
                  (running | paused | held). -->
@@ -468,6 +437,33 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             <p class="pid-ticks">Ticks on the chart: <b class="t-load">L+ / L−</b> load added or subtracted · <b class="t-sp">SP</b> setpoint change · <b class="t-tune">T</b> tuning change</p>
             <p class="pid-note" id="pid-run-note"></p>
 
+            <div class="pid-controls">
+                <div class="slider-field">
+                    <div class="slider-head">
+                        <label id="pid-kc-lbl" for="pid-kc">Gain (Kc)</label>
+                        <span class="slider-val" id="pid-kc-val">2.0</span>
+                    </div>
+                    <input type="range" id="pid-kc" min="0" max="20" step="0.1" value="2">
+                    <span class="slider-sub" id="pid-kc-sub"></span>
+                </div>
+                <div class="slider-field">
+                    <div class="slider-head">
+                        <label id="pid-ki-lbl" for="pid-ki">Reset (rep/min)</label>
+                        <span class="slider-val" id="pid-ki-val">0.50</span>
+                    </div>
+                    <input type="range" id="pid-ki" min="0" max="6" step="0.05" value="0.5">
+                    <span class="slider-sub" id="pid-ki-sub"></span>
+                </div>
+                <div class="slider-field">
+                    <div class="slider-head">
+                        <label id="pid-kd-lbl" for="pid-kd">Rate (Td, min)</label>
+                        <span class="slider-val" id="pid-kd-val">0.00</span>
+                    </div>
+                    <input type="range" id="pid-kd" min="0" max="0.5" step="0.01" value="0">
+                    <span class="slider-sub" id="pid-kd-sub"></span>
+                </div>
+            </div>
+
             <div class="pid-upset">
                 <div class="field" role="group" aria-labelledby="pid-load-lbl">
                     <span id="pid-load-lbl" class="field-label">Load</span>
@@ -620,6 +616,16 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                     </p>
                 </div>
             </details>
+
+            <!-- What the model is and is not: outside the spoiler, so it is
+                 read without opening anything. -->
+            <p class="pid-note">
+                The process above is a simple first-order model with dead time.
+                It's here to build a feel for what each knob does, not to hand you gains for a real system.
+                The <em>Reveal loop details</em> panel below states the model's assumptions — including an
+                anti-windup refinement that lets the derivative here damp overshoot more cleanly than a
+                generic controller's.
+            </p>
 
             <!-- ── Loop details (spoiler) — gated so you can tune the process
                  above by feel first, then reveal the loop-speed numbers + the
@@ -1611,7 +1617,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             applyRunState();
         });
         // Hold while no part of the simulator is on screen (a reader deep in
-        // the spoiler or the bump test, or a phone at load).
+        // the spoiler or the bump test, or a short phone screen at load).
         if ('IntersectionObserver' in window) {
             new IntersectionObserver(entries => {
                 offScreen = !entries[entries.length - 1].isIntersecting;
