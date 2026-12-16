@@ -12,7 +12,8 @@
 // whine, the order of a first drive start-up, and what a fan left in
 // bypass costs), the 10K sanity check, setpoint versus actual, telling
 // a chattering call from a wiring fault at the contactor, the two
-// senses of deadband, and when to call your senior.
+// senses of deadband, when to call your senior, and what becomes of
+// the steps that fail on a functional-test day.
 // A question added here has to make the reader do work no lesson
 // bank's question already does: choose between causes that live in
 // two different lessons, put the steps of a job in order, or carry a
@@ -23,6 +24,13 @@
 // no id. The contactor question sits ahead of the deadband-reading
 // gotcha, whose explain mentions a call buzzing on its setpoint, so
 // that explain can't cue it under the sequential order.
+// The functional-test question puts the reader beside a commissioning
+// agent on one day of the job. It rests on the Controls Commissioning
+// lesson's sentence on a step that fails in front of one (#ccx-turnover):
+// a quick issue corrected the same day, other issues a return visit,
+// and the issues log for any still open at turnover. One failure sits
+// on each side, so the key holds both branches and neither reads as
+// the only right answer.
 
 module.exports = [
     // ── Safety: LOTO + verify dead ────────────────────────
@@ -224,5 +232,21 @@ module.exports = [
         ],
         explain: 'Two hours on a stuck problem is the budget — past that, the odds of solving it solo without new information drop fast. Writing out what you\'ve checked, and what you expect against what\'s actually happening, is itself a debugging move: rubber-ducking surfaces assumptions you didn\'t realize you were making. Then go get the new information — call your senior, or open the project submittals. Senior techs would <em>much</em> rather hear from you at hour 2 than at hour 8 — that\'s when they have time to help, instead of running damage control on a missed deadline. Reboot-and-retry without new information is the antipattern; you\'ll burn another two hours doing the same wrong thing.',
         tags: ['workflow', 'escalation']
+    },
+
+    // ── Workflow: a functional-test day with the agent ────
+    {
+        type: 'mcq',
+        id: 'failed-steps-in-front-of-the-agent',
+        prompt: 'Functional-test day on an air handler, with the commissioning agent watching and a second tech from your shop on the job. Two steps fail. The supply-fan status reads failed with the fan running, and your partner finds the input\'s sense set backwards in the controller: a few minutes\' fix. A valve actuator won\'t stroke on any command and has to be replaced; the new one arrives a week after turnover. What happens to each failure?',
+        choices: [
+            { id: 'a', text: 'The input is corrected today; the actuator takes a return visit and goes on the issues log.', correct: true },
+            { id: 'b', text: 'The input is corrected today; the actuator\'s return visit is booked, so it stays off the issues log.' },
+            { id: 'c', text: 'Both wait for one return visit, and both go on the issues log until that visit is made.' },
+            { id: 'd', text: 'Both wait for one return visit, and with it booked, neither one goes on the issues log.' }
+        ],
+        explain: 'Which way a failed step goes depends on the issue. The input is a quick one, a few minutes\' work with two of you on the job, and a quick issue can be corrected the same day rather than waiting for a return visit. The actuator can\'t be corrected until its replacement arrives, so it takes a return visit, and that visit falls after turnover. Booking it doesn\'t keep the actuator off the issues log: any issue still open at turnover goes on the log, so nothing quietly falls through the seam between "commissioned" and "occupied."',
+        learnMore: { href: '/education/controls-commissioning.html#ccx-turnover', label: 'Controls Commissioning — Documentation and turnover' },
+        tags: ['workflow', 'commissioning']
     }
 ];
