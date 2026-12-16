@@ -1,10 +1,12 @@
 // ──────────────────────────────────────────────────────────────────────
 // pid-chart.js — shared PV-vs-setpoint canvas chart + unit-aware readout helpers
 //
-// Two PID surfaces draw the same step-response chart (PV trace + setpoint
-// line + soft fill) and would otherwise carry near-duplicate drawing code:
-// the full tuner (simulators/pid-tuner.html) and the three Education mini-sims
-// (education/pid-basics.html). This file is the consolidation.
+// The step-response chart (PV trace + setpoint line + soft fill) is drawn
+// by the three Education mini-sims (education/pid-basics.html). The full
+// tuner (simulators/pid-tuner.html) draws its continuous trend with
+// /scripts/pid-strip.js instead, but still uses this file's unit-aware
+// helpers (formatPidDelta, pidConvertDelta, pidUnit), so both PID surfaces
+// load it.
 //
 // API (classic-script globals, same pattern as /scripts/pid-engine.js):
 //
@@ -97,10 +99,10 @@ function drawPidChart(canvas, sim, opts) {
     const Y = vv => padT + h - ((vv - yMin) / (yMax - yMin)) * h;
 
     // Hand the geometry this draw used to anything that needs to map
-    // (t, value) → px identically — the PID tuner's playhead cursor draws on
-    // a separate overlay canvas and can't recompute Y(): the y-range above is
-    // data-fit (depends on the pv trace), so it reads this instead. Stamped on
-    // every draw; the 'mini' variant sets it too (unused there, harmless).
+    // (t, value) → px identically (the y-range above is data-fit, so a
+    // caller cannot recompute Y()). Its one reader was the PID tuner's
+    // playhead overlay, which the continuous trend replaced; nothing reads
+    // it today. Kept so drawPidChart's behaviour is unchanged.
     canvas._pidGeom = { padL, padT, w, h, win, yMin, yMax };
 
     ctx.lineWidth = 1;

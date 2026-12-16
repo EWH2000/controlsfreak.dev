@@ -3496,3 +3496,204 @@ Dispositions (the assistant's, not his words):
   the whole trunk flaky. The MS/TP lesson gives both outcomes in
   different places (content-audit #111); it is read again once he
   answers.
+
+## 52. "Go on the tuner", six answers from its hub page, and when a second round of fixes is allowed *(2026-12-16, morning)*
+
+After reading the board and the tuner's page on his hub he wrote the
+message below. One passage at its start is left out and marked; nothing
+stands in for it.
+
+> […] Now on to the questions: 1. Go on the tuner 2. Sensor noise
+> typical, I want to push for that realism plus it adds a bit of flare.
+> 3. Keep the parameter style and step figures tucked, if anything I'd
+> like more tucked away above the diagram and graphs so the page is more
+> appealing at first glance. 4. Agreed we should use "typical" and not
+> "industry standard" to avoid making it sound like a claim we are not
+> making. 5. The reheat coil does not need to stay inside a +/- 1°F band
+> with a noisy sensor, that's a tuning constraint, not a noise
+> constraint. However that level of noise is above average for sure. 6.
+> I would say a +/-0.5 in/wc swing for duct static is the max I'd see
+> for bad PID tuning, and that's almost placeholder level bad. Most poor
+> tuning jobs that survived commissioning sit more around +/-0.25 in/wc.
+> 7. Duct static should be more gentle because you may have downstream
+> VAV PIDs that are decoupled from the fan PID and you don't want those
+> to fight you. If you have those PIDs coupled, or there's no VAVs, duct
+> static can be as aggressive as the valve per the rule mentioned. I
+> still need to review the "on the clock" questions. I think we should
+> allow a second round when you and the reviewer are confident in a fix
+> and it does not revolve around a real field issue, on the
+> physics/math/code side you are more than free to go for a second
+> round.
+
+His seven numbers answer seven questions that were in front of him. Each
+is given as asked. The questions are the assistant's and the answers
+above are his.
+
+**1.** On the board, under Your turn: "The PID tuner: say "go"?" Near
+its end it said: "Say "go" and I apply it, have it read fresh, and merge
+when it is clean; the fan pass follows."
+
+**2.** On the hub page: "Sensor noise opens at Typical. Right for a
+first-time visitor, or should it open at Perfect so the first trend is a
+clean line?"
+
+**3.** On the hub page: "Parameter Style and the three step figures are
+tucked away. Right, or should either be back in the open?"
+
+**4.** On the hub page: "The middle stop is called "Typical". You said
+"industry standard". I used "Typical" because the research found no
+published figure for this noise. Keep it, or your word?"
+
+**5.** On the hub page: "The reheat coil at the two roughest noise
+stops. On the 2-way valve the noise on its own never takes the reading
+past your ±1 °F. On the reheat coil, at Noisy and Rough it can (on
+neither does it reach ±3 °F). I had told you your discharge-air figures
+would apply to both, and one reviewer read your ±1 as a cap there too.
+Should the reheat match the valve? A yes is a small change that rides
+along with the fix in section 5."
+
+**6.** On the hub page, for the fan pass: "When a duct static loop is
+hunting on one of your jobs, about how far does the static swing either
+side of setpoint: a couple of tenths of an inch, or past half an inch?
+In the model, from the starting load, the hunt reads about 0.16 to 0.44
+in. w.c. from setpoint, depending on the noise setting. The page would
+say only "more than 0.1 in. w.c."."
+
+**7.** On the hub page, for the fan pass: "On a duct static loop you
+have tuned and left alone, how do its gain and integral compare with the
+discharge-air valve loop on the same unit: softer, about the same, or
+just slower? The rule gives the fan a tuning no gentler than the valve's
+for its speed, and you have said duct static "should be more gentle"."
+
+**Dispositions** (the assistant's readings and what was done):
+
+- **The go.** The cure the last reader wrote for the Settling Time
+  figure (section 51) is applied word for word. Before applying it the
+  assistant ran it against a five-window run of the same step on 12,300
+  tunings: it withholds no true time, and prints a time on 3 where the
+  process later leaves the band by under 0.01 °F. The rule it replaces
+  withheld a true time on 115. Off that grid, with rate above zero, a
+  slower swing can still get a time; most of those printed one before
+  too. It merges only after a reader who has not seen the work has read
+  the final head.
+- **Typical it is, twice.** The adjuster opens at Typical and the stop
+  keeps that name; both stand as built. His reason for the name is his:
+  "to avoid making it sound like a claim we are not making".
+- **The folds stay, and he would like more tucked away.** Parameter
+  Style and the step figures stay tucked. His wish for more tucked away
+  above the diagram and graphs is new and is not in this merge, which is
+  the page as he played it. It is a change of its own, with pictures of
+  the first screen on his hub (section 53).
+- **The reheat coil is not retuned.** His ±1 °F is a bound on a tuning,
+  not on a sensor's noise, so the question of section 51 is answered no:
+  the noise table stands and nothing on the page changes for it. He adds
+  that noise of that size "is above average for sure", which is what the
+  names of the stops Noisy and Rough say.
+- **Two figures and a reason for the fan pass.** A hunting duct static
+  loop: ±0.5 in. w.c. is the most he would see from bad tuning, "almost
+  placeholder level bad", and most poor tuning that survived
+  commissioning sits around ±0.25. The hunt the fan pass's design
+  measured at the starting load and one load step either way, about 0.16
+  to 0.44 in. w.c. from setpoint, lies inside that; at the roughest
+  noise stop its longest runs touched 0.50 and one reached 0.53. Why
+  static is tuned gentler: boxes downstream with loops of their own,
+  decoupled from the fan's, that would fight it; coupled, or with no
+  boxes, it "can be as aggressive as the valve per the rule". The model
+  has no boxes, so the rule's tuning for the fan is the case he allows,
+  and the page is to say so in his terms. His earlier reason (section
+  21) stands beside this one. The fan pass is built after this merge and
+  after the first screen of section 53.
+- **The level on the clock** is still his to answer: "I still need to
+  review".
+- **A second round of fixes.** His rule replaces the assistant's hard
+  limit of one round: a second round is allowed when the assistant and
+  the reviewer are confident in the fix and it does not turn on a real
+  field issue, and on physics, maths and code it is free to go. Read by
+  the assistant as: two rounds and not a loop; a fresh reader still
+  passes the final head; a question of field practice still stops at one
+  round and goes to him. Its first use is the cure above.
+- **What is left out.** One passage at the start of his message is
+  marked.
+
+## 53. His answers on the level on the clock, and C for the tuner's first screen *(2026-12-16, afternoon)*
+
+Two messages came that afternoon. Both are given whole. The first
+answers the four questions the board carried for the mock-up of the
+level on the clock (section 51), which he calls level 5:
+
+> For the level 5 questions: 1. That is the difference I see, good
+> going. With polarity swapped I normally either see a full solid or
+> full dark RX and no or constant TX, depending on vendor, I suspect it
+> depends on if it has protection. I say we should go solid RX and no TX
+> so it isn't confused with loud failed comm card. Wrong EOL should be
+> intermittently dropped RX and normal TX, wrong address should appear
+> normal from what I can remember but if that feels really wrong let me
+> know. The break call is fine, worst case scenario it's an easy one and
+> those also occur. 3. That's a wasted trip worth keeping I think, a
+> loud failed comm card belongs here and just like getting an easy one
+> sometimes you get a coin flip. Bad EOL or reversed +/- almost always
+> leads to an unstable or slow bus at the very least, not just issue
+> with that device.
+
+The four questions, as the board put them: "is the difference I drew
+between a controller in touch and one cut off the one you see, and what
+do TX and RX do with + and − reversed, a wrong end-of-line switch or a
+wrong address? Does a break belong on this level, when the list already
+says who is cut off? Does the failed-loud card belong, when which of two
+suspects has it is a coin flip until you stand at one? And do reversed
+wires or a mid-trunk end-of-line switch take one controller offline, or
+the whole trunk?" He numbered two of his four answers; the assistant
+reads them in the order asked.
+
+The second answers a page of three pictures the assistant had put on his
+hub that afternoon, after his wish for more tucked away (section 52).
+The page asked "Which one do I build: A, B or C?" and said "My lean is
+C." A was the rebuilt first screen as it stood. B kept its order with
+less above the picture of the equipment: a one-line introduction, no
+"Continuous Simulator" heading, and Equipment and the four tunings on
+one row. C was B with the three sliders moved under the trend, beside
+the load and setpoint buttons.
+
+> I agree with C for the PID tuner, I think that's what I was looking
+> for I just didn't quite know it.
+
+**Dispositions** (the assistant's readings and what was done):
+
+- **The drawn difference stands.** A controller in touch and one cut off
+  look on the mock-up as he sees them: "That is the difference I see".
+- **Lamps for the three diagram faults, for the game.** Reversed + and
+  −: RX solid and no TX. In the field he normally sees "a full solid or
+  full dark RX and no or constant TX, depending on vendor", and suspects
+  it depends on whether the controller "has protection"; solid RX and no
+  TX is his choice for the level, "so it isn't confused with loud failed
+  comm card". A wrong end-of-line switch: "intermittently dropped RX and
+  normal TX". A wrong address: it "should appear normal from what I can
+  remember", and he asked to be told "if that feels really wrong".
+- **The assistant's reply on the wrong address.** It does not feel
+  wrong. One case reads differently by the protocol, and the MS/TP
+  lesson already teaches it: a controller addressed above the trunk's
+  Max_Master is never passed the token, so it would hear the traffic and
+  never talk. That lamp picture is the assistant's inference from the
+  protocol, not something he has reported. Whether the level uses that
+  case is put to him.
+- **The break call stays.** "worst case scenario it's an easy one and
+  those also occur".
+- **The failed-loud card stays, and so does its coin flip.** "That's a
+  wasted trip worth keeping I think", and "sometimes you get a coin
+  flip". Of the question asked at a controller he had written that it
+  must not be "a gamble on RNG" (section 39). This is a different thing,
+  a trip that may be wasted, and he rules it in, as he had ruled that
+  annoyance is "by design to a degree" (section 39).
+- **A bad end-of-line or reversed wires reach the whole trunk.** They
+  "almost always" lead "to an unstable or slow bus at the very least,
+  not just issue with that device". This answers content-audit #111: the
+  MS/TP lesson gives both outcomes, and it is to be corrected to his
+  answer in a change of its own.
+- **What his answers do not do.** Nothing is built into Find a Fault,
+  and he has not asked for the level to be built. The mock-up on his hub
+  is to be redrawn with his lamps.
+- **C is his pick, from the assistant's picture.** It is to be built as
+  pictured, on a laptop and on a phone, as a change of its own after the
+  rebuilt tuner is live and before the fan pass. No words are to leave
+  the page: the introduction's two sentences about the model's
+  assumptions are to move down beside Reveal loop details.

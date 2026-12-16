@@ -401,20 +401,30 @@ paired with an Education explainer for the underlying concepts.
   graphic tell on the machine, and teach which faults the wiresheet
   can explain and which leave a healthy program over a failing
   refrigeration circuit — a tell you chase with gauges, not logic.
-- **PID Tuning Helper** — step-response simulator with an
-  equipment-led selector (a supply-fan/duct-static loop, a 2-way
-  valve, a radiator, a long-run reheat coil) and a parameter-style
-  toggle (gain·reset·rate vs. Ti·Td in minutes or seconds vs.
-  proportional-band conventions; the controller runs canonical units,
-  the labels follow you). A live process strip above the chart
-  animates the chosen gear — the actuator tracks the controller
-  output while a playhead sweeps the step response — and the
-  loop-speed numbers + a symptom → tuning-move cheat sheet hide
-  behind a "loop details" spoiler, so you can tune by feel first and
-  reveal to check. A bump-test path turns a real loop's measured
-  ΔCO/ΔPV/τ/dead-time into conservative SIMC PI starting gains, read
-  out in the selected parameter style. Cross-links to the PID Basics
-  explainer.
+- **PID Tuning Helper** — a live PID loop on a continuous, scrolling
+  trend with an output strip under it, for an equipment-led selector
+  (a supply-fan/duct-static loop, a 2-way valve, a radiator, a
+  long-run reheat coil). Tune it with presets or the gain·reset·rate
+  sliders while it runs, then upset it: Add / Subtract load and
+  Raise / Lower setpoint, each marked on the trend, with readouts
+  that count from the last change (largest distance from setpoint,
+  time back inside the ±2 % band) and a Now row. Sensor noise runs
+  from perfect to rough with a typical sensor in the middle, sized
+  per equipment. A process strip above the trend animates the chosen
+  gear — the actuator tracks the controller output, the sensor shows
+  the reading. Pause, a hold when the tab is hidden or the simulator
+  is off screen, and a paused start under reduced motion. The live
+  page's step-from-rest figures (overshoot, settling time,
+  steady-state error) sit one click away in a closed fold; a second
+  closed fold holds the settings (Parameter Style — gain·reset·rate
+  vs. Ti·Td in minutes or seconds vs. proportional-band conventions;
+  the controller runs canonical units, the labels follow you — and
+  the sensor noise). The loop-speed numbers + a symptom → tuning-move
+  cheat sheet hide behind a "loop details" spoiler, so you can tune
+  by feel first and reveal to check. A bump-test path turns a real
+  loop's measured ΔCO/ΔPV/τ/dead-time into conservative SIMC PI
+  starting gains, read out in the selected parameter style.
+  Cross-links to the PID Basics explainer.
 - **Mock VFD Interface** — generic drive keypad to practice
   navigating a parameter tree without a live drive in front of you.
   13 parameters in 4 groups, fixed 20×4 mono LCD, linear-ramp motor
@@ -1126,10 +1136,17 @@ from now will still run it.
   units toggles, command palette, nav dropdowns + mobile hamburger,
   gutter art, fullscreen — all on every page).
   - `pid-engine.js` — FOPDT process model + PID controller with
-    conditional-integration anti-windup. Drives the PID Tuning
-    Helper simulator and the three PID Basics mini-sims.
-  - `pid-chart.js` — the shared step-response canvas drawer + the
-    unit-aware delta formatter both PID surfaces use.
+    conditional-integration anti-windup. Runs the three PID Basics
+    mini-sims and the PID Tuning Helper's step-from-rest figures,
+    and holds the tuner's continuous stepping loop, its
+    since-the-last-change readout and its per-equipment sensor-noise
+    table beside them.
+  - `pid-chart.js` — the step-response canvas drawer the PID Basics
+    mini-sims use, plus the unit-aware delta helpers both PID
+    surfaces use.
+  - `pid-strip.js` — the PID Tuning Helper's trend: a one-width
+    history of the running loop and the painter for the trend and
+    its output strip.
   - `psychro-engine.js` — the psychrometric property core (dry-bulb /
     wet-bulb / RH / dew point / enthalpy at altitude) behind the
     chart tool, air-mixing, coil-sizing, dew-point,

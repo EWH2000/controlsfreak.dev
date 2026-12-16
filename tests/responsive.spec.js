@@ -118,8 +118,10 @@ test.describe('phone collapse contracts (375×667)', () => {
         await expect(page.locator('.pid-eq-row').first()).toHaveCSS('flex-direction', 'column');
 
         // The narrow-width canvas + ref-table overrides apply (both were
-        // dead on source order pre-#23).
-        await expect(page.locator('.sim-canvas-wrap canvas').first()).toHaveCSS('height', '200px');
+        // dead on source order pre-#23). The tuner's trend carries an
+        // output strip under it, so its page CSS sets 330px, and 290px at
+        // phone width, over the shared 260 / 200px chart height.
+        await expect(page.locator('.sim-canvas-wrap canvas').first()).toHaveCSS('height', '290px');
         const spoiler = page.locator('.pid-spoiler');
         await spoiler.locator('summary').click();
         // 0.78rem = 12.48px — the phone shrink was retuned from 0.76rem

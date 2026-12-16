@@ -1358,7 +1358,14 @@ details.tool-preamble > .preamble-rest {
    these numbers come from" may fold; prose answering "what is this
    machine doing right now" must not. That is per-note editorial
    judgement, not something a selector can decide — see the fold call
-   sites on the two DDC Workbench pages.
+   sites on the DDC Workbench pages and Find a Fault.
+
+   Second use, same bar: simulators/pid-tuner.html uses it for two closed
+   DRAWERS that hold controls and readouts, not background prose (Step
+   from rest; Simulator settings), each summary carrying the drawer's
+   current values after its title. They follow the same rules as the
+   prose folds: ship closed, hold no state, print open. A later sweep
+   must not "correct" them back to prose.
 
    Register: a flat control BAR — --surface-2 fill, --text summary ink,
    --border seam, 1.05rem accent marker — sitting between
@@ -2510,20 +2517,6 @@ input[type="range"]:focus-visible::-moz-range-thumb {
 @media (max-width: 620px) {
     .sim-canvas-wrap canvas { height: 200px; }
 }
-/* PID playhead — a no-padding relative box so the overlay cursor canvas
-   covers #pid-canvas with a shared (0,0) origin (no border/padding offset
-   math). The overlay is sized to the chart's box; its backing buffer is set
-   in JS to clientWidth*dpr. */
-.pid-canvas-stack { position: relative; }
-.pid-canvas-stack #pid-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-}
-
 /* ── PID equipment strip — the live process visual above the chart:
    controller (output gauge) → actuator/process scene → sensor (live PV),
    with a feedback line beneath. aria-hidden chrome; the chart + metrics

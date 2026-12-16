@@ -16367,6 +16367,24 @@ carries the correction. No page text PR #663 shipped makes the
 whole-range claim.
 Open, MEDIUM.
 
+**Update, 2026-12-16 (the continuous tuner).** Partly addressed. The
+tuner's sensor noise, on by default at Typical, now makes the hottest
+preset cost something on the fan: at Typical it works the fan's
+output several times harder than Decent PI. The prose pin above
+(*the duct-static scene takes the Too Hot preset without overshoot*)
+is gone with the sentence it pinned; the tuner's Loop Speed paragraph
+and `education/duct-static-control.html` were re-trued, and the new
+pins in `tests/pid-engine.spec.js` are *the hottest preset is the one
+with the most gain*, *the duct-static scene rides out a load change on
+its hottest preset with a perfect sensor*, *a setpoint nudge shows
+what the hottest preset costs on the duct-static scene…* and *at
+Typical noise the hottest preset works the fan's output several times
+harder than Decent PI*. The fan scene itself (it still does not hunt
+on gain or reset the way a static loop does) and a set of tunings per
+piece of equipment are the second pass, on the owner's pick. The
+`pid-basics.html` re-read above is still owed.
+Open, MEDIUM.
+
 ### 341. Quiz snippets wider than about 33 characters run off a phone screen *(noticed 2026-11-27, rendering PR #662's question at 375 px)* *(marker shipped 2026-11-28 · PR #680; the hand re-wrap is open)*
 
 `.quiz-snippet` is `white-space: pre; overflow-x: auto` (`styles.css`),
@@ -18770,3 +18788,80 @@ four answers are in rulings section 48.
 
 Open. The `fmtDur` fix is LOW and can ride with the tuner's rework.
 
+**Resolution, 2026-12-16 (the live rebuild of
+`simulators/pid-tuner.html`).** The stepping loop is now
+`createPidLoop` in `html/scripts/pid-engine.js`, pinned to
+`simulatePid` from rest on 576 cases in `tests/pid-engine.spec.js`.
+
+- `fmtDur` rounds before it splits, so it can no longer print
+  "1:60 min"; a test checks it agrees with the old formatter on every
+  value `simulatePid` can produce.
+- The load now reaches the process through the dead time (pinned:
+  *load reaches the process through the dead time…*).
+- The noise switch became an adjuster with five stops, Perfect to
+  Rough, defaulting to Typical and sized per equipment (`PID_NOISE`).
+  So a tuning past the loop's limit hunts on its own at the default
+  (pinned: *an unstable tuning hunts on its own at Typical*); at
+  Perfect it can still sit still until disturbed, and the page says so.
+- **The anti-windup gate still trips on noise when rate is turned
+  up.** This is kept as the mockup had it, not fixed. The controller
+  judges braking on its reading, as a real controller must; judging
+  it on the true process was measured and gave a clearly better
+  result only at the bottom of the fan's rate slider, and more pauses
+  from the middle of every rate slider up. At half of each rate
+  slider, Decent PI at Typical pauses on 1,400–1,447 of 3,600 samples
+  on the fan, 68–113 on the 2-way valve, 79–125 on the reheat coil
+  and 3–9 on the radiator; with a perfect sensor, none. All four
+  presets ship with rate 0. The page's modelling note discloses it,
+  and *braking is judged on the reading…* pins the counts. No second
+  entry is opened for the gate.
+- Each scene still runs at its own multiple of real time, one chart
+  width every 20 s.
+- **Settling Time now asks the response to hold past the window.**
+  `simulatePid` reports the last entry into the band, so the earlier
+  page printed a time for a response still swinging when its window
+  closed (the reheat coil on Too Hot read "9:59 min"). The tuner now
+  runs the same step on past the window by one lag plus dead time,
+  with `createPidLoop`, and shows the time only if the process stays
+  inside the band all the way. On 12,300 tunings (gain 0 to 20 in
+  steps of 0.5, reset 0 to 6 in steps of 0.25, three rates, four
+  scenes) that agrees with a five-window run on all but 3, each on
+  the radiator with rate at half its slider, where the process later
+  leaves the band by under 0.01 °F. Off that grid, with rate above
+  zero, a slower swing can still pass the check: the reheat coil at
+  Gain 3.2, Reset 5.90, Rate 0.16 reads 2:03 min, as it did before
+  this change, then leaves the band about 20 minutes in and swings
+  about ±0.66 °F against its ±0.30 °F band from then on. With rate at
+  0, gain in steps of 0.1 and reset in steps of 0.1, no such case was
+  found. `simulatePid` is untouched, so PID Basics is unchanged.
+- The fan scene's lack of a drive ramp and box interaction stays with
+  #340.
+
+Resolved 2026-12-16 except the fan-scene point, which #340 carries.
+
+### 371. Three comments called `details.prose-fold` a DDC Workbench idiom after Find a Fault adopted it *(noticed 2026-12-16 while building the continuous PID tuner; LOW, comment-only, fixed in the same change)*
+
+`html/scripts/details-print.js:23-25` said the fold was used "on the
+two DDC Workbench pages", `tests/details-print.spec.js:11-14` listed
+the same pages, and the prose-fold header comment in `html/styles.css`
+said the same. `simulators/find-a-fault.html` already used the fold
+before the tuner's rebuild, so all three were stale before it. The
+rebuild re-trued them without a page count (counted lists of an
+open-ended set go stale on the next adopter).
+
+Resolved 2026-12-16 in the same change; logged because the drift
+predates it.
+
+### 372. `drawPidChart`'s `_pidGeom` stamp and `simulatePid`'s `u` / `uEff` have no reader *(noticed 2026-12-16 while building the continuous PID tuner; LOW)*
+
+The tuner's replay playhead read `canvas._pidGeom` (stamped by
+`drawPidChart` in `html/scripts/pid-chart.js`) to place its cursor,
+and drove its actuator from `simulatePid`'s returned `u` / `uEff`
+arrays. The continuous rebuild draws its own trend and steps its own
+loop, so neither has a reader on any page. Both are kept: removing a
+field `simulatePid` returns changes what it returns, which the
+rebuild was not allowed to do, and the stamp costs one object per
+draw. `pid-chart.js`'s comment now says the stamp has no reader. A
+later engine pass can drop both, with a grep for consumers first.
+
+Open, LOW.

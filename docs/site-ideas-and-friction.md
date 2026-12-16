@@ -2496,7 +2496,7 @@ only Medium and Slow are warming loops (°F). All three ARE
 reverse-acting (more output raises PV), so the shipped aside names
 reverse action and drops the "heating loops" wording.
 
-### PID tuner — a continuous graph and a "disturb load" control *(idea, owner 2026-11-30; mocked up and seen by him 2026-12-15; the live rebuild is next)*
+### PID tuner — a continuous graph and a "disturb load" control *(idea, owner 2026-11-30; mocked up and seen by him 2026-12-15; shipped 2026-12-16)*
 
 His words: "The main idea is instead of a looping graph, a
 continuous graph would feel more realistic, there would be a
@@ -2530,6 +2530,18 @@ discussing, plus maybe some optional ascetic work at the end"
 (rulings section 49, which also holds his figures for a healthy duct
 static reading).
 
+**The live rebuild shipped 2026-12-16** on those picks: the trend runs
+continuously with an output strip, Add load and Subtract load (the
+Disturb load button was dropped, on his pick), Raise and Lower
+setpoint, readouts that count from the last change, and a sensor-noise
+adjuster from Perfect to Rough with a typical sensor in the middle,
+sized per equipment. Parameter Style and the noise sit in a closed
+"Simulator settings" fold; the step-from-rest figures the page always
+had sit in a closed "Step from rest" fold. The fan scene and a set of
+tunings per piece of equipment are still the second pass
+(codebase-issues #340), and the 24-hour load cycle below is still an
+idea.
+
 ### PID tuner — load through a 24-hour cycle *(idea, owner 2026-12-15; a mockup of its own after the live rebuild)*
 
 His words, after poking the continuous-graph mockup: "Maybe also
@@ -2548,6 +2560,11 @@ continuous graph]
 which by contrast drew a **static** step-response chart and showed none
 of the gear the loop drives. Make the tuner show the process, make the
 process changeable, and turn it into a practice tool for tuning gut-feel.*
+
+*Superseded 2026-12-16 by the continuous rebuild (the entry above):
+the playhead, its overlay canvas and `.pid-canvas-stack` are gone, the
+tuner no longer draws `drawPidChart`, and `_pidGeom` has no reader.
+The history below is kept as written.*
 
 **Replay playhead, not a second sim.** Kept the analytic step-response
 chart (and its overshoot/settling/offset metrics) and added a time
