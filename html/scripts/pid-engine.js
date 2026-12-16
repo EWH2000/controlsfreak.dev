@@ -167,9 +167,8 @@ function fmtDur(sec) {
 // The figures are judgement anchored on published sensor and controller
 // data (no source measures this noise directly), cut back where his
 // figures demand: med rough 0.5 → 0.2, slow rough 0.3 → 0.1, vhigh
-// typical 0.15 → 0.1 and rough 1.0 → 0.5. Where each cell comes from is
-// in codebase-issues #370's resolution; tests/pid-engine.spec.js pins the
-// limits.
+// typical 0.15 → 0.1 and rough 1.0 → 0.5. tests/pid-engine.spec.js pins
+// the limits.
 const PID_NOISE = {
     fast:  { typ: 0.015, rough: 0.05, tauN: 1,   q: 0.005, cap: 0.25 },   // in. w.c.
     med:   { typ: 0.1,   rough: 0.2,  tauN: 60,  q: 0.1,   cap: 0.9  },   // °F

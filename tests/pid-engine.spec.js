@@ -300,6 +300,36 @@ test('noise: the spec clamps inside his limits at every stop', () => {
     for (const bad of [-1, 5, 1.5]) expect(() => pidNoiseSpec('med', bad), `stop ${bad}`).toThrow();
 });
 
+test('noise: the loop applies the clamp, so the reading never leaves the process by more than clamp + q/2', () => {
+    // The test above checks the numbers pidNoiseSpec returns; this one
+    // checks that step() applies them. A random source stuck at either
+    // end drives the lagged noise as hard as it can go in one direction,
+    // so without the clamp line the reading walks far past the bound
+    // (measured 0.82 in. w.c. on the fan, 23.2 °F on the reheat coil).
+    // Measured with the clamp: fan Rough 0.2500 against 0.2525, 2-way
+    // valve 0.9000 against 0.9500, radiator 0.5000 against 0.5000, reheat
+    // 2.5000 against 2.5500.
+    for (const key of Object.keys(PID_PROC)) {
+        const proc = PID_PROC[key];
+        for (let stop = 1; stop <= 4; stop++) {
+            const spec = pidNoiseSpec(key, stop);
+            for (const r of [0.999999, 0]) {
+                const L = createPidLoop(proc, { random: () => r });
+                L.settleAt(proc.sp);
+                L.setNoise(spec);
+                L.Kc = 0; L.rep = 0; L.rate = 0;
+                let worst = 0;
+                for (let i = 0; i < 3000; i++) {
+                    const pv = L.pv;
+                    L.step();
+                    worst = Math.max(worst, Math.abs(L.meas - pv));
+                }
+                expect(worst, `${key} stop ${stop}, r = ${r}`).toBeLessThanOrEqual(spec.clamp + spec.q / 2 + 1e-9);
+            }
+        }
+    }
+});
+
 test('noise: output held, the stops behave as his limits and the noise note say', () => {
     // Kc 0, reset 0 holds the output — his "override fan speed and watch
     // static". 12 seeds × 50 chart widths.
