@@ -348,6 +348,16 @@ test('Step from rest: closed, summarised, and still the live three figures', asy
     for (const id of ['#pid-over', '#pid-settle', '#pid-err', '#pid-step-note']) {
         await expect(page.locator(id)).toBeVisible();
     }
+
+    // A response still hunting when the window ends prints no settling
+    // time: reheat + Too Hot last enters the band 1 s before its 10-minute
+    // window closes (simulatePid's own figure would read 9:59 min), less
+    // than the one lag plus dead time the page asks it to stay there.
+    await page.selectOption('#pid-proc', 'vhigh');
+    await page.click('#pid-preset-hot');
+    await expect(page.locator('#pid-settle')).toHaveText(/^> /);
+    await expect(page.locator('#pid-settle')).toHaveClass(/warn/);
+    await expect(page.locator('#pid-step-state')).toHaveText(await composed());
     expect(errors).toEqual([]);
 });
 

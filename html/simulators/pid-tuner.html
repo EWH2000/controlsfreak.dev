@@ -540,9 +540,11 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
 
             </div><!-- /#pid-sim -->
 
-            <!-- ── Step from rest ── the live page's three figures, unchanged
-                 in id, label, definition and warn rule: simulatePid, one step
-                 from rest with a perfect sensor. Closed by default; the
+            <!-- ── Step from rest ── the earlier page's three figures, same
+                 ids and labels: simulatePid, one step from rest with a
+                 perfect sensor. Settling Time now also asks the process to
+                 stay in the band for one lag plus dead time before the
+                 window ends (see runStepFigures). Closed by default; the
                  summary repeats the three values so a slider move still
                  answers at a glance. (Owner-visible proposal: if it should
                  stand open, drop the <details> wrapper and the summary.) -->
@@ -892,9 +894,14 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         }
 
         // ── Step figures: one step from rest, perfect sensor ──────────
-        // The live page's three readouts, unchanged in definition and warn
-        // rules: simulatePid from rest for the current tuning. They follow
-        // every slider input, preset click and equipment change.
+        // The three readouts: simulatePid from rest for the current tuning.
+        // They follow every slider input, preset click and equipment change.
+        // One change from the earlier page: Settling Time counts only if the
+        // process then stays inside the band for one lag plus dead time
+        // before the window ends (the hold createPidSince uses). simulatePid
+        // reports the last entry into the band, so a response still hunting
+        // at the window's end could otherwise print a time; reheat + Too Hot
+        // printed 9:59 of 10 min while swinging rail to rail.
         let stepLast = null;   // last step result, kept so a units flip can reformat
         function readSliders() {
             return {
@@ -918,8 +925,10 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             overEl.textContent = sim.overshoot < 0.05 ? 'none' : sim.overshoot.toFixed(1) + '%';
             overEl.classList.toggle('warn', sim.overshoot > 20);
 
-            setEl.textContent = sim.settled === null ? '> ' + fmtDur(sim.win) : fmtDur(sim.settled);
-            setEl.classList.toggle('warn', sim.settled === null);
+            const proc = PID_PROC[k];
+            const stayed = sim.settled !== null && (sim.win - sim.settled) >= proc.tau + proc.dead;
+            setEl.textContent = stayed ? fmtDur(sim.settled) : '> ' + fmtDur(sim.win);
+            setEl.classList.toggle('warn', !stayed);
 
             // The engine's ssErr is SP − PV: positive = PV settled BELOW SP.
             // The mini-sims on /education/pid-basics.html flip the sign to show
