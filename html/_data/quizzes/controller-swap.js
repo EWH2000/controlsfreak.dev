@@ -18,6 +18,23 @@
 // where they are; then the software side — the backup, confirming the
 // replacement's identity from its I-Am, re-binding graphics, and
 // commissioning past "the points read".
+//
+// Others put the reader beside one person on one day of the job. In
+// the last hour of a swap, with the building's operator at the
+// graphic, a supply fan reading command ON and status ON is the same
+// picture whether the new BO runs it or the HOA's Hand leg does, so
+// only commanding it off, watching the status follow and releasing
+// that command proves it is back under the controller (Start/Stop
+// Commands' HOA section, against Controls Commissioning's rule that a
+// swap ends with everything back in Auto). It sits ahead of
+// points-read-is-not-commissioned, whose explanation would point at
+// its answer. The morning after a VAV box's controller is swapped, the
+// air balancer takes a hood reading with the box held at its minimum
+// and then its maximum by its override points (Air Balancing's three
+// setpoints); the hood agrees with the box while the flow runs against
+// the damper command, an actuator stroking backwards, told apart from
+// a K that needs trimming (Controls Commissioning's per-point method
+// against Air Balancing's flow ring).
 
 module.exports = [
     // ── Hardware: before you pull anything ────────────────
@@ -161,6 +178,22 @@ module.exports = [
         explain: 'Graphics bind to specific references — device instance plus object/point identifiers. If the swap changed the device instance, or the point IDs/names came out different after the download, every binding that resolved before now dangles. Reusing the old device instance avoids most of this; where IDs still moved, the bindings get re-pointed. Stale values and ✗ marks are the binding layer telling you it can\'t find what it used to.',
         tags: ['controller-swap', 'software', 'graphics']
     },
+
+    // ── Before you walk out: the operator at the graphic ──
+    {
+        type: 'mcq',
+        id: 'prove-auto-before-walking-out',
+        prompt: 'The last hour of a controller swap on an air handler in an occupied building, with the building\'s operator beside you at the graphic. The new controller\'s points read, the supply fan shows command ON and status ON, proven, and the operator is ready to call it done. Which check proves the fan is back under the new controller\'s command before you walk out?',
+        choices: [
+            { id: 'a', text: 'Read the BO\'s priority array, and confirm slot 16 is the slot winning.' },
+            { id: 'b', text: 'Command it off, confirm the status follows, then release the command.', correct: true },
+            { id: 'c', text: 'Meter the interposing relay\'s coil, and confirm its 24 V is there.' },
+            { id: 'd', text: 'Trip the freeze stat, confirm the fan drops, then reset it at the unit.' }
+        ],
+        explain: 'Command ON with status ON is what Auto looks like on a healthy unit, and also what Hand looks like while the program wants the fan on: Hand wires the starter\'s coil around the BO and the interposing relay, and the status reports the running fan whatever the command says. On that readout, only a change tells them apart: command the fan off and in Auto the status follows it down, while in Hand it stays ON, the split that is Hand\'s signature; then release that command, an override like any other, and watch the sequence bring the fan back. The priority array cannot see a selector switch, 24 V on the relay coil proves the BO is commanding but not that the relay\'s contact runs the fan, and the freeze stat sits downstream of the HOA, so it drops the fan in Hand as surely as in Auto. On a swap the controls contractor makes sure everything is back in Auto before walking out, and for this fan that is the check that proves it.',
+        learnMore: { href: '/education/start-stop-commands.html#hoa', label: 'Start/Stop Commands — HOA semantics' },
+        tags: ['controller-swap', 'software', 'commissioning']
+    },
     {
         type: 'gotcha',
         id: 'points-read-is-not-commissioned',
@@ -175,5 +208,22 @@ module.exports = [
         explain: 'Points reading values only proves the inputs are wired and scaled — it says nothing about whether the control logic does the right thing. You have to exercise the sequence: command outputs, watch the equipment respond, confirm interlocks and setpoints. And commandable outputs come up with their priority arrays reset — any operator override or hand-off that was holding a point before the swap is gone, and any slot you leave written will quietly fight the sequence. "It reads" is the start of commissioning, not the end.',
         learnMore: { href: '/education/bacnet-basics.html#priority-array', label: 'BACnet Basics — The priority array' },
         tags: ['controller-swap', 'software', 'commissioning']
+    },
+
+    // ── The morning after: the air balancer re-checks a box ──
+    {
+        type: 'gotcha',
+        id: 'balancer-holds-damper-runs-backwards',
+        prompt: 'The morning after a VAV box\'s controller was swapped, the air balancer is on site to re-check the box. You hold it at its minimum with its program\'s minimum-flow override point, then at its maximum by overriding the flow setpoint itself, and the balancer takes a hood reading at each hold. What does the record below say is wrong?',
+        snippet: '<pre class="quiz-snippet">VAV-12 · CFM (m³/h)\nMIN HOLD  flow SP 200 (340)\n  damper  0 % command\n  box     1,050 (1,780)\n  hood    1,040 (1,770)\nMAX HOLD  flow SP 900 (1,530)\n  damper  100 % command\n  box     120 (200)\n  hood    120 (200)</pre>',
+        choices: [
+            { id: 'a', text: 'The new controller\'s K is off: its flow number is misleading the loop.' },
+            { id: 'b', text: 'The override points never took: the zone loop is still running the box.' },
+            { id: 'c', text: 'The damper is stroking backwards: its 0 % command drives it wide open.', correct: true },
+            { id: 'd', text: 'The actuator\'s power was never re-landed: the damper cannot move at all.' }
+        ],
+        explain: 'Read the box\'s own flow against its command before doubting the measurement. At both holds the hood agrees with the box, so its flow number is honest: a K that needed trimming would leave the box sitting on its setpoint while the hood disagreed. The setpoints did go to 200 and 900 CFM (340 and 1,530 m³/h), so the overrides took, and the flow changed between holds, so the damper moves; it moves the wrong way, standing wide open on the 0 % command the loop sends when it wants less air and nearly shut on the 100 % it sends when it wants more. That is an actuator wired or configured for the wrong sense, the reversed action that commanding 0, 50 and 100 % and watching the damper is there to catch at checkout.',
+        learnMore: { href: '/education/controls-commissioning.html#ccx-method', label: 'Controls Commissioning — The method, per point type' },
+        tags: ['controller-swap', 'software', 'commissioning', 'balancing']
     }
 ];
