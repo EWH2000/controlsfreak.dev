@@ -1,11 +1,13 @@
 // ──────────────────────────────────────────────────────────────────────
-// pid-engine.js — shared PID step-response simulation core
+// pid-engine.js — shared PID simulation core: the step-response simulation,
+// the tuner's continuous stepping loop, its since-the-last-change readout
+// and its per-equipment sensor-noise table
 //
 // Loaded as a *classic* script (no type="module") on purpose: each page's
 // logic lives in an IIFE-wrapped inline <script>, and an IIFE's bindings
 // can't be reached from outside it — so the engine exposes its API as plain
-// globals (PID_PROC and simulatePid), not as ES-module exports. Any page
-// that wants the simulator just adds
+// globals (PID_PROC, simulatePid, createPidLoop …), not as ES-module
+// exports. Any page that wants the simulator just adds
 //
 //     <script src="/scripts/pid-engine.js"></script>
 //
@@ -16,9 +18,16 @@
 // What lives here: the toy process model + the discrete-time stepping + the
 // canonical-parameter interface (gain, repeats/min, minutes), plus two pure
 // helpers (PID_DMAX, fmtDur) that both PID surfaces need but that don't
-// belong on a single page. What does NOT live here: anything that touches
-// the DOM or the units toggle — slider wiring, the canvas drawing, the
-// unit-aware readout formatting. Canvas drawing lives in /scripts/pid-chart.js;
+// belong on a single page. Beside simulatePid sit the pieces only the
+// tuner (simulators/pid-tuner.html) uses, kept here because they are pure,
+// the vm-loaded engine spec can test them, and createPidLoop must stay in
+// lockstep with simulatePid: the stepping loop (createPidLoop), the
+// since-the-last-change readout (createPidSince), the sensor-noise table
+// (PID_NOISE, PID_NOISE_STOPS, pidNoiseSpec) and a seedable random source
+// (pidRandom). What does NOT live here: anything that touches the DOM or
+// the units toggle — slider wiring, the canvas drawing, the unit-aware
+// readout formatting. Canvas drawing lives in /scripts/pid-chart.js (the
+// step-response chart) and /scripts/pid-strip.js (the tuner's trend);
 // per-page slider/preset glue stays on the page that hosts the sim
 // (today: simulators/pid-tuner.html and education/pid-basics.html).
 //
@@ -52,7 +61,8 @@ const PID_PROC = {
 // read from this table.
 const PID_DMAX = { fast: 0.15, med: 0.5, slow: 2.0, vhigh: 0.5 };
 
-// Run one step-response simulation.
+// Run one step-response simulation (the PID Basics mini-sims' chart and
+// the tuner's Step-from-rest figures).
 //   proc — an entry from PID_PROC (or anything with the same shape)
 //   Kc   — controller gain
 //   rep  — integral action, repeats per minute (0 = integral off)
@@ -65,8 +75,9 @@ const PID_DMAX = { fast: 0.15, med: 0.5, slow: 2.0, vhigh: 0.5 };
 // actuator moves to immediately; `uEff` is that same output after the dead-time
 // delay, i.e. what actually reaches the plant (so a process visual can show the
 // valve slam open on `u` while PV, driven by `uEff`, doesn't budge for `dead`
-// seconds). Both arrays are aligned with `t`/`pv`. The chart reads none of
-// these; they exist for the tuner's live process visualization.
+// seconds). Both arrays are aligned with `t`/`pv`. No caller reads these
+// today; the tuner's picture is driven by createPidLoop. Kept so the
+// result's shape is unchanged.
 function simulatePid(proc, Kc, rep, rate) {
     const N    = 600;
     const dt   = proc.win / N;
@@ -129,8 +140,230 @@ function simulatePid(proc, Kc, rep, rate) {
 // Format a duration in seconds for one of the PID readouts. Switches to
 // minutes-and-seconds past 100 s so a 4-minute settling time reads as
 // "4:23 min" rather than "263 s". Pure helper, no DOM / no Units.
+// Rounds FIRST, then splits: splitting first printed 119.6 s as "1:60 min"
+// (codebase-issues #370). Over every value simulatePid can feed it the
+// two orders agree, so the PID Basics strings cannot change
+// (tests/pid-engine.spec.js pins that). No hours form: a long session
+// reads "134:20 min".
 function fmtDur(sec) {
-    if (sec < 100) return Math.round(sec) + ' s';
-    const m = Math.floor(sec / 60), s = Math.round(sec - m * 60);
+    const r = Math.round(sec);
+    if (r < 100) return r + ' s';
+    const m = Math.floor(r / 60), s = r - m * 60;
     return s ? `${m}:${String(s).padStart(2, '0')} min` : `${m} min`;
+}
+
+// ── Sensor noise (the tuner only) ─────────────────────────────────────
+// Per-equipment noise in the reading the controller acts on, in the
+// scene's canonical unit. Each row: `typ` is the Typical (middle) stop's
+// standard deviation and `rough` the far end's; Clean is typ/2 and Noisy
+// (typ + rough)/2. `tauN` (s) is the first-order lag the white noise runs
+// through — the sensor's own smoothing, so duct static is quick fuzz and
+// the temperatures wander. `q` is the input step every reading lands on
+// above Perfect. `cap` bounds the noise so the owner's own limits for
+// what a healthy loop shows hold by construction (bound = clamp + q/2):
+//   fast  — typical inside ±0.1 in. w.c., nothing reaches ±0.5;
+//   med   — no stop past ±1 °F;  vhigh — nothing reaches ±3 °F;
+//   slow  — well inside his ±1 °F in the zone (at most ±0.5).
+// The figures are judgement anchored on published sensor and controller
+// data (no source measures this noise directly), cut back where his
+// figures demand: med rough 0.5 → 0.2, slow rough 0.3 → 0.1, vhigh
+// typical 0.15 → 0.1 and rough 1.0 → 0.5. Where each cell comes from is
+// in codebase-issues #370's resolution; tests/pid-engine.spec.js pins the
+// limits.
+const PID_NOISE = {
+    fast:  { typ: 0.015, rough: 0.05, tauN: 1,   q: 0.005, cap: 0.25 },   // in. w.c.
+    med:   { typ: 0.1,   rough: 0.2,  tauN: 60,  q: 0.1,   cap: 0.9  },   // °F
+    slow:  { typ: 0.05,  rough: 0.1,  tauN: 420, q: 0.1,   cap: 0.45 },   // °F
+    vhigh: { typ: 0.1,   rough: 0.5,  tauN: 60,  q: 0.1,   cap: 2.5  },   // °F
+};
+const PID_NOISE_STOPS = ['perfect', 'clean', 'typical', 'noisy', 'rough'];
+
+// The noise at one stop of the adjuster: null at stop 0 (Perfect — no
+// noise and no quantization), otherwise { sd, tauN, q, clamp }. Throws on
+// an unknown equipment key or a stop that is not an integer 0–4.
+function pidNoiseSpec(key, stop) {
+    const row = Object.prototype.hasOwnProperty.call(PID_NOISE, key) ? PID_NOISE[key] : null;
+    if (!row) throw new Error('pidNoiseSpec: unknown equipment "' + key + '"');
+    if (!(Number.isInteger(stop) && stop >= 0 && stop < PID_NOISE_STOPS.length)) {
+        throw new Error('pidNoiseSpec: stop must be an integer 0–4, got ' + stop);
+    }
+    if (stop === 0) return null;
+    const sd = [0, row.typ / 2, row.typ, (row.typ + row.rough) / 2, row.rough][stop];
+    return { sd, tauN: row.tauN, q: row.q, clamp: Math.min(5 * sd, row.cap) };
+}
+
+// A small seedable random source (mulberry32): returns a function giving
+// values in [0, 1), the same sequence for the same seed, so a test can
+// reproduce a noisy run exactly. The page seeds it once from Date.now().
+function pidRandom(seed) {
+    let a = seed >>> 0;
+    return function () {
+        a = (a + 0x6D2B79F5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+// ── The continuous stepping loop (the tuner only) ─────────────────────
+// The same plant and controller arithmetic as simulatePid, one sample at a
+// time, with state that persists: a movable setpoint, a load, and sensor
+// noise. Bound to one proc (its dt and dead-time queues depend on it); an
+// equipment change makes a new loop.
+//
+//   createPidLoop(proc, { random? }) → loop
+//     read:  dt (= proc.win/600), n (samples stepped), pv (true process),
+//            meas (the reading), u (commanded output), uEff (output after
+//            the dead time), gatePaused (samples the braking test paused)
+//     write: Kc, rep (repeats/min), rate (min), sp, loadPct (extra output %
+//            the load needs; one Add load press = +10)
+//     loop.setNoise(spec | null)  spec from pidNoiseSpec; resets the noise
+//     loop.settleAt(sp)           equilibrium at sp under the current load
+//     loop.step()                 one sample
+//
+// Differences from simulatePid, each on purpose:
+//   - the integral is kept as an output contribution (iOut), so a gain
+//     change mid-run does not bump the output;
+//   - the reading carries lagged, clamped, quantized noise;
+//   - the anti-windup braking test reads the controller's own reading, as
+//     a real controller must (with noise and rate turned up, the noise
+//     itself trips it part of the time — the tuner's modelling note says
+//     so);
+//   - a load change reaches the process through the same dead time as the
+//     output.
+// From rest with no noise and no load it reproduces simulatePid's pv, u
+// and uEff to within 1e-6 (tests/pid-engine.spec.js pins it).
+function createPidLoop(proc, opts) {
+    opts = opts || {};
+    const random = typeof opts.random === 'function' ? opts.random : Math.random;
+    const dt = proc.win / 600;
+    const deadSteps = Math.max(0, Math.round(proc.dead / dt));
+    let spec = null;
+    let nz = 0;
+    let iOut = 0;
+    let pvPrev = proc.bias, measPrev = proc.bias;
+    const uQ = new Array(deadSteps).fill(0);
+    const lQ = new Array(deadSteps).fill(0);
+
+    const loop = {
+        dt,
+        n: 0,
+        pv: proc.bias,
+        meas: proc.bias,
+        u: 0,
+        uEff: 0,
+        gatePaused: 0,
+        Kc: 2,
+        rep: 0.5,
+        rate: 0,
+        sp: proc.sp,
+        loadPct: 0,
+    };
+
+    loop.setNoise = function (s) {
+        spec = s || null;
+        nz = 0;
+    };
+
+    loop.settleAt = function (sp) {
+        loop.sp = sp;
+        const u = Math.max(0, Math.min(100, (sp - proc.bias) / proc.kproc + loop.loadPct));
+        loop.u = u;
+        loop.uEff = u;
+        iOut = u;
+        uQ.fill(u);
+        lQ.fill(loop.loadPct);
+        loop.pv = sp;
+        pvPrev = sp;
+        loop.meas = sp;
+        measPrev = sp;
+        nz = 0;
+    };
+
+    loop.step = function () {
+        // 1–2. the reading: true process + lagged, clamped noise, quantized
+        let meas = loop.pv;
+        if (spec) {
+            const a = Math.exp(-dt / spec.tauN);
+            let g = 0;
+            for (let i = 0; i < 6; i++) g += random();
+            g = (g - 3) / Math.sqrt(0.5);
+            nz = a * nz + Math.sqrt(1 - a * a) * spec.sd * g;
+            nz = Math.max(-spec.clamp, Math.min(spec.clamp, nz));
+            meas = loop.pv + nz;
+            if (spec.q > 0) meas = Math.round(meas / spec.q) * spec.q;
+        }
+        // 3–4. the controller, on the reading
+        const Td = loop.rate * 60;
+        const e = (loop.sp - meas) / proc.range * 100;
+        const P = loop.Kc * e;
+        const D = -loop.Kc * Td * (meas - measPrev) / dt / proc.range * 100;
+        const u = Math.max(0, Math.min(100, P + iOut + D));
+        // 5. conditional integration — simulatePid's two tests, on the reading
+        const intoRail = (u >= 100 && e > 0) || (u <= 0 && e < 0);
+        const braking = D * e < 0 && Math.abs(D) > 2;
+        if (!intoRail && !braking) iOut += loop.Kc * (loop.rep / 60) * e * dt;
+        if (braking) loop.gatePaused++;
+        // 6. the output and the load both pass through the dead time
+        uQ.push(u);
+        const uEff = uQ.shift();
+        lQ.push(loop.loadPct);
+        const lEff = lQ.shift();
+        // 7. the plant
+        measPrev = meas;
+        pvPrev = loop.pv;
+        loop.meas = meas;
+        loop.u = u;
+        loop.uEff = uEff;
+        loop.pv = loop.pv + dt * (-(loop.pv - proc.bias) + proc.kproc * (uEff - lEff)) / proc.tau;
+        loop.n++;
+        return loop;
+    };
+
+    return loop;
+}
+
+// ── "Since the last change" (the tuner only) ──────────────────────────
+// The two readouts that count from the last load, setpoint or tuning
+// change, judged on the TRUE process (only a simulator can see it; a
+// verdict on a noisy reading would flap).
+//
+//   createPidSince(proc, dt) → s
+//     s.push(pvTrue, sp)  once per step taken after the change: pvTrue is
+//                         the true process BEFORE that step, sp the
+//                         setpoint in force
+//     s.n                 steps pushed
+//     s.read() → { peak, state, sec }
+//       peak   largest |pvTrue − sp| pushed (0 before the first)
+//       state  'none'        nothing pushed yet
+//              'outside'     the last push was outside the ±2 % band
+//              'inside'      inside, but for less than tau + dead
+//              'never-left'  inside long enough, and never outside
+//              'back'        otherwise; sec = when it came back inside
+// The band is 2 % of the scene's nominal step, so it does not move on a
+// setpoint nudge. A 'back' verdict is withdrawn if the process leaves the
+// band again — on a hunting loop that is the point of the tile.
+function createPidSince(proc, dt) {
+    const band = 0.02 * Math.abs(proc.sp - proc.bias);
+    const hold = proc.tau + proc.dead;
+    let peak = 0;
+    let lastOut = null;
+    let outNow = false;
+    const s = { n: 0, band };
+    s.push = function (pvTrue, sp) {
+        const d = Math.abs(pvTrue - sp);
+        if (d > peak) peak = d;
+        if (d > band) { lastOut = s.n; outNow = true; } else outNow = false;
+        s.n++;
+    };
+    s.read = function () {
+        if (s.n === 0) return { peak: 0, state: 'none', sec: null };
+        if (outNow) return { peak, state: 'outside', sec: null };
+        const insideFor = (s.n - (lastOut === null ? 0 : lastOut + 1)) * dt;
+        if (insideFor < hold) return { peak, state: 'inside', sec: null };
+        if (lastOut === null) return { peak, state: 'never-left', sec: null };
+        return { peak, state: 'back', sec: (lastOut + 1) * dt };
+    };
+    return s;
 }
