@@ -3076,3 +3076,63 @@ Dispositions (the assistant's, not his words):
 - **What comes next is his.** On Dec 14 he wrote "I want to build
   more levels but I think I'd rather launch first". The launch is
   done. No level is started until he says which.
+
+## 47. The PID tuner is next, and three answers from the job *(2026-12-15, evening)*
+
+After the day's run (section 46) the board had two lines under *Your
+turn*: what comes next, his pick of three (more levels for Find a
+Fault, a quiz for the Air Balancing lesson, or the PID tuner mockup);
+and three short questions from the job, put to him in case he wanted
+his drill idea tried on the two drills that are still short. He
+answered both in one message, quoted whole, typos his.
+
+> 1. Let's work on the improved PID tuner next, I want to come back
+> to Find a Fault after some time away to really consider what I want
+> for the next levels. 2. a. We (controls contractor) take
+> responsibility for what a unit does when we swap a controller and
+> ensure everything is back in auto before we walk out. b. I override
+> flow set point if I have to, but alot of programs including my own
+> have a way to override to min flow with a bool point, so I mostly
+> do that. c. Quick issues can be corrected same day, especially if
+> there's multiple people on the job, other issues require a return
+> visit.
+
+The three questions, as the board put them: (a) "On a swap in an
+occupied building, does the operator usually run the unit in Hand
+while the controller is out, and who puts it back in Auto?" (b) "When
+the balancer needs a VAV box at max or min, do you override its flow
+setpoint or force its damper, and is it you or the balancer who does
+it?" (c) "When a commissioning agent is watching your functional
+test and a step fails, do you fix it and run it again on the spot,
+or does it go on a list for a return visit?"
+
+Dispositions (the assistant's, not his words):
+
+- **The PID tuner is next.** Read as the third of the board's five,
+  his idea of 2026-11-30 (section 33): a continuous graph in place of
+  the looping one, with a load control. As that section has it, he
+  is shown a rough mockup first, and the live simulator does not
+  change until he has seen it.
+- **Find a Fault waits.** No level is designed, started or asked
+  about until he raises it.
+- **(a), a controller swap.** His statement is about responsibility
+  and about leaving in Auto. It does not say who runs the unit, or
+  how, while its controller is out, and the page does not either.
+  Placed in `education/controls-commissioning.html`, in the section
+  on overrides, where it carries that section's two rules over to a
+  controller swap.
+- **(b), holding a box for the balancer.** His own practice: mostly
+  a binary point that overrides the box to minimum flow, which he
+  says a lot of programs have, his own among them, and an override
+  of the flow setpoint if he has to. He did not say a damper is
+  never forced, and the page does not say so. Placed in
+  `education/air-balancing.html`, under the box's three setpoints.
+- **(c), a step that fails in front of a commissioning agent.** It
+  depends on the issue: quick ones the same day, the others a return
+  visit. Placed in `education/controls-commissioning.html`, beside
+  the issues log. That any still open at turnover go on that log is
+  the lesson's own rule.
+- **The drills.** By answering he is read as wanting his drill idea
+  (section 46) tried on Controller Swap and Surviving Your First
+  Months. A question may rest on these sentences now that they are
+  on a page. Either drill may still stop short.
