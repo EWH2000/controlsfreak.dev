@@ -4129,3 +4129,24 @@ do not hold. Until then no quiz question is keyed on the note. Not
 changed in PR #720, which is a launch and its record.
 
 Open.
+
+### 111. bacnet-mstp.html gives two outcomes for a pair swapped at one device, and for an end-of-line switch on in mid-trunk *(flagged 2026-12-15, by a blind reader of the design for a mock-up built from the lesson)*
+
+`education/bacnet-mstp.html` says of a swapped pair that "One swapped
+device can drag the whole segment down, not just itself", and its
+symptom table then lists "+/− swapped at its terminals" under "One
+device never appears, everything else fine". The same table row puts
+"its EOL switch flipped on mid-trunk" under the one-device symptom,
+while the row "Whole trunk dead or garbage" lists "no termination at
+all, or three of them". A reader can take either outcome from the
+page for each fault. The first sentence says "can", so the two are
+not flatly opposed; what the page does not say is which a tech
+should expect, or what decides it.
+
+Which one a tech sees is a field question, and it has been put to
+the owner on the mock-up of the level on the clock (rulings section
+51). Until he answers, the lesson stands as it is. When he does,
+re-read the sentence and both table rows against his answer and
+against Find a Fault's rules.
+
+Open.
