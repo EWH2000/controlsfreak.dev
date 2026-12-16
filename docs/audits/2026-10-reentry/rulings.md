@@ -3136,3 +3136,155 @@ Dispositions (the assistant's, not his words):
   (section 46) tried on Controller Swap and Surviving Your First
   Months. A question may rest on these sentences now that they are
   on a page. Either drill may still stop short.
+
+## 48. He pokes the PID tuner mockup: "almost exactly what I had in mind", four picks and two more ideas *(2026-12-15, late evening)*
+
+The mockup that section 47 led to went onto his hub that evening: a
+standalone page, not in the repository, with the continuous graph
+and the load control of his 2026-11-30 idea (section 33) and three
+questions for him at the bottom. He poked it and wrote, quoted
+whole:
+
+> I just played with the mockup and I'm quite impressed. It's almost
+> exactly what I had in mind and I like the sensor noise idea. Maybe
+> also load simulation throughout a 24 hour cycle with occ, outdoor
+> air temp, etc.
+
+The assistant then put four questions to him, each with options to
+pick. The questions, and his answer to each:
+
+1. "You have now seen the PID tuner mock-up on your hub
+   (command.home.arpa/cfboard/pid-continuous/) and said it is almost
+   exactly what you had in mind. What should the next run build?" He
+   picked "The live tuner, as mocked (Recommended)", which the
+   question described as: "The real PID Tuning Helper page gets the
+   continuous chart, the load control and sensor noise. Your 24-hour
+   idea comes after, as its own mock-up for you to poke first." The
+   options he did not pick were "Live tuner, plus the fan fix" and
+   "Mock up the day cycle first".
+2. "On the mock-up the load control has three buttons side by side
+   so you could compare them: Add load, Subtract load and Disturb
+   load. Which stay on the real tuner?" He picked "Add and
+   Subtract".
+3. "You wrote that you like the sensor noise idea. On the mock-up it
+   is a switch that starts off. How should the real tuner carry it?"
+   He picked none of the three options and wrote his own answer,
+   typos his:
+
+   > Can we make it an adjustable, from perfect with industry
+   > standard standard the middle. You may have to spin up a research
+   > agent to confirm magnitude of sensor noise, I want the sim to be
+   > as realistic as possible. Any objections?
+
+4. "Your new idea, load through a 24-hour cycle with occupancy and
+   outdoor air temperature: which of these is closer to what you
+   picture?" The options were "A day's trend, played fast",
+   "Drifting while you tune" and "Both". He picked "Both".
+
+A few minutes later he added, quoted whole:
+
+> And per Q4 both should be toggleable. We should also consider
+> tucking away settings so the sim can be capable without feeling
+> too overwhelming to a newcomer or busy to a pro/at a glance.
+
+Dispositions (the assistant's, not his words):
+
+- **The live tuner is rebuilt as mocked, next.** His pick in
+  question 1 is read as his word for the next run. It is a change to
+  an existing page, so it merges behind the usual gate. The option
+  that also fixed the fan scene and gave each piece of equipment its
+  own tunings was offered and not picked, so both wait
+  (`docs/codebase-issues.md` #340 and #370).
+- **"almost exactly".** He did not say what the "almost" is. It was
+  asked, not guessed; his answer is in section 49.
+- **The load control** is Add load and Subtract load. Disturb load
+  goes.
+- **Sensor noise becomes an adjuster.** Read as: in place of the
+  switch, a control that runs from a perfect sensor up, with the
+  usual amount in the middle. To "Any objections?" the assistant
+  answered none, with one caveat: no single industry figure exists,
+  because the size depends on the sensor, so the middle is to be
+  what is typical for that sensor on each piece of equipment. A
+  research agent was started, as he suggested, on published figures
+  (datasheets and standards, no forums). Where those are thin his
+  own trends are asked for; a figure with no source does not ship as
+  field practice.
+- **"I want the sim to be as realistic as possible"** is read as a
+  standing direction for the tuner, wider than the noise question.
+- **The 24-hour load cycle** is a new idea of his, hedged with
+  "Maybe". Both forms are wanted, each with its own toggle. It gets
+  a mockup of its own after the live rebuild, which is what his pick
+  in question 1 says.
+- **Tucked-away settings.** Read as a direction for the rebuild and
+  for what follows it: the first screen stays simple, and the
+  controls a newcomer does not need (the noise adjuster, later the
+  day-cycle toggles) sit behind a disclosure. "consider" is his
+  word; the layout is shown to him, not assumed.
+- **The readouts** question on the mockup ("Since the last change")
+  was not answered. They stay as mocked; that is the assistant's
+  call.
+
+## 49. Three answers on the tuner: the "almost", a healthy duct static reading, and what drives the load *(2026-12-15, late evening)*
+
+After section 48 the assistant asked him three things in the
+session:
+
+1. "What is the "almost" in "almost exactly what I had in mind"? One
+   line is enough."
+2. "On a healthy system, about how far does a duct static reading
+   bounce around its setpoint on your trends? And a discharge-air
+   temperature? Your trends beat published figures where those are
+   thin."
+3. "For the day cycle, what moves the load most from hour to hour on
+   your jobs: occupancy start, outdoor air temperature, sun,
+   something else? This one can wait."
+
+He answered in one message, quoted here with one clause left out at
+the mark, typos his:
+
+> The "almost" is covered by the additions we are discussing, plus
+> maybe some optional ascetic work at the end. On a healthy system,
+> if I see anything more than. ±0.1in/wc I'm saying we either have a
+> very noisy sensor if fan speed is constant, ir bad PID tuning if
+> only when changing speed. Anything over ±0.5in/wc becomes a major
+> concern to me. I would override fan speed and watch static
+> pressure movement as a cheap test. Not needed for the sim but a
+> good line to have recorded. […] the biggest load depends on time
+> of year alot, which may be something else to consider
+> (winter/summer load) but I'd say due to the 100 degree F swings we
+> see throughout the year here and even the 30 degree swings you can
+> see in a day I gotta say OAT.
+
+Dispositions (the assistant's, not his words):
+
+- **The "almost"** is no hidden gap. It is the additions already
+  under discussion (section 48), plus optional work at the end that
+  he spells "ascetic" and the assistant reads as "aesthetic". No
+  missing feature is to be invented for it.
+- **A healthy duct static reading**, in his practice, stays within
+  ±0.1 in. w.c. More than that at constant fan speed he puts down to
+  a very noisy sensor; more than that only while the speed changes,
+  to bad PID tuning. Over ±0.5 in. w.c. is a major concern to him.
+  These are his figures from the job, not a standard's.
+- **For the tuner's noise adjuster** the supply-fan scene is scaled
+  against those figures: the middle of the adjuster keeps the
+  reading inside ±0.1 in. w.c. and the top end stays under ±0.5.
+  The scaling is the assistant's; where a published figure
+  disagrees with his, his governs for that scene.
+- **His cheap test**, overriding the fan speed and watching the
+  static pressure move, is recorded here as he asked. He said it is
+  not needed for the sim, so it stays out of the tuner. It is his
+  practice in his words, so a lesson may carry it at the size he
+  said it; none does yet.
+- **Discharge-air temperature.** He gave no figure. The question is
+  put to him again on the board, and until he answers those scenes
+  rest on published figures, marked as published.
+- **The research agent** he suggested reported the same evening. It
+  found no published measurement of sensor noise by itself for any
+  of the four loops. The figures it did find for a well-tuned duct
+  static loop, from one field paper, sit inside his ±0.1 in. w.c.
+- **The day cycle.** Outdoor air temperature is the driver he
+  names. The time of year, winter against summer, is his "something
+  else to consider" and goes to that idea's mockup as a possible
+  choice, not as a decision.
+

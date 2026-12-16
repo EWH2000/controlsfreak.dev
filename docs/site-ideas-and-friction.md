@@ -2496,7 +2496,7 @@ only Medium and Slow are warming loops (°F). All three ARE
 reverse-acting (more output raises PV), so the shipped aside names
 reverse action and drops the "heating loops" wording.
 
-### PID tuner — a continuous graph and a "disturb load" control *(idea, owner 2026-11-30; third of the board's next five, a mockup first)*
+### PID tuner — a continuous graph and a "disturb load" control *(idea, owner 2026-11-30; mocked up and seen by him 2026-12-15; the live rebuild is next)*
 
 His words: "The main idea is instead of a looping graph, a
 continuous graph would feel more realistic, there would be a
@@ -2504,9 +2504,44 @@ continuous graph would feel more realistic, there would be a
 to revisit the PID tuner as stated on the menu" and "may want
 additional rework there". What the board's menu had stated: make
 the tuner's scenes behave like the loops they name, the fan scene
-first (codebase-issues #340 has the measurements). Nothing is
-designed yet. The assistant's plan is a rough
-mockup for him before any change to the live simulator.
+first (codebase-issues #340 has the measurements).
+
+**A rough mockup was built on 2026-12-15**, on his word that the
+tuner is next (rulings section 47). It is on his hub, not in the
+repository and not on the site; the live simulator is unchanged
+until he has seen it. The chart keeps running and scrolls, with Add
+load, Subtract load and Disturb load side by side so he can choose,
+an output strip under the chart, and readouts that count from the
+last change. What the build measured and what its reviewers found
+are in codebase-issues #370. The short of it: a continuous graph
+does not by itself fix the fan scene, where a hotter tuning only
+ever answers a load change better until the sensor is given noise.
+
+**He looked at it the same evening** (rulings section 48) and wrote
+that it is "almost exactly what I had in mind". On his picks the
+live tuner is to be rebuilt as mocked, with Add load and Subtract
+load and, in place of the noise switch, an adjuster that runs from a
+perfect sensor up. The fan scene and a set of tunings for each piece
+of equipment are left for a later pass. He also asked to "consider
+tucking away settings so the sim can be capable without feeling too
+overwhelming to a newcomer or busy to a pro/at a glance". The
+"almost" is, in his words, "covered by the additions we are
+discussing, plus maybe some optional ascetic work at the end"
+(rulings section 49, which also holds his figures for a healthy duct
+static reading).
+
+### PID tuner — load through a 24-hour cycle *(idea, owner 2026-12-15; a mockup of its own after the live rebuild)*
+
+His words, after poking the continuous-graph mockup: "Maybe also
+load simulation throughout a 24 hour cycle with occ, outdoor air
+temp, etc." Asked which form he pictured, a load that drifts in the
+background while the reader tunes or a fast day to run and read as a
+trend, he picked both, and added: "both should be toggleable".
+Asked what moves the load most, he named outdoor air temperature
+("I gotta say OAT") and said the time of year "may be something else
+to consider (winter/summer load)" (rulings section 49). Nothing is
+designed yet. [future: a mockup on his hub first, as with the
+continuous graph]
 
 ### PID tuner — live process visualization + tune-it-blind spoiler *(shipped 2026-06-08)*
 *The interactive home hero sells a live loop, then links to the tuner —

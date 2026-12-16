@@ -18571,3 +18571,202 @@ final head:
   question's `learnMore` links the top of the page.
 
 Open, LOW.
+
+### 369. The eleventh quiz wave: the owner's three field answers reach two drills *(noticed 2026-12-15 by the lanes' drafters and reviewers and at assembly; each LOW)*
+
+PR #723 adds three drill questions that rest on the field answers
+the owner gave on 2026-12-15 (rulings section 47; the sentences went
+into two lessons in PR #722). Surviving Your First Months goes from
+14 questions to 15. Controller Swap goes from 12 to 14 and stops
+there on purpose. All three are in his frame of a day beside one
+person (rulings section 46).
+
+**What ran.** Counted from the run journal: 3 drafted and 3 kept, no
+cut. 8 agents, all on Opus: 2 drafters, 4 reviews and 2 fixers. The
+Surviving Your First Months lane was clean on its first read. The
+Controller Swap lane took three reads, with one must-fix in each of
+the first two, both on `balancer-holds-damper-runs-backwards`:
+
+- Its readout showed a change that a backwards actuator on a flow
+  loop does not make. Reversed action turns the loop into positive
+  feedback, so the box sticks at whichever end it reaches first
+  while the setpoint stays between the shut and wide-open flows;
+  with the wide-open flow above the maximum setpoint it would have
+  stayed wide open at both holds. The wide-open flow now sits under
+  the maximum setpoint, so the record's swing from one end to the
+  other is what the loop would do.
+- Its explanation opened by telling the reader to read the box's
+  own flow before doubting the measurement, the opposite order from
+  `education/air-balancing.html`. The sentence was deleted.
+
+The last reads returned 14 evidence rows for the three questions;
+each quote was found in the cited lesson at assembly. Six specs
+passed on the final text with the two drill pages' smoke tests, 181
+tests in all. Each question was rendered at 390 wide, question and
+reveal.
+
+**Why Controller Swap stops at 14.** The drafter reported that every
+candidate for a third new question repeated another bank's key:
+copper against code during the swap, a BO common never fed, an
+inverted binary input, a duplicate or default MAC, a leftover
+override against Hand the morning after, the minimum as a
+ventilation floor, and a K back-solve that restates the Air
+Balancing worked example. Under 15 on 2026-12-15: `modbus-decoding`
+(10, on purpose) and `controller-swap` (14).
+
+**Changed at assembly, after the lanes' last reads.** The prompt's
+word and the explanation's last clause were the assistant's, from
+the lane reviewers' notes, and the page links were the assistant's,
+from the drafters' notes. The changes to the choices, and "a check"
+for "the check", came from the PR's blind read. A confirming read
+then found the three questions clean and two record lines wrong,
+one on the board and one in this entry; both were corrected with
+its text. What changed:
+
+- `prove-auto-before-walking-out`: the prompt asked what proves the
+  fan is back under the new controller's "command"; it now says
+  "control". The keyed choice was also the only one to use the
+  readout's two words, "command" and "status"; the priority-array
+  and freeze-stat choices now use one each. The explanation's last
+  clause said the check "proves it", which read as every override
+  being gone; it now calls it a check that proves the switch is back
+  in Auto.
+- `failed-steps-in-front-of-the-agent`: the choice in which both
+  failures wait for one return visit and both go on the issues log
+  was arguably right, since the lesson says a quick issue "can be"
+  corrected the same day, not that it must be. In that choice only
+  the actuator now goes on the log, and the explanation says why
+  that is wrong: an input left for a visit after turnover is open at
+  turnover too.
+- `balancer-holds-damper-runs-backwards`: the keyed choice was the
+  only one to quote a figure from the record; the unpowered-actuator
+  choice now quotes one as well.
+- `practice/controller-swap.html` gains Start/Stop Commands and
+  Controls Commissioning in its related lessons, and
+  `practice/surviving-first-months.html` gains Controls
+  Commissioning: the new questions' `learnMore` links go there and
+  the pages did not name those lessons.
+- The Surviving Your First Months lane's commit message read as if
+  the owner's answer included the rule that open items go on the
+  issues log. That rule is the lesson's. The commit was re-created
+  on the wave branch with the same change to the bank and a
+  corrected message.
+
+**Leftovers, not fixed:**
+
+- `failed-steps-in-front-of-the-agent` turns on whether the
+  actuator goes on the log. No choice is wrong only for leaving the
+  quick input to the return visit, since the lesson says a quick
+  issue "can be" corrected the same day, not that it must be.
+- The same question shares its log half with
+  `checkout-record-is-the-deliverable` in the Controls Commissioning
+  bank. A later wave on that bank should not add the same-day
+  against return-visit split.
+- `prove-auto-before-walking-out` and the older
+  `points-read-is-not-commissioned` have near-identical set-ups, and
+  under random order each explanation points toward the other's key.
+- Its explanation calls a status that stays ON after an OFF command
+  "the split that is Hand's signature". A relay coil fed from the
+  hot leg or a welded contact gives the same split.
+- In `balancer-holds-damper-runs-backwards` the box's wide-open flow
+  (860 CFM) is under its maximum setpoint (900). The loop behaviour
+  needs it; a sharp reader may ask why the box cannot make its
+  maximum.
+- The render script's ASCII check flags the middle dot and the
+  superscript three in that question's snippet. Both are inside the
+  bundled mono face's range and older snippets on `main` use both.
+- `practice/surviving-first-months.html`'s intro says no single
+  education page covers all of this "yet", which reads as a promise.
+- Four smaller notes from the lane reads: the balancer prompt could
+  say "modulating" (raised twice); that question is tagged
+  `software` where the cause it names may be wiring; 120 CFM through
+  a nearly shut damper is high leakage, about 14 % of the 860
+  wide-open flow; and the operator question applies the lesson's
+  "back in Auto" to the HOA switch, where the lesson's paragraph is
+  about released overrides.
+- The balancer record is one valid path, not the only one. Its
+  minimum hold ends wide open only if the box enters that hold above
+  200 CFM. A box that a higher setpoint had already driven shut
+  would stay shut at both holds.
+- In the balancer question the keyed choice is now the only one
+  that uses the word "damper". The confirming read judged that no
+  tell, since each other choice echoes a word of its own.
+
+Open, LOW.
+
+### 370. The PID tuner's continuous-graph mockup: what it measured, and a duration bug in `fmtDur` *(noticed 2026-12-15 while building the mockup for rulings section 47; the mockup is not in the repository)*
+
+On the owner's word that the PID tuner is next, a rough mockup of
+his idea (a continuous graph instead of the looping replay, with a
+load control) was built as a standalone page and put on his hub. No
+file of the site changed for it. It reuses `scripts/pid-engine.js`
+unchanged and adds a small loop that steps the same process one
+sample at a time. This entry keeps what the build found, for the
+rework of `simulators/pid-tuner.html` that follows his look at it.
+
+**The stepping loop matches the engine.** From rest, across the four
+scenes, the four presets and three rate settings (48 cases), the
+worst difference between the stepping loop and `simulatePid` was
+1.87e-9 in process variable or output.
+
+**A continuous graph does not fix #340.** A load step that needs
+10 % more output, applied at steady state with a perfect sensor:
+
+- Supply fan: Sluggish peaks 12.8 % of the step away and had not
+  returned to the ±2 % band after six chart widths; Decent PI
+  returns after 346 s; Aggressive after 31 s; Too Hot after 3 s.
+  No tuning crosses setpoint. A hotter tuning only looks better.
+- 2-way valve: Sluggish had not returned; Decent PI 354 s;
+  Aggressive 42 s; Too Hot 18 s.
+- Radiator: Sluggish 5,024 s; Decent PI 420 s; Aggressive and Too
+  Hot never settle (a sustained swing).
+- Reheat coil: Sluggish had not returned; Decent PI 340 s;
+  Aggressive and Too Hot swing without settling.
+
+With sensor noise of 0.2 % of span (one standard deviation) and no
+load change, the output's swing on the fan is 0.6 % for Sluggish,
+2.2 % for Decent PI, 6.8 % for Aggressive and 16.5 % for Too Hot.
+Noise is what makes a hot fan tuning cost something in this model.
+The mockup carries it as a switch, off by default and labelled as
+the assistant's extra. The presets are still one set for every
+scene, as #340 records.
+
+**What two blind reads found untrue on screen, fixed before he saw
+it:** a "back inside" time shown whenever the trace was passing
+through the band, even while hunting (it now waits one lag plus the
+dead time, and a confirming read found a shown time can still be
+withdrawn on some hunting paths); a duration printed as "1:60 min"
+(next heading); and a "Try this" step that was false with noise left
+on from the step before.
+
+**`fmtDur` can print "1:60 min".** `html/scripts/pid-engine.js`
+splits minutes from seconds before it rounds the seconds:
+`fmtDur(119.6)` returns "1:60 min" and `fmtDur(179.7)` "2:60 min".
+No live page reaches it today. Checked by script: for each of the
+four scenes, every settling time the engine can report (a multiple
+of that scene's sample step, up to its window) prints well-formed.
+`simulators/pid-tuner.html` and `education/pid-basics.html` are the
+callers. A continuous tuner would reach it, since its durations are
+not bound to one window. The fix is to round first.
+
+**Model points a controls tech would notice, for the rework:**
+
+- With noise off, a tuning past the loop's limit sits exactly on
+  setpoint until something disturbs it. A real loop that hot hunts
+  on its own.
+- The load enters through the lag only and skips the dead time, so
+  on the reheat coil the process variable starts to move the moment
+  the load changes.
+- The fan scene has no drive ramp and no interaction with the boxes
+  (#340; the owner's words on what makes it hunt are in rulings
+  section 21.6).
+- With noise on and rate above zero, the engine's anti-windup gate
+  trips on the noise and pauses the integral on a share of samples.
+- Each scene runs at its own multiple of real time so that one chart
+  width takes about 20 s, so a radiator and a fan look equally quick.
+
+The owner looked at the mockup the same evening; his words and his
+four answers are in rulings section 48.
+
+Open. The `fmtDur` fix is LOW and can ride with the tuner's rework.
+
