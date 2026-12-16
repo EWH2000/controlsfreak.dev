@@ -18871,7 +18871,7 @@ Open. The `fmtDur` fix is LOW and can ride with the tuner's rework.
   presets ship with rate 0. The page's modelling note discloses it,
   and *braking is judged on the reading…* pins the counts. No second
   entry is opened for the gate.
-  *(Update, 2026-12-16, the second pass of #340: Decent PI is now set
+  (Update, 2026-12-16, the second pass of #340: Decent PI is now set
   per equipment, so the counts above are the old 2 / 0.5 tuning's. The
   pin was re-cut at a fifth of each rate slider: at Typical on the
   twelve test seeds the new Decent PI pauses on 887–959 of 3,600
@@ -18879,11 +18879,11 @@ Open. The `fmtDur` fix is LOW and can ride with the tuner's rework.
   none on the reheat coil; with a perfect sensor, none. Higher up the
   fan's rate slider the pause now trips without noise: at 0.07 min the
   new Decent PI pauses on 1,597 of 3,600 samples with a perfect sensor
-  and does not come back. The pin is now* braking is judged on the
+  and does not come back. The pin is now *braking is judged on the
   reading: with a little rate the noise trips the pause, far more on
-  the fan*, and the Typical-noise pin named above is now* Too Hot
+  the fan*, and the Typical-noise pin named above is now *Too Hot
   starts on its own at Typical and can wait at Perfect, on every
-  scene*.)*
+  scene*.)
 - Each scene still runs at its own multiple of real time, one chart
   width every 20 s.
 - **Settling Time now asks the response to hold past the window.**
@@ -19023,3 +19023,26 @@ a slider moves, and an equipment change then carries the hand-set
 numbers instead of setting a named tuning. Pinned by *changing
 equipment keeps a named tuning and carries a hand-set one* in
 `tests/pid-tuner-live.spec.js`.
+
+### 375. On a hunting loop the PID tuner rebuilds the scene's flow particles several times a second *(noticed 2026-12-16 while profiling the tuner's second pass; LOW, older than that pass)*
+
+`writeFlowDensity` in `html/simulators/pid-tuner.html` maps the
+controller output to one of three particle densities (below 20 %, 20 to
+55 %, above 55 %) and, whenever the band changes, rewrites
+`data-flow-density` and calls `FlowEngine.refreshPath`, which replaces
+the scene's particle pool. A loop that hunts across the output's range
+crosses those edges on every swing. Measured on the built page at
+1920 × 1080, counting `refreshPath` calls over 5 s with the loop
+running: the fan on Decent PI 0; the fan on Too Hot 13 (about 2.6 a
+second), and none of its particles at the end of the 5 s was there at
+the start; the reheat coil on Too Hot 6. The reheat coil's case is as
+old as the continuous tuner; the second pass makes the fan hunt, with
+a swing about every second and a half, so the fan now does it too. Two
+consequences: the duct's particles restart from new positions at each
+rebuild, which a reader may see as a flicker; and `npm run
+perf-profile`'s liveness probe, which compares the same elements
+between two samples, finds no in-content particle present in both, so
+a profile of the fan on Too Hot reports only the gutter's liveness.
+**Fix shape:** hysteresis on the band edges, or a density change that
+does not rebuild the pool; either is a look to judge on the running
+page. Open, LOW.
