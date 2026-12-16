@@ -23,10 +23,10 @@
 // the last hour of a swap, with the building's operator at the
 // graphic, a supply fan reading command ON and status ON is the same
 // picture whether the new BO runs it or the HOA's Hand leg does, so
-// only commanding it off, watching the status follow and releasing
-// that command proves it is back under the controller (Start/Stop
-// Commands' HOA section, against Controls Commissioning's rule that a
-// swap ends with everything back in Auto). It sits ahead of
+// on that readout only commanding it off, watching the status follow
+// and releasing that command proves it is back under the controller
+// (Start/Stop Commands' HOA section, against Controls Commissioning's
+// rule that a swap ends with everything back in Auto). It sits ahead of
 // points-read-is-not-commissioned, whose explanation would point at
 // its answer. The morning after a VAV box's controller is swapped, the
 // air balancer takes a hood reading with the box held at its minimum
@@ -183,14 +183,14 @@ module.exports = [
     {
         type: 'mcq',
         id: 'prove-auto-before-walking-out',
-        prompt: 'The last hour of a controller swap on an air handler in an occupied building, with the building\'s operator beside you at the graphic. The new controller\'s points read, the supply fan shows command ON and status ON, proven, and the operator is ready to call it done. Which check proves the fan is back under the new controller\'s command before you walk out?',
+        prompt: 'The last hour of a controller swap on an air handler in an occupied building, with the building\'s operator beside you at the graphic. The new controller\'s points read, the supply fan shows command ON and status ON, proven, and the operator is ready to call it done. Which check proves the fan is back under the new controller\'s control before you walk out?',
         choices: [
-            { id: 'a', text: 'Read the BO\'s priority array, and confirm slot 16 is the slot winning.' },
+            { id: 'a', text: 'Read the BO\'s priority array, and confirm its command comes from slot 16.' },
             { id: 'b', text: 'Command it off, confirm the status follows, then release the command.', correct: true },
             { id: 'c', text: 'Meter the interposing relay\'s coil, and confirm its 24 V is there.' },
-            { id: 'd', text: 'Trip the freeze stat, confirm the fan drops, then reset it at the unit.' }
+            { id: 'd', text: 'Trip the freeze stat, confirm the status drops, then reset it at the unit.' }
         ],
-        explain: 'Command ON with status ON is what Auto looks like on a healthy unit, and also what Hand looks like while the program wants the fan on: Hand wires the starter\'s coil around the BO and the interposing relay, and the status reports the running fan whatever the command says. On that readout, only a change tells them apart: command the fan off and in Auto the status follows it down, while in Hand it stays ON, the split that is Hand\'s signature; then release that command, an override like any other, and watch the sequence bring the fan back. The priority array cannot see a selector switch, 24 V on the relay coil proves the BO is commanding but not that the relay\'s contact runs the fan, and the freeze stat sits downstream of the HOA, so it drops the fan in Hand as surely as in Auto. On a swap the controls contractor makes sure everything is back in Auto before walking out, and for this fan that is the check that proves it.',
+        explain: 'Command ON with status ON is what Auto looks like on a healthy unit, and also what Hand looks like while the program wants the fan on: Hand wires the starter\'s coil around the BO and the interposing relay, and the status reports the running fan whatever the command says. On that readout, only a change tells them apart: command the fan off and in Auto the status follows it down, while in Hand it stays ON, the split that is Hand\'s signature; then release that command, an override like any other, and watch the sequence bring the fan back. The priority array cannot see a selector switch, 24 V on the relay coil proves the BO is commanding but not that the relay\'s contact runs the fan, and the freeze stat sits downstream of the HOA, so it drops the fan in Hand as surely as in Auto. On a swap the controls contractor makes sure everything is back in Auto before walking out, and for this fan that is a check that proves the switch is back in Auto.',
         learnMore: { href: '/education/start-stop-commands.html#hoa', label: 'Start/Stop Commands — HOA semantics' },
         tags: ['controller-swap', 'software', 'commissioning']
     },
@@ -220,7 +220,7 @@ module.exports = [
             { id: 'a', text: 'The new controller\'s K is off: its flow number is misleading the loop.' },
             { id: 'b', text: 'The override points never took: the zone loop is still running the box.' },
             { id: 'c', text: 'The damper is stroking backwards: its 0 % command drives it wide open.', correct: true },
-            { id: 'd', text: 'The actuator\'s power was never re-landed: the damper cannot move at all.' }
+            { id: 'd', text: 'The actuator\'s power was never re-landed: its 100 % command moves nothing.' }
         ],
         explain: 'At both holds the hood agrees with the box, so its flow number is honest: a K that needed trimming would leave the box sitting on its setpoint while the hood disagreed. The setpoints did go to 200 and 900 CFM (340 and 1,530 m³/h), so the overrides took, and the flow changed between holds, so the damper moves; it moves the wrong way, standing wide open on the 0 % command the loop sends when it wants less air and nearly shut on the 100 % it sends when it wants more. That is an actuator wired or configured for the wrong sense, the reversed action that commanding 0, 50 and 100 % and watching the damper is there to catch at checkout.',
         learnMore: { href: '/education/controls-commissioning.html#ccx-method', label: 'Controls Commissioning — The method, per point type' },

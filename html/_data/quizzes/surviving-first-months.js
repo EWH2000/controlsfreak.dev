@@ -242,10 +242,10 @@ module.exports = [
         choices: [
             { id: 'a', text: 'The input is corrected today; the actuator takes a return visit and goes on the issues log.', correct: true },
             { id: 'b', text: 'The input is corrected today; the actuator\'s return visit is booked, so it stays off the issues log.' },
-            { id: 'c', text: 'Both wait for one return visit, and both go on the issues log until that visit is made.' },
+            { id: 'c', text: 'Both wait for one return visit, and only the actuator goes on the issues log.' },
             { id: 'd', text: 'Both wait for one return visit, and with it booked, neither one goes on the issues log.' }
         ],
-        explain: 'Which way a failed step goes depends on the issue. The input is a quick one, a few minutes\' work with two of you on the job, and a quick issue can be corrected the same day rather than waiting for a return visit. The actuator can\'t be corrected until its replacement arrives, so it takes a return visit, and that visit falls after turnover. Booking it doesn\'t keep the actuator off the issues log: any issue still open at turnover goes on the log, so nothing quietly falls through the seam between "commissioned" and "occupied."',
+        explain: 'Which way a failed step goes depends on the issue. The input is a quick one, a few minutes\' work with two of you on the job, and a quick issue can be corrected the same day rather than waiting for a return visit. The actuator can\'t be corrected until its replacement arrives, so it takes a return visit, and that visit falls after turnover. Booking it doesn\'t keep the actuator off the issues log, and leaving the input for that visit would put the input on it too: any issue still open at turnover goes on the log, so nothing quietly falls through the seam between "commissioned" and "occupied."',
         learnMore: { href: '/education/controls-commissioning.html#ccx-turnover', label: 'Controls Commissioning — Documentation and turnover' },
         tags: ['workflow', 'commissioning']
     }
