@@ -37,11 +37,16 @@ test('spoiler gate hides the cheat sheets while metrics + chart stay visible', a
     // closed <details> and are not rendered…
     await expect(page.locator('.pid-spoiler .ref-table')).toBeHidden();
     await expect(page.locator('.pid-spoiler .ref-table-dense')).toBeHidden();
-    // …but the chart and the metrics — feedback on your own tuning, not the
-    // answer key — stay visible regardless. Scope to the metrics row: the
-    // bump-test starting-gains calculator adds a second .bit-readouts.
+    // …but the trend and the readouts — feedback on your own tuning, not the
+    // answer key — stay visible regardless. Scope to the since-the-last-change
+    // row: the Now tiles and the bump-test calculator add more .bit-readouts.
     await expect(page.locator('#pid-canvas')).toBeVisible();
-    await expect(page.locator('.bit-readouts', { has: page.locator('#pid-over') })).toBeVisible();
+    await expect(page.locator('.bit-readouts', { has: page.locator('#pid-peak') })).toBeVisible();
+    // The step-from-rest figures are still on the page, one click away in a
+    // closed fold whose summary carries their values.
+    await expect(page.locator('#pid-step')).toBeAttached();
+    expect(await page.locator('#pid-step').getAttribute('open')).toBeNull();
+    await expect(page.locator('#pid-step-state')).toContainText('overshoot');
 
     // Reveal opens the cheat sheets.
     await page.locator('.pid-spoiler summary').click();
@@ -68,28 +73,33 @@ test('loop-detail sidenote reports the right loop speed per equipment', async ({
     expect(errors, 'loop-detail update should log no errors').toEqual([]);
 });
 
-test('playhead drives the live sensor readout over time', async ({ page }) => {
+test('the running loop drives the live sensor readout', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto(URL);
 
-    // An aggressive tune makes the response swing hard, so the sensor LCD takes
-    // several distinct values as the playhead sweeps — proof the loop animates.
-    await page.click('#pid-preset-aggr');
+    // The loop holds while the simulator is off screen; bring it into view
+    // and wait for it to run. Raise setpoint moves the process at any noise
+    // stop, so the sensor LCD takes several distinct values as the loop
+    // answers it — proof the loop animates. (A preset alone moves nothing
+    // on a loop already at setpoint with a perfect sensor.)
+    await page.locator('#pid-canvas').scrollIntoViewIfNeeded();
+    await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'running');
+    await page.click('#pid-sp-up');
     const seen = new Set();
     for (let i = 0; i < 12; i++) {
         seen.add((await page.locator('#pid-eq-sensor-v').textContent()).trim());
         await page.waitForTimeout(200);
     }
-    expect(seen.size, 'sensor readout should change as the playhead sweeps').toBeGreaterThan(1);
+    expect(seen.size, 'sensor readout should change as the loop runs').toBeGreaterThan(1);
 
-    expect(errors, 'playhead should log no errors').toEqual([]);
+    expect(errors, 'the running loop should log no errors').toEqual([]);
 });
 
 // audit-2026-06 #41: the feature's core contract — "the actuator tracks
 // the commanded output" — was asserted nowhere. Reduced motion gives a
-// deterministic one-shot frame (the rAF playhead never schedules and
-// now=0 forces the throttled text readout through), so the gauge text,
-// the gauge fill, and the actuator geometry can be compared exactly.
+// deterministic paused frame (the page starts paused and paints the
+// gauge, the actuator and the text readouts once at load), so the gauge
+// text, the gauge fill, and the actuator geometry can be compared exactly.
 // (Deliberately NO units-flip assertion on the sensor LCD — it is
 // documented as staying canonical.)
 test('output gauge text matches the fill, and the actuator opens with the output', async ({ page }) => {
@@ -97,8 +107,9 @@ test('output gauge text matches the fill, and the actuator opens with the output
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(URL);
 
-    // med (default) = chilled/hot-water valve scene. The settled frame
-    // carries a real nonzero output for the default tune.
+    // med (default) = chilled/hot-water valve scene. The paused frame
+    // carries a real nonzero output for the default tune (the loop opens
+    // at setpoint, near 62 %).
     const pct = parseInt(await page.locator('#pid-eq-out-pct').textContent(), 10);
     expect(Number.isInteger(pct)).toBe(true);
     expect(pct).toBeGreaterThanOrEqual(0);
@@ -122,7 +133,7 @@ test('output gauge text matches the fill, and the actuator opens with the output
     expect(errors, 'gauge/actuator contract should log no errors').toEqual([]);
 });
 
-test('animated output percent stays within 0–100 across the sweep', async ({ page }) => {
+test('animated output percent stays within 0–100 while running', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto(URL);
     await page.click('#pid-preset-aggr');
@@ -146,7 +157,7 @@ test('every equipment option shows exactly one visible scene', async ({ page }) 
     expect(errors, 'scene loop should log no errors').toEqual([]);
 });
 
-test('reduced motion — scene paints one static final frame, no animation', async ({ page }) => {
+test('reduced motion — scene paints one static paused frame, no animation', async ({ page }) => {
     const errors = watchErrors(page);
     // Emulate the OS preference directly (Playwright forces 'no-preference' by
     // default, and test.use({reducedMotion}) doesn't reach matchMedia in this
@@ -159,13 +170,14 @@ test('reduced motion — scene paints one static final frame, no animation', asy
     await page.click('#pid-preset-aggr');
 
     // The sensor is populated (not the '—' placeholder) and the fan got its
-    // one-shot transform write (parked, not spinning)…
+    // one transform write (parked, not spinning): the Aggressive click while
+    // paused runs the loop one chart width ahead and paints once…
     await expect(page.locator('#pid-eq-sensor-v')).not.toHaveText('—');
     await expect(page.locator('#pid-eq-fast-fan'))
         .toHaveAttribute('transform', /rotate/);
 
     // …and nothing moves: the output gauge reads the same across a beat (the
-    // playhead rAF never schedules under reduced motion).
+    // loop starts paused under reduced motion, so its rAF never schedules).
     const pctAt = () => page.locator('#pid-eq-out-fill').evaluate(el => el.style.getPropertyValue('--pct'));
     const a = await pctAt();
     await page.waitForTimeout(600);

@@ -243,6 +243,28 @@ test('the light token block and the @media print block stay in sync', () => {
     expect(drift, 'printing resolves the light set; a missing token falls back to the DARK value').toEqual([]);
 });
 
+// A consumer whose only -fill paint is STATE-DEPENDENT paints nothing with
+// it at load, so the sanity floor below would read the page as vacuous.
+// Each entry puts the page into a state that paints the token, with the
+// reason beside it. An entry whose page no longer consumes a -fill token
+// fails the test, so the list cannot decay into dead code.
+const PREPARE = {
+    // The load pips (background + border, both object-paint sinks) light
+    // up only once load is added; at load all five are empty. Under the
+    // reduced-motion context every property carries a 0.01ms transition
+    // (styles.css), and a read straight after the click (or two frames
+    // later, measured) still returns the unlit colour, so wait until the
+    // lit pip's background differs from an unlit one.
+    '/simulators/pid-tuner.html': async (page) => {
+        await page.click('#pid-load-add');
+        await page.waitForFunction(() => {
+            const on = document.querySelector('#pid-load-pips i.on');
+            const off = document.querySelector('#pid-load-pips i:not(.on):not(.mid)');
+            return !!on && getComputedStyle(on).backgroundColor !== getComputedStyle(off).backgroundColor;
+        });
+    },
+};
+
 test('no rendered element paints TEXT with a -fill token', async ({ browser }) => {
     // The residual hole in the source scan: `fill:` is object paint and
     // therefore allowlisted, but `fill:` on an SVG `<text>` IS ink. Only a
@@ -269,6 +291,8 @@ test('no rendered element paints TEXT with a -fill token', async ({ browser }) =
         })
         .map((f) => '/' + path.relative(path.join(ROOT, 'html'), f).split(path.sep).join('/'));
     expect(consumers.length, 'sanity: at least one page consumes a -fill token').toBeGreaterThanOrEqual(1);
+    expect(Object.keys(PREPARE).filter((u) => !consumers.includes(u)),
+        'every PREPARE entry names a page that still consumes a -fill token').toEqual([]);
 
     const offenders = [];
     for (const theme of ['dark', 'light']) {
@@ -293,6 +317,7 @@ test('no rendered element paints TEXT with a -fill token', async ({ browser }) =
                     await page.evaluate(() => document.documentElement.getAttribute('data-theme')),
                     `${url} must actually render the ${theme} theme`,
                 ).toBe(theme);
+                if (PREPARE[url]) await PREPARE[url](page);
                 const res = await page.evaluate(() => {
                     const cs = getComputedStyle(document.documentElement);
                     const tokens = new Map();
@@ -390,7 +415,10 @@ test('no rendered element paints TEXT with a -fill token', async ({ browser }) =
                     let painted = 0;
                     for (const el of document.querySelectorAll('*')) {
                         const s = getComputedStyle(el);
-                        if (allValues.has(s.fill) || allValues.has(s.stroke)) painted++;
+                        // Object paint in any of its sinks: SVG fill / stroke,
+                        // or a box's background / border (the PAINT_PROPS above).
+                        if (allValues.has(s.fill) || allValues.has(s.stroke)
+                            || allValues.has(s.backgroundColor) || allValues.has(s.borderTopColor)) painted++;
                         if (!hasOwnText(el)) continue;
                         const isSvgText = el instanceof SVGElement;
                         if (values.has(s.color) || (isSvgText && values.has(s.fill))) {
