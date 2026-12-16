@@ -394,7 +394,7 @@ test('sensor noise: each stop says what it means', async ({ page }) => {
     }
     await page.selectOption('#pid-proc', 'slow');
     await setNoise(page, 1);
-    await expect(page.locator('#pid-noise-sub')).toContainText('less than one 0.1 °F step');
+    await expect(page.locator('#pid-noise-sub')).toContainText('stays within about one 0.1 °F step of the true value');
     expect(errors).toEqual([]);
 });
 

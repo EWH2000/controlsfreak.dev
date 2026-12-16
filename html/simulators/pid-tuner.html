@@ -569,7 +569,8 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         This tuning taking the loop from rest to setpoint in one move, with a perfect
                         sensor and no load change. The three figures follow the sliders. The trend above
                         is the same loop already at setpoint, answering smaller changes; a small change
-                        does not drive the output to its limit, so the same tuning can overshoot more there.
+                        holds the output at its limit for less time, or not at all, so the same tuning can
+                        overshoot more there.
                     </p>
                 </div>
             </details>
@@ -697,7 +698,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             </details>
 
             <p class="pid-note" style="margin-top:1.5rem;">
-                Rule of thumb on this tool: most HVAC loops are PI, not full PID. Start with reset off, raise the gain until the loop just begins to cycle, back it off, then add only as much reset as you need. Vendors differ on the knobs — one platform exposes bare proportional / integral / derivative constants (closest to the gain · reset · rate view), another uses gain with integral and derivative times in seconds (Ti / Td), and a proportional-band tradition swaps the gain for a proportional band while keeping the same time-in-seconds Ti / Td; flip <em>Parameter Style</em> in Simulator settings above to read the loop in whichever terms you use. Same idea, different clothes — the numbers here show the relationships between the knobs, not drop-in values for any one platform. For arbitrary numbers, and for the series / parallel algorithm-form axis this selector doesn't cover, use the <a href="/tools/pid-parameter-translator.html">PID Parameter Translator</a>.
+                Rule of thumb on this tool: most HVAC loops are PI, not full PID. Start with reset off and raise the gain a step at a time, nudging the setpoint (or adding load) after each step, until the trend just begins to ring; back it off, then add only as much reset as you need. Vendors differ on the knobs — one platform exposes bare proportional / integral / derivative constants (closest to the gain · reset · rate view), another uses gain with integral and derivative times in seconds (Ti / Td), and a proportional-band tradition swaps the gain for a proportional band while keeping the same time-in-seconds Ti / Td; flip <em>Parameter Style</em> in Simulator settings above to read the loop in whichever terms you use. Same idea, different clothes — the numbers here show the relationships between the knobs, not drop-in values for any one platform. For arbitrary numbers, and for the series / parallel algorithm-form axis this selector doesn't cover, use the <a href="/tools/pid-parameter-translator.html">PID Parameter Translator</a>.
             </p>
 
             <h2 class="subhead" style="margin-top:2.75rem;">Starting Gains from a Bump Test</h2>
@@ -1177,7 +1178,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             const ch = NOISE_CHARACTER[key];
             if (stop === 1) {
                 return 2 * spec.sd < spec.q
-                    ? 'Clean — a quiet, well-placed sensor: the reading strays less than one ' + step + ' step from the true value, ' + ch + '.'
+                    ? 'Clean — a quiet, well-placed sensor: the reading stays within about one ' + step + ' step of the true value, ' + ch + '.'
                     : 'Clean — a quiet, well-placed sensor: the reading strays about ' + two + ' from the true value, ' + ch + ', in ' + step + ' steps.';
             }
             if (stop === 2) return 'Typical — a healthy sensor in a sound location: about ' + two + ', ' + ch + ', in ' + step + ' steps.';

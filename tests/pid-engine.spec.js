@@ -597,11 +597,37 @@ test('with reset off the well-behaved buckets only get partway: a nudge rings at
 });
 
 test('a small change can overshoot more than the step from rest', () => {
-    // The Step-from-rest note: a nudge does not drive the output to its
-    // limit, so the same tuning can overshoot more on the trend.
-    const { aggr, hot } = pagePresets();
+    // The Step-from-rest note: a nudge holds the output at its limit for
+    // less time than the step from rest, or not at all, so the same tuning
+    // can overshoot more on the trend.
+    const presets = pagePresets();
+    const { aggr, hot } = presets;
     const vAggr = nudgeOvershoot('vhigh', aggr, 1);                 // measured 162.2 %
     expect(vAggr).toBeGreaterThan(simulatePid(PID_PROC.vhigh, aggr.kc, aggr.ki, aggr.kd).overshoot);  // 19.5 %
     const mHot = nudgeOvershoot('med', hot, 1);                     // measured 34.2 %
     expect(mHot).toBeGreaterThan(simulatePid(PID_PROC.med, hot.kc, hot.ki, hot.kd).overshoot);       // 0.8 %
+
+    // Samples at 0 % or 100 % over one chart width: the step from rest
+    // against a Raise-setpoint nudge from a settled loop, perfect sensor.
+    // Measured (rest / nudge): Too Hot fast 47 / 10, med 45 / 10, slow
+    // 283 / 257, vhigh 398 / 365; Aggressive fast 28 / 0, med 27 / 0,
+    // slow 62 / 20, vhigh 53 / 14; Sluggish and Decent PI 0 / 0.
+    const atLimit = (u) => u <= 0 || u >= 100;
+    for (const key of Object.keys(PID_PROC)) {
+        const proc = PID_PROC[key];
+        for (const name of ['sluggish', 'decent', 'aggr', 'hot']) {
+            const p = presets[name];
+            const r = simulatePid(proc, p.kc, p.ki, p.kd);
+            let rest = 0;
+            for (let i = 0; i < WIDTH; i++) if (atLimit(r.u[i])) rest++;
+            const L = makeLoop(key, { kc: p.kc, rep: p.ki, rate: p.kd });
+            L.sp = proc.sp + 0.1 * (proc.sp - proc.bias);
+            let nudge = 0;
+            for (let i = 0; i < WIDTH; i++) { L.step(); if (atLimit(L.u)) nudge++; }
+            expect(nudge, `${key} ${name}: the nudge holds the output at a limit no longer`).toBeLessThanOrEqual(rest);
+            if (name === 'aggr' || name === 'hot') {
+                expect(nudge, `${key} ${name}: and for less time`).toBeLessThan(rest);
+            }
+        }
+    }
 });
