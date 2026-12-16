@@ -577,7 +577,14 @@ test('the reheat coil hunts at Typical once the gain is cranked, and a nudge the
     });
 });
 
-test('the well-behaved buckets only get partway: a nudge rings at the top of the gain slider but settles with a perfect sensor', () => {
+test('with reset off the well-behaved buckets only get partway: a nudge rings at the top of the gain slider but settles with a perfect sensor', () => {
+    // "With reset off" is load-bearing: on the radiator, top gain with
+    // Decent PI's reset (0.5) keeps hunting after a nudge even with a
+    // perfect sensor (measured: still swinging about 0.72 °F peak to peak
+    // six widths on), which the sentence must not deny.
+    const R = makeLoop('slow', { kc: 20, rep: 0.5 });
+    R.sp = PID_PROC.slow.sp + 0.1 * (PID_PROC.slow.sp - PID_PROC.slow.bias);
+    expect(runSince(R, PID_PROC.slow, 3 * WIDTH).read().state, 'slow, reset 0.5: not settled').not.toBe('back');
     for (const key of ['fast', 'med', 'slow']) {
         const proc = PID_PROC[key];
         // measured 33.8 % / 38.0 % / 38.3 %
