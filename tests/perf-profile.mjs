@@ -570,6 +570,73 @@ const MANIFEST = [
             + 'hero. Whatever this row says is the first thing a visitor pays.',
     },
     {
+        id: 'pid-tuner',
+        path: '/simulators/pid-tuner.html',
+        label: 'simulators/pid-tuner.html (running)',
+        motion: 'moving',
+        // The loop holds while #pid-sim is off screen, and the profiler runs
+        // `assert` BEFORE its own `scrollTo`, so the action brings the
+        // simulator into view and waits for it to run.
+        action: async (page) => {
+            await page.evaluate(() => document.querySelector('.pid-eq-scene-host')
+                .scrollIntoView({ block: 'center', behavior: 'instant' }));
+            await page.waitForSelector('#pid-sim[data-run="running"]', { timeout: 5000 });
+        },
+        assert: async (page) => {
+            const n0 = Number(await page.getAttribute('#pid-canvas', 'data-sample'));
+            await sleep(page, 1000);
+            const n1 = Number(await page.getAttribute('#pid-canvas', 'data-sample'));
+            return n1 - n0 >= 20 ? null : `loop not running (data-sample ${n0} → ${n1} over 1 s)`;
+        },
+        scrollTo: '.pid-eq-scene-host',
+        why: 'The continuous PID tuner while its loop runs: 30 samples a second, a '
+            + 'full repaint of the trend on every frame that stepped, the equipment '
+            + 'scene\'s actuator and flow particles, and the readouts at 5 Hz. Measure '
+            + 'it before merging any change to the tuner\'s loop or its flow-density '
+            + 'writer; run it at 390x844 too, where the gutter is hidden and the page '
+            + 'is most of the cost.',
+    },
+    {
+        id: 'pid-tuner-paused',
+        path: '/simulators/pid-tuner.html',
+        label: 'simulators/pid-tuner.html (paused)',
+        motion: 'moving',
+        action: async (page) => {
+            await page.evaluate(() => document.querySelector('.pid-eq-scene-host')
+                .scrollIntoView({ block: 'center', behavior: 'instant' }));
+            await page.waitForSelector('#pid-sim[data-run="running"]', { timeout: 5000 });
+            await page.click('#pid-run');
+        },
+        assert: async (page) => {
+            const n0 = await page.getAttribute('#pid-canvas', 'data-sample');
+            await sleep(page, 1000);
+            const n1 = await page.getAttribute('#pid-canvas', 'data-sample');
+            const run = await page.getAttribute('#pid-sim', 'data-run');
+            if (run !== 'paused') return `expected data-run="paused", read "${run}"`;
+            return n0 === n1 ? null : `loop still stepping while paused (data-sample ${n0} → ${n1})`;
+        },
+        scrollTo: '.pid-eq-scene-host',
+        why: 'The same page after Pause: it should read like the control row. 1280 '
+            + 'WIDE ONLY, and motion "moving" only because the gutter shows at 1240 px '
+            + 'and wider. NO motionSel: the page\'s own flow pools are emptied on '
+            + 'purpose while paused. Below 1240 px there would be no particles at all '
+            + '(gutter hidden, pools empty) and the "moving" verdict would read dead '
+            + 'falsely.',
+    },
+    {
+        id: 'pid-tuner-reduced-motion',
+        path: '/simulators/pid-tuner.html',
+        label: 'simulators/pid-tuner.html (reduced-motion)',
+        reducedMotion: 'reduce',
+        motion: 'none',
+        assert: async (page) => {
+            const run = await page.getAttribute('#pid-sim', 'data-run');
+            return run === 'paused' ? null : `expected data-run="paused" under reduced motion, read "${run}"`;
+        },
+        why: 'The tuner under prefers-reduced-motion: it starts paused, so this row '
+            + 'should read near the reduced-motion control and report zero particles.',
+    },
+    {
         id: 'signal-scaling-reduced-motion',
         path: '/tools/signal-scaling.html',
         label: 'tools/signal-scaling.html (reduced-motion)',
