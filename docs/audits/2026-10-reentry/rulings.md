@@ -3288,3 +3288,211 @@ Dispositions (the assistant's, not his words):
   else to consider" and goes to that idea's mockup as a possible
   choice, not as a decision.
 
+## 50. Discharge-air and zone temperature: what he likes to see *(2026-12-15, late evening)*
+
+Section 49 left one question open, and the board carried it: "You
+gave me duct static. The other half: on a healthy coil, about how
+far does a discharge-air temperature bounce around its setpoint on
+your trends? Published figures for temperature are thin." He
+answered, quoted whole:
+
+> For PIDs that modulate DAT if it's a proportional chilled or hot
+> water valve I like to see ±1 degree F at the most, I get mine
+> within 0.1 most of the time if I have a good sensor and time with
+> the PID. If I'm seeing anything ±3 off it's a major concern.
+> However that can also depend on application. Sometimes I even see
+> UVs with slow acting PIDs running direct off zone temp. For those
+> I like to see no more than ±1 degree in the zone. Since any worse
+> than that may as well be on/off with a 2 degree deadband.
+
+Dispositions (the assistant's, not his words):
+
+- **Discharge air on a modulating chilled- or hot-water valve.**
+  He likes to see it within ±1 °F at the most. With a good sensor
+  and time on the loop he gets within 0.1 most of the time. Anything
+  ±3 off is a major concern to him. He adds that it can depend on
+  the application, so these are his figures from the job, not a
+  standard's.
+- **Zone temperature on a slow loop.** He names unit ventilators
+  whose PID runs direct off zone temperature. There he likes to see
+  no more than ±1 °F in the zone, and gives his reason: worse than
+  that may as well be on/off with a 2-degree deadband.
+- **These are bands for what the loop holds**, sensor and tuning
+  together, not sizes of sensor noise. For the tuner's noise
+  adjuster they are ceilings. On the two discharge-air scenes and
+  the zone scene the middle of the adjuster leaves a well-tuned loop
+  able to sit near his 0.1, and no position reaches his
+  major-concern line. Applying his discharge-air figures to the
+  reheat-coil scene as well as the 2-way valve scene is the
+  assistant's reading, and so is the scaling.
+- **Published figures** (section 49's research) keep one job on the
+  temperature scenes: the character of the noise, a slow wander
+  through the probe's own lag, where duct static is fast fuzz.
+
+
+## 51. Bedtime: the tuner merges if clean, the fan fix follows, and a mock-up of the level on the clock *(2026-12-15, night)*
+
+Before bed he wrote the message below. One passage is left out and
+marked; nothing stands in for it.
+
+> I'm headed to bed, if you get through everything tonight feel
+> free to start on one more level of find a fault, that "on the
+> clock" level we talked about. I have a feeling that's going to
+> take some time so I wouldn't mind you getting my ideas into a mock
+> up or at least scaffolding done on your end. And I can answer
+> anything that would help that tonight. Or, if there are open items
+> you think would be better to knock out, I'm all ears. […] Fire
+> away with any questions to set yourself up for success.
+
+The assistant asked four questions. Each is given as asked, with
+his answer. Where he picked an option the assistant had written,
+the option's words are the assistant's and the pick is his.
+
+**1. The tuner.** "Tonight I rebuild the live PID tuner as mocked.
+If its reviews and tests come back clean, do I merge it to the live
+page tonight? And do I also fix the supply-fan scene, where today a
+too-hot tuning never makes the fan hunt?" He picked "Merge, then
+the fan fix (Recommended)", which read: "The rebuilt tuner goes
+live tonight if clean, with a picture of its first screen on your
+hub for the morning. A second pass then makes the fan hunt on a
+too-hot tuning and gives each piece of equipment its own tunings,
+merged if clean."
+
+**2. The clock.** "For the Find a Fault level you called "on the
+clock": what is the clock in the mock-up I build tonight?" He
+picked "Job clock, timed questions (Recommended)", which read: "A
+time-of-day clock where each stop and each walk costs minutes (your
+5-minute floor, your 20-minute walk-away), plus a real timer on
+each pop-up question, which a player can switch off."
+
+**3. The lights.** "At a stop the mock-up shows a controller with
+its TX and RX lights and some wire, then asks: stay or move on?
+What do those lights really tell you on an MS/TP trunk with a break
+in it? Pick the closest and correct me in a note." He picked none
+of the three options and wrote his own answer. One product name is
+left out and marked:
+
+> Cut off boxes do still chatter, but an experienced tech can see
+> the difference, at least I can, so maybe exaggerate that and leave
+> RX gaps when past a break showing it missing MACs when the token
+> is going around. Or if you have a better idea that's similar not
+> dead set on that. Or maybe in reality the difference comes from
+> […] no longer asking for so much which drops bus traffic
+> significantly so there's just less, whatever holds more true to
+> the real world while being fair to the player.
+
+**4. The faults.** "The level's main feature is questions asked at
+a controller diagram. Which things should a diagram be able to have
+wrong for the player to spot? Pick all that belong, and add others
+in a note." He picked three of the four options, "Reversed + and −
+wires", "End-of-line set wrong" and "Address switches wrong", left
+"Shield or grounding" unpicked, and wrote:
+
+> Shielding is important don't get me wrong, but trust me when I
+> say in the real world that aera of diagnosis gets nasty quick.
+> I've gotten some weird looks with an oscilloscope on a job site.
+> Also I'm not sure if this would be here or somewhere else but a
+> controller with a comm card that failed loud will show constant TX
+> alot of the time.
+
+Dispositions (the assistant's, not his words):
+
+- **His pick on the tuner put the merge ahead of an earlier promise.**
+  The board had said he would see the tuner's first screen, and what is
+  tucked away, before anything shipped. "Merge, then the fan fix", the
+  option the assistant had marked as recommended, let it go live
+  overnight without that look. Reading it that way is the assistant's.
+  It did not come to that, as the next two points say.
+- **The rebuild was built and did not merge.** It was built on a branch
+  overnight. The trend runs all the time, Add load and Subtract load
+  upset the loop, a sensor-noise adjuster has five stops with Typical in
+  the middle, and Parameter Style and the three step figures sit behind
+  two folds. All 37 lines of the build's acceptance list were met and
+  the full suite passed. Two readers who had not seen the build raised
+  eleven things between them, one of them twice. One round of fixes took
+  nine and left two: the reheat scene's noise at its two roughest stops
+  (below), and the board's own text, which is the assistant's to write.
+  A third reader then found that the fix for one of the nine had made a
+  different figure untrue. In the Step from rest fold, Settling time now
+  reads "> window" for some tunings that do settle inside it. That
+  reader's example is the 2-way valve at Gain 5.0, Reset 0.50, Rate 0,
+  which reads "> 8 min" where `main` prints 7:16 min. By the same
+  reader's count the fault shows on 115 of 12,300 tunings checked across
+  the four scenes, and `main` is wrong the other way on 875 of them,
+  printing a time for a loop that does not stay settled. "If clean" was
+  the condition of his pick and one round of fixes is the assistant's
+  limit, so nothing was merged or pushed. That reader wrote out a rule
+  that does better. Applying it waits for his word.
+- **He can play it first after all.** A copy of the built page is on his
+  hub, behind a cover page that shows the first screen before and after,
+  what is tucked away, and the figure that held it. The menus in that
+  copy open the live site and its search does not work.
+- **The reheat scene at its two roughest stops is put to him as a
+  question.** One reader held that his "±1 degree F at the most"
+  (section 50) caps the reheat reading at every stop of the adjuster. As
+  built, the noise on its own never takes the 2-way valve's reading past
+  ±1 °F, on the reheat coil it can at Noisy and Rough, and on neither
+  scene does it reach ±3 °F at any stop. Section 50 calls his figures
+  ceilings for the adjuster, names only his major-concern line as held
+  at every position, and applies his discharge-air figures to both
+  scenes; the two scenes are not built alike. Whether the reheat should
+  match the valve is asked on the hub page. A yes is a small change.
+- **The fan fix did not start as a build.** It is the second pass of his
+  pick and follows the first. Its design was written and attacked
+  overnight. No build was started on top of a tuner that has not merged.
+- **The 24-hour load mock-up was not started.** The assistant had told
+  him it comes after the live rebuild (section 48), and the rebuild is
+  not live.
+- **What is left out of his words.** One passage of his message is left
+  out and marked, and nothing stands in for it. In his answer on the
+  lights one product name is marked.
+- **The level on the clock is a mock-up on his hub, and nothing
+  else.** A rough playable page was built and put on his hub for him
+  to poke. The repository holds none of it and the live game is
+  unchanged. Turning it into a level of Find a Fault, in any form,
+  stays his call.
+- **What the mock-up is.** One made-up two-floor wing with one trunk
+  of twelve controllers, a complete drawing, and one fault on each
+  call. The clock starts at 8:00 and the score is the time the call
+  closes, shown beside a careful route's time. On a call with two
+  suspects that route starts from the player's own first pick. A
+  stop shows the controller's face (TX and RX lamps, the trunk pair
+  at its terminals, the end-of-line switch and the address
+  switches) beside its line on the drawing, and then asks him to
+  stay or move on.
+- **What is his on it and what is the assistant's.** His: a time of
+  day as the score, quick and slow installs, the 5-minute floor and
+  the 20-minute walk-away (section 39), walking that costs time, a
+  timer on each question that can be switched off, controllers past
+  a break that still chatter, the three diagram faults he picked,
+  and a failed-loud card that will show constant TX "alot of the
+  time". Every other number the page uses is the assistant's, and
+  so are the building, the lamp timings and the four pictures the
+  list can show. The page lists both under "Yours" and "Mine".
+- **Two attacks cut the design back before it was built, and both
+  were right.** A question is asked only at a controller the list or
+  the card points at, and never on a break, because on 2,035 of the
+  first design's 2,376 stop screens the answer could be picked
+  without looking at the controller. TX and RX are not drawn on a
+  call with reversed wires, a wrong end-of-line switch, a wrong
+  address or two controllers on one address, because he has not said
+  what the lamps do there and the page must not teach a guess. His
+  lamps therefore decide a stay on one call in four, the failed-loud
+  one. The page says so.
+- **Reviews.** Two reviewers who had not seen the build raised six
+  things that were untrue or misbehaved, one of them by both, among
+  them a sentence that said real seconds never move the clock and two
+  buttons that charged more than they showed after a wrong answer. One
+  round of fixes followed, and a third reader found nothing untrue left.
+- **Four questions on the page are his to answer**, and nothing is
+  built on a guess at them: whether the drawn difference between a
+  controller in touch and one cut off is the one he sees, and what
+  the lamps do on the three diagram faults; whether a break belongs
+  on this level when the list already says who is cut off; whether
+  the failed-loud card belongs, given that which of two suspects has
+  it cannot be read before walking to one, against his "I don't want
+  it to be a gamble on RNG"; and whether reversed wires or a
+  mid-trunk end-of-line switch take one controller offline or make
+  the whole trunk flaky. The MS/TP lesson gives both outcomes in
+  different places (content-audit #111); it is read again once he
+  answers.
