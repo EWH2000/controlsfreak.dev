@@ -542,9 +542,9 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
 
             <!-- ── Step from rest ── the earlier page's three figures, same
                  ids and labels: simulatePid, one step from rest with a
-                 perfect sensor. Settling Time now also asks the process to
-                 stay in the band for one lag plus dead time before the
-                 window ends (see runStepFigures). Closed by default; the
+                 perfect sensor. Settling Time counts only if the process,
+                 run on past the window by one lag plus dead time, stays
+                 inside the band (see runStepFigures). Closed by default; the
                  summary repeats the three values so a slider move still
                  answers at a glance. (Owner-visible proposal: if it should
                  stand open, drop the <details> wrapper and the summary.) -->
@@ -898,8 +898,8 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // The three readouts: simulatePid from rest for the current tuning.
         // They follow every slider input, preset click and equipment change.
         // One change from the earlier page: Settling Time counts only if the
-        // process then stays inside the band for one lag plus dead time
-        // before the window ends (the hold createPidSince uses). simulatePid
+        // process, run on past the window by one lag plus dead time, stays
+        // inside the band. simulatePid
         // reports the last entry into the band, so a response still hunting
         // at the window's end could otherwise print a time; reheat + Too Hot
         // printed 9:59 of 10 min while swinging rail to rail.
@@ -927,7 +927,20 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             overEl.classList.toggle('warn', sim.overshoot > 20);
 
             const proc = PID_PROC[k];
-            const stayed = sim.settled !== null && (sim.win - sim.settled) >= proc.tau + proc.dead;
+            let stayed = sim.settled !== null;
+            if (stayed) {
+                // Run the same step on past the window by one lag plus dead time
+                // (createPidLoop from rest reproduces simulatePid) and ask the
+                // process to stay inside the band all the way.
+                const ext = createPidLoop(proc);
+                ext.Kc = Kc; ext.rep = rep; ext.rate = rate;
+                const band = 0.02 * Math.abs(sim.step);
+                const last = 600 + Math.ceil((proc.tau + proc.dead) / ext.dt);
+                for (let i = 0; i <= last; i++) {
+                    if (i > 600 && Math.abs(ext.pv - proc.sp) > band) { stayed = false; break; }
+                    ext.step();
+                }
+            }
             setEl.textContent = stayed ? fmtDur(sim.settled) : '> ' + fmtDur(sim.win);
             setEl.classList.toggle('warn', !stayed);
 

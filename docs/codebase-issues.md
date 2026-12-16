@@ -18817,6 +18817,17 @@ Open. The `fmtDur` fix is LOW and can ride with the tuner's rework.
   entry is opened for the gate.
 - Each scene still runs at its own multiple of real time, one chart
   width every 20 s.
+- **Settling Time counts only if the response stays settled.**
+  `simulatePid` reports the last entry into the band, so the earlier
+  page printed a time for a response still swinging when its window
+  closed (the reheat coil on Too Hot read "9:59 min"). The tuner now
+  runs the same step on past the window by one lag plus dead time,
+  with `createPidLoop`, and shows the time only if the process stays
+  inside the band all the way. On 12,300 tunings (gain 0 to 20,
+  reset 0 to 6, three rates, four scenes) that agrees with a
+  five-window run on all but 3, each on the radiator with rate at
+  half its slider, where the process later leaves the band by under
+  0.01 °F. `simulatePid` is untouched, so PID Basics is unchanged.
 - The fan scene's lack of a drive ramp and box interaction stays with
   #340.
 

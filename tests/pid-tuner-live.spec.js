@@ -351,12 +351,20 @@ test('Step from rest: closed, summarised, and still the live three figures', asy
 
     // A response still hunting when the window ends prints no settling
     // time: reheat + Too Hot last enters the band 1 s before its 10-minute
-    // window closes (simulatePid's own figure would read 9:59 min), less
-    // than the one lag plus dead time the page asks it to stay there.
+    // window closes and leaves it again within one lag plus dead time
+    // after it.
     await page.selectOption('#pid-proc', 'vhigh');
     await page.click('#pid-preset-hot');
     await expect(page.locator('#pid-settle')).toHaveText(/^> /);
     await expect(page.locator('#pid-settle')).toHaveClass(/warn/);
+    // A response that settles late in the window and stays settled keeps
+    // its time: the 2-way valve at Gain 5, Reset 0.5 enters the band at
+    // 7:16 of its 8 minutes and does not leave it.
+    await page.selectOption('#pid-proc', 'med');
+    await page.locator('#pid-kc').evaluate((el) => { el.value = '5'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.locator('#pid-ki').evaluate((el) => { el.value = '0.5'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await expect(page.locator('#pid-settle')).toHaveText('7:16 min');
+    await expect(page.locator('#pid-settle')).not.toHaveClass(/warn/);
     await expect(page.locator('#pid-step-state')).toHaveText(await composed());
     expect(errors).toEqual([]);
 });
