@@ -1,7 +1,8 @@
 // ──────────────────────────────────────────────────────────────────────
 // pid-engine.js — shared PID simulation core: the step-response simulation,
-// the tuner's continuous stepping loop, its since-the-last-change readout
-// and its per-equipment sensor-noise table
+// the tuner's continuous stepping loop, its since-the-last-change readout,
+// its per-equipment sensor-noise table, and its per-equipment tunings,
+// reset range and settling-time rule
 //
 // Loaded as a *classic* script (no type="module") on purpose: each page's
 // logic lives in an IIFE-wrapped inline <script>, and an IIFE's bindings
@@ -23,11 +24,14 @@
 // the vm-loaded engine spec can test them, and createPidLoop must stay in
 // lockstep with simulatePid: the stepping loop (createPidLoop), the
 // since-the-last-change readout (createPidSince), the sensor-noise table
-// (PID_NOISE, PID_NOISE_STOPS, pidNoiseSpec) and a seedable random source
-// (pidRandom). What does NOT live here: anything that touches the DOM or
-// the units toggle — slider wiring, the canvas drawing, the unit-aware
-// readout formatting. Canvas drawing lives in /scripts/pid-chart.js (the
-// step-response chart) and /scripts/pid-strip.js (the tuner's trend);
+// (PID_NOISE, PID_NOISE_STOPS, pidNoiseSpec), a seedable random source
+// (pidRandom), and the per-equipment tunings with their rule (PID_RESET,
+// pidStartRule, PID_PRESET_MULT, PID_GAIN_STEP, pidPresets) and the
+// Step-from-rest settling rule (pidSettleHeld). What does NOT live here:
+// anything that touches the DOM or the units toggle — slider wiring, the
+// canvas drawing, the unit-aware readout formatting. Canvas drawing lives
+// in /scripts/pid-chart.js (the step-response chart) and
+// /scripts/pid-strip.js (the tuner's trend);
 // per-page slider/preset glue stays on the page that hosts the sim
 // (today: simulators/pid-tuner.html and education/pid-basics.html).
 //
@@ -56,10 +60,70 @@ const PID_PROC = {
 // Rate-slider max (minutes) per process speed: useful derivative time scales
 // with the loop's time constant, so a static range can't serve fast and slow
 // loops both — a 30 s rate is plenty on a 45 s loop and a rounding error on
-// a 4 min one. (Gain and reset need no such re-ranging; their useful ranges
-// hold across process speeds.) Both the full tuner and the Education mini-sims
+// a 4 min one. (Gain needs no such re-ranging. Reset does, in the full tuner
+// only: see PID_RESET below.) Both the full tuner and the Education mini-sims
 // read from this table.
 const PID_DMAX = { fast: 0.15, med: 0.5, slow: 2.0, vhigh: 0.5 };
+
+// Reset-slider range (repeats/min) per process speed, the PID_DMAX pattern
+// applied to reset: a useful integral time scales with the loop's time
+// constant, so one range cannot serve a fan and a radiator. Each top is
+// about ten repeats per time constant. Only the full tuner reads this
+// table; the Education mini-sims keep their own fixed reset slider.
+const PID_RESET = {
+    fast:  { max: 75,  step: 0.5  },
+    med:   { max: 15,  step: 0.05 },
+    slow:  { max: 2.5, step: 0.01 },
+    vhigh: { max: 15,  step: 0.1  },
+};
+
+// The tuner's bump-test rule: SIMC PI with the closed-loop time set to three
+// dead times. K is the process gain in % of span per % of output; tau and
+// dead share any one time unit, and ti comes back in that unit.
+function pidStartRule(K, tau, dead) {
+    const lam = 3 * dead;
+    return { kc: (1 / K) * tau / (dead + lam), ti: Math.min(tau, 4 * (dead + lam)) };
+}
+
+// The tuner's four named tunings, as [gain x, reset x] of the rule's answer
+// for the scene's own model. They are positions on a model, worked out by a
+// rule; they are not field values.
+const PID_PRESET_MULT = { sluggish: [0.25, 0.25], decent: [1, 1], aggr: [2, 2], hot: [4, 8] };
+const PID_GAIN_STEP = 0.1;
+
+function pidPresets(key) {
+    const p = PID_PROC[key];
+    const d = pidStartRule(p.kproc * 100 / p.range, p.tau / 60, p.dead / 60);   // ti in minutes
+    const snap = (v, step) => Number((Math.round(v / step + 1e-9) * step).toFixed(6));
+    const out = {};
+    for (const name of Object.keys(PID_PRESET_MULT)) {
+        const m = PID_PRESET_MULT[name];
+        out[name] = { kc: snap(d.kc * m[0], PID_GAIN_STEP), rep: snap(m[1] / d.ti, PID_RESET[key].step), rate: 0 };
+    }
+    return out;
+}
+
+// The step-from-rest settling time the tuner may show: simulatePid's
+// `settled`, but only if the same step, run on past the window by one time
+// constant plus the dead time, stays inside the ±2 % band all the way.
+// simulatePid reports the last entry into the band, so a response still
+// swinging when its window ends would otherwise print a time. The run-on is
+// createPidLoop from rest with no noise and no load, which reproduces
+// simulatePid; 600 is simulatePid's sample count. Returns the time in
+// seconds, or null. simulatePid's own return is unchanged (the PID Basics
+// mini-sims read it as it is).
+function pidSettleHeld(sim, proc, Kc, rep, rate) {
+    if (sim.settled === null) return null;
+    const ext = createPidLoop(proc);
+    ext.Kc = Kc; ext.rep = rep; ext.rate = rate;
+    const band = 0.02 * Math.abs(sim.step);
+    const last = 600 + Math.ceil((proc.tau + proc.dead) / ext.dt);
+    for (let i = 0; i <= last; i++) {
+        if (i > 600 && Math.abs(ext.pv - proc.sp) > band) return null;
+        ext.step();
+    }
+    return sim.settled;
+}
 
 // Run one step-response simulation (the PID Basics mini-sims' chart and
 // the tuner's Step-from-rest figures).

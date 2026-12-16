@@ -5,9 +5,10 @@
 // dead-time queue the process-visual equipment scenes depend on was
 // pinned nowhere.
 
-const fs   = require('node:fs');
-const path = require('node:path');
-const vm   = require('node:vm');
+const fs     = require('node:fs');
+const path   = require('node:path');
+const vm     = require('node:vm');
+const crypto = require('node:crypto');
 const { test, expect } = require('@playwright/test');
 
 function loadEngine() {
@@ -20,12 +21,14 @@ function loadEngine() {
     // pattern).
     return vm.runInNewContext(
         src + '\n; ({ PID_PROC, PID_DMAX, simulatePid, fmtDur, PID_NOISE, PID_NOISE_STOPS,'
-            + ' pidNoiseSpec, pidRandom, createPidLoop, createPidSince })', {});
+            + ' pidNoiseSpec, pidRandom, createPidLoop, createPidSince,'
+            + ' PID_RESET, pidStartRule, PID_PRESET_MULT, PID_GAIN_STEP, pidPresets, pidSettleHeld })', {});
 }
 
 const {
     PID_PROC, PID_DMAX, simulatePid, fmtDur, PID_NOISE, PID_NOISE_STOPS,
     pidNoiseSpec, pidRandom, createPidLoop, createPidSince,
+    PID_RESET, pidStartRule, PID_PRESET_MULT, PID_GAIN_STEP, pidPresets, pidSettleHeld,
 } = loadEngine();
 
 test('P-only leaves the analytic steady-state offset (med, Kc=2)', () => {
@@ -508,6 +511,171 @@ test('createPidSince: the since-the-last-change states', () => {
     expect(r.state).toBe('back');
     expect(fmtDur(r.sec)).toBe('3:23 min');
     expect(r.peak.toFixed(2)).toBe('1.50');
+});
+
+// ── The per-equipment tunings and the settling rule (the tuner only) ──
+// Each equipment has its own four tunings (pidPresets) and its own reset
+// range (PID_RESET), worked out by one rule from that scene's model; the
+// tuner's Step-from-rest settling time goes through pidSettleHeld. The
+// page reads all of these from the engine, so these tests pin what the
+// reader is given. pid-basics.html reads none of them.
+
+// The sixteen tunings, as pidPresets gives them: gain / reset (rep/min) /
+// rate (min). Decent PI is the bump-test rule fed the scene's own model;
+// Sluggish is a quarter of that gain and reset, Aggressive twice both,
+// Too Hot four times the gain and eight times the reset, each rounded once
+// to the slider's steps after the multiplying.
+const TUNINGS = {
+    fast:  { sluggish: { kc: 1,   rep: 2,    rate: 0 }, decent: { kc: 4.2, rep: 7.5,  rate: 0 }, aggr: { kc: 8.3, rep: 15,   rate: 0 }, hot: { kc: 16.7, rep: 60,    rate: 0 } },
+    med:   { sluggish: { kc: 1,   rep: 0.35, rate: 0 }, decent: { kc: 3.9, rep: 1.35, rate: 0 }, aggr: { kc: 7.8, rep: 2.65, rate: 0 }, hot: { kc: 15.6, rep: 10.65, rate: 0 } },
+    slow:  { sluggish: { kc: 0.9, rep: 0.06, rate: 0 }, decent: { kc: 3.6, rep: 0.25, rate: 0 }, aggr: { kc: 7.1, rep: 0.5,  rate: 0 }, hot: { kc: 14.3, rep: 2,     rate: 0 } },
+    vhigh: { sluggish: { kc: 0.3, rep: 0.4,  rate: 0 }, decent: { kc: 1,   rep: 1.5,  rate: 0 }, aggr: { kc: 2.1, rep: 3,    rate: 0 }, hot: { kc: 4.2,  rep: 12,    rate: 0 } },
+};
+const RESET = { fast: { max: 75, step: 0.5 }, med: { max: 15, step: 0.05 }, slow: { max: 2.5, step: 0.01 }, vhigh: { max: 15, step: 0.1 } };
+
+test('the sixteen tunings and the reset ranges are the stated rule\'s', () => {
+    expect(JSON.parse(JSON.stringify(PID_RESET))).toEqual(RESET);
+    expect(JSON.parse(JSON.stringify(PID_PRESET_MULT)))
+        .toEqual({ sluggish: [0.25, 0.25], decent: [1, 1], aggr: [2, 2], hot: [4, 8] });
+    const pairs = new Set();
+    for (const key of Object.keys(PID_PROC)) {
+        const t = pidPresets(key);
+        expect(JSON.parse(JSON.stringify(t)), key).toEqual(TUNINGS[key]);
+        for (const name of Object.keys(t)) {
+            const { kc, rep } = t[name];
+            const nRep = rep / PID_RESET[key].step, nKc = kc / PID_GAIN_STEP;
+            expect(Math.abs(nRep - Math.round(nRep)), `${key} ${name}: reset on its slider's step`).toBeLessThan(1e-9);
+            expect(Math.abs(nKc - Math.round(nKc)), `${key} ${name}: gain on its slider's step`).toBeLessThan(1e-9);
+            expect(rep, `${key} ${name}`).toBeGreaterThan(0);
+            expect(rep, `${key} ${name}`).toBeLessThanOrEqual(PID_RESET[key].max);
+            expect(kc, `${key} ${name}: inside the gain slider`).toBeLessThanOrEqual(20);
+            pairs.add(kc + ' / ' + rep);
+        }
+    }
+    expect(pairs.size, 'sixteen different tunings, four per equipment').toBe(16);
+});
+
+test('Decent PI is the bump-test rule\'s answer for the scene\'s own model', () => {
+    // Rule's answers (Kc, rep/min): fan 4.1667 / 7.5, valve 3.9063 /
+    // 1.3333, radiator 3.5714 / 0.25, reheat 1.0417 / 1.5.
+    for (const key of Object.keys(PID_PROC)) {
+        const p = PID_PROC[key];
+        const r = pidStartRule(p.kproc * 100 / p.range, p.tau / 60, p.dead / 60);
+        const d = pidPresets(key).decent;
+        expect(Math.abs(r.kc - d.kc), `${key}: gain within half a step`).toBeLessThanOrEqual(PID_GAIN_STEP / 2 + 1e-9);
+        expect(Math.abs(1 / r.ti - d.rep), `${key}: reset within half a step`).toBeLessThanOrEqual(PID_RESET[key].step / 2 + 1e-9);
+        // The rule keeps the integral time at the time constant here.
+        expect(Math.abs(r.ti * 60 - p.tau), `${key}: Ti = tau`).toBeLessThan(1e-9);
+    }
+    // The calculator's seeded example (τ 120 s, θ 15 s, K = 1, in minutes).
+    const s = pidStartRule(1, 2, 0.25);
+    expect(s.kc).toBeCloseTo(2, 12);
+    expect(s.ti).toBeCloseTo(2, 12);
+});
+
+// The same step as simulatePid's, carried on to five windows by
+// createPidLoop from rest (no noise, no load): does the process stay inside
+// the ±2 % band from the sample simulatePid named to the end?
+function keepsSettled(key, kc, rep, rate, settled) {
+    const proc = PID_PROC[key];
+    const L = createPidLoop(proc);
+    L.Kc = kc; L.rep = rep; L.rate = rate;
+    const band = 0.02 * Math.abs(proc.sp - proc.bias);
+    const from = Math.round(settled / L.dt);
+    for (let k = 0; k <= 5 * WIDTH; k++) {
+        if (k >= from && Math.abs(L.pv - proc.sp) > band) return false;
+        L.step();
+    }
+    return true;
+}
+
+test('the settling read-out shows a time exactly when the loop keeps it', () => {
+    const held = (key, kc, rep, rate) => {
+        const sim = simulatePid(PID_PROC[key], kc, rep, rate);
+        return { sim, held: pidSettleHeld(sim, PID_PROC[key], kc, rep, rate) };
+    };
+    // (a) The sixteen presets. Measured: 8 shown and kept; 7 with
+    // `settled` null; one, the fan's Too Hot, withheld and not kept.
+    let shown = 0;
+    for (const key of Object.keys(PID_PROC)) {
+        for (const [name, t] of Object.entries(pidPresets(key))) {
+            const { sim, held: h } = held(key, t.kc, t.rep, t.rate);
+            const keeps = sim.settled !== null && keepsSettled(key, t.kc, t.rep, t.rate, sim.settled);
+            expect(h !== null, `${key} ${name}: shown exactly when kept`).toBe(keeps);
+            if (h !== null) { shown++; expect(h).toBe(sim.settled); }
+        }
+    }
+    expect(shown).toBe(8);
+    // (b) The fan's Too Hot is inside the band only for its last three
+    // samples (79.73 s of an 80 s window) and outside again at sample 601.
+    let c = held('fast', 16.7, 60, 0);
+    expect(Math.abs(c.sim.settled - 79.73)).toBeLessThan(0.01);
+    expect(c.held).toBeNull();
+    // (c) The 2-way valve at 5 / 0.5 enters the band at 7:16 of its 8
+    // minutes and stays: the time is kept.
+    c = held('med', 5, 0.5, 0);
+    expect(c.sim.settled).toBeCloseTo(436, 9);
+    expect(c.held).toBeCloseTo(436, 9);
+    // (d) The reheat coil at the first pass's Too Hot (14 / 4) reports 599 s
+    // of 600 and is outside again at sample 601.
+    c = held('vhigh', 14, 4, 0);
+    expect(c.sim.settled).toBeCloseTo(599, 9);
+    expect(c.held).toBeNull();
+    // (e) Rate 0, gain 0 to 20 in steps of 1, reset 0 to each top in steps
+    // of 5 / 1 / 0.25 / 1. Measured: 1,239 positions, 426 shown, none of
+    // them not kept, no kept time withheld.
+    const STEP = { fast: 5, med: 1, slow: 0.25, vhigh: 1 };
+    let positions = 0, gridShown = 0;
+    const bad = [];
+    for (const key of Object.keys(PID_PROC)) {
+        for (let kc = 0; kc <= 20; kc++) {
+            for (let i = 0; i * STEP[key] <= PID_RESET[key].max + 1e-9; i++) {
+                const rep = i * STEP[key];
+                positions++;
+                const { sim, held: h } = held(key, kc, rep, 0);
+                const keeps = sim.settled !== null && keepsSettled(key, kc, rep, 0, sim.settled);
+                if (h !== null) gridShown++;
+                if ((h !== null) !== keeps) bad.push(`${key} ${kc} / ${rep}`);
+            }
+        }
+    }
+    expect(positions).toBe(1239);
+    expect(gridShown).toBe(426);
+    expect(bad).toEqual([]);
+    // Not covered, and stated in codebase-issues #370: with rate above zero
+    // a swing can start after the run-on. The reheat coil at 3 / 7 / 0.25
+    // shows "2:56 min", then from the third window on holds a swing at
+    // about one and a half times the band.
+});
+
+test('simulatePid, PID_PROC and PID_DMAX are what main has', () => {
+    // Taken on main before the per-equipment tunings were added. The two
+    // long decimals are what the engine's `1.6 * 1.5 / 100`-style
+    // expressions evaluate to.
+    expect(JSON.stringify({ PID_PROC, PID_DMAX })).toBe(
+        '{"PID_PROC":{"fast":{"tau":8,"dead":1,"win":80,"sp":1.5,"bias":0,"range":5,"kproc":0.024000000000000004,"dec":2},'
+        + '"med":{"tau":45,"dead":6,"win":480,"sp":70,"bias":55,"range":50,"kproc":0.24,"dec":1},'
+        + '"slow":{"tau":240,"dead":30,"win":2400,"sp":72,"bias":65,"range":20,"kproc":0.11200000000000002,"dec":1},'
+        + '"vhigh":{"tau":40,"dead":20,"win":600,"sp":70,"bias":55,"range":50,"kproc":0.24,"dec":1}},'
+        + '"PID_DMAX":{"fast":0.15,"med":0.5,"slow":2,"vhigh":0.5}}');
+    // simulatePid uses arithmetic and Math.max / min / round / abs only,
+    // so the digest does not vary by machine.
+    const h = crypto.createHash('sha256');
+    for (const key of Object.keys(PID_PROC)) {
+        for (const kc of [0, 0.5, 2, 6, 14, 20]) {
+            for (const rep of [0, 0.1, 0.5, 2, 4, 6]) {
+                for (const rate of [0, 0.02, PID_DMAX[key]]) {
+                    h.update(JSON.stringify(simulatePid(PID_PROC[key], kc, rep, rate)));
+                }
+            }
+        }
+    }
+    expect(h.digest('hex')).toBe('adcd3ddf51d80e0f614dec4f30ca3734389e920f6dcef5a7118c84a53bb28a1b');
+    expect(Object.keys(simulatePid(PID_PROC.med, 2, 0.5, 0)))
+        .toEqual(['t', 'pv', 'sp', 'bias', 'win', 'dec', 'u', 'uEff', 'step', 'overshoot', 'ssErr', 'settled']);
+    // PID Basics loads the same engine and reads none of the tuner's names.
+    const basics = fs.readFileSync(path.join(__dirname, '..', 'html', 'education', 'pid-basics.html'), 'utf8');
+    expect(basics).not.toMatch(/\b(PID_RESET|pidStartRule|PID_PRESET_MULT|PID_GAIN_STEP|pidPresets|pidSettleHeld)\b/);
 });
 
 // ── Prose pins ────────────────────────────────────────────────────────
