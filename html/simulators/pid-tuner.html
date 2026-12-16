@@ -1,9 +1,9 @@
 ---
 title: PID Tuning Helper — controlsfreak.dev
-description: Interactive PID loop simulator with a tuning cheat sheet, loop-speed reference, and a bump-test path to conservative SIMC starting gains for real loops.
+description: "A live PID loop on a scrolling trend: tune it, add or subtract load, set the sensor noise. Plus a tuning cheat sheet and a bump-test path to starting gains."
 canonical: https://controlsfreak.dev/simulators/pid-tuner.html
 nav: simulators
-keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bump test starting gains time constant tau
+keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bump test starting gains time constant tau continuous trend load disturbance sensor noise hunting
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
@@ -11,7 +11,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
 {% block head %}
     <style>
         /* Page-only: flip the shared .narrow-width-note visible at phone widths.
-           The chart canvas compresses substantially below 700px and the curves
+           The trend canvas compresses substantially below 700px and the traces
            bunch together; the callout (above the canvas) names the tradeoff
            without blocking the tool. Same breakpoint as modbus-register-viewer
            and the audit's e.g. value. */
@@ -67,6 +67,132 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             color: var(--text);
             margin-bottom: 0.9rem;
         }
+
+        /* ── Continuous simulator (pid-chartbar … pid-settings-grid) ──
+           Ported from the continuous-chart mock-up the owner approved
+           (2026-12-15), its pcm- prefix renamed pid-. The trend is taller
+           than the shared 260 / 200px chart: it carries an output strip
+           under the process variable. These ids out-specify the shared
+           .sim-canvas-wrap canvas rule. */
+        .sim-canvas-wrap #pid-canvas { height: 330px; }
+        @media (max-width: 620px) {
+            .sim-canvas-wrap #pid-canvas { height: 290px; }
+        }
+
+        .pid-chartbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.6rem 1rem;
+            margin-bottom: 1.25rem;
+        }
+        .pid-chartbar .sim-legend { margin-bottom: 0; flex-wrap: wrap; gap: 0.35rem 1.1rem; }
+        /* The two extra swatches match the drawn traces: the band is
+           --accent-dim (drawPidStrip's band fill), the output --blue. */
+        .sim-legend .swatch.band { height: 9px; border: 0; background: var(--accent-dim); outline: 1px solid var(--border); }
+        .sim-legend .swatch.out  { border-top: 2px solid var(--blue); }
+        .pid-run-group { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+        .pid-speed, p.pid-ticks {
+            font-family: var(--mono);
+            font-size: 0.72rem;
+            color: var(--text-dim);
+        }
+        p.pid-ticks { margin: -0.6rem 0 1.25rem; padding-left: 0.25rem; }
+        .pid-ticks b { font-weight: 600; }
+        .pid-ticks .t-load { color: var(--amber-ink); }
+        .pid-ticks .t-tune { color: var(--teal-ink); }
+        .pid-ticks .t-sp   { color: var(--text); }
+        /* Says why the trend is still; empty (and gone) while it runs. */
+        p.pid-note#pid-run-note { margin: -0.6rem 0 1.25rem; padding-left: 0.25rem; }
+        #pid-run-note:empty { display: none; }
+
+        .pid-upset {
+            display: grid;
+            grid-template-columns: 3fr 2fr;
+            gap: 1.25rem 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        @media (max-width: 620px) {
+            .pid-upset { grid-template-columns: 1fr; }
+        }
+        .pid-upset .btn-row { margin-top: 0.15rem; }
+        /* A load or setpoint button at its limit stays focusable (it
+           carries aria-disabled, not disabled) and says so when pressed;
+           an inactive control is exempt from the text-contrast floor. */
+        .copy-btn[aria-disabled="true"] {
+            opacity: 0.4;
+            cursor: not-allowed;
+            border-style: dashed;
+        }
+        .copy-btn[aria-disabled="true"]:hover { border-color: var(--border); color: var(--text-dim); }
+
+        .pid-level {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-family: var(--mono);
+            font-size: 0.78rem;
+            color: var(--text);
+            margin-top: 0.5rem;
+        }
+        .pid-pips { display: inline-flex; gap: 3px; flex: none; }
+        .pid-pips i {
+            display: block;
+            width: 12px;
+            height: 10px;
+            border: 1px solid var(--border);
+            background: var(--well);
+        }
+        .pid-pips i.mid { border-color: var(--text-dim); }
+        /* Object paint, not type: --amber-fill in background and border only. */
+        .pid-pips i.on  { background: var(--amber-fill); border-color: var(--amber-fill); }
+        p.pid-note.pid-scene-line { margin-top: 0.5rem; }
+
+        .pid-readouts {
+            display: grid;
+            grid-template-columns: 2fr 3fr;
+            gap: 1.25rem 1.5rem;
+        }
+        @media (max-width: 900px) {
+            .pid-readouts { grid-template-columns: 1fr; }
+        }
+        .pid-readouts .bit-readouts.pid-two { grid-template-columns: 1fr 1fr; }
+        .pid-readouts .field-label { display: block; margin-bottom: 0.4rem; }
+        /* The shared .readout-value breaks anywhere (built for hex strings);
+           these are words, so break between them. */
+        .pid-readouts .readout-value { word-break: normal; overflow-wrap: anywhere; }
+        p.pid-last {
+            font-family: var(--mono);
+            font-size: 0.78rem;
+            color: var(--text);
+            margin-bottom: 0.5rem;
+        }
+
+        /* The two closed folds under the readouts — details.prose-fold used
+           as a control drawer (see the PROSE FOLD block in styles.css). The
+           summary carries the fold's current values after its title. */
+        #pid-step { margin-top: 1.75rem; }
+        #pid-step > summary,
+        #pid-settings > summary { flex-wrap: wrap; }
+        .pid-fold-title { font-weight: 600; margin-right: 0.5rem; }
+        #pid-step .bit-readouts { margin-top: 0.35rem; }
+        p.pid-note#pid-step-note { margin-top: 0.75rem; }
+        .pid-settings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+            gap: 1rem 1.5rem;
+            margin-top: 0.35rem;
+        }
+        .pid-noise-stops {
+            display: flex;
+            justify-content: space-between;
+            font-family: var(--mono);
+            font-size: 0.7rem;
+            color: var(--text-dim);
+        }
+        p.pid-note#pid-noise-sub { margin-top: 0.15rem; }
+        p.pid-note#pid-noise-note { margin-top: 1rem; }
     </style>
 {% endblock %}
 
@@ -101,8 +227,10 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 <strong>New to PID?</strong> <a href="/education/pid-basics.html">Start with the basics →</a>
             </p>
 
-            <h2 class="subhead">Step-Response Simulator</h2>
+            <h2 class="subhead">Continuous Simulator</h2>
 
+            <!-- Parameter Style moved into the Simulator settings fold below
+                 the readouts; Equipment keeps its half-row width. -->
             <div class="form-row">
                 <div class="field">
                     <label for="pid-proc">Equipment</label>
@@ -111,15 +239,6 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         <option value="med" selected>2-way valve · discharge-air temp</option>
                         <option value="slow">Radiator · space temperature</option>
                         <option value="vhigh">Reheat coil · end of a long duct run</option>
-                    </select>
-                </div>
-                <div class="field">
-                    <label for="pid-conv">Parameter Style</label>
-                    <select id="pid-conv">
-                        <option value="field" selected>Gain · Reset · Rate (field)</option>
-                        <option value="timeMin">Gain · Ti · Td (minutes)</option>
-                        <option value="timeSec">Gain · Ti · Td (seconds)</option>
-                        <option value="pbSec">Prop. band · Ti · Td (sec)</option>
                     </select>
                 </div>
             </div>
@@ -162,19 +281,28 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             </div>
 
             <div class="narrow-width-note">
-                The step-response chart reads best on a wider screen — at phone width the time
-                axis compresses and the PV / setpoint curves bunch together. The sliders still
-                drive the model, but a laptop gives the chart room to read.
+                The trend reads best on a wider screen — at phone width the time axis compresses
+                and the traces bunch together. The buttons and sliders still drive the loop, but
+                a laptop gives the trend room to read.
             </div>
+
+            <!-- ── The running simulator (#pid-sim) ─────────────────────────
+                 From the equipment strip down to the Now tiles. The loop runs
+                 only while some of this is on screen, the tab is visible and
+                 the reader has not paused it; #pid-sim[data-run] says which
+                 (running | paused | held). -->
+            <div id="pid-sim">
 
             <!-- ── Live process visualization ──────────────────────────────
                  A closed loop reading left→right: the controller's output (u%)
                  drives the actuator (valve / fan VFD) inside the process
                  scene, whose sensor reports PV back. The active scene swaps with
-                 the Equipment selector; the actuator + sensor animate in lockstep
-                 with the chart playhead below — the actuator tracks the commanded
-                 output instantly while PV lags by the dead time. aria-hidden
-                 chrome: the chart and the metrics row carry the accessible story. -->
+                 the Equipment selector; the actuator + sensor are driven by the
+                 running loop, sample by sample — the actuator tracks the
+                 commanded output instantly while PV lags by the dead time, and
+                 the sensor LCD shows the reading (noise and all), in canonical
+                 units. aria-hidden chrome: the trend and the readouts carry the
+                 accessible story. -->
             <div class="pid-eq-strip" aria-hidden="true">
                 <div class="pid-eq-row">
 
@@ -203,11 +331,14 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                              attributes are literal and nothing writes them —
                              updateScene() moves the actuator fill and the fan
                              transform, never the flow track. The only engine
-                             attribute that does change is data-flow-density
-                             (the coarse three-band output→flow cue), and both
-                             writers refresh in the same breath: the preset
-                             change and the band change each call refreshPath()
-                             on every [data-flow] in the active scene. If a
+                             attribute that does change is data-flow-density:
+                             the coarse three-band output→flow cue while the
+                             loop runs, and 0.05 whenever it does not (paused or
+                             held) — a spacing longer than any scene path, so
+                             the pool is empty and nothing animates. One writer
+                             owns it (writeFlowDensity) and refreshes in the
+                             same breath: it calls refreshPath() on every
+                             [data-flow] in the active scene. If a
                              future change writes `d` here, refresh in the same
                              breath or drop this attribute — see
                              hydronic-loop-builder.html for the page that cannot
@@ -320,43 +451,177 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             </div>
 
             <div class="sim-canvas-wrap">
-                <div class="pid-canvas-stack">
-                    <canvas id="pid-canvas" role="img" aria-label="PID loop step response: process variable versus setpoint over time"></canvas>
-                    <!-- Playhead cursor — a transparent overlay exactly covering #pid-canvas
-                         (the .pid-canvas-stack is a no-padding relative box so origins align).
-                         Decorative; the chart canvas already carries the aria-label. -->
-                    <canvas id="pid-overlay" aria-hidden="true"></canvas>
+                <canvas id="pid-canvas" role="img" aria-label="Strip chart: process variable (the sensor reading), setpoint and the ±2 % band above, controller output 0 to 100 percent below, newest at the right."></canvas>
+            </div>
+            <div class="pid-chartbar">
+                <div class="sim-legend">
+                    <span><span class="swatch pv"></span>Process Variable</span>
+                    <span><span class="swatch sp"></span>Setpoint</span>
+                    <span><span class="swatch band"></span>±2 % band</span>
+                    <span><span class="swatch out"></span>Output</span>
+                </div>
+                <div class="pid-run-group">
+                    <button type="button" class="copy-btn" id="pid-run">Pause</button>
+                    <span class="pid-speed" id="pid-speed">shown at 24× real time</span>
                 </div>
             </div>
-            <div class="sim-legend">
-                <span><span class="swatch pv"></span>Process Variable</span>
-                <span><span class="swatch sp"></span>Setpoint</span>
+            <p class="pid-ticks">Ticks on the chart: <b class="t-load">L+ / L−</b> load added or subtracted · <b class="t-sp">SP</b> setpoint change · <b class="t-tune">T</b> tuning change</p>
+            <p class="pid-note" id="pid-run-note"></p>
+
+            <div class="pid-upset">
+                <div class="field" role="group" aria-labelledby="pid-load-lbl">
+                    <span id="pid-load-lbl" class="field-label">Load</span>
+                    <div class="btn-row">
+                        <button type="button" class="copy-btn" id="pid-load-add">Add load</button>
+                        <button type="button" class="copy-btn" id="pid-load-sub">Subtract load</button>
+                    </div>
+                    <div class="pid-level">
+                        <span class="pid-pips" id="pid-load-pips" aria-hidden="true"><i></i><i></i><i class="mid"></i><i></i><i></i></span>
+                        <span id="pid-load-level">Load as started</span>
+                    </div>
+                    <p class="pid-note pid-scene-line" id="pid-load-what"></p>
+                </div>
+                <div class="field" role="group" aria-labelledby="pid-sp-lbl">
+                    <span id="pid-sp-lbl" class="field-label">Setpoint</span>
+                    <div class="btn-row">
+                        <button type="button" class="copy-btn" id="pid-sp-down">Lower setpoint</button>
+                        <button type="button" class="copy-btn" id="pid-sp-up">Raise setpoint</button>
+                    </div>
+                    <div class="pid-level">
+                        <span id="pid-sp-level">Setpoint as started</span>
+                    </div>
+                </div>
             </div>
 
-            <div class="bit-readouts">
-                <div class="readout">
-                    <div class="readout-label">Overshoot</div>
-                    <div class="readout-value" id="pid-over">—</div>
+            <!-- Readouts. The two under "Since the last change" measure the
+                 TRUE process (a verdict on a noisy reading would flap); the
+                 Now tiles show the reading, the setpoint and the commanded
+                 output. They change several times a second, so they are not
+                 live regions. -->
+            <div class="pid-readouts">
+                <div role="group" aria-labelledby="pid-since-lbl">
+                    <span id="pid-since-lbl" class="field-label">Since the last change</span>
+                    <p class="pid-last" id="pid-last-change">No change yet.</p>
+                    <div class="bit-readouts pid-two">
+                        <div class="readout">
+                            <div class="readout-label">Largest distance from setpoint</div>
+                            <div class="readout-value" id="pid-peak">—</div>
+                        </div>
+                        <div class="readout">
+                            <div class="readout-label" id="pid-back-lbl">Back inside the ±2 % band</div>
+                            <div class="readout-value" id="pid-back">—</div>
+                        </div>
+                    </div>
                 </div>
-                <div class="readout">
-                    <div class="readout-label">Settling Time (±2%)</div>
-                    <div class="readout-value" id="pid-settle">—</div>
-                </div>
-                <div class="readout">
-                    <div class="readout-label">Steady-State Error</div>
-                    <div class="readout-value" id="pid-err">—</div>
+                <div role="group" aria-labelledby="pid-now-lbl">
+                    <span id="pid-now-lbl" class="field-label">Now</span>
+                    <p class="pid-last" id="pid-now-time">&nbsp;</p>
+                    <div class="bit-readouts">
+                        <div class="readout">
+                            <div class="readout-label">Process variable</div>
+                            <div class="readout-value" id="pid-now-pv">—</div>
+                        </div>
+                        <div class="readout">
+                            <div class="readout-label">Setpoint</div>
+                            <div class="readout-value" id="pid-now-sp">—</div>
+                        </div>
+                        <div class="readout">
+                            <div class="readout-label">Output</div>
+                            <div class="readout-value" id="pid-now-out">—</div>
+                        </div>
+                    </div>
                 </div>
             </div>
-            <!-- Throttled live region: the visible readouts above change on
-                 every slider input event, far too chatty to announce raw.
-                 The IIFE composes one summary sentence here, debounced until
-                 the tuning has been at rest for a beat (audit-2026-06 #7). -->
+            <!-- Throttled live region, two writers: the button echoes (150 ms
+                 after a press) and the step-from-rest sentence, debounced until
+                 the tuning has been at rest for a beat (audit-2026-06 #7). The
+                 readouts above are never announced raw. -->
             <p class="sr-only" id="pid-sr-status" aria-live="polite"></p>
+
+            </div><!-- /#pid-sim -->
+
+            <!-- ── Step from rest ── the live page's three figures, unchanged
+                 in id, label, definition and warn rule: simulatePid, one step
+                 from rest with a perfect sensor. Closed by default; the
+                 summary repeats the three values so a slider move still
+                 answers at a glance. (Owner-visible proposal: if it should
+                 stand open, drop the <details> wrapper and the summary.) -->
+            <details class="prose-fold" id="pid-step">
+                <summary><span class="pid-fold-title">Step from rest</span><span id="pid-step-state">overshoot — · settling — · error —</span></summary>
+                <div class="prose-fold-body">
+                    <div class="bit-readouts">
+                        <div class="readout">
+                            <div class="readout-label">Overshoot</div>
+                            <div class="readout-value" id="pid-over">—</div>
+                        </div>
+                        <div class="readout">
+                            <div class="readout-label">Settling Time (±2%)</div>
+                            <div class="readout-value" id="pid-settle">—</div>
+                        </div>
+                        <div class="readout">
+                            <div class="readout-label">Steady-State Error</div>
+                            <div class="readout-value" id="pid-err">—</div>
+                        </div>
+                    </div>
+                    <p class="pid-note" id="pid-step-note">
+                        This tuning taking the loop from rest to setpoint in one move, with a perfect
+                        sensor and no load change. The three figures follow the sliders. The trend above
+                        is the same loop already at setpoint, answering smaller changes; a small change
+                        does not drive the output to its limit, so the same tuning can overshoot more there.
+                    </p>
+                </div>
+            </details>
+
+            <!-- ── Simulator settings ── the sensor-noise adjuster and
+                 Parameter Style, tucked away so the first screen stays simple.
+                 Closed by default, no stored state; the summary shows both
+                 current values. -->
+            <details class="prose-fold" id="pid-settings">
+                <summary><span class="pid-fold-title">Simulator settings</span><span id="pid-settings-state">sensor noise: Typical · style: Gain · Reset · Rate (field)</span></summary>
+                <div class="prose-fold-body">
+                    <div class="pid-settings-grid">
+                        <div class="field">
+                            <label for="pid-conv">Parameter Style</label>
+                            <select id="pid-conv">
+                                <option value="field" selected>Gain · Reset · Rate (field)</option>
+                                <option value="timeMin">Gain · Ti · Td (minutes)</option>
+                                <option value="timeSec">Gain · Ti · Td (seconds)</option>
+                                <option value="pbSec">Prop. band · Ti · Td (sec)</option>
+                            </select>
+                        </div>
+                        <div class="slider-field">
+                            <div class="slider-head">
+                                <label for="pid-noise">Sensor noise</label>
+                                <span class="slider-val" id="pid-noise-val">Typical</span>
+                            </div>
+                            <input type="range" id="pid-noise" min="0" max="4" step="1" value="2">
+                            <div class="pid-noise-stops" aria-hidden="true"><span>Perfect</span><span>Clean</span><span>Typical</span><span>Noisy</span><span>Rough</span></div>
+                            <p class="pid-note" id="pid-noise-sub"></p>
+                        </div>
+                    </div>
+                    <p class="pid-note" id="pid-noise-note">
+                        The noise sizes are judgement anchored on published sensor and controller data — no
+                        source measures this noise directly — and held to what a healthy loop shows in the
+                        field. At Typical the noise alone keeps duct static within
+                        <span data-us="±0.1 in. w.c." data-metric="±25 Pa">±0.1 in. w.c.</span>, and a
+                        well-tuned discharge-air loop at steady state reads within
+                        <span data-us="±0.1 °F" data-metric="±0.06 °C">±0.1 °F</span> most of the time. Past
+                        Typical the duct-static reading swings beyond
+                        <span data-us="±0.1 in. w.c." data-metric="±25 Pa">±0.1 in. w.c.</span> with the fan
+                        speed held, which in the field is the mark of a very noisy sensor. No noise setting on
+                        its own reaches <span data-us="±0.5 in. w.c." data-metric="±124 Pa">±0.5 in. w.c.</span>
+                        or <span data-us="±3 °F" data-metric="±1.7 °C">±3 °F</span>. The controller here has no
+                        input filter: it acts on the reading exactly as the trend draws it. The two figures
+                        under <em>Since the last change</em> measure the real process, which only a simulator
+                        can see.
+                    </p>
+                </div>
+            </details>
 
             <!-- ── Loop details (spoiler) — gated so you can tune the process
                  above by feel first, then reveal the loop-speed numbers + the
-                 cheat sheets to check your read. The live scene, the chart, and
-                 the metrics row stay OUTSIDE the gate: they're feedback on YOUR
+                 cheat sheets to check your read. The live scene, the trend, and
+                 the readouts stay OUTSIDE the gate: they're feedback on YOUR
                  tuning, not the answer key. #pid-loop-detail is filled per
                  equipment from PID_PROC by showScene(). -->
             <details class="pid-spoiler">
@@ -367,7 +632,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 <h2 class="ps-section-label" style="margin-top:1.75rem;">Loop Speed Reference</h2>
 
                 <p style="margin-bottom:1.1rem;font-size:0.9rem;line-height:1.75;color:var(--text);">
-                    "Fast loop / slow loop" is loose shorthand for the dominant time constant — roughly how long the process takes to get most of the way to a new value after the output changes. Loops with longer time constants and more dead time need a slower reset. Speed is not a license to tune hot, though. This model's duct-static scene takes the Too Hot preset without overshoot, and that is the model, not the field: a real static loop is tuned gently. Part of the reason is what a miss costs. If duct static sags for a second it is not ideal, but it is not generally a problem. Compare the differential pressure on a water-source heat-pump loop, where the heat pumps trip if it drops too low — that loop is tuned more aggressively. The Equipment selector picks one of the buckets below:
+                    "Fast loop / slow loop" is loose shorthand for the dominant time constant — roughly how long the process takes to get most of the way to a new value after the output changes. Loops with longer time constants and more dead time need a slower reset. Speed is not a license to tune hot, though. This model's duct-static scene is forgiving, and that is the model, not the field: with the sensor noise at Perfect it rides out a load change even on Too Hot. A setpoint nudge shows what that tuning costs — it overshoots, where Decent PI does not — and so does the noise: at Typical, Too Hot works the fan's output several times harder than Decent PI. A real static loop is tuned gently. Part of the reason is what a miss costs. If duct static sags for a second it is not ideal, but it is not generally a problem. Compare the differential pressure on a water-source heat-pump loop, where the heat pumps trip if it drops too low — that loop is tuned more aggressively. The Equipment selector picks one of the buckets below:
                 </p>
 
                 <div class="table-scroll">
@@ -399,7 +664,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 </div>
 
                 <p class="pid-note">
-                    The ratio that matters most for controllability is dead&nbsp;time&nbsp;÷&nbsp;τ. Below ~0.2 the loop is well-behaved; up around 0.5 you need to be careful (slower gain, longer reset); past 1.0 you're usually fighting transport delay, and a Smith predictor or feedforward starts to look attractive. The first three buckets above all sit comfortably under 0.2, which is most HVAC — though toward the slow end of a bucket's range the ratio climbs. The fourth, <strong>reheat at the end of a long run</strong> (dead&nbsp;÷&nbsp;τ&nbsp;≈&nbsp;0.5), is the one to pick when you want to <em>see</em> the symptoms in the next table: crank the gain on it and the loop overshoots, then rings, then won't settle — the "too much P" failure the well-behaved buckets never quite reach.
+                    The ratio that matters most for controllability is dead&nbsp;time&nbsp;÷&nbsp;τ. Below ~0.2 the loop is well-behaved; up around 0.5 you need to be careful (slower gain, longer reset); past 1.0 you're usually fighting transport delay, and a Smith predictor or feedforward starts to look attractive. The first three buckets above all sit comfortably under 0.2, which is most HVAC — though toward the slow end of a bucket's range the ratio climbs. The fourth, <strong>reheat at the end of a long run</strong> (dead&nbsp;÷&nbsp;τ&nbsp;≈&nbsp;0.5), is the one to pick when you want to <em>see</em> the symptoms in the next table: crank the gain on it and, with the sensor noise at Typical, it starts to hunt on its own; nudge the setpoint and it overshoots, then rings, then won't settle. The well-behaved buckets only get partway there: at the top of the gain slider a nudge rings, but with a perfect sensor it settles.
                 </p>
 
                 <h2 class="ps-section-label" style="margin-top:2.25rem;">Symptom → Tuning Move</h2>
@@ -425,12 +690,12 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 </table>
 
                 <p class="pid-note" style="margin-top:1.5rem;">
-                    One modeling note: the simulated loop's integrator pauses while derivative action is braking hard toward setpoint, so adding rate damps overshoot more cleanly here than on a controller that lacks that anti-windup refinement. The rate slider also re-ranges with the Equipment — useful derivative time scales with the loop's time constant, so it stretches from a few seconds on a fast loop to a couple of minutes on a slow one.
+                    One modeling note: the simulated loop's integrator pauses while derivative action is braking hard toward setpoint, so adding rate damps overshoot more cleanly here than on a controller that lacks that anti-windup refinement. The controller judges that braking on its reading, as a real one must. So with sensor noise on and the rate turned up, the noise itself trips the pause part of the time and reset acts more slowly than its number says: most on the fast fan loop, least on the radiator. With rate at zero it never trips. Load changes reach the process through the same dead time as the output, and the sensor's own lag is applied to the noise only, because the model's time constant and dead time already describe the process as the sensor sees it. The rate slider also re-ranges with the Equipment — useful derivative time scales with the loop's time constant, so it stretches from a few seconds on a fast loop to a couple of minutes on a slow one.
                 </p>
             </details>
 
             <p class="pid-note" style="margin-top:1.5rem;">
-                Rule of thumb on this tool: most HVAC loops are PI, not full PID. Start with reset off, raise the gain until the loop just begins to cycle, back it off, then add only as much reset as you need. Vendors differ on the knobs — one platform exposes bare proportional / integral / derivative constants (closest to the gain · reset · rate view), another uses gain with integral and derivative times in seconds (Ti / Td), and a proportional-band tradition swaps the gain for a proportional band while keeping the same time-in-seconds Ti / Td; flip the <em>Parameter Style</em> selector above to read the loop in whichever terms you use. Same idea, different clothes — the numbers here show the relationships between the knobs, not drop-in values for any one platform. For arbitrary numbers, and for the series / parallel algorithm-form axis this selector doesn't cover, use the <a href="/tools/pid-parameter-translator.html">PID Parameter Translator</a>.
+                Rule of thumb on this tool: most HVAC loops are PI, not full PID. Start with reset off, raise the gain until the loop just begins to cycle, back it off, then add only as much reset as you need. Vendors differ on the knobs — one platform exposes bare proportional / integral / derivative constants (closest to the gain · reset · rate view), another uses gain with integral and derivative times in seconds (Ti / Td), and a proportional-band tradition swaps the gain for a proportional band while keeping the same time-in-seconds Ti / Td; flip <em>Parameter Style</em> in Simulator settings above to read the loop in whichever terms you use. Same idea, different clothes — the numbers here show the relationships between the knobs, not drop-in values for any one platform. For arbitrary numbers, and for the series / parallel algorithm-form axis this selector doesn't cover, use the <a href="/tools/pid-parameter-translator.html">PID Parameter Translator</a>.
             </p>
 
             <h2 class="subhead" style="margin-top:2.75rem;">Starting Gains from a Bump Test</h2>
@@ -509,7 +774,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 K&nbsp;=&nbsp;ΔPV&nbsp;%&nbsp;÷&nbsp;ΔCO&nbsp;%, Kc&nbsp;=&nbsp;(1/K)&nbsp;·&nbsp;τ&nbsp;÷&nbsp;(θ&nbsp;+&nbsp;λ),
                 Ti&nbsp;=&nbsp;min(τ,&nbsp;4(θ&nbsp;+&nbsp;λ)). These are starting gains to commission from, not a
                 finished tuning: make the first setpoint change watching the trend, and expect to trim. The result
-                reads in whichever Parameter Style is selected above. Kc here is dimensionless (%&nbsp;of&nbsp;span
+                reads in whichever Parameter Style is selected in Simulator settings above. Kc here is dimensionless (%&nbsp;of&nbsp;span
                 per&nbsp;%&nbsp;of&nbsp;output), the same convention as the sliders — if your platform takes a
                 proportional band in engineering units instead, PB&nbsp;in&nbsp;EU&nbsp;=&nbsp;PB&nbsp;%&nbsp;×&nbsp;span&nbsp;÷&nbsp;100.
                 The seeded example (τ&nbsp;120&nbsp;s, θ&nbsp;15&nbsp;s, K&nbsp;=&nbsp;1) computes to Kc&nbsp;2.0,
@@ -539,18 +804,23 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
 
 {% block scripts %}
 <!-- Shared simulation core — the FOPDT process model + discrete-time stepping
-     (PID_PROC, PID_DMAX, simulatePid, fmtDur) plus the canvas drawer and
-     unit-aware delta formatter (drawPidChart, formatPidDelta). Defined as
-     globals on classic scripts so the IIFE-wrapped inline script below can
-     reach them by name. -->
+     (PID_PROC, PID_DMAX, simulatePid, fmtDur) and the tuner's continuous loop
+     beside it (createPidLoop, createPidSince, pidNoiseSpec, pidRandom); the
+     unit-aware delta helpers (formatPidDelta, pidConvertDelta, pidUnit); and
+     the tuner's trend history + painter (createPidHistory, drawPidStrip).
+     Defined as globals on classic scripts so the IIFE-wrapped inline script
+     below can reach them by name. -->
 <script src="/scripts/pid-engine.js"></script>
 <script src="/scripts/pid-chart.js"></script>
+<script src="/scripts/pid-strip.js"></script>
 <script>
     // ─────────────────────────────────────────────
     // PID Tuning Helper — page glue around the shared engine.
-    // (Process model + stepping + metrics live in /scripts/pid-engine.js;
-    // this file owns the sliders, preset chips, label/unit relabeling, and
-    // the canvas drawing — everything UI.)
+    // The loop itself is createPidLoop (/scripts/pid-engine.js), the same
+    // arithmetic as simulatePid one sample at a time; the trend is
+    // drawPidStrip (/scripts/pid-strip.js). This file owns the controls,
+    // the run/pause/hold logic, the readouts, the equipment scene, label and
+    // unit relabeling, and the bump-test calculator — everything UI.
     // ─────────────────────────────────────────────
     (function () {
         'use strict';
@@ -561,54 +831,89 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             aggr:     { kc: 6.0,  ki: 2.00, kd: 0 },
             hot:      { kc: 14.0, ki: 4.00, kd: 0 },
         };
-        let pidLast = null;   // last sim result, kept so a window resize can redraw
+        const $ = id => document.getElementById(id);
+        const elText = (id, t) => { const e = $(id); if (e) e.textContent = t; };
 
-        function pidPreset(name, btn) {
-            const p = PID_PRESETS[name];
-            document.getElementById('pid-kc').value = p.kc;
-            document.getElementById('pid-ki').value = p.ki;
-            document.getElementById('pid-kd').value = p.kd;
-            // Scope to the preset chips only — the bump-test unit toggle below
-            // shares the .btn-row/.copy-btn chrome and keeps its own active state.
-            document.querySelectorAll('[data-preset]').forEach(b => {
-                b.classList.remove('active');
-                b.setAttribute('aria-pressed', 'false');
-            });
-            if (btn) {
-                btn.classList.add('active');
-                btn.setAttribute('aria-pressed', 'true');
-            }
-            runPidSim();
+        // ── The continuous loop: constants ────────────────────────────
+        // One chart width (600 samples) scrolls past every 20 real seconds
+        // on every scene, so 30 samples a second; the scene's loop time
+        // therefore runs at win / 20 × real time (fan 4×, 2-way valve 24×,
+        // radiator 120×, reheat 30×).
+        const HIST = 600;               // samples per chart width (= simulatePid's N)
+        const REAL_WIDTH_S = 20;
+        const SAMPLES_PER_S = HIST / REAL_WIDTH_S;
+        const MAX_STEPS = 8;            // a stalled frame never fast-forwards
+        const TEXT_EVERY = 6;           // text readouts every 6 samples (5 Hz)
+        const LOAD_STEP = 10;           // % output one load press needs
+        const LOAD_MAX = 2;             // presses either side
+        const SP_FRAC = 0.10;           // one setpoint nudge, fraction of the scene's step
+        const NOISE_DEFAULT = 2;        // Typical
+        const NOISE_NAMES = ['Perfect', 'Clean', 'Typical', 'Noisy', 'Rough'];
+        const IDLE_DENSITY = 0.05;      // flow-particle density while not running:
+                                        // spacing 34 / 0.05 = 680 > the longest scene
+                                        // path (340), so the pool is empty (0 or less
+                                        // would read as 1 in the engine)
+        const LOAD_LINE = {
+            fast:  'More load = more boxes open, so static falls at the same fan speed.',
+            med:   'More load = colder air onto the coil.',
+            slow:  'More load = colder outside.',
+            vhigh: 'More load = colder air from the air handler.',
+        };
+        const NOISE_CHARACTER = {
+            fast:  'quick fuzz',
+            med:   'drifting over about a minute',
+            slow:  'drifting over several minutes',
+            vhigh: 'drifting over about a minute',
+        };
+
+        const reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+        const random = pidRandom(Date.now());     // one source, reused across equipment changes
+        const hist = createPidHistory(HIST + 1);
+        const simEl = $('pid-sim');
+        const canvas = $('pid-canvas');
+
+        let key = null, proc = null, loop = null;
+        let since = null, sinceWords = '';        // the readouts since the last change
+        let loadLevel = 0, spLevel = 0;
+        let noiseStop = NOISE_DEFAULT;
+
+        // Run state. Paused is the reader's (or reduced motion's) choice; held
+        // is the page's own (hidden tab, or the simulator scrolled out of view).
+        let userPaused = reduced;
+        let pausedAtStart = reduced;              // the reduced-motion note until Run is pressed
+        let hiddenTab = document.hidden === true;
+        let offScreen = 'IntersectionObserver' in window;   // held until the observer reports
+        let raf = 0, lastTs = null, acc = 0, textCount = 0;
+        let fanAngle = 0, flowWritten = null;
+
+        function runState() {
+            if (userPaused) return 'paused';
+            return hiddenTab || offScreen ? 'held' : 'running';
         }
 
-        // Process Type changed: re-range the rate slider for the new loop speed,
-        // keeping the thumb's position (its fraction of the range), then re-run.
-        function pidProcChanged() {
-            const key = document.getElementById('pid-proc').value;
-            showScene(key);
-            const s = document.getElementById('pid-kd');
-            const frac = parseFloat(s.max) > 0 ? parseFloat(s.value) / parseFloat(s.max) : 0;
-            s.max = PID_DMAX[key];
-            s.value = (frac * PID_DMAX[key]).toFixed(2);
-            runPidSim();
+        // ── Step figures: one step from rest, perfect sensor ──────────
+        // The live page's three readouts, unchanged in definition and warn
+        // rules: simulatePid from rest for the current tuning. They follow
+        // every slider input, preset click and equipment change.
+        let stepLast = null;   // last step result, kept so a units flip can reformat
+        function readSliders() {
+            return {
+                Kc:   parseFloat($('pid-kc').value),
+                rep:  parseFloat($('pid-ki').value),   // reset, repeats / minute
+                rate: parseFloat($('pid-kd').value),   // rate, minutes
+            };
         }
-
-        function runPidSim() {
-            const proc = PID_PROC[document.getElementById('pid-proc').value];
-            const Kc   = parseFloat(document.getElementById('pid-kc').value);
-            const rep  = parseFloat(document.getElementById('pid-ki').value);   // reset, repeats / minute
-            const rate = parseFloat(document.getElementById('pid-kd').value);   // rate, minutes
-
+        function runStepFigures() {
+            const k = $('pid-proc').value;
+            const { Kc, rep, rate } = readSliders();
             updatePidLabels(Kc, rep, rate);
 
-            const sim = simulatePid(proc, Kc, rep, rate);
-            pidLast = sim;
-            drawTunerChart();
+            const sim = simulatePid(PID_PROC[k], Kc, rep, rate);
+            stepLast = sim;
 
-            // ── metrics ──
-            const overEl = document.getElementById('pid-over');
-            const setEl  = document.getElementById('pid-settle');
-            const errEl  = document.getElementById('pid-err');
+            const overEl = $('pid-over');
+            const setEl  = $('pid-settle');
+            const errEl  = $('pid-err');
 
             overEl.textContent = sim.overshoot < 0.05 ? 'none' : sim.overshoot.toFixed(1) + '%';
             overEl.classList.toggle('warn', sim.overshoot > 20);
@@ -619,136 +924,321 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             // The engine's ssErr is SP − PV: positive = PV settled BELOW SP.
             // The mini-sims on /education/pid-basics.html flip the sign to show
             // the offset as PV − SP — keep that distinction; pass +ssErr here.
-            errEl.textContent = formatPidDelta(sim.ssErr, sim, document.getElementById('pid-proc').value);
+            errEl.textContent = formatPidDelta(sim.ssErr, sim, k);
             errEl.classList.toggle('warn', Math.abs(sim.ssErr) > 0.05 * sim.step);
 
+            updateStepState();
             announceMetrics();
-
-            startPlayhead();   // restart the cursor sweep from t=0 on the fresh sim
+        }
+        function updateStepState() {
+            elText('pid-step-state', 'overshoot ' + $('pid-over').textContent
+                + ' · settling ' + $('pid-settle').textContent
+                + ' · error ' + $('pid-err').textContent);
         }
 
-        // Debounced screen-reader announcement of the three metrics — a
-        // slider drag fires runPidSim per input event, so announce only
-        // once the tuning has been at rest for a beat (audit-2026-06 #7).
-        let srTimer = null;
+        // One polite live region, two writers. The step figures: debounced, a
+        // slider drag fires per input event, so announce only once the tuning
+        // has been at rest for a beat (audit-2026-06 #7). The press echoes:
+        // 150 ms after the press. The chart and the tiles are never announced.
+        let srTimer = null, sayTimer = null;
         function announceMetrics() {
             clearTimeout(srTimer);
             srTimer = setTimeout(function () {
-                const sr = document.getElementById('pid-sr-status');
+                const sr = $('pid-sr-status');
                 if (!sr) return;
-                sr.textContent = 'Overshoot ' + document.getElementById('pid-over').textContent
-                    + ', settling time ' + document.getElementById('pid-settle').textContent
-                    + ', steady-state error ' + document.getElementById('pid-err').textContent + '.';
+                sr.textContent = 'Step from rest. Overshoot ' + $('pid-over').textContent
+                    + ', settling time ' + $('pid-settle').textContent
+                    + ', steady-state error ' + $('pid-err').textContent + '.';
             }, 800);
         }
-
-        function drawTunerChart() {
-            // procKey lets the chart convert its y-axis tick labels + unit
-            // tag when the toggle is metric (codebase-issues #91).
-            if (pidLast) drawPidChart(document.getElementById('pid-canvas'), pidLast, {
-                variant: 'full',
-                procKey: document.getElementById('pid-proc').value,
-            });
+        function say(text) {
+            clearTimeout(sayTimer);
+            sayTimer = setTimeout(function () {
+                const sr = $('pid-sr-status');
+                if (sr) sr.textContent = text;
+            }, 150);
         }
 
-        // ── Playhead replay ───────────────────────────────────────────
-        // A cursor sweeps the (otherwise static) step-response chart on a fixed
-        // wall-clock loop, restarting whenever the tuning changes, so the chart
-        // reads like a live trend. One rAF drives it; cancel-before-reschedule
-        // keeps a slider drag (many runPidSim calls) from stacking loops. The
-        // equipment scene hangs its per-frame update off this same loop. Under
-        // reduced-motion we snap to the settled frame and never schedule —
-        // mirrors flow-engine.js bailing out.
-        const phOverlay = document.getElementById('pid-overlay');
-        const phCtx = phOverlay ? phOverlay.getContext('2d') : null;
-        const PH_LOOP_MS = 7000;                            // wall-clock sweep duration
-        const phReduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-        let phRAF = null, phStart = null, phLastT = null;
-        let phAccent = '', phDim = '';                      // cursor colors, cached per run (not per frame)
+        // ── Units: absolutes and deltas ───────────────────────────────
+        // The history stays canonical (°F / in. w.c.); conversion happens at
+        // the display boundary. A setpoint or reading is an ABSOLUTE
+        // (Units.display.temp, with the 32 °F offset); a distance from
+        // setpoint, a band, a nudge or a noise size is a DELTA
+        // (pidConvertDelta). The sensor LCD stays canonical, as it always has.
+        const isMetric = () => !!(window.Units && window.Units.current && window.Units.current() === 'metric');
+        function fmtAbs(v) {
+            const q = key === 'fast' ? 'staticPressure' : 'temp';
+            const dv = window.Units ? window.Units.display[q](v) : v;
+            const dec = isMetric() ? (key === 'fast' ? 0 : 1) : proc.dec;
+            return dv.toFixed(dec) + ' ' + pidUnit(key);
+        }
+        // Delta to fixed decimals: US, metric °C, metric Pa.
+        function deltaNum(v, decUS, decC, decPa) {
+            const dec = isMetric() ? (key === 'fast' ? decPa : decC) : decUS;
+            return pidConvertDelta(v, key).toFixed(dec);
+        }
+        function signed(text) {
+            const r = parseFloat(text);
+            return (r > 0 ? '+' : r < 0 ? '−' : '') + text.replace(/^-/, '');
+        }
+        // Delta with trailing zeros dropped (the noise sentence).
+        function deltaTrim(v) {
+            const dec = isMetric() ? (key === 'fast' ? 1 : 2) : (key === 'fast' ? 3 : 2);
+            return String(+pidConvertDelta(v, key).toFixed(dec)) + ' ' + pidUnit(key);
+        }
+        const stepSize = () => proc.sp - proc.bias;
+        const bandText = () => '±' + deltaNum(0.02 * Math.abs(stepSize()), proc.dec + 1, 2, 1) + ' ' + pidUnit(key);
 
-        function phReadTokens() {
+        // ── Theme tokens for the trend, read from the CSS custom properties ──
+        const C = {};
+        function readTokens() {
             const css = getComputedStyle(document.documentElement);
-            phAccent = css.getPropertyValue('--accent').trim();
-            phDim    = css.getPropertyValue('--text-dim').trim();
+            const v = n => css.getPropertyValue(n).trim();
+            C.surface = v('--surface'); C.border = v('--border'); C.faint = v('--border-faint');
+            C.dim = v('--text-dim'); C.text = v('--text'); C.accent = v('--accent');
+            C.band = v('--accent-dim'); C.blue = v('--blue');
+            C.load = v('--amber-ink'); C.tune = v('--teal-ink');
         }
 
-        // Match the overlay's backing buffer to #pid-canvas. The .pid-canvas-stack
-        // has no padding/border, so the two share a 0,0 origin — we only size for DPR.
-        function phSizeOverlay() {
-            if (!phCtx) return;
-            const chart = document.getElementById('pid-canvas');
-            const dpr = window.devicePixelRatio || 1;
-            phOverlay.width  = Math.round(chart.clientWidth  * dpr);
-            phOverlay.height = Math.round(chart.clientHeight * dpr);
-            phCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        function paint() {
+            if (!loop) return;
+            drawPidStrip(canvas, hist, { procKey: key, proc, tokens: C, paused: userPaused });
+            canvas.setAttribute('data-sample', String(loop.n));
         }
 
-        // Cursor (vertical line) + dot on the PV trace at sim index idx. Reads the
-        // geometry drawPidChart stamped on the canvas — the y-range is data-fit, so
-        // we must not recompute it here.
-        function phDraw(idx) {
-            if (!phCtx || !pidLast) return;
-            const geom = document.getElementById('pid-canvas')._pidGeom;
-            if (!geom) return;
-            const { padL, padT, w, h, win, yMin, yMax } = geom;
-            const x = padL + (pidLast.t[idx] / win) * w;
-            const y = padT + h - ((pidLast.pv[idx] - yMin) / (yMax - yMin)) * h;
-            phCtx.clearRect(0, 0, phOverlay.clientWidth, phOverlay.clientHeight);
-            phCtx.lineWidth = 1;
-            phCtx.strokeStyle = phDim;
-            phCtx.globalAlpha = 0.55;
-            phCtx.beginPath(); phCtx.moveTo(x, padT); phCtx.lineTo(x, padT + h); phCtx.stroke();
-            phCtx.globalAlpha = 0.22;                       // soft halo behind the dot
-            phCtx.fillStyle = phAccent;
-            phCtx.beginPath(); phCtx.arc(x, y, 6, 0, Math.PI * 2); phCtx.fill();
-            phCtx.globalAlpha = 1;                          // solid dot
-            phCtx.beginPath(); phCtx.arc(x, y, 3.5, 0, Math.PI * 2); phCtx.fill();
+        // ── One sample ────────────────────────────────────────────────
+        function stepOnce() {
+            const pvTrue = loop.pv;                  // the process, before this step
+            loop.step();
+            hist.push({ t: (loop.n - (HIST + 1)) * loop.dt, meas: loop.meas, sp: loop.sp, u: loop.u });
+            if (since) since.push(pvTrue, loop.sp);
         }
 
-        function phFrame(t) {
-            if (phStart === null) phStart = t;
-            if (phLastT === null) phLastT = t;
-            const dt = Math.min(0.1, (t - phLastT) / 1000);   // s, clamped (tab-switch guard)
-            phLastT = t;
-            const n = pidLast ? pidLast.t.length : 0;
-            if (n) {
-                const frac = ((t - phStart) % PH_LOOP_MS) / PH_LOOP_MS;
-                const idx = Math.min(n - 1, Math.round(frac * (n - 1)));
-                phDraw(idx);
-                updateScene(idx, dt, t);
+        // ── Equipment pick (and page load): a loop already holding setpoint ──
+        function startScene() {
+            key = $('pid-proc').value;
+            proc = PID_PROC[key];
+            loop = createPidLoop(proc, { random });
+            const { Kc, rep, rate } = readSliders();
+            loop.Kc = Kc; loop.rep = rep; loop.rate = rate;
+            loop.setNoise(pidNoiseSpec(key, noiseStop));
+            loadLevel = 0; spLevel = 0; loop.loadPct = 0;
+            loop.settleAt(proc.sp);
+            hist.clear();
+            since = null; sinceWords = '';
+            for (let i = 0; i <= HIST; i++) stepOnce();   // one chart width of history
+            acc = 0; textCount = 0;
+
+            const factor = proc.win / REAL_WIDTH_S;
+            elText('pid-speed', 'shown at ' + (Number.isInteger(factor) ? factor : factor.toFixed(1)) + '× real time');
+            elText('pid-load-what', LOAD_LINE[key]);
+            showScene(key);
+            runStepFigures();
+            updateUnitText();
+            updateUpsetUi();
+            updateScene(0);
+            updateText();
+            paint();
+        }
+
+        // ── Changes: each one ticks the chart and restarts the readouts ──
+        function markChange(code, words) {
+            hist.markTick(code);
+            since = createPidSince(proc, loop.dt);
+            sinceWords = words;
+        }
+        // After any change: paused → run one chart width ahead and draw it;
+        // otherwise the running loop (or the resumed one) picks it up.
+        function afterChange() {
+            if (runState() === 'paused') {
+                for (let i = 0; i < HIST; i++) stepOnce();
+                updateScene(0);
+                paint();
             }
-            phRAF = requestAnimationFrame(phFrame);
+            updateText();
         }
 
-        // The frame to park on when motion is off: the settling time, or the
-        // last sample if the loop never settles.
-        function phFinalIdx() {
-            if (!pidLast) return 0;
-            const n = pidLast.t.length;
-            if (pidLast.settled === null) return n - 1;
-            return Math.min(n - 1, Math.round(pidLast.settled / pidLast.win * (n - 1)));
+        function changeLoad(d) {
+            const next = loadLevel + d;
+            if (Math.abs(next) > LOAD_MAX) { say('Load is at its limit.'); return; }
+            loadLevel = next;
+            loop.loadPct = LOAD_STEP * loadLevel;
+            markChange(d > 0 ? 'L+' : 'L−', d > 0 ? 'load added' : 'load subtracted');
+            updateUpsetUi();
+            afterChange();
+            say((d > 0 ? 'Load added. ' : 'Load subtracted. ') + $('pid-load-level').textContent + '.');
+        }
+        function changeSp(d) {
+            const next = spLevel + d;
+            if (Math.abs(next) > 1) { say('Setpoint is at its limit.'); return; }
+            spLevel = next;
+            loop.sp = proc.sp + spLevel * SP_FRAC * stepSize();
+            markChange('SP', d > 0 ? 'setpoint raised' : 'setpoint lowered');
+            updateUpsetUi();
+            afterChange();
+            say((d > 0 ? 'Setpoint raised. ' : 'Setpoint lowered. ') + $('pid-sp-level').textContent + '.');
+        }
+        // Copy the sliders into the loop; true when that changed the tuning.
+        function applyTuning() {
+            const { Kc, rep, rate } = readSliders();
+            const changed = Kc !== loop.Kc || rep !== loop.rep || rate !== loop.rate;
+            loop.Kc = Kc; loop.rep = rep; loop.rate = rate;
+            return changed;
         }
 
-        function startPlayhead() {
-            if (!phCtx) return;
-            if (phRAF) { cancelAnimationFrame(phRAF); phRAF = null; }
-            phReadTokens();
-            phSizeOverlay();
-            if (phReduced) { phDraw(phFinalIdx()); updateScene(phFinalIdx(), 0, 0); return; }
-            phStart = null;
-            phLastT = null;
-            phRAF = requestAnimationFrame(phFrame);
+        // A button at its limit stays focusable (aria-disabled, not disabled)
+        // and says so when pressed.
+        function setLimit(id, atLimit) {
+            $(id).setAttribute('aria-disabled', atLimit ? 'true' : 'false');
+        }
+        function updateUpsetUi() {
+            setLimit('pid-load-add', loadLevel >= LOAD_MAX);
+            setLimit('pid-load-sub', loadLevel <= -LOAD_MAX);
+            setLimit('pid-sp-up', spLevel >= 1);
+            setLimit('pid-sp-down', spLevel <= -1);
+            const pips = $('pid-load-pips').children;
+            for (let i = 0; i < pips.length; i++) {
+                const lvl = i - LOAD_MAX;
+                const on = loadLevel > 0 ? lvl > 0 && lvl <= loadLevel
+                         : loadLevel < 0 ? lvl < 0 && lvl >= loadLevel
+                         : false;
+                pips[i].classList.toggle('on', on);
+            }
+            const pct = loadLevel * LOAD_STEP;
+            const sg = pct > 0 ? '+' : '−';
+            elText('pid-load-level', loadLevel === 0
+                ? 'Load as started'
+                : 'Load ' + sg + Math.abs(loadLevel) + ' (needs ' + sg + Math.abs(pct) + ' % output)'
+                    + (Math.abs(loadLevel) === LOAD_MAX ? ' · limit' : ''));
+            elText('pid-sp-level', 'Setpoint ' + fmtAbs(loop.sp)
+                + (spLevel === 0
+                    ? ' (as started) · one nudge = ' + deltaNum(SP_FRAC * stepSize(), proc.dec, 1, 0) + ' ' + pidUnit(key)
+                    : ' (' + signed(deltaNum(loop.sp - proc.sp, proc.dec, 1, 0)) + ') · limit'));
+        }
+
+        // ── Readouts (5 Hz while running; at once on any change) ─────
+        function updateText() {
+            const peakEl = $('pid-peak'), backEl = $('pid-back');
+            const dt = loop.dt;
+            if (!since) {
+                elText('pid-last-change', 'No change yet.');
+                peakEl.textContent = '—';
+                backEl.textContent = '—';
+                backEl.classList.remove('warn');
+            } else {
+                const ago = since.n * dt;
+                elText('pid-last-change', 'Last change: ' + sinceWords + ', ' + fmtDur(ago) + ' ago.');
+                const r = since.read();
+                peakEl.textContent = r.state === 'none' ? '—' : deltaNum(r.peak, proc.dec + 1, 2, 1) + ' ' + pidUnit(key);
+                let text = '—', warn = false;
+                if (r.state === 'outside') { text = 'still outside · ' + fmtDur(ago) + ' so far'; warn = true; }
+                else if (r.state === 'inside') { text = 'inside, not settled yet · ' + fmtDur(ago) + ' so far'; warn = true; }
+                else if (r.state === 'never-left') text = 'never left';
+                else if (r.state === 'back') text = 'after ' + fmtDur(r.sec);
+                backEl.textContent = text;
+                backEl.classList.toggle('warn', warn);
+            }
+            const newest = hist.at(hist.size - 1);
+            elText('pid-now-time', 'Time since the equipment was picked: '
+                + pidStripAxisLabel(key, newest.t) + (userPaused ? ' · paused' : ''));
+            elText('pid-now-pv', fmtAbs(newest.meas));
+            elText('pid-now-sp', fmtAbs(loop.sp));
+            elText('pid-now-out', newest.u.toFixed(1) + ' %');
+            // The device faces: gauge percent and the sensor LCD (the reading,
+            // in canonical units — this face is illustrative).
+            elText('pid-eq-out-pct', Math.round(newest.u) + '%');
+            const sv = $('pid-eq-sensor-v');
+            if (sv) sv.innerHTML = newest.meas.toFixed(proc.dec) + '<small>' + PID_EQ[key].unit + '</small>';
+        }
+
+        // Unit-dependent labels that change only with the scene or the units.
+        function updateUnitText() {
+            elText('pid-back-lbl', 'Back inside ' + bandText());
+            updateNoiseText();
+        }
+
+        // ── Sensor noise ──────────────────────────────────────────────
+        function noiseSentence(stop) {
+            if (stop === 0) {
+                return 'Perfect — the reading is the process, exactly. A tuning past the limit can sit still on setpoint until you disturb it.';
+            }
+            const spec = pidNoiseSpec(key, stop);
+            const two = '±' + deltaTrim(2 * spec.sd);
+            const step = deltaTrim(spec.q);
+            const ch = NOISE_CHARACTER[key];
+            if (stop === 1) {
+                return 2 * spec.sd < spec.q
+                    ? 'Clean — a quiet, well-placed sensor: the reading strays less than one ' + step + ' step from the true value, ' + ch + '.'
+                    : 'Clean — a quiet, well-placed sensor: the reading strays about ' + two + ' from the true value, ' + ch + ', in ' + step + ' steps.';
+            }
+            if (stop === 2) return 'Typical — a healthy sensor in a sound location: about ' + two + ', ' + ch + ', in ' + step + ' steps.';
+            if (stop === 3) return 'Noisy — about ' + two + ', ' + ch + ', in ' + step + ' steps.';
+            return 'Rough — a poor location or a tired sensor: about ' + two + ', ' + ch + '. The loop chases it, and the real process moves with it.';
+        }
+        function updateNoiseText() {
+            const s = noiseSentence(noiseStop);
+            elText('pid-noise-val', NOISE_NAMES[noiseStop]);
+            elText('pid-noise-sub', s);
+            $('pid-noise').setAttribute('aria-valuetext', s);
+            updateSettingsState();
+        }
+        function updateSettingsState() {
+            const conv = $('pid-conv');
+            elText('pid-settings-state', 'sensor noise: ' + NOISE_NAMES[noiseStop]
+                + ' · style: ' + conv.options[conv.selectedIndex].textContent.trim());
+        }
+
+        // ── Run, pause, hold ──────────────────────────────────────────
+        function frame(ts) {
+            raf = requestAnimationFrame(frame);
+            if (lastTs === null) { lastTs = ts; return; }
+            let real = (ts - lastTs) / 1000;
+            lastTs = ts;
+            if (real > 0.25) real = 0.25;           // a stalled frame does not catch up
+            acc += real * SAMPLES_PER_S;
+            let n = Math.floor(acc);
+            if (n > MAX_STEPS) { n = MAX_STEPS; acc = 0; } else acc -= n;
+            if (!n) return;
+            for (let i = 0; i < n; i++) stepOnce();
+            updateScene(real);
+            paint();
+            textCount += n;
+            if (textCount >= TEXT_EVERY) { textCount = 0; updateText(); }
+        }
+
+        function runNoteText() {
+            if (!userPaused) return '';
+            return pausedAtStart
+                ? 'Paused at the start because this device asks for reduced motion; press Run to start. While it is paused, each change runs the loop one chart width ahead and draws the result.'
+                : 'Paused. Each change runs the loop one chart width ahead and draws the result.';
+        }
+
+        function applyRunState() {
+            const st = runState();
+            const was = simEl.getAttribute('data-run');
+            simEl.setAttribute('data-run', st);
+            if (st === 'running') {
+                if (!raf) { lastTs = null; acc = 0; raf = requestAnimationFrame(frame); }
+            } else if (raf) {
+                cancelAnimationFrame(raf);
+                raf = 0;
+            }
+            elText('pid-run', userPaused ? 'Run' : 'Pause');
+            elText('pid-run-note', runNoteText());
+            if (st !== was) {
+                writeFlowDensity(true);
+                if (loop) { updateText(); paint(); }
+            }
         }
 
         // ── Equipment scene ───────────────────────────────────────────
-        // Per frame: the actuator tracks the commanded output u (it moves
-        // immediately); the sensor LCD tracks PV, which lags by the dead time
-        // since pv is driven by the delayed uEff inside the engine — so a fast
-        // loop's valve slams while the sensor barely stirs. The active scene
-        // swaps with the Equipment selector. Geometry updates every frame; the
-        // text readouts + flow density are throttled. PV shows in canonical
-        // units (°F / in. w.c.) — the rigorously unit-toggled value is the
-        // Steady-State Error metric below; this device face is illustrative.
+        // Driven by the loop, sample by sample: the actuator tracks the
+        // commanded output u (it moves at once); the sensor LCD shows the
+        // reading, which lags by the dead time since the plant sees the
+        // delayed output — so a fast loop's valve slams while the sensor
+        // barely stirs. Geometry updates on every frame that stepped; the
+        // text faces ride the 5 Hz readout pass. The LCD shows canonical
+        // units (°F / in. w.c.) — this device face is illustrative.
         const PID_EQ = {
             fast:  { title: 'Duct Static',  k: 'Static',      unit: 'in.wc', actuator: 'fan' },
             med:   { title: 'Disch. Air',   k: 'Supply Temp', unit: '°F',    actuator: 'valve' },
@@ -758,26 +1248,25 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // Loop-speed word for the spoiler sidenote (the bucket the dropdown no
         // longer names — it's a spoiler now).
         const PID_SPEED = { fast: 'fast loop', med: 'medium loop', slow: 'slow loop', vhigh: 'dead-time-dominant' };
-        let phFanAngle = 0, phReadoutLast = 0, phFlowBand = -1;
-        const elText = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
 
-        // Show the scene for `key`, set the sensor labels, and (re)build the
-        // FlowEngine pools now the SVG has real geometry — a display:none SVG
-        // reports zero-length paths, so a hidden scene's flow never registered.
-        function showScene(key) {
-            const meta = PID_EQ[key];
+        // Show the scene for `k` and set the sensor labels. The flow pools
+        // are (re)built by writeFlowDensity now the SVG has real geometry — a
+        // display:none SVG reports zero-length paths, so a hidden scene's
+        // flow never registered.
+        function showScene(k) {
+            const meta = PID_EQ[k];
             document.querySelectorAll('.pid-eq-scene').forEach(s => s.classList.add('hidden'));
-            const scene = document.getElementById('pid-eq-scene-' + key);
+            const scene = $('pid-eq-scene-' + k);
             if (scene) scene.classList.remove('hidden');
             if (meta) { elText('pid-eq-sensor-title', meta.title); elText('pid-eq-sensor-k', meta.k); }
             // Per-equipment loop-speed sidenote inside the spoiler (the τ/dead
             // numbers stripped from the dropdown).
-            const proc = PID_PROC[key];
-            if (proc) {
-                const ratio = proc.dead / proc.tau;
+            const p = PID_PROC[k];
+            if (p) {
+                const ratio = p.dead / p.tau;
                 elText('pid-loop-detail',
-                    'This loop — ' + PID_SPEED[key] + ': τ ≈ ' + fmtDur(proc.tau) +
-                    ', dead time ≈ ' + fmtDur(proc.dead) + ', dead ÷ τ ≈ ' + ratio.toFixed(2) + '. ' +
+                    'This loop — ' + PID_SPEED[k] + ': τ ≈ ' + fmtDur(p.tau) +
+                    ', dead time ≈ ' + fmtDur(p.dead) + ', dead ÷ τ ≈ ' + ratio.toFixed(2) + '. ' +
                     // Buckets match the spoiler note's regimes: under ~0.2
                     // well-behaved, around 0.5 "be careful", past 1.0
                     // dead-time dominated. The vhigh preset (0.50) gets the
@@ -788,24 +1277,36 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                      : ratio < 1.0 ? 'Be careful — dead time is a real fraction of the lag; slower gain, longer reset.'
                      : 'Dead-time dominated — you are fighting transport delay; back gain way off and lean on reset, or it rings then runs away.'));
             }
-            phFanAngle = 0;
-            phFlowBand = -1;
-            if (scene && window.FlowEngine && FlowEngine.refreshPath) {
-                scene.querySelectorAll('[data-flow]').forEach(p => FlowEngine.refreshPath(p));
-            }
+            fanAngle = 0;
+            writeFlowDensity(true);
         }
 
-        function updateScene(idx, dt, now) {
-            if (!pidLast) return;
-            const key = document.getElementById('pid-proc').value;
-            const meta = PID_EQ[key];
-            if (!meta) return;
-            const u = pidLast.u[idx], pv = pidLast.pv[idx];
-            const frac = Math.max(0, Math.min(1, u / 100));
+        // The one writer of data-flow-density: the coarse three-band
+        // output → flow cue while running, IDLE_DENSITY (an empty pool)
+        // whenever paused or held, so a still page never animates. Refreshes
+        // the pools in the same breath (the paths' data-flow-static promise).
+        function writeFlowDensity(force) {
+            if (!loop) return;
+            const scene = $('pid-eq-scene-' + key);
+            if (!scene) return;
+            const u = loop.u;
+            const want = runState() === 'running' ? [0.2, 0.55, 1][u < 20 ? 0 : u < 55 ? 1 : 2] : IDLE_DENSITY;
+            if (!force && want === flowWritten) return;
+            flowWritten = want;
+            const canRefresh = !!(window.FlowEngine && FlowEngine.refreshPath);
+            scene.querySelectorAll('[data-flow]').forEach(p => {
+                p.setAttribute('data-flow-density', want);
+                if (canRefresh) FlowEngine.refreshPath(p);
+            });
+        }
 
-            // actuator — every frame (cheap geometry writes)
+        function updateScene(dtReal) {
+            const meta = PID_EQ[key];
+            if (!meta || !loop) return;
+            const u = loop.u;
+            const frac = Math.max(0, Math.min(1, u / 100));
             if (meta.actuator === 'valve') {
-                const fill = document.getElementById('pid-eq-' + key + '-valve');
+                const fill = $('pid-eq-' + key + '-valve');
                 if (fill) {
                     const y0 = parseFloat(fill.dataset.y), H = parseFloat(fill.dataset.h);
                     const fh = H * frac;
@@ -813,39 +1314,17 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                     fill.setAttribute('height', fh.toFixed(1));
                 }
             } else {                                          // supply fan VFD
-                const fan = document.getElementById('pid-eq-fast-fan');
+                const fan = $('pid-eq-fast-fan');
                 if (fan) {
-                    phFanAngle = (phFanAngle + 6 * (frac * 50) * dt) % 360;   // up to ~50 "Hz" at full output
-                    fan.setAttribute('transform', 'rotate(' + phFanAngle.toFixed(1) + ' 50 50)');
+                    fanAngle = (fanAngle + 6 * (frac * 50) * dtReal) % 360;   // up to ~50 "Hz" at full output
+                    fan.setAttribute('transform', 'rotate(' + fanAngle.toFixed(1) + ' 50 50)');
                     const svg = fan.closest('.widget-fan');
                     if (svg) svg.classList.toggle('spinning', u > 5);
                 }
             }
-
-            // controller output gauge fill — every frame (cheap style write)
-            const of = document.getElementById('pid-eq-out-fill');
+            const of = $('pid-eq-out-fill');
             if (of) of.style.setProperty('--pct', Math.round(u) + '%');
-
-            // text readouts + flow density — throttled (~11 fps; now=0 in the
-            // reduced-motion one-shot forces it through)
-            if (!now || now - phReadoutLast > 90) {
-                phReadoutLast = now || 0;
-                elText('pid-eq-out-pct', Math.round(u) + '%');
-                const sv = document.getElementById('pid-eq-sensor-v');
-                if (sv) sv.innerHTML = pv.toFixed(pidLast.dec) + '<small>' + meta.unit + '</small>';
-                if (window.FlowEngine && FlowEngine.refreshPath) {
-                    const band = u < 20 ? 0 : u < 55 ? 1 : 2;       // coarse: refreshing the pool every
-                    if (band !== phFlowBand) {                      // frame would restitch it visibly
-                        phFlowBand = band;
-                        const dens = [0.2, 0.55, 1][band];
-                        const scene = document.getElementById('pid-eq-scene-' + key);
-                        if (scene) scene.querySelectorAll('[data-flow]').forEach(p => {
-                            p.setAttribute('data-flow-density', dens);
-                            FlowEngine.refreshPath(p);
-                        });
-                    }
-                }
-            }
+            writeFlowDensity(false);
         }
 
         // Relabel the three sliders for the chosen parameter style. The slider
@@ -997,59 +1476,155 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             runStartCalc();
         }
 
-        document.getElementById('pid-proc').addEventListener('change', pidProcChanged);
-        document.getElementById('pid-conv').addEventListener('change', runPidSim);
-        document.getElementById('pid-conv').addEventListener('change', runStartCalc);
-        document.getElementById('pid-kc').addEventListener('input', runPidSim);
-        document.getElementById('pid-ki').addEventListener('input', runPidSim);
-        document.getElementById('pid-kd').addEventListener('input', runPidSim);
+        // ── Wiring ────────────────────────────────────────────────────
+        // Equipment changed: re-range the rate slider for the new loop speed
+        // (keeping the thumb's fraction of the range), then restart at setpoint.
+        function pidProcChanged() {
+            const k = $('pid-proc').value;
+            const s = $('pid-kd');
+            const frac = parseFloat(s.max) > 0 ? parseFloat(s.value) / parseFloat(s.max) : 0;
+            s.max = PID_DMAX[k];
+            s.value = (frac * PID_DMAX[k]).toFixed(2);
+            startScene();
+            say('Equipment changed. The loop starts at its setpoint.');
+        }
+
+        function pidPreset(name, btn) {
+            const p = PID_PRESETS[name];
+            $('pid-kc').value = p.kc;
+            $('pid-ki').value = p.ki;
+            $('pid-kd').value = p.kd;
+            // Scope to the preset chips only — the bump-test unit toggle below
+            // shares the .btn-row/.copy-btn chrome and keeps its own active state.
+            document.querySelectorAll('[data-preset]').forEach(b => {
+                b.classList.remove('active');
+                b.setAttribute('aria-pressed', 'false');
+            });
+            if (btn) {
+                btn.classList.add('active');
+                btn.setAttribute('aria-pressed', 'true');
+            }
+            runStepFigures();
+            applyTuning();
+            markChange('T', 'tuning set to ' + (btn ? btn.textContent.trim() : name));
+            afterChange();
+        }
+
+        // A slider moved. The step figures answer every input event. While
+        // the loop runs (or is held) the tuning applies at once; while paused
+        // it applies on `change` (release, or each keyboard step), which then
+        // runs one chart width ahead.
+        function sliderInput() {
+            runStepFigures();
+            if (runState() === 'paused') return;
+            applyTuning();
+            markChange('T', 'tuning changed');
+            updateText();
+        }
+        function sliderChange() {
+            if (runState() !== 'paused') return;
+            if (!applyTuning()) return;
+            markChange('T', 'tuning changed');
+            afterChange();
+        }
+
+        $('pid-proc').addEventListener('change', pidProcChanged);
+        $('pid-conv').addEventListener('change', () => {
+            const { Kc, rep, rate } = readSliders();
+            updatePidLabels(Kc, rep, rate);
+            updateSettingsState();
+        });
+        $('pid-conv').addEventListener('change', runStartCalc);
+        ['pid-kc', 'pid-ki', 'pid-kd'].forEach(id => {
+            $(id).addEventListener('input', sliderInput);
+            $(id).addEventListener('change', sliderChange);
+        });
         document.querySelectorAll('[data-preset]').forEach(btn => {
             btn.addEventListener('click', e => pidPreset(e.currentTarget.dataset.preset, e.currentTarget));
         });
+        $('pid-load-add').addEventListener('click', () => changeLoad(+1));
+        $('pid-load-sub').addEventListener('click', () => changeLoad(-1));
+        $('pid-sp-up').addEventListener('click', () => changeSp(+1));
+        $('pid-sp-down').addEventListener('click', () => changeSp(-1));
+        $('pid-run').addEventListener('click', () => {
+            userPaused = !userPaused;
+            pausedAtStart = false;
+            // A slider dragged while paused applies on release; catch a
+            // tuning the loop has not taken yet before it runs again.
+            if (!userPaused && applyTuning()) markChange('T', 'tuning changed');
+            applyRunState();
+            say(userPaused ? 'Paused.' : 'Running.');
+        });
+        // Sensor noise changes the instrument, not the loop: no tick, and the
+        // since-readout carries on. While paused, the release runs one chart
+        // width ahead so the new noise is drawn.
+        $('pid-noise').addEventListener('input', () => {
+            const stop = parseInt($('pid-noise').value, 10);
+            if (!(stop >= 0 && stop < NOISE_NAMES.length) || stop === noiseStop) return;
+            noiseStop = stop;
+            loop.setNoise(pidNoiseSpec(key, noiseStop));
+            updateNoiseText();
+        });
+        $('pid-noise').addEventListener('change', () => {
+            if (runState() === 'paused') afterChange();
+        });
         ['pid-sg-dco', 'pid-sg-dpv', 'pid-sg-tau', 'pid-sg-dead'].forEach(id => {
-            document.getElementById(id).addEventListener('input', runStartCalc);
+            $(id).addEventListener('input', runStartCalc);
         });
         document.querySelectorAll('[data-sg-unit]').forEach(btn => {
             btn.addEventListener('click', e => sgUnitChanged(e.currentTarget.dataset.sgUnit, e.currentTarget));
         });
 
+        // Hold while the tab is hidden: loop time does not advance or catch
+        // up, and the button still reads Pause.
+        document.addEventListener('visibilitychange', () => {
+            hiddenTab = document.hidden === true;
+            applyRunState();
+        });
+        // Hold while no part of the simulator is on screen (a reader deep in
+        // the spoiler or the bump test, or a phone at load).
+        if ('IntersectionObserver' in window) {
+            new IntersectionObserver(entries => {
+                offScreen = !entries[entries.length - 1].isIntersecting;
+                applyRunState();
+            }, { threshold: 0 }).observe(simEl);
+        }
+
         // ── Init ──
-        showScene(document.getElementById('pid-proc').value);
-        runPidSim();
+        readTokens();
+        startScene();
+        applyRunState();
         runStartCalc();
-        // Resize redraws the chart (re-stamping the playhead geometry) and
-        // resizes the overlay buffer; the running rAF picks the new geometry up
-        // next frame, so we only redraw the cursor here when motion is off.
-        // The redraw itself is coalesced to one per frame — the playhead loop
-        // already rode rAF, but the chart redraw ran synchronously per event
-        // (codebase-issues #90).
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint);
+
+        // Resize repaints the trend (drawPidStrip sizes its own buffer),
+        // coalesced to one per frame (codebase-issues #90).
         let resizeRaf = 0;
         window.addEventListener('resize', () => {
             if (resizeRaf) return;
             resizeRaf = requestAnimationFrame(() => {
                 resizeRaf = 0;
-                drawTunerChart();
-                phSizeOverlay();
-                if (phReduced) phDraw(phFinalIdx());
+                paint();
             });
         });
-        // drawPidChart reads theme tokens at draw time — redraw on a theme
-        // flip (theme.js broadcasts 'themechange'), same as on resize. Refresh
-        // the cached cursor colors too.
+        // The trend reads theme tokens at draw time — re-read and repaint on
+        // a theme flip (theme.js broadcasts 'themechange').
         document.addEventListener('themechange', () => {
-            drawTunerChart();
-            phReadTokens();
-            if (phReduced) phDraw(phFinalIdx());
+            readTokens();
+            paint();
         });
-        // The engine runs in canonical units, so a units flip doesn't require
-        // re-simulating — only the steady-state error readout (the one display
-        // element that's unit-aware) needs refreshing. Mirrors the mini-sims
-        // on /education/pid-basics.html.
+        // The loop runs in canonical units, so a units flip only reformats:
+        // the step error, the absolutes and deltas in the readouts, the
+        // setpoint line, the band, the noise sentence and the trend's y-axis.
         document.addEventListener('unitschange', () => {
-            if (!pidLast) return;
-            const errEl = document.getElementById('pid-err');
-            errEl.textContent = formatPidDelta(pidLast.ssErr, pidLast, document.getElementById('pid-proc').value);
-            drawTunerChart();      // y-axis labels are unit-aware now (#91)
+            if (stepLast) {
+                $('pid-err').textContent = formatPidDelta(stepLast.ssErr, stepLast, key);
+                updateStepState();
+            }
+            updateUnitText();
+            updateUpsetUi();
+            updateText();
+            paint();
         });
     })();
 </script>
