@@ -135,7 +135,7 @@ module.exports = [
             { id: 'c', text: 'At the router only, alongside the fail-safe bias it conventionally provides.' },
             { id: 'd', text: 'One at each end, plus a third mid-trunk wherever the run is long.' }
         ],
-        explain: 'Termination absorbs reflections where they start — the two physical ends of the daisy chain. Most controllers carry the resistor onboard behind an EOL switch or jumper, which is exactly why the field failure is three or four flipped on by habit, or none at all. An EOL switched on mid-trunk is also a quiet way to make one device "never appear" while everything else limps along.',
+        explain: 'Termination absorbs reflections where they start — the two physical ends of the daisy chain. Most controllers carry the resistor onboard behind an EOL switch or jumper, which is exactly why the field failure is three or four flipped on by habit, or none at all. An EOL switched on mid-trunk almost always leaves the whole bus unstable or slow at the very least, not just trouble at the device it sits on.',
         learnMore: { href: '/education/bacnet-mstp.html#two-wires', label: 'BACnet MS/TP — The two wires' },
         tags: ['bacnet', 'mstp', 'wiring']
     },
@@ -144,7 +144,7 @@ module.exports = [
         id: 'ab-polarity-trap',
         prompt: 'RS-485 "A" and "B" terminal labels mean the same thing on every manufacturer\'s gear, so landing A-to-A and B-to-B down the trunk is always safe.',
         answer: false,
-        explain: 'The cruel joke of RS-485: A and B aren\'t defined the same way by every manufacturer, so two vendors\' "A" terminals can be opposite polarities. Trust the + and − markings, or the wire colors of a consistent install, over the letters. The pair is polarity-sensitive at every single device — and one swapped device can drag the whole segment down, not just itself, because its transceiver actively drives the pair inverted.',
+        explain: 'The cruel joke of RS-485: A and B aren\'t defined the same way by every manufacturer, so two vendors\' "A" terminals can be opposite polarities. Trust the + and − markings, or the wire colors of a consistent install, over the letters. The pair is polarity-sensitive at every single device — and one swapped device almost always leaves the whole bus unstable or slow at the very least, not just itself: when it talks, its transceiver drives the pair inverted.',
         learnMore: { href: '/education/bacnet-mstp.html#two-wires', label: 'BACnet MS/TP — The two wires' },
         tags: ['bacnet', 'mstp', 'wiring', 'polarity']
     },

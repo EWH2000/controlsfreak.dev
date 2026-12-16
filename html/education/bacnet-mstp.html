@@ -122,7 +122,7 @@ keywords: mstp ms/tp token ring max master max info frames baud termination eol 
             </p>
 
             <p>
-                The pair is <strong>polarity-sensitive</strong>: + lands on + and − on − at every single device, the full length of the trunk. One swapped device can drag the whole segment down, not just itself — its transceiver actively drives the pair inverted. (Vendors label the conductors +/− or A/B; the cruel joke is that A and B aren&rsquo;t defined the same way by every manufacturer. Trust the + and −, or the wire colors of a consistent install, over the letters.) <strong>Termination</strong> is a 120&nbsp;Ω resistor across the pair at each physical <em>end</em> of the trunk — exactly two, at the ends, nowhere else. Most controllers have an EOL switch or jumper so the resistor is already onboard; the failure mode is three or four of them flipped on by habit, or none. And one point on the trunk — conventionally the supervisor or router — provides <strong>fail-safe bias</strong>, weak pull-aparts that hold the pair at a defined idle state between transmissions so receivers don&rsquo;t chatter on noise. The shield lands on ground at <em>one</em> end only, the same rule as <a href="/education/controller-wiring.html">sensor wiring</a>.
+                The pair is <strong>polarity-sensitive</strong>: + lands on + and − on − at every single device, the full length of the trunk. One swapped device almost always leaves the whole bus unstable or slow at the very least, not just itself — when it talks, its transceiver drives the pair inverted. (Vendors label the conductors +/− or A/B; the cruel joke is that A and B aren&rsquo;t defined the same way by every manufacturer. Trust the + and −, or the wire colors of a consistent install, over the letters.) <strong>Termination</strong> is a 120&nbsp;Ω resistor across the pair at each physical <em>end</em> of the trunk — exactly two, at the ends, nowhere else. Most controllers have an EOL switch or jumper so the resistor is already onboard; the failure mode is three or four of them flipped on by habit, or none. Like a swapped pair, a bad EOL almost always shows as an unstable or slow bus at the very least, not just trouble at one device. And one point on the trunk — conventionally the supervisor or router — provides <strong>fail-safe bias</strong>, weak pull-aparts that hold the pair at a defined idle state between transmissions so receivers don&rsquo;t chatter on noise. The shield lands on ground at <em>one</em> end only, the same rule as <a href="/education/controller-wiring.html">sensor wiring</a>.
             </p>
 
             <svg class="bac-svg wide" viewBox="0 0 760 240" role="img"
@@ -202,7 +202,7 @@ keywords: mstp ms/tp token ring max master max info frames baud termination eol 
                         <tr>
                             <td>One device never appears, everything else fine</td>
                             <td>Ring / addressing</td>
-                            <td>MAC above the trunk&rsquo;s <code>Max_Master</code>; wrong baud on that device; +/− swapped at its terminals; its EOL switch flipped on mid-trunk.</td>
+                            <td>MAC above the trunk&rsquo;s <code>Max_Master</code>; wrong baud on that device.</td>
                         </tr>
                         <tr>
                             <td>Two devices take turns flickering offline</td>
@@ -218,6 +218,11 @@ keywords: mstp ms/tp token ring max master max info frames baud termination eol 
                             <td>Whole trunk online but sluggish</td>
                             <td>Ring tuning</td>
                             <td><code>Max_Master</code> left at 127 on a small trunk (empty-address polling); <code>Max_Info_Frames = 1</code> on the router carrying everyone&rsquo;s traffic.</td>
+                        </tr>
+                        <tr>
+                            <td>Whole trunk unstable or slow, not just one device</td>
+                            <td>Electrical</td>
+                            <td>+/− swapped at one device; an EOL switch on mid-trunk, or one missing at an end — almost always felt trunk-wide, not only at that device.</td>
                         </tr>
                         <tr>
                             <td>Whole trunk dead or garbage</td>

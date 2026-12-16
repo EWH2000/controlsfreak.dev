@@ -4130,7 +4130,7 @@ changed in PR #720, which is a launch and its record.
 
 Open.
 
-### 111. bacnet-mstp.html gives two outcomes for a pair swapped at one device, and for an end-of-line switch on in mid-trunk *(flagged 2026-12-15, by a blind reader of the design for a mock-up built from the lesson)*
+### 111. bacnet-mstp.html gives two outcomes for a pair swapped at one device, and for an end-of-line switch on in mid-trunk *(flagged 2026-12-15, by a blind reader of the design for a mock-up built from the lesson; resolved 2026-12-16)*
 
 `education/bacnet-mstp.html` says of a swapped pair that "One swapped
 device can drag the whole segment down, not just itself", and its
@@ -4149,4 +4149,57 @@ the owner on the mock-up of the level on the clock (rulings section
 re-read the sentence and both table rows against his answer and
 against Find a Fault's rules.
 
-Open.
+Resolved 2026-12-16. He answered that day (rulings section 53): "Bad EOL
+or reversed +/- almost always leads to an unstable or slow bus at the
+very least, not just issue with that device." The lesson now says it in
+his terms. The polarity sentence reads "almost always leaves the whole
+bus unstable or slow at the very least, not just itself". Its reason,
+that the device's transceiver drives the pair inverted, now says "when
+it talks": in the same message he wrote that with polarity swapped he
+normally sees "no or constant TX, depending on vendor", and a device
+that never transmits does not drive the pair. A sentence after the
+termination failure modes says the same of a bad EOL. In the symptom
+table the two suspects leave the row "One device never appears,
+everything else fine" and sit in a new row, "Whole trunk unstable or
+slow, not just one device"; the row "Whole trunk dead or garbage" is
+unchanged. In the quiz, the `eol-two-ends` explanation no longer calls a
+mid-trunk EOL a quiet way to lose one device, and `ab-polarity-trap`
+uses the lesson's new wording. Find a Fault makes no claim about what
+either fault does, so nothing changes there. The suspect "wrong baud on
+that device" stays in the one-device row: his answer does not touch it
+(see #112).
+
+### 112. bacnet-mstp.html: a wrong-baud device reads two ways, and an end-of-line fault sits in two rows of the symptom table *(flagged 2026-12-16, by the blind reader of the #111 correction; LOW)*
+
+Older text on the lesson and in its quiz, not changed by the #111
+correction. Three things, none of them ruled on by the owner.
+
+**Wrong baud.** The lesson says "a device on the wrong baud is simply
+mute, with its share of Poll-For-Master traffic turning to garbage on
+everyone else&rsquo;s scope", and the quiz's `baud-mismatch-mute`
+explanation says "its own transmissions read as garbage on everyone
+else\'s scope". The symptom table lists "wrong baud on that device"
+under "One device never appears, everything else fine", and the
+`whole-trunk-dead-shape` explanation says "that controller goes mute,
+the rest never notice". Mute and unnoticed, or transmitting garbage that
+others see: the page has it both ways. Which one a tech meets is a field
+question.
+
+**Two rows, one cause.** After #111 the row "Whole trunk unstable or
+slow, not just one device" lists "+/− swapped at one device" and "an EOL
+switch on mid-trunk", while "Whole trunk dead or garbage" still lists
+"Polarity swap introduced mid-trunk" and "no termination at all, or
+three of them". An EOL switched on in mid-trunk with both ends
+terminated is three of them. ("Polarity swap introduced mid-trunk" may
+mean a crossed splice in the trunk itself, a different fault from one
+device's swapped terminals; the page does not say.) His "at the very
+least" allows the worse outcome, so the rows do not contradict each
+other, but nothing on the page says what decides between them.
+
+**A distractor left unexplained.** The `duplicate-mac-flicker` prompt
+says retry and CRC counts climb trunk-wide, and one wrong choice blames
+a removed EOL terminator. The key holds on the two devices taking turns;
+the explanation never says why the terminator choice is wrong, and #111
+makes that choice a little more tempting.
+
+Open, LOW. No change made.
