@@ -16385,6 +16385,59 @@ piece of equipment are the second pass, on the owner's pick. The
 `pid-basics.html` re-read above is still owed.
 Open, MEDIUM.
 
+**Update, 2026-12-16 (the second pass: tunings per equipment).**
+Narrowed. Each equipment now has its own four tunings and its own reset
+range (`PID_RESET`, `pidPresets` in `pid-engine.js`). Decent PI is the
+page's bump-test rule fed the scene's own model; Sluggish is a quarter
+of that gain and reset, Aggressive twice both, Too Hot four times the
+gain and eight times the reset. `PID_PROC` and `simulatePid` did not
+change, and no boxes' reaction or drive ramp was modelled, so no
+constant needed a size from the owner. On the fan Too Hot now hunts.
+With the sensor noise at Typical it starts on its own, and the reading
+goes more than 0.1 in. w.c. from setpoint at every load and setpoint
+level the page allows (smallest 0.160 over twenty chart widths, twelve
+seeds). With a perfect sensor it sits still only from an exact start
+(an Equipment pick); reached any other way a rounding residue starts
+it, about 35 s after the press on the fan. Near the top of the fan's
+output with a perfect sensor (two Add load presses and a raised
+setpoint) it hunts with the reading inside ±0.07 in. w.c. while the
+output swings about 30 points. The reading stayed under 0.5 in. w.c. at
+Perfect through Noisy in every run made (largest 0.390); at Rough long
+runs touched 0.500 and one run in fifty reached 0.530. Against the
+owner's figures of 2026-12-16 (rulings section 52): at Typical the
+hunt's largest distance from setpoint is 0.16 to 0.30 in. w.c. across
+the levels, either side of his ±0.25 for poor tuning that got through
+commissioning; his ±0.5, the most he sees from bad tuning, is reached
+only at Rough, on long runs. The Step-from-rest settling rule the first
+pass added (run on past the window, #370) is now `pidSettleHeld` in the
+engine. On the new reset ranges with rate at zero it agreed with a
+five-window run at all 26,664 slider positions tried; with rate above
+zero it still shows a time at a few positions (30 of 19,516 on four
+rates per scene) where a small swing later sits just past the band. The
+pins *the duct-static scene rides out a load change on its hottest
+preset with a perfect sensor*, *a setpoint nudge shows what the hottest
+preset costs ...* and *at Typical noise the hottest preset works the
+fan's output several times harder than Decent PI* are gone with their
+sentences; the new ones are the four *behaves as named on every scene*
+tests, *the fan hunts on Too Hot, past ±0.1 in. w.c. at Typical* and
+*the settling read-out shows a time exactly when the loop keeps it*.
+Still open here: (1) the re-read of `pid-basics.html`'s sims against
+their prose, owed since the entry was written; (2) that page's third
+mini-sim prints `simulatePid`'s `settled` as it comes, and on the slow
+loop shows a time inside the last 270 s of the window at 44 of the rate
+slider's 201 positions; (3) "Steady-State Error" on a loop that has not
+settled is the last sample's error; (4) the fan scene still has no
+drive ramp and no box interaction: it hunts on tuning alone. The two
+questions this pass put to the owner are answered (rulings section 52):
+how far a hunting static loop swings in the field, which the tuner now
+states beside the model's own figure, and why a static loop is tuned
+gentler than the rule gives: boxes downstream whose own loops are
+decoupled from the fan's, and with coupled loops or no boxes it can be
+tuned as hard as the rule gives. This model has no boxes, so the rule's
+fan tunings stand; both pages now give that reason, and no gentler fan
+tuning was built.
+Open, LOW.
+
 ### 341. Quiz snippets wider than about 33 characters run off a phone screen *(noticed 2026-11-27, rendering PR #662's question at 375 px)* *(marker shipped 2026-11-28 · PR #680; the hand re-wrap is open)*
 
 `.quiz-snippet` is `white-space: pre; overflow-x: auto` (`styles.css`),
@@ -18741,6 +18794,9 @@ worst difference between the stepping loop and `simulatePid` was
 - Reheat coil: Sluggish had not returned; Decent PI 340 s;
   Aggressive and Too Hot swing without settling.
 
+*(The second pass of #340, 2026-12-16, did: tunings per equipment and a
+reset range that reaches the fan.)*
+
 With sensor noise of 0.2 % of span (one standard deviation) and no
 load change, the output's swing on the fan is 0.6 % for Sluggish,
 2.2 % for Decent PI, 6.8 % for Aggressive and 16.5 % for Too Hot.
@@ -18815,6 +18871,19 @@ Open. The `fmtDur` fix is LOW and can ride with the tuner's rework.
   presets ship with rate 0. The page's modelling note discloses it,
   and *braking is judged on the reading…* pins the counts. No second
   entry is opened for the gate.
+  *(Update, 2026-12-16, the second pass of #340: Decent PI is now set
+  per equipment, so the counts above are the old 2 / 0.5 tuning's. The
+  pin was re-cut at a fifth of each rate slider: at Typical on the
+  twelve test seeds the new Decent PI pauses on 887–959 of 3,600
+  samples on the fan, 20–44 on the 2-way valve, 2–9 on the radiator and
+  none on the reheat coil; with a perfect sensor, none. Higher up the
+  fan's rate slider the pause now trips without noise: at 0.07 min the
+  new Decent PI pauses on 1,597 of 3,600 samples with a perfect sensor
+  and does not come back. The pin is now* braking is judged on the
+  reading: with a little rate the noise trips the pause, far more on
+  the fan*, and the Typical-noise pin named above is now* Too Hot
+  starts on its own at Typical and can wait at Perfect, on every
+  scene*.)*
 - Each scene still runs at its own multiple of real time, one chart
   width every 20 s.
 - **Settling Time now asks the response to hold past the window.**
@@ -18834,6 +18903,19 @@ Open. The `fmtDur` fix is LOW and can ride with the tuner's rework.
   about ±0.66 °F against its ±0.30 °F band from then on. With rate at
   0, gain in steps of 0.1 and reset in steps of 0.1, no such case was
   found. `simulatePid` is untouched, so PID Basics is unchanged.
+  *(Update, 2026-12-16, the second pass of #340: the check is now
+  `pidSettleHeld` in `pid-engine.js`, the same rule, and the tuner
+  calls it. The reset slider now reaches 75 / 15 / 2.5 / 15 repeats a
+  minute on the fan / valve / radiator / reheat coil. On those ranges
+  with rate at zero it agrees with a five-window run at all 26,664
+  slider positions tried and withholds no true time. With rate above
+  zero it still shows a time where a slower swing starts after the
+  check, as the bullet above says: at 30 of 19,516 positions on four
+  rates per scene, and at 14 of 17,056 on a quarter, half, three
+  quarters and all of each rate slider, all 14 on the reheat coil. On
+  those grids the worst is 0.23 °F past the band, on the reheat coil;
+  the case the bullet names, between grid points, goes 0.36 °F past
+  it. These are bounds on what was run.)*
 - The fan scene's lack of a drive ramp and box interaction stays with
   #340.
 
@@ -18923,7 +19005,7 @@ short and no harm was observed.
 
 Open, LOW.
 
-### 374. A tuning button on the PID tuner stays pressed after a slider is moved *(noticed 2026-12-16 by a blind reviewer of the first-screen change; LOW, older than that change)*
+### 374. A tuning button on the PID tuner stays pressed after a slider is moved *(noticed 2026-12-16 by a blind reviewer of the first-screen change; LOW, older than that change)* *(addressed 2026-12-16 · the second pass of #340)*
 
 On `html/simulators/pid-tuner.html`, `pidPreset` is the only code that
 writes the four Try a Tuning buttons' `aria-pressed` and `active` state;
@@ -18935,4 +19017,9 @@ change did not touch this code. The design for the tuner's second pass
 buttons when a slider moves, so the fix is to land with that pass and is
 not made here.
 
-Open, LOW.
+Resolved 2026-12-16 in the second pass of #340: `sliderInput` now
+un-presses all four buttons (`aria-pressed="false"`, `active` off) when
+a slider moves, and an equipment change then carries the hand-set
+numbers instead of setting a named tuning. Pinned by *changing
+equipment keeps a named tuning and carries a hand-set one* in
+`tests/pid-tuner-live.spec.js`.
