@@ -1285,18 +1285,24 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // output → flow cue while running, IDLE_DENSITY (an empty pool)
         // whenever paused or held, so a still page never animates. Refreshes
         // the pools in the same breath (the paths' data-flow-static promise).
+        // A forced write also empties the three hidden scenes, so they carry
+        // no particles (at load it runs before FlowEngine.init reads the
+        // attributes).
         function writeFlowDensity(force) {
             if (!loop) return;
-            const scene = $('pid-eq-scene-' + key);
-            if (!scene) return;
             const u = loop.u;
             const want = runState() === 'running' ? [0.2, 0.55, 1][u < 20 ? 0 : u < 55 ? 1 : 2] : IDLE_DENSITY;
             if (!force && want === flowWritten) return;
             flowWritten = want;
             const canRefresh = !!(window.FlowEngine && FlowEngine.refreshPath);
-            scene.querySelectorAll('[data-flow]').forEach(p => {
-                p.setAttribute('data-flow-density', want);
-                if (canRefresh) FlowEngine.refreshPath(p);
+            document.querySelectorAll('.pid-eq-scene').forEach(scene => {
+                const visible = scene.id === 'pid-eq-scene-' + key;
+                if (!visible && !force) return;
+                const d = visible ? want : IDLE_DENSITY;
+                scene.querySelectorAll('[data-flow]').forEach(p => {
+                    p.setAttribute('data-flow-density', d);
+                    if (canRefresh) FlowEngine.refreshPath(p);
+                });
             });
         }
 
