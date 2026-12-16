@@ -215,7 +215,7 @@ module.exports = [
         type: 'gotcha',
         id: 'balancer-holds-damper-runs-backwards',
         prompt: 'The morning after a VAV box\'s controller was swapped, the air balancer is on site to re-check the box. You hold it at its minimum with its program\'s minimum-flow override point, then at its maximum by overriding the flow setpoint itself, and the balancer takes a hood reading at each hold. What does the record below say is wrong?',
-        snippet: '<pre class="quiz-snippet">VAV-12 · CFM (m³/h)\nMIN HOLD  flow SP 200 (340)\n  damper  0 % command\n  box     1,050 (1,780)\n  hood    1,040 (1,770)\nMAX HOLD  flow SP 900 (1,530)\n  damper  100 % command\n  box     120 (200)\n  hood    120 (200)</pre>',
+        snippet: '<pre class="quiz-snippet">VAV-12 · CFM (m³/h)\nMIN HOLD  flow SP 200 (340)\n  damper  0 % command\n  box     860 (1,460)\n  hood    850 (1,440)\nMAX HOLD  flow SP 900 (1,530)\n  damper  100 % command\n  box     120 (200)\n  hood    120 (200)</pre>',
         choices: [
             { id: 'a', text: 'The new controller\'s K is off: its flow number is misleading the loop.' },
             { id: 'b', text: 'The override points never took: the zone loop is still running the box.' },
