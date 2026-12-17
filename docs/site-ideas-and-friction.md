@@ -2544,9 +2544,9 @@ had sit in a closed "Step from rest" fold. A set of tunings per piece
 of equipment shipped in the second pass (2026-12-16), and the fan now
 hunts on Too Hot; the fan scene still has no drive ramp or box
 interaction (codebase-issues #340), and the 24-hour load cycle below is
-still an idea.
+a mock-up on his hub, not on the site.
 
-### PID tuner — load through a 24-hour cycle *(idea, owner 2026-12-15; a mockup of its own after the live rebuild)*
+### PID tuner — load through a 24-hour cycle *(idea, owner 2026-12-15; a mock-up on his hub since 2026-12-16, nothing on the site)*
 
 His words, after poking the continuous-graph mockup: "Maybe also
 load simulation throughout a 24 hour cycle with occ, outdoor air
@@ -2555,9 +2555,18 @@ background while the reader tunes or a fast day to run and read as a
 trend, he picked both, and added: "both should be toggleable".
 Asked what moves the load most, he named outdoor air temperature
 ("I gotta say OAT") and said the time of year "may be something else
-to consider (winter/summer load)" (rulings section 49). Nothing is
-designed yet. [future: a mockup on his hub first, as with the
-continuous graph]
+to consider (winter/summer load)" (rulings section 49).
+
+A mock-up went onto his hub on 2026-12-16 (rulings section 55): a copy
+of the live tuner with one more closed fold holding two switches, a day
+that moves the load while the reader tunes and a day's trend played
+fast. The day is never sped up against the loop. Every number in the
+model's day is the assistant's but its top outdoor swing, his 30
+degrees, and the day waits on four questions to him: what the equipment
+does at night, the size and speed of the occupied change, how far the
+outdoor temperature moves a heating valve, and whether the season is
+fixed for each piece of equipment. Nothing of it is on the site.
+[future: the day built into the live tuner, after his answers]
 
 ### PID tuner — live process visualization + tune-it-blind spoiler *(shipped 2026-06-08)*
 *The interactive home hero sells a live loop, then links to the tuner —
