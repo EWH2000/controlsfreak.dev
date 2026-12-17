@@ -6,10 +6,13 @@
 // the trend's history in pid-strip.spec.js.
 //
 // Ground rules:
-//  * page.clock.install() before goto, so the Date.now()-seeded noise is
-//    the same on every run. Installing the clock does NOT stop it: a test
-//    that counts samples calls pauseAt() once the page is running, reads
-//    data-sample, and only then uses runFor().
+//  * page.clock.install() before goto puts Date.now() on a fixed day.
+//    Installing the clock does NOT stop it: it runs through the page load,
+//    so the Date.now()-seeded noise is a different path on every run
+//    (Date.now() just after goto was 0.5 to 1.7 s past the installed time
+//    over sixteen loads), and a test of a noisy loop cannot count on one
+//    path. A test that counts samples calls pauseAt() once the page is
+//    running, reads data-sample, and only then uses runFor().
 //  * The loop holds while #pid-sim is off screen (the state at load on a
 //    short viewport), so a test that needs it running scrolls the trend
 //    into view and waits for data-run="running".
@@ -306,16 +309,41 @@ test('Back inside reports while the loop runs', async ({ page }) => {
 test('an unstable tuning hunts at Typical', async ({ page }) => {
     // Too Hot pressed on a loop holding setpoint on Decent PI at the
     // starting load, on the reheat coil and on the fan: the output reaches
-    // both limits within two chart widths (the fan showed both within 1.09
-    // widths on a hundred seeds), and Back inside never reports a return.
+    // both limits within two chart widths (the fan showed both within 1.29
+    // widths on 800 engine runs), and Back inside never reports a return.
     // Not "never left": the tile truthfully says that for a moment after
     // the press on some seeds. And not after an Add load, where "after ..."
     // can appear between swings.
+    // The limits are read from every sample the trend holds, through the
+    // history the page hands to drawPidStrip, and not from the output
+    // read-out sampled every 0.5 s. The fan's hunt repeats about every 45
+    // samples, which is three polls, so a poll keeps landing on the same
+    // three points of the swing, and the output sits at 0 % for only a few
+    // samples of it. On sixteen runs with the pause delayed as host load
+    // delays it, the poll saw no 0 % in two widths on five; the history
+    // showed both limits on all sixteen, within 20 polls.
     // Two scenes of up to 80 polls each took 23 s alone on a quiet box and
     // passed 30 s under a full-suite load once, so the budget is wider.
     test.setTimeout(90000);
     const errors = watchErrors(page);
     await open(page);
+    await page.evaluate(() => {
+        const draw = window.drawPidStrip;
+        window.drawPidStrip = function (canvas, hist) {
+            window.pidHistSeen = hist;
+            return draw.apply(this, arguments);
+        };
+    });
+    const outRange = () => page.evaluate(() => {
+        const h = window.pidHistSeen;
+        let lo = Infinity, hi = -Infinity;
+        for (let i = 0; i < h.size; i++) {
+            const u = h.at(i).u;
+            if (u < lo) lo = u;
+            if (u > hi) hi = u;
+        }
+        return [lo, hi];
+    });
     await setNoise(page, 2);
     await toRunning(page);
     await page.clock.pauseAt(FIXED + 60000);
@@ -324,13 +352,17 @@ test('an unstable tuning hunts at Typical', async ({ page }) => {
         await page.selectOption('#pid-proc', key);
         await toRunning(page);
         await page.click('#pid-preset-hot');
-        const seen = new Set();
-        for (let i = 0; i < 80 && !(seen.has('0%') && seen.has('100%')); i++) {
+        // A poll is 15 samples and the history holds 601, so no sample is
+        // lost between reads.
+        let lo = Infinity, hi = -Infinity;
+        for (let i = 0; i < 80 && !(lo <= 0 && hi >= 100); i++) {
             await page.clock.runFor(500);
-            seen.add((await page.locator('#pid-eq-out-pct').textContent()).trim());
+            const [a, b] = await outRange();
+            lo = Math.min(lo, a);
+            hi = Math.max(hi, b);
             expect(await page.locator('#pid-back').textContent(), `${key}, poll ${i}`).not.toMatch(/^after/);
         }
-        expect(seen.has('0%') && seen.has('100%'), `${key} output seen: ${[...seen].join(' ')}`).toBe(true);
+        expect(lo <= 0 && hi >= 100, `${key} output ran ${lo.toFixed(1)} to ${hi.toFixed(1)} %`).toBe(true);
     }
     expect(errors).toEqual([]);
 });
