@@ -404,8 +404,10 @@ paired with an Education explainer for the underlying concepts.
 - **PID Tuning Helper** — a live PID loop on a continuous, scrolling
   trend with an output strip under it, for an equipment-led selector
   (a supply-fan/duct-static loop, a 2-way valve, a radiator, a
-  long-run reheat coil). Tune it with presets or the gain·reset·rate
-  sliders while it runs, then upset it: Add / Subtract load and
+  long-run reheat coil). Tune it with four named tunings, worked out
+  for each piece of equipment from the page's own bump-test rule, or
+  with the gain·reset·rate sliders while it runs, then upset it: Add /
+  Subtract load and
   Raise / Lower setpoint, each marked on the trend, with readouts
   that count from the last change (largest distance from setpoint,
   time back inside the ±2 % band) and a Now row. Sensor noise runs
@@ -1139,8 +1141,8 @@ from now will still run it.
     conditional-integration anti-windup. Runs the three PID Basics
     mini-sims and the PID Tuning Helper's step-from-rest figures,
     and holds the tuner's continuous stepping loop, its
-    since-the-last-change readout and its per-equipment sensor-noise
-    table beside them.
+    since-the-last-change readout, its per-equipment sensor-noise
+    table, and its per-equipment tunings and reset range beside them.
   - `pid-chart.js` — the step-response canvas drawer the PID Basics
     mini-sims use, plus the unit-aware delta helpers both PID
     surfaces use.

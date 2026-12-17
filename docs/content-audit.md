@@ -4203,3 +4203,24 @@ the explanation never says why the terminator choice is wrong, and #111
 makes that choice a little more tempting.
 
 Open, LOW. No change made.
+
+### 113. Two older sentences read differently beside the PID tuner's per-equipment tunings *(flagged 2026-12-16, by a blind reviewer of the tuner's second pass; each LOW, neither changed by that pass)*
+
+- `education/duct-static-control.html`: "Loops that quick are tuned
+  gently or they hunt". On the tuner the supply fan now holds steady on
+  Decent PI and on Aggressive, which is twice the rule's gain and reset,
+  and hunts only on Too Hot. The lesson's teaching that static is tuned
+  gently stands on the owner's reasons (rulings sections 21 and 52); "or
+  they hunt" is the part the model no longer shows.
+- `simulators/pid-tuner.html`, Loop Speed Reference: "Loops with longer
+  time constants and more dead time need a slower reset". The reheat
+  coil's Decent PI has a reset of 1.50 repeats a minute, faster than the
+  2-way valve's 1.35, though the reheat coil has more dead time. It is
+  not untrue: the rule sets reset from the time constant, and the reheat
+  coil's is the shorter (40 s against 45 s). A careful reader can still
+  see the tension.
+
+**Fix shape:** for the first, say what the lesson can stand behind
+(tuned gently, for the owner's reasons) without "or they hunt"; for the
+second, name the time constant as what sets the reset. Each is a
+sentence, and the first is in a lesson. Open, LOW.

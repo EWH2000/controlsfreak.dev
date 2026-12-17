@@ -2442,7 +2442,10 @@ Style selector.
 Design details: **rate stays 0** (starting point is PI); the seeded
 example (ΔCO 10 %, ΔPV 10 %, τ 120 s, θ 15 s) is arranged to land
 exactly on the sim's **Decent PI preset** (Kc 2.0 / reset 0.50), tying
-the calculator to the toy loop above it; **signed ΔCO/ΔPV** are both
+the calculator to the toy loop above it *(superseded 2026-12-16: Decent
+PI is now the same rule fed each scene's own model, a set per
+equipment, so the seeded example matches no preset — codebase-issues
+#340)*; **signed ΔCO/ΔPV** are both
 accepted and the acting-direction note keys on the sign of the *ratio*
 — negative process gain (PV against the output) flags **direct-acting**
 per the fbe-engine convention. The adversarial review pass earned its
@@ -2537,10 +2540,11 @@ setpoint, readouts that count from the last change, and a sensor-noise
 adjuster from Perfect to Rough with a typical sensor in the middle,
 sized per equipment. Parameter Style and the noise sit in a closed
 "Simulator settings" fold; the step-from-rest figures the page always
-had sit in a closed "Step from rest" fold. The fan scene and a set of
-tunings per piece of equipment are still the second pass
-(codebase-issues #340), and the 24-hour load cycle below is still an
-idea.
+had sit in a closed "Step from rest" fold. A set of tunings per piece
+of equipment shipped in the second pass (2026-12-16), and the fan now
+hunts on Too Hot; the fan scene still has no drive ramp or box
+interaction (codebase-issues #340), and the 24-hour load cycle below is
+still an idea.
 
 ### PID tuner — load through a 24-hour cycle *(idea, owner 2026-12-15; a mockup of its own after the live rebuild)*
 

@@ -3697,3 +3697,63 @@ the load and setpoint buttons.
   rebuilt tuner is live and before the fan pass. No words are to leave
   the page: the introduction's two sentences about the model's
   assumptions are to move down beside Reveal loop details.
+
+## 54. The tuner's second pass is built, and what its readers changed *(2026-12-16, night)*
+
+No new message from him. This section records what was done with the
+pick of section 51 and the answers of sections 52 and 53, and corrects
+two sentences in those sections.
+
+- **Built on his pick**, "Merge, then the fan fix (Recommended)"
+  (section 51), in PR #728. On the PID tuner each piece of equipment now
+  has its own four tunings, worked out from its model by the page's own
+  bump-test rule, and the supply fan hunts on Too Hot. Decent PI is the
+  rule's answer; Sluggish is a quarter of its gain and reset, Aggressive
+  twice both, Too Hot four times the gain with eight times the reset.
+  Those multipliers are the assistant's, not his.
+- **His two figures are on the page as field experience, beside the
+  model's own figure and marked apart from it.** The page says "From
+  field experience, not a standard", gives poor tuning that got through
+  commissioning as "around" ±0.25 in. w.c., and ±0.5 as "about the most
+  seen from bad tuning, and a swing that size is almost
+  placeholder-level bad". Two blind readers sent back the first wording,
+  "is about the worst bad tuning gets", as firmer than his "the max I'd
+  see for bad PID tuning". The model's own swing is called "the toy's
+  figure" and "not a measure of a real loop".
+- **His reason is on the tuner and in the Duct Static lesson**, with his
+  "may" and "can", and on the tuner his "should": a real static loop
+  "should be tuned more gently", and on a job whose boxes run their own
+  decoupled loops the static loop "should be tuned more gently than
+  that". The first of those read "is tuned gently" since November;
+  beside his exception for coupled loops or no boxes it said more than
+  he did. No gentler fan tuning was built into the model.
+- **A correction to section 52.** It says "The model has no boxes". The
+  page's own Load caption for the fan reads "More load = more boxes
+  open", so what the model lacks is box loops, not boxes. The page now
+  says the boxes are only the load and run no loops of their own to
+  fight the fan's.
+- **A correction to section 53.** It says the mock-up of the level on
+  the clock "is to be redrawn with his lamps". It was not redrawn. His
+  answer that a reversed pair or a bad end-of-line "almost always leads
+  to an unstable or slow bus at the very least, not just issue with that
+  device" undoes the mock-up's rule that the offline list points at the
+  one faulty controller, and his lamps drawn only at that controller
+  would give the answer away. The hub page now quotes his four answers
+  and asks what the lamps show at a healthy controller on such a trunk;
+  the board asks the same.
+- **His rule on a second round of fixes (section 52), used again.**
+  After one round the confirming reader found one sentence still wider
+  than its runs: the modelling note's sentence on rate held only from
+  the load and setpoint the scene starts at. The fixer had also seen the
+  pass's new hunt test fail once. Both are maths and code, and neither
+  turns on field practice. The sentence is scoped as the reader wrote
+  it, and the test now reads every sample (codebase-issues #376). The
+  same round also changed three sentences that carry his words: "which
+  is almost placeholder-level bad" became "and a swing that size is
+  almost placeholder-level bad", and "is tuned gently" and "is tuned
+  more gently than that" became "should be tuned more gently" and
+  "should be tuned more gently than that". The final head is read by a
+  fresh reader before it merges.
+- **Left as they were, and logged:** the lesson's older sentence "Loops
+  that quick are tuned gently or they hunt" (content-audit #113), and
+  what the pass's readers noticed in passing (codebase-issues #377).

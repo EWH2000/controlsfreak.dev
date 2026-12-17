@@ -16385,6 +16385,63 @@ piece of equipment are the second pass, on the owner's pick. The
 `pid-basics.html` re-read above is still owed.
 Open, MEDIUM.
 
+**Update, 2026-12-16 (the second pass: tunings per equipment).**
+Narrowed. Each equipment now has its own four tunings and its own reset
+range (`PID_RESET`, `pidPresets` in `pid-engine.js`). Decent PI is the
+page's bump-test rule fed the scene's own model; Sluggish is a quarter
+of that gain and reset, Aggressive twice both, Too Hot four times the
+gain and eight times the reset. `PID_PROC` and `simulatePid` did not
+change, and no boxes' reaction or drive ramp was modelled, so no
+constant needed a size from the owner. On the fan Too Hot now hunts.
+With the sensor noise at Typical it starts on its own, and the reading
+goes more than 0.1 in. w.c. from setpoint at every load and setpoint
+level the page allows (smallest 0.160 over twenty chart widths, twelve
+seeds). With a perfect sensor it sits still only from an exact start
+(an Equipment pick); reached any other way a residue starts it: what
+the noise left behind, within seconds, if Perfect was chosen just
+before the press, and after a chart width or more at Perfect a rounding
+residue, about 35 s after the press on the fan (real seconds; the fan
+runs at 4× real time, so about 140 s on the model's clock). Near the
+top of the fan's output with a perfect sensor (two Add load presses and
+a raised setpoint) it hunts with the reading inside ±0.07 in. w.c.
+while the output swings about 30 points. The reading stayed under 0.5 in. w.c. at
+Perfect through Noisy in every run made (largest 0.390); at Rough long
+runs touched 0.500 and one run in fifty reached 0.530. Against the
+owner's figures of 2026-12-16 (rulings section 52): at Typical the
+hunt's largest distance from setpoint ran about 0.15 to 0.31 in. w.c.
+across the levels in the runs made (a hundred seeds a level), either
+side of his ±0.25 for poor tuning that got through commissioning; his
+±0.5, the most he sees from bad tuning, is reached only at Rough, on
+long runs. The Step-from-rest settling rule the first
+pass added (run on past the window, #370) is now `pidSettleHeld` in the
+engine. On the new reset ranges with rate at zero it agreed with a
+five-window run at all 26,664 slider positions tried; with rate above
+zero it still shows a time at a few positions (30 of 19,516 on four
+rates per scene) where a small swing later sits just past the band. The
+pins *the duct-static scene rides out a load change on its hottest
+preset with a perfect sensor*, *a setpoint nudge shows what the hottest
+preset costs ...* and *at Typical noise the hottest preset works the
+fan's output several times harder than Decent PI* are gone with their
+sentences; the new ones are the four *behaves as named on every scene*
+tests, *the fan hunts on Too Hot, past ±0.1 in. w.c. at Typical* and
+*the settling read-out shows a time exactly when the loop keeps it*.
+Still open here: (1) the re-read of `pid-basics.html`'s sims against
+their prose, owed since the entry was written; (2) that page's third
+mini-sim prints `simulatePid`'s `settled` as it comes, and on the slow
+loop shows a time inside the last 270 s of the window at 44 of the rate
+slider's 201 positions; (3) "Steady-State Error" on a loop that has not
+settled is the last sample's error; (4) the fan scene still has no
+drive ramp and no box interaction: it hunts on tuning alone. The two
+questions this pass put to the owner are answered (rulings section 52):
+how far a hunting static loop swings in the field, which the tuner now
+states beside the model's own figure, and why a static loop is tuned
+gentler than the rule gives: boxes downstream whose own loops are
+decoupled from the fan's, and with coupled loops or no boxes it can be
+tuned as hard as the rule gives. In this model the boxes are only the
+load and run no loops of their own, so the rule's fan tunings stand;
+both pages now give that reason, and no gentler fan tuning was built.
+Open, LOW.
+
 ### 341. Quiz snippets wider than about 33 characters run off a phone screen *(noticed 2026-11-27, rendering PR #662's question at 375 px)* *(marker shipped 2026-11-28 · PR #680; the hand re-wrap is open)*
 
 `.quiz-snippet` is `white-space: pre; overflow-x: auto` (`styles.css`),
@@ -18741,6 +18798,9 @@ worst difference between the stepping loop and `simulatePid` was
 - Reheat coil: Sluggish had not returned; Decent PI 340 s;
   Aggressive and Too Hot swing without settling.
 
+*(The second pass of #340, 2026-12-16, did: tunings per equipment and a
+reset range that reaches the fan.)*
+
 With sensor noise of 0.2 % of span (one standard deviation) and no
 load change, the output's swing on the fan is 0.6 % for Sluggish,
 2.2 % for Decent PI, 6.8 % for Aggressive and 16.5 % for Too Hot.
@@ -18815,6 +18875,19 @@ Open. The `fmtDur` fix is LOW and can ride with the tuner's rework.
   presets ship with rate 0. The page's modelling note discloses it,
   and *braking is judged on the reading…* pins the counts. No second
   entry is opened for the gate.
+  (Update, 2026-12-16, the second pass of #340: Decent PI is now set
+  per equipment, so the counts above are the old 2 / 0.5 tuning's. The
+  pin was re-cut at a fifth of each rate slider: at Typical on the
+  twelve test seeds the new Decent PI pauses on 887–959 of 3,600
+  samples on the fan, 20–44 on the 2-way valve, 2–9 on the radiator and
+  none on the reheat coil; with a perfect sensor, none. Higher up the
+  fan's rate slider the pause now trips without noise: at 0.07 min the
+  new Decent PI pauses on 1,597 of 3,600 samples with a perfect sensor
+  and does not come back. The pin is now *braking is judged on the
+  reading: with a little rate the noise trips the pause, far more on
+  the fan*, and the Typical-noise pin named above is now *Too Hot
+  starts on its own at Typical and can wait at Perfect, on every
+  scene*.)
 - Each scene still runs at its own multiple of real time, one chart
   width every 20 s.
 - **Settling Time now asks the response to hold past the window.**
@@ -18834,6 +18907,19 @@ Open. The `fmtDur` fix is LOW and can ride with the tuner's rework.
   about ±0.66 °F against its ±0.30 °F band from then on. With rate at
   0, gain in steps of 0.1 and reset in steps of 0.1, no such case was
   found. `simulatePid` is untouched, so PID Basics is unchanged.
+  *(Update, 2026-12-16, the second pass of #340: the check is now
+  `pidSettleHeld` in `pid-engine.js`, the same rule, and the tuner
+  calls it. The reset slider now reaches 75 / 15 / 2.5 / 15 repeats a
+  minute on the fan / valve / radiator / reheat coil. On those ranges
+  with rate at zero it agrees with a five-window run at all 26,664
+  slider positions tried and withholds no true time. With rate above
+  zero it still shows a time where a slower swing starts after the
+  check, as the bullet above says: at 30 of 19,516 positions on four
+  rates per scene, and at 14 of 17,056 on a quarter, half, three
+  quarters and all of each rate slider, all 14 on the reheat coil. On
+  those grids the worst is 0.23 °F past the band, on the reheat coil;
+  the case the bullet names, between grid points, goes 0.36 °F past
+  it. These are bounds on what was run.)*
 - The fan scene's lack of a drive ramp and box interaction stays with
   #340.
 
@@ -18923,7 +19009,7 @@ short and no harm was observed.
 
 Open, LOW.
 
-### 374. A tuning button on the PID tuner stays pressed after a slider is moved *(noticed 2026-12-16 by a blind reviewer of the first-screen change; LOW, older than that change)*
+### 374. A tuning button on the PID tuner stays pressed after a slider is moved *(noticed 2026-12-16 by a blind reviewer of the first-screen change; LOW, older than that change)* *(addressed 2026-12-16 · the second pass of #340)*
 
 On `html/simulators/pid-tuner.html`, `pidPreset` is the only code that
 writes the four Try a Tuning buttons' `aria-pressed` and `active` state;
@@ -18935,4 +19021,103 @@ change did not touch this code. The design for the tuner's second pass
 buttons when a slider moves, so the fix is to land with that pass and is
 not made here.
 
-Open, LOW.
+Resolved 2026-12-16 in the second pass of #340: `sliderInput` now
+un-presses all four buttons (`aria-pressed="false"`, `active` off) when
+a slider moves, and an equipment change then carries the hand-set
+numbers instead of setting a named tuning. Pinned by *changing
+equipment keeps a named tuning and carries a hand-set one* in
+`tests/pid-tuner-live.spec.js`.
+
+### 375. On a hunting loop the PID tuner rebuilds the scene's flow particles several times a second *(noticed 2026-12-16 while profiling the tuner's second pass; LOW, older than that pass)*
+
+`writeFlowDensity` in `html/simulators/pid-tuner.html` maps the
+controller output to one of three particle densities (below 20 %, 20 to
+55 %, above 55 %) and, whenever the band changes, rewrites
+`data-flow-density` and calls `FlowEngine.refreshPath`, which replaces
+the scene's particle pool. A loop that hunts across the output's range
+crosses those edges on every swing. Measured on the built page at
+1920 × 1080, counting `refreshPath` calls over 5 s with the loop
+running: the fan on Decent PI 0; the fan on Too Hot 13 (about 2.6 a
+second), and none of its particles at the end of the 5 s was there at
+the start; the reheat coil on Too Hot 6. The reheat coil's case is as
+old as the continuous tuner; the second pass makes the fan hunt, with
+a swing about every second and a half, so the fan now does it too. Two
+consequences: the duct's particles restart from new positions at each
+rebuild, which a reader may see as a flicker; and `npm run
+perf-profile`'s liveness probe, which compares the same elements
+between two samples, finds no in-content particle present in both, so
+a profile of the fan on Too Hot reports only the gutter's liveness.
+**Fix shape:** hysteresis on the band edges, or a density change that
+does not rebuild the pool; either is a look to judge on the running
+page. Open, LOW.
+
+### 376. The tuner's hunt test polled a read-out the fan's swing is locked to, and its file's header said the noise is the same on every run *(noticed 2026-12-16 in the fix rounds of the tuner's second pass; fixed the same day, in that pass)*
+
+`tests/pid-tuner-live.spec.js`, *an unstable tuning hunts at Typical*:
+the second pass added the supply fan to this test. It pressed Too Hot
+and read the output read-out (`#pid-eq-out-pct`) every 0.5 s, for up to
+80 polls, until it had seen both `0%` and `100%`. On the fan the hunt
+repeats about every 45 samples and a poll is 15, so the polls keep
+landing on the same three points of each swing, and the output is at 0 %
+for only a few samples of it. The first fix round saw the test fail
+once, in a four-spec run: no `0%` in 80 polls, lowest value polled 2 %.
+
+Measured:
+
+- In an engine run of the same steps (Decent PI holding setpoint at
+  Typical, then Too Hot, 1,200 samples; 800 runs on 400 seeds), a read
+  every 15 samples missed a limit on 300 runs with the limits taken
+  exactly, and on 257 with the read-out's rounding. Every sample showed
+  both limits on all 800, the latest after 772 samples (1.29 chart
+  widths). On the reheat coil neither read missed.
+- On the built page, sixteen runs with `pauseAt()` delayed by 0 to 0.5 s
+  of real time, as host load delays it, each run measured both ways: the
+  poll saw no `0%` in two widths on five; the trend's own history showed
+  both limits on all sixteen, by the 20th poll at the latest.
+- As built the test passed twelve of twelve on a quiet box, so a quiet
+  run says little about it.
+
+**Fixed:** at each poll the test now takes the output's lowest and
+highest value from every sample in the history the page hands to
+`drawPidStrip`, which the test wraps to keep a reference. A poll is 15
+samples and the history holds 601, so none is lost between reads. It
+passed sixteen of sixteen. The poll of *Back inside* is unchanged.
+
+The same file's header said that installing the clock before `goto`
+makes "the Date.now()-seeded noise" "the same on every run". It does
+not: the clock runs through the page load, and over those sixteen loads
+`Date.now()` just after `goto` was 0.5 to 1.7 s past the installed time,
+so each run seeds a different noise path. The header now says so. **Left
+open, LOW:** the file's other tests of a noisy loop were written under
+that header, and none has been checked across seeds the way this one now
+has.
+
+### 377. Leftovers from the PID tuner's second pass *(noticed 2026-12-16 by the builder and the blind reviewers of the second pass; each LOW and older than that pass unless it says otherwise)*
+
+- **The equipment picture's display stays in US units.** With Units on
+  Metric the trend's axis and the read-outs are in Pa and °C, and the
+  display drawn on the equipment still reads `in.wc` or `°F`: the unit
+  is a fixed string in the scene table of
+  `html/simulators/pid-tuner.html`. A reviewer saw it on the built page;
+  the same before this pass.
+- **With Rate at the top of its slider and a high gain, the reset does
+  not act on the step from rest.** A reviewer's reading: the 2-way valve
+  at Gain 20 shows a Steady-State Error of +3.6 °F whether Reset is 15
+  or 0. On that step the integrator is paused on every sample, about
+  half by the braking pause the modelling note describes and half at a
+  limit of the output. At Gain 1 the reset still acts. The Step from
+  rest fold shows it without saying why.
+- **On a phone the tunings and the trend do not fit one screen.** From
+  the top of Try a Tuning to the bottom of the trend is 867 to 920 px,
+  against screens 667 to 844 px tall, so a reader who presses Too Hot
+  sees at most part of the trend without scrolling (the builder's
+  measure). The equipment picture is in view and shows the hunt. This is
+  the first screen the owner picked (C), unchanged by this pass.
+- **The settling read-out can still show a time on a loop that later
+  leaves the band**, with Rate above zero: the reheat coil at Gain 3,
+  Reset 7, Rate 0.25 shows 2:56 min and later leaves the band again (a
+  reviewer's run). This is the case #370 and the second pass's update to
+  #340 already describe; logged here so the example is findable.
+- **Version.** The pass is a patch bump (3.97.1) though it changes how
+  an existing page behaves. `pid-engine.js` is loaded without `?v=`, so
+  no cache busting rides on the number.

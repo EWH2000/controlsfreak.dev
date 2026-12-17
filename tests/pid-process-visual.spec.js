@@ -65,6 +65,7 @@ test('loop-detail sidenote reports the right loop speed per equipment', async ({
     await page.selectOption('#pid-proc', 'med');
     await expect(page.locator('#pid-loop-detail')).toContainText('medium loop');
     await expect(page.locator('#pid-loop-detail')).toContainText('dead ÷ τ ≈ 0.13');
+    await expect(page.locator('#pid-loop-detail')).toContainText('process gain K ≈ 0.48');
 
     await page.selectOption('#pid-proc', 'vhigh');
     await expect(page.locator('#pid-loop-detail')).toContainText('dead-time-dominant');

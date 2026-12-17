@@ -98,9 +98,9 @@ test('pid tuner runs the shared simulation engine on load', async ({ page }) => 
 test('pid tuner — high dead-time process reaches the unstable regime', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/simulators/pid-tuner.html');
-    // The three well-behaved buckets barely overshoot even at the slider
-    // maxima; the High dead-time process (dead/τ ≈ 0.5) can be driven to
-    // ring — the "too much P" lesson the cheat-sheet describes. ux-audit #6.
+    // On gain alone the three well-behaved buckets only ring; the High
+    // dead-time process (dead/τ ≈ 0.5) can be driven unstable — the "too
+    // much P" lesson the cheat-sheet describes. ux-audit #6.
     await page.selectOption('#pid-proc', 'vhigh');
     await page.$eval('#pid-kc', el => { el.value = '20'; el.dispatchEvent(new Event('input', { bubbles: true })); });
     await page.$eval('#pid-ki', el => { el.value = '6';  el.dispatchEvent(new Event('input', { bubbles: true })); });
@@ -113,8 +113,8 @@ test('pid tuner — high dead-time process reaches the unstable regime', async (
 test('pid tuner — bump-test starting gains compute, restyle, and mute', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/simulators/pid-tuner.html');
-    // Seeded example (ΔCO 10 %, ΔPV 10 %, τ 120 s, θ 15 s) is arranged to land
-    // on the Decent PI preset: SIMC with λ = 3θ → Kc 2.00, Ti 2 min = reset 0.50.
+    // Seeded example (ΔCO 10 %, ΔPV 10 %, τ 120 s, θ 15 s): SIMC with
+    // λ = 3θ → Kc 2.00, Ti 2 min = reset 0.50.
     await expect(page.locator('#pid-sg-kc')).toHaveText('2.00');
     await expect(page.locator('#pid-sg-ti')).toHaveText('0.50');
     // Parameter Style flip re-reads the same result in Ti/Td seconds. The
