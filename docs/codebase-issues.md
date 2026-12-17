@@ -16397,18 +16397,22 @@ With the sensor noise at Typical it starts on its own, and the reading
 goes more than 0.1 in. w.c. from setpoint at every load and setpoint
 level the page allows (smallest 0.160 over twenty chart widths, twelve
 seeds). With a perfect sensor it sits still only from an exact start
-(an Equipment pick); reached any other way a rounding residue starts
-it, about 35 s after the press on the fan. Near the top of the fan's
-output with a perfect sensor (two Add load presses and a raised
-setpoint) it hunts with the reading inside ±0.07 in. w.c. while the
-output swings about 30 points. The reading stayed under 0.5 in. w.c. at
+(an Equipment pick); reached any other way a residue starts it: what
+the noise left behind, within seconds, if Perfect was chosen just
+before the press, and after a chart width or more at Perfect a rounding
+residue, about 35 s after the press on the fan (real seconds; the fan
+runs at 4× real time, so about 140 s on the model's clock). Near the
+top of the fan's output with a perfect sensor (two Add load presses and
+a raised setpoint) it hunts with the reading inside ±0.07 in. w.c.
+while the output swings about 30 points. The reading stayed under 0.5 in. w.c. at
 Perfect through Noisy in every run made (largest 0.390); at Rough long
 runs touched 0.500 and one run in fifty reached 0.530. Against the
 owner's figures of 2026-12-16 (rulings section 52): at Typical the
-hunt's largest distance from setpoint is 0.16 to 0.30 in. w.c. across
-the levels, either side of his ±0.25 for poor tuning that got through
-commissioning; his ±0.5, the most he sees from bad tuning, is reached
-only at Rough, on long runs. The Step-from-rest settling rule the first
+hunt's largest distance from setpoint ran about 0.15 to 0.31 in. w.c.
+across the levels in the runs made (a hundred seeds a level), either
+side of his ±0.25 for poor tuning that got through commissioning; his
+±0.5, the most he sees from bad tuning, is reached only at Rough, on
+long runs. The Step-from-rest settling rule the first
 pass added (run on past the window, #370) is now `pidSettleHeld` in the
 engine. On the new reset ranges with rate at zero it agreed with a
 five-window run at all 26,664 slider positions tried; with rate above
@@ -16433,9 +16437,9 @@ how far a hunting static loop swings in the field, which the tuner now
 states beside the model's own figure, and why a static loop is tuned
 gentler than the rule gives: boxes downstream whose own loops are
 decoupled from the fan's, and with coupled loops or no boxes it can be
-tuned as hard as the rule gives. This model has no boxes, so the rule's
-fan tunings stand; both pages now give that reason, and no gentler fan
-tuning was built.
+tuned as hard as the rule gives. In this model the boxes are only the
+load and run no loops of their own, so the rule's fan tunings stand;
+both pages now give that reason, and no gentler fan tuning was built.
 Open, LOW.
 
 ### 341. Quiz snippets wider than about 33 characters run off a phone screen *(noticed 2026-11-27, rendering PR #662's question at 375 px)* *(marker shipped 2026-11-28 · PR #680; the hand re-wrap is open)*

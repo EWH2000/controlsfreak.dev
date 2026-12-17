@@ -707,9 +707,9 @@ test('simulatePid, PID_PROC and PID_DMAX are what main has', () => {
 });
 
 // ── The four names behave as named ─────────────────────────────────────
-// Section 3.2 of the second pass's design, as tests: from a loop holding
-// setpoint at the starting load, one change (Add load, Subtract load,
-// Raise, Lower), six chart widths, with a perfect sensor and at Typical on
+// What each name promises, as tests: from a loop holding setpoint at the
+// starting load, one change (Add load, Subtract load, Raise, Lower), six
+// chart widths, with a perfect sensor and at Typical on
 // the twelve test seeds; and the step from rest. Each threshold sits in a
 // gap between what two names measure; the bracket in each comment is the
 // worst value over the four scenes. They hold on these twelve seeds, not
@@ -1048,8 +1048,9 @@ test('with reset off the well-behaved buckets only get partway: a nudge rings at
 test('a small change can overshoot more than the step from rest', () => {
     // The Step-from-rest note: the trend's smaller changes can overshoot
     // more than the step from rest, and Aggressive shows why with the noise
-    // at Perfect: a nudge leaves the output off its limits, while the step
-    // from rest holds it at a limit for part of the climb.
+    // at Perfect and the load as the scene starts: a nudge leaves the
+    // output off its limits, while the step from rest holds it at a limit
+    // for part of the climb.
     const vAggr = pidPresets('vhigh').aggr, mHot = pidPresets('med').hot;
     expect(nudgeOvershoot('vhigh', vAggr, 1))                       // measured 49.3 %
         .toBeGreaterThan(simulatePid(PID_PROC.vhigh, vAggr.kc, vAggr.rep, vAggr.rate).overshoot);  // 20.6 %
@@ -1080,9 +1081,12 @@ test('a small change can overshoot more than the step from rest', () => {
                 expect(nudge, `${key} ${name}: and for less time`).toBeLessThan(rest);
             }
         }
-        // Aggressive: a nudge either way leaves the output off its limits
-        // for three widths; from rest it is at a limit for part of the climb
-        // (measured 36 / 33 / 36 / 13 of 601 samples).
+        // Aggressive: from the starting load a nudge either way leaves the
+        // output off its limits for three widths; from rest it is at a limit
+        // for part of the climb (measured 36 / 33 / 36 / 13 of 601 samples).
+        // The sentence is scoped to the starting load because away from it
+        // a Raise does reach a limit: settled at Load +1, 5 / 4 / 5 / 0
+        // samples over three widths, at Load +2, 15 / 14 / 15 / 0.
         const a = presets.aggr;
         for (const dir of [1, -1]) {
             const L = makeLoop(key, { kc: a.kc, rep: a.rep, rate: a.rate });
@@ -1101,20 +1105,29 @@ test('a little rate damps Aggressive\'s nudge, and more leaves its output swingi
     // Aggressive. Measured: Raise overshoot 29.5 / 30.4 / 29.4 % at rate 0,
     // 5.1 / 4.3 / 7.3 % at 0.01 / 0.03 / 0.10 min; after Add load at 0.05 /
     // 0.25 / 1.00 min the output swings 70.7 / 65.5 / 59.3 points in the
-    // sixth width, the same in widths 2, 6, 12, 20 and 40.
+    // sixth width, the same in widths 2, 6, 12, 20 and 40. A Lower measures
+    // the same as a Raise, and a Subtract load swings the full 100 points.
+    // That is from the starting load and setpoint, and the sentence says so:
+    // from Load +1 to Load +2 the swing is clipped near the top of the
+    // output and stays under half the range (measured 46.7 / 43.4 / 37.6
+    // points in the sixth width), and with the setpoint raised an Add load
+    // from the starting load leaves the radiator at 45.5 to 45.8 points
+    // (fan 55.7, valve 51.7).
     const LITTLE = { fast: 0.01, med: 0.03, slow: 0.10 };
     const MORE = { fast: 0.05, med: 0.25, slow: 1.00 };
     for (const key of ['fast', 'med', 'slow']) {
         const a = pidPresets(key).aggr;
-        expect(nudgeOvershoot(key, a, 1), `${key} rate 0`).toBeGreaterThanOrEqual(20);
-        expect(nudgeOvershoot(key, { ...a, rate: LITTLE[key] }, 1), `${key} rate ${LITTLE[key]}`).toBeLessThan(10);
-        const L = makeLoop(key, { ...a, rate: MORE[key] });
-        L.loadPct = 10;
-        let lo = Infinity, hi = -Infinity;
-        for (let i = 0; i < 6 * WIDTH; i++) {
-            L.step();
-            if (i >= 5 * WIDTH) { lo = Math.min(lo, L.u); hi = Math.max(hi, L.u); }
+        for (const dir of [1, -1]) {
+            expect(nudgeOvershoot(key, a, dir), `${key} rate 0, nudge ${dir}`).toBeGreaterThanOrEqual(20);
+            expect(nudgeOvershoot(key, { ...a, rate: LITTLE[key] }, dir), `${key} rate ${LITTLE[key]}, nudge ${dir}`).toBeLessThan(10);
+            const L = makeLoop(key, { ...a, rate: MORE[key] });
+            L.loadPct = 10 * dir;
+            let lo = Infinity, hi = -Infinity;
+            for (let i = 0; i < 6 * WIDTH; i++) {
+                L.step();
+                if (i >= 5 * WIDTH) { lo = Math.min(lo, L.u); hi = Math.max(hi, L.u); }
+            }
+            expect(hi - lo, `${key} rate ${MORE[key]}, load ${10 * dir}: the output keeps swinging`).toBeGreaterThanOrEqual(50);
         }
-        expect(hi - lo, `${key} rate ${MORE[key]}: the output keeps swinging`).toBeGreaterThanOrEqual(50);
     }
 });
