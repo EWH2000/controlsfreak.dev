@@ -19121,3 +19121,31 @@ has.
 - **Version.** The pass is a patch bump (3.97.1) though it changes how
   an existing page behaves. `pid-engine.js` is loaded without `?v=`, so
   no cache busting rides on the number.
+
+### 378. The profiler's paused-tuner row reads about 46 fps where its own note expects the control's 60 *(noticed 2026-12-16 while profiling the tuner's second pass; LOW, older than that pass)*
+
+`tests/perf-profile.mjs`, row `pid-tuner-paused`: the row's note says a
+paused tuner "should read like the control row". Measured twice on the
+same machine at the profiler's defaults, once on `main` before the
+second pass (`3511929`) and once on the pass's head: the control row
+59.6 and 59.7 fps; the paused row 45.8 and 46.7 fps; the running row
+47.5 and 47.3. Main-thread CPU on the paused row was level with the
+control's (311 against 315 ms/s, then 329 against 334), and the row's
+own assert passed both times (`data-run="paused"`, `data-sample` not
+moving). The tuner's reduced-motion row read 60.2 both times.
+
+So the page's loop is stopped as the row checks, yet frames arrive about
+a quarter slower than on the control page, and at nearly the running
+row's rate. That points away from the loop and at the page as it is
+drawn with the gutter moving: the row scrolls the equipment scene to the
+middle of the screen, and the control row does not scroll. Not looked
+into further; which of the scene, the canvases or the scroll position
+costs the frames is not known, and a headless browser drawing without a
+graphics card may overstate it.
+
+**Why it matters:** the row's note promises a reading the row does not
+give, so its frame rate cannot be used to show what Pause saves; only
+its CPU figure can (311 against the running row's 377 ms/s on `main`).
+**Fix shape:** profile the paused page with the gutter hidden, and again
+with the scene scrolled off screen, to find where the frames go; then
+fix that cost or correct the row's note. Open, LOW.

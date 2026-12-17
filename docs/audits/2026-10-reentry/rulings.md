@@ -3757,3 +3757,104 @@ two sentences in those sections.
 - **Left as they were, and logged:** the lesson's older sentence "Loops
   that quick are tuned gently or they hunt" (content-audit #113), and
   what the pass's readers noticed in passing (codebase-issues #377).
+
+## 55. The mock-up of a day in the building is on his hub *(2026-12-16, late night)*
+
+No new message from him. This section records what was built from his
+words of sections 48, 49, 50 and 52, where it sits, and what its readers
+changed. No page of the site changed.
+
+- **What it is.** A standalone page on his hub, not in the repository
+  and not on the site: a copy of the live PID tuner with one more closed
+  fold, "A day in the building", below the readouts and the Simulator
+  settings fold. It is a mock-up of his idea of section 48 ("Maybe also
+  load simulation throughout a 24 hour cycle with occ, outdoor air temp,
+  etc."), in both forms he picked ("Both"), each with a switch of its
+  own ("both should be toggleable"), both off when the page loads. With
+  both off, every still element from the top of the page down to the
+  readouts sits where it does on the live tuner, measured at one laptop
+  size and one phone size; the copy adds a small "Mock-up" badge in a
+  corner.
+- **The first switch** lets the day move the load while the reader
+  tunes. A line above the picture of the equipment shows the building
+  clock, the outdoor temperature and whether the building is occupied;
+  the trend marks OCC and UNOCC at 07:00 and 18:00; a Skip button jumps
+  to half a minute of watching before the next change.
+- **The second switch** draws a day's trend, played fast. Run a day runs
+  the loop from midnight to midnight with the reader's tuning, sensor
+  noise, setpoint and load, and draws the day in about a minute: the
+  outdoor temperature, the reading as a band and the output, with a
+  close-up of 07:00 and a three-line report (the largest distance from
+  setpoint, how much of the day sat outside his figure for that
+  equipment, and the output's lowest and highest value).
+- **His figures are the dashed lines either side of setpoint**, given
+  with the words "From field experience, not a standard": ±0.1 in. w.c.
+  on the fan (section 49) and ±1 °F on the 2-way valve (section 50). The
+  radiator borrows his ±1 °F for a slow loop running off zone
+  temperature (section 50). Applying it to the radiator is the
+  assistant's call, and the page says the radiator "borrows that
+  figure".
+- **Every number in the model's day is the assistant's but one:** the
+  top outdoor swing, 30 degrees, is his (section 49). The hub page lists
+  them under "Mine: say if any is wrong", where the 30 is marked as his:
+  the occupied hours, the size and speed of the occupied change, how far
+  the outdoor temperature moves the load, the shape of the outdoor
+  curve, a season fixed for each piece of equipment, no day on the
+  reheat coil, and equipment that runs all night at its day setpoint. He
+  named outdoor air temperature as what moves the load most (section
+  49). The model gives it three times the occupied change at the default
+  20-degree swing; that sizing is the assistant's, not his.
+- **The day is never sped up against the loop.** His "I want the sim to
+  be as realistic as possible" (section 48) was said of the sensor
+  noise. The assistant read it as wider, and the hub page says so. A
+  whole day therefore takes six hours to watch on the fan, an hour on
+  the 2-way valve and twelve minutes on the radiator, and only the
+  second switch's drawing is fast.
+- **Four questions are on the hub page, and one line on the board points
+  at them:** what this kind of equipment does at night on his jobs; how
+  big the change is when a building goes occupied next to the day's
+  outdoor swing, and how fast it lands; how far a heating valve's output
+  moves over a cold day with about a 20-degree swing; and whether the
+  season is fixed for each piece of equipment or his to pick.
+- **What its readers changed.** Two blind readers, one reading its code
+  and maths and one driving the copy in a browser, each sent back one
+  thing to fix, with smaller notes beside it. The report could say a
+  reading was outside his figure for "0 s" when one to three samples on
+  the fan had left it; it now says "under 1 s". And the hub page said
+  everything lives in one closed fold, when the day's trend sits just
+  below the fold and shows only while its switch is on; the sentence now
+  says that. Both were fixed in one round, and a third reader confirmed
+  both and found nothing new.
+- **His rule on a second round of fixes (section 52), used again.**
+  After that confirming read the assistant applied three of the two
+  readers' smaller notes itself. The day's two charts are redrawn when
+  the window changes size, and the two switches are 44 px tall on a
+  touch screen; both use the readers' own code. And the sentence on the
+  played-fast day now says the whole day is drawn in about a minute
+  "while the panel below is on screen", because the drawing holds while
+  that panel is off screen; those words are the assistant's, after a
+  reader's example. All three are code or a sentence about the page's
+  own behaviour, and none turns on field practice. A fresh reader passed
+  the three and found one older sentence untrue in one case: the copy
+  said each run's figures "move a little from one run to the next", and
+  with the sensor noise at Perfect two runs are the same. Its
+  replacement went in word for word, "so unless the noise is at Perfect
+  its figures move a little from one run to the next", and was checked
+  by running the day twice at Perfect and twice at Typical on the fan
+  and the 2-way valve. A mechanical check then confirmed that this
+  sentence is the only difference from the copy the fresh reader passed,
+  and the copy on his hub is that folder file for file. That
+  replacement was a third change; it was checked by that comparison and
+  by those eight runs, not by another full read.
+- **Left as it was, for him.** The copy gives his ±1 °F as "what a
+  controls technician likes to see". A reader noted that his words were
+  "I like to see", one engineer's practice and not the trade's. The
+  board's "Calls I made" puts it to him.
+- **Not judged.** The design's bar on how evenly the page draws during a
+  run, no gap between frames over 50 ms, could not be judged on this
+  machine at the design's tall window: the unchanged live page misses
+  the same bar there. On a laptop-sized window the run met it.
+- **Noticed in passing and logged:** the profiler's paused-tuner row
+  reads slower than its own note expects (codebase-issues #378), seen
+  while profiling the second pass of section 54 and older than that
+  pass.
