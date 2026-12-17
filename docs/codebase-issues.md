@@ -19050,3 +19050,74 @@ a profile of the fan on Too Hot reports only the gutter's liveness.
 **Fix shape:** hysteresis on the band edges, or a density change that
 does not rebuild the pool; either is a look to judge on the running
 page. Open, LOW.
+
+### 376. The tuner's hunt test polled a read-out the fan's swing is locked to, and its file's header said the noise is the same on every run *(noticed 2026-12-16 in the fix rounds of the tuner's second pass; fixed the same day, in that pass)*
+
+`tests/pid-tuner-live.spec.js`, *an unstable tuning hunts at Typical*:
+the second pass added the supply fan to this test. It pressed Too Hot
+and read the output read-out (`#pid-eq-out-pct`) every 0.5 s, for up to
+80 polls, until it had seen both `0%` and `100%`. On the fan the hunt
+repeats about every 45 samples and a poll is 15, so the polls keep
+landing on the same three points of each swing, and the output is at 0 %
+for only a few samples of it. The first fix round saw the test fail
+once, in a four-spec run: no `0%` in 80 polls, lowest value polled 2 %.
+
+Measured:
+
+- In an engine run of the same steps (Decent PI holding setpoint at
+  Typical, then Too Hot, 1,200 samples; 800 runs on 400 seeds), a read
+  every 15 samples missed a limit on 300 runs with the limits taken
+  exactly, and on 257 with the read-out's rounding. Every sample showed
+  both limits on all 800, the latest after 772 samples (1.29 chart
+  widths). On the reheat coil neither read missed.
+- On the built page, sixteen runs with `pauseAt()` delayed by 0 to 0.5 s
+  of real time, as host load delays it, each run measured both ways: the
+  poll saw no `0%` in two widths on five; the trend's own history showed
+  both limits on all sixteen, by the 20th poll at the latest.
+- As built the test passed twelve of twelve on a quiet box, so a quiet
+  run says little about it.
+
+**Fixed:** at each poll the test now takes the output's lowest and
+highest value from every sample in the history the page hands to
+`drawPidStrip`, which the test wraps to keep a reference. A poll is 15
+samples and the history holds 601, so none is lost between reads. It
+passed sixteen of sixteen. The poll of *Back inside* is unchanged.
+
+The same file's header said that installing the clock before `goto`
+makes "the Date.now()-seeded noise" "the same on every run". It does
+not: the clock runs through the page load, and over those sixteen loads
+`Date.now()` just after `goto` was 0.5 to 1.7 s past the installed time,
+so each run seeds a different noise path. The header now says so. **Left
+open, LOW:** the file's other tests of a noisy loop were written under
+that header, and none has been checked across seeds the way this one now
+has.
+
+### 377. Leftovers from the PID tuner's second pass *(noticed 2026-12-16 by the builder and the blind reviewers of the second pass; each LOW and older than that pass unless it says otherwise)*
+
+- **The equipment picture's display stays in US units.** With Units on
+  Metric the trend's axis and the read-outs are in Pa and °C, and the
+  display drawn on the equipment still reads `in.wc` or `°F`: the unit
+  is a fixed string in the scene table of
+  `html/simulators/pid-tuner.html`. A reviewer saw it on the built page;
+  the same before this pass.
+- **With Rate at the top of its slider and a high gain, the reset does
+  not act on the step from rest.** A reviewer's reading: the 2-way valve
+  at Gain 20 shows a Steady-State Error of +3.6 °F whether Reset is 15
+  or 0. On that step the integrator is paused on every sample, about
+  half by the braking pause the modelling note describes and half at a
+  limit of the output. At Gain 1 the reset still acts. The Step from
+  rest fold shows it without saying why.
+- **On a phone the tunings and the trend do not fit one screen.** From
+  the top of Try a Tuning to the bottom of the trend is 867 to 920 px,
+  against screens 667 to 844 px tall, so a reader who presses Too Hot
+  sees at most part of the trend without scrolling (the builder's
+  measure). The equipment picture is in view and shows the hunt. This is
+  the first screen the owner picked (C), unchanged by this pass.
+- **The settling read-out can still show a time on a loop that later
+  leaves the band**, with Rate above zero: the reheat coil at Gain 3,
+  Reset 7, Rate 0.25 shows 2:56 min and later leaves the band again (a
+  reviewer's run). This is the case #370 and the second pass's update to
+  #340 already describe; logged here so the example is findable.
+- **Version.** The pass is a patch bump (3.97.1) though it changes how
+  an existing page behaves. `pid-engine.js` is loaded without `?v=`, so
+  no cache busting rides on the number.
