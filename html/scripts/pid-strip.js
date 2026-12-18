@@ -15,7 +15,9 @@
 //   createPidHistory(capacity = 601) → hist
 //       A ring buffer of one chart width (600 intervals, so 601 samples).
 //       Each sample is { t, meas, sp, u, tick }: t is the equipment's own
-//       time in seconds since it was picked (the prefill reads negative),
+//       time in seconds since the page last restarted the loop (the page
+//       load, an equipment pick or a season change; the prefill reads
+//       negative),
 //       meas the reading the controller acted on, sp the setpoint in force,
 //       u the commanded output, tick '' or a change code ('L+', 'L−', 'SP',
 //       'T'). Methods: push(sample) (the oldest drops when full), clear(),
@@ -29,7 +31,7 @@
 //   pidStripAxisLabel(procKey, t) → string
 //       The time-axis label: whole seconds on the fan, minutes to one
 //       decimal elsewhere ("12.2 min", "12 min" when whole), a leading −
-//       for history before the equipment was picked.
+//       for history from before the loop was last restarted.
 //
 //   drawPidStrip(canvas, hist, opts)
 //       Full repaint of the trend (process variable, setpoint, ±2 % band)
@@ -104,7 +106,8 @@ function createPidHistory(capacity) {
 
 // The trend's time-axis label: whole seconds on the fan, minutes to one
 // decimal elsewhere ("12.2 min", "12 min" when whole), a leading minus for
-// history from before the equipment was picked.
+// history from before the loop was last restarted (an equipment pick or a
+// season change).
 function pidStripAxisLabel(procKey, t) {
     const sign = t < -1e-9 ? '−' : '';
     const a = Math.abs(t);

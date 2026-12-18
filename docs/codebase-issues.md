@@ -19181,7 +19181,10 @@ Sensor noise at its Perfect stop while its label and the fold's summary
 said Typical; the Gain slider at 7 while its readout said 3.9, the
 Decent PI gain the loop was running; and the bump test's output step
 at 20 while the starting gains still showed the result for 10, until
-the next input in that form. The reviewer saw the same for Equipment
+the next input in that form. A later reader of the same branch saw the
+Reset and Rate sliders do it too (Reset at 3 while its readout said
+1.35, Rate at 0.2 while its readout said 0.00), so a fix covers all
+three sliders. The reviewer saw the same for Equipment
 and Parameter Style on `main` (`d8b28e2`), so the season change did not
 cause it. Firefox also keeps form values on an ordinary reload (known
 browser behaviour, not driven here).
@@ -19201,3 +19204,24 @@ fields `autocomplete="off"` as well, so they always load with the
 page's defaults, or, once the browser has restored them, read them
 again and start the scene from what they hold (when that moment comes
 was not measured). Open, LOW.
+
+### 381. The shared step-error formatter prints a negative with an ASCII hyphen *(noticed 2026-12-18 by a blind reviewer of the tuner's Summer / Winter switch; LOW, older than that change)*
+
+`scripts/pid-chart.js`, `formatPidDelta`. It writes the sign as `+` or
+nothing and leaves a negative to `toFixed`, which prints the keyboard
+hyphen (U+002D): "-7.7 °F". The tuner's own `signed()` helper prints a
+true minus (U+2212) for a setpoint nudge, "(−1.5)", so the one page
+shows both. The formatter's callers are the Step from rest error on
+`simulators/pid-tuner.html` and the offset line on
+`education/pid-basics.html`.
+
+Before the season switch a negative step error was uncommon on the
+tuner. In Summer the 2-way valve's error is negative wherever Winter's
+is positive ("-7.7 °F" at gain 2 with reset off, "-0.3 °F" on Too
+Hot), so the hyphen is now routine there. `tests/pid-tuner-live.spec.js`
+pins "-7.7 °F" as the page prints it today.
+
+**Why it matters:** two minus signs on one page; nothing is wrong with
+the number. **Fix shape:** print U+2212 in `formatPidDelta` and update
+the pins that expect the hyphen. The script is shared by the two pages
+above, so both want checking. Open, LOW.

@@ -226,6 +226,51 @@ test('the summer valve is a direct-acting chilled-water loop: 125 − the engine
     expect(checked.length).toBe(3 * 4 * (1 + 5));
 });
 
+test('the same holds with derivative action: its sign follows the reading', () => {
+    // Every preset has rate 0, so the test above never moves the D term.
+    // Decent PI with rate set by hand (0.03 and 0.1 min), a perfect sensor
+    // and a typical one: a D of the wrong sign in the reflection, or a
+    // braking gate that read it wrongly, would part the two loops here.
+    const proc = PID_PROC.med, c = PID_SEASON_MIRROR, t = pidPresets('med').decent;
+    let runs = 0, dMoved = 0;
+    for (const rate of [0.03, 0.1]) {
+        for (const stop of [0, 2]) {
+            for (const seed of stop === 0 ? [1000] : SEEDS(5)) {
+                const A = createPidLoop(proc, { random: pidRandom(seed) });
+                const B = directLoop(proc, pidRandom(seed), c);
+                for (const L of [A, B]) { L.Kc = t.kc; L.rep = t.rep; L.rate = rate; L.setNoise(pidNoiseSpec('med', stop)); }
+                A.settleAt(proc.sp);
+                B.settleAt(c - proc.sp);
+                let worst = 0, uPI = 0;
+                for (let i = 0; i < 5000; i++) {
+                    if (i === 500) { A.loadPct = 10; B.loadPct = 10; }
+                    if (i === 2500) { A.loadPct = -10; B.loadPct = -10; }
+                    A.step(); B.step();
+                    worst = Math.max(worst, Math.abs(pidShow(A.meas, c) - B.reading), Math.abs(A.u - B.u));
+                }
+                // The same run with rate 0 gives a different output, so the
+                // derivative term was doing something in this one.
+                const Z = createPidLoop(proc, { random: pidRandom(seed) });
+                Z.Kc = t.kc; Z.rep = t.rep; Z.rate = 0; Z.setNoise(pidNoiseSpec('med', stop));
+                Z.settleAt(proc.sp);
+                const A2 = createPidLoop(proc, { random: pidRandom(seed) });
+                A2.Kc = t.kc; A2.rep = t.rep; A2.rate = rate; A2.setNoise(pidNoiseSpec('med', stop));
+                A2.settleAt(proc.sp);
+                for (let i = 0; i < 700; i++) {
+                    if (i === 500) { Z.loadPct = 10; A2.loadPct = 10; }
+                    Z.step(); A2.step();
+                    uPI = Math.max(uPI, Math.abs(Z.u - A2.u));
+                }
+                if (uPI > 0.01) dMoved++;
+                expect(worst, `rate ${rate} stop ${stop} seed ${seed}`).toBeLessThan(1e-9);
+                runs++;
+            }
+        }
+    }
+    expect(runs).toBe(2 * (1 + 5));
+    expect(dMoved, 'the derivative term changed the output in every run').toBe(runs);
+});
+
 test('in summer, more load is warmer air onto the coil: the reading climbs above setpoint and the output rises', () => {
     // Decent PI, a perfect sensor, one Add load from settled: the output
     // goes 62.5 → 72.5 % and the shown reading rises past 55 °F while the

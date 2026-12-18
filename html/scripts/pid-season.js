@@ -22,7 +22,8 @@
 //   noise       zero-mean, symmetric and clamped ±, so it has the same law
 //               mirrored; quantized to q, and the mirror is a whole number
 //               of q steps, so the shown readings stay on the grid
-//   anti-windup reads e and the output only, so it is the same test
+//   anti-windup reads e, the derivative term and the output, each the same
+//               number in shown terms, so it is the same test
 // The four tunings are the same numbers: the bump-test rule behind them
 // uses the size of the process gain (pidPresets).
 //

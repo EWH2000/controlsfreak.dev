@@ -240,7 +240,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                     <!-- Read with the Equipment select: the loop's action in
                          the season picked in Simulator settings, which the
                          page writes (PID_SEASON in pid-season.js). The
-                         picture carries the same words as a caption. -->
+                         picture carries the short form as a caption. -->
                     <span class="sr-only" id="pid-eq-action">Winter: hot water, reverse-acting.</span>
                 </div>
                 <div class="field" role="group" aria-labelledby="pid-preset-lbl">
@@ -1092,7 +1092,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             if (since) since.push(pidShow(pvTrue, mirror), sp);
         }
 
-        // ── Equipment pick (and page load): a loop already holding setpoint ──
+        // ── Equipment pick, season change (and page load): a loop already holding setpoint ──
         function startScene() {
             key = $('pid-proc').value;
             proc = PID_PROC[key];
@@ -1643,7 +1643,8 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             restartWords = 'the season was changed';
             startScene();
             const se = $('pid-season');
-            say('Season: ' + se.options[se.selectedIndex].textContent.trim() + '. ' + PID_SEASON[key][season].sr);
+            say('Season: ' + se.options[se.selectedIndex].textContent.trim() + '. ' + PID_SEASON[key][season].sr
+                + ' The loop starts at its setpoint.');
         }
 
         function pidPreset(name, btn) {

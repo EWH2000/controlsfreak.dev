@@ -680,7 +680,7 @@ test('the season: each picture names its loop\'s action, and the label follows t
         if (!(season === 'winter' && await page.locator('#pid-season').inputValue() === 'winter')) {
             await setSeason(page, season);
             const [, words] = SEASON_CELLS[season][await page.locator('#pid-proc').inputValue()];
-            await expect(sr).toHaveText(`Season: ${season === 'summer' ? 'Summer' : 'Winter'}. ${words}`);
+            await expect(sr).toHaveText(`Season: ${season === 'summer' ? 'Summer' : 'Winter'}. ${words} The loop starts at its setpoint.`);
         }
         for (const key of ['fast', 'med', 'slow', 'vhigh']) {
             await page.selectOption('#pid-proc', key);
@@ -747,8 +747,9 @@ test('Summer on the 2-way valve: 55 °F, and Add load warms the air so the outpu
     await open(page);
     await page.evaluate(() => {
         const draw = window.drawPidStrip;
-        window.drawPidStrip = function (canvas, hist) {
+        window.drawPidStrip = function (canvas, hist, opts) {
             window.pidHistSeen = hist;
+            window.pidProcSeen = { sp: opts.proc.sp, bias: opts.proc.bias };
             return draw.apply(this, arguments);
         };
     });
@@ -779,6 +780,13 @@ test('Summer on the 2-way valve: 55 °F, and Add load warms the air so the outpu
     expect(h[h.length - 1].u, 'and the output settles higher').toBeGreaterThan(72);
     expect(h.every((s) => s.sp === 55), 'the setpoint drawn is the shown one').toBe(true);
     await expect(page.locator('#pid-now-out')).toHaveText('72.5 %');
+    // The trend's scale and the Since readouts are in shown terms too: the
+    // scene handed to the trend is the 55 °F one resting at 70 °F, and the
+    // peak is measured from the shown setpoint (measured: 0.73 °F, back
+    // inside after 90 s).
+    expect(await page.evaluate(() => window.pidProcSeen)).toEqual({ sp: 55, bias: 70 });
+    await expect(page.locator('#pid-peak')).toHaveText('0.73 °F');
+    await expect(page.locator('#pid-back')).toHaveText('after 90 s');
 
     // Raise setpoint raises the shown setpoint.
     await page.click('#pid-sp-up');
@@ -909,20 +917,24 @@ for (const [label, key, season] of [
     });
 }
 
-// His first screen does not move with the season. The five tops below were
-// measured on main (d8b28e2) before the season existed, in this spec's own
-// browser: dark theme, US units, open(), after the fonts and the card's
-// entrance animation have finished. They must hold to half a pixel in
-// Winter and in Summer, at a laptop's 1280 × 800 and a phone's 390 × 844
-// (with touch as well: the touch floor makes rows taller).
+// His first screen does not move with the season. Five tops, from the
+// trend down to the settings fold, are read in Winter at load and again in
+// Summer with the fold shut, in the same browser: dark theme, US units,
+// open(), after the fonts and the card's entrance animation have finished.
+// They must agree to half a pixel, at a laptop's 1280 × 800 and a phone's
+// 390 × 844 (with touch as well: the touch floor makes rows taller). The
+// two are compared with each other and not with pixel values written
+// here, because a page top depends on the machine's font rendering. That
+// Winter's tops are main's (d8b28e2, before the season existed) was
+// measured when this was written: equal to 0.000 px at each size.
 const FIRST_SCREEN_SELECTORS = ['#pid-canvas', '.pid-controls', '.pid-upset', '#pid-step', '#pid-settings'];
-const FIRST_SCREEN_TOPS = [
-    { w: 1280, h: 800, touch: false, tops: [653.5, 1083, 1159.765625, 1473.15625, 1512.953125] },
-    { w: 390, h: 844, touch: false, tops: [1002.75, 1485.71875, 1716.015625, 2413.46875, 2497.109375] },
-    { w: 390, h: 844, touch: true, tops: [1064.21875, 1568.8125, 1919.109375, 2659.8125, 2743.453125] },
+const FIRST_SCREEN_SIZES = [
+    { w: 1280, h: 800, touch: false },
+    { w: 390, h: 844, touch: false },
+    { w: 390, h: 844, touch: true },
 ];
 
-for (const at of FIRST_SCREEN_TOPS) {
+for (const at of FIRST_SCREEN_SIZES) {
     test(`the first screen holds in both seasons at ${at.w} × ${at.h}${at.touch ? ', touch' : ''}`, async ({ browser, baseURL }) => {
         const context = await browser.newContext({
             baseURL, viewport: { width: at.w, height: at.h }, colorScheme: 'dark',
@@ -939,18 +951,19 @@ for (const at of FIRST_SCREEN_TOPS) {
             // Page coordinates, so opening the settings fold (which scrolls
             // it into view) cannot move a reading.
             const tops = () => page.evaluate((sels) => sels.map((s) => document.querySelector(s).getBoundingClientRect().top + window.scrollY), FIRST_SCREEN_SELECTORS);
-            const check = (got, season) => {
-                got.forEach((v, i) => {
-                    expect(Math.abs(v - at.tops[i]), `${season}: ${FIRST_SCREEN_SELECTORS[i]} at ${v}, main ${at.tops[i]}`).toBeLessThanOrEqual(0.5);
-                });
-            };
             expect(await page.evaluate(() => window.scrollY)).toBe(0);
-            check(await tops(), 'Winter');
+            const winter = await tops();
+            // The five are in page order, so a reading that came back as
+            // zeros or out of order cannot pass as "the same in both".
+            winter.forEach((v, i) => expect(v, `Winter: ${FIRST_SCREEN_SELECTORS[i]}`).toBeGreaterThan(i ? winter[i - 1] : 0));
             await setSeason(page, 'summer');
             await page.click('#pid-settings > summary');           // and shut the fold again
             expect(await page.locator('#pid-settings').getAttribute('open')).toBeNull();
             await expect(page.locator('#pid-eq-act-med')).toHaveText('chilled water · direct-acting');
-            check(await tops(), 'Summer');
+            const summer = await tops();
+            summer.forEach((v, i) => {
+                expect(Math.abs(v - winter[i]), `${FIRST_SCREEN_SELECTORS[i]}: Summer ${v}, Winter ${winter[i]}`).toBeLessThanOrEqual(0.5);
+            });
             expect(errors).toEqual([]);
         } finally {
             await context.close();
