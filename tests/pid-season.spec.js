@@ -230,7 +230,8 @@ test('the same holds with derivative action: its sign follows the reading', () =
     // Every preset has rate 0, so the test above never moves the D term.
     // Decent PI with rate set by hand (0.03 and 0.1 min), a perfect sensor
     // and a typical one: a D of the wrong sign in the reflection, or a
-    // braking gate that read it wrongly, would part the two loops here.
+    // braking gate that read its sign wrongly, would part the two loops
+    // here.
     const proc = PID_PROC.med, c = PID_SEASON_MIRROR, t = pidPresets('med').decent;
     let runs = 0, dMoved = 0;
     for (const rate of [0.03, 0.1]) {

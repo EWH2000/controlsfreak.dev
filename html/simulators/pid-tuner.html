@@ -904,7 +904,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
 
         const reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
         const seed = Date.now();
-        const random = pidRandom(seed);           // one source, reused across equipment changes
+        const random = pidRandom(seed);           // one source, reused across equipment and season changes
         const hist = createPidHistory(HIST + 1);
         const simEl = $('pid-sim');
         const canvas = $('pid-canvas');
@@ -948,7 +948,8 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
 
         // ── Step figures: one step from rest, perfect sensor ──────────
         // The three readouts: simulatePid from rest for the current tuning.
-        // They follow every slider input, preset click and equipment change.
+        // They follow every slider input, preset click, equipment change and
+        // season change.
         // One change from the earlier page: Settling Time counts only if the
         // process, run on past the window by one lag plus dead time, stays
         // inside the band; the check is pidSettleHeld in pid-engine.js.

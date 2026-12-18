@@ -51,7 +51,8 @@ const PID_SEASON_MIRROR = 125;
 //   mirror  null, or PID_SEASON_MIRROR for the reflected scene
 //   cap     the caption drawn inside the equipment picture (upper-cased by
 //           the page's .pid-eq-cap)
-//   sr      the same, said in full, for the Equipment select's description
+//   sr      the action in words, with the season or the reason where one
+//           applies, for the Equipment select's description
 //   load    the sentence under the Load buttons
 // Only the 2-way valve's loop changes with the season. A fan holding duct
 // static is reverse-acting in either season; a radiator and a reheat coil

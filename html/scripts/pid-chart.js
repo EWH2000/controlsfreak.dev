@@ -25,8 +25,10 @@
 //       fast) as a display-ready string with unit, respecting the global
 //       US/metric toggle. Sign is preserved. The engine's ssErr is
 //       SP − PV (positive = PV settled BELOW SP): the tuner shows that
-//       directly and passes +sim.ssErr; the pid-basics mini-sims show
-//       the offset as PV − SP (negative = below) and pass -sim.ssErr.
+//       directly and passes +sim.ssErr, or −sim.ssErr on its summer 2-way
+//       valve, which it shows reflected (still SP − PV as shown); the
+//       pid-basics mini-sims show the offset as PV − SP (negative =
+//       below) and pass -sim.ssErr.
 //       (audit-2026-06 polish: these comments used to state the
 //       convention backwards — the displays were always right.)
 //

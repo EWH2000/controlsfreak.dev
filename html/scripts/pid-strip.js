@@ -18,7 +18,9 @@
 //       time in seconds since the page last restarted the loop (the page
 //       load, an equipment pick or a season change; the prefill reads
 //       negative),
-//       meas the reading the controller acted on, sp the setpoint in force,
+//       meas the reading the controller acted on and sp the setpoint in
+//       force, both as the page shows them (reflected on the summer 2-way
+//       valve),
 //       u the commanded output, tick '' or a change code ('L+', 'L−', 'SP',
 //       'T'). Methods: push(sample) (the oldest drops when full), clear(),
 //       size, at(i) with 0 = oldest, and markTick(code): the NEXT pushed
@@ -37,7 +39,9 @@
 //       Full repaint of the trend (process variable, setpoint, ±2 % band)
 //       and the output strip (0–100 %) under it, in one canvas.
 //       opts.procKey   'fast' | 'med' | 'slow' | 'vhigh'
-//       opts.proc      the PID_PROC entry
+//       opts.proc      the scene as the page shows it: the PID_PROC entry,
+//                      or on the summer 2-way valve a copy with sp and
+//                      bias reflected (pidSeasonView, pid-season.js)
 //       opts.tokens    colours, read by the page from CSS custom
 //                      properties (and re-read on themechange):
 //                      { surface, border, faint, dim, text, accent, band,
@@ -106,8 +110,8 @@ function createPidHistory(capacity) {
 
 // The trend's time-axis label: whole seconds on the fan, minutes to one
 // decimal elsewhere ("12.2 min", "12 min" when whole), a leading minus for
-// history from before the loop was last restarted (an equipment pick or a
-// season change).
+// history from before the loop was last restarted (the page load, an
+// equipment pick or a season change).
 function pidStripAxisLabel(procKey, t) {
     const sign = t < -1e-9 ? '−' : '';
     const a = Math.abs(t);
