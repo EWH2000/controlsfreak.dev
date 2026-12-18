@@ -3858,3 +3858,233 @@ changed. No page of the site changed.
   reads slower than its own note expects (codebase-issues #378), seen
   while profiling the second pass of section 54 and older than that
   pass.
+
+## 56. The day goes into the live tuner: one chart, a season switch, and what happens at night *(2026-12-17, evening)*
+
+After the mock-up of section 55 went onto his hub he wrote, quoted
+whole, typos his:
+
+> So the idea was for it to go into the live tuner, but that's on my
+> prompting not on you. However what you did I really like as well, and
+> being able to see the whole day at once is very nice. What if we did
+> something where the charts are one in the same, and the live chart is
+> building the full day one as it goes. Then when it hits a new day it
+> resets and builds a new one. At night in my job some zones are set
+> back, while others use on/off heat, or are disabled. It's more common
+> to see cooling disabled up here, but I can assume that's region
+> dependent. It almost makes me want the whole page to have a
+> summer/winter or direct/reverse acting toggle, I'm not sure which name
+> would be better. I know it's already complex, but I feel it's worth it
+> here with how much PIDs are at the core of. Let's not worry about
+> doing the wrong address scenario, in addition to implementation
+> speedbumps in the game, it's also very unlikely to survive
+> commissioning and make it to a service call. The lamps on a good
+> controller upset show seemingly random slow RX when it occasionally
+> sees a packet, while TX is generally faster than normal but not
+> constant, I assume this is the controller looking for master and not
+> hearing back and trying again. I'm here for follow up questions before
+> you set off on a long run alone again.
+
+The assistant then put ten questions to him in three rounds, each with
+options to pick. The questions, and his answer to each:
+
+1. "On one chart building the day: I read your idea as one simulation,
+   where the live trend fills in a 24-hour trend as it runs and the
+   day's trend clears at midnight. The catch is pace. At the loop's own
+   pace a day takes six hours to watch on the fan, an hour on the 2-way
+   valve and twelve minutes on the radiator. How should the day go by?"
+   He picked "Fast-forward control (Recommended)", which the question
+   described as: "It runs at the loop's pace, so you tune on the live
+   trend as now. A fast-forward control runs the same loop ahead (about
+   a day a minute) while the day's trend fills in, and you drop back to
+   the loop's pace whenever you like. The loop still sees a real, slow
+   day." The options he did not pick were "Always fast", "Loop's pace
+   only" and "Shorten the day itself".
+2. "On the page-wide toggle you floated: Summer/Winter and
+   Direct/Reverse acting are two different switches. A season changes
+   what the outdoor air and the building do to the load, and makes the
+   2-way valve a chilled-water or hot-water one. The action is a
+   controller setting that follows from that, and set wrong the loop
+   drives away from setpoint. Which do you want?" He picked "Season,
+   action shown (Recommended)", described as: "A Summer / Winter switch
+   for the whole page. Each piece of equipment shows whether its loop is
+   direct or reverse acting as a label that follows the season. You
+   cannot set it wrong." Not picked: "Season plus action switch",
+   "Action switch only" and "Not this run".
+3. "You wrote that at night some zones are set back, others use on/off
+   heat or are disabled, and that cooling is more often the one
+   disabled. On/off heat is not a PID loop, so I would leave it out.
+   What should the tuner's day do at night?" He picked "Heat set back,
+   cooling off (Recommended)", described as: "In winter the setpoint
+   drops when the building goes unoccupied and comes back at occupied,
+   so every morning shows a recovery. In summer the cooling is disabled
+   at night and starts in the morning." Not picked: "A night picker",
+   "Disabled at night" and "Running as by day".
+4. "Where should this reworked day land? You wrote that the idea was for
+   it to go into the live tuner. It would sit behind the closed fold
+   with its switch off, so the page opens exactly as it does now." He
+   picked "Live tuner, if clean (Recommended)", described as: "I design
+   it, have the design attacked, build it into the live PID tuner, and
+   merge it when its blind reviews and tests come back clean. You poke
+   it on the site." Not picked: "Second mock-up first".
+5. "For the winter night in the PID tuner's day: about how far is heat
+   set back at night on your jobs? I will use your figure and say on the
+   page that it is from field experience, not a standard." The options
+   were "About 5 °F", "About 10 °F", "Down to 55 °F or so" and "It
+   varies; you pick". He wrote his own answer:
+
+   > Let's go with 10 to help teach the concept, but real jobs range
+   > anywhere from 5 to 10 for the most part.
+
+6. "The tuner has three pieces of equipment with a day: a radiator
+   holding space temperature, and an air handler's supply fan and its
+   2-way valve on discharge air. On a winter night, which of them set
+   back and which shut off?" He picked "Radiator back, air handler off
+   (Recommended)", described as: "The radiator's space setpoint is set
+   back. The air handler is off all night, so the fan and the valve
+   loops stop at unoccupied and start again for the morning." Not
+   picked: "Both keep running, set back" and "Air handler cycles on".
+7. "When does the equipment start in the morning in the tuner's day: at
+   the occupied time, or ahead of it so the space is ready when people
+   arrive?" The options were "A fixed warm-up ahead (Recommended)", "At
+   the occupied time" and "Optimal start", the last described as "It
+   starts earlier on colder mornings. Truer to many jobs, and more to
+   build and explain." He wrote his own answer, typos his:
+
+   > Generally fixed warm up is considered "hack work" but agreed OSS is
+   > too complicated, let's just go with occ time for now but make a
+   > note on OSS that we will eventually modify to call out and link to
+   > a lesson on OSS. Which is my second note, let's plan future lesson
+   > on OSS, but again, don't make the PID page promise a less not built
+   > yet.
+
+8. "For the Find a Fault level on the clock: you wrote "Let's not worry
+   about doing the wrong address scenario". Did you mean only the extra
+   case I raised (a controller addressed above Max Master that never
+   talks), or leaving the wrong-address fault out of that level
+   altogether?" He picked "Only the extra case", described as: "A wrong
+   address that looks normal on the lamps stays as a diagram fault, as
+   you picked on Dec 15. Just no never-talks case." Not picked: "Leave
+   it out altogether".
+9. "Two numbers in the tuner's day are still my guesses, and they were
+   on the mock-up's page. First: when a building goes occupied, how does
+   the load on these loops change next to what the day's outdoor swing
+   does? The mock-up makes it a third of a 20-degree day's effect,
+   landing over two minutes." The options were "About right as mocked",
+   "Bigger than the weather", "It builds over an hour" and "No figure;
+   keep the guess". He wrote his own answer:
+
+   > I think with occupancy and afternoon solar gain make it bigger than
+   > the weather, I know we said OAT is primary, but I think the
+   > combination works together. Plus we occasionally see 35+ degree OAT
+   > swings. Plus it helps to slightly exaggerate numbers for
+   > explanation, and if someone wants to test their own PID, they're
+   > most likely wanting to put it through the ringer.
+
+10. "Second: on a cold day with about a 20-degree outdoor swing, how far
+    does a heating valve's output move between the coldest hour and
+    mid-afternoon? The mock-up moves it 15 % of output." The options
+    were "10 to 20 %", "A few per cent", "30 % or more" and "No figure;
+    keep the guess". He wrote his own answer:
+
+    > This really depends on application, maybe during occ more OAT is
+    > being taken in so it has to work harder, maybe the dynamics of the
+    > building mean it doesn't have to work as hard during cold unocc
+    > because of a setback and the building maintains that temp easier
+    > as a whole. In line with my previous answer, I'd say right around
+    > 30% is good.
+
+After the last answer he added, quoted whole:
+
+> Good inference, I should have clarified on some of those but you still
+> nailed it.
+
+He had seen the questions and their options, not a list of readings. The
+assistant takes "inference" as the options it had drawn from his first
+message, and the sentence as praise for those: it confirms no one
+reading below.
+
+**Dispositions** (the assistant's readings and what is to be done):
+
+- **The day goes into the live tuner.** "So the idea was for it to go
+  into the live tuner", and his pick in question 4. It is a change to an
+  existing page, so it merges behind the usual gate. It is to sit behind
+  a closed fold with its switch off, so that the page opens as it does
+  now.
+- **One chart, not two.** His idea: "the charts are one in the same, and
+  the live chart is building the full day one as it goes. Then when it
+  hits a new day it resets and builds a new one." The mock-up's second
+  switch, a separate day run and then drawn fast, goes. One simulation
+  runs at the loop's pace and fills in the day's trend, and a
+  fast-forward control runs the same loop ahead; "about a day a minute"
+  is the option's wording and the assistant's figure. What he liked in
+  the mock-up stays: "being able to see the whole day at once".
+- **A Summer / Winter switch for the whole page, with each loop's action
+  shown.** The toggle is his idea, and a hedged one: "It almost makes me
+  want the whole page to have a summer/winter or direct/reverse acting
+  toggle, I'm not sure which name would be better." The assistant
+  answered that the two names are two different switches, and he picked
+  the season, with the action as a label that follows it and cannot be
+  set wrong. Where the switch sits on the page is the assistant's to
+  propose.
+- **Night.** On his jobs "some zones are set back, while others use
+  on/off heat, or are disabled", and it is "more common to see cooling
+  disabled up here", which he assumes is "region dependent". For the
+  tuner's day he picked: on a winter night the radiator's setpoint is
+  set back and the air handler is off; on a summer night the cooling is
+  off. The setback is 10 °F, chosen "to help teach the concept"; real
+  jobs "range anywhere from 5 to 10 for the most part". On/off heat is
+  left out because it is not a PID loop. That was the assistant's, said
+  in question 3, and he did not object.
+- **The morning start is at the occupied time.** The assistant had
+  recommended a fixed warm-up ahead of it, and that lean was wrong by
+  his lights: "Generally fixed warm up is considered "hack work"".
+  Optimal start, which he writes OSS, is "too complicated" for now. He
+  asked for a note on it: "make a note on OSS that we will eventually
+  modify to call out and link to a lesson on OSS". The assistant reads
+  that as a note on the tuner's page now, naming optimal start, which
+  must not promise or link a lesson that does not exist: "don't make the
+  PID page promise a less not built yet". A lesson on optimal start is
+  planned at his word ("let's plan future lesson on OSS") and is logged
+  in `docs/site-ideas-and-friction.md`; when it exists, the note is to
+  call it out and link to it.
+- **How big the day's pieces are.** Occupancy and afternoon solar gain
+  together are "bigger than the weather", which he gives as "I think",
+  beside "I know we said OAT is primary, but I think the combination
+  works together". Outdoor swings: "we occasionally see 35+ degree OAT
+  swings"; his earlier figure was 30 (section 49). A heating valve's
+  output over a cold day with about a 20-degree swing: "right around 30%
+  is good", after "This really depends on application". The numbers may
+  lean large on purpose: "it helps to slightly exaggerate numbers for
+  explanation", and a reader testing a tuning is "most likely wanting to
+  put it through the ringer". His two "maybe"s, more outdoor air taken
+  in while the building is occupied and a set-back building holding its
+  temperature more easily, are maybes. The model may lean on them only
+  as its own choice, labelled so.
+- **Still the assistant's.** The occupied hours; the shape of the
+  outdoor curve; how the valve's 30% splits between the weather,
+  occupancy and the sun; how big occupancy and solar gain each are, and
+  when the sun peaks beyond "afternoon"; how fast the occupied change
+  lands; what the fan does in winter; what a radiator does in summer;
+  anything about the reheat coil; and how the fast-forward is worked.
+  None of these is to be presented as his or as field practice.
+- **The level on the clock: no wrong address that never talks.** It is
+  "very unlikely to survive commissioning and make it to a service
+  call", beside the "implementation speedbumps in the game". The wrong
+  address that looks normal on the lamps stays as a diagram fault (his
+  pick in question 8, and section 53). That closes the first of the
+  board's two lines on the level.
+- **The level on the clock: lamps at a controller that is wired right,
+  on a trunk upset by a reversed pair or a wrong end-of-line.**
+  "seemingly random slow RX when it occasionally sees a packet, while TX
+  is generally faster than normal but not constant". His reason, "I
+  assume this is the controller looking for master and not hearing back
+  and trying again", is his guess at the cause and is recorded as a
+  guess. That closes the second line. The mock-up on his hub can now be
+  redrawn with his lamps. He has not asked for the level to be built,
+  and has said he wants to come back to Find a Fault "after some time
+  away" (section 47).
+- **Where it stands at the time of writing.** A design for the season
+  switch and the day is being written, and is to be attacked by two
+  readers who did not write it, before anything is built. Nothing on the
+  site has changed.
