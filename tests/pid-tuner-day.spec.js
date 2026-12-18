@@ -313,13 +313,25 @@ test('a change while the day runs ticks both trends on the same building minute,
     await open(page);
     await dayOn(page);
     await page.clock.runFor(31000);                                // 07:00 and on
-    await page.click('#pid-load-add');
-    await page.clock.runFor(1000);
-    const live = await page.locator('#pid-canvas').getAttribute('data-ticks');
-    const m = live.match(/L\+@(\d\d:\d\d):\d\d/);
-    expect(m, live).not.toBeNull();
-    expect(await page.locator('#pid-day-canvas').getAttribute('data-ticks')).toContain('L+@' + m[1]);
-    await expect(page.locator('#pid-last-change')).toContainText('Last change: load added,');
+    const hhmm = (sec) => String(Math.floor(sec / 3600)).padStart(2, '0') + ':' + String(Math.floor(sec / 60) % 60).padStart(2, '0');
+    for (const [sel, code, words] of [
+        ['#pid-load-add', 'L+', 'load added'],
+        ['#pid-sp-up', 'SP', 'setpoint raised'],
+        ['#pid-preset-aggr', 'T', 'tuning set to Aggressive'],
+    ]) {
+        await page.click(sel);
+        await page.clock.runFor(1000);
+        const live = await page.locator('#pid-canvas').getAttribute('data-ticks');
+        const m = live.match(new RegExp(code.replace('+', '\\+') + '@(\\d\\d:\\d\\d:\\d\\d)'));
+        expect(m, live).not.toBeNull();
+        // One sample carries both ticks; the live trend stamps it with the
+        // sample's end and the day's bins file it by its start, so across
+        // a minute boundary the day's minute is the one before.
+        const at = secsOf(m[1]);
+        const day = await page.locator('#pid-day-canvas').getAttribute('data-ticks');
+        expect([hhmm(at), hhmm(at - 1)].some((x) => day.includes(code + '@' + x)), code + ' ' + m[1] + ' / ' + day).toBe(true);
+        await expect(page.locator('#pid-last-change')).toContainText('Last change: ' + words + ',');
+    }
     await expect(page.locator('#pid-load-level')).toContainText(/^Load \+1 \(needs \+10 % output\) · the day: [+−]\d+\.\d % output$/);
 });
 
