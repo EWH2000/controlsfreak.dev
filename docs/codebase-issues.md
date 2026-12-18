@@ -19149,3 +19149,78 @@ its CPU figure can (311 against the running row's 377 ms/s on `main`).
 **Fix shape:** profile the paused page with the gutter hidden, and again
 with the scene scrolled off screen, to find where the frames go; then
 fix that cost or correct the row's note. Open, LOW.
+
+### 379. A test comment still quotes the tuner's Step-from-rest note as "for part of the climb" *(noticed 2026-12-17 while building the tuner's Summer / Winter switch; LOW, comment-only)*
+
+`tests/pid-engine.spec.js:1053`, in the test "a small change can
+overshoot more than the step from rest": the comment paraphrases the
+Step-from-rest note on `simulators/pid-tuner.html` and ends "holds it
+at a limit for part of the climb." The note now says "for part of the
+way", because with the season set to Summer the 2-way valve's reading
+falls to its setpoint and does not climb. The test itself is unchanged
+and still passes; only the comment's quotation is out of date. The
+comment at line 1086 says "for part of the climb" about the engine's
+step from rest, which is a heating step that does climb, so it is true
+as written.
+
+Left alone in the season change because that change was asked to leave
+`pid-engine.spec.js` as it was. **Fix shape:** change "climb" to "way"
+in the line-1053 comment the next time that file is edited. Open, LOW.
+
+### 380. After a history visit the PID tuner's form fields can show values the page is not running *(noticed 2026-12-18 by a blind reviewer of the tuner's Summer / Winter switch; LOW, older than that change)*
+
+`simulators/pid-tuner.html`. Going back to the page in Chromium (the
+navigation type is `back_forward` and the page's scripts run again)
+restores the form fields' old values only after the page's init script
+has read them, and fires no change event. Measured on the season
+change's branch, after changing each field, opening `/` and pressing
+back: Equipment came back on the radiator while the 2-way valve's scene
+ran ("shown at 24× real time"); Parameter Style on Gain · Ti · Td
+(seconds) while the reset slider was still labelled "Reset (rep/min)";
+Sensor noise at its Perfect stop while its label and the fold's summary
+said Typical; the Gain slider at 7 while its readout said 3.9, the
+Decent PI gain the loop was running; and the bump test's output step
+at 20 while the starting gains still showed the result for 10, until
+the next input in that form. A later reader of the same branch saw the
+Reset and Rate sliders do it too (Reset at 3 while its readout said
+1.35, Rate at 0.2 while its readout said 0.00), so a fix covers all
+three sliders. The reviewer saw the same for Equipment
+and Parameter Style on `main` (`d8b28e2`), so the season change did not
+cause it. Firefox also keeps form values on an ordinary reload (known
+browser behaviour, not driven here).
+
+The page's init comment ("a browser that restores form fields on reload
+can hand over one the markup's ranges do not match") covers a restore
+that lands BEFORE the script runs; this one lands after it. The season
+change gave its new Season select `autocomplete="off"`, so that select
+always comes back on Winter, as the page does, and left these fields
+alone so that Winter stayed `main`'s.
+
+**Why it matters:** the controls a reader sees can disagree with the
+loop the trend draws, and picking the shown option again does nothing,
+because it is already selected. **Fix shape:** either give these
+fields `autocomplete="off"` as well, so they always load with the
+page's defaults, or, once the browser has restored them, read them
+again and start the scene from what they hold (when that moment comes
+was not measured). Open, LOW.
+
+### 381. The shared step-error formatter prints a negative with an ASCII hyphen *(noticed 2026-12-18 by a blind reviewer of the tuner's Summer / Winter switch; LOW, older than that change)*
+
+`scripts/pid-chart.js`, `formatPidDelta`. It writes the sign as `+` or
+nothing and leaves a negative to `toFixed`, which prints the keyboard
+hyphen (U+002D): "-7.7 °F". The tuner's own `signed()` helper prints a
+true minus (U+2212) for a setpoint nudge, "(−1.5)", so the one page
+shows both. The formatter's callers are the Step from rest error on
+`simulators/pid-tuner.html` and the offset line on
+`education/pid-basics.html`.
+
+Before the season switch a negative step error was uncommon on the
+tuner. In Summer the 2-way valve's error is negative wherever Winter's
+is positive ("-7.7 °F" at gain 2 with reset off, "-0.3 °F" on Too
+Hot), so the hyphen is now routine there. `tests/pid-tuner-live.spec.js`
+pins "-7.7 °F" as the page prints it today.
+
+**Why it matters:** two minus signs on one page; nothing is wrong with
+the number. **Fix shape:** print U+2212 in `formatPidDelta` and update
+the pins that expect the hyphen. The script is shared by the two pages
+above, so both want checking. Open, LOW.

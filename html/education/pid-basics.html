@@ -344,7 +344,8 @@ keywords: gain reset rate proportional integral derivative offset loop error
         // The mini-sims express the metric as an offset relative to SP
         // (PV − SP, reading negative when the PV hangs below), so flip the
         // sign: -sim.ssErr. The full tuner on /simulators/pid-tuner.html
-        // shows SP − PV directly with +sim.ssErr.
+        // shows SP − PV directly: +sim.ssErr, or −sim.ssErr on its summer
+        // 2-way valve, which it shows reflected.
         function showMiniMetrics(n, sim, procKey) {
             const set = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
             const fmtPct = v => v < 0.05 ? 'none' : v.toFixed(1) + ' %';

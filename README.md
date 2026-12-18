@@ -420,8 +420,11 @@ paired with an Education explainer for the underlying concepts.
   steady-state error) sit one click away in a closed fold; a second
   closed fold holds the settings (Parameter Style — gain·reset·rate
   vs. Ti·Td in minutes or seconds vs. proportional-band conventions;
-  the controller runs canonical units, the labels follow you — and
-  the sensor noise). The loop-speed numbers + a symptom → tuning-move
+  the controller runs canonical units, the labels follow you — the
+  sensor noise, and a Summer / Winter season: in summer the 2-way
+  valve becomes a direct-acting chilled-water loop, and each
+  equipment picture labels its loop's action, which follows the
+  season rather than being a setting). The loop-speed numbers + a symptom → tuning-move
   cheat sheet hide behind a "loop details" spoiler, so you can tune
   by feel first and reveal to check. A bump-test path turns a real
   loop's measured ΔCO/ΔPV/τ/dead-time into conservative SIMC PI
