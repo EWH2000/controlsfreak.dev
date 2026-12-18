@@ -14,15 +14,21 @@
 //
 //   createPidHistory(capacity = 601) → hist
 //       A ring buffer of one chart width (600 intervals, so 601 samples).
-//       Each sample is { t, meas, sp, u, tick }: t is the equipment's own
-//       time in seconds since the page last restarted the loop (the page
-//       load, an equipment pick or a season change; the prefill reads
-//       negative),
+//       Each sample is { t, meas, sp, u, tick }. t is in seconds of the
+//       equipment's own time. With the day in the building off, it counts
+//       from when the page last restarted the loop (the page load, an
+//       equipment pick, a season change or the day being turned off; the
+//       prefill reads negative). With the day on, it is the building time:
+//       seconds since the midnight that opened the day the reader turned
+//       on (an equipment, season or swing change while the day is on
+//       starts that day again; it keeps counting past later midnights).
 //       meas the reading the controller acted on and sp the setpoint in
 //       force, both as the page shows them (reflected on the summer 2-way
-//       valve),
-//       u the commanded output, tick '' or a change code ('L+', 'L−', 'SP',
-//       'T'). Methods: push(sample) (the oldest drops when full), clear(),
+//       valve), or both null while the day's air handler is off,
+//       u the commanded output (0 while the air handler is off), tick ''
+//       or a change code ('L+', 'L−', 'SP', 'T', and with the day on
+//       'OCC' / 'UNOCC' for the schedule's 07:00 and 18:00).
+//       Methods: push(sample) (the oldest drops when full), clear(),
 //       size, at(i) with 0 = oldest, and markTick(code): the NEXT pushed
 //       sample carries the code. A 'T' asked for while another 'T' sits in
 //       the newest 30 samples (or is still waiting) replaces that one
@@ -31,9 +37,11 @@
 //       so memory is bounded for any session length.
 //
 //   pidStripAxisLabel(procKey, t) → string
-//       The time-axis label: whole seconds on the fan, minutes to one
-//       decimal elsewhere ("12.2 min", "12 min" when whole), a leading −
-//       for history from before the loop was last restarted.
+//       The time-axis label with the day off: whole seconds on the fan,
+//       minutes to one decimal elsewhere ("12.2 min", "12 min" when
+//       whole), a leading − for history from before the loop was last
+//       restarted. With the day on the page passes opts.axisLabel instead
+//       (the building clock).
 //
 //   drawPidStrip(canvas, hist, opts)
 //       Full repaint of the trend (process variable, setpoint, ±2 % band)
@@ -47,10 +55,28 @@
 //                      { surface, border, faint, dim, text, accent, band,
 //                        blue, load, tune }
 //       opts.paused    true → a PAUSED tag in the trend's corner
-//       The y range is fixed at the scene's STARTING setpoint ± 30 % of its
-//       nominal step; a trace that leaves it is cut at the edge. Absolute
+//       Without opts.fit (below) the y range is fixed at the scene's
+//       STARTING setpoint ± 30 % of its nominal step; a trace that leaves
+//       it is cut at the edge. Absolute
 //       values (y ticks, unit tag) go through Units.display.temp /
 //       staticPressure; the history itself stays canonical.
+//       Three options only the page with the day on passes, so with the
+//       day off the drawing is the same call for call (pinned in
+//       tests/pid-strip.spec.js):
+//       opts.fit       true → the y range is the union of that fixed range
+//                      and the window's readings and setpoints, padded 5 %
+//                      of the span, never narrower than the fixed range
+//                      (the day's start from rest and the radiator's
+//                      setback both leave the fixed range)
+//       opts.tag       the corner tag's text ('PAUSED', 'FAST-FORWARD',
+//                      'AIR HANDLER OFF'); absent → the PAUSED tag when
+//                      opts.paused, as before
+//       opts.axisLabel a function t → the time-axis label, in place of
+//                      pidStripAxisLabel (the day's building clock)
+//       A sample whose meas is null (the day's air handler off) breaks the
+//       reading, the setpoint and the band into a gap; its output, 0, is
+//       drawn as it is. The schedule's 'OCC' / 'UNOCC' ticks draw in the
+//       dim token; every other code keeps its colour.
 // ──────────────────────────────────────────────────────────────────────
 
 'use strict';
@@ -108,10 +134,11 @@ function createPidHistory(capacity) {
     return hist;
 }
 
-// The trend's time-axis label: whole seconds on the fan, minutes to one
-// decimal elsewhere ("12.2 min", "12 min" when whole), a leading minus for
-// history from before the loop was last restarted (the page load, an
-// equipment pick or a season change).
+// The trend's time-axis label with the day off: whole seconds on the fan,
+// minutes to one decimal elsewhere ("12.2 min", "12 min" when whole), a
+// leading minus for history from before the loop was last restarted (the
+// page load, an equipment pick, a season change or the day being turned
+// off).
 function pidStripAxisLabel(procKey, t) {
     const sign = t < -1e-9 ? '−' : '';
     const a = Math.abs(t);
@@ -149,7 +176,21 @@ function drawPidStrip(canvas, hist, opts) {
 
     const step = proc.sp - proc.bias;
     const half = 0.30 * Math.abs(step);
-    const yMin = proc.sp - half, yMax = proc.sp + half;
+    let yMin = proc.sp - half, yMax = proc.sp + half;
+    if (opts.fit) {
+        let lo = Infinity, hi = -Infinity;
+        for (let i = 0; i < n; i++) {
+            const s = hist.at(i);
+            if (s.meas === null) continue;
+            lo = Math.min(lo, s.meas, s.sp);
+            hi = Math.max(hi, s.meas, s.sp);
+        }
+        if (lo <= hi) {
+            const pad = 0.05 * (Math.max(hi, yMax) - Math.min(lo, yMin));
+            yMin = Math.min(yMin, lo - pad);
+            yMax = Math.max(yMax, hi + pad);
+        }
+    }
     const Y = (v) => yU0 + hU - (v - yMin) / (yMax - yMin) * hU;
     const YO = (u) => yL0 + hL - u / 100 * hL;
     const span = (hist.capacity || 601) - 1;        // intervals across one width
@@ -214,43 +255,53 @@ function drawPidStrip(canvas, hist, opts) {
         ctx.stroke();
         if (xx > padL + 14 && xx < padL + plotW - 14) {
             ctx.fillStyle = C.dim;
-            ctx.fillText(pidStripAxisLabel(key, k * G), xx, yBot + 5);
+            ctx.fillText(opts.axisLabel ? opts.axisLabel(k * G) : pidStripAxisLabel(key, k * G), xx, yBot + 5);
         }
     }
 
-    // upper part: band, setpoint, reading — clipped to the plot
+    // upper part: band, setpoint, reading — clipped to the plot. A null
+    // reading (the day's air handler off) is a gap in all three: the band
+    // is one closed shape per unbroken run of samples.
     ctx.save();
     ctx.beginPath(); ctx.rect(padL, yU0, plotW, hU); ctx.clip();
     const band = 0.02 * Math.abs(step);
     ctx.beginPath();
-    for (let i = 0; i < n; i++) {
-        const xx = X(i), yy = Y(hist.at(i).sp + band);
-        if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+    for (let a = 0; a < n; a++) {
+        if (hist.at(a).meas === null) continue;
+        let b = a;
+        while (b + 1 < n && hist.at(b + 1).meas !== null) b++;
+        for (let i = a; i <= b; i++) {
+            const xx = X(i), yy = Y(hist.at(i).sp + band);
+            if (i === a) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+        }
+        for (let i = b; i >= a; i--) ctx.lineTo(X(i), Y(hist.at(i).sp - band));
+        ctx.closePath();
+        a = b;
     }
-    for (let i = n - 1; i >= 0; i--) ctx.lineTo(X(i), Y(hist.at(i).sp - band));
-    ctx.closePath();
     ctx.fillStyle = C.band;
     ctx.fill();
 
+    // One unbroken path per run, lifted over a null.
+    const trace = (field) => {
+        ctx.beginPath();
+        let pen = false;
+        for (let i = 0; i < n; i++) {
+            const v = hist.at(i)[field];
+            if (v === null) { pen = false; continue; }
+            const xx = X(i), yy = Y(v);
+            if (!pen) { ctx.moveTo(xx, yy); pen = true; } else ctx.lineTo(xx, yy);
+        }
+        ctx.stroke();
+    };
     ctx.strokeStyle = C.dim;
     ctx.setLineDash([5, 4]);
-    ctx.beginPath();
-    for (let i = 0; i < n; i++) {
-        const xx = X(i), yy = Y(hist.at(i).sp);
-        if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
-    }
-    ctx.stroke();
+    trace('sp');
     ctx.setLineDash([]);
 
     ctx.strokeStyle = C.accent;
     ctx.lineWidth = 2;
     ctx.lineJoin = 'round';
-    ctx.beginPath();
-    for (let i = 0; i < n; i++) {
-        const xx = X(i), yy = Y(hist.at(i).meas);
-        if (i === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
-    }
-    ctx.stroke();
+    trace('meas');
     ctx.restore();
 
     // lower strip: controller output 0–100 %
@@ -272,7 +323,8 @@ function drawPidStrip(canvas, hist, opts) {
         const code = hist.at(i).tick;
         if (!code) continue;
         const xx = Math.round(Math.min(padL + plotW - 1, X(i))) + 0.5;
-        const col = code === 'T' ? C.tune : code === 'SP' ? C.text : C.load;
+        const col = code === 'T' ? C.tune : code === 'SP' ? C.text
+            : (code === 'OCC' || code === 'UNOCC') ? C.dim : C.load;
         ctx.strokeStyle = col;
         ctx.globalAlpha = 0.75;
         ctx.beginPath(); ctx.moveTo(xx, yU0 - 2); ctx.lineTo(xx, yBot); ctx.stroke();
@@ -285,10 +337,11 @@ function drawPidStrip(canvas, hist, opts) {
         ctx.fillText(code, xx, yU0 - 3 + row * 11);
     }
 
-    if (opts.paused) {
+    const tag = opts.tag || (opts.paused ? 'PAUSED' : '');
+    if (tag) {
         ctx.font = "600 10px 'IBM Plex Mono', monospace";
         ctx.fillStyle = C.text;
         ctx.textAlign = 'right'; ctx.textBaseline = 'top';
-        ctx.fillText('PAUSED', padL + plotW - 6, yU0 + 4);
+        ctx.fillText(tag, padL + plotW - 6, yU0 + 4);
     }
 }

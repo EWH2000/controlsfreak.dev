@@ -194,6 +194,66 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         p.pid-note#pid-noise-sub { margin-top: 0.15rem; }
         p.pid-note#pid-noise-note { margin-top: 1rem; }
         p.pid-note#pid-season-note { margin-top: 0.75rem; }
+
+        /* The day in the building: the panel between the run note and the
+           sliders (hidden with the day off, so it takes no room), the
+           report under the readouts, and the Day field's reason line. */
+        /* The scroll margin (6rem, 96 px at the default root size) lifts
+           the day line clear of the sticky nav when "See the day's
+           trend" jumps here, wherever the nav is shorter than that.
+           Where the nav is taller it still covers the top of the panel
+           (codebase-issues #339 has the nav's heights by width). */
+        .pid-day { margin: -0.6rem 0 1.25rem; scroll-margin-top: 6rem; }
+        p.pid-last#pid-day-line { margin-bottom: 0.4rem; }
+        /* The day's wrap is slimmer than the live trend's, and the legend's
+           lines closer, so the panel stays inside the room the first screen
+           allows it (tests/pid-tuner-day.spec.js measures it). */
+        .pid-day .sim-canvas-wrap { padding: 0.4rem 0.5rem; margin-bottom: 0.5rem; }
+        .sim-canvas-wrap #pid-day-canvas { height: 200px; }
+        @media (max-width: 620px) {
+            .sim-canvas-wrap #pid-day-canvas { height: 170px; }
+        }
+        .pid-day-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        /* From about 375 px wide the two buttons share a row, and only
+           with a closer gap and less side padding: font hinting alone
+           moves each button's width by nearly 5 px. Narrower than that
+           they wrap to two rows. */
+        @media (max-width: 620px) {
+            .pid-day-bar { column-gap: 0.4rem; }
+            .pid-day-bar .copy-btn { padding-inline: 0.3rem; }
+        }
+        /* Fast-forward is as wide as "Stop fast-forward" in whatever font
+           the browser draws: both labels share one grid cell and the
+           longer one stays there unseen (and unread: aria-hidden), so the
+           label swap never moves or re-wraps the bar. */
+        #pid-day-ff {
+            display: inline-grid;
+            align-items: center;
+            justify-items: center;
+        }
+        #pid-day-ff > span { grid-area: 1 / 1; }
+        .pid-day-ff-room { visibility: hidden; }
+        p.pid-day-legend {
+            flex: 1 1 18rem;
+            font-family: var(--mono);
+            font-size: 0.72rem;
+            line-height: 1.5;
+            color: var(--text-dim);
+        }
+        #pid-day-about { margin-top: 0.6rem; }
+        #pid-day-about p.pid-note:first-child { margin-top: 0.35rem; }
+        #pid-day-about p.pid-note + p.pid-note { margin-top: 0.75rem; }
+        p.pid-note#pid-day-report { margin-top: 1rem; }
+        #pid-day-report span { display: block; }
+        #pid-day-report span:empty { display: none; }
+        p.pid-note#pid-day-sub { margin-top: 0.15rem; }
+        #pid-day-sub:empty { display: none; }
+        p.pid-note#pid-day-note { margin-top: 0.75rem; }
     </style>
 {% endblock %}
 
@@ -264,7 +324,9 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                  From the equipment strip down to the Now tiles, with the
                  three sliders between the trend and Load. The loop runs
                  only while some of this is on screen, the tab is visible and
-                 the reader has not paused it; #pid-sim[data-run] says which
+                 the reader has not paused it (a change made while paused,
+                 and Fast-forward pressed while paused, still run it ahead
+                 to a stop); #pid-sim[data-run] says which
                  (running | paused | held). -->
             <div id="pid-sim">
 
@@ -308,8 +370,10 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                              transform, never the flow track. The only engine
                              attribute that does change is data-flow-density:
                              the coarse three-band output→flow cue while the
-                             loop runs, and 0.05 whenever it does not (paused or
-                             held) — a spacing longer than any scene path, so
+                             loop runs at loop pace with the air handler on,
+                             and 0.05 otherwise (paused, held, fast-forward,
+                             or the air handler off) — a spacing longer than
+                             any scene path, so
                              the pool is empty and nothing animates. One writer
                              owns it (writeFlowDensity) and refreshes in the
                              same breath: it calls refreshPath() on every
@@ -447,6 +511,81 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             <p class="pid-ticks">Ticks on the chart: <b class="t-load">L+ / L−</b> load added or subtracted · <b class="t-sp">SP</b> setpoint change · <b class="t-tune">T</b> tuning change</p>
             <p class="pid-note" id="pid-run-note"></p>
 
+            <!-- ── The day in the building ── shown only while the day is on
+                 (the select in the settings fold below): the day line, the
+                 day's trend (drawPidDay, /scripts/pid-day.js), one bar with
+                 Fast-forward, Turn the day off and the legend, and a closed
+                 fold with the notes. With the day off it is hidden and takes
+                 no room, so the first screen is the same. -->
+            <div class="pid-day" id="pid-day" hidden>
+                <p class="pid-last" id="pid-day-line">&nbsp;</p>
+                <div class="sim-canvas-wrap">
+                    <canvas id="pid-day-canvas" role="img" aria-label="Trend of the building's day from midnight to midnight: outdoor temperature at the top, the reading with its setpoint and band in the middle, controller output at the bottom, night hours shaded. It fills in as the loop runs and starts again at midnight."></canvas>
+                </div>
+                <div class="pid-day-bar">
+                    <button type="button" class="copy-btn" id="pid-day-ff" aria-pressed="false"><span id="pid-day-ff-label">Fast-forward</span><span class="pid-day-ff-room" aria-hidden="true">Stop fast-forward</span></button>
+                    <button type="button" class="copy-btn" id="pid-day-off">Turn the day off</button>
+                    <p class="pid-day-legend" id="pid-day-legend"></p>
+                </div>
+                <details class="prose-fold" id="pid-day-about">
+                    <summary><span class="pid-fold-title">About the day</span></summary>
+                    <div class="prose-fold-body">
+                        <p class="pid-note" id="pid-day-ff-note">
+                            Fast-forward runs about a day a minute. While the loop is paused, or when this
+                            device asks for reduced motion, it goes straight to where it would stop. It stops
+                            by itself half a minute, at the loop's pace, before each 07:00 and 18:00 it comes
+                            to; pressed inside that last half-minute, it runs on to the next one.
+                        </p>
+                        <p class="pid-note">
+                            At 07:00 the fan and the 2-way valve start from rest, the way Step from rest
+                            starts, with the morning's load already on them. The report under the readouts
+                            says how long the reading took to get inside the band. While the air handler is
+                            off the output reads 0 % because the loop is not running; what a real heating valve
+                            does on a freezing night with the unit off is the freeze-protection sequence's call,
+                            not this loop's (see
+                            <a href="/education/coil-freeze-protection.html">Coil Freeze Protection</a>).
+                        </p>
+                        <p class="pid-note">
+                            Overnight the radiator's valve shuts, or nearly, and the room coasts down toward the
+                            setback. Once the night is cold enough to pull the room to it, the valve opens to
+                            hold it; on a mild enough night it never gets there. At 07:00 the setpoint comes back
+                            up and the loop has to recover the room: how fast depends on the tuning. In this model
+                            the setback takes away almost all of the radiator's heat; a real room on a cold night
+                            still needs most of its daytime heat to hold the setback.
+                        </p>
+                        <p class="pid-note">
+                            When the day and your load presses ask for more than the output can give, it sits
+                            at 100 % (or 0 %) and the reading stays off setpoint until the load eases.
+                        </p>
+                        <p class="pid-note">
+                            The band is from field experience, not a standard. On a healthy system duct static
+                            stays within <span data-us="±0.1 in. w.c." data-metric="±25 Pa">±0.1 in. w.c.</span> of setpoint.
+                            On discharge air from a modulating valve,
+                            <span data-us="±1 °F" data-metric="±0.6 °C">±1 °F</span> at the most is what a
+                            controls technician likes to see, though that can depend on the application; in a
+                            zone on a slow loop, no more than
+                            <span data-us="±1 °F" data-metric="±0.6 °C">±1 °F</span>.
+                            Inside the band is not the same as well tuned: on the radiator, Too Hot keeps the
+                            room within about <span data-us="±1 °F" data-metric="±0.6 °C">±1 °F</span> while the
+                            valve swings from shut to wide open. Watch the output too.
+                        </p>
+                        <p class="pid-note">
+                            The day is the simulator's own: its hours, outdoor curve and load sizes are chosen
+                            to teach, not measured from one building; the larger swings are there to put a
+                            tuning through its paces. From field experience, not a standard: real jobs mostly
+                            set back somewhere from <span data-us="5 °F" data-metric="2.8 °C">5 °F</span> to
+                            <span data-us="10 °F" data-metric="5.6 °C">10 °F</span>; this one uses
+                            <span data-us="10 °F" data-metric="5.6 °C">10 °F</span> so the setback is easy to
+                            see. <span id="pid-day-oss">Some jobs start the equipment ahead of the occupied
+                            time, by an amount worked out each day from how far the space is from its setpoint
+                            and from the outdoor temperature (optimal start), so the space is at setpoint when
+                            people arrive; this one starts at 07:00, so the start and the recovery happen after
+                            the building is occupied.</span>
+                        </p>
+                    </div>
+                </details>
+            </div>
+
             <div class="pid-controls">
                 <div class="slider-field">
                     <div class="slider-head">
@@ -538,6 +677,10 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                     </div>
                 </div>
             </div>
+            <!-- The day's report: how the day's start or recovery went and how
+                 the occupied hours held. updateDayText() decides when it is
+                 rewritten. Hidden with the day off. -->
+            <p class="pid-note" id="pid-day-report" hidden><span id="pid-day-today"></span><span id="pid-day-yday"></span></p>
             <!-- Throttled live region, two writers: the button echoes (150 ms
                  after a press) and the step-from-rest sentence, debounced until
                  the tuning has been at rest for a beat (audit-2026-06 #7). The
@@ -585,11 +728,12 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             </details>
 
             <!-- ── Simulator settings ── the sensor-noise adjuster,
-                 Parameter Style and the season, tucked away so the first
-                 screen stays simple. Closed by default, no stored state; the
-                 summary shows all three current values. -->
+                 Parameter Style, the season and the day in the building,
+                 tucked away so the first screen stays simple. Closed by
+                 default, no stored state; the summary shows all four current
+                 values. -->
             <details class="prose-fold" id="pid-settings">
-                <summary><span class="pid-fold-title">Simulator settings</span><span id="pid-settings-state">sensor noise: Typical · style: Gain · Reset · Rate (field) · season: Winter</span></summary>
+                <summary><span class="pid-fold-title">Simulator settings</span><span id="pid-settings-state">sensor noise: Typical · style: Gain · Reset · Rate (field) · season: Winter · day: off</span></summary>
                 <div class="prose-fold-body">
                     <div class="pid-settings-grid">
                         <div class="field">
@@ -617,6 +761,16 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                                 <option value="summer">Summer</option>
                             </select>
                         </div>
+                        <div class="field">
+                            <label for="pid-day-select">A day in the building</label>
+                            <select id="pid-day-select" autocomplete="off" aria-describedby="pid-day-sub">
+                                <option value="off" selected>Off</option>
+                                <option value="20">On · 20 °F outdoor swing</option>
+                                <option value="30">On · 30 °F outdoor swing</option>
+                                <option value="35">On · 35 °F outdoor swing</option>
+                            </select>
+                            <p class="pid-note" id="pid-day-sub"></p>
+                        </div>
                     </div>
                     <p class="pid-note" id="pid-noise-note">
                         The noise sizes are judgement anchored on published sensor and controller data — no
@@ -643,6 +797,16 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         radiator's loop keeps running here in summer so there is still a loop to tune. Each
                         picture shows its loop's action, and the action follows the season: there is no
                         separate setting to get wrong.
+                    </p>
+                    <p class="pid-note" id="pid-day-note">
+                        Runs this same loop through a day in the building, occupied from 07:00 to 18:00. The
+                        outdoor air moves the load on every piece of equipment with a day; the afternoon sun
+                        also adds to the fan's load and to the summer valve's, and people and the sun warm the
+                        radiator's room, so it needs less heat while they are there. At night the air handler
+                        is off, so the fan and the 2-way valve stop at 18:00 and start again from rest at
+                        07:00. In winter, the radiator runs all night with its setpoint set back
+                        <span data-us="10 °F" data-metric="5.6 °C">10 °F</span>.
+                        <span id="pid-day-go" hidden><a href="#pid-day">See the day's trend</a>.</span>
                     </p>
                 </div>
             </details>
@@ -859,6 +1023,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
 <script src="/scripts/pid-chart.js"></script>
 <script src="/scripts/pid-strip.js"></script>
 <script src="/scripts/pid-season.js"></script>
+<script src="/scripts/pid-day.js"></script>
 <script>
     // ─────────────────────────────────────────────
     // PID Tuning Helper — page glue around the shared engine.
@@ -866,7 +1031,10 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
     // arithmetic as simulatePid one sample at a time; the trend is
     // drawPidStrip (/scripts/pid-strip.js). This file owns the controls,
     // the run/pause/hold logic, the readouts, the equipment scene, label and
-    // unit relabeling, and the bump-test calculator — everything UI.
+    // unit relabeling, and the bump-test calculator — everything UI. With
+    // the day in the building on, the loop is the day driver's
+    // (createPidDay, /scripts/pid-day.js): the same loop, stepped through
+    // the day, with a second trend of the whole day beside the live one.
     // ─────────────────────────────────────────────
     (function () {
         'use strict';
@@ -875,14 +1043,16 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         const elText = (id, t) => { const e = $(id); if (e) e.textContent = t; };
 
         // ── The continuous loop: constants ────────────────────────────
-        // One chart width (600 samples) scrolls past every 20 real seconds
-        // on every scene, so 30 samples a second; the scene's loop time
+        // At loop pace one chart width (600 samples) scrolls past every 20
+        // real seconds on every scene, so 30 samples a second (Fast-forward
+        // keeps its own count: ffLive, ffChunk); the scene's loop time
         // therefore runs at win / 20 × real time (fan 4×, 2-way valve 24×,
         // radiator 120×, reheat 30×).
         const HIST = 600;               // samples per chart width (= simulatePid's N)
         const REAL_WIDTH_S = 20;
         const SAMPLES_PER_S = HIST / REAL_WIDTH_S;
-        const MAX_STEPS = 8;            // a stalled frame never fast-forwards
+        const MAX_STEPS = 8;            // at loop pace a stalled frame runs at most 8 samples
+                                        // (Fast-forward's budget is ffLive's)
         const TEXT_EVERY = 6;           // text readouts every 6 samples (5 Hz)
         const LOAD_STEP = 10;           // % output one load press needs
         const LOAD_MAX = 2;             // presses either side
@@ -902,7 +1072,16 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             vhigh: 'drifting over about a minute',
         };
 
-        const reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+        const reducedMq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+        const reduced = !!(reducedMq && reducedMq.matches);
+        // Read again on every change, for one use only: whether Fast-forward
+        // runs in chunks. A flip never pauses or un-pauses the page.
+        let reducedNow = reduced;
+        if (reducedMq) {
+            const onFlip = e => { reducedNow = !!e.matches; };
+            if (reducedMq.addEventListener) reducedMq.addEventListener('change', onFlip);
+            else if (reducedMq.addListener) reducedMq.addListener(onFlip);
+        }
         const seed = Date.now();
         const random = pidRandom(seed);           // one source, reused across equipment and season changes
         const hist = createPidHistory(HIST + 1);
@@ -926,24 +1105,49 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // equipment change needs to know which, if any, to set.
         let activePreset = 'decent';
         let since = null, sinceWords = '';        // the readouts since the last change
-        // What last restarted the loop and its clock, for the Now line: an
-        // equipment pick or the page load, or a season change.
+        // What last restarted the loop and its clock, for the Now line with
+        // the day off: an equipment pick or the page load, a season change,
+        // or the day being turned off.
         let restartWords = 'the equipment was picked';
+        // The day in the building (pid-day.js). With the day on, `day` is
+        // the driver and `loop` is day.current() after every sample: the
+        // running loop, or the parked one while the air handler is off
+        // (`ahuOff`), never null. `dayLog` holds today's one-minute bins and
+        // report and yesterday's report. `sinceK` is the day sample a
+        // change happened at, so "… ago" runs on the day's clock, also
+        // while the air handler is off and `since` is null. `daySamples`
+        // counts every sample since the day last started (turned on, or
+        // started again by an equipment, season or swing change; startDay)
+        // (data-sample). `daySeen`: #pid-day has been on screen since then;
+        // until it has, the run holds at the landing, so the minutes before
+        // 07:00 are not spent while the reader is still in the settings fold.
+        let dayOn = false, day = null, dayLog = null, ahuOff = false;
+        let sinceK = 0, daySamples = 0, daySeen = false, dayPaints = 0, reportMinute = -1, reportPhase = '';
+        const dayTicks = [];                      // change codes for the day trend's next sample
+        // Fast-forward: null, or { target, mode, acc, textAcc, last,
+        // midnight }. 'live' steps inside the running frame loop; 'chunk'
+        // (from Paused, or under reduced motion) runs its own frames of
+        // DAY_FF_CHUNK samples and draws neither trend until it lands (the
+        // words still update at 5 Hz).
+        let ff = null, ffRaf = 0;
         let loadLevel = 0, spLevel = 0;
         let noiseStop = NOISE_DEFAULT;
 
         // Run state. Paused is the reader's (or reduced motion's) choice; held
-        // is the page's own (hidden tab, or the simulator scrolled out of view).
+        // is the page's own (hidden tab, the simulator scrolled out of view,
+        // or, with the day on, #pid-day not yet on screen since the day
+        // started).
         let userPaused = reduced;
         let pausedAtStart = reduced;              // the reduced-motion note until Run is pressed
         let hiddenTab = document.hidden === true;
         let offScreen = 'IntersectionObserver' in window;   // held until the observer reports
+        let dayPanelVisible = false;              // #pid-day on screen (its own observer)
         let raf = 0, lastTs = null, acc = 0, textCount = 0;
         let fanAngle = 0, flowWritten = null;
 
         function runState() {
             if (userPaused) return 'paused';
-            return hiddenTab || offScreen ? 'held' : 'running';
+            return hiddenTab || offScreen || (dayOn && !daySeen) ? 'held' : 'running';
         }
 
         // ── Step figures: one step from rest, perfect sensor ──────────
@@ -1071,10 +1275,14 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             C.dim = v('--text-dim'); C.text = v('--text'); C.accent = v('--accent');
             C.band = v('--accent-dim'); C.blue = v('--blue');
             C.load = v('--amber-ink'); C.tune = v('--teal-ink');
+            // The day trend's: the night shading, and the outdoor line
+            // (object paint, a drawn line, never type).
+            C.well = v('--well'); C.oat = v('--amber-fill');
         }
 
         function paint() {
             if (!loop) return;
+            if (dayOn) { paintDayLive(); return; }
             drawPidStrip(canvas, hist, { procKey: key, proc: view, tokens: C, paused: userPaused });
             canvas.setAttribute('data-sample', String(loop.n));
             // Test hooks with no visible effect: the newest reading as the
@@ -1082,6 +1290,50 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             // in tests/pid-tuner-live.spec.js (data-seed is set once at init).
             canvas.setAttribute('data-meas', String(pidShow(loop.meas, mirror)));
             canvas.setAttribute('data-u', String(loop.u));
+        }
+
+        // The live trend with the day on: its range fitted to the window,
+        // the building clock on its time axis, and its corner tag.
+        const dayAxisLabel = t => dayClock(t, key === 'fast');
+        function stripTag() {
+            if (ff) return 'FAST-FORWARD';
+            for (let i = 0; i < hist.size; i++) if (hist.at(i).meas !== null) return '';
+            return 'AIR HANDLER OFF';
+        }
+        function paintDayLive() {
+            drawPidStrip(canvas, hist, {
+                procKey: key, proc: view, tokens: C, paused: userPaused,
+                fit: true, tag: stripTag(), axisLabel: dayAxisLabel,
+            });
+            const newest = hist.at(hist.size - 1);
+            // Test hooks with no visible effect, as below: the sample count
+            // since the day was turned on, and the window's change ticks
+            // with their building times.
+            canvas.setAttribute('data-sample', String(daySamples));
+            const ticks = [];
+            for (let i = 0; i < hist.size; i++) {
+                const h = hist.at(i);
+                if (h.tick) ticks.push(h.tick + '@' + dayClock(h.t, true));
+            }
+            canvas.setAttribute('data-ticks', ticks.join(' '));
+            canvas.setAttribute('data-meas', newest.meas === null ? '' : String(newest.meas));
+            canvas.setAttribute('data-u', String(newest.u));
+        }
+        // The day's trend: the one painter is drawPidDay (pid-day.js).
+        // data-day-paints counts the paints and data-ticks lists today's
+        // change ticks by building minute: test hooks with no visible
+        // effect.
+        function paintDay() {
+            if (!dayOn) return;
+            const dc = $('pid-day-canvas');
+            if (!dc.clientWidth) return;
+            drawPidDay(dc, dayLog.bins, {
+                procKey: key, season, swing: day.swing, mode: day.mode, tokens: C,
+                now: (day.kdOf(day.k - 1) + 1) * day.dt,
+            });
+            dayPaints++;
+            dc.setAttribute('data-day-paints', String(dayPaints));
+            dc.setAttribute('data-ticks', dayLog.bins.ticks.map(t => t.code + '@' + dayClock(t.m * 60)).join(' '));
         }
 
         // ── One sample ────────────────────────────────────────────────
@@ -1092,50 +1344,164 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             hist.push({ t: (loop.n - (HIST + 1)) * loop.dt, meas: pidShow(loop.meas, mirror), sp, u: loop.u });
             if (since) since.push(pidShow(pvTrue, mirror), sp);
         }
+        // One sample with the day on: the driver steps the loop (or, with
+        // the air handler off, steps nothing and reports it off), and the
+        // sample goes to the live history, the day's log and the Since
+        // readouts. `quiet` is the silent run-up: no schedule marks.
+        function dayStep() { dayRecord(day.step(), false); }
+        function dayRecord(s, quiet) {
+            daySamples++;
+            loop = day.current();
+            ahuOff = !s.on;
+            const shown = s.on
+                ? { on: true, meas: pidShow(s.meas, mirror), sp: pidShow(s.sp, mirror), u: s.u }
+                : { on: false, meas: null, sp: null, u: 0 };
+            if (s.code && !quiet) scheduleChange(s);
+            if (dayLog.add(s, shown, quiet) && !quiet) dayMidnight();
+            for (const c of dayTicks) dayLog.bins.tick(s.kd * day.dt, c);
+            dayTicks.length = 0;
+            hist.push({ t: (s.k + 1) * day.dt, meas: shown.meas, sp: shown.sp, u: s.u });
+            if (since && s.on) since.push(pidShow(s.pv, mirror), shown.sp);
+        }
+        // Does the next sample change the schedule or start a new day?
+        function dayEdgeNext() {
+            const kd = day.kdOf(day.k);
+            return kd === 0 || kd === day.K_OCC || kd === day.K_UNOCC;
+        }
+        // What the next 07:00 or 18:00 does, in a sentence.
+        function dayNextWords() {
+            const kd = day.kdOf(day.k), morning = kd < day.K_OCC || kd >= day.K_UNOCC;
+            if (day.mode === 'ahu') return morning ? 'the air handler starts at 07:00' : 'the air handler stops at 18:00';
+            return morning ? 'the setpoint comes back up at 07:00' : 'the setpoint is set back at 18:00';
+        }
+        const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+        const dayHeld = () => hiddenTab || offScreen;
+        // The schedule's 07:00 and 18:00: a tick on the live trend, and the
+        // Since readouts restart from it (at 18:00 on the air handler there
+        // is nothing to measure until 07:00). Spoken only at loop pace.
+        function scheduleChange(s) {
+            hist.markTick(s.code);
+            const occ = s.code === 'OCC';
+            sinceK = s.k;
+            if (day.mode === 'ahu') {
+                since = occ ? createPidSince(view, day.dt) : null;
+                sinceWords = occ ? 'the air handler started at 07:00' : 'the air handler stopped at 18:00';
+            } else {
+                since = createPidSince(view, day.dt);
+                sinceWords = occ ? 'setpoint back up from the setback at 07:00' : 'setpoint set back at 18:00';
+            }
+            if (ff || dayHeld()) return;
+            if (day.mode === 'ahu') say(occ ? '07:00: the air handler started.' : '18:00: the air handler stopped.');
+            else say(occ ? '07:00: setpoint back up to ' + fmtAbs(pidShow(s.sp, mirror)) + '.'
+                         : '18:00: setpoint set back to ' + fmtAbs(pidShow(s.sp, mirror)) + '.');
+        }
+        // Midnight: the log has already cleared today's bins and kept the
+        // day as Yesterday.
+        function dayMidnight() {
+            reportMinute = -1;
+            if (ff) { ff.midnight = true; return; }
+            if (!dayHeld()) say("The day's trend started again at midnight.");
+        }
 
-        // ── Equipment pick, season change (and page load): a loop already holding setpoint ──
+        // ── Equipment pick, season change, the day on or off (and page load) ──
+        // With the day off: a loop already holding setpoint, one chart width
+        // of history. With the day on: the day starts again, run up silently
+        // to the landing before 07:00 (startDay).
         function startScene() {
             key = $('pid-proc').value;
             proc = PID_PROC[key];
             season = $('pid-season').value === 'summer' ? 'summer' : 'winter';
             mirror = PID_SEASON[key][season].mirror;
             view = pidSeasonView(proc, mirror);
-            loop = createPidLoop(proc, { random });
+            ffEnd();
             const { Kc, rep, rate } = readSliders();
-            loop.Kc = Kc; loop.rep = rep; loop.rate = rate;
-            loop.setNoise(pidNoiseSpec(key, noiseStop));
-            loadLevel = 0; spLevel = 0; loop.loadPct = 0;
-            loop.settleAt(proc.sp);
+            loadLevel = 0; spLevel = 0;
             hist.clear();
             since = null; sinceWords = '';
-            for (let i = 0; i <= HIST; i++) stepOnce();   // one chart width of history
+            if (dayOn) {
+                startDay(Kc, rep, rate);
+            } else {
+                day = null; dayLog = null; ahuOff = false;
+                loop = createPidLoop(proc, { random });
+                loop.Kc = Kc; loop.rep = rep; loop.rate = rate;
+                loop.setNoise(pidNoiseSpec(key, noiseStop));
+                loop.loadPct = 0;
+                loop.settleAt(proc.sp);
+                for (let i = 0; i <= HIST; i++) stepOnce();   // one chart width of history
+            }
             acc = 0; textCount = 0;
 
             const factor = proc.win / REAL_WIDTH_S;
-            elText('pid-speed', 'shown at ' + (Number.isInteger(factor) ? factor : factor.toFixed(1)) + '× real time');
+            speedText = 'shown at ' + (Number.isInteger(factor) ? factor : factor.toFixed(1)) + '× real time';
+            elText('pid-speed', speedText);
             showSeason();
             showScene(key);
             runStepFigures();
             updateUnitText();
+            updateDayUi();
             updateUpsetUi();
             updateScene(0);
             updateText();
             paint();
+            paintDay();
         }
+        let speedText = '';
+
+        // The day starts (again): a new driver on the scene's loop, the
+        // sliders' tuning and the noise, run up silently to the landing 30 s
+        // of watching before 07:00, both trends drawn from the run-up's
+        // samples. The run then holds there until #pid-day has been on
+        // screen (runState).
+        function startDay(Kc, rep, rate) {
+            day = createPidDay(proc, key, {
+                season, random, swing: daySwing(), Kc, rep, rate,
+                noise: pidNoiseSpec(key, noiseStop), spOcc: proc.sp, user: 0,
+            });
+            dayLog = createPidDayLog({
+                mode: day.mode, band: DAY_FIELD_BAND[key], dt: day.dt, K_OCC: day.K_OCC, K_UNOCC: day.K_UNOCC,
+            });
+            daySamples = 0; sinceK = 0; reportMinute = -1; dayTicks.length = 0;
+            daySeen = !('IntersectionObserver' in window) || dayPanelVisible;
+            day.runUp(day.K_OCC - DAY_LAND, s => dayRecord(s, true));
+            loop = day.current();
+        }
+        const daySwing = () => { const v = parseInt($('pid-day-select').value, 10); return DAY_SWINGS.indexOf(v) >= 0 ? v : DAY_SWINGS[0]; };
+        // "The day starts at building time 06:48; the air handler starts at
+        // 07:00."
+        const dayStartWords = () => 'The day starts at building time ' + dayClock(day.k * day.dt) + '; ' + dayNextWords() + '.';
 
         // ── Changes: each one ticks the chart and restarts the readouts ──
+        // With the day on the change also ticks the day trend, on the same
+        // sample as the live one; while the air handler is off it starts no
+        // Since (nothing runs to measure until 07:00).
         function markChange(code, words) {
             hist.markTick(code);
+            if (dayOn) {
+                dayTicks.push(code);
+                if (ahuOff) return;
+                sinceK = day.k;
+            }
             since = createPidSince(view, loop.dt);
             sinceWords = words;
         }
         // After any change: paused → run one chart width ahead and draw it;
-        // otherwise the running loop (or the resumed one) picks it up.
+        // otherwise the running loop (or the resumed one) picks it up. With
+        // the day on the run-ahead stops before the next 07:00, 18:00 or
+        // midnight, so a press never jumps a schedule change or starts a
+        // new day (a press made on the sample before one steps it).
         function afterChange() {
-            if (runState() === 'paused') {
-                for (let i = 0; i < HIST; i++) stepOnce();
+            if (runState() === 'paused' && !ff) {
+                if (dayOn) {
+                    for (let i = 0; i < HIST; i++) {
+                        if (i > 0 && dayEdgeNext()) break;
+                        dayStep();
+                    }
+                } else {
+                    for (let i = 0; i < HIST; i++) stepOnce();
+                }
                 updateScene(0);
                 paint();
+                paintDay();
             }
             updateText();
         }
@@ -1144,7 +1510,10 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             const next = loadLevel + d;
             if (Math.abs(next) > LOAD_MAX) { say('Load is at its limit.'); return; }
             loadLevel = next;
-            loop.loadPct = LOAD_STEP * loadLevel;
+            // With the day on the driver adds the presses to the day's load
+            // and writes the loop's load every sample.
+            if (dayOn) day.user = LOAD_STEP * loadLevel;
+            else loop.loadPct = LOAD_STEP * loadLevel;
             markChange(d > 0 ? 'L+' : 'L−', d > 0 ? 'load added' : 'load subtracted');
             updateUpsetUi();
             afterChange();
@@ -1157,17 +1526,29 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             // In shown terms, converted once: Raise setpoint raises the
             // setpoint the page shows in either season (on the summer valve
             // the engine's setpoint goes down).
-            loop.sp = pidShow(view.sp + spLevel * SP_FRAC * stepSize(), mirror);
+            const sp = pidShow(view.sp + spLevel * SP_FRAC * stepSize(), mirror);
+            if (dayOn) {
+                // The occupied setpoint (the radiator's setback follows it);
+                // the driver writes the loop's setpoint every sample, so the
+                // running loop takes it now too.
+                day.spOcc = sp;
+                if (day.loop) day.loop.sp = day.spAt(day.kdOf(day.k));
+            } else {
+                loop.sp = sp;
+            }
             markChange('SP', d > 0 ? 'setpoint raised' : 'setpoint lowered');
             updateUpsetUi();
             afterChange();
             say((d > 0 ? 'Setpoint raised. ' : 'Setpoint lowered. ') + $('pid-sp-level').textContent + '.');
         }
         // Copy the sliders into the loop; true when that changed the tuning.
+        // With the day on, the running loop, the parked one and the next
+        // morning's all take it (day.setTuning).
         function applyTuning() {
             const { Kc, rep, rate } = readSliders();
             const changed = Kc !== loop.Kc || rep !== loop.rep || rate !== loop.rate;
-            loop.Kc = Kc; loop.rep = rep; loop.rate = rate;
+            if (dayOn) day.setTuning(Kc, rep, rate);
+            else { loop.Kc = Kc; loop.rep = rep; loop.rate = rate; }
             return changed;
         }
 
@@ -1189,52 +1570,175 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                          : false;
                 pips[i].classList.toggle('on', on);
             }
+            updateLevels();
+        }
+        // The two lines under the Load and Setpoint buttons. With the day on
+        // they say what the day is doing too (5 Hz, from updateText): the
+        // day's own load, the same quantity a press adds to, and the
+        // setpoint as it stands, set back or waiting for 07:00.
+        function updateLevels() {
             const pct = loadLevel * LOAD_STEP;
             const sg = pct > 0 ? '+' : '−';
-            elText('pid-load-level', loadLevel === 0
+            let loadText = loadLevel === 0
                 ? 'Load as started'
                 : 'Load ' + sg + Math.abs(loadLevel) + ' (needs ' + sg + Math.abs(pct) + ' % output)'
-                    + (Math.abs(loadLevel) === LOAD_MAX ? ' · limit' : ''));
-            const spShown = pidShow(loop.sp, mirror);
-            elText('pid-sp-level', 'Setpoint ' + fmtAbs(spShown)
-                + (spLevel === 0
-                    ? ' (as started) · one nudge = ' + deltaNum(SP_FRAC * stepSize(), proc.dec, 1, 0) + ' ' + pidUnit(key)
-                    : ' (' + signed(deltaNum(spShown - view.sp, proc.dec, 1, 0)) + ') · limit'));
+                    + (Math.abs(loadLevel) === LOAD_MAX ? ' · limit' : '');
+            const nudge = deltaNum(SP_FRAC * stepSize(), proc.dec, 1, 0) + ' ' + pidUnit(key);
+            if (!dayOn) {
+                elText('pid-load-level', loadText);
+                const spShown = pidShow(loop.sp, mirror);
+                elText('pid-sp-level', 'Setpoint ' + fmtAbs(spShown)
+                    + (spLevel === 0
+                        ? ' (as started) · one nudge = ' + nudge
+                        : ' (' + signed(deltaNum(spShown - view.sp, proc.dec, 1, 0)) + ') · limit'));
+                return;
+            }
+            const kNew = day.k - 1, kd = day.kdOf(kNew);
+            if (ahuOff) loadText += ' · the day: from 07:00';
+            else {
+                const x = Math.round((day.need(kNew) - day.nominal) * 10) / 10;
+                loadText += ' · the day: ' + (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1) + ' % output';
+            }
+            elText('pid-load-level', loadText);
+            // The nudge is measured from the occupied setpoint, never from
+            // the setpoint in force.
+            const occShown = pidShow(day.spOcc, mirror);
+            const nudged = signed(deltaNum(occShown - view.sp, proc.dec, 1, 0));
+            let spText;
+            if (ahuOff) {
+                spText = 'Setpoint ' + fmtAbs(occShown) + ' from 07:00'
+                    + (spLevel === 0 ? ' · one nudge = ' + nudge : ' (' + nudged + ') · limit');
+            } else if (!day.occupied(kd)) {
+                spText = 'Setpoint ' + fmtAbs(pidShow(day.spAt(kd), mirror)) + ' (set back '
+                    + deltaNum(DAY_SETBACK, 0, 1, 0) + ' ' + pidUnit(key) + ' until 07:00'
+                    + (spLevel === 0 ? ') · one nudge = ' + nudge : '; nudged ' + nudged + ' ' + pidUnit(key) + ') · limit');
+            } else {
+                spText = 'Setpoint ' + fmtAbs(occShown)
+                    + (spLevel === 0 ? ' (as started) · one nudge = ' + nudge : ' (' + nudged + ') · limit');
+            }
+            elText('pid-sp-level', spText);
         }
 
         // ── Readouts (5 Hz while running; at once on any change) ─────
         function updateText() {
             const peakEl = $('pid-peak'), backEl = $('pid-back');
             const dt = loop.dt;
+            // With the day on, "ago" runs on the day's clock (the same as
+            // since.n · dt while a loop runs, and still counting while the
+            // air handler is off and there is no since).
+            const dayAgo = () => (day.k - sinceK) * day.dt;
+            // A day's durations run to hours: from an hour, "10 h 49 min".
+            const dur = sec => (dayOn && sec >= 3600 ? dayDur(sec) : fmtDur(sec));
             if (!since) {
-                elText('pid-last-change', 'No change yet.');
+                elText('pid-last-change', dayOn && sinceWords
+                    ? 'Last change: ' + sinceWords + ', ' + dur(dayAgo()) + ' ago.'
+                    : 'No change yet.');
                 peakEl.textContent = '—';
                 backEl.textContent = '—';
                 backEl.classList.remove('warn');
             } else {
-                const ago = since.n * dt;
-                elText('pid-last-change', 'Last change: ' + sinceWords + ', ' + fmtDur(ago) + ' ago.');
+                const ago = dayOn ? dayAgo() : since.n * dt;
+                elText('pid-last-change', 'Last change: ' + sinceWords + ', ' + dur(ago) + ' ago.');
                 const r = since.read();
                 peakEl.textContent = r.state === 'none' ? '—' : deltaNum(r.peak, proc.dec + 1, 2, 1) + ' ' + pidUnit(key);
                 let text = '—', warn = false;
-                if (r.state === 'outside') { text = 'still outside · ' + fmtDur(ago) + ' so far'; warn = true; }
-                else if (r.state === 'inside') { text = 'inside, not settled yet · ' + fmtDur(ago) + ' so far'; warn = true; }
+                if (r.state === 'outside') { text = 'still outside · ' + dur(ago) + ' so far'; warn = true; }
+                else if (r.state === 'inside') { text = 'inside, not settled yet · ' + dur(ago) + ' so far'; warn = true; }
                 else if (r.state === 'never-left') text = 'never left';
-                else if (r.state === 'back') text = 'after ' + fmtDur(r.sec);
+                else if (r.state === 'back') text = 'after ' + dur(r.sec);
                 backEl.textContent = text;
                 backEl.classList.toggle('warn', warn);
             }
             const newest = hist.at(hist.size - 1);
-            elText('pid-now-time', 'Time since ' + restartWords + ': '
-                + pidStripAxisLabel(key, newest.t) + (userPaused ? ' · paused' : ''));
-            elText('pid-now-pv', fmtAbs(newest.meas));
-            elText('pid-now-sp', fmtAbs(pidShow(loop.sp, mirror)));
+            // With the day on the clock is the building's (the newest
+            // sample's end); "paused" gives way to "fast-forward" while one
+            // runs from Paused.
+            elText('pid-now-time', dayOn
+                ? 'Building time ' + dayClock(newest.t, true) + (ff ? ' · fast-forward' : userPaused ? ' · paused' : '')
+                : 'Time since ' + restartWords + ': ' + pidStripAxisLabel(key, newest.t) + (userPaused ? ' · paused' : ''));
+            // While the air handler is off there is no reading: the model has
+            // none for a stopped air handler, so the sensor face shows ----.
+            elText('pid-now-pv', ahuOff ? 'off' : fmtAbs(newest.meas));
+            elText('pid-now-sp', ahuOff ? '—' : fmtAbs(pidShow(loop.sp, mirror)));
             elText('pid-now-out', newest.u.toFixed(1) + ' %');
             // The device faces: gauge percent and the sensor LCD (the reading,
-            // in canonical units — this face is illustrative).
-            elText('pid-eq-out-pct', Math.round(newest.u) + '%');
-            const sv = $('pid-eq-sensor-v');
-            if (sv) sv.innerHTML = newest.meas.toFixed(proc.dec) + '<small>' + PID_EQ[key].unit + '</small>';
+            // in canonical units — this face is illustrative). During
+            // fast-forward they hold with the rest of the picture and catch
+            // up at the stop (ffStop clears `ff` before it calls this).
+            if (!ff) {
+                elText('pid-eq-out-pct', Math.round(newest.u) + '%');
+                const sv = $('pid-eq-sensor-v');
+                if (sv) {
+                    sv.innerHTML = ahuOff ? '----'
+                        : newest.meas.toFixed(proc.dec) + '<small>' + PID_EQ[key].unit + '</small>';
+                }
+            }
+            if (dayOn) {
+                updateLevels();
+                updateDayText(false);
+            }
+        }
+
+        // ── The day's words: the day line, the report, the legend ─────
+        // The outdoor temperature as a reading: whole °F, °C to one decimal.
+        function oatText(f) {
+            const v = window.Units ? window.Units.display.temp(f) : f;
+            const t = v.toFixed(isMetric() ? 1 : 0);
+            return (/^-/.test(t) && +t !== 0 ? '−' + t.slice(1) : t.replace(/^-/, '')) + ' ' + (isMetric() ? '°C' : '°F');
+        }
+        // A difference in °F, in the reader's units (the swing).
+        const swingText = sw => (isMetric() ? (sw * 5 / 9).toFixed(1) + ' °C' : sw + ' °F');
+        const bandWords = () => '±' + deltaNum(DAY_FIELD_BAND[key], key === 'fast' ? 1 : 0, 1, 0) + ' ' + pidUnit(key);
+        function updateDayText(force) {
+            const newest = hist.at(hist.size - 1);
+            const kd = day.kdOf(day.k - 1), occ = day.occupied(kd);
+            let line = 'Building time ' + dayClock(newest.t) + ' · outdoor ' + oatText(dayOat(newest.t, season, day.swing));
+            if (occ) line += ' · occupied until 18:00';
+            else if (day.mode === 'ahu') line += ' · air handler off until 07:00';
+            else line += ' · set back to ' + fmtAbs(pidShow(day.spAt(kd), mirror)) + ' until 07:00';
+            elText('pid-day-line', line);
+            // The report, rewritten at the readouts' update (5 Hz) when the
+            // building minute has turned; when the reading first comes inside
+            // the band, first reaches setpoint or first leaves the band after
+            // that; and in its first minute at setpoint whenever its count
+            // has moved on a whole second (each second on the fan, each update
+            // on the slower loops). So its words trail the trend by at most
+            // one update, and its figures are at most a building minute old.
+            const st = dayLog.report.state();
+            const m = Math.floor(kd * day.dt / 60);
+            const firstMin = st.atK !== null && st.cnt * day.dt < 60 ? Math.round(st.cnt * day.dt) : '';
+            const phase = [st.started, st.inK !== null, st.atK !== null, st.outN > 0, firstMin].join();
+            if (!force && m === reportMinute && phase === reportPhase) return;
+            reportMinute = m;
+            reportPhase = phase;
+            const fmt = {
+                band: bandWords(),
+                dist: v => deltaNum(v, key === 'fast' ? 3 : 2, 2, 0) + ' ' + pidUnit(key),
+                setback: fmtAbs(pidShow(day.spOcc - DAY_SETBACK, mirror)),
+            };
+            elText('pid-day-today', pidDayReportText(dayLog.report.state(), 'Today', fmt, kd >= day.K_UNOCC));
+            elText('pid-day-yday', dayLog.yesterday ? pidDayReportText(dayLog.yesterday, 'Yesterday', fmt, true) : '');
+        }
+        // The Day field (its option labels, and disabled with the reason
+        // on a cell with no day), the panel, the legend and the link.
+        function updateDayUi() {
+            const sel = $('pid-day-select');
+            for (const o of sel.options) if (o.value !== 'off') o.textContent = 'On · ' + swingText(+o.value) + ' outdoor swing';
+            const has = dayHas(key, season);
+            sel.disabled = !has;
+            elText('pid-day-sub', has ? ''
+                : key === 'vhigh' ? 'No day for the reheat coil.'
+                : 'No day for the radiator in summer: a radiator only heats.');
+            $('pid-day').hidden = !dayOn;
+            $('pid-day-report').hidden = !dayOn;
+            $('pid-day-go').hidden = !dayOn;
+            if (dayOn) {
+                elText('pid-day-legend', (day.mode === 'zone' ? 'Shaded: setpoint set back.' : 'Shaded: air handler off.')
+                    + ' · Dashed: ' + bandWords() + ' around setpoint while occupied'
+                    + " · OCC / UNOCC on the live trend: the schedule's 07:00 and 18:00.");
+                updateDayText(true);
+            }
+            updateSettingsState();
         }
 
         // Unit-dependent labels that change only with the scene or the units.
@@ -1272,7 +1776,8 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             const conv = $('pid-conv'), se = $('pid-season');
             elText('pid-settings-state', 'sensor noise: ' + NOISE_NAMES[noiseStop]
                 + ' · style: ' + conv.options[conv.selectedIndex].textContent.trim()
-                + ' · season: ' + se.options[se.selectedIndex].textContent.trim());
+                + ' · season: ' + se.options[se.selectedIndex].textContent.trim()
+                + ' · day: ' + (dayOn ? swingText(day.swing) + ' swing' : 'off'));
         }
 
         // ── Run, pause, hold ──────────────────────────────────────────
@@ -1282,22 +1787,122 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             let real = (ts - lastTs) / 1000;
             lastTs = ts;
             if (real > 0.25) real = 0.25;           // a stalled frame does not catch up
+            if (ff) {                               // fast-forward owns the clock
+                if (ff.mode === 'live') ffLive(real);
+                return;
+            }
             acc += real * SAMPLES_PER_S;
             let n = Math.floor(acc);
             if (n > MAX_STEPS) { n = MAX_STEPS; acc = 0; } else acc -= n;
             if (!n) return;
-            for (let i = 0; i < n; i++) stepOnce();
+            for (let i = 0; i < n; i++) { if (dayOn) dayStep(); else stepOnce(); }
             updateScene(real);
             paint();
             textCount += n;
-            if (textCount >= TEXT_EVERY) { textCount = 0; updateText(); }
+            if (textCount >= TEXT_EVERY) {
+                textCount = 0;
+                updateText();
+                paintDay();
+            }
+        }
+
+        // ── Fast-forward (the day on) ─────────────────────────────────
+        // About a day a minute: N / 3,600 samples a 60 Hz frame, driven by
+        // elapsed time (capped as the loop is), so a slow device runs the
+        // same day slower, never a different day. It stops by itself
+        // DAY_LAND samples (30 s at loop pace) before each 07:00 or 18:00 it
+        // comes to; pressed at a landing, or inside the DAY_LAND samples
+        // after it, it runs on to the next one (day.nextLanding). The
+        // live trend holds with its FAST-FORWARD tag (every sample is still
+        // pushed, so at the stop it shows the true last chart width) and the
+        // picture holds; the words and the day trend update at 5 Hz. From
+        // Paused, or under reduced motion, it runs in chunks of
+        // DAY_FF_CHUNK samples a frame and draws once, at the stop; from
+        // Paused the page is still Paused when it lands. Held (a hidden tab,
+        // or the simulator off screen) holds it too.
+        function ffPress() {
+            if (!dayOn) return;
+            if (ff) { ffStop('pressed'); return; }
+            daySeen = true;
+            ff = {
+                target: day.nextLanding(day.k), mode: userPaused || reducedNow ? 'chunk' : 'live',
+                acc: 0, textAcc: 0, last: null, midnight: false,
+            };
+            ffUi();
+            applyRunState();
+            paint();
+            updateText();
+            writeFlowDensity(true);
+            if (ff.mode === 'chunk') ffKick();
+            say('Fast-forward to ' + dayClock(ff.target * day.dt) + '.');
+        }
+        function ffLive(real) {
+            ff.acc += real * 1000 * day.N / DAY_FF_MS;
+            const n = Math.min(Math.floor(ff.acc), ff.target - day.k);
+            ff.acc -= Math.floor(ff.acc);
+            for (let i = 0; i < n; i++) dayStep();
+            if (day.k >= ff.target) { ffStop('landed'); return; }
+            ff.textAcc += real;
+            if (ff.textAcc >= 0.2) { ff.textAcc = 0; ffProgress(); paintDay(); }
+        }
+        // The words at 5 Hz while the live trend holds, and its data-sample
+        // hook with them, so a test or the profiler can see the count move.
+        function ffProgress() {
+            canvas.setAttribute('data-sample', String(daySamples));
+            updateText();
+        }
+        function ffKick() {
+            if (ff && ff.mode === 'chunk' && !ffRaf && !dayHeld()) ffRaf = requestAnimationFrame(ffChunk);
+        }
+        function ffChunk(ts) {
+            ffRaf = 0;
+            if (!ff || ff.mode !== 'chunk' || dayHeld()) return;   // held: applyRunState kicks it again
+            const n = Math.min(DAY_FF_CHUNK, ff.target - day.k);
+            for (let i = 0; i < n; i++) dayStep();
+            if (day.k >= ff.target) { ffStop('landed'); return; }
+            if (ff.last === null || ts - ff.last >= 200) { ff.last = ts; ffProgress(); }
+            ffRaf = requestAnimationFrame(ffChunk);
+        }
+        // Stop (a second press, Pause or Run, or the landing): the same
+        // sample count and building clock carry on at loop pace, no restart.
+        function ffStop(how) {
+            const f = ff;
+            ffEnd();
+            if (!f) return;
+            lastTs = null; acc = 0; textCount = 0;
+            updateScene(0);
+            paint();
+            paintDay();
+            updateText();
+            writeFlowDensity(true);
+            let text = 'Fast-forward stopped at ' + dayClock(hist.at(hist.size - 1).t) + '.';
+            if (how === 'landed') text += ' ' + cap(dayNextWords()) + '.';
+            if (f.midnight) text += " The day's trend started again at midnight.";
+            if (!dayHeld()) say(text);
+        }
+        // Drop a fast-forward without a word (a restart or the day off).
+        function ffEnd() {
+            ff = null;
+            if (ffRaf) { cancelAnimationFrame(ffRaf); ffRaf = 0; }
+            ffUi();
+        }
+        function ffUi() {
+            const b = $('pid-day-ff');
+            elText('pid-day-ff-label', ff ? 'Stop fast-forward' : 'Fast-forward');
+            b.setAttribute('aria-pressed', ff ? 'true' : 'false');
+            elText('pid-speed', ff ? (ff.mode === 'chunk' ? 'fast-forward' : 'fast-forward: about a day a minute') : speedText);
         }
 
         function runNoteText() {
             if (!userPaused) return '';
+            // With the day on the run-ahead stops short at a schedule change
+            // or midnight (afterChange).
+            const ahead = dayOn
+                ? 'runs the loop up to one chart width ahead and draws the result, stopping just before 07:00, 18:00 or midnight; a change made at that stop runs on through it.'
+                : 'runs the loop one chart width ahead and draws the result.';
             return pausedAtStart
-                ? 'Paused at the start because this device asks for reduced motion; press Run to start. While it is paused, each change runs the loop one chart width ahead and draws the result.'
-                : 'Paused. Each change runs the loop one chart width ahead and draws the result.';
+                ? 'Paused at the start because this device asks for reduced motion; press Run to start. While it is paused, each change ' + ahead
+                : 'Paused. Each change ' + ahead;
         }
 
         function applyRunState() {
@@ -1312,6 +1917,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             }
             elText('pid-run', userPaused ? 'Run' : 'Pause');
             elText('pid-run-note', runNoteText());
+            ffKick();
             if (st !== was) {
                 writeFlowDensity(true);
                 if (loop) { updateText(); paint(); }
@@ -1323,8 +1929,10 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // commanded output u (it moves at once); the sensor LCD shows the
         // reading, which lags by the dead time since the plant sees the
         // delayed output — so a fast loop's valve slams while the sensor
-        // barely stirs. Geometry updates on every frame that stepped; the
-        // text faces ride the 5 Hz readout pass. The LCD shows canonical
+        // barely stirs. Geometry updates on every frame that stepped at loop
+        // pace (during fast-forward it holds until the stop, ffStop); the
+        // text faces ride the 5 Hz readout pass, which leaves them alone
+        // during fast-forward too (updateText). The LCD shows canonical
         // units (°F / in. w.c.) — this device face is illustrative.
         const PID_EQ = {
             fast:  { title: 'Duct Static',  k: 'Static',      unit: 'in.wc', actuator: 'fan' },
@@ -1393,7 +2001,8 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         function writeFlowDensity(force) {
             if (!loop) return;
             const u = loop.u;
-            const want = runState() === 'running' ? [0.2, 0.55, 1][u < 20 ? 0 : u < 55 ? 1 : 2] : IDLE_DENSITY;
+            // Fast-forward and a stopped air handler count as not running.
+            const want = runState() === 'running' && !ff && !ahuOff ? [0.2, 0.55, 1][u < 20 ? 0 : u < 55 ? 1 : 2] : IDLE_DENSITY;
             if (!force && want === flowWritten) return;
             flowWritten = want;
             const canRefresh = !!(window.FlowEngine && FlowEngine.refreshPath);
@@ -1411,7 +2020,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         function updateScene(dtReal) {
             const meta = PID_EQ[key];
             if (!meta || !loop) return;
-            const u = loop.u;
+            const u = ahuOff ? 0 : loop.u;            // a stopped air handler: 0 %
             const frac = Math.max(0, Math.min(1, u / 100));
             if (meta.actuator === 'valve') {
                 const fill = $('pid-eq-' + key + '-valve');
@@ -1615,7 +2224,8 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // Equipment changed: re-range the reset and rate sliders for the new
         // loop speed, then set the pressed tuning for the new equipment or,
         // if none is pressed, keep each thumb's fraction of its range; then
-        // restart at setpoint.
+        // restart: at setpoint with the day off; with the day on, the day
+        // again from its run-up to the landing before 07:00.
         function pidProcChanged() {
             const k = $('pid-proc').value;
             const ki = $('pid-ki'), kd = $('pid-kd');
@@ -1630,22 +2240,61 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 kd.value = (fd * PID_DMAX[k]).toFixed(2);
             }
             restartWords = 'the equipment was picked';
+            const lost = dayLost();
             startScene();
+            applyRunState();
             const chip = activePreset ? chipFor(activePreset) : null;
             say('Equipment changed. '
                 + (chip ? chip.textContent.trim() + ' set for this equipment. ' : '')
-                + 'The loop starts at its setpoint.');
+                + (dayOn ? dayStartWords() : 'The loop starts at its setpoint.' + lost));
         }
 
         // Season changed: what an equipment change does, minus the re-range
-        // (the scene's model is the same one): a fresh loop at setpoint, one
-        // chart width of history, the sliders kept, the labels swapped.
+        // (the scene's model is the same one): with the day off a fresh loop
+        // at setpoint and one chart width of history, with the day on the
+        // day again from its run-up; the sliders kept, the labels swapped.
         function pidSeasonChanged() {
             restartWords = 'the season was changed';
+            const lost = dayLost();
             startScene();
+            applyRunState();
             const se = $('pid-season');
             say('Season: ' + se.options[se.selectedIndex].textContent.trim() + '. ' + PID_SEASON[key][season].sr
-                + ' The loop starts at its setpoint.');
+                + ' ' + (dayOn ? dayStartWords() : 'The loop starts at its setpoint.' + lost));
+        }
+
+        // ── The day on and off ────────────────────────────────────────
+        // An equipment or season change to a cell with no day (the reheat
+        // coil; the radiator in summer) turns the day off; the select is
+        // then disabled with its reason (updateDayUi). Returns the words
+        // to add to the change's announcement.
+        function dayLost() {
+            if (!dayOn) return '';
+            const k = $('pid-proc').value, se = $('pid-season').value === 'summer' ? 'summer' : 'winter';
+            if (dayHas(k, se)) return '';
+            dayOn = false;
+            $('pid-day-select').value = 'off';
+            return k === 'vhigh' ? ' Day off: no day for the reheat coil.' : ' Day off: no day for the radiator in summer.';
+        }
+        // The select: Off, or On with a swing. On (or a new swing) starts
+        // the day again from the run-up; Off does what an equipment change
+        // does: a fresh loop at setpoint, one chart width of history.
+        function pidDayChanged() {
+            const on = $('pid-day-select').value !== 'off';
+            if (!on) { dayOff(); return; }
+            dayOn = true;
+            startScene();
+            applyRunState();
+            say('Day on. ' + dayStartWords());
+        }
+        function dayOff() {
+            $('pid-day-select').value = 'off';
+            if (!dayOn) return;
+            dayOn = false;
+            restartWords = 'the day was turned off';
+            startScene();
+            applyRunState();
+            say('Day off. The loop starts at its setpoint.');
         }
 
         function pidPreset(name, btn) {
@@ -1661,7 +2310,8 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // A slider moved. The step figures answer every input event. While
         // the loop runs (or is held) the tuning applies at once; while paused
         // it applies on `change` (release, or each keyboard step), which then
-        // runs one chart width ahead.
+        // runs one chart width ahead (with the day on, up to one, stopping
+        // before a schedule change or midnight: afterChange).
         // Moving a slider un-presses the tuning chips: the numbers are no
         // longer a named tuning's (codebase-issues #374).
         function sliderInput() {
@@ -1681,6 +2331,16 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
 
         $('pid-proc').addEventListener('change', pidProcChanged);
         $('pid-season').addEventListener('change', pidSeasonChanged);
+        $('pid-day-select').addEventListener('change', pidDayChanged);
+        // The button sits in the panel dayOff hides: focus goes to the Day
+        // select, or to the settings fold's summary while the fold is closed,
+        // so a keyboard reader is not dropped back to the top of the page.
+        $('pid-day-off').addEventListener('click', () => {
+            dayOff();
+            const fold = $('pid-settings');
+            (fold.open ? $('pid-day-select') : fold.querySelector('summary')).focus({ preventScroll: false });
+        });
+        $('pid-day-ff').addEventListener('click', ffPress);
         $('pid-conv').addEventListener('change', () => {
             const { Kc, rep, rate } = readSliders();
             updatePidLabels(Kc, rep, rate);
@@ -1699,6 +2359,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         $('pid-sp-up').addEventListener('click', () => changeSp(+1));
         $('pid-sp-down').addEventListener('click', () => changeSp(-1));
         $('pid-run').addEventListener('click', () => {
+            if (ff) ffStop('pressed');               // Pause (or Run) stops a fast-forward
             userPaused = !userPaused;
             pausedAtStart = false;
             // A slider dragged while paused applies on release; catch a
@@ -1709,12 +2370,14 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         });
         // Sensor noise changes the instrument, not the loop: no tick, and the
         // since-readout carries on. While paused, the release runs one chart
-        // width ahead so the new noise is drawn.
+        // width ahead (with the day on, up to one: afterChange) so the new
+        // noise is drawn.
         $('pid-noise').addEventListener('input', () => {
             const stop = parseInt($('pid-noise').value, 10);
             if (!(stop >= 0 && stop < NOISE_NAMES.length) || stop === noiseStop) return;
             noiseStop = stop;
-            loop.setNoise(pidNoiseSpec(key, noiseStop));
+            if (dayOn) day.setNoise(pidNoiseSpec(key, noiseStop));   // running, parked and next
+            else loop.setNoise(pidNoiseSpec(key, noiseStop));
             updateNoiseText();
         });
         $('pid-noise').addEventListener('change', () => {
@@ -1740,6 +2403,15 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 offScreen = !entries[entries.length - 1].isIntersecting;
                 applyRunState();
             }, { threshold: 0 }).observe(simEl);
+            // The day's panel: the run holds at the landing until it has
+            // been on screen once since the day was turned on.
+            new IntersectionObserver(entries => {
+                dayPanelVisible = entries[entries.length - 1].isIntersecting;
+                if (dayPanelVisible && dayOn && !daySeen) {
+                    daySeen = true;
+                    applyRunState();
+                }
+            }, { threshold: 0 }).observe($('pid-day'));
         }
 
         // ── Init ──
@@ -1756,21 +2428,23 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         runStartCalc();
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(paint);
 
-        // Resize repaints the trend (drawPidStrip sizes its own buffer),
-        // coalesced to one per frame (codebase-issues #90).
+        // Resize repaints the trends (drawPidStrip and drawPidDay size their
+        // own buffers), coalesced to one per frame (codebase-issues #90).
         let resizeRaf = 0;
         window.addEventListener('resize', () => {
             if (resizeRaf) return;
             resizeRaf = requestAnimationFrame(() => {
                 resizeRaf = 0;
                 paint();
+                paintDay();
             });
         });
-        // The trend reads theme tokens at draw time — re-read and repaint on
+        // The trends read theme tokens at draw time — re-read and repaint on
         // a theme flip (theme.js broadcasts 'themechange').
         document.addEventListener('themechange', () => {
             readTokens();
             paint();
+            paintDay();
         });
         // The loop runs in canonical units, so a units flip only reformats:
         // the step error, the absolutes and deltas in the readouts, the
@@ -1781,9 +2455,11 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 updateStepState();
             }
             updateUnitText();
+            updateDayUi();
             updateUpsetUi();
             updateText();
             paint();
+            paintDay();
         });
     })();
 </script>

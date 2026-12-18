@@ -637,6 +637,78 @@ const MANIFEST = [
             + 'should read near the reduced-motion control and report zero particles.',
     },
     {
+        id: 'pid-tuner-day',
+        path: '/simulators/pid-tuner.html',
+        label: 'simulators/pid-tuner.html (day on)',
+        motion: 'moving',
+        // Turn the day on (20 °F swing, the default valve), show its panel
+        // once so the run is not held at the landing, then fast-forward a
+        // few seconds into the occupied morning, so the measured window is
+        // the loop at loop pace with the air handler running.
+        action: async (page) => {
+            await page.click('#pid-settings > summary');
+            await page.selectOption('#pid-day-select', '20');
+            await page.evaluate(() => document.getElementById('pid-day')
+                .scrollIntoView({ block: 'center', behavior: 'instant' }));
+            await page.waitForSelector('#pid-sim[data-run="running"]', { timeout: 5000 });
+            await page.click('#pid-day-ff');
+            await sleep(page, 3000);
+            await page.click('#pid-day-ff');
+            await page.evaluate(() => document.querySelector('.pid-eq-scene-host')
+                .scrollIntoView({ block: 'center', behavior: 'instant' }));
+            await page.waitForSelector('#pid-sim[data-run="running"]', { timeout: 5000 });
+        },
+        assert: async (page) => {
+            const n0 = Number(await page.getAttribute('#pid-canvas', 'data-sample'));
+            await sleep(page, 1000);
+            const n1 = Number(await page.getAttribute('#pid-canvas', 'data-sample'));
+            return n1 - n0 >= 20 ? null : `day loop not running (data-sample ${n0} → ${n1} over 1 s)`;
+        },
+        scrollTo: '.pid-eq-scene-host',
+        why: 'The tuner with the day in the building on, at loop pace: the pid-tuner '
+            + 'row\'s work plus the day driver\'s step, a one-minute bin update per sample '
+            + 'and the day trend\'s repaint with the readouts. Compare its fps with the '
+            + 'pid-tuner row IN THE SAME RUN, at 1280x800 and 390x844.',
+    },
+    {
+        id: 'pid-tuner-day-ff',
+        path: '/simulators/pid-tuner.html',
+        label: 'simulators/pid-tuner.html (day fast-forward)',
+        motion: 'moving',
+        // The day on as above, then Fast-forward, pressed again from the
+        // page itself whenever it lands (07:00 and 18:00 each stop it), so
+        // the whole window is fast-forward.
+        action: async (page) => {
+            await page.click('#pid-settings > summary');
+            await page.selectOption('#pid-day-select', '20');
+            await page.evaluate(() => document.getElementById('pid-day')
+                .scrollIntoView({ block: 'center', behavior: 'instant' }));
+            await page.waitForSelector('#pid-sim[data-run="running"]', { timeout: 5000 });
+            await page.evaluate(() => {
+                const btn = document.getElementById('pid-day-ff');
+                new MutationObserver(() => {
+                    if (btn.getAttribute('aria-pressed') === 'false') btn.click();
+                }).observe(btn, { attributes: true, attributeFilter: ['aria-pressed'] });
+                btn.click();
+            });
+            await page.evaluate(() => document.querySelector('.pid-eq-scene-host')
+                .scrollIntoView({ block: 'center', behavior: 'instant' }));
+        },
+        assert: async (page) => {
+            const n0 = Number(await page.getAttribute('#pid-canvas', 'data-sample'));
+            await sleep(page, 1000);
+            const n1 = Number(await page.getAttribute('#pid-canvas', 'data-sample'));
+            return n1 - n0 >= 1000 ? null : `fast-forward not running (data-sample ${n0} → ${n1} over 1 s)`;
+        },
+        scrollTo: '.pid-eq-scene-host',
+        why: 'The day\'s fast-forward on the default valve (1,800 samples a second): '
+            + 'the stepping plus the day trend at 5 Hz, with the live trend held. The '
+            + 'page\'s own flow pools idle during fast-forward, so below 1240 px (gutter '
+            + 'hidden) the "moving" verdict reads dead falsely, as on the paused row; the '
+            + 'data-sample assert is this row\'s liveness. Compare its fps with the '
+            + 'pid-tuner row IN THE SAME RUN.',
+    },
+    {
         id: 'signal-scaling-reduced-motion',
         path: '/tools/signal-scaling.html',
         label: 'tools/signal-scaling.html (reduced-motion)',

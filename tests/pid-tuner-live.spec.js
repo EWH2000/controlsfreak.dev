@@ -426,16 +426,16 @@ test('Simulator settings: closed, summarised, and Parameter Style still relabels
     await open(page);
     expect(await page.locator('#pid-settings').getAttribute('open')).toBeNull();
     await expect(page.locator('#pid-settings-state'))
-        .toHaveText('sensor noise: Typical · style: Gain · Reset · Rate (field) · season: Winter');
+        .toHaveText('sensor noise: Typical · style: Gain · Reset · Rate (field) · season: Winter · day: off');
     await page.click('#pid-settings > summary');
     const kiBefore = await page.locator('#pid-ki-lbl').textContent();
     await page.selectOption('#pid-conv', 'timeSec');
     await expect(page.locator('#pid-ki-lbl')).not.toHaveText(kiBefore);
     await expect(page.locator('#pid-ki-lbl')).toHaveText('Integral time (Ti, s)');
     await expect(page.locator('#pid-sg-ti-lbl')).toHaveText('Integral time (Ti, s)');
-    await expect(page.locator('#pid-settings-state')).toHaveText(/Gain · Ti · Td \(seconds\) · season: Winter$/);
+    await expect(page.locator('#pid-settings-state')).toHaveText(/Gain · Ti · Td \(seconds\) · season: Winter · day: off$/);
     await page.selectOption('#pid-season', 'summer');
-    await expect(page.locator('#pid-settings-state')).toHaveText(/Gain · Ti · Td \(seconds\) · season: Summer$/);
+    await expect(page.locator('#pid-settings-state')).toHaveText(/Gain · Ti · Td \(seconds\) · season: Summer · day: off$/);
     expect(errors).toEqual([]);
 });
 
@@ -729,12 +729,12 @@ test('the season: after a history visit the select and the page agree, on Winter
     const errors = watchErrors(page);
     await open(page);
     await setSeason(page, 'summer');
-    await expect(page.locator('#pid-settings-state')).toHaveText(/ · season: Summer$/);
+    await expect(page.locator('#pid-settings-state')).toHaveText(/ · season: Summer · day: off$/);
     await page.evaluate(() => { window.pidBeforeLeaving = true; });
     await page.goto('/');
     await page.goBack();
     expect(await page.evaluate(() => window.pidBeforeLeaving), 'the page ran again').toBeUndefined();
-    await expect(page.locator('#pid-settings-state')).toHaveText(/ · season: Winter$/);
+    await expect(page.locator('#pid-settings-state')).toHaveText(/ · season: Winter · day: off$/);
     await expect(page.locator('#pid-season')).toHaveValue('winter');
     await expect(page.locator('#pid-eq-act-med')).toHaveText('hot water · reverse-acting');
     await expect(page.locator('#pid-eq-action')).toHaveText('Winter: hot water, reverse-acting.');
@@ -755,7 +755,7 @@ test('Summer on the 2-way valve: 55 °F, and Add load warms the air so the outpu
     });
     await setNoise(page, 0);
     await setSeason(page, 'summer');
-    await expect(page.locator('#pid-settings-state')).toHaveText(/ · season: Summer$/);
+    await expect(page.locator('#pid-settings-state')).toHaveText(/ · season: Summer · day: off$/);
     await expect(page.locator('#pid-now-sp')).toHaveText('55.0 °F');
     await expect(page.locator('#pid-now-pv')).toHaveText('55.0 °F');
     await expect(page.locator('#pid-now-out')).toHaveText('62.5 %');

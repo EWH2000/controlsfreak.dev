@@ -30,8 +30,8 @@
 // Step-from-rest settling rule (pidSettleHeld). What does NOT live here:
 // anything that touches the DOM or the units toggle — slider wiring, the
 // canvas drawing, the unit-aware readout formatting. Canvas drawing lives
-// in /scripts/pid-chart.js (the step-response chart) and
-// /scripts/pid-strip.js (the tuner's trend);
+// in /scripts/pid-chart.js (the step-response chart), /scripts/pid-strip.js
+// (the tuner's trend) and /scripts/pid-day.js (the tuner's day trend);
 // per-page slider/preset glue stays on the page that hosts the sim
 // (today: simulators/pid-tuner.html and education/pid-basics.html).
 //
@@ -389,7 +389,8 @@ function createPidLoop(proc, opts) {
 
 // ── "Since the last change" (the tuner only) ──────────────────────────
 // The two readouts that count from the last load, setpoint or tuning
-// change, judged on the TRUE process (only a simulator can see it; a
+// change (and, with the tuner's day on, from the schedule's 07:00 and
+// 18:00), judged on the TRUE process (only a simulator can see it; a
 // verdict on a noisy reading would flap).
 //
 //   createPidSince(proc, dt) → s

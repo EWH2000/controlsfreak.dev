@@ -16246,6 +16246,20 @@ spec that follows one deep link and asserts the target's top is below
 the nav's bottom. `styles.css` change, so it carries a version bump and
 the full suite. Open.
 
+*Added 2026-12-18, from the final read of the tuner's day:* the nav's
+height does not differ only below 620 px. Measured on the built
+`simulators/pid-tuner.html`, its bottom edge sits at about 55 px at
+390 px wide (67 px with touch emulation), at 146 to 203 px between
+about 621 and 1220 px wide, where the link bar wraps to two or three
+rows (180 px on a phone held sideways, 844 × 390 with touch emulation),
+at about 90 px from about 1220 px, where the links fit on one row below
+the brand (108 px with touch emulation at 1280 px), and at 58 px from
+about 1425 px, where brand and links share one row. One fixed
+`scroll-padding-top` cannot be right at every width, so the fix has to
+read the nav's height. That page now carries a page-local
+`scroll-margin-top: 6rem` on the day's panel, which clears the nav only
+where the nav is shorter than 96 px.
+
 ### 340. The PID tuner's duct-static scene does not hunt on gain or reset, and its presets do not behave as named *(measured 2026-11-27 while checking the duct-static ruling — rulings §21.2)*
 
 `education/duct-static-control.html` teaches that the duct-static loop
@@ -19224,3 +19238,97 @@ pins "-7.7 °F" as the page prints it today.
 the number. **Fix shape:** print U+2212 in `formatPidDelta` and update
 the pins that expect the hyphen. The script is shared by the two pages
 above, so both want checking. Open, LOW.
+
+### 382. README's list of shared scripts has no entry for `pid-season.js` *(noticed 2026-12-18 while adding `pid-day.js` to that list; LOW, older than the day)*
+
+`README.md`, the shared-scripts list under the repo tour: it has a
+bullet each for `pid-engine.js`, `pid-chart.js`, `pid-strip.js` and,
+since the tuner's day in the building, `pid-day.js`, but none for
+`pid-season.js`, which `simulators/pid-tuner.html` has loaded since the
+Summer / Winter switch. A reader taking the list as the set of PID
+scripts misses the one that says what each equipment's loop is in each
+season, the action it is labelled with, and the summer 2-way valve's
+display transform.
+
+**Why it matters:** the tour's script list is one entry short for the
+tuner. **Fix shape:** one bullet for `pid-season.js`, written from that
+file's own header. Open, LOW.
+
+### 383. The tuner's day: the radiator's night setback takes away almost all of its heat *(noticed 2026-12-18 by a blind reviewer of the tuner's day in the building; MEDIUM, the day's model)*
+
+`scripts/pid-day.js` runs the radiator's night on the engine's own
+`slow` scene, whose process gain (`kproc: 1.6 * 7 / 100`, 0.112 °F per %
+of output) spans 11.2 °F over the whole valve. The day's load enters as
+a disturbance that does not depend on the setpoint in force, so the
+10 °F setback alone is worth about 89 % of output, and the valve holds
+the 62 °F setback at a small part of what 72 °F needs. Measured on a
+watched night (Decent PI, Perfect noise, 03:00 to 07:00): at most 0.7 %
+output at the 20 °F swing, 8.2 % at 30 °F and 12.0 % at 35 °F, while
+the steady need to hold 72 °F at those same moments is 90.0, 97.5 and
+101.2 %. A room's heat loss goes with the indoor-to-outdoor difference,
+so holding 62 °F against 20 °F outside takes about (62 − 20) /
+(72 − 20), roughly 81 %, of the heat that holds 72 °F against it. The
+page now says so in its About the day fold: "In this model the setback
+takes away almost all of the radiator's heat; a real room on a cold
+night still needs most of its daytime heat to hold the setback."
+
+**Why it matters:** on a night of the 20 °F swing the day trend shows
+the valve near 0 % for hours, which a new tech can read as normal for
+a set-back room. **Fix shape:** a night term in the driver, sized so that
+holding the setback needs about (setback − outdoor) / (occupied −
+outdoor) of the night's need at the occupied setpoint. Check before
+shipping that the 07:00 recovery is still the controller's work: with
+the engine's fixed gain, a load that depends on the setpoint drops at
+07:00 and can carry the room most of the way back up by itself. The
+engine's gain itself is out of reach, because it is also the day-off
+page's. The question for the owner: what valve position holds a
+radiator room set back to 62 °F on a 20 °F night, against what it needs
+at 72 °F on that cold morning? Open, MEDIUM.
+
+### 384. On a phone narrower than about 390 px, pressing Fast-forward moves the tuner's day panel 28 px down *(noticed 2026-12-18 by the reader of the day's final head; LOW, the day's own)*
+
+`simulators/pid-tuner.html`: while a fast-forward started from a running
+loop is under way, `#pid-speed` reads "fast-forward: about a day a
+minute", which is longer than the "shown at N× real time" it replaces
+(from Paused or under reduced motion it reads "fast-forward"). At 360 px
+wide that wraps the Pause button and the speed text (`.pid-run-group`)
+from one row to two (22.4 to 50.4 px tall; the chart bar goes from 73.4
+to 101.4 px), so everything under the live trend moves 28 px down, the
+day's panel and its Fast-forward button included: the button slides away
+from the finger that pressed it. A later reader measured the same 28 px
+at 375 px wide, and the wrap at every width up to about 388 px. At
+390 px and at 1280 px nothing moves, and `tests/pid-tuner-day.spec.js`
+checks those two widths only.
+Separately, the two buttons under the day trend wrap to two rows at
+about 370 px and below (at 375 px they share a row with 2.83 px to
+spare), which makes the panel taller there than the room the spec
+measures at 390 px.
+
+**Why it matters:** 360 and 375 px are common phone widths, and a control
+that moves when pressed is harder to press again to stop. **Fix shape:** a
+fast-forward speed text no longer than the one it replaces (the Now
+line and the button already say fast-forward), and 360 × 800 added to
+the spec's "Fast-forward moves no box" check. Open, LOW.
+
+### 385. The tuner's day reads the panel's position from the observer's last report *(noticed 2026-12-18 on the day's first test run on GitHub; LOW, the day's own)*
+
+`simulators/pid-tuner.html`: whenever the day starts or starts again
+(`startScene()` with the day on: an Equipment pick, a Season change, a
+change of the Day field), `startDay()` decides whether the day's panel
+has already been seen from `dayPanelVisible`, a flag that only the
+panel's IntersectionObserver sets. The observer reports after the
+browser's next frame, not at the scroll. So a change made between a
+scroll and that report reads the panel's old position: with the panel
+just scrolled off screen, the run goes on where it should hold at the
+landing. Two tests in `tests/pid-tuner-day.spec.js` scrolled and then
+changed at once. One of them failed on GitHub's runner on all three
+tries; its own steps, driven by a script against the built page, read
+"running" locally in some tries. Both now wait for a fresh observer's
+first report before the change (`panelReported`).
+
+**Why it matters:** little for a reader, who cannot scroll and then pick
+from a select before the next frame. A test can. **Fix shape:** in
+`startDay()`, measure the panel's rectangle against the window in place
+of reading the flag, and keep the observer for the release. When the day
+is turned on from Off the panel is still hidden at that point, so a
+hidden panel has to count as not seen. Open, LOW.
