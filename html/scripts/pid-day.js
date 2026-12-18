@@ -417,10 +417,11 @@ function pidDayReportText(state, prefix, fmt, done) {
     if (state.inK === null) {
         return head + (done ? 'never inside ' + fmt.band + ' by 18:00.' : 'not inside ' + fmt.band + ' yet.');
     }
+    const lo = state.uLo.toFixed(0), hi = state.uHi.toFixed(0);
     return head + 'inside ' + fmt.band + ' after ' + dayDur(state.inK * state.dt) + '. '
         + 'Occupied since then: outside the band ' + dayDur(state.outN * state.dt)
         + ' of ' + dayDur(state.cnt * state.dt) + ', largest ' + fmt.dist(state.maxD)
-        + ' from setpoint, output ' + state.uLo.toFixed(0) + '–' + state.uHi.toFixed(0) + ' %.';
+        + ' from setpoint, output ' + (lo === hi ? lo : lo + '–' + hi) + ' %.';
 }
 
 // ── The day's log: the bins, the report and midnight ──────────────────
@@ -498,9 +499,11 @@ function drawPidDay(canvas, bins, opts) {
     const quantity = key === 'fast' ? 'staticPressure' : 'temp';
     const U = (typeof Units !== 'undefined') ? Units : null;
     const metric = !!(U && U.current && U.current() === 'metric');
+    // A label below zero takes the typographic minus, as the page's text
+    // does.
     const abs = (q, v, decUS, decSI) => {
-        if (!U) return v.toFixed(decUS);
-        return U.display[q](v).toFixed(metric ? decSI : decUS);
+        const t = (U ? U.display[q](v) : v).toFixed(U && metric ? decSI : decUS);
+        return /^-/.test(t) && +t !== 0 ? '−' + t.slice(1) : t.replace(/^-/, '');
     };
     const unitTag = q => (U ? U.suffix[q]() : (q === 'temp' ? '°F' : 'in. w.c.'));
 
@@ -626,20 +629,23 @@ function drawPidDay(canvas, bins, opts) {
 
     // The reading and the output: each column a bar from its lowest to its
     // highest value, so the noise and any hunting show at a glance.
-    const bars = (cells, Yf, col) => {
+    // A flat column is a 1.5 px bar, kept inside its lane so an output
+    // on 0 % (the air handler off) shows above the lane's bottom edge.
+    const bars = (cells, Yf, col, y0, h) => {
         ctx.fillStyle = col;
         ctx.beginPath();
         for (let c = 0; c < cols; c++) {
             const v = cells[c];
             if (!v) continue;
             const yTop = Yf(v[1]), yLow = Yf(v[0]);
-            const thin = yLow - yTop < 1.5;
-            ctx.rect(colX(c), thin ? (yTop + yLow) / 2 - 0.75 : yTop, colW, thin ? 1.5 : yLow - yTop);
+            if (yLow - yTop >= 1.5) { ctx.rect(colX(c), yTop, colW, yLow - yTop); continue; }
+            const y = Math.max(y0 + 1, Math.min(y0 + h - 2.5, (yTop + yLow) / 2 - 0.75));
+            ctx.rect(colX(c), y, colW, 1.5);
         }
         ctx.fill();
     };
-    bars(cR, YR, C.accent);
-    bars(cU, YU, C.blue);
+    bars(cR, YR, C.accent, yR0, hR);
+    bars(cU, YU, C.blue, yU0, hU);
 
     // Change ticks: short marks at the top of the reading lane.
     for (const t of bins.ticks) {
