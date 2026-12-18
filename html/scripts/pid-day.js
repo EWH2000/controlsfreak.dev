@@ -371,26 +371,39 @@ function createPidDayBins() {
 
 // ── The day's report ──────────────────────────────────────────────────
 // How long the 07:00 start (air handler) or the morning recovery
-// (radiator) took to bring the reading inside his band, then, over the
-// occupied hours from that first entry to 18:00: the time outside the
-// band, the largest distance from setpoint, and the output's range. Read
-// on the READING, the number the controller acts on (a distance, so the
-// same shown or in engine terms). Fed one sample at a time; reset() at
-// midnight; state() is a plain copy the page keeps for Yesterday.
+// (radiator) took to bring the reading inside his band (`inK`), then,
+// over the occupied hours from the first sample at which the reading
+// reached setpoint (`atK`) to 18:00: the time outside the band, the
+// largest distance from setpoint, and the output's range. Counted from
+// the band's edge instead, "largest" was that edge on every day, about
+// the whole band even for a loop on setpoint from then on. "Reached"
+// is on or past setpoint from the side the occupied hours started on,
+// or within a twentieth of the band, which is half the last digit the
+// page shows (0.005 in. w.c., 0.05 °F): with no noise a loop tracking
+// the day's moving load can sit that close for hours without crossing.
+// Read on the READING, the number the controller acts on (a distance,
+// so the same shown or in engine terms). Fed one sample at a time;
+// reset() at midnight; state() is a plain copy the page keeps for
+// Yesterday.
 function createPidDayReport(cfg) {
     const band = cfg.band, dt = cfg.dt, K_OCC = cfg.K_OCC, K_UNOCC = cfg.K_UNOCC;
+    const near = band / 20;
     let r;
     const rep = {};
     rep.reset = function () {
-        r = { mode: cfg.mode, started: false, inK: null, cnt: 0, outN: 0, maxD: 0, uLo: Infinity, uHi: -Infinity };
+        r = {
+            mode: cfg.mode, started: false, side: 0, inK: null, atK: null,
+            cnt: 0, outN: 0, maxD: 0, uLo: Infinity, uHi: -Infinity,
+        };
     };
     rep.add = function (s) {
         if (s.kd < K_OCC || s.kd >= K_UNOCC || !s.on) return;
-        r.started = true;
-        const d = Math.abs(s.meas - s.sp);
-        if (r.inK === null) {
-            if (d > band + 1e-9) return;
-            r.inK = s.kd - K_OCC;
+        const e = s.meas - s.sp, d = Math.abs(e);
+        if (!r.started) { r.started = true; r.side = Math.sign(e); }
+        if (r.inK === null && d <= band + 1e-9) r.inK = s.kd - K_OCC;
+        if (r.atK === null) {
+            if (d > near + 1e-9 && Math.sign(e) === r.side) return;
+            r.atK = s.kd - K_OCC;
         }
         r.cnt++;
         if (d > band + 1e-9) r.outN++;
@@ -407,7 +420,7 @@ function createPidDayReport(cfg) {
 // 'Yesterday'; fmt { band: '±1 °F', dist: v → '0.99 °F', setback: '62 °F'
 // (the night setpoint, for a radiator line before 07:00) }. `done` says
 // the day's occupied hours are over, so a band never reached reads
-// "never", not "not … yet".
+// "never", not "not … yet", and a setpoint never reached "did not".
 function pidDayReportText(state, prefix, fmt, done) {
     const zone = state.mode === 'zone';
     if (!state.started) {
@@ -417,9 +430,13 @@ function pidDayReportText(state, prefix, fmt, done) {
     if (state.inK === null) {
         return head + (done ? 'never inside ' + fmt.band + ' by 18:00.' : 'not inside ' + fmt.band + ' yet.');
     }
+    const inside = head + 'inside ' + fmt.band + ' after ' + dayDur(state.inK * state.dt);
+    if (state.atK === null) {
+        return inside + (done ? '; did not reach setpoint by 18:00.' : '; not at setpoint yet.');
+    }
     const lo = state.uLo.toFixed(0), hi = state.uHi.toFixed(0);
-    return head + 'inside ' + fmt.band + ' after ' + dayDur(state.inK * state.dt) + '. '
-        + 'Occupied since then: outside the band ' + dayDur(state.outN * state.dt)
+    return inside + '. '
+        + 'Occupied since the reading reached setpoint: outside the band ' + dayDur(state.outN * state.dt)
         + ' of ' + dayDur(state.cnt * state.dt) + ', largest ' + fmt.dist(state.maxD)
         + ' from setpoint, output ' + (lo === hi ? lo : lo + '–' + hi) + ' %.';
 }

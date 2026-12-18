@@ -518,8 +518,10 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                     <summary><span class="pid-fold-title">About the day</span></summary>
                     <div class="prose-fold-body">
                         <p class="pid-note" id="pid-day-ff-note">
-                            Fast-forward runs about a day a minute. It stops by itself with half a minute to
-                            watch before the next 07:00 or 18:00.
+                            Fast-forward runs about a day a minute. While the loop is paused, or when this
+                            device asks for reduced motion, it goes straight to where it would stop. It stops
+                            by itself half a minute, at the loop's pace, before each 07:00 and 18:00 it comes
+                            to; pressed inside that last half-minute, it runs on to the next one.
                         </p>
                         <p class="pid-note">
                             At 07:00 the fan and the 2-way valve start from rest, the way Step from rest
@@ -650,8 +652,10 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 </div>
             </div>
             <!-- The day's report: how the day's start or recovery went and how
-                 the occupied hours held, rewritten each building minute;
-                 hidden with the day off. -->
+                 the occupied hours held, rewritten each building minute and
+                 whenever the reading first comes inside the band, first
+                 reaches setpoint or first leaves the band after that
+                 (updateDayText); hidden with the day off. -->
             <p class="pid-note" id="pid-day-report" hidden><span id="pid-day-today"></span><span id="pid-day-yday"></span></p>
             <!-- Throttled live region, two writers: the button echoes (150 ms
                  after a press) and the step-from-rest sentence, debounced until
@@ -1091,7 +1095,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // the run holds at the landing, so the minutes before 07:00 are not
         // spent while the reader is still in the settings fold.
         let dayOn = false, day = null, dayLog = null, ahuOff = false;
-        let sinceK = 0, daySamples = 0, daySeen = false, dayPaints = 0, reportMinute = -1;
+        let sinceK = 0, daySamples = 0, daySeen = false, dayPaints = 0, reportMinute = -1, reportPhase = '';
         const dayTicks = [];                      // change codes for the day trend's next sample
         // Fast-forward: null, or { target, mode, acc, textAcc, last,
         // midnight }. 'live' steps inside the running frame loop; 'chunk'
@@ -1629,12 +1633,16 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             elText('pid-now-sp', ahuOff ? '—' : fmtAbs(pidShow(loop.sp, mirror)));
             elText('pid-now-out', newest.u.toFixed(1) + ' %');
             // The device faces: gauge percent and the sensor LCD (the reading,
-            // in canonical units — this face is illustrative).
-            elText('pid-eq-out-pct', Math.round(newest.u) + '%');
-            const sv = $('pid-eq-sensor-v');
-            if (sv) {
-                sv.innerHTML = ahuOff ? '----'
-                    : newest.meas.toFixed(proc.dec) + '<small>' + PID_EQ[key].unit + '</small>';
+            // in canonical units — this face is illustrative). During
+            // fast-forward they hold with the rest of the picture and catch
+            // up at the stop (ffStop clears `ff` before it calls this).
+            if (!ff) {
+                elText('pid-eq-out-pct', Math.round(newest.u) + '%');
+                const sv = $('pid-eq-sensor-v');
+                if (sv) {
+                    sv.innerHTML = ahuOff ? '----'
+                        : newest.meas.toFixed(proc.dec) + '<small>' + PID_EQ[key].unit + '</small>';
+                }
             }
             if (dayOn) {
                 updateLevels();
@@ -1660,10 +1668,16 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             else if (day.mode === 'ahu') line += ' · air handler off until 07:00';
             else line += ' · set back to ' + fmtAbs(pidShow(day.spAt(kd), mirror)) + ' until 07:00';
             elText('pid-day-line', line);
-            // The report, rewritten each building minute.
+            // The report, rewritten each building minute, and at once when
+            // the reading first comes inside the band, first reaches
+            // setpoint or first leaves the band after that, so the line
+            // never lags the trend and the Since readouts by up to a minute.
+            const st = dayLog.report.state();
             const m = Math.floor(kd * day.dt / 60);
-            if (!force && m === reportMinute) return;
+            const phase = [st.started, st.inK !== null, st.atK !== null, st.outN > 0].join();
+            if (!force && m === reportMinute && phase === reportPhase) return;
             reportMinute = m;
+            reportPhase = phase;
             const fmt = {
                 band: bandWords(),
                 dist: v => deltaNum(v, key === 'fast' ? 3 : 2, 2, 0) + ' ' + pidUnit(key),
@@ -1842,7 +1856,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             const b = $('pid-day-ff');
             elText('pid-day-ff-label', ff ? 'Stop fast-forward' : 'Fast-forward');
             b.setAttribute('aria-pressed', ff ? 'true' : 'false');
-            elText('pid-speed', ff ? 'fast-forward: about a day a minute' : speedText);
+            elText('pid-speed', ff ? (ff.mode === 'chunk' ? 'fast-forward' : 'fast-forward: about a day a minute') : speedText);
         }
 
         function runNoteText() {
@@ -1850,7 +1864,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             // With the day on the run-ahead stops short at a schedule change
             // or midnight (afterChange).
             const ahead = dayOn
-                ? 'runs the loop up to one chart width ahead, stopping before 07:00, 18:00 or midnight, and draws the result.'
+                ? 'runs the loop up to one chart width ahead and draws the result, stopping just before 07:00, 18:00 or midnight; a change made at that stop runs on through it.'
                 : 'runs the loop one chart width ahead and draws the result.';
             return pausedAtStart
                 ? 'Paused at the start because this device asks for reduced motion; press Run to start. While it is paused, each change ' + ahead
@@ -2191,6 +2205,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             restartWords = 'the equipment was picked';
             const lost = dayLost();
             startScene();
+            applyRunState();
             const chip = activePreset ? chipFor(activePreset) : null;
             say('Equipment changed. '
                 + (chip ? chip.textContent.trim() + ' set for this equipment. ' : '')
@@ -2204,6 +2219,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             restartWords = 'the season was changed';
             const lost = dayLost();
             startScene();
+            applyRunState();
             const se = $('pid-season');
             say('Season: ' + se.options[se.selectedIndex].textContent.trim() + '. ' + PID_SEASON[key][season].sr
                 + ' ' + (dayOn ? dayStartWords() : 'The loop starts at its setpoint.' + lost));
@@ -2277,7 +2293,14 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         $('pid-proc').addEventListener('change', pidProcChanged);
         $('pid-season').addEventListener('change', pidSeasonChanged);
         $('pid-day-select').addEventListener('change', pidDayChanged);
-        $('pid-day-off').addEventListener('click', dayOff);
+        // The button sits in the panel dayOff hides: focus goes to the Day
+        // select, or to the settings fold's summary while the fold is closed,
+        // so a keyboard reader is not dropped back to the top of the page.
+        $('pid-day-off').addEventListener('click', () => {
+            dayOff();
+            const fold = $('pid-settings');
+            (fold.open ? $('pid-day-select') : fold.querySelector('summary')).focus({ preventScroll: false });
+        });
         $('pid-day-ff').addEventListener('click', ffPress);
         $('pid-conv').addEventListener('change', () => {
             const { Kc, rep, rate } = readSliders();

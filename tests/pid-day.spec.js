@@ -16,7 +16,9 @@
 //    and the parked one is never stepped; the 07:00 start is from rest;
 //    the radiator's setpoint drops 10 °F at 18:00 and comes back at 07:00
 //    on the exact sample.
-//  * Fast-forward's landings; midnight; the report's durations.
+//  * Fast-forward's landings; midnight; the report's durations, and where
+//    its occupied figures start (the reading at setpoint, not the band's
+//    edge).
 
 const fs   = require('node:fs');
 const path = require('node:path');
@@ -281,7 +283,8 @@ test('the air handler\'s run-up fills today from midnight with the off flag', ()
 test('the report: his band, the start, and the default day on the 2-way valve', () => {
     // Decent PI, Perfect, 20 °F, the winter valve, run from the landing to
     // 18:00 (the design's figures: inside ±1 °F after 1 min 29 s, output
-    // 35–64 % from then on, and the start on 100 % for about 11 s).
+    // 35–64 % once the reading has reached setpoint, and the start on
+    // 100 % for about 11 s).
     const d = makeDay('med', 'winter', { stop: 0 });
     const log = D.createPidDayLog({ mode: d.mode, band: D.DAY_FIELD_BAND.med, dt: d.dt, K_OCC: d.K_OCC, K_UNOCC: d.K_UNOCC });
     d.runUp(d.K_OCC - D.DAY_LAND, (s) => log.add(s, shownOf(s, null), true));
@@ -301,7 +304,33 @@ test('the report: his band, the start, and the default day on the 2-way valve', 
     expect(at100 * d.dt, 'on 100 % for about 11 s from 07:00').toBeGreaterThan(9);
     expect(at100 * d.dt).toBeLessThan(13);
     const text = D.pidDayReportText(st, 'Today', { band: '±1 °F', dist: (v) => v.toFixed(2) + ' °F' }, true);
-    expect(text).toMatch(/^Today: started at 07:00; inside ±1 °F after 1 min 29 s\. Occupied since then: outside the band 0 s of 10 h 59 min, largest 0\.\d\d °F from setpoint, output 3[456]–6[345] %\.$/);
+    expect(text).toMatch(/^Today: started at 07:00; inside ±1 °F after 1 min 29 s\. Occupied since the reading reached setpoint: outside the band 0 s of 10 h 5\d min, largest 0\.0\d °F from setpoint, output 3[456]–6[345] %\.$/);
+});
+
+test('the report\'s largest is how far the reading wandered once at setpoint, not the band\'s edge', () => {
+    // Decent PI, Perfect, 20 °F: each loop holds setpoint all day once it
+    // is there, so its largest distance is well under half the band. Read
+    // from the band's edge, the figure was about the whole band every day.
+    for (const key of ['fast', 'med', 'slow']) {
+        const d = makeDay(key, 'winter', { stop: 0 });
+        const band = D.DAY_FIELD_BAND[key];
+        const log = D.createPidDayLog({ mode: d.mode, band, dt: d.dt, K_OCC: d.K_OCC, K_UNOCC: d.K_UNOCC });
+        d.runUp(d.K_OCC - D.DAY_LAND, (s) => log.add(s, shownOf(s, null), true));
+        while (d.k < d.K_UNOCC) { const s = d.step(); log.add(s, shownOf(s, null), false); }
+        const st = log.report.state();
+        expect(st.atK, `${key}: the reading reached setpoint`).not.toBeNull();
+        expect(st.atK, `${key}: no sooner than it came inside the band`).toBeGreaterThanOrEqual(st.inK);
+        expect(st.maxD / band, `${key}: largest, as a share of the band`).toBeLessThan(0.25);
+        expect(st.outN, `${key}: never outside the band once there`).toBe(0);
+    }
+});
+
+test('the report: inside the band but not yet at setpoint says so, and "did not" once the day is over', () => {
+    const st = { mode: 'ahu', started: true, inK: 11, atK: null, dt: 0.8, cnt: 0, outN: 0, maxD: 0, uLo: Infinity, uHi: -Infinity };
+    expect(D.pidDayReportText(st, 'Today', { band: '±1 °F' }, false))
+        .toBe('Today: started at 07:00; inside ±1 °F after 9 s; not at setpoint yet.');
+    expect(D.pidDayReportText(st, 'Yesterday', { band: '±1 °F' }, true))
+        .toBe('Yesterday: started at 07:00; inside ±1 °F after 9 s; did not reach setpoint by 18:00.');
 });
 
 test('the report: the Sluggish radiator\'s recovery takes over an hour, and says so', () => {

@@ -394,6 +394,96 @@ test('Turn the day off does what the select\'s Off does', async ({ page }) => {
     await page.selectOption('#pid-day-select', '20');
     await page.selectOption('#pid-day-select', 'off');
     await expect(page.locator('#pid-now-time')).toHaveText(/^Time since the day was turned off: /);
+    // From the keyboard the button hides with its panel: focus goes to the
+    // Day select, or to the settings fold's summary while the fold is shut.
+    await page.selectOption('#pid-day-select', '20');
+    await page.focus('#pid-day-off');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#pid-day-select')).toHaveValue('off');
+    await expect(page.locator('#pid-day-select')).toBeFocused();
+    await page.selectOption('#pid-day-select', '20');
+    await page.click('#pid-settings > summary');
+    expect(await page.locator('#pid-settings').getAttribute('open')).toBeNull();
+    await page.focus('#pid-day-off');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#pid-settings > summary')).toBeFocused();
+});
+
+test('after an equipment change with the day on, the run holds at the landing until the panel is seen (phone)', async ({ browser, baseURL }) => {
+    const ctx = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    await open(page);
+    await dayOn(page);
+    await page.locator('#pid-proc').scrollIntoViewIfNeeded();
+    const where = () => page.evaluate(() => ({
+        day: document.getElementById('pid-day').getBoundingClientRect().top,
+        sim: document.getElementById('pid-sim').getBoundingClientRect(),
+        vh: innerHeight,
+    }));
+    const w = await where();
+    expect(w.day, 'the day panel is below the screen').toBeGreaterThan(w.vh);
+    expect(w.sim.top < w.vh && w.sim.bottom > 0, 'the simulator is on screen').toBe(true);
+    await page.selectOption('#pid-proc', 'fast');
+    await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'held');
+    await expect(page.locator('#pid-now-time')).toHaveText('Building time 06:58:00');
+    await page.clock.runFor(3000);
+    await expect(page.locator('#pid-now-time')).toHaveText('Building time 06:58:00');
+    await page.locator('#pid-day').scrollIntoViewIfNeeded();
+    await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'running');
+    await page.clock.runFor(1000);
+    await expect(page.locator('#pid-now-time')).not.toHaveText('Building time 06:58:00');
+    await ctx.close();
+});
+
+test('a season change that turns the day off while the run was held starts the loop again', async ({ browser, baseURL }) => {
+    const ctx = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 } });
+    const page = await ctx.newPage();
+    await open(page);
+    await page.selectOption('#pid-proc', 'slow');
+    await dayOn(page);
+    // the simulator's lower part on screen, the day's panel above it off
+    await page.evaluate(() => window.scrollBy(0, document.getElementById('pid-sim').getBoundingClientRect().bottom - 405));
+    expect(await page.evaluate(() => document.getElementById('pid-day').getBoundingClientRect().bottom)).toBeLessThan(0);
+    await page.selectOption('#pid-day-select', '30');
+    await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'held');
+    await page.selectOption('#pid-season', 'summer');
+    await expect(page.locator('#pid-day-select')).toHaveValue('off');
+    await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'running');
+    const s0 = await sample(page);
+    await page.clock.runFor(1000);
+    expect(await sample(page)).toBeGreaterThan(s0);
+    await ctx.close();
+});
+
+test('fast-forward: the picture holds, its gauge and sensor face too, and catches up at the stop', async ({ page }) => {
+    await open(page);
+    await dayOn(page);
+    await page.clock.runFor(40000);                                // past 07:00 at loop pace
+    const face = async () => [await text(page, 'pid-eq-out-pct'), await page.locator('#pid-eq-sensor-v').innerHTML()];
+    await page.click('#pid-day-ff');
+    const f0 = await face(), out0 = await text(page, 'pid-now-out');
+    await page.clock.runFor(5000);
+    expect(await text(page, 'pid-now-out'), 'the words run on').not.toBe(out0);
+    expect(await face(), 'the faces hold').toEqual(f0);
+    await page.click('#pid-day-ff');
+    const u = Number(await page.locator('#pid-canvas').getAttribute('data-u'));
+    await expect(page.locator('#pid-eq-out-pct')).toHaveText(Math.round(u) + '%');
+});
+
+test('the report follows the reading into the band and to setpoint at once, not on the next minute', async ({ page }) => {
+    // The fan, Perfect: inside ±0.1 in. w.c. a few seconds after 07:00 and
+    // at setpoint some seconds later, both inside the first minute.
+    await open(page);
+    await page.selectOption('#pid-proc', 'fast');
+    await setNoise(page, 0);
+    await dayOn(page);
+    await expect(page.locator('#pid-now-time')).toHaveText('Building time 06:58:00');
+    await page.clock.runFor(33750);                                // 2 min 15 s at 4×: 07:00:15
+    await expect(page.locator('#pid-now-time')).toHaveText(/^Building time 07:00:1\d$/);
+    await expect(page.locator('#pid-day-today')).toHaveText(/^Today: started at 07:00; inside ±0\.1 in\. w\.c\. after \d s; not at setpoint yet\.$/);
+    await page.clock.runFor(2500);                                 // 07:00:25
+    await expect(page.locator('#pid-now-time')).toHaveText(/^Building time 07:00:2\d$/);
+    await expect(page.locator('#pid-day-today')).toContainText('Occupied since the reading reached setpoint: outside the band 0 s of');
 });
 
 test('reduced motion: Fast-forward from the paused load lands with one day-trend paint, still paused', async ({ browser, baseURL }) => {
@@ -403,14 +493,21 @@ test('reduced motion: Fast-forward from the paused load lands with one day-trend
     await dayOn(page);
     await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'paused');
     // the run note says what a paused change does with the day on
-    await expect(page.locator('#pid-run-note')).toContainText('stopping before 07:00, 18:00 or midnight');
+    await expect(page.locator('#pid-run-note')).toContainText('stopping just before 07:00, 18:00 or midnight; a change made at that stop runs on through it.');
     // a flip of the media query mid-page changes nothing about the run state
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.clock.runFor(200);
     await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'paused');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const paints = Number(await page.locator('#pid-day-canvas').getAttribute('data-day-paints'));
-    await ffToLanding(page, null, 50);
+    await page.click('#pid-day-ff');
+    // from Paused it goes straight to its stop: the chart bar does not
+    // claim a day a minute
+    await expect(page.locator('#pid-speed')).toHaveText('fast-forward');
+    for (let ms = 0; await ffLabel(page) !== 'Fast-forward'; ms += 50) {
+        if (ms > 5000) throw new Error('fast-forward never landed');
+        await page.clock.runFor(50);
+    }
     expect(Number(await page.locator('#pid-day-canvas').getAttribute('data-day-paints'))).toBe(paints + 1);
     await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'paused');
     await expect(page.locator('#pid-now-time')).toHaveText('Building time 17:48:00 · paused');
@@ -419,6 +516,9 @@ test('reduced motion: Fast-forward from the paused load lands with one day-trend
     await expect(page.locator('#pid-now-time')).toHaveText('Building time 17:56:00 · paused');
     await page.click('#pid-load-sub');
     await expect(page.locator('#pid-now-time')).toHaveText('Building time 18:00:00 · paused');
+    // and a change made at that stop runs on through it, a chart width
+    await page.click('#pid-load-add');
+    await expect(page.locator('#pid-now-time')).toHaveText('Building time 18:08:00 · paused');
     await ctx.close();
 });
 

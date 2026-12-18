@@ -430,7 +430,8 @@ paired with an Education explainer for the underlying concepts.
   the afternoon sun and the people adding to it or taking from it
   where they would; a second trend shows the whole day, a report
   under the readouts says how the morning start and the occupied
-  hours went, and Fast-forward runs about a day a minute. The fan and
+  hours went, and Fast-forward runs about a day a minute (from Paused
+  or under reduced motion it goes straight to its stop). The fan and
   the 2-way valve stop at 18:00 and start from rest at 07:00; the
   radiator runs the night with its setpoint set back (no day for the
   reheat coil, or for the radiator in summer). The loop-speed numbers + a symptom → tuning-move
