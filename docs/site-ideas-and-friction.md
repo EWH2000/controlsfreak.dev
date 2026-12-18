@@ -2546,7 +2546,7 @@ hunts on Too Hot; the fan scene still has no drive ramp or box
 interaction (codebase-issues #340), and the 24-hour load cycle below is
 a mock-up on his hub, not on the site.
 
-### PID tuner — load through a 24-hour cycle *(idea, owner 2026-12-15; a mock-up on his hub since 2026-12-16, nothing on the site)*
+### PID tuner — load through a 24-hour cycle *(idea, owner 2026-12-15; a mock-up on his hub since 2026-12-16; his word for the live tuner 2026-12-17, not yet built)*
 
 His words, after poking the continuous-graph mockup: "Maybe also
 load simulation throughout a 24 hour cycle with occ, outdoor air
@@ -2566,7 +2566,40 @@ degrees, and the day waits on four questions to him: what the equipment
 does at night, the size and speed of the occupied change, how far the
 outdoor temperature moves a heating valve, and whether the season is
 fixed for each piece of equipment. Nothing of it is on the site.
-[future: the day built into the live tuner, after his answers]
+
+After seeing the mock-up he wrote on 2026-12-17 that "the idea was for
+it to go into the live tuner", and proposed one chart in place of two:
+"the live chart is building the full day one as it goes. Then when it
+hits a new day it resets and builds a new one." Ten answers followed
+(rulings section 56, where everything is quoted whole). In short: a
+fast-forward runs the same loop ahead while the day's trend fills in;
+the whole page gets a Summer / Winter switch, with each loop's action
+shown as a label; on a winter night the radiator is set back 10 °F and
+the air handler is off, and on a summer night the cooling is off; the
+equipment starts at the occupied time for now; he thinks occupancy with
+afternoon solar gain together move the load more than the weather; and
+on a cold day with about a 20-degree swing a heating valve's output
+moves "right around 30%" between the coldest hour and mid-afternoon, a
+figure he says "really depends on application". The tuner is to carry a
+note on optimal start that promises no lesson ("make a note on OSS");
+the lesson on it is the entry below.
+
+[future: the day in the live tuner, one chart and a season switch]
+
+### Optimal start — Education page *(idea, owner 2026-12-17; not built)*
+
+Asked when the equipment starts in the morning in the tuner's day, he
+chose the occupied time for now and wrote: "let's plan future lesson on
+OSS, but again, don't make the PID page promise a less not built yet."
+OSS is optimal start/stop. Of the alternative he was offered he wrote:
+"Generally fixed warm up is considered "hack work"". He asked for "a
+note on OSS that we will eventually modify to call out and link to a
+lesson on OSS", so when this lesson ships, the tuner's note on optimal
+start gains the link. Until then no page promises it. Not scoped,
+scheduled or drafted; the two places the site already names optimal
+start are `education/timers-and-delays.html` and its quiz.
+
+[future: an optimal start lesson]
 
 ### PID tuner — live process visualization + tune-it-blind spoiler *(shipped 2026-06-08)*
 *The interactive home hero sells a live loop, then links to the tuner —
@@ -7288,6 +7321,9 @@ the reply he answered, and he did not comment on any level.
     board had asked him for two rough times, a longer stop and the walk
     across a building; he withdrew the clock before answering, and they
     are no longer asked.
+    A mock-up of that level went onto his hub on 2026-12-16 (rulings
+    section 51). His answers on its lamps and its faults are in rulings
+    sections 53 and 56; nothing of it is built into the game.
 - **A failed port on the router, on Level 3: built hidden, 2026-12-03 to
   04 (PR #706).** He played Level 3's call with one whole trunk offline
   and said what he does on it. His words, what was built from them and
