@@ -1,9 +1,10 @@
 // Behaviour of the continuous PID tuner (simulators/pid-tuner.html): the
 // running loop, Pause and the holds, the load and setpoint buttons, the
-// readouts, the two closed folds, the sensor-noise adjuster, units and
-// reduced motion. The loop's arithmetic, the noise sizes and the prose
-// about the running loop are pinned engine-direct in pid-engine.spec.js;
-// the trend's history in pid-strip.spec.js.
+// readouts, the two closed folds, the sensor-noise adjuster, the season,
+// units and reduced motion. The loop's arithmetic, the noise sizes and the
+// prose about the running loop are pinned engine-direct in
+// pid-engine.spec.js; the trend's history in pid-strip.spec.js; the season
+// table and the summer valve's mirror in pid-season.spec.js.
 //
 // Ground rules:
 //  * page.clock.install() before goto puts Date.now() on a fixed day.
@@ -20,6 +21,9 @@
 //  * "Paused" tests click Pause first; then each change runs the loop
 //    exactly one chart width (600 samples) ahead and needs no clock.
 
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 const { test, expect } = require('@playwright/test');
 
 const URL = '/simulators/pid-tuner.html';
@@ -422,14 +426,16 @@ test('Simulator settings: closed, summarised, and Parameter Style still relabels
     await open(page);
     expect(await page.locator('#pid-settings').getAttribute('open')).toBeNull();
     await expect(page.locator('#pid-settings-state'))
-        .toHaveText('sensor noise: Typical · style: Gain · Reset · Rate (field)');
+        .toHaveText('sensor noise: Typical · style: Gain · Reset · Rate (field) · season: Winter');
     await page.click('#pid-settings > summary');
     const kiBefore = await page.locator('#pid-ki-lbl').textContent();
     await page.selectOption('#pid-conv', 'timeSec');
     await expect(page.locator('#pid-ki-lbl')).not.toHaveText(kiBefore);
     await expect(page.locator('#pid-ki-lbl')).toHaveText('Integral time (Ti, s)');
     await expect(page.locator('#pid-sg-ti-lbl')).toHaveText('Integral time (Ti, s)');
-    await expect(page.locator('#pid-settings-state')).toHaveText(/Gain · Ti · Td \(seconds\)$/);
+    await expect(page.locator('#pid-settings-state')).toHaveText(/Gain · Ti · Td \(seconds\) · season: Winter$/);
+    await page.selectOption('#pid-season', 'summer');
+    await expect(page.locator('#pid-settings-state')).toHaveText(/Gain · Ti · Td \(seconds\) · season: Summer$/);
     expect(errors).toEqual([]);
 });
 
@@ -615,6 +621,296 @@ test('a long run stays error-free', async ({ page }) => {
     }
     expect(errors).toEqual([]);
 });
+
+// ── The season (pid-season.js) ───────────────────────────────────────
+// The owner picked a Summer / Winter switch for the whole page, with each
+// loop's action shown as a label that follows the season and cannot be set
+// wrong (rulings section 56, question 2). Only the 2-way valve changes: in
+// summer it is the engine's loop shown reflected about 125 °F, a
+// direct-acting chilled-water loop at 55 °F (both the simulator's figures).
+
+// Each equipment × season: the caption drawn in the picture (upper-cased
+// by .pid-eq-cap) and the Equipment select's description.
+const SEASON_CELLS = {
+    winter: {
+        fast:  ['reverse-acting', 'Reverse-acting in either season.'],
+        med:   ['hot water · reverse-acting', 'Winter: hot water, reverse-acting.'],
+        slow:  ['hot water · reverse-acting', 'Hot water, reverse-acting.'],
+        vhigh: ['hot water · reverse-acting', 'Hot water, reverse-acting.'],
+    },
+    summer: {
+        fast:  ['reverse-acting', 'Reverse-acting in either season.'],
+        med:   ['chilled water · direct-acting', 'Summer: chilled water, direct-acting.'],
+        slow:  ['hot water · reverse-acting', 'Hot water, reverse-acting: a radiator only heats.'],
+        vhigh: ['hot water · reverse-acting', 'Hot water, reverse-acting: a reheat coil only heats.'],
+    },
+};
+
+async function setSeason(page, season) {
+    if (await page.locator('#pid-settings').getAttribute('open') === null) {
+        await page.click('#pid-settings > summary');
+    }
+    await page.selectOption('#pid-season', season);
+}
+
+test('the season: a Winter / Summer select in the closed settings fold, Winter at load, and no control for the action', async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    expect(await page.locator('#pid-settings').getAttribute('open')).toBeNull();
+    const se = page.locator('#pid-settings #pid-season');
+    await expect(se).toHaveValue('winter');
+    await expect(page.locator('label[for="pid-season"]')).toHaveText('Season');
+    expect(await se.locator('option').allTextContents()).toEqual(['Winter', 'Summer']);
+    // The action is a label and nothing else: no option, button, label or
+    // field anywhere on the page offers to set it.
+    const controls = await page.evaluate(() => [...document.querySelectorAll('#main select option, #main button, #main label, #main input, #main select')]
+        .map((e) => [e.tagName === 'SELECT' ? '' : e.textContent, e.getAttribute('aria-label') || '', e.getAttribute('name') || '', e.id].join(' ')));
+    expect(controls.filter((t) => /acting|direct|reverse/i.test(t))).toEqual([]);
+    expect(errors).toEqual([]);
+});
+
+test('the season: each picture names its loop\'s action, and the label follows the season', async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await expect(page.locator('#pid-proc')).toHaveAttribute('aria-describedby', 'pid-eq-action');
+    await expect(page.locator('#pid-eq-action')).toHaveClass('sr-only');
+    const sr = page.locator('#pid-sr-status');
+    for (const season of ['winter', 'summer', 'winter']) {
+        if (!(season === 'winter' && await page.locator('#pid-season').inputValue() === 'winter')) {
+            await setSeason(page, season);
+            const [, words] = SEASON_CELLS[season][await page.locator('#pid-proc').inputValue()];
+            await expect(sr).toHaveText(`Season: ${season === 'summer' ? 'Summer' : 'Winter'}. ${words}`);
+        }
+        for (const key of ['fast', 'med', 'slow', 'vhigh']) {
+            await page.selectOption('#pid-proc', key);
+            const [cap, words] = SEASON_CELLS[season][key];
+            const at = `${season} ${key}`;
+            const caption = page.locator(`#pid-eq-scene-${key} #pid-eq-act-${key}`);
+            await expect(caption, at).toBeVisible();
+            await expect(caption, at).toHaveText(cap);
+            await expect(caption, at).toHaveCSS('text-transform', 'uppercase');
+            await expect(page.locator('#pid-eq-action'), at).toHaveText(words);
+        }
+    }
+    expect(errors).toEqual([]);
+});
+
+test('Summer on the 2-way valve: 55 °F, and Add load warms the air so the output rises', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    await page.evaluate(() => {
+        const draw = window.drawPidStrip;
+        window.drawPidStrip = function (canvas, hist) {
+            window.pidHistSeen = hist;
+            return draw.apply(this, arguments);
+        };
+    });
+    await setNoise(page, 0);
+    await setSeason(page, 'summer');
+    await expect(page.locator('#pid-settings-state')).toHaveText(/ · season: Summer$/);
+    await expect(page.locator('#pid-now-sp')).toHaveText('55.0 °F');
+    await expect(page.locator('#pid-now-pv')).toHaveText('55.0 °F');
+    await expect(page.locator('#pid-now-out')).toHaveText('62.5 %');
+    await expect(page.locator('#pid-sp-level')).toHaveText('Setpoint 55.0 °F (as started) · one nudge = 1.5 °F');
+    await expect(page.locator('#pid-load-what')).toHaveText('More load = warmer air onto the coil.');
+    await expect(page.locator('#pid-loop-detail')).toContainText('process gain K ≈ −0.48 (cooling: the reading falls as the output rises; the tunings use its size).');
+
+    // Add load: warmer air onto the coil. The reading climbs above setpoint
+    // while the output rises to carry it (measured: a 55.73 °F peak, the
+    // output 62.5 → 72.5 %), then the loop brings it back.
+    const n = await sample(page);
+    await page.click('#pid-load-add');
+    expect(await sample(page), 'one chart width ahead').toBe(n + 600);
+    const h = await page.evaluate(() => {
+        const hist = window.pidHistSeen, out = [];
+        for (let i = 0; i < hist.size; i++) out.push(hist.at(i));
+        return out;
+    });
+    const peak = h.reduce((a, s) => (s.meas > a.meas ? s : a), h[0]);
+    expect(peak.meas, 'the reading climbs above setpoint').toBeGreaterThan(55.5);
+    expect(peak.u, 'while the output is above where it started').toBeGreaterThan(62.5);
+    expect(h[h.length - 1].u, 'and the output settles higher').toBeGreaterThan(72);
+    expect(h.every((s) => s.sp === 55), 'the setpoint drawn is the shown one').toBe(true);
+    await expect(page.locator('#pid-now-out')).toHaveText('72.5 %');
+
+    // Raise setpoint raises the shown setpoint.
+    await page.click('#pid-sp-up');
+    await expect(page.locator('#pid-now-sp')).toHaveText('56.5 °F');
+    await expect(page.locator('#pid-sp-level')).toHaveText('Setpoint 56.5 °F (+1.5) · limit');
+
+    // The step from rest's error is SP − PV as shown: with reset off a
+    // heating valve stops short below setpoint (+) and a chilled-water one
+    // short above it (−).
+    await page.locator('#pid-ki').evaluate((el) => { el.value = '0'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.locator('#pid-kc').evaluate((el) => { el.value = '2'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await expect(page.locator('#pid-err')).toHaveText('-7.7 °F');
+    await setSeason(page, 'winter');
+    await expect(page.locator('#pid-err')).toHaveText('+7.7 °F');
+    await expect(page.locator('#pid-loop-detail')).toContainText('process gain K ≈ 0.48. ');
+    expect(errors).toEqual([]);
+});
+
+test('Summer in metric: the 55 °F setpoint reads 12.8 °C', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.addInitScript(() => localStorage.setItem('cf_units', 'metric'));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    await setSeason(page, 'summer');
+    await expect(page.locator('#pid-now-sp')).toHaveText('12.8 °C');
+    await expect(page.locator('#pid-sp-level')).toHaveText('Setpoint 12.8 °C (as started) · one nudge = 0.8 °C');
+    await expect(page.locator('#pid-season-note')).toContainText('at 12.8 °C with chilled water');
+    await expect(page.locator('#pid-season-note')).not.toContainText('°F');
+    expect(errors).toEqual([]);
+});
+
+// The replay. The page and a Node run of the same engine, seeded with the
+// page's own seed, take the same five paused changes; after each, the
+// page's newest reading and output (data-meas, data-u: full precision, as
+// the page shows them) must equal Node's as strings. One displayed reading
+// would not do: it misses a loop whose random stream is one draw off about
+// nine times in ten, where these five checkpoints miss none in a thousand
+// seeds on the valve or the fan (measured for the season's design). In
+// winter that makes the page's loop main's loop to the bit; in summer the
+// valve's shown reading is 125 − the engine's.
+function loadEngine() {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'html', 'scripts', 'pid-engine.js'), 'utf8');
+    return vm.runInNewContext(src + '\n; ({ PID_PROC, pidNoiseSpec, pidRandom, createPidLoop })', {});
+}
+
+async function slidersNow(page) {
+    return {
+        Kc: parseFloat(await page.locator('#pid-kc').inputValue()),
+        rep: parseFloat(await page.locator('#pid-ki').inputValue()),
+        rate: parseFloat(await page.locator('#pid-kd').inputValue()),
+    };
+}
+
+for (const [label, key, season] of [
+    ['Winter, the 2-way valve', 'med', 'winter'],
+    ['Winter, the fan', 'fast', 'winter'],
+    ['Summer, the 2-way valve', 'med', 'summer'],
+]) {
+    test(`the replay: ${label} is the engine's loop to the bit through five changes`, async ({ page }) => {
+        const errors = watchErrors(page);
+        const E = loadEngine();
+        const mirror = season === 'summer' ? 125 : null;
+        // The page loads in Winter; the mirror applies from the season change.
+        let inForce = null;
+        const shown = (v) => (inForce === null ? v : inForce - v);
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await open(page);
+        await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'paused');
+        const seed = Number(await page.locator('#pid-canvas').getAttribute('data-seed'));
+        expect(Number.isInteger(seed) && seed > 0, 'the page says which seed it drew').toBe(true);
+        const random = E.pidRandom(seed);
+
+        // A scene as startScene makes it: a loop settled at setpoint under
+        // the sliders' tuning at Typical, and one chart width of prefill.
+        let L = null;
+        const scene = async (k) => {
+            const t = await slidersNow(page);
+            L = E.createPidLoop(E.PID_PROC[k], { random });
+            L.Kc = t.Kc; L.rep = t.rep; L.rate = t.rate;
+            L.setNoise(E.pidNoiseSpec(k, 2));
+            L.loadPct = 0;
+            L.settleAt(E.PID_PROC[k].sp);
+            for (let i = 0; i <= 600; i++) L.step();
+        };
+        const same = async (at) => {
+            const c = page.locator('#pid-canvas');
+            expect(await c.getAttribute('data-sample'), at).toBe(String(L.n));
+            expect(await c.getAttribute('data-meas'), at + ': the reading').toBe(String(shown(L.meas)));
+            expect(await c.getAttribute('data-u'), at + ': the output').toBe(String(L.u));
+        };
+        await scene('med');                          // the page's load
+        await same('at load');
+        if (key !== 'med') {
+            await page.selectOption('#pid-proc', key);
+            await scene(key);
+            await same('after the equipment change');
+        }
+        if (season === 'summer') {
+            await setSeason(page, 'summer');
+            await scene(key);                        // the season's restart
+            inForce = mirror;
+            await same('after the season change');
+        }
+        const proc = E.PID_PROC[key];
+        const changes = [
+            ['Load +', () => page.click('#pid-load-add'), () => { L.loadPct = 10; }],
+            // One nudge of 10 % of the scene's step, in shown terms.
+            ['Setpoint ▲', () => page.click('#pid-sp-up'), () => {
+                L.sp = mirror === null
+                    ? proc.sp + 0.1 * (proc.sp - proc.bias)
+                    : mirror - ((mirror - proc.sp) + 0.1 * (proc.sp - proc.bias));
+            }],
+            ['Aggressive', () => page.click('#pid-preset-aggr'), async () => {
+                const t = await slidersNow(page);
+                L.Kc = t.Kc; L.rep = t.rep; L.rate = t.rate;
+            }],
+            ['noise to Noisy', () => setNoise(page, 3), () => { L.setNoise(E.pidNoiseSpec(key, 3)); }],
+            ['Load −', () => page.click('#pid-load-sub'), () => { L.loadPct = 0; }],
+        ];
+        for (const [name, onPage, inNode] of changes) {
+            await onPage();
+            await inNode();
+            for (let i = 0; i < 600; i++) L.step();
+            await same('after ' + name);
+        }
+        expect(L.n).toBe(601 + 5 * 600);
+        expect(errors).toEqual([]);
+    });
+}
+
+// His first screen does not move with the season. The five tops below were
+// measured on main (d8b28e2) before the season existed, in this spec's own
+// browser: dark theme, US units, open(), after the fonts and the card's
+// entrance animation have finished. They must hold to half a pixel in
+// Winter and in Summer, at a laptop's 1280 × 800 and a phone's 390 × 844
+// (with touch as well: the touch floor makes rows taller).
+const FIRST_SCREEN_SELECTORS = ['#pid-canvas', '.pid-controls', '.pid-upset', '#pid-step', '#pid-settings'];
+const FIRST_SCREEN_TOPS = [
+    { w: 1280, h: 800, touch: false, tops: [653.5, 1083, 1159.765625, 1473.15625, 1512.953125] },
+    { w: 390, h: 844, touch: false, tops: [1002.75, 1485.71875, 1716.015625, 2413.46875, 2497.109375] },
+    { w: 390, h: 844, touch: true, tops: [1064.21875, 1568.8125, 1919.109375, 2659.8125, 2743.453125] },
+];
+
+for (const at of FIRST_SCREEN_TOPS) {
+    test(`the first screen holds in both seasons at ${at.w} × ${at.h}${at.touch ? ', touch' : ''}`, async ({ browser, baseURL }) => {
+        const context = await browser.newContext({
+            baseURL, viewport: { width: at.w, height: at.h }, colorScheme: 'dark',
+            ...(at.touch ? { isMobile: true, hasTouch: true } : {}),
+        });
+        try {
+            const page = await context.newPage();
+            const errors = watchErrors(page);
+            await open(page);
+            await page.evaluate(() => document.fonts.ready);
+            await page.evaluate(() => Promise.all(document.getAnimations()
+                .filter((a) => a.effect && a.effect.getTiming().iterations !== Infinity)
+                .map((a) => a.finished)));
+            // Page coordinates, so opening the settings fold (which scrolls
+            // it into view) cannot move a reading.
+            const tops = () => page.evaluate((sels) => sels.map((s) => document.querySelector(s).getBoundingClientRect().top + window.scrollY), FIRST_SCREEN_SELECTORS);
+            const check = (got, season) => {
+                got.forEach((v, i) => {
+                    expect(Math.abs(v - at.tops[i]), `${season}: ${FIRST_SCREEN_SELECTORS[i]} at ${v}, main ${at.tops[i]}`).toBeLessThanOrEqual(0.5);
+                });
+            };
+            expect(await page.evaluate(() => window.scrollY)).toBe(0);
+            check(await tops(), 'Winter');
+            await setSeason(page, 'summer');
+            await page.click('#pid-settings > summary');           // and shut the fold again
+            expect(await page.locator('#pid-settings').getAttribute('open')).toBeNull();
+            await expect(page.locator('#pid-eq-act-med')).toHaveText('chilled water · direct-acting');
+            check(await tops(), 'Summer');
+            expect(errors).toEqual([]);
+        } finally {
+            await context.close();
+        }
+    });
+}
 
 // The first screen the owner picked (2026-12-16, picture C of three): a
 // one-line introduction, Equipment and the four tunings on one row, and

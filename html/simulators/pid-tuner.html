@@ -193,6 +193,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         }
         p.pid-note#pid-noise-sub { margin-top: 0.15rem; }
         p.pid-note#pid-noise-note { margin-top: 1rem; }
+        p.pid-note#pid-season-note { margin-top: 0.75rem; }
     </style>
 {% endblock %}
 
@@ -230,12 +231,17 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             <div class="form-row">
                 <div class="field">
                     <label for="pid-proc">Equipment</label>
-                    <select id="pid-proc">
+                    <select id="pid-proc" aria-describedby="pid-eq-action">
                         <option value="fast">Supply fan VFD · duct static pressure</option>
                         <option value="med" selected>2-way valve · discharge-air temp</option>
                         <option value="slow">Radiator · space temperature</option>
                         <option value="vhigh">Reheat coil · end of a long duct run</option>
                     </select>
+                    <!-- Read with the Equipment select: the loop's action in
+                         the season picked in Simulator settings, which the
+                         page writes (PID_SEASON in pid-season.js). The
+                         picture carries the same words as a caption. -->
+                    <span class="sr-only" id="pid-eq-action">Winter: hot water, reverse-acting.</span>
                 </div>
                 <div class="field" role="group" aria-labelledby="pid-preset-lbl">
                     <span id="pid-preset-lbl" class="field-label">Try a Tuning</span>
@@ -338,6 +344,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                             <path class="pid-eq-wire" d="M324,55 L324,40 L348,40"/>
                             <text class="pid-eq-cap" x="50"  y="100" text-anchor="middle">fan VFD</text>
                             <text class="pid-eq-cap" x="324" y="100" text-anchor="middle">Δp</text>
+                            <text class="pid-eq-cap" id="pid-eq-act-fast" x="352" y="16" text-anchor="end">reverse-acting</text>
                         </svg>
 
                         <!-- MED · 2-way valve · discharge-air temp (default) -->
@@ -357,6 +364,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                             <circle class="pid-eq-sensor-dot" cx="334" cy="60" r="5"/>
                             <text class="pid-eq-cap" x="109" y="92" text-anchor="middle">valve</text>
                             <text class="pid-eq-cap" x="215" y="92" text-anchor="middle">coil</text>
+                            <text class="pid-eq-cap" id="pid-eq-act-med" x="352" y="16" text-anchor="end">hot water · reverse-acting</text>
                         </svg>
 
                         <!-- SLOW · radiator · space temp -->
@@ -377,6 +385,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                             <text class="pid-eq-cap" x="109" y="104" text-anchor="middle">valve</text>
                             <text class="pid-eq-cap" x="219" y="104" text-anchor="middle">radiator</text>
                             <text class="pid-eq-cap" x="318" y="104" text-anchor="middle">zone</text>
+                            <text class="pid-eq-cap" id="pid-eq-act-slow" x="352" y="16" text-anchor="end">hot water · reverse-acting</text>
                         </svg>
 
                         <!-- VHIGH · reheat at the end of a long run (dead-time heavy) -->
@@ -395,6 +404,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                             <circle class="pid-eq-sensor-dot" cx="330" cy="60" r="5"/>
                             <text class="pid-eq-cap" x="67"  y="92" text-anchor="middle">reheat</text>
                             <text class="pid-eq-cap" x="225" y="44" text-anchor="middle">long run · dead time</text>
+                            <text class="pid-eq-cap" id="pid-eq-act-vhigh" x="352" y="16" text-anchor="end">hot water · reverse-acting</text>
                         </svg>
 
                     </div>
@@ -568,18 +578,18 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         is the same loop already at setpoint, answering smaller changes, and a tuning can
                         overshoot more there than from rest. Aggressive shows it with the noise at
                         Perfect and the load as the scene starts: a nudge leaves the output off its
-                        limits, while the step from rest holds it at a limit for part of the climb, and
+                        limits, while the step from rest holds it at a limit for part of the way, and
                         reset waits while it is there.
                     </p>
                 </div>
             </details>
 
-            <!-- ── Simulator settings ── the sensor-noise adjuster and
-                 Parameter Style, tucked away so the first screen stays simple.
-                 Closed by default, no stored state; the summary shows both
-                 current values. -->
+            <!-- ── Simulator settings ── the sensor-noise adjuster,
+                 Parameter Style and the season, tucked away so the first
+                 screen stays simple. Closed by default, no stored state; the
+                 summary shows all three current values. -->
             <details class="prose-fold" id="pid-settings">
-                <summary><span class="pid-fold-title">Simulator settings</span><span id="pid-settings-state">sensor noise: Typical · style: Gain · Reset · Rate (field)</span></summary>
+                <summary><span class="pid-fold-title">Simulator settings</span><span id="pid-settings-state">sensor noise: Typical · style: Gain · Reset · Rate (field) · season: Winter</span></summary>
                 <div class="prose-fold-body">
                     <div class="pid-settings-grid">
                         <div class="field">
@@ -600,6 +610,13 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                             <div class="pid-noise-stops" aria-hidden="true"><span>Perfect</span><span>Clean</span><span>Typical</span><span>Noisy</span><span>Rough</span></div>
                             <p class="pid-note" id="pid-noise-sub"></p>
                         </div>
+                        <div class="field">
+                            <label for="pid-season">Season</label>
+                            <select id="pid-season">
+                                <option value="winter" selected>Winter</option>
+                                <option value="summer">Summer</option>
+                            </select>
+                        </div>
                     </div>
                     <p class="pid-note" id="pid-noise-note">
                         The noise sizes are judgement anchored on published sensor and controller data — no
@@ -616,6 +633,16 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         input filter: it acts on the reading exactly as the trend draws it. The two figures
                         under <em>Since the last change</em> measure the real process, which only a simulator
                         can see.
+                    </p>
+                    <p class="pid-note" id="pid-season-note">
+                        In summer the 2-way valve holds the discharge air at
+                        <span data-us="55 °F" data-metric="12.8 °C">55 °F</span> with chilled water, so its
+                        controller is direct-acting: the output rises as the reading climbs above setpoint.
+                        The fan, the radiator and the reheat coil keep their winter loops. A fan holding duct
+                        static is reverse-acting in any season, and a radiator or a reheat coil only heats; the
+                        radiator's loop keeps running here in summer so there is still a loop to tune. Each
+                        picture shows its loop's action, and the action follows the season: there is no
+                        separate setting to get wrong.
                     </p>
                 </div>
             </details>
@@ -824,12 +851,14 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
      PID_PRESET_MULT, pidPresets, pidSettleHeld) and the tuner's continuous loop
      beside it (createPidLoop, createPidSince, pidNoiseSpec, pidRandom); the
      unit-aware delta helpers (formatPidDelta, pidConvertDelta, pidUnit); and
-     the tuner's trend history + painter (createPidHistory, pidStripAxisLabel, drawPidStrip).
+     the tuner's trend history + painter (createPidHistory, pidStripAxisLabel, drawPidStrip);
+     and the season table and its display mirror (PID_SEASON, pidSeasonView, pidShow).
      Defined as globals on classic scripts so the IIFE-wrapped inline script
      below can reach them by name. -->
 <script src="/scripts/pid-engine.js"></script>
 <script src="/scripts/pid-chart.js"></script>
 <script src="/scripts/pid-strip.js"></script>
+<script src="/scripts/pid-season.js"></script>
 <script>
     // ─────────────────────────────────────────────
     // PID Tuning Helper — page glue around the shared engine.
@@ -864,12 +893,8 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                                         // spacing 34 / 0.05 = 680 > the longest scene
                                         // path (340), so the pool is empty (0 or less
                                         // would read as 1 in the engine)
-        const LOAD_LINE = {
-            fast:  'More load = more boxes open, so static falls at the same fan speed.',
-            med:   'More load = colder air onto the coil.',
-            slow:  'More load = colder outside.',
-            vhigh: 'More load = colder air from the air handler.',
-        };
+        // The sentence under the Load buttons is the season table's
+        // (PID_SEASON[key][season].load, pid-season.js).
         const NOISE_CHARACTER = {
             fast:  'quick fuzz',
             med:   'drifting over about a minute',
@@ -878,12 +903,21 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         };
 
         const reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-        const random = pidRandom(Date.now());     // one source, reused across equipment changes
+        const seed = Date.now();
+        const random = pidRandom(seed);           // one source, reused across equipment changes
         const hist = createPidHistory(HIST + 1);
         const simEl = $('pid-sim');
         const canvas = $('pid-canvas');
 
         let key = null, proc = null, loop = null;
+        // The season (pid-season.js). The loop always runs on `proc`, in
+        // the engine's own terms. `mirror` is null except on the summer
+        // 2-way valve, and `view` is the scene as the page shows it: `proc`
+        // itself when there is no mirror. Everything the reader sees takes
+        // `view`, or a value passed through pidShow(…, mirror); with no
+        // mirror both hand back exactly what they were given, so winter is
+        // the engine's numbers bit for bit.
+        let season = 'winter', mirror = null, view = null;
         // The pressed tuning chip's name, or null once a slider has moved
         // since: the four tunings are per equipment (pidPresets), so an
         // equipment change needs to know which, if any, to set.
@@ -946,13 +980,20 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
 
             // The engine's ssErr is SP − PV: positive = PV settled BELOW SP.
             // The mini-sims on /education/pid-basics.html flip the sign to show
-            // the offset as PV − SP — keep that distinction; pass +ssErr here.
-            errEl.textContent = formatPidDelta(sim.ssErr, sim, k);
+            // the offset as PV − SP — keep that distinction; pass +ssErr here
+            // (shownErr: the shown SP − PV, which the summer valve reverses).
+            // The step itself runs in the engine's terms: overshoot is a
+            // share of the step and settling a time, both the same shown
+            // reflected.
+            errEl.textContent = formatPidDelta(shownErr(sim), sim, k);
             errEl.classList.toggle('warn', Math.abs(sim.ssErr) > 0.05 * sim.step);
 
             updateStepState();
             announceMetrics();
         }
+        // The step's steady-state error as the page shows it: SP − PV in
+        // shown terms, which under the summer valve's mirror is −ssErr.
+        const shownErr = sim => (mirror === null ? sim.ssErr : -sim.ssErr);
         function updateStepState() {
             elText('pid-step-state', 'overshoot ' + $('pid-over').textContent
                 + ' · settling ' + $('pid-settle').textContent
@@ -1009,6 +1050,8 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             const dec = isMetric() ? (key === 'fast' ? 1 : 2) : (key === 'fast' ? 3 : 2);
             return String(+pidConvertDelta(v, key).toFixed(dec)) + ' ' + pidUnit(key);
         }
+        // The scene's nominal step in the engine's terms: positive on every
+        // scene, and the same size shown reflected.
         const stepSize = () => proc.sp - proc.bias;
         const bandText = () => '±' + deltaNum(0.02 * Math.abs(stepSize()), proc.dec + 1, 2, 1) + ' ' + pidUnit(key);
 
@@ -1025,22 +1068,31 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
 
         function paint() {
             if (!loop) return;
-            drawPidStrip(canvas, hist, { procKey: key, proc, tokens: C, paused: userPaused });
+            drawPidStrip(canvas, hist, { procKey: key, proc: view, tokens: C, paused: userPaused });
             canvas.setAttribute('data-sample', String(loop.n));
+            // Test hooks with no visible effect: the newest reading as the
+            // page shows it and the output, at full precision, for the replay
+            // in tests/pid-tuner-live.spec.js (data-seed is set once at init).
+            canvas.setAttribute('data-meas', String(pidShow(loop.meas, mirror)));
+            canvas.setAttribute('data-u', String(loop.u));
         }
 
         // ── One sample ────────────────────────────────────────────────
         function stepOnce() {
             const pvTrue = loop.pv;                  // the process, before this step
             loop.step();
-            hist.push({ t: (loop.n - (HIST + 1)) * loop.dt, meas: loop.meas, sp: loop.sp, u: loop.u });
-            if (since) since.push(pvTrue, loop.sp);
+            const sp = pidShow(loop.sp, mirror);     // the history holds shown values
+            hist.push({ t: (loop.n - (HIST + 1)) * loop.dt, meas: pidShow(loop.meas, mirror), sp, u: loop.u });
+            if (since) since.push(pidShow(pvTrue, mirror), sp);
         }
 
         // ── Equipment pick (and page load): a loop already holding setpoint ──
         function startScene() {
             key = $('pid-proc').value;
             proc = PID_PROC[key];
+            season = $('pid-season').value === 'summer' ? 'summer' : 'winter';
+            mirror = PID_SEASON[key][season].mirror;
+            view = pidSeasonView(proc, mirror);
             loop = createPidLoop(proc, { random });
             const { Kc, rep, rate } = readSliders();
             loop.Kc = Kc; loop.rep = rep; loop.rate = rate;
@@ -1054,7 +1106,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
 
             const factor = proc.win / REAL_WIDTH_S;
             elText('pid-speed', 'shown at ' + (Number.isInteger(factor) ? factor : factor.toFixed(1)) + '× real time');
-            elText('pid-load-what', LOAD_LINE[key]);
+            showSeason();
             showScene(key);
             runStepFigures();
             updateUnitText();
@@ -1067,7 +1119,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // ── Changes: each one ticks the chart and restarts the readouts ──
         function markChange(code, words) {
             hist.markTick(code);
-            since = createPidSince(proc, loop.dt);
+            since = createPidSince(view, loop.dt);
             sinceWords = words;
         }
         // After any change: paused → run one chart width ahead and draw it;
@@ -1095,7 +1147,10 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             const next = spLevel + d;
             if (Math.abs(next) > 1) { say('Setpoint is at its limit.'); return; }
             spLevel = next;
-            loop.sp = proc.sp + spLevel * SP_FRAC * stepSize();
+            // In shown terms, converted once: Raise setpoint raises the
+            // setpoint the page shows in either season (on the summer valve
+            // the engine's setpoint goes down).
+            loop.sp = pidShow(view.sp + spLevel * SP_FRAC * stepSize(), mirror);
             markChange('SP', d > 0 ? 'setpoint raised' : 'setpoint lowered');
             updateUpsetUi();
             afterChange();
@@ -1133,10 +1188,11 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 ? 'Load as started'
                 : 'Load ' + sg + Math.abs(loadLevel) + ' (needs ' + sg + Math.abs(pct) + ' % output)'
                     + (Math.abs(loadLevel) === LOAD_MAX ? ' · limit' : ''));
-            elText('pid-sp-level', 'Setpoint ' + fmtAbs(loop.sp)
+            const spShown = pidShow(loop.sp, mirror);
+            elText('pid-sp-level', 'Setpoint ' + fmtAbs(spShown)
                 + (spLevel === 0
                     ? ' (as started) · one nudge = ' + deltaNum(SP_FRAC * stepSize(), proc.dec, 1, 0) + ' ' + pidUnit(key)
-                    : ' (' + signed(deltaNum(loop.sp - proc.sp, proc.dec, 1, 0)) + ') · limit'));
+                    : ' (' + signed(deltaNum(spShown - view.sp, proc.dec, 1, 0)) + ') · limit'));
         }
 
         // ── Readouts (5 Hz while running; at once on any change) ─────
@@ -1165,7 +1221,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             elText('pid-now-time', 'Time since the equipment was picked: '
                 + pidStripAxisLabel(key, newest.t) + (userPaused ? ' · paused' : ''));
             elText('pid-now-pv', fmtAbs(newest.meas));
-            elText('pid-now-sp', fmtAbs(loop.sp));
+            elText('pid-now-sp', fmtAbs(pidShow(loop.sp, mirror)));
             elText('pid-now-out', newest.u.toFixed(1) + ' %');
             // The device faces: gauge percent and the sensor LCD (the reading,
             // in canonical units — this face is illustrative).
@@ -1206,9 +1262,10 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             updateSettingsState();
         }
         function updateSettingsState() {
-            const conv = $('pid-conv');
+            const conv = $('pid-conv'), se = $('pid-season');
             elText('pid-settings-state', 'sensor noise: ' + NOISE_NAMES[noiseStop]
-                + ' · style: ' + conv.options[conv.selectedIndex].textContent.trim());
+                + ' · style: ' + conv.options[conv.selectedIndex].textContent.trim()
+                + ' · season: ' + se.options[se.selectedIndex].textContent.trim());
         }
 
         // ── Run, pause, hold ──────────────────────────────────────────
@@ -1287,9 +1344,13 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             const p = PID_PROC[k];
             if (p) {
                 const ratio = p.dead / p.tau;
+                const gain = (p.kproc * 100 / p.range).toFixed(2);
                 elText('pid-loop-detail',
                     'This loop — ' + PID_SPEED[k] + ': τ ≈ ' + fmtDur(p.tau) +
-                    ', dead time ≈ ' + fmtDur(p.dead) + ', dead ÷ τ ≈ ' + ratio.toFixed(2) + ', process gain K ≈ ' + (p.kproc * 100 / p.range).toFixed(2) + '. ' +
+                    ', dead time ≈ ' + fmtDur(p.dead) + ', dead ÷ τ ≈ ' + ratio.toFixed(2) + ', process gain K ≈ ' +
+                    // The summer valve's reading falls as its output rises: a
+                    // negative gain, as the bump-test note below calls it.
+                    (mirror === null ? gain : '−' + gain + ' (cooling: the reading falls as the output rises; the tunings use its size)') + '. ' +
                     // Buckets match the spoiler note's regimes: under ~0.2
                     // well-behaved, around 0.5 "be careful", past 1.0
                     // dead-time dominated. The vhigh preset (0.50) gets the
@@ -1302,6 +1363,17 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             }
             fanAngle = 0;
             writeFlowDensity(true);
+        }
+
+        // The season's labels: each picture's caption (all four, so a later
+        // equipment change shows the right one), the Equipment select's
+        // description, and the sentence under the Load buttons. Labels
+        // only: nothing here sets the loop's action, which follows the
+        // season by construction (pid-season.js).
+        function showSeason() {
+            for (const k of Object.keys(PID_SEASON)) elText('pid-eq-act-' + k, PID_SEASON[k][season].cap);
+            elText('pid-eq-action', PID_SEASON[key][season].sr);
+            elText('pid-load-what', PID_SEASON[key][season].load);
         }
 
         // The one writer of data-flow-density: the coarse three-band
@@ -1557,6 +1629,15 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 + 'The loop starts at its setpoint.');
         }
 
+        // Season changed: what an equipment change does, minus the re-range
+        // (the scene's model is the same one): a fresh loop at setpoint, one
+        // chart width of history, the sliders kept, the labels swapped.
+        function pidSeasonChanged() {
+            startScene();
+            const se = $('pid-season');
+            say('Season: ' + se.options[se.selectedIndex].textContent.trim() + '. ' + PID_SEASON[key][season].sr);
+        }
+
         function pidPreset(name, btn) {
             setTuning(pidPresets($('pid-proc').value)[name]);
             activePreset = name;
@@ -1589,6 +1670,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         }
 
         $('pid-proc').addEventListener('change', pidProcChanged);
+        $('pid-season').addEventListener('change', pidSeasonChanged);
         $('pid-conv').addEventListener('change', () => {
             const { Kc, rep, rate } = readSliders();
             updatePidLabels(Kc, rep, rate);
@@ -1651,6 +1733,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         }
 
         // ── Init ──
+        canvas.setAttribute('data-seed', String(seed));   // a test hook, as data-meas
         readTokens();
         // The ranges and Decent PI for whatever Equipment the select holds: a
         // browser that restores form fields on reload can hand over one the
@@ -1684,7 +1767,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // setpoint line, the band, the noise sentence and the trend's y-axis.
         document.addEventListener('unitschange', () => {
             if (stepLast) {
-                $('pid-err').textContent = formatPidDelta(stepLast.ssErr, stepLast, key);
+                $('pid-err').textContent = formatPidDelta(shownErr(stepLast), stepLast, key);
                 updateStepState();
             }
             updateUnitText();

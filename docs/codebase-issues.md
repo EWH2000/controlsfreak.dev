@@ -19149,3 +19149,20 @@ its CPU figure can (311 against the running row's 377 ms/s on `main`).
 **Fix shape:** profile the paused page with the gutter hidden, and again
 with the scene scrolled off screen, to find where the frames go; then
 fix that cost or correct the row's note. Open, LOW.
+
+### 379. A test comment still quotes the tuner's Step-from-rest note as "for part of the climb" *(noticed 2026-12-17 while building the tuner's Summer / Winter switch; LOW, comment-only)*
+
+`tests/pid-engine.spec.js:1053`, in the test "a small change can
+overshoot more than the step from rest": the comment paraphrases the
+Step-from-rest note on `simulators/pid-tuner.html` and ends "holds it
+at a limit for part of the climb." The note now says "for part of the
+way", because with the season set to Summer the 2-way valve's reading
+falls to its setpoint and does not climb. The test itself is unchanged
+and still passes; only the comment's quotation is out of date. The
+comment at line 1086 says "for part of the climb" about the engine's
+step from rest, which is a heating step that does climb, so it is true
+as written.
+
+Left alone in the season change because that change was asked to leave
+`pid-engine.spec.js` as it was. **Fix shape:** change "climb" to "way"
+in the line-1053 comment the next time that file is edited. Open, LOW.
