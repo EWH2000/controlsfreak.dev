@@ -424,7 +424,16 @@ paired with an Education explainer for the underlying concepts.
   sensor noise, and a Summer / Winter season: in summer the 2-way
   valve becomes a direct-acting chilled-water loop, and each
   equipment picture labels its loop's action, which follows the
-  season rather than being a setting). The loop-speed numbers + a symptom → tuning-move
+  season rather than being a setting). The same fold turns on a day
+  in the building: the loop you are tuning runs through a day,
+  occupied 07:00 to 18:00, with the outdoor air moving its load and
+  the afternoon sun and the people adding to it or taking from it
+  where they would; a second trend shows the whole day, a report
+  under the readouts says how the morning start and the occupied
+  hours went, and Fast-forward runs about a day a minute. The fan and
+  the 2-way valve stop at 18:00 and start from rest at 07:00; the
+  radiator runs the night with its setpoint set back (no day for the
+  reheat coil, or for the radiator in summer). The loop-speed numbers + a symptom → tuning-move
   cheat sheet hide behind a "loop details" spoiler, so you can tune
   by feel first and reveal to check. A bump-test path turns a real
   loop's measured ΔCO/ΔPV/τ/dead-time into conservative SIMC PI
@@ -1152,6 +1161,10 @@ from now will still run it.
   - `pid-strip.js` — the PID Tuning Helper's trend: a one-width
     history of the running loop and the painter for the trend and
     its output strip.
+  - `pid-day.js` — the PID Tuning Helper's day in the building: the
+    day's load and schedule, the driver that steps the tuner's loop
+    through it, the one-minute log and report, and the painter for
+    the day's trend.
   - `psychro-engine.js` — the psychrometric property core (dry-bulb /
     wet-bulb / RH / dew point / enthalpy at altitude) behind the
     chart tool, air-mixing, coil-sizing, dew-point,

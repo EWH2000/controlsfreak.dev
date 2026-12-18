@@ -19224,3 +19224,18 @@ pins "-7.7 °F" as the page prints it today.
 the number. **Fix shape:** print U+2212 in `formatPidDelta` and update
 the pins that expect the hyphen. The script is shared by the two pages
 above, so both want checking. Open, LOW.
+
+### 382. README's list of shared scripts has no entry for `pid-season.js` *(noticed 2026-12-18 while adding `pid-day.js` to that list; LOW, older than the day)*
+
+`README.md`, the shared-scripts list under the repo tour: it has a
+bullet each for `pid-engine.js`, `pid-chart.js`, `pid-strip.js` and,
+since the tuner's day in the building, `pid-day.js`, but none for
+`pid-season.js`, which `simulators/pid-tuner.html` has loaded since the
+Summer / Winter switch. A reader taking the list as the set of PID
+scripts misses the one that says what each equipment's loop is in each
+season, the action it is labelled with, and the summer 2-way valve's
+display transform.
+
+**Why it matters:** the tour's script list is one entry short for the
+tuner. **Fix shape:** one bullet for `pid-season.js`, written from that
+file's own header. Open, LOW.
