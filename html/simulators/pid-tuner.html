@@ -1795,7 +1795,13 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             for (let i = 0; i < n; i++) dayStep();
             if (day.k >= ff.target) { ffStop('landed'); return; }
             ff.textAcc += real;
-            if (ff.textAcc >= 0.2) { ff.textAcc = 0; updateText(); paintDay(); }
+            if (ff.textAcc >= 0.2) { ff.textAcc = 0; ffProgress(); paintDay(); }
+        }
+        // The words at 5 Hz while the live trend holds, and its data-sample
+        // hook with them, so a test or the profiler can see the count move.
+        function ffProgress() {
+            canvas.setAttribute('data-sample', String(daySamples));
+            updateText();
         }
         function ffKick() {
             if (ff && ff.mode === 'chunk' && !ffRaf && !dayHeld()) ffRaf = requestAnimationFrame(ffChunk);
@@ -1806,7 +1812,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             const n = Math.min(DAY_FF_CHUNK, ff.target - day.k);
             for (let i = 0; i < n; i++) dayStep();
             if (day.k >= ff.target) { ffStop('landed'); return; }
-            if (ff.last === null || ts - ff.last >= 200) { ff.last = ts; updateText(); }
+            if (ff.last === null || ts - ff.last >= 200) { ff.last = ts; ffProgress(); }
             ffRaf = requestAnimationFrame(ffChunk);
         }
         // Stop (a second press, Pause or Run, or the landing): the same

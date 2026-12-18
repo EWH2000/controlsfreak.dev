@@ -201,7 +201,10 @@ test('fast-forward: a second press stops it and the loop carries on, same count 
     await expect(page.locator('#pid-day-ff')).toHaveAccessibleName('Stop fast-forward');
     await expect(page.locator('#pid-day-ff')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#pid-speed')).toHaveText('fast-forward: about a day a minute');
+    const s0 = await sample(page);
     await page.clock.runFor(5000);
+    // The live trend holds, but its count still moves with the words.
+    expect(await sample(page) - s0, 'about 1,800 samples a second on the valve').toBeGreaterThan(7000);
     await page.click('#pid-day-ff');
     await expect(page.locator('#pid-day-ff')).toHaveAccessibleName('Fast-forward');
     // The stop paints at once: the count and the clock agree (the day's
@@ -455,5 +458,40 @@ for (const theme of ['dark', 'light']) {
         expect(r.dim).toMatch(/^#[0-9a-f]{6}$/i);
         expect(r.surface).toBeGreaterThanOrEqual(4.5);
         expect(r.well).toBeGreaterThanOrEqual(4.5);
+    });
+
+    // The words the page paints into the panel and the report are empty
+    // until a day runs, so contrast-sweep.spec.js cannot measure them:
+    // measured here with the day on, each against the first opaque
+    // background behind it.
+    test(`the day's painted words clear 4.5:1 in the ${theme} theme`, async ({ page }) => {
+        await page.addInitScript((t) => localStorage.setItem('cf_theme', t), theme);
+        await open(page);
+        await dayOn(page);
+        await page.clock.runFor(31000);                            // 07:00 and on: a report
+        const rows = await page.evaluate(() => {
+            const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+            const lum = ([r, g, b]) => {
+                const f = (x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; };
+                return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+            };
+            const bgOf = (el) => {
+                for (let e = el; e; e = e.parentElement) {
+                    const c = rgb(getComputedStyle(e).backgroundColor);
+                    if (c.length === 3 || (c.length === 4 && c[3] === 1)) return c.slice(0, 3);
+                }
+                return [255, 255, 255];
+            };
+            return ['pid-day-line', 'pid-day-legend', 'pid-day-today'].map((id) => {
+                const el = document.getElementById(id);
+                const ink = rgb(getComputedStyle(el).color).slice(0, 3);
+                const [a, b] = [lum(ink), lum(bgOf(el))].sort((x, y) => y - x);
+                return { id, text: el.textContent.length, ratio: (a + 0.05) / (b + 0.05) };
+            });
+        });
+        for (const r of rows) {
+            expect(r.text, r.id).toBeGreaterThan(0);
+            expect(r.ratio, r.id).toBeGreaterThanOrEqual(4.5);
+        }
     });
 }

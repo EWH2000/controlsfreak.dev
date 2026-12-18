@@ -447,7 +447,13 @@ function walk(equipmentSelector, selfTest) {
 // panel has no transition in any mode, so settle() has nothing to catch
 // mid-animation. The TRIGGER itself needs nothing here — it is ordinary
 // visible body text at load and gets measured like any prose.
-const COLLAPSED_CHROME = '.nav-menu, .nav-submenu, .tab-pane, .palette, .ddcw-resumed, .gloss-tip';
+// The PID tuner's day panel, its report and its link ship `hidden` until the
+// day is turned on (simulators/pid-tuner.html), so they are revealed here
+// too. Their painted words (the day line, the legend, the report) are
+// empty until a day runs; tests/pid-tuner-day.spec.js measures those with
+// the day on.
+const COLLAPSED_CHROME = '.nav-menu, .nav-submenu, .tab-pane, .palette, .ddcw-resumed, .gloss-tip, '
+    + '#pid-day, #pid-day-report, #pid-day-go';
 
 async function settle(page) {
     // The nav dropdowns are closed with the `hidden` ATTRIBUTE, not just
