@@ -48,6 +48,17 @@ async function dayOn(page, swing = '20', see = true) {
         await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', /running|paused/);
     }
 }
+// The page learns whether #pid-day is on screen from its
+// IntersectionObserver, which reports after the browser's next frame, not
+// at the scroll. A test that scrolls the panel off screen and then makes
+// a change that restarts the day waits here first, or the page can still
+// hold the panel's old position.
+async function panelReported(page) {
+    await page.evaluate(() => new Promise((resolve) => {
+        const io = new IntersectionObserver(() => { io.disconnect(); resolve(); });
+        io.observe(document.getElementById('pid-day'));
+    }));
+}
 async function setNoise(page, stop) {
     await openSettings(page);
     await page.locator('#pid-noise').fill(String(stop));
@@ -423,6 +434,7 @@ test('after an equipment change with the day on, the run holds at the landing un
     const w = await where();
     expect(w.day, 'the day panel is below the screen').toBeGreaterThan(w.vh);
     expect(w.sim.top < w.vh && w.sim.bottom > 0, 'the simulator is on screen').toBe(true);
+    await panelReported(page);
     await page.selectOption('#pid-proc', 'fast');
     await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'held');
     await expect(page.locator('#pid-now-time')).toHaveText('Building time 06:58:00');
@@ -442,8 +454,9 @@ test('a season change that turns the day off while the run was held starts the l
     await page.selectOption('#pid-proc', 'slow');
     await dayOn(page);
     // the simulator's lower part on screen, the day's panel above it off
-    await page.evaluate(() => window.scrollBy(0, document.getElementById('pid-sim').getBoundingClientRect().bottom - 405));
+    await page.evaluate(() => window.scrollBy({ top: document.getElementById('pid-sim').getBoundingClientRect().bottom - 405, behavior: 'instant' }));
     expect(await page.evaluate(() => document.getElementById('pid-day').getBoundingClientRect().bottom)).toBeLessThan(0);
+    await panelReported(page);
     await page.selectOption('#pid-day-select', '30');
     await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'held');
     await page.selectOption('#pid-season', 'summer');

@@ -19309,3 +19309,26 @@ that moves when pressed is harder to press again to stop. **Fix shape:** a
 fast-forward speed text no longer than the one it replaces (the Now
 line and the button already say fast-forward), and 360 × 800 added to
 the spec's "Fast-forward moves no box" check. Open, LOW.
+
+### 385. The tuner's day reads the panel's position from the observer's last report *(noticed 2026-12-18 on the day's first test run on GitHub; LOW, the day's own)*
+
+`simulators/pid-tuner.html`: whenever the day starts or starts again
+(`startScene()` with the day on: an Equipment pick, a Season change, a
+change of the Day field), `startDay()` decides whether the day's panel
+has already been seen from `dayPanelVisible`, a flag that only the
+panel's IntersectionObserver sets. The observer reports after the
+browser's next frame, not at the scroll. So a change made between a
+scroll and that report reads the panel's old position: with the panel
+just scrolled off screen, the run goes on where it should hold at the
+landing. Two tests in `tests/pid-tuner-day.spec.js` scrolled and then
+changed at once. One of them failed on GitHub's runner on all three
+tries; its own steps, driven by a script against the built page, read
+"running" locally in some tries. Both now wait for a fresh observer's
+first report before the change (`panelReported`).
+
+**Why it matters:** little for a reader, who cannot scroll and then pick
+from a select before the next frame. A test can. **Fix shape:** in
+`startDay()`, measure the panel's rectangle against the window in place
+of reading the flag, and keep the observer for the release. When the day
+is turned on from Off the panel is still hidden at that point, so a
+hidden panel has to count as not seen. Open, LOW.
