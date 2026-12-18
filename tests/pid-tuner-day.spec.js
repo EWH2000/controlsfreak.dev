@@ -484,6 +484,13 @@ test('the report follows the reading into the band and to setpoint at once, not 
     await page.clock.runFor(2500);                                 // 07:00:25
     await expect(page.locator('#pid-now-time')).toHaveText(/^Building time 07:00:2\d$/);
     await expect(page.locator('#pid-day-today')).toContainText('Occupied since the reading reached setpoint: outside the band 0 s of');
+    // In its first minute at setpoint the line keeps count each second,
+    // so its "of N s" never sits still while the trend shows the loop
+    // holding: 5 s here is 20 s of the fan's building time.
+    const ofSecs = async () => Number((await text(page, 'pid-day-today')).match(/outside the band 0 s of (\d+) s,/)[1]);
+    const before = await ofSecs();
+    await page.clock.runFor(5000);
+    expect(await ofSecs()).toBeGreaterThanOrEqual(before + 15);
 });
 
 test('reduced motion: Fast-forward from the paused load lands with one day-trend paint, still paused', async ({ browser, baseURL }) => {

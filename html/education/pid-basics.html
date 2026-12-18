@@ -261,8 +261,9 @@ keywords: gain reset rate proportional integral derivative offset loop error
 {% block scripts %}
 <!-- Shared simulation core (PID_PROC, PID_DMAX, simulatePid, fmtDur) plus the
      canvas drawer and unit-aware delta formatter (drawPidChart, formatPidDelta).
-     /simulators/pid-tuner.html loads the same two files, but draws its trend
-     with /scripts/pid-strip.js. Classic scripts (not modules),
+     /simulators/pid-tuner.html loads the same two files, but draws its trends
+     with /scripts/pid-strip.js and, with the day on, /scripts/pid-day.js.
+     Classic scripts (not modules),
      loaded before the IIFE below so it can reach those globals by name. -->
 <script src="/scripts/pid-engine.js"></script>
 <script src="/scripts/pid-chart.js"></script>

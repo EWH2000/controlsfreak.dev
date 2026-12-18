@@ -16246,6 +16246,20 @@ spec that follows one deep link and asserts the target's top is below
 the nav's bottom. `styles.css` change, so it carries a version bump and
 the full suite. Open.
 
+*Added 2026-12-18, from the final read of the tuner's day:* the nav's
+height does not differ only below 620 px. Measured on the built
+`simulators/pid-tuner.html`, its bottom edge sits at about 55 px at
+390 px wide (67 px with touch emulation), at 146 to 203 px between
+about 621 and 1220 px wide, where the link bar wraps to two or three
+rows (180 px on a phone held sideways, 844 × 390 with touch emulation),
+at about 90 px from about 1220 px, where the links fit on one row below
+the brand (108 px with touch emulation at 1280 px), and at 58 px from
+about 1425 px, where brand and links share one row. One fixed
+`scroll-padding-top` cannot be right at every width, so the fix has to
+read the nav's height. That page now carries a page-local
+`scroll-margin-top: 6rem` on the day's panel, which clears the nav only
+where the nav is shorter than 96 px.
+
 ### 340. The PID tuner's duct-static scene does not hunt on gain or reset, and its presets do not behave as named *(measured 2026-11-27 while checking the duct-static ruling — rulings §21.2)*
 
 `education/duct-static-control.html` teaches that the duct-static loop
@@ -19270,3 +19284,28 @@ engine's gain itself is out of reach, because it is also the day-off
 page's. The question for the owner: what valve position holds a
 radiator room set back to 62 °F on a 20 °F night, against what it needs
 at 72 °F on that cold morning? Open, MEDIUM.
+
+### 384. On a phone narrower than about 390 px, pressing Fast-forward moves the tuner's day panel 28 px down *(noticed 2026-12-18 by the reader of the day's final head; LOW, the day's own)*
+
+`simulators/pid-tuner.html`: while a fast-forward started from a running
+loop is under way, `#pid-speed` reads "fast-forward: about a day a
+minute", which is longer than the "shown at N× real time" it replaces
+(from Paused or under reduced motion it reads "fast-forward"). At 360 px
+wide that wraps the Pause button and the speed text (`.pid-run-group`)
+from one row to two (22.4 to 50.4 px tall; the chart bar goes from 73.4
+to 101.4 px), so everything under the live trend moves 28 px down, the
+day's panel and its Fast-forward button included: the button slides away
+from the finger that pressed it. A later reader measured the same 28 px
+at 375 px wide, and the wrap at every width up to about 388 px. At
+390 px and at 1280 px nothing moves, and `tests/pid-tuner-day.spec.js`
+checks those two widths only.
+Separately, the two buttons under the day trend wrap to two rows at
+about 370 px and below (at 375 px they share a row with 2.83 px to
+spare), which makes the panel taller there than the room the spec
+measures at 390 px.
+
+**Why it matters:** 360 and 375 px are common phone widths, and a control
+that moves when pressed is harder to press again to stop. **Fix shape:** a
+fast-forward speed text no longer than the one it replaces (the Now
+line and the button already say fast-forward), and 360 × 800 added to
+the spec's "Fast-forward moves no box" check. Open, LOW.

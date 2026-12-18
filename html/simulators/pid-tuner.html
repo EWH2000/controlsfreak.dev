@@ -198,7 +198,12 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         /* The day in the building: the panel between the run note and the
            sliders (hidden with the day off, so it takes no room), the
            report under the readouts, and the Day field's reason line. */
-        .pid-day { margin: -0.6rem 0 1.25rem; }
+        /* The scroll margin (6rem, 96 px at the default root size) lifts
+           the day line clear of the sticky nav when "See the day's
+           trend" jumps here, wherever the nav is shorter than that.
+           Where the nav is taller it still covers the top of the panel
+           (codebase-issues #339 has the nav's heights by width). */
+        .pid-day { margin: -0.6rem 0 1.25rem; scroll-margin-top: 6rem; }
         p.pid-last#pid-day-line { margin-bottom: 0.4rem; }
         /* The day's wrap is slimmer than the live trend's, and the legend's
            lines closer, so the panel stays inside the room the first screen
@@ -214,9 +219,13 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             align-items: center;
             gap: 0.6rem;
         }
-        /* At a phone's width the two buttons share a row only just. */
+        /* From about 375 px wide the two buttons share a row, and only
+           with a closer gap and less side padding: font hinting alone
+           moves each button's width by nearly 5 px. Narrower than that
+           they wrap to two rows. */
         @media (max-width: 620px) {
             .pid-day-bar { column-gap: 0.4rem; }
+            .pid-day-bar .copy-btn { padding-inline: 0.3rem; }
         }
         /* Fast-forward is as wide as "Stop fast-forward" in whatever font
            the browser draws: both labels share one grid cell and the
@@ -530,7 +539,11 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         <p class="pid-note">
                             At 07:00 the fan and the 2-way valve start from rest, the way Step from rest
                             starts, with the morning's load already on them. The report under the readouts
-                            says how long the reading took to get inside the band.
+                            says how long the reading took to get inside the band. While the air handler is
+                            off the output reads 0 % because the loop is not running; what a real heating valve
+                            does on a freezing night with the unit off is the freeze-protection sequence's call,
+                            not this loop's (see
+                            <a href="/education/coil-freeze-protection.html">Coil Freeze Protection</a>).
                         </p>
                         <p class="pid-note">
                             Overnight the radiator's valve shuts, or nearly, and the room coasts down toward the
@@ -545,6 +558,13 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                             at 100 % (or 0 %) and the reading stays off setpoint until the load eases.
                         </p>
                         <p class="pid-note">
+                            The band is from field experience, not a standard. On a healthy system duct static
+                            stays within <span data-us="±0.1 in. w.c." data-metric="±25 Pa">±0.1 in. w.c.</span> of setpoint.
+                            On discharge air from a modulating valve,
+                            <span data-us="±1 °F" data-metric="±0.6 °C">±1 °F</span> at the most is what a
+                            controls technician likes to see, though that can depend on the application; in a
+                            zone on a slow loop, no more than
+                            <span data-us="±1 °F" data-metric="±0.6 °C">±1 °F</span>.
                             Inside the band is not the same as well tuned: on the radiator, Too Hot keeps the
                             room within about <span data-us="±1 °F" data-metric="±0.6 °C">±1 °F</span> while the
                             valve swings from shut to wide open. Watch the output too.
@@ -658,10 +678,8 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 </div>
             </div>
             <!-- The day's report: how the day's start or recovery went and how
-                 the occupied hours held, rewritten each building minute and
-                 whenever the reading first comes inside the band, first
-                 reaches setpoint or first leaves the band after that
-                 (updateDayText); hidden with the day off. -->
+                 the occupied hours held. updateDayText() decides when it is
+                 rewritten. Hidden with the day off. -->
             <p class="pid-note" id="pid-day-report" hidden><span id="pid-day-today"></span><span id="pid-day-yday"></span></p>
             <!-- Throttled live region, two writers: the button echoes (150 ms
                  after a press) and the step-from-rest sentence, debounced until
@@ -1679,13 +1697,17 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             else if (day.mode === 'ahu') line += ' · air handler off until 07:00';
             else line += ' · set back to ' + fmtAbs(pidShow(day.spAt(kd), mirror)) + ' until 07:00';
             elText('pid-day-line', line);
-            // The report, rewritten each building minute, and at once when
-            // the reading first comes inside the band, first reaches
-            // setpoint or first leaves the band after that, so the line
-            // never lags the trend and the Since readouts by up to a minute.
+            // The report, rewritten at the readouts' update (5 Hz) when the
+            // building minute has turned; when the reading first comes inside
+            // the band, first reaches setpoint or first leaves the band after
+            // that; and in its first minute at setpoint whenever its count
+            // has moved on a whole second (each second on the fan, each update
+            // on the slower loops). So its words trail the trend by at most
+            // one update, and its figures are at most a building minute old.
             const st = dayLog.report.state();
             const m = Math.floor(kd * day.dt / 60);
-            const phase = [st.started, st.inK !== null, st.atK !== null, st.outN > 0].join();
+            const firstMin = st.atK !== null && st.cnt * day.dt < 60 ? Math.round(st.cnt * day.dt) : '';
+            const phase = [st.started, st.inK !== null, st.atK !== null, st.outN > 0, firstMin].join();
             if (!force && m === reportMinute && phase === reportPhase) return;
             reportMinute = m;
             reportPhase = phase;

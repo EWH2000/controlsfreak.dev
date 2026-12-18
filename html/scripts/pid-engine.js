@@ -30,8 +30,8 @@
 // Step-from-rest settling rule (pidSettleHeld). What does NOT live here:
 // anything that touches the DOM or the units toggle — slider wiring, the
 // canvas drawing, the unit-aware readout formatting. Canvas drawing lives
-// in /scripts/pid-chart.js (the step-response chart) and
-// /scripts/pid-strip.js (the tuner's trend);
+// in /scripts/pid-chart.js (the step-response chart), /scripts/pid-strip.js
+// (the tuner's trend) and /scripts/pid-day.js (the tuner's day trend);
 // per-page slider/preset glue stays on the page that hosts the sim
 // (today: simulators/pid-tuner.html and education/pid-basics.html).
 //

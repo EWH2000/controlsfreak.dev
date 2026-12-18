@@ -381,8 +381,9 @@ function createPidDayBins() {
 // the whole band even for a loop on setpoint from then on. "Reached"
 // is on or past setpoint from the side the occupied hours started on,
 // or within a twentieth of the band, which is half the last digit the
-// page shows (0.005 in. w.c., 0.05 °F): with no noise a loop tracking
-// the day's moving load can sit that close for hours without crossing.
+// page shows in US units (0.005 in. w.c., 0.05 °F): with no noise a
+// loop tracking the day's moving load can sit that close for hours
+// without crossing.
 // Read on the READING, the number the controller acts on (a distance,
 // so the same shown or in engine terms). Fed one sample at a time;
 // reset() at midnight; state() is a plain copy the page keeps for
