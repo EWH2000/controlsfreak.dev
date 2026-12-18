@@ -536,7 +536,9 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                             Overnight the radiator's valve shuts, or nearly, and the room coasts down toward the
                             setback. Once the night is cold enough to pull the room to it, the valve opens to
                             hold it; on a mild enough night it never gets there. At 07:00 the setpoint comes back
-                            up and the loop has to recover the room: how fast depends on the tuning.
+                            up and the loop has to recover the room: how fast depends on the tuning. In this model
+                            the setback takes away almost all of the radiator's heat; a real room on a cold night
+                            still needs most of its daytime heat to hold the setback.
                         </p>
                         <p class="pid-note">
                             When the day and your load presses ask for more than the output can give, it sits

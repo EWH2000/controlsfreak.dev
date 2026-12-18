@@ -19239,3 +19239,34 @@ display transform.
 **Why it matters:** the tour's script list is one entry short for the
 tuner. **Fix shape:** one bullet for `pid-season.js`, written from that
 file's own header. Open, LOW.
+
+### 383. The tuner's day: the radiator's night setback takes away almost all of its heat *(noticed 2026-12-18 by a blind reviewer of the tuner's day in the building; MEDIUM, the day's model)*
+
+`scripts/pid-day.js` runs the radiator's night on the engine's own
+`slow` scene, whose process gain (`kproc: 1.6 * 7 / 100`, 0.112 °F per %
+of output) spans 11.2 °F over the whole valve. The day's load enters as
+a disturbance that does not depend on the setpoint in force, so the
+10 °F setback alone is worth about 89 % of output, and the valve holds
+the 62 °F setback at a small part of what 72 °F needs. Measured on a
+watched night (Decent PI, Perfect noise, 03:00 to 07:00): at most 0.7 %
+output at the 20 °F swing, 8.2 % at 30 °F and 12.0 % at 35 °F, while
+the steady need to hold 72 °F at those same moments is 90.0, 97.5 and
+101.2 %. A room's heat loss goes with the indoor-to-outdoor difference,
+so holding 62 °F against 20 °F outside takes about (62 − 20) /
+(72 − 20), roughly 81 %, of the heat that holds 72 °F against it. The
+page now says so in its About the day fold: "In this model the setback
+takes away almost all of the radiator's heat; a real room on a cold
+night still needs most of its daytime heat to hold the setback."
+
+**Why it matters:** on a night of the 20 °F swing the day trend shows
+the valve near 0 % for hours, which a new tech can read as normal for
+a set-back room. **Fix shape:** a night term in the driver, sized so that
+holding the setback needs about (setback − outdoor) / (occupied −
+outdoor) of the night's need at the occupied setpoint. Check before
+shipping that the 07:00 recovery is still the controller's work: with
+the engine's fixed gain, a load that depends on the setpoint drops at
+07:00 and can carry the room most of the way back up by itself. The
+engine's gain itself is out of reach, because it is also the day-off
+page's. The question for the owner: what valve position holds a
+radiator room set back to 62 °F on a 20 °F night, against what it needs
+at 72 °F on that cold morning? Open, MEDIUM.
