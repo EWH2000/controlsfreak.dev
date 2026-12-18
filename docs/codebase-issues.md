@@ -19166,3 +19166,38 @@ as written.
 Left alone in the season change because that change was asked to leave
 `pid-engine.spec.js` as it was. **Fix shape:** change "climb" to "way"
 in the line-1053 comment the next time that file is edited. Open, LOW.
+
+### 380. After a history visit the PID tuner's form fields can show values the page is not running *(noticed 2026-12-18 by a blind reviewer of the tuner's Summer / Winter switch; LOW, older than that change)*
+
+`simulators/pid-tuner.html`. Going back to the page in Chromium (the
+navigation type is `back_forward` and the page's scripts run again)
+restores the form fields' old values only after the page's init script
+has read them, and fires no change event. Measured on the season
+change's branch, after changing each field, opening `/` and pressing
+back: Equipment came back on the radiator while the 2-way valve's scene
+ran ("shown at 24× real time"); Parameter Style on Gain · Ti · Td
+(seconds) while the reset slider was still labelled "Reset (rep/min)";
+Sensor noise at its Perfect stop while its label and the fold's summary
+said Typical; the Gain slider at 7 while its readout said 3.9, the
+Decent PI gain the loop was running; and the bump test's output step
+at 20 while the starting gains still showed the result for 10, until
+the next input in that form. The reviewer saw the same for Equipment
+and Parameter Style on `main` (`d8b28e2`), so the season change did not
+cause it. Firefox also keeps form values on an ordinary reload (known
+browser behaviour, not driven here).
+
+The init comment at `pid-tuner.html:1747` ("a browser that restores
+form fields on reload can hand over one the markup's ranges do not
+match") covers a restore that lands BEFORE the script runs; this one
+lands after it. The season change gave its new Season select
+`autocomplete="off"`, so that select always comes back on Winter, as
+the page does, and left these fields alone so that Winter stayed
+`main`'s.
+
+**Why it matters:** the controls a reader sees can disagree with the
+loop the trend draws, and picking the shown option again does nothing,
+because it is already selected. **Fix shape:** either give these
+fields `autocomplete="off"` as well, so they always load with the
+page's defaults, or, once the browser has restored them, read them
+again and start the scene from what they hold (when that moment comes
+was not measured). Open, LOW.

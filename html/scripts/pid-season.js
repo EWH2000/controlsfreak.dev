@@ -18,7 +18,7 @@
 //   error       e = (sp − meas) = (meas' − sp')            direct-acting
 //   derivative  on the reading, so its sign flips with it    direct-acting
 //   plant       the reading falls as the output rises, toward
-//               bias' = mirror − bias with the valve shut
+//               bias' = mirror − bias with the valve shut and no load
 //   noise       zero-mean, symmetric and clamped ±, so it has the same law
 //               mirrored; quantized to q, and the mirror is a whole number
 //               of q steps, so the shown readings stay on the grid
@@ -40,7 +40,8 @@
 'use strict';
 
 // The summer valve's mirror, °F: the engine's 70 °F discharge-air setpoint
-// shows as 55 °F, and its 55 °F resting air (valve shut) shows as 70 °F.
+// shows as 55 °F, and its 55 °F resting air (valve shut, no load) shows
+// as 70 °F.
 // The simulator's choice, not a field value.
 const PID_SEASON_MIRROR = 125;
 
@@ -51,10 +52,11 @@ const PID_SEASON_MIRROR = 125;
 //           the page's .pid-eq-cap)
 //   sr      the same, said in full, for the Equipment select's description
 //   load    the sentence under the Load buttons
-// Only the 2-way valve changes with the season. A fan holding duct static
-// is reverse-acting in either season; a radiator and a reheat coil only
-// heat, so they keep their winter loops. That the radiator's loop keeps
-// running in summer is the simulator's choice: it leaves a loop to tune.
+// Only the 2-way valve's loop changes with the season. A fan holding duct
+// static is reverse-acting in either season; a radiator and a reheat coil
+// only heat, so they keep their winter loops. That the radiator's loop
+// keeps running in summer is the simulator's choice: it leaves a loop to
+// tune.
 const PID_SEASON = {
     fast: {
         winter: { action: 'reverse', mirror: null, cap: 'reverse-acting', sr: 'Reverse-acting in either season.',

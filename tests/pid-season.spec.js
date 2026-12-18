@@ -6,8 +6,8 @@
 // What is pinned here:
 //  * Winter is the engine to the bit: with no mirror, pidSeasonView hands
 //    back the very object it was given and pidShow its argument untouched.
-//  * The table: only the 2-way valve changes with the season, the action
-//    follows the mirror, and every caption and description names it.
+//  * The table: only the 2-way valve's loop changes with the season, the
+//    action follows the mirror, and every caption and description names it.
 //  * The summer valve is a direct-acting chilled-water loop. A loop
 //    written below from the equations in shown terms, with no call into
 //    the engine (only the shared random source, so both see the same
@@ -61,7 +61,7 @@ test('winter is the engine to the bit: no mirror, no copy and no arithmetic', ()
     }
 });
 
-test('the table: only the 2-way valve changes with the season, and every label names the action', () => {
+test('the table: only the 2-way valve\'s loop changes with the season, and every label names the action', () => {
     expect(Object.keys(PID_SEASON).sort()).toEqual(Object.keys(PID_PROC).sort());
     // Main's four load sentences, unchanged in winter.
     const mainLoad = {

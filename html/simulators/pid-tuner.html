@@ -612,7 +612,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         </div>
                         <div class="field">
                             <label for="pid-season">Season</label>
-                            <select id="pid-season">
+                            <select id="pid-season" autocomplete="off">
                                 <option value="winter" selected>Winter</option>
                                 <option value="summer">Summer</option>
                             </select>
@@ -913,16 +913,22 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // The season (pid-season.js). The loop always runs on `proc`, in
         // the engine's own terms. `mirror` is null except on the summer
         // 2-way valve, and `view` is the scene as the page shows it: `proc`
-        // itself when there is no mirror. Everything the reader sees takes
-        // `view`, or a value passed through pidShow(…, mirror); with no
-        // mirror both hand back exactly what they were given, so winter is
-        // the engine's numbers bit for bit.
+        // itself when there is no mirror. Every reading and setpoint the reader
+        // sees, and the scene the trend and the since-readouts are drawn
+        // against, go through `view` or pidShow(…, mirror); distances, the
+        // output and the step-from-rest figures are the same reflected (the
+        // step's error sign goes through shownErr). With no mirror both hand
+        // back exactly what they were given, so winter is the engine's
+        // numbers bit for bit.
         let season = 'winter', mirror = null, view = null;
         // The pressed tuning chip's name, or null once a slider has moved
         // since: the four tunings are per equipment (pidPresets), so an
         // equipment change needs to know which, if any, to set.
         let activePreset = 'decent';
         let since = null, sinceWords = '';        // the readouts since the last change
+        // What last restarted the loop and its clock, for the Now line: an
+        // equipment pick or the page load, or a season change.
+        let restartWords = 'the equipment was picked';
         let loadLevel = 0, spLevel = 0;
         let noiseStop = NOISE_DEFAULT;
 
@@ -1218,7 +1224,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 backEl.classList.toggle('warn', warn);
             }
             const newest = hist.at(hist.size - 1);
-            elText('pid-now-time', 'Time since the equipment was picked: '
+            elText('pid-now-time', 'Time since ' + restartWords + ': '
                 + pidStripAxisLabel(key, newest.t) + (userPaused ? ' · paused' : ''));
             elText('pid-now-pv', fmtAbs(newest.meas));
             elText('pid-now-sp', fmtAbs(pidShow(loop.sp, mirror)));
@@ -1622,6 +1628,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 ki.value = Number((Math.round(fi * r.max / r.step) * r.step).toFixed(6));
                 kd.value = (fd * PID_DMAX[k]).toFixed(2);
             }
+            restartWords = 'the equipment was picked';
             startScene();
             const chip = activePreset ? chipFor(activePreset) : null;
             say('Equipment changed. '
@@ -1633,6 +1640,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // (the scene's model is the same one): a fresh loop at setpoint, one
         // chart width of history, the sliders kept, the labels swapped.
         function pidSeasonChanged() {
+            restartWords = 'the season was changed';
             startScene();
             const se = $('pid-season');
             say('Season: ' + se.options[se.selectedIndex].textContent.trim() + '. ' + PID_SEASON[key][season].sr);

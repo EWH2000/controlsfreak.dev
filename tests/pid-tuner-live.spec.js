@@ -625,9 +625,10 @@ test('a long run stays error-free', async ({ page }) => {
 // ── The season (pid-season.js) ───────────────────────────────────────
 // The owner picked a Summer / Winter switch for the whole page, with each
 // loop's action shown as a label that follows the season and cannot be set
-// wrong (rulings section 56, question 2). Only the 2-way valve changes: in
-// summer it is the engine's loop shown reflected about 125 °F, a
-// direct-acting chilled-water loop at 55 °F (both the simulator's figures).
+// wrong (rulings section 56, question 2). Only the 2-way valve's loop
+// changes: in summer it is the engine's loop shown reflected about 125 °F,
+// a direct-acting chilled-water loop at 55 °F (both the simulator's
+// figures).
 
 // Each equipment × season: the caption drawn in the picture (upper-cased
 // by .pid-eq-cap) and the Equipment select's description.
@@ -692,6 +693,51 @@ test('the season: each picture names its loop\'s action, and the label follows t
             await expect(page.locator('#pid-eq-action'), at).toHaveText(words);
         }
     }
+    expect(errors).toEqual([]);
+});
+
+// A season change restarts the loop and its clock, as an equipment change
+// does, so the Now line names whichever of the two restarted it. Paused
+// (reduced motion), each Load press runs one chart width ahead: 8 min on
+// the 2-way valve.
+test('the season: a season change restarts the clock, and the Now line says what restarted it', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    const now = page.locator('#pid-now-time');
+    await expect(now).toHaveText('Time since the equipment was picked: 0 min · paused');
+    await page.click('#pid-load-add');
+    await expect(now).toHaveText('Time since the equipment was picked: 8 min · paused');
+    await setSeason(page, 'summer');
+    await expect(now).toHaveText('Time since the season was changed: 0 min · paused');
+    await page.click('#pid-load-add');
+    await expect(now).toHaveText('Time since the season was changed: 8 min · paused');
+    await page.selectOption('#pid-proc', 'slow');
+    await expect(now).toHaveText('Time since the equipment was picked: 0 min · paused');
+    await setSeason(page, 'winter');
+    await expect(now).toHaveText('Time since the season was changed: 0 min · paused');
+    expect(errors).toEqual([]);
+});
+
+// The page always starts in Winter. A browser that restores form fields on
+// a history visit would hand the Season select back on Summer after the
+// page had started in Winter, with no change event; the select opts out
+// (autocomplete="off"), so it comes back on Winter with everything else.
+// Playwright's Chromium has the back/forward cache off, so going back
+// re-runs the page, which is the case that can disagree.
+test('the season: after a history visit the select and the page agree, on Winter', async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await setSeason(page, 'summer');
+    await expect(page.locator('#pid-settings-state')).toHaveText(/ · season: Summer$/);
+    await page.evaluate(() => { window.pidBeforeLeaving = true; });
+    await page.goto('/');
+    await page.goBack();
+    expect(await page.evaluate(() => window.pidBeforeLeaving), 'the page ran again').toBeUndefined();
+    await expect(page.locator('#pid-settings-state')).toHaveText(/ · season: Winter$/);
+    await expect(page.locator('#pid-season')).toHaveValue('winter');
+    await expect(page.locator('#pid-eq-act-med')).toHaveText('hot water · reverse-acting');
+    await expect(page.locator('#pid-eq-action')).toHaveText('Winter: hot water, reverse-acting.');
     expect(errors).toEqual([]);
 });
 
