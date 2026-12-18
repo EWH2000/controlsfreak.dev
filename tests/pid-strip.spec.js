@@ -255,3 +255,40 @@ const STRIP_PINNED = {
 test('drawPidStrip draws the day-off trend exactly as it did before the day', () => {
     expect(stripDigests()).toEqual(STRIP_PINNED);
 });
+
+// The four things only the page with the day on asks for: a gap while the
+// air handler is off, a fitted range, the schedule's ticks in the dim
+// token, and a corner tag of the page's choosing.
+test('with the day on: gaps, a fitted range, OCC / UNOCC ticks and the corner tag', () => {
+    const { createPidHistory: mk, drawPidStrip: draw } = loadStripDrawing(unitsStub('us'));
+    const proc = STRIP_PROC.med;
+    const h = mk(601);
+    for (let i = 0; i < 601; i++) {
+        const off = i < 200;
+        if (i === 200) h.markTick('OCC');
+        // the start from rest: up from 55 °F, past the fixed range's 65.5
+        h.push({ t: i * 0.8, meas: off ? null : 55 + 15 * Math.min(1, (i - 200) / 100), sp: off ? null : 70, u: off ? 0 : 80 });
+    }
+    const { ctx, log } = recorder();
+    const canvas = { clientWidth: 1100, clientHeight: 330, width: 0, height: 0, getContext: () => ctx };
+    draw(canvas, h, { procKey: 'med', proc, tokens: STRIP_TOKENS, paused: false, fit: true,
+        tag: 'AIR HANDLER OFF', axisLabel: (t) => 'clock ' + t });
+    const text = log.filter((l) => l.startsWith('fillText(')).join('\n');
+    expect(text).toContain('"AIR HANDLER OFF"');
+    expect(text).toContain('"clock ');
+    // the fitted range reaches below the start's 55 °F: its bottom label
+    const bottom = log.filter((l) => /^fillText\("\d+\.\d",44,/.test(l));
+    expect(bottom.length, 'three value labels').toBeGreaterThanOrEqual(3);
+    const lows = bottom.map((l) => parseFloat(l.slice(10)));
+    expect(Math.min(...lows)).toBeLessThan(55);
+    // the OCC tick is drawn in the dim token, its text included
+    const at = log.findIndex((l) => l.startsWith('fillText("OCC",'));
+    expect(at).toBeGreaterThan(0);
+    expect(log.slice(0, at).reverse().find((l) => l.startsWith('fillStyle='))).toBe('fillStyle="#dim"');
+    // with the first 200 samples off, the reading path starts at the first
+    // sample that has one: the first moveTo after the accent stroke style
+    const acc = log.indexOf('strokeStyle="#accent"');
+    const firstMove = log.slice(acc).find((l) => l.startsWith('moveTo('));
+    const xFirst = parseFloat(firstMove.slice(7));
+    expect(xFirst).toBeGreaterThan(50 + (1100 - 60) * 199 / 600);
+});
