@@ -315,7 +315,9 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                  From the equipment strip down to the Now tiles, with the
                  three sliders between the trend and Load. The loop runs
                  only while some of this is on screen, the tab is visible and
-                 the reader has not paused it; #pid-sim[data-run] says which
+                 the reader has not paused it (a change made while paused,
+                 and Fast-forward pressed while paused, still run it ahead
+                 to a stop); #pid-sim[data-run] says which
                  (running | paused | held). -->
             <div id="pid-sim">
 
@@ -359,8 +361,10 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                              transform, never the flow track. The only engine
                              attribute that does change is data-flow-density:
                              the coarse three-band output→flow cue while the
-                             loop runs, and 0.05 whenever it does not (paused or
-                             held) — a spacing longer than any scene path, so
+                             loop runs at loop pace with the air handler on,
+                             and 0.05 otherwise (paused, held, fast-forward,
+                             or the air handler off) — a spacing longer than
+                             any scene path, so
                              the pool is empty and nothing animates. One writer
                              owns it (writeFlowDensity) and refreshes in the
                              same breath: it calls refreshPath() on every
@@ -1019,14 +1023,16 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         const elText = (id, t) => { const e = $(id); if (e) e.textContent = t; };
 
         // ── The continuous loop: constants ────────────────────────────
-        // One chart width (600 samples) scrolls past every 20 real seconds
-        // on every scene, so 30 samples a second; the scene's loop time
+        // At loop pace one chart width (600 samples) scrolls past every 20
+        // real seconds on every scene, so 30 samples a second (Fast-forward
+        // keeps its own count: ffLive, ffChunk); the scene's loop time
         // therefore runs at win / 20 × real time (fan 4×, 2-way valve 24×,
         // radiator 120×, reheat 30×).
         const HIST = 600;               // samples per chart width (= simulatePid's N)
         const REAL_WIDTH_S = 20;
         const SAMPLES_PER_S = HIST / REAL_WIDTH_S;
-        const MAX_STEPS = 8;            // a stalled frame never fast-forwards
+        const MAX_STEPS = 8;            // at loop pace a stalled frame runs at most 8 samples
+                                        // (Fast-forward's budget is ffLive's)
         const TEXT_EVERY = 6;           // text readouts every 6 samples (5 Hz)
         const LOAD_STEP = 10;           // % output one load press needs
         const LOAD_MAX = 2;             // presses either side
@@ -1090,10 +1096,11 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // report and yesterday's report. `sinceK` is the day sample a
         // change happened at, so "… ago" runs on the day's clock, also
         // while the air handler is off and `since` is null. `daySamples`
-        // counts every sample since the day was turned on (data-sample).
-        // `daySeen`: #pid-day has been on screen since then; until it has,
-        // the run holds at the landing, so the minutes before 07:00 are not
-        // spent while the reader is still in the settings fold.
+        // counts every sample since the day last started (turned on, or
+        // started again by an equipment, season or swing change; startDay)
+        // (data-sample). `daySeen`: #pid-day has been on screen since then;
+        // until it has, the run holds at the landing, so the minutes before
+        // 07:00 are not spent while the reader is still in the settings fold.
         let dayOn = false, day = null, dayLog = null, ahuOff = false;
         let sinceK = 0, daySamples = 0, daySeen = false, dayPaints = 0, reportMinute = -1, reportPhase = '';
         const dayTicks = [];                      // change codes for the day trend's next sample
@@ -1107,7 +1114,9 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         let noiseStop = NOISE_DEFAULT;
 
         // Run state. Paused is the reader's (or reduced motion's) choice; held
-        // is the page's own (hidden tab, or the simulator scrolled out of view).
+        // is the page's own (hidden tab, the simulator scrolled out of view,
+        // or, with the day on, #pid-day not yet on screen since the day
+        // started).
         let userPaused = reduced;
         let pausedAtStart = reduced;              // the reduced-motion note until Run is pressed
         let hiddenTab = document.hidden === true;
@@ -1777,8 +1786,9 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // About a day a minute: N / 3,600 samples a 60 Hz frame, driven by
         // elapsed time (capped as the loop is), so a slow device runs the
         // same day slower, never a different day. It stops by itself
-        // DAY_LAND samples (30 s at loop pace) before the next 07:00 or
-        // 18:00; pressed exactly at a landing it runs to the next one. The
+        // DAY_LAND samples (30 s at loop pace) before each 07:00 or 18:00 it
+        // comes to; pressed at a landing, or inside the DAY_LAND samples
+        // after it, it runs on to the next one (day.nextLanding). The
         // live trend holds with its FAST-FORWARD tag (every sample is still
         // pushed, so at the stop it shows the true last chart width) and the
         // picture holds; the words and the day trend update at 5 Hz. From
@@ -1895,8 +1905,10 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // commanded output u (it moves at once); the sensor LCD shows the
         // reading, which lags by the dead time since the plant sees the
         // delayed output — so a fast loop's valve slams while the sensor
-        // barely stirs. Geometry updates on every frame that stepped; the
-        // text faces ride the 5 Hz readout pass. The LCD shows canonical
+        // barely stirs. Geometry updates on every frame that stepped at loop
+        // pace (during fast-forward it holds until the stop, ffStop); the
+        // text faces ride the 5 Hz readout pass, which leaves them alone
+        // during fast-forward too (updateText). The LCD shows canonical
         // units (°F / in. w.c.) — this device face is illustrative.
         const PID_EQ = {
             fast:  { title: 'Duct Static',  k: 'Static',      unit: 'in.wc', actuator: 'fan' },
@@ -2188,7 +2200,8 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // Equipment changed: re-range the reset and rate sliders for the new
         // loop speed, then set the pressed tuning for the new equipment or,
         // if none is pressed, keep each thumb's fraction of its range; then
-        // restart at setpoint.
+        // restart: at setpoint with the day off; with the day on, the day
+        // again from its run-up to the landing before 07:00.
         function pidProcChanged() {
             const k = $('pid-proc').value;
             const ki = $('pid-ki'), kd = $('pid-kd');
@@ -2213,8 +2226,9 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         }
 
         // Season changed: what an equipment change does, minus the re-range
-        // (the scene's model is the same one): a fresh loop at setpoint, one
-        // chart width of history, the sliders kept, the labels swapped.
+        // (the scene's model is the same one): with the day off a fresh loop
+        // at setpoint and one chart width of history, with the day on the
+        // day again from its run-up; the sliders kept, the labels swapped.
         function pidSeasonChanged() {
             restartWords = 'the season was changed';
             const lost = dayLost();
@@ -2272,7 +2286,8 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // A slider moved. The step figures answer every input event. While
         // the loop runs (or is held) the tuning applies at once; while paused
         // it applies on `change` (release, or each keyboard step), which then
-        // runs one chart width ahead.
+        // runs one chart width ahead (with the day on, up to one, stopping
+        // before a schedule change or midnight: afterChange).
         // Moving a slider un-presses the tuning chips: the numbers are no
         // longer a named tuning's (codebase-issues #374).
         function sliderInput() {
@@ -2331,7 +2346,8 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         });
         // Sensor noise changes the instrument, not the loop: no tick, and the
         // since-readout carries on. While paused, the release runs one chart
-        // width ahead so the new noise is drawn.
+        // width ahead (with the day on, up to one: afterChange) so the new
+        // noise is drawn.
         $('pid-noise').addEventListener('input', () => {
             const stop = parseInt($('pid-noise').value, 10);
             if (!(stop >= 0 && stop < NOISE_NAMES.length) || stop === noiseStop) return;

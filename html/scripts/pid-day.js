@@ -318,8 +318,10 @@ function createPidDay(proc, key, cfg) {
         return s;
     };
 
-    // The next fast-forward stop after sample k: DAY_LAND samples before
-    // the next 07:00 or 18:00.
+    // The next fast-forward stop after sample k: the first landing
+    // (DAY_LAND samples before a 07:00 or an 18:00) later than k. From a
+    // landing, or inside the DAY_LAND samples after it, that is the one
+    // before the 07:00 or 18:00 after the coming one.
     day.nextLanding = function (k) {
         const base = k - kdOf(k);
         const marks = [K_OCC - DAY_LAND, K_UNOCC - DAY_LAND, N + K_OCC - DAY_LAND];

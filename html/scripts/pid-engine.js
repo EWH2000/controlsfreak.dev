@@ -389,7 +389,8 @@ function createPidLoop(proc, opts) {
 
 // ── "Since the last change" (the tuner only) ──────────────────────────
 // The two readouts that count from the last load, setpoint or tuning
-// change, judged on the TRUE process (only a simulator can see it; a
+// change (and, with the tuner's day on, from the schedule's 07:00 and
+// 18:00), judged on the TRUE process (only a simulator can see it; a
 // verdict on a noisy reading would flap).
 //
 //   createPidSince(proc, dt) → s
