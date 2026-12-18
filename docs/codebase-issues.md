@@ -19189,13 +19189,12 @@ and Parameter Style on `main` (`d8b28e2`), so the season change did not
 cause it. Firefox also keeps form values on an ordinary reload (known
 browser behaviour, not driven here).
 
-The init comment at `pid-tuner.html:1747` ("a browser that restores
-form fields on reload can hand over one the markup's ranges do not
-match") covers a restore that lands BEFORE the script runs; this one
-lands after it. The season change gave its new Season select
-`autocomplete="off"`, so that select always comes back on Winter, as
-the page does, and left these fields alone so that Winter stayed
-`main`'s.
+The page's init comment ("a browser that restores form fields on reload
+can hand over one the markup's ranges do not match") covers a restore
+that lands BEFORE the script runs; this one lands after it. The season
+change gave its new Season select `autocomplete="off"`, so that select
+always comes back on Winter, as the page does, and left these fields
+alone so that Winter stayed `main`'s.
 
 **Why it matters:** the controls a reader sees can disagree with the
 loop the trend draws, and picking the shown option again does nothing,

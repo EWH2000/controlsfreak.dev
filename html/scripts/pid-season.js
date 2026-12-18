@@ -35,7 +35,8 @@
 // its own.
 //
 // The action is a label, never a setting: the table gives it per
-// equipment and season, and the page has no control that changes it.
+// equipment and season, and the page has no direct / reverse control; it
+// changes only with the Equipment and the Season picked.
 // ──────────────────────────────────────────────────────────────────────
 
 'use strict';
