@@ -19365,6 +19365,10 @@ many spans elsewhere on the site hold `&nbsp;`.
 `data-us` and `data-metric` values and in each span's fallback text.
 Open, LOW.
 
+*(2026-12-19: the same holds for the fold's plain percent figures. A
+reader of #734 saw "0" end a line and "%" start the next at 390 px; the
+new "10 % to 30 %" is written the same way.)*
+
 ### 388. A test comment says the tuner's summer loop is reflected about 125 °F *(noticed 2026-12-18 by a reader of the record; LOW, a comment)*
 
 `tests/pid-tuner-live.spec.js`, the comment that opens the season's
@@ -19375,3 +19379,42 @@ so the reflection is about 62.5 °F.
 
 **Fix shape:** "reflected about 62.5 °F", or "shown as 125 °F minus the
 engine's". Open, LOW.
+
+### 389. The `--heat-fill` comment in `styles.css` does not name the PID tuner's dots *(noticed 2026-12-18 by the builder of #734; LOW, a comment)*
+
+`html/styles.css`: the comment on `--heat-fill` describes the token as
+the identity of a heating component on the DDC equipment graphics. Since
+#734 the PID tuner paints the moving dots of a hot-water picture with it
+too (`html/simulators/pid-tuner.html`, the rule on
+`.pid-eq-scene[data-water="hot"]`). The builder noted that the
+`--amber-fill` comment likewise leaves out the tuner's load pips.
+
+**Fix shape:** name the tuner's use in each comment, in a change that
+touches `styles.css` for another reason (a stylesheet change carries a
+version bump). Open, LOW.
+
+### 390. At the tuner's 18:00 stop the picture's dots empty a moment before the reading says off *(noticed 2026-12-18 by the builder of #734; LOW, predates it)*
+
+`simulators/pid-tuner.html`, with the day on: when the air handler stops
+at 18:00 the picture's dots empty on that frame, while the Now reading
+and the sensor's face are written five times a second. The builder saw
+the reading still show 70.0 °F at the instant the dots emptied, a
+fraction of a second before "off" and "----". The timing predates #734.
+
+**Fix shape:** write the readouts once at the stop, in the same frame as
+the density. Open, LOW.
+
+### 391. The tuner's radiator line says "this picture" in a note about all four pictures *(noticed 2026-12-18 by the builder of #734, and again 2026-12-19 by its last reader; LOW, wording)*
+
+`simulators/pid-tuner.html`, the season note in the Simulator settings
+fold: "From field experience, a modulating radiator valve is uncommon;
+read this picture as any slow loop that controls straight off zone
+temperature, such as a unit ventilator's valve." The note discusses all
+four pictures and the 2-way valve is the one showing when the page
+opens, so "this picture" leans on the clause before it to say which one
+is meant.
+
+**Fix shape:** the reader's wording, "read the radiator's picture as any
+slow loop that controls straight off zone temperature, such as a unit
+ventilator's valve", in the page and in the test that pins the sentence
+(`tests/pid-tuner-live.spec.js`). Open, LOW.
