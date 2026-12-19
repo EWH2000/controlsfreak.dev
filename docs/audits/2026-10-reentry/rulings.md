@@ -4621,3 +4621,157 @@ in, a fourth reader passed it, and it merged as #733.
 
 **What comes next is his.** "Once everything is settled we'll figure how
 where we're going next." Nothing else is started.
+
+## 60. The heating valve with the unit off: his answer, and the lesson's label *(2026-12-19, afternoon)*
+
+He answered the second line the board carried under Your turn, the two
+questions of section 59's "Asked of him". His message, whole:
+
+> Before getting into our next move. Let me clear up 2. Correct on only
+> a cold night, a cracked valve is less of a hazard than a fully closed
+> one, since it just makes it more likely to freeze, sure it isolates
+> the coil, but only until occ when that valve opens, and either way
+> it's a busted coil. Having that valve open 10% to 30% depending on
+> unit design prevents that. Does that fully clear that up?
+
+**How the assistant reads it** (readings, not his words):
+
+- "Correct on only a cold night": the hold of section 59 is for cold
+  weather. The page already said "on a cold night".
+- With the unit off, a cracked valve "is less of a hazard than a fully
+  closed one".
+- "since it just makes it more likely to freeze": the assistant read
+  "it" as the closed valve. A reader of the change pointed out that "it"
+  could be the cracked valve, with "just" making light of it. The page's
+  sentence is true under either reading, and he is asked which he meant.
+- A closed valve isolates the coil only until the valve opens at
+  occupied ("occ"), and the coil is burst either way.
+- "depending on unit design" is new: where in his 10% to 30% the hold
+  sits varies with the unit.
+
+**Two questions put to him the same afternoon, and his picks.** The
+questions and the option texts are the assistant's.
+
+The first gave him the assistant's reading: that the lesson's sentence,
+"A valve that only cracks open is the hazard, not the protection", and
+his hold were two different cases (freezing air moving across the coil,
+against a unit that is off), so the lesson's sentence could stand. The
+options were "Yes, two cases" and "Lesson is too strong". The second
+option read:
+
+> A cracked valve is never worse than a shut one, so the lesson should
+> not call it "the hazard". It should say a cracked valve is not enough
+> when freezing air is moving across the coil.
+
+He picked "Lesson is too strong". The assistant's reading was not his
+answer.
+
+The second asked what to do with his answer. The options were "Both
+pages (Recommended)", "Tuner note only" and "Record only". He picked
+"Both pages (Recommended)". That question said the tuner's note "gives
+no reason", which was wrong: the note said "for freeze protection". What
+it lacked was his reason against a shut valve, and that the hold varies
+by unit.
+
+**What was built, on his two picks** (#736, v3.99.2). The tuner's model
+is unchanged.
+
+- The lesson, Coil Freeze Protection, in the item that begins "Pump on
+  freeze, valve open on trip." Its last sentence was "A valve that only
+  cracks open is the hazard, not the protection — a trickle of hot water
+  through a coil in freezing air freezes before it makes it back out."
+  The item now ends as below (the page sets a non-breaking space before
+  each % sign):
+
+  > With freezing air moving across the coil, a valve that only cracks
+  > open is not enough — a trickle of hot water freezes before it makes
+  > it back out. With the unit off on a cold night, from field
+  > experience and not a standard, most air handlers that take in
+  > outside air keep the heating valve anywhere from 10 % to 30 % open,
+  > depending on the unit's design. A fully closed valve is a greater
+  > hazard than a part-open one: it makes the coil more likely to
+  > freeze. It does isolate the coil, but only until the valve opens at
+  > the occupied time, and if the coil freezes, it is burst either way.
+
+- The lesson's paragraph on reading a trip. "a valve cracked open at
+  light load is the classic split, not a defense." is now "a valve
+  cracked open at light load is the classic split."
+- The lesson's quiz, question `cfp-valve-wide-open`, true or false and
+  keyed True. Its prompt was "A heating valve that only cracks open on a
+  freeze trip can be part of the hazard rather than the protection." It
+  is now "With freezing air moving across the coil, a heating valve that
+  only cracks open is not enough to protect the coil." Its answer and
+  its explanation are unchanged.
+- The PID tuner's note in the About the day fold. Its sentence on the
+  valve is now:
+
+  > From field experience, not a standard: most air handlers that take
+  > in outside air keep the heating valve anywhere from 10 % to 30 %
+  > open, depending on the unit's design, for freeze protection while
+  > the unit is off on a cold night. A fully closed valve is a greater
+  > hazard than a part-open one: it makes the coil more likely to
+  > freeze. It does isolate the coil, but only until the valve opens at
+  > the occupied time, and if the coil freezes, it is burst either way.
+
+**What is the assistant's, and not his.**
+
+- The wording of every sentence. The pages do not quote him. "a greater
+  hazard than a part-open one" stands for his "less of a hazard than a
+  fully closed one", "the occupied time" for "occ", "if the coil
+  freezes, it is burst either way" for "either way it's a busted coil",
+  and "depending on the unit's design" for "depending on unit design".
+- "is not enough" comes from the option he picked, whose text was the
+  assistant's.
+- "from field experience and not a standard" in the lesson is the label
+  the tuner's note already carried for the same fact, from the option he
+  picked in section 59.
+- The trip paragraph and the quiz question. He was shown neither. Both
+  now say less, and the quiz prompt takes the lesson's own condition.
+- Left as they are: the Coil Freeze Risk Checker's messages for a valve
+  modulating low and for a valve closed. They say of a closed valve in
+  freezing air that "freezing is a matter of time, not chance", and
+  never rate a closed valve better than a cracked one.
+
+**How it was read.** Two readers who had not seen the change read the
+unpushed commits, and each finding went to a third agent told to refute
+it. The reader of the words found one: the first build said "a coil that
+has frozen is burst either way", a rule about every coil, which he did
+not give and which the lesson's own item on glycol contradicts. Its
+replacement went in word for word. The reader of the code found two,
+both in commit messages. One stood: a message said the old note gave the
+hold with no reason. One was refuted: a message that reported his answer
+without quoting it. The first took the reader's text and the second was
+shortened to the refuter's. The trip paragraph and the quiz prompt's
+condition were changed in the same round, on notes the readers made; the
+trip paragraph took the reader's wording and the quiz prompt's is the
+assistant's. That was one round of fixes. A fresh reader then read the
+final head and passed it. All of them ran on Opus. Five specs that touch
+these files passed (133 tests), and the changed question was rendered
+once in full at phone width.
+
+**Asked of him** (one line on the board). The DDC Workbench's air
+handler sends its heating valve to 0 % when airflow is not proved,
+unless a trip on its low-limits sheet drives it wide open, and with the
+fan off and the valve open at all its status line reads "Coil loaded
+with the fan off — no air across an active coil", an error, at any
+outdoor temperature. Both readers noticed that this is the state his
+hold describes. No sentence of the Workbench says where a real valve
+sits at night, so no two sentences disagree. The question is whether the
+Workbench should leave a part-open heating valve alone when the unit is
+off and it is cold outside. It is codebase-issues #392, and nothing is
+changed.
+
+The same board line asks which valve his "it" meant. The reader who
+raised it noted that under the cracked-valve reading the lesson's kept
+clause, "a trickle of hot water freezes before it makes it back out", is
+firmer than his "just makes it more likely to freeze".
+
+**Not asked of him.** Whether a coil that freezes behind a shut valve
+always bursts. Whether, after a freeze trip has stopped the fan, the
+valve stays wide open until the reset or goes back to the hold. Whether
+the hold is its own override on a heating loop that is otherwise shut
+without airflow. Section 59's two still stand: the fan on a summer
+setback, and the "sometimes" of his unit ventilators.
+
+**What comes next is his.** "Before getting into our next move." Nothing
+else is started.

@@ -19418,3 +19418,31 @@ is meant.
 slow loop that controls straight off zone temperature, such as a unit
 ventilator's valve", in the page and in the test that pins the sentence
 (`tests/pid-tuner-live.spec.js`). Open, LOW.
+
+### 392. The DDC Workbench calls a part-open heating valve with the fan off an error, the state the freeze lesson's night hold describes *(noticed 2026-12-19 by both readers of #736; the owner's call)*
+
+`html/scripts/ddcw-ahu-unit.js`, the status line: with the fan off, no
+airflow and the heating valve open at all (`d.hwFrac > 0`) it reads
+"Coil loaded with the fan off — no air across an active coil" in the
+error class, at any outdoor temperature. With the valve shut it reads
+"Unit off — no air moving (idle)". Both programs in
+`html/simulators/ddc-workbench.html` send the hot-water valve to 0 %
+without airflow proof (`hwsel` selects `zero` when `fan-status` is
+false), except that on `econ-2stage-lowlimits` a trip drives it wide
+open (`hwtrip`); the fold beside it says "Airflow proof gates both
+coils, and the ordering is the field's."
+
+Since #736 the Coil Freeze Protection lesson and the PID tuner's note
+say, from the owner's field experience, that most air handlers that take
+in outside air keep the heating valve 10 % to 30 % open with the unit
+off on a cold night, and that a fully closed valve is the greater
+hazard. No Workbench sentence says where a real valve sits at night, so
+no two sentences disagree; the model's verdict and the lesson pull
+different ways. The tuner's note first gave the hold in #734.
+
+**Fix shape:** the owner's call, asked on the board 2026-12-19. If the
+hold belongs in the Workbench, a cold-weather hold that the status line
+does not call an error. The same line is also the intended sign of a
+trip (the comment above it in the script says "The unhelpfulness IS the
+content"), so a change for the hold has to leave a trip reading as it
+does. Open.
