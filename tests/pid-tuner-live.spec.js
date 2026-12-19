@@ -1,6 +1,6 @@
 // Behaviour of the continuous PID tuner (simulators/pid-tuner.html): the
 // running loop, Pause and the holds, the load and setpoint buttons, the
-// readouts, the two closed folds, the sensor-noise adjuster, the season,
+// readouts, the closed folds, the sensor-noise adjuster, the season,
 // units and reduced motion. The loop's arithmetic, the noise sizes and the
 // prose about the running loop are pinned engine-direct in
 // pid-engine.spec.js; the trend's history in pid-strip.spec.js; the season
@@ -738,6 +738,145 @@ test('the season: after a history visit the select and the page agree, on Winter
     await expect(page.locator('#pid-season')).toHaveValue('winter');
     await expect(page.locator('#pid-eq-act-med')).toHaveText('hot water · reverse-acting');
     await expect(page.locator('#pid-eq-action')).toHaveText('Winter: hot water, reverse-acting.');
+    expect(errors).toEqual([]);
+});
+
+// The moving dots take the paint of the water each picture's caption names
+// (on the reheat coil they run on down the duct past the coil, in the same
+// paint): the site's heating paint, --heat-fill, where the caption says hot
+// water, and --blue, the flow engine's own supply paint, where it says
+// chilled water and on the fan's air. The owner's pick (2026-12-18) was for
+// the 2-way valve, whose dots now change with the season; the rule carries
+// it to every picture. Each dot's computed fill is read against the token's
+// value resolved in the same page, so no colour is written here.
+const DOT_PAINT = {
+    winter: { fast: '--blue', med: '--heat-fill', slow: '--heat-fill', vhigh: '--heat-fill' },
+    summer: { fast: '--blue', med: '--blue', slow: '--heat-fill', vhigh: '--heat-fill' },
+};
+
+// One picture's dots: how many, their distinct computed fills, the two
+// tokens and the caption. A fresh probe element per token: a reused one can
+// read stale (fill-token-misuse.spec.js, the resolve() note).
+function readDots(k) {
+    const tok = (name) => {
+        const probe = document.createElement('span');
+        probe.style.color = `var(${name})`;
+        document.body.appendChild(probe);
+        const v = getComputedStyle(probe).color;
+        probe.remove();
+        return v;
+    };
+    const dots = [...document.querySelectorAll(`#pid-eq-scene-${k} > g.flow-particles > circle`)];
+    return {
+        n: dots.length,
+        fills: [...new Set(dots.map((c) => getComputedStyle(c).fill))],
+        '--blue': tok('--blue'),
+        '--heat-fill': tok('--heat-fill'),
+        caption: document.getElementById(`pid-eq-act-${k}`).textContent,
+    };
+}
+const dotsOf = (page, key) => page.evaluate(`(${readDots})(${JSON.stringify(key)})`);
+
+// Change a select as the page hears it and read the picture's dots in the
+// same task, with no frame between: the change handler rebuilds the pools
+// before it returns, so a paint that arrived a frame later would be read
+// here as the old one. Dispatched, not clicked, so nothing scrolls and the
+// simulator stays on screen and running.
+const changeThenDots = (page, sel, value, key) => page.evaluate(
+    `(() => { const s = document.querySelector(${JSON.stringify(sel)}); s.value = ${JSON.stringify(value)};`
+    + ` s.dispatchEvent(new Event('change', { bubbles: true })); return (${readDots})(${JSON.stringify(key)}); })()`);
+
+function expectPaint(d, want, at) {
+    expect(d.n, `${at}: the picture carries dots`).toBeGreaterThan(0);
+    expect(d['--heat-fill'], 'sanity: the two paints differ').not.toBe(d['--blue']);
+    expect(d.fills, `${at}: every dot in ${want}`).toEqual([d[want]]);
+    expect(d.caption.startsWith('hot water'), `${at}: the paint follows the caption (${d.caption})`)
+        .toBe(want === '--heat-fill');
+}
+
+for (const theme of ['dark', 'light']) {
+    test(`the season: the dots are heating paint where the caption says hot water, in ${theme}`, async ({ browser, baseURL }) => {
+        const context = await browser.newContext({ baseURL, colorScheme: theme });
+        await context.addInitScript((t) => {
+            try { localStorage.setItem('cf_theme', t); } catch (e) { /* private mode */ }
+        }, theme);
+        try {
+            const page = await context.newPage();
+            const errors = watchErrors(page);
+            await open(page);
+            await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+            await toRunning(page);
+            // At load: the 2-way valve in Winter, once its first pool is built.
+            await expect.poll(async () => (await dotsOf(page, 'med')).n).toBeGreaterThan(0);
+            expectPaint(await dotsOf(page, 'med'), DOT_PAINT.winter.med, 'at load');
+            // Each picture in each season, read at once after the change.
+            // The season changes on the 2-way valve, the one picture whose
+            // paint changes with it; the walk ends back on the valve.
+            for (const season of ['summer', 'winter']) {
+                expectPaint(await changeThenDots(page, '#pid-season', season, 'med'), DOT_PAINT[season].med,
+                    `just after the change to ${season}`);
+                for (const key of ['fast', 'slow', 'vhigh', 'med']) {
+                    expectPaint(await changeThenDots(page, '#pid-proc', key, key), DOT_PAINT[season][key],
+                        `${season} ${key}, just after the equipment change`);
+                }
+            }
+            expect(errors).toEqual([]);
+        } finally {
+            await context.close();
+        }
+    });
+}
+
+// A pool emptied and built again keeps its paint: Pause empties the valve's
+// pool and Run builds it again, in either season.
+test('the season: the dots keep their paint when Pause and Run rebuild them', async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await toRunning(page);
+    for (const season of ['winter', 'summer']) {
+        if (season === 'summer') {
+            expectPaint(await changeThenDots(page, '#pid-season', 'summer', 'med'), DOT_PAINT.summer.med, 'summer');
+        }
+        await expect.poll(async () => (await dotsOf(page, 'med')).n).toBeGreaterThan(0);
+        expectPaint(await dotsOf(page, 'med'), DOT_PAINT[season].med, `${season}, running`);
+        await pause(page);
+        await expect(particles(page, 'med')).toHaveCount(0);
+        await page.click('#pid-run');
+        await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'running');
+        await expect.poll(async () => (await dotsOf(page, 'med')).n).toBeGreaterThan(0);
+        expectPaint(await dotsOf(page, 'med'), DOT_PAINT[season].med, `${season}, after Pause and Run`);
+    }
+    expect(errors).toEqual([]);
+});
+
+// Two field notes, each in a closed fold (the owner's picks, 2026-12-18).
+// The night: in About the day, straight after the freeze-protection
+// sentence. The radiator: in the season note, beside its summer loop.
+test('the notes: the night facts in About the day and the radiator line in the season note, in closed folds', async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    const words = (el) => el.textContent.replace(/\s+/g, ' ').trim();
+
+    const about = page.locator('#pid-day-about');
+    await expect(page.locator('#pid-day')).toBeHidden();
+    expect(await about.getAttribute('open'), 'About the day is closed').toBeNull();
+    const night = about.locator('p', { hasText: 'most air handlers that take in outside air' });
+    await expect(night).toHaveCount(1);
+    expect(await night.evaluate(words)).toBe(
+        'From field experience, not a standard: most air handlers that take in outside air keep the heating '
+        + 'valve anywhere from 10 % to 30 % open for freeze protection while the unit is off on a cold night. '
+        + 'On a summer night the fan is off, as here, on a job with no unoccupied cooling setpoint; with a '
+        + 'setback, the fan would be on. A real discharge-air sensor keeps reading with the unit off, cold in '
+        + 'winter and hot in summer, depending on whether the unit is in the building or on the roof and on how '
+        + 'well its outdoor-air damper isolates; this model shows “off”.');
+    expect(await night.evaluate((el) => el.previousElementSibling.textContent.replace(/\s+/g, ' ').trim()),
+        'straight after the freeze-protection sentence').toMatch(/\(see Coil Freeze Protection\)\.$/);
+
+    expect(await page.locator('#pid-settings').getAttribute('open'), 'Simulator settings is closed').toBeNull();
+    expect(await page.locator('#pid-season-note').evaluate(words)).toContain(
+        "the radiator's loop keeps running here in summer so there is still a loop to tune. From field "
+        + 'experience, a modulating radiator valve is uncommon; read this picture as any slow loop that '
+        + "controls straight off zone temperature, such as a unit ventilator's valve. Each picture");
     expect(errors).toEqual([]);
 });
 
