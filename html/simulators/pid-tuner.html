@@ -558,6 +558,15 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                             <a href="/education/coil-freeze-protection.html">Coil Freeze Protection</a>).
                         </p>
                         <p class="pid-note">
+                            From field experience, not a standard: most air handlers that take in outside air
+                            keep the heating valve anywhere from 10 % to 30 % open for freeze protection while
+                            the unit is off. On a summer night the fan is off, as here, on a job with no
+                            unoccupied cooling setpoint; with a setback, the fan would be on. A real
+                            discharge-air sensor keeps reading with the unit off, cold in winter and hot in
+                            summer, depending on whether the unit is in the building or on the roof and on how
+                            well its outdoor-air damper isolates; this model shows “off”.
+                        </p>
+                        <p class="pid-note">
                             Overnight the radiator's valve shuts, or nearly, and the room coasts down toward the
                             setback. Once the night is cold enough to pull the room to it, the valve opens to
                             hold it; on a mild enough night it never gets there. At 07:00 the setpoint comes back
@@ -806,9 +815,11 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         controller is direct-acting: the output rises as the reading climbs above setpoint.
                         The fan, the radiator and the reheat coil keep their winter loops. A fan holding duct
                         static is reverse-acting in any season, and a radiator or a reheat coil only heats; the
-                        radiator's loop keeps running here in summer so there is still a loop to tune. Each
-                        picture shows its loop's action, and the action follows the season: there is no
-                        separate setting to get wrong.
+                        radiator's loop keeps running here in summer so there is still a loop to tune. From
+                        field experience, a modulating radiator valve is uncommon; read this picture as any
+                        slow loop that controls straight off zone temperature, such as a unit ventilator's
+                        valve. Each picture shows its loop's action, and the action follows the season: there
+                        is no separate setting to get wrong.
                     </p>
                     <p class="pid-note" id="pid-day-note">
                         Runs this same loop through a day in the building, occupied from 07:00 to 18:00. The

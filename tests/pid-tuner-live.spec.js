@@ -847,6 +847,37 @@ test('the season: the dots keep their paint when Pause and Run rebuild them', as
     expect(errors).toEqual([]);
 });
 
+// Two field notes, each in a closed fold (the owner's picks, 2026-12-18).
+// The night: in About the day, straight after the freeze-protection
+// sentence. The radiator: in the season note, beside its summer loop.
+test('the notes: the night facts in About the day and the radiator line in the season note, in closed folds', async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    const words = (el) => el.textContent.replace(/\s+/g, ' ').trim();
+
+    const about = page.locator('#pid-day-about');
+    await expect(page.locator('#pid-day')).toBeHidden();
+    expect(await about.getAttribute('open'), 'About the day is closed').toBeNull();
+    const night = about.locator('p', { hasText: 'most air handlers that take in outside air' });
+    await expect(night).toHaveCount(1);
+    expect(await night.evaluate(words)).toBe(
+        'From field experience, not a standard: most air handlers that take in outside air keep the heating '
+        + 'valve anywhere from 10 % to 30 % open for freeze protection while the unit is off. On a summer night '
+        + 'the fan is off, as here, on a job with no unoccupied cooling setpoint; with a setback, the fan would '
+        + 'be on. A real discharge-air sensor keeps reading with the unit off, cold in winter and hot in summer, '
+        + 'depending on whether the unit is in the building or on the roof and on how well its outdoor-air '
+        + 'damper isolates; this model shows “off”.');
+    expect(await night.evaluate((el) => el.previousElementSibling.textContent.replace(/\s+/g, ' ').trim()),
+        'straight after the freeze-protection sentence').toMatch(/\(see Coil Freeze Protection\)\.$/);
+
+    expect(await page.locator('#pid-settings').getAttribute('open'), 'Simulator settings is closed').toBeNull();
+    expect(await page.locator('#pid-season-note').evaluate(words)).toContain(
+        "the radiator's loop keeps running here in summer so there is still a loop to tune. From field "
+        + 'experience, a modulating radiator valve is uncommon; read this picture as any slow loop that '
+        + "controls straight off zone temperature, such as a unit ventilator's valve. Each picture");
+    expect(errors).toEqual([]);
+});
+
 test('Summer on the 2-way valve: 55 °F, and Add load warms the air so the output rises', async ({ page }) => {
     const errors = watchErrors(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
