@@ -864,7 +864,10 @@ test('the notes: the night facts in About the day and the radiator line in the s
     await expect(night).toHaveCount(1);
     expect(await night.evaluate(words)).toBe(
         'From field experience, not a standard: most air handlers that take in outside air keep the heating '
-        + 'valve anywhere from 10 % to 30 % open for freeze protection while the unit is off on a cold night. '
+        + "valve anywhere from 10 % to 30 % open, depending on the unit's design, for freeze protection while "
+        + 'the unit is off on a cold night. A fully closed valve is a greater hazard than a part-open one: it '
+        + 'makes the coil more likely to freeze. It does isolate the coil, but only until the valve opens at '
+        + 'the occupied time, and if the coil freezes, it is burst either way. '
         + 'On a summer night the fan is off, as here, on a job with no unoccupied cooling setpoint; with a '
         + 'setback, the fan would be on. A real discharge-air sensor keeps reading with the unit off, cold in '
         + 'winter and hot in summer, depending on whether the unit is in the building or on the roof and on how '
