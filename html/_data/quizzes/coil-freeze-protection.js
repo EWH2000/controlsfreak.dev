@@ -170,7 +170,7 @@ module.exports = [
     {
         type: 'tf',
         id: 'cfp-valve-wide-open',
-        prompt: 'A heating valve that only cracks open on a freeze trip can be part of the hazard rather than the protection.',
+        prompt: 'With freezing air moving across the coil, a heating valve that only cracks open is not enough to protect the coil.',
         answer: true,
         explain: 'True. A trickle of hot water through a coil in freezing air freezes before it makes it back out. The strongest protection a water coil has is hot water moving through it, so the trip — or a mixed-air threshold, or outdoor temperature alone; sequences differ on the trigger and the spec says which — starts the coil\'s circulating pump and drives the heating valve wide open. The classic split is the same picture at light load: a modulating valve throttled nearly shut, the coldest air of the morning meeting the slowest water of the day in the same tubes.',
         learnMore: { href: '/education/coil-freeze-protection.html#protection-stack', label: 'Coil Freeze Protection — The Protection Stack' },
