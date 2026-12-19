@@ -1,6 +1,6 @@
 // Behaviour of the continuous PID tuner (simulators/pid-tuner.html): the
 // running loop, Pause and the holds, the load and setpoint buttons, the
-// readouts, the two closed folds, the sensor-noise adjuster, the season,
+// readouts, the closed folds, the sensor-noise adjuster, the season,
 // units and reduced motion. The loop's arithmetic, the noise sizes and the
 // prose about the running loop are pinned engine-direct in
 // pid-engine.spec.js; the trend's history in pid-strip.spec.js; the season
@@ -741,12 +741,13 @@ test('the season: after a history visit the select and the page agree, on Winter
     expect(errors).toEqual([]);
 });
 
-// The moving dots carry the water each picture's caption names (the
-// owner's pick, 2026-12-18): the site's heating paint, --heat-fill, where
-// the caption says hot water, and --blue, the flow engine's own supply
-// paint, where it says chilled water and on the fan's air. Each dot's
-// computed fill is read against the token's value resolved in the same
-// page, so no colour is written here.
+// The moving dots carry the water each picture's caption names: the
+// site's heating paint, --heat-fill, where the caption says hot water, and
+// --blue, the flow engine's own supply paint, where it says chilled water
+// and on the fan's air. The owner's pick (2026-12-18) was for the 2-way
+// valve, whose dots now change with the season; the rule carries it to
+// every picture. Each dot's computed fill is read against the token's
+// value resolved in the same page, so no colour is written here.
 const DOT_PAINT = {
     winter: { fast: '--blue', med: '--heat-fill', slow: '--heat-fill', vhigh: '--heat-fill' },
     summer: { fast: '--blue', med: '--blue', slow: '--heat-fill', vhigh: '--heat-fill' },
