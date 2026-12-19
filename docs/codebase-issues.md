@@ -19332,3 +19332,46 @@ from a select before the next frame. A test can. **Fix shape:** in
 of reading the flag, and keep the observer for the release. When the day
 is turned on from Off the panel is still hidden at that point, so a
 hidden panel has to count as not seen. Open, LOW.
+
+### 386. The tuner's hunt test failed once on GitHub, on a return the test says never happens *(noticed 2026-12-18 on the first test run of the day's pull request; LOW, a test's claim)*
+
+`tests/pid-tuner-live.spec.js`, *an unstable tuning hunts at Typical*:
+after Too Hot is pressed on a loop holding setpoint, the test asserts at
+every poll that the Back inside tile does not read "after …". On that
+run it failed once on the supply fan (`fast, poll 6`: the tile read
+"after 4 s") and passed on the retry. The pull request changed this spec
+file only in three other tests' checks of the settings fold's summary,
+and left this test as it was; the test did not fail in the five runs on
+GitHub before it.
+
+**Why it matters:** the test's comment says the tile "never reports a
+return" after a bare Too Hot press. One run shows it can, so either the
+claim is too strong or the path is rare; with two retries a single
+failure does not turn the suite red. **Fix shape:** count on engine runs
+how often the fan's reading comes back inside the band for long enough
+to be reported before the hunt takes hold, then either bound the claim
+or start the polls after the first swing. Open, LOW.
+
+### 387. In the tuner's day notes a figure can break from its unit at a line end *(noticed 2026-12-18 by a reader of the day's final text; LOW, the tuner page's)*
+
+`simulators/pid-tuner.html`: the unit spans in the "About the day" fold
+hold a plain space between figure and unit (`data-us="±1 °F"
+data-metric="±0.6 °C"`), so at some widths the line breaks between them.
+The reader saw "±0.6" end a line and "°C" start the next at a phone
+width in metric. The page's older unit spans are written the same way;
+many spans elsewhere on the site hold `&nbsp;`.
+
+**Fix shape:** `&nbsp;` between figure and unit in the tuner page's
+`data-us` and `data-metric` values and in each span's fallback text.
+Open, LOW.
+
+### 388. A test comment says the tuner's summer loop is reflected about 125 °F *(noticed 2026-12-18 by a reader of the record; LOW, a comment)*
+
+`tests/pid-tuner-live.spec.js`, the comment that opens the season's
+tests: "in summer it is the engine's loop shown reflected about 125 °F".
+The page shows 125 minus the engine's reading
+(`html/scripts/pid-season.js`), and that map leaves 62.5 °F where it is,
+so the reflection is about 62.5 °F.
+
+**Fix shape:** "reflected about 62.5 °F", or "shown as 125 °F minus the
+engine's". Open, LOW.

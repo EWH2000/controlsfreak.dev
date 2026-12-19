@@ -2585,6 +2585,8 @@ note on optimal start that promises no lesson ("make a note on OSS");
 the lesson on it is the entry below.
 
 [future: the day in the live tuner, one chart and a season switch]
+*(shipped 2026-12-18: the Summer / Winter switch in #731, the day in
+#732; rulings sections 57 and 58)*
 
 ### Optimal start — Education page *(idea, owner 2026-12-17; not built)*
 
@@ -2595,9 +2597,11 @@ OSS is optimal start/stop. Of the alternative he was offered he wrote:
 "Generally fixed warm up is considered "hack work"". He asked for "a
 note on OSS that we will eventually modify to call out and link to a
 lesson on OSS", so when this lesson ships, the tuner's note on optimal
-start gains the link. Until then no page promises it. Not scoped,
-scheduled or drafted; the two places the site already names optimal
-start are `education/timers-and-delays.html` and its quiz.
+start gains the link. Until then no page promises it. That note shipped
+2026-12-18 as one sentence in the tuner's "About the day" fold
+(`#pid-day-oss` in `html/simulators/pid-tuner.html`); it is where the
+link goes. Not scoped, scheduled or drafted; beside that note, the site
+names optimal start in `education/timers-and-delays.html` and its quiz.
 
 [future: an optimal start lesson]
 
