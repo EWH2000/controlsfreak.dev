@@ -42,17 +42,18 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
            what tie each scene to real equipment (audit-2026-06 polish). */
         .pid-eq-cap   { font-family: var(--mono); font-size: 11px; fill: var(--text-dim); letter-spacing: 0.06em; text-transform: uppercase; }
         .pid-eq-flow  { fill: none; stroke: none; }   /* invisible particle track for FlowEngine */
-        /* The moving dots carry the water the caption names. FlowEngine
-           paints them --blue through a fill ATTRIBUTE on each circle; a
-           picture whose caption says hot water (data-water="hot", written
-           from PID_SEASON by showSeason) has them in the site's heating
-           paint instead: the token the DDC workbench's heating coil uses,
-           not --red, which means fault or alarm. A CSS fill beats the
-           attribute, and the rule matches every circle the engine makes,
-           so a pool rebuilt for any reason (density, Pause and Run, a
-           hold, the day's stop and start, the end of a fast-forward) comes
-           back in the right paint with nothing to re-apply. Object paint,
-           never text: the dots are circles. */
+        /* The moving dots take the paint of the water the caption names (on
+           the reheat coil they run on past the coil down the duct, in the
+           same paint). FlowEngine paints them --blue through a fill
+           ATTRIBUTE on each circle; a picture whose caption says hot water
+           (data-water="hot", written from PID_SEASON by showSeason) has
+           them in the site's heating paint instead: the token the DDC
+           workbench's heating coil uses, not --red, which means fault or
+           alarm. A CSS fill beats the attribute, and the rule matches every
+           circle the engine makes, so a pool rebuilt for any reason
+           (density, Pause and Run, a hold, the day's stop and start, the
+           end of a fast-forward) comes back in the right paint with nothing
+           to re-apply. Object paint, never text: the dots are circles. */
         .pid-eq-scene[data-water="hot"] > g.flow-particles > circle { fill: var(--heat-fill); }
 
         /* Bump-test labels: keep Greek letters out of the label uppercase
@@ -560,11 +561,11 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         <p class="pid-note">
                             From field experience, not a standard: most air handlers that take in outside air
                             keep the heating valve anywhere from 10 % to 30 % open for freeze protection while
-                            the unit is off. On a summer night the fan is off, as here, on a job with no
-                            unoccupied cooling setpoint; with a setback, the fan would be on. A real
-                            discharge-air sensor keeps reading with the unit off, cold in winter and hot in
-                            summer, depending on whether the unit is in the building or on the roof and on how
-                            well its outdoor-air damper isolates; this model shows “off”.
+                            the unit is off on a cold night. On a summer night the fan is off, as here, on a
+                            job with no unoccupied cooling setpoint; with a setback, the fan would be on. A
+                            real discharge-air sensor keeps reading with the unit off, cold in winter and hot
+                            in summer, depending on whether the unit is in the building or on the roof and on
+                            how well its outdoor-air damper isolates; this model shows “off”.
                         </p>
                         <p class="pid-note">
                             Overnight the radiator's valve shuts, or nearly, and the room coasts down toward the
@@ -2004,12 +2005,12 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         }
 
         // The season's labels: each picture's caption and the water its dots
-        // carry (all four, so a later equipment change shows the right
-        // ones), the Equipment select's description, and the sentence under
-        // the Load buttons. Labels only: nothing here sets the loop's
+        // are painted for (all four, so a later equipment change shows the
+        // right ones), the Equipment select's description, and the sentence
+        // under the Load buttons. Labels only: nothing here sets the loop's
         // action, which follows the season by construction (pid-season.js).
-        // The water is a data-water attribute on the picture; the page's
-        // CSS paints a 'hot' picture's dots, so no pool needs rebuilding.
+        // The water is a data-water attribute on the picture; the page's CSS
+        // paints a 'hot' picture's dots, so no pool needs rebuilding.
         function showSeason() {
             for (const k of Object.keys(PID_SEASON)) {
                 const cell = PID_SEASON[k][season];

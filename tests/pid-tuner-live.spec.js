@@ -741,12 +741,13 @@ test('the season: after a history visit the select and the page agree, on Winter
     expect(errors).toEqual([]);
 });
 
-// The moving dots carry the water each picture's caption names: the
-// site's heating paint, --heat-fill, where the caption says hot water, and
-// --blue, the flow engine's own supply paint, where it says chilled water
-// and on the fan's air. The owner's pick (2026-12-18) was for the 2-way
-// valve, whose dots now change with the season; the rule carries it to
-// every picture. Each dot's computed fill is read against the token's
+// The moving dots take the paint of the water each picture's caption names
+// (on the reheat coil they run on down the duct past the coil, in the same
+// paint): the site's heating paint, --heat-fill, where the caption says hot
+// water, and --blue, the flow engine's own supply paint, where it says
+// chilled water and on the fan's air. The owner's pick (2026-12-18) was for
+// the 2-way valve, whose dots now change with the season; the rule carries
+// it to every picture. Each dot's computed fill is read against the token's
 // value resolved in the same page, so no colour is written here.
 const DOT_PAINT = {
     winter: { fast: '--blue', med: '--heat-fill', slow: '--heat-fill', vhigh: '--heat-fill' },
@@ -863,11 +864,11 @@ test('the notes: the night facts in About the day and the radiator line in the s
     await expect(night).toHaveCount(1);
     expect(await night.evaluate(words)).toBe(
         'From field experience, not a standard: most air handlers that take in outside air keep the heating '
-        + 'valve anywhere from 10 % to 30 % open for freeze protection while the unit is off. On a summer night '
-        + 'the fan is off, as here, on a job with no unoccupied cooling setpoint; with a setback, the fan would '
-        + 'be on. A real discharge-air sensor keeps reading with the unit off, cold in winter and hot in summer, '
-        + 'depending on whether the unit is in the building or on the roof and on how well its outdoor-air '
-        + 'damper isolates; this model shows “off”.');
+        + 'valve anywhere from 10 % to 30 % open for freeze protection while the unit is off on a cold night. '
+        + 'On a summer night the fan is off, as here, on a job with no unoccupied cooling setpoint; with a '
+        + 'setback, the fan would be on. A real discharge-air sensor keeps reading with the unit off, cold in '
+        + 'winter and hot in summer, depending on whether the unit is in the building or on the roof and on how '
+        + 'well its outdoor-air damper isolates; this model shows “off”.');
     expect(await night.evaluate((el) => el.previousElementSibling.textContent.replace(/\s+/g, ' ').trim()),
         'straight after the freeze-protection sentence').toMatch(/\(see Coil Freeze Protection\)\.$/);
 

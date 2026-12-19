@@ -56,10 +56,12 @@ const PID_SEASON_MIRROR = 125;
 //   sr      the action in words, with the season or the reason where one
 //           applies, for the Equipment select's description
 //   load    the sentence under the Load buttons
-//   water   'hot' | 'chilled' | null — what the picture's moving dots
-//           carry, the same water its caption names; null is the fan's
-//           air. The page writes it on the picture as data-water, and its
-//           CSS paints the dots of a 'hot' picture in the heating colour.
+//   water   'hot' | 'chilled' | null — the water the picture's caption
+//           names, which sets the paint of its moving dots (on the reheat
+//           coil they run on down the duct past the coil, in the same
+//           paint); null is the fan, whose dots are air. The page writes
+//           it on the picture as data-water, and its CSS paints the dots
+//           of a 'hot' picture in the heating colour.
 // Only the 2-way valve's loop changes with the season. A fan holding duct
 // static is reverse-acting in either season; a radiator and a reheat coil
 // only heat, so they keep their winter loops. That the radiator's loop
