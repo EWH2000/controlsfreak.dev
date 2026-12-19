@@ -1,7 +1,8 @@
 // ──────────────────────────────────────────────────────────────────────
 // pid-season.js — the PID tuner's Summer / Winter switch: what each
-// equipment's loop is in each season, the action it is labelled with, and
-// the one display transform the summer 2-way valve needs
+// equipment's loop is in each season, the action it is labelled with, the
+// water its picture carries, and the one display transform the summer
+// 2-way valve needs
 //
 // Loaded only by simulators/pid-tuner.html, after /scripts/pid-strip.js.
 // A classic script exposing one table (PID_SEASON), one constant
@@ -55,6 +56,10 @@ const PID_SEASON_MIRROR = 125;
 //   sr      the action in words, with the season or the reason where one
 //           applies, for the Equipment select's description
 //   load    the sentence under the Load buttons
+//   water   'hot' | 'chilled' | null — what the picture's moving dots
+//           carry, the same water its caption names; null is the fan's
+//           air. The page writes it on the picture as data-water, and its
+//           CSS paints the dots of a 'hot' picture in the heating colour.
 // Only the 2-way valve's loop changes with the season. A fan holding duct
 // static is reverse-acting in either season; a radiator and a reheat coil
 // only heat, so they keep their winter loops. That the radiator's loop
@@ -63,27 +68,27 @@ const PID_SEASON_MIRROR = 125;
 const PID_SEASON = {
     fast: {
         winter: { action: 'reverse', mirror: null, cap: 'reverse-acting', sr: 'Reverse-acting in either season.',
-                  load: 'More load = more boxes open, so static falls at the same fan speed.' },
+                  load: 'More load = more boxes open, so static falls at the same fan speed.', water: null },
         summer: { action: 'reverse', mirror: null, cap: 'reverse-acting', sr: 'Reverse-acting in either season.',
-                  load: 'More load = more boxes open, so static falls at the same fan speed.' },
+                  load: 'More load = more boxes open, so static falls at the same fan speed.', water: null },
     },
     med: {
         winter: { action: 'reverse', mirror: null, cap: 'hot water · reverse-acting', sr: 'Winter: hot water, reverse-acting.',
-                  load: 'More load = colder air onto the coil.' },
+                  load: 'More load = colder air onto the coil.', water: 'hot' },
         summer: { action: 'direct', mirror: PID_SEASON_MIRROR, cap: 'chilled water · direct-acting', sr: 'Summer: chilled water, direct-acting.',
-                  load: 'More load = warmer air onto the coil.' },
+                  load: 'More load = warmer air onto the coil.', water: 'chilled' },
     },
     slow: {
         winter: { action: 'reverse', mirror: null, cap: 'hot water · reverse-acting', sr: 'Hot water, reverse-acting.',
-                  load: 'More load = colder outside.' },
+                  load: 'More load = colder outside.', water: 'hot' },
         summer: { action: 'reverse', mirror: null, cap: 'hot water · reverse-acting', sr: 'Hot water, reverse-acting: a radiator only heats.',
-                  load: 'More load = colder outside.' },
+                  load: 'More load = colder outside.', water: 'hot' },
     },
     vhigh: {
         winter: { action: 'reverse', mirror: null, cap: 'hot water · reverse-acting', sr: 'Hot water, reverse-acting.',
-                  load: 'More load = colder air from the air handler.' },
+                  load: 'More load = colder air from the air handler.', water: 'hot' },
         summer: { action: 'reverse', mirror: null, cap: 'hot water · reverse-acting', sr: 'Hot water, reverse-acting: a reheat coil only heats.',
-                  load: 'More load = colder air from the air handler.' },
+                  load: 'More load = colder air from the air handler.', water: 'hot' },
     },
 };
 

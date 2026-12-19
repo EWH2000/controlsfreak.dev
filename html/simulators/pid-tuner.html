@@ -42,6 +42,18 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
            what tie each scene to real equipment (audit-2026-06 polish). */
         .pid-eq-cap   { font-family: var(--mono); font-size: 11px; fill: var(--text-dim); letter-spacing: 0.06em; text-transform: uppercase; }
         .pid-eq-flow  { fill: none; stroke: none; }   /* invisible particle track for FlowEngine */
+        /* The moving dots carry the water the caption names. FlowEngine
+           paints them --blue through a fill ATTRIBUTE on each circle; a
+           picture whose caption says hot water (data-water="hot", written
+           from PID_SEASON by showSeason) has them in the site's heating
+           paint instead: the token the DDC workbench's heating coil uses,
+           not --red, which means fault or alarm. A CSS fill beats the
+           attribute, and the rule matches every circle the engine makes,
+           so a pool rebuilt for any reason (density, Pause and Run, a
+           hold, the day's stop and start, the end of a fast-forward) comes
+           back in the right paint with nothing to re-apply. Object paint,
+           never text: the dots are circles. */
+        .pid-eq-scene[data-water="hot"] > g.flow-particles > circle { fill: var(--heat-fill); }
 
         /* Bump-test labels: keep Greek letters out of the label uppercase
            transform — capitalized τ reads as a Latin T and θ as a zero. */
@@ -412,7 +424,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         </svg>
 
                         <!-- MED · 2-way valve · discharge-air temp (default) -->
-                        <svg class="pid-eq-scene" id="pid-eq-scene-med" viewBox="0 0 360 120" role="presentation">
+                        <svg class="pid-eq-scene" id="pid-eq-scene-med" data-water="hot" viewBox="0 0 360 120" role="presentation">
                             <path class="pid-eq-pipe" d="M8,60 L94,60"/>
                             <path class="pid-eq-pipe" d="M124,60 L182,60"/>
                             <path class="pid-eq-pipe" d="M248,60 L334,60"/>
@@ -432,7 +444,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         </svg>
 
                         <!-- SLOW · radiator · space temp -->
-                        <svg class="pid-eq-scene hidden" id="pid-eq-scene-slow" viewBox="0 0 360 120" role="presentation">
+                        <svg class="pid-eq-scene hidden" id="pid-eq-scene-slow" data-water="hot" viewBox="0 0 360 120" role="presentation">
                             <path class="pid-eq-pipe" d="M8,60 L94,60"/>
                             <path class="pid-eq-pipe" d="M124,60 L188,60"/>
                             <path class="pid-eq-flow" data-flow="supply" data-flow-static="true" data-flow-density="0.5" d="M8,60 L250,60"/>
@@ -453,7 +465,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         </svg>
 
                         <!-- VHIGH · reheat at the end of a long run (dead-time heavy) -->
-                        <svg class="pid-eq-scene hidden" id="pid-eq-scene-vhigh" viewBox="0 0 360 120" role="presentation">
+                        <svg class="pid-eq-scene hidden" id="pid-eq-scene-vhigh" data-water="hot" viewBox="0 0 360 120" role="presentation">
                             <path class="pid-eq-pipe" d="M8,60 L52,60"/>
                             <path class="pid-eq-pipe" d="M82,60 L96,60"/>
                             <path class="pid-eq-duct" d="M120,52 L330,52 M120,68 L330,68"/>
@@ -1980,13 +1992,22 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             writeFlowDensity(true);
         }
 
-        // The season's labels: each picture's caption (all four, so a later
-        // equipment change shows the right one), the Equipment select's
-        // description, and the sentence under the Load buttons. Labels
-        // only: nothing here sets the loop's action, which follows the
-        // season by construction (pid-season.js).
+        // The season's labels: each picture's caption and the water its dots
+        // carry (all four, so a later equipment change shows the right
+        // ones), the Equipment select's description, and the sentence under
+        // the Load buttons. Labels only: nothing here sets the loop's
+        // action, which follows the season by construction (pid-season.js).
+        // The water is a data-water attribute on the picture; the page's
+        // CSS paints a 'hot' picture's dots, so no pool needs rebuilding.
         function showSeason() {
-            for (const k of Object.keys(PID_SEASON)) elText('pid-eq-act-' + k, PID_SEASON[k][season].cap);
+            for (const k of Object.keys(PID_SEASON)) {
+                const cell = PID_SEASON[k][season];
+                elText('pid-eq-act-' + k, cell.cap);
+                const scene = $('pid-eq-scene-' + k);
+                if (!scene) continue;
+                if (cell.water) scene.setAttribute('data-water', cell.water);
+                else scene.removeAttribute('data-water');
+            }
             elText('pid-eq-action', PID_SEASON[key][season].sr);
             elText('pid-load-what', PID_SEASON[key][season].load);
         }
