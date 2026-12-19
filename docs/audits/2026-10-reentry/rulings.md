@@ -4416,3 +4416,208 @@ whether the fan is off too on a summer night; whether a reading shown as
 radiator's valve sits holding a setback on a cold night; and whether a
 perimeter radiator's valve really travels about twice as far over a cold
 day as an air handler's heating valve.
+
+## 59. He played the day; his night facts, the dots and the radiator *(2026-12-18, evening)*
+
+He played the day of section 58 on the live page and answered the three
+lines the board carried under Your turn: play the day; three things
+about the night; the radiator. His message, whole:
+
+> I played it and it is exactly what I had pictured. Most AHUs that take
+> in outside air do keep their heat valves anywhere from 10% to 30% for
+> freeze protection. On a summer night a fan would be off if no cooling
+> set point exists for unoccupied, if there's a set back then the fan
+> would be on. I don't think it reads as a failed sensor, but real
+> systems would show cold in winter/hot in summer DATs, depending on if
+> the unit is in the building or on the roof and how good that oad
+> isolation is. Modulating radiators are very uncommon on my sites so
+> unfortunately I can't give valve %, plus it depends on the mechanical
+> engineering. Go ahead on the write up as suggested as well as any
+> follow up questions. Once everything is settled we'll figure how where
+> we're going next. I'm very happy with the PID tuner.
+
+**How the assistant reads it** (readings, not his words):
+
+- "it is exactly what I had pictured" closes the first line: the day is
+  what he asked for in section 56.
+- The heating valve: on an air handler that takes in outside air and is
+  off on a cold night, it is commonly held part open, and his range is
+  "anywhere from 10% to 30%". "Most" is his.
+- The summer night: whether the fan is off depends on the job. With no
+  unoccupied cooling setpoint it is off; with a setback it runs.
+- "off" and "----" do not read to him as a failed sensor. A real
+  discharge-air sensor keeps reading with the unit off: cold in winter,
+  hot in summer, by where the unit sits and by how well its outdoor-air
+  damper isolates. "oad" is read as the outdoor-air damper and "DATs" as
+  discharge-air temperatures.
+- The radiator: he is not a source for where its valve sits holding a
+  setback, or for how far it travels over a day. Modulating radiators
+  are "very uncommon" on his sites, and he adds that it "depends on the
+  mechanical engineering". Both questions stay unanswered, and the
+  model's figures there stay the simulator's own, as the page already
+  says.
+- "Go ahead on the write up as suggested" was his word on the record of
+  sections 57 and 58, which had stopped at two rounds of fixes with one
+  board sentence left; see the end of this section.
+
+**Four follow-up questions, and his answers.** Asked the same evening,
+each with the options below; the option marked recommended was the
+assistant's lean.
+
+1. *"You gave three field facts about the PID tuner's night … The tuner
+   shows 0 % output and "off" at night. What do I do with your facts?"*
+   The options: add them to the note ("Two or three sentences in the
+   tuner's "About the day" note, given as field experience and not a
+   standard. The model does not change: it still shows 0 % and "off".",
+   recommended); the same with the model's off air handler holding its
+   heating valve at 20 %; or leave the page as it is. He picked the
+   first: "Add them to the note (Recommended)".
+2. *"The tuner's Summer setting … makes three choices of mine that I
+   never asked you about. Tick any that look wrong to you, or tick the
+   first if none do."* The options: all fine as they are; 55 °F
+   discharge air; calling the chilled-water loop direct-acting; one
+   valve picture being a hot-water valve in Winter and a chilled-water
+   valve in Summer. He ticked the last alone and wrote:
+
+   > I think the fix is very simple, in winter the blue dots become red.
+   > I don't think it's a major issue, but a tiny bit of visual
+   > distinction solves any concerns I have
+
+3. *"You wrote that modulating radiators are very uncommon on your
+   sites. … What should the page do?"* The options: say so in a line
+   ("One sentence on the page: a modulating radiator valve is uncommon
+   in the field, and the picture stands for any slow loop that controls
+   straight off zone temperature, such as a unit ventilator's valve.",
+   recommended); leave it as it is; or park a redraw of the picture as a
+   unit ventilator. He picked the first: "Say so in a line
+   (Recommended)".
+4. *"When a second round is not clean and what is left is only wording
+   in comments, records or the board (no field question, nothing the
+   page does), what do you want from now on?"* The options: one more
+   round with the reviewer's text only ("A third round may go ahead when
+   the reviewer wrote the fix and I add nothing of my own; a fresh
+   reader passes it. If that is still not clean, I stop and ask.",
+   recommended); stop and ask, as that day; or keep going until clean.
+   He picked the first: "One more, reviewer's text only (Recommended)".
+
+**What was built, on his three picks.** Merged as #734 (v3.99.1). The
+model is unchanged: an off air handler still shows 0 % output, "off" for
+its reading and "----" on the sensor's face.
+
+- **The dots.** In each picture of the equipment the moving dots take
+  the site's heating colour where the caption says hot water, and stay
+  blue where it says chilled water and on the supply fan's air. So the
+  2-way valve's dots are the heating colour in Winter and blue in
+  Summer; the radiator's and the reheat coil's are the heating colour in
+  both seasons; the fan's are blue in both. It is one CSS rule on the
+  page, keyed on an attribute written beside the caption from the season
+  table. The flow engine and the shared stylesheet are untouched.
+- **The night note.** A new paragraph in the closed "About the day"
+  fold, straight after the sentence that ends "(see Coil Freeze
+  Protection).". The page's text:
+
+  > From field experience, not a standard: most air handlers that take
+  > in outside air keep the heating valve anywhere from 10 % to 30 %
+  > open for freeze protection while the unit is off on a cold night. On
+  > a summer night the fan is off, as here, on a job with no unoccupied
+  > cooling setpoint; with a setback, the fan would be on. A real
+  > discharge-air sensor keeps reading with the unit off, cold in winter
+  > and hot in summer, depending on whether the unit is in the building
+  > or on the roof and on how well its outdoor-air damper isolates; this
+  > model shows “off”.
+
+- **The radiator line.** One sentence in the Simulator settings fold's
+  season note, after the sentence on the radiator's summer loop. The
+  page's text:
+
+  > From field experience, a modulating radiator valve is uncommon; read
+  > this picture as any slow loop that controls straight off zone
+  > temperature, such as a unit ventilator's valve.
+
+**What is the assistant's, and not his.**
+
+- **Which red.** He wrote "red". The dots are painted with the site's
+  heating colour, the token `--heat-fill`, which the DDC Workbench's
+  heating coil uses. The site's `--red` means a fault or an alarm. In
+  the dark theme that heating colour is an orange not far from the amber
+  the page uses for its load marks; the caption still says hot water or
+  chilled water in words.
+- **Which pictures.** His tick was for the one valve picture that is hot
+  water in Winter and chilled water in Summer, and his words were "in
+  winter the blue dots become red". Carrying that to the radiator and
+  the reheat coil, whose dots are now the heating colour in Summer too,
+  and leaving the fan's dots blue in Winter because they are air, is the
+  assistant's: it keeps blue from standing for hot water in one picture
+  and chilled water in another. On the reheat coil's picture the dots
+  run on past the coil down the duct, in the same colour.
+- **"On a cold night".** The first build said the valve is held open
+  "while the unit is off", with no season. His answer was to a question
+  about an air handler that is off on a cold night, and both reviewers
+  noted the page had dropped that. The sentence was narrowed to the
+  question he answered. Whether the hold applies only in cold weather is
+  asked of him below.
+- **The wording of both texts.** "From field experience, not a standard"
+  and "From field experience" are the page's way of giving his facts
+  without quoting him. "as here" and "this model shows “off”" are
+  statements about the simulator. "uncommon" stands where he wrote "very
+  uncommon"; it is the word of the option he picked. "such as a unit
+  ventilator's valve" is from that option too; his own earlier sentence
+  began "Sometimes I even see UVs", and the "sometimes" is not on the
+  page.
+- **Where the radiator line sits**: in the season note, which already
+  discusses the radiator's loop. Nearer the picture would have put new
+  text on the first screen.
+
+**How it was read.** One builder; then two blind reviewers, one driving
+the page and one reading the code and the words against his. The driver
+came back clean. The code reader required two comment fixes (a note in
+the tests credited him with the whole rule for the dots, where his pick
+was the valve; and a count of closed folds had gone stale) and one
+sentence of a commit message. A confirming reader then found four
+comments saying that the dots carry the water the caption names, which
+is untrue of the reheat coil's picture. Under his rule on a second round
+(section 52) the assistant applied that reader's four replacements word
+for word and, in the same round, narrowed the valve sentence as above. A
+fresh reader passed the final head. All of them ran on Opus. The full
+suite passed locally on the build (1874 passed, 1 skipped), and on
+GitHub before the merge.
+
+**On production.** After the merge the live page showed v3.99.1. The
+assistant read the dots' colour there on each picture in each season, in
+the dark theme and the light, against the page's own colour tokens, and
+read both texts: all as built. The console showed only the analytics
+beacon's known error on this machine.
+
+**Asked of him.** The reviewers raised two questions of field practice
+about the valve sentence, and the board carries them as one short line
+that holds nothing. First, whether the 10 to 30 % hold applies only when
+it is cold outside. Second, how it sits beside the Coil Freeze
+Protection lesson, which the note links to one sentence earlier. That
+lesson says, of a coil in freezing air, "A valve that only cracks open
+is the hazard, not the protection"; his fact is about a unit that is
+off. Whether both stand as written, or either should say more, is his to
+say. Two smaller points were not asked: whether a fan on a summer
+setback runs all night or cycles (the page keeps his "would be on"), and
+the "sometimes" above.
+
+**Section 57's "Not yet asked of him".** Three of its four questions
+went to him as the tick boxes of question 2. He ticked only the valve
+picture. The 55 °F summer setpoint and the label "direct-acting" were
+not ticked; the assistant reads that as no objection raised, not as
+figures he gave, and they stay under Calls I made. The fourth, whether a
+radiator's heating is shut off for the summer, was not asked; modulating
+radiators are "very uncommon" on his sites.
+
+**His rule on a third round of fixes** (question 4). When a second round
+is not clean and what is left is only wording in comments, records or
+the board, with no field question and nothing the page does, a third
+round may go ahead if the reviewer wrote the fix and the assistant adds
+nothing of its own; a fresh reader passes it; if that is still not
+clean, the assistant stops and asks. It extends his rule of section 52.
+The record of sections 57 and 58 was the case that prompted the
+question: it had stopped at two rounds with one board sentence left. On
+his "Go ahead on the write up as suggested" the reviewer's sentence went
+in, a fourth reader passed it, and it merged as #733.
+
+**What comes next is his.** "Once everything is settled we'll figure how
+where we're going next." Nothing else is started.
