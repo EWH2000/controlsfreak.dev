@@ -675,7 +675,7 @@ keywords: vfd delta p dp gpm head curve staging trim impeller
             </div>
 
             <p style="margin-top:1.25rem;">
-                The reset can be smarter than this widget makes it look. Real installations have non-uniform demand — one zone is calling hard, the others are coasting — and the most-open-valve logic shines exactly there: the pump satisfies the one zone that's working and lets the rest sit nearly idle, instead of pressurising the whole loop to the worst-case zone's setpoint. There's an upper limit (the setpoint can't go below what it takes to push design flow through pipe friction alone — at some point you really do need to make pressure to move water through copper) and a lower limit (the BMS holds a small minimum setpoint so the loop never deadheads), but in the middle this is where most of the energy story lives.
+                The reset can be smarter than this widget makes it look. Real installations have non-uniform demand — one zone is calling hard, the others are coasting — and the most-open-valve logic shines exactly there: the pump satisfies the one zone that's working and lets the rest sit nearly idle, instead of pressurising the whole loop to the worst-case zone's setpoint. There are two floors under it (the setpoint can't go below what it takes to push design flow through pipe friction alone — at some point you really do need to make pressure to move water through copper — and the BMS holds a small minimum setpoint), but in the middle this is where most of the energy story lives.
             </p>
 
             <!-- ───────────────── 6 · Lead/Lag — brief ───────────────── -->
@@ -697,7 +697,7 @@ keywords: vfd delta p dp gpm head curve staging trim impeller
             </p>
 
             <p>
-                What comes next is the <em>sequence</em> layer above all of this. Part of it has landed: the <a href="/education/equipment-staging.html">equipment staging</a> lesson covers how a plant decides how many identical pumps — or boilers, or chillers — to run, and rotates them for even wear. The rest is still ahead: what setpoints get reset against outside-air temperature, how a control loop transitions between modes, how a building goes from unoccupied night setback into morning warm-up without thrashing every piece of equipment in the plant.
+                Above all of this sits the <em>sequence</em> layer. The <a href="/education/equipment-staging.html">equipment staging</a> lesson covers how a plant decides how many identical pumps — or boilers, or chillers — to run, and rotates them for even wear, and <a href="/education/setpoint-math-reset.html#reset">Setpoint Math &amp; Reset Schedules</a> builds a setpoint that resets against outdoor-air temperature. How a control loop transitions between modes, and how a building goes from unoccupied night setback into morning warm-up without thrashing every piece of equipment in the plant, sit outside this page: they are sequence design, not pump control.
             </p>
 
         </div>
@@ -999,9 +999,10 @@ keywords: vfd delta p dp gpm head curve staging trim impeller
             if (state.anecdoteShown) {
                 anecdoteEl.innerHTML =
                     '<div class="widget-anecdote">' +
-                    'At zero demand the loop has nowhere for the water to go. With proper DP control or a ' +
-                    'DPBV at the far end, the pump catches it — slows down, or the bypass opens. Without ' +
-                    'either, the pump <em>deadheads</em>: spinning at speed against a closed loop, water ' +
+                    'At zero demand the loop has nowhere for the water to go. DP control slows the pump, ' +
+                    'but a pump can only slow down so far; what catches it is a bypass at the far end — ' +
+                    'a DPBV, or a minimum-flow bypass. Without one, the pump <em>deadheads</em>: spinning ' +
+                    'against a closed loop, water ' +
                     "in the volute heating up because there's no flow to carry it away. I've done " +
                     'it once on a loop with all 2-way valves and no bypass — lucky I was standing right ' +
                     "there in the mechanical room, because the noise was unmistakable. That's the " +

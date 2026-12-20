@@ -89,11 +89,11 @@ module.exports = [
         prompt: 'Two pressure transmitters feed two controllers. One is 0-10 V, one is 4-20 mA. A field wire breaks on each loop. What does each controller read?',
         choices: [
             { id: 'a', text: 'Both read 0 — 0 V on one, 0 mA on the other — and both controllers flag the break as a fault.' },
-            { id: 'b', text: 'The 0-10 V input reads ~0 V, a valid-looking low; the 4-20 mA input reads 0 mA, below its 4 mA live zero, and faults.', correct: true },
+            { id: 'b', text: 'The 0-10 V input reads ~0 V, a valid-looking low; the 4-20 mA input reads 0 mA, below its 4 mA live zero.', correct: true },
             { id: 'c', text: 'Both hold their last good value until rebooted, so neither graphic shows the break at all.' },
             { id: 'd', text: 'The 4-20 mA input reads 4 mA, a valid-looking low pressure; the 0-10 V input drops to 0 V and faults.' }
         ],
-        explain: 'This is the whole argument for 4-20 mA on a field run. A 0-10 V signal uses <em>0 V as a legitimate value</em> (0% of range), so a broken wire reads ~0 V and looks like a real low reading — the controller has no way to tell "zero pressure" from "no wire." 4-20 mA uses a <strong>live zero</strong>: 0% of range is 4 mA, not 0 mA. Anything below ~3.8 mA can only mean a broken loop, lost power, or an open terminal, so the controller flags it instead of believing it.',
+        explain: 'This is the whole argument for 4-20 mA on a field run. A 0-10 V signal uses <em>0 V as a legitimate value</em> (0% of range), so a broken wire reads ~0 V and looks like a real low reading — the controller has no way to tell "zero pressure" from "no wire." 4-20 mA uses a <strong>live zero</strong>: 0% of range is 4 mA, not 0 mA. Anything below ~3.8 mA can only mean a broken loop, lost power, or an open terminal, so the controller can flag it instead of believing it.',
         learnMore: { href: '/tools/signal-scaling.html', label: 'Signal Scaling Calculator' },
         tags: ['field-wiring-sensors', 'signals', '4-20ma']
     },

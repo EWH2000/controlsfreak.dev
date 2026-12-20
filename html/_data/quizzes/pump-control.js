@@ -61,9 +61,9 @@ module.exports = [
     {
         type: 'tf',
         id: 'constant-speed-deadhead',
-        prompt: 'A constant-speed pump feeding a building of all two-way valves needs a differential-pressure bypass valve (or a switch to variable speed) so it doesn\'t deadhead when the valves close in.',
+        prompt: 'A constant-speed pump feeding a building of all two-way valves needs a differential-pressure bypass valve so it doesn\'t deadhead when the valves close in.',
         answer: true,
-        explain: 'A constant-speed pump can\'t slow down, so when two-way valves throttle closed, flow falls and the pump\'s head climbs. That excess pressure dumps across the valves as noise and wear — and if enough close with no bypass anywhere, the pump <em>deadheads</em>: spinning against a closed loop with no flow path. A DPBV that cracks open on a Δp setpoint is the mechanical guard; variable-speed control solves it by not making the unwanted pressure in the first place.',
+        explain: 'A constant-speed pump can\'t slow down, so when two-way valves throttle closed, flow falls and the pump\'s head climbs. That excess pressure dumps across the valves as noise and wear — and if enough close with no bypass anywhere, the pump <em>deadheads</em>: spinning against a closed loop with no flow path. A DPBV that cracks open on a Δp setpoint is the mechanical guard. Variable-speed control avoids the unwanted pressure by not making it in the first place, but a variable-flow system carries the same deadhead risk and answers it with a minimum-flow bypass.',
         learnMore: { href: '/education/pump-control.html#constant-speed', label: 'Pump Control — Constant-speed pumps' },
         tags: ['pump', 'constant-speed', 'deadhead']
     },
@@ -218,7 +218,7 @@ module.exports = [
             { id: 'c', text: 'The pump reaches its minimum-speed floor.' },
             { id: 'd', text: 'Every valve in the building has throttled fully closed.' }
         ],
-        explain: 'The sequence reads back every modulating valve\'s position and drops the DP setpoint until the most-open valve sits near 95 % — meaning that valve is barely throttling and the pump is making just enough pressure for the worst-case load <em>right now</em>. Every other valve opens wider, the pump slows, and the cube law cuts power again. (Floors apply: the setpoint can\'t go below what pushes design flow through pipe friction, and a minimum holds so the loop never deadheads.)',
+        explain: 'The sequence reads back every modulating valve\'s position and drops the DP setpoint until the most-open valve sits near 95 % — meaning that valve is barely throttling and the pump is making just enough pressure for the worst-case load <em>right now</em>. Every other valve opens wider, the pump slows, and the cube law cuts power again. (Floors apply: the setpoint can\'t go below what pushes design flow through pipe friction, and the BMS holds a small minimum setpoint.)',
         learnMore: { href: '/education/pump-control.html#dp-reset', label: 'Pump Control — DP setpoint reset' },
         tags: ['pump', 'dp-reset']
     },

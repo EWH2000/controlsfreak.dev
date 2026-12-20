@@ -69,7 +69,7 @@ module.exports = [
             { id: 'c', text: '−0.5 — the setpoint drops half a degree of water per degree of outdoor rise.' },
             { id: 'd', text: '−60 — the full change in water temperature between the two design endpoints.' }
         ],
-        explain: 'Rise over run: m = (130 − 190) ÷ (55 − (−5)) = −60 ÷ 60 = −1.0. Watch the run when an endpoint is negative — 55 − (−5) is 60, not 50. The sign is the sanity check: water slides down as outdoor air climbs, so a reset slope is negative. (A slope of −1 is one of the few that reads the same in metric: −33.4 ÷ 33.4 °C is −1.0 too, because it is a ratio of deltas.)',
+        explain: 'Rise over run: m = (130 − 190) ÷ (55 − (−5)) = −60 ÷ 60 = −1.0. Watch the run when an endpoint is negative — 55 − (−5) is 60, not 50. The sign is the sanity check: water slides down as outdoor air climbs, so a reset slope is negative. (The slope reads the same in metric: −33.4 ÷ 33.4 °C is −1.0 too, because it is a ratio of deltas.)',
         learnMore: { href: '/education/setpoint-math-reset.html#reset', label: 'Setpoint Math — The Linear Reset' },
         tags: ['setpoint-math-reset', 'programming', 'reset', 'slope']
     },

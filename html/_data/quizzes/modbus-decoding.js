@@ -125,7 +125,7 @@ module.exports = [
             { id: 'c', text: 'The wire address is outside the device\'s implemented map.', correct: true },
             { id: 'd', text: 'The function code <code>0x03</code> isn\'t supported by the device.' }
         ],
-        explain: '<code>0x02</code> = the function code was understood and the device responded, but the requested address (or address range) doesn\'t exist on this device. The most common cause on a freshly-integrated device is reading <code>40050</code> as wire address <code>50</code> instead of <code>49</code> — the 5-digit numbering trap, surfacing as an exception. Unsupported function code is <code>0x01</code> (Illegal Function), not <code>0x02</code>.',
+        explain: '<code>0x02</code> = the function code was understood and the device responded, but the requested address (or address range) doesn\'t exist on this device. One cause on a freshly-integrated device is reading <code>40050</code> as wire address <code>50</code> instead of <code>49</code> — the 5-digit numbering trap, surfacing as an exception. Unsupported function code is <code>0x01</code> (Illegal Function), not <code>0x02</code>.',
         learnMore: { href: '/education/modbus-basics.html#exceptions', label: 'Modbus Basics — Exception responses' },
         tags: ['modbus', 'exceptions']
     },
@@ -140,7 +140,7 @@ module.exports = [
             { id: 'c', text: 'The quantity (<code>10</code>) exceeds the protocol\'s per-request limit for FC 04.' },
             { id: 'd', text: 'Nothing — start address <code>0</code> with quantity <code>10</code> covers all ten mapped points.' }
         ],
-        explain: 'Leading <code>4</code> in the point names = holding registers = FC 03. Leading <code>3</code> = input registers = FC 04. This poll is asking for input registers but mapping them to addresses that document themselves as holding. The start address and quantity are fine — <code>40001..40010</code> are wire addresses <code>0..9</code>, and the protocol allows up to 125 registers per read; only the table is wrong. Either change the function to <code>ReadHoldingRegisters (FC 03)</code>, or change the point map to <code>30001..30010</code>. Reading the wrong table is the #2 cause of "the read works but the value is garbage" — #1 being the 5-digit off-by-one above.',
+        explain: 'Leading <code>4</code> in the point names = holding registers = FC 03. Leading <code>3</code> = input registers = FC 04. This poll is asking for input registers but mapping them to addresses that document themselves as holding. The start address and quantity are fine — <code>40001..40010</code> are wire addresses <code>0..9</code>, and the protocol allows up to 125 registers per read; only the table is wrong. Either change the function to <code>ReadHoldingRegisters (FC 03)</code>, or change the point map to <code>30001..30010</code>. Reading the wrong table is one cause of "the read works but the value is garbage"; the 5-digit numbering trap is another.',
         learnMore: { href: '/education/modbus-basics.html#function-codes', label: 'Modbus Basics — Function codes' },
         tags: ['modbus', 'function-codes', 'integration']
     }
