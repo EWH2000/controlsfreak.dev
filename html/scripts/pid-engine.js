@@ -107,6 +107,74 @@ function pidPresets(key) {
     return out;
 }
 
+// The Step-from-rest read-out both PID pages show (the page's rule): the
+// settling time in one of four forms, whether the step has come to rest,
+// and the error it rests at. One run from rest with no noise and no load
+// (createPidLoop, which reproduces simulatePid): simulatePid's window and
+// ten more, 600 samples each, the run-on this read has always made.
+// Returns { settle, sec, atRest, err }:
+//   settle 'time'  — simulatePid's `settled`, kept: inside the ±2 % band at
+//                    every sample after the window. sec is that time in
+//                    seconds; null for every other form.
+//          'never' — Gain or Reset is 0. Without reset the loop can only
+//                    come to rest short of setpoint, by step ÷ (1 + gain ×
+//                    process gain), outside the band at every gain the
+//                    slider reaches; it may instead keep swinging (the
+//                    reheat coil does), and no position searched settles.
+//                    At Gain 0 the output never moves.
+//          'later' — back inside the band before the run's last window
+//                    begins, and inside to the run's end.
+//          'much'  — otherwise: outside the band when the run's last window
+//                    begins, or in it.
+//   atRest — PV moves by no more than a quarter of the band from the end of
+//            simulatePid's window to the end of the run, and gets no
+//            further from setpoint in the run's last window than in the
+//            first window after simulatePid's.
+//   err    — SP − PV at the end of the run, the error the step rests at
+//            when atRest.
+// This reads only what it runs. With Rate above zero a swing inside the
+// band through the run can grow afterwards: a 'time' or a 'later' can leave
+// the band after it, and a step read atRest can go on to swing inside the
+// band. A 'much' may never settle. The engine spec pins a tuning on each
+// side of these edges.
+function pidStepRead(sim, proc, Kc, rep, rate) {
+    const L = createPidLoop(proc);
+    L.Kc = Kc; L.rep = rep; L.rate = rate;
+    const W = 600, last = 11 * W;
+    const band = 0.02 * Math.abs(sim.step);
+    let lastOut = -1, lo = Infinity, hi = -Infinity, first = 0, end = 0;
+    for (let i = 0; i <= last; i++) {
+        const a = Math.abs(L.pv - proc.sp);
+        if (a > band) lastOut = i;
+        if (i >= W) { if (L.pv < lo) lo = L.pv; if (L.pv > hi) hi = L.pv; }
+        if (i > W && i <= 2 * W && a > first) first = a;     // the run's first window after simulatePid's
+        if (i > 10 * W && a > end) end = a;                  // the run's last window
+        if (i === last) break;
+        L.step();
+    }
+    let settle;
+    if (sim.settled !== null && lastOut <= W) settle = 'time';
+    else if (Kc === 0 || rep === 0) settle = 'never';
+    else if (lastOut < 10 * W) settle = 'later';
+    else settle = 'much';
+    return {
+        settle,
+        sec: settle === 'time' ? sim.settled : null,
+        atRest: hi - lo <= 0.25 * band && end <= first,
+        err: proc.sp - L.pv,
+    };
+}
+
+// The settling read-out's words for a pidStepRead result: the time, "> " or
+// ">> " before the window's length (win, seconds), or "never". With
+// `spoken` the signs are words, for a screen reader.
+function pidSettleText(read, win, spoken) {
+    if (read.settle === 'time') return fmtDur(read.sec);
+    if (read.settle === 'never') return 'never';
+    const much = read.settle === 'much';
+    return (spoken ? (much ? 'much more than ' : 'more than ') : (much ? '>> ' : '> ')) + fmtDur(win);
+}
+
 // The step-from-rest settling time the tuner and PID Basics' Sim 3 may show:
 // simulatePid's `settled`, kept only if the same step, run on from rest for
 // ten more windows, stays inside the ±2 % band at every sample of that run.
