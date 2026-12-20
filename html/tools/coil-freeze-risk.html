@@ -460,6 +460,9 @@ keywords: freezestat freeze-stat freeze stat trip low limit mixed air mat glycol
                     return;
                 }
                 const raShare = snap(100 - pct, 1);
+                // Not Psychro.mixAir (this page loads no psychro engine):
+                // the blend is of the displayed 1-dp operands, so the MAT
+                // formula line closes on the figures it prints.
                 // Integer tenths: exact blend of 1-dp operands, one round
                 // back to 1 dp with ties away from zero (toFixed's tie
                 // rule, so a −3.05 blend rounds −3.1 like a reader would).
