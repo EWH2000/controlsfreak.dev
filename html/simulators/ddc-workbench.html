@@ -2524,7 +2524,11 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
                      reader checking it against space-versus-setpoint alone can
                      find the space sitting under the make point and read the
                      row as wrong. It is not — the deadband paragraph in the
-                     teaching block answers that.
+                     teaching block answers that. It also reads Satisfied
+                     while the heating valve sits part open at the
+                     cold-weather hold with no airflow proof (`holdActive` in
+                     ddcw-ahu-unit.js): the valve well shows an opening, but
+                     the heating loop is not what put it there.
 
                      ⚠ DERIVED IS A WELL STATE, NOT A GROUP. UNIT MODE happens
                      to be derived end to end, but SP DIFF is a calculated row
