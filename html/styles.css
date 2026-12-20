@@ -171,7 +171,8 @@
                                     --heat-ink).
 
                                   Component identity on the DDC equipment graphics —
-                                  a heating serpentine, a valve body. Dark rides --heat
+                                  a heating serpentine, a valve body — and the PID
+                                  tuner's hot-water flow dots. Dark rides --heat
                                   unchanged: 6.95:1 on --bg, 5.13:1 on --surface-2, i.e.
                                   1.7-2.3x the non-text floor, and already the warm
                                   orange the convention names, so there is nothing to
@@ -192,9 +193,10 @@
     --amber-glow:   rgba(224,169,74,0.26);
     --amber-ink:    #e0a94a;   /* = --amber — dark amber already clears AA (4.86:1);
                                   light needs its own deeper step below */
-    --amber-fill:   #e0a94a;   /* = --amber — NEVER FOR TEXT. Object paint for component
-                                  identity (a modulating damper's frame and blades) and the
-                                  quiz snippet's edge marker; see
+    --amber-fill:   #e0a94a;   /* = --amber — NEVER FOR TEXT. Object paint, for example
+                                  a modulating damper's frame and blades, the quiz
+                                  snippet's edge marker, the PID tuner's load pips and
+                                  its day trend's outdoor line; see
                                   the family rule at --heat-fill. Dark rides --amber
                                   unchanged — 8.58:1 on --bg, 6.33:1 on --surface-2,
                                   2.1-2.9x the 3:1 non-text floor, and already the bright
