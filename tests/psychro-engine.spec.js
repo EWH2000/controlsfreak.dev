@@ -212,3 +212,39 @@ test.describe('psychro-engine: buildState boiling-point guard (#238)', () => {
     });
 
 });
+
+test.describe('psychro-engine: buildState refuses a bad input in solveState’s shape (#336)', () => {
+
+    // buildState opens with solveState's own guard: a non-finite dry-bulb
+    // or humidity ratio, or a pressure that is not a finite positive
+    // number, returns solveState's "Enter numeric values." Without it a
+    // bad pressure came back as the boiling-point refusal (a message about
+    // the dry-bulb for a fault in the pressure), a non-finite dry-bulb came
+    // back as the same refusal, and a non-finite humidity ratio came back
+    // ok:true. One test, one assertion, per refusal.
+    const REFUSAL = { ok: false, error: 'Enter numeric values.' };
+    const CASES = [
+        ['pressure NaN',             [70, 0.008, NaN]],
+        ['pressure null',            [70, 0.008, null]],
+        ['pressure undefined',       [70, 0.008, undefined]],
+        ['pressure 0',               [70, 0.008, 0]],
+        ['pressure negative',        [70, 0.008, -14.696]],
+        ['pressure non-numeric',     [70, 0.008, 'abc']],
+        ['pressure empty string',    [70, 0.008, '']],
+        ['pressure Infinity',        [70, 0.008, Infinity]],
+        ['dry-bulb NaN',             [NaN, 0.008, 14.696]],
+        ['dry-bulb Infinity',        [Infinity, 0.008, 14.696]],
+        ['dry-bulb -Infinity',       [-Infinity, 0.008, 14.696]],
+        ['humidity ratio NaN',       [70, NaN, 14.696]],
+        ['humidity ratio undefined', [70, undefined, 14.696]],
+        ['humidity ratio Infinity',  [70, Infinity, 14.696]],
+        ['humidity ratio -Infinity', [70, -Infinity, 14.696]],
+    ];
+    for (const [label, args] of CASES) {
+        test(label, () => {
+            const { Psychro } = loadEngine();
+            expect(Psychro.buildState(...args)).toEqual(REFUSAL);
+        });
+    }
+
+});

@@ -224,8 +224,10 @@ test.describe('Psychro.mixAir — contract', () => {
             [mix([{ state: good, share: -1 }, { state: bad, share: 1 }], 'nope'),
                 'One of the mixed streams has an invalid air state.'],
             [mix([{ share: 1 }]), 'One of the mixed streams has an invalid air state.'],
-            // 3. a share non-finite or negative after one Number() coercion
+            // 3. a share that is not a number or a numeric string, or is
+            //    non-finite or negative after that one coercion
             [mix([{ state: good, share: 'abc' }], 'nope'), 'Enter a numeric share for every stream.'],
+            [mix([{ state: good, share: '' }, { state: good, share: 1 }], 'nope'), 'Enter a numeric share for every stream.'],
             [mix([{ state: good, share: Infinity }]), 'Enter a numeric share for every stream.'],
             [mix([{ state: good, share: -0.1 }, { state: good, share: 'x' }]), 'Stream share can’t be negative.'],
             // 4. zero total — beats a bad basis
@@ -233,9 +235,14 @@ test.describe('Psychro.mixAir — contract', () => {
             // 5. basis outside the enum — beats a zero specific volume
             [mix([{ state: noV, share: 1 }], 'cfm'), 'Name the mixing basis — mass or volume.'],
             [E.Psychro.mixAir({ streams: [{ state: good, share: 1 }], P: E.P_STD }), 'Name the mixing basis — mass or volume.'],
-            // 6. under 'volume', a state with no positive specific volume
+            // 6. under 'volume', a state with no positive specific volume —
+            //    beats a bad pressure
             [mix([{ state: good, share: 1 }, { state: noV, share: 1 }], 'volume'),
                 'One of the mixed streams has no positive specific volume.'],
+            [E.Psychro.mixAir({ streams: [{ state: noV, share: 1 }], basis: 'volume', P: NaN }),
+                'One of the mixed streams has no positive specific volume.'],
+            // 7. a pressure that is not a finite positive number
+            [E.Psychro.mixAir({ streams: [{ state: good, share: 1 }], basis: 'mass', P: 0 }), 'Enter numeric values.'],
         ];
         for (const [r, msg] of cases) {
             expect(r).toEqual({ ok: false, error: msg });
@@ -371,6 +378,8 @@ test.describe('Psychro.mixFraction — contract', () => {
             [fr({ targetTdb: Infinity }), 'Enter a numeric mixed-air target.'],
             [fr({ basis: 'cfm', recovery: 'x' }), 'Name the mixing basis — mass or volume.'],
             [fr({ recovery: 'quadratic', ra: same }), 'Name the recovery — linear or exact.'],
+            [fr({ recovery: 'quadratic', P: NaN }), 'Name the recovery — linear or exact.'],
+            [fr({ P: 0, ra: same }), 'Enter numeric values.'],
             [fr({ ra: same, recovery: 'linear' }), 'Outdoor and return air share a dry-bulb — no unique fraction.'],
             [fr({ ra: same }), 'Outdoor and return air share a dry-bulb — no unique fraction.'],
             [fr({ targetTdb: 90 }), 'The target is outside the two air streams — no mix reaches it.'],
@@ -381,6 +390,69 @@ test.describe('Psychro.mixFraction — contract', () => {
         // A numeric-string target coerces once, like a share.
         expect(fr({ targetTdb: '55' }).fraction).toBe(fr({ targetTdb: 55 }).fraction);
     });
+
+});
+
+test.describe('mixAir / mixFraction — a bad pressure, share or target is refused (#336, #338)', () => {
+
+    // Each of these used to get through. An explicit pressure was passed
+    // on to the kernel unchecked — most bad ones came back as the
+    // boiling-point refusal, `true` mixed at 1 psia, and the 'linear'
+    // recovery never read it — and Number() read a blank share or target
+    // as 0 (true as 1). Now the pressure, given or defaulted, must be a
+    // finite positive number, and a share or target must be a number or a
+    // numeric string. One test, one assertion, per refusal.
+    const NUMERIC = { ok: false, error: 'Enter numeric values.' };
+    const SHARE   = { ok: false, error: 'Enter a numeric share for every stream.' };
+    const TARGET  = { ok: false, error: 'Enter a numeric mixed-air target.' };
+
+    const setup = () => {
+        const E = loadEngine();
+        const oa = E.Psychro.solveState('rh', -20, 40, E.P_STD);
+        const ra = E.Psychro.solveState('rh', 70, 50, E.P_STD);
+        const air = (P, shares = [0.3, 0.7]) => E.Psychro.mixAir({
+            streams: [{ state: oa, share: shares[0] }, { state: ra, share: shares[1] }], basis: 'mass', P,
+        });
+        const frac = o => E.Psychro.mixFraction(Object.assign(
+            { oa, ra, targetTdb: 40, basis: 'mass', recovery: 'exact', P: E.P_STD }, o));
+        return { E, oa, ra, air, frac };
+    };
+
+    const CASES = [
+        ['mixAir: pressure NaN',             s => s.air(NaN),       NUMERIC],
+        ['mixAir: pressure null',            s => s.air(null),      NUMERIC],
+        ['mixAir: pressure 0',               s => s.air(0),         NUMERIC],
+        ['mixAir: pressure negative',        s => s.air(-14.696),   NUMERIC],
+        ['mixAir: pressure empty string',    s => s.air(''),        NUMERIC],
+        ['mixAir: pressure non-numeric',     s => s.air('abc'),     NUMERIC],
+        ['mixAir: pressure Infinity',        s => s.air(Infinity),  NUMERIC],
+        ['mixAir: pressure true',            s => s.air(true),      NUMERIC],
+        ['mixAir: an omitted P defaults to a stream pressure that is not a number',
+            s => s.E.Psychro.mixAir({
+                streams: [{ state: Object.assign({}, s.oa, { P: undefined }), share: 1 }], basis: 'mass',
+            }), NUMERIC],
+        ['mixAir: share empty string',       s => s.air(s.E.P_STD, ['', 1]),    SHARE],
+        ['mixAir: share whitespace',         s => s.air(s.E.P_STD, ['  ', 1]),  SHARE],
+        ['mixAir: share null',               s => s.air(s.E.P_STD, [null, 1]),  SHARE],
+        ['mixAir: share false',              s => s.air(s.E.P_STD, [false, 1]), SHARE],
+        ['mixAir: share true',               s => s.air(s.E.P_STD, [true, 1]),  SHARE],
+        ['mixAir: share empty array',        s => s.air(s.E.P_STD, [[], 1]),    SHARE],
+        ['mixFraction exact: pressure NaN',  s => s.frac({ P: NaN }),  NUMERIC],
+        ['mixFraction exact: pressure null', s => s.frac({ P: null }), NUMERIC],
+        ['mixFraction exact: pressure 0',    s => s.frac({ P: 0 }),    NUMERIC],
+        ['mixFraction exact: pressure empty string', s => s.frac({ P: '' }), NUMERIC],
+        ['mixFraction linear: pressure NaN', s => s.frac({ P: NaN, recovery: 'linear' }),   NUMERIC],
+        ['mixFraction linear: pressure non-numeric', s => s.frac({ P: 'abc', recovery: 'linear' }), NUMERIC],
+        ['mixFraction: target empty string', s => s.frac({ targetTdb: '' }),   TARGET],
+        ['mixFraction: target whitespace',   s => s.frac({ targetTdb: '  ' }), TARGET],
+        ['mixFraction: target null',         s => s.frac({ targetTdb: null }), TARGET],
+        ['mixFraction: target true',         s => s.frac({ targetTdb: true }), TARGET],
+    ];
+    for (const [label, run, want] of CASES) {
+        test(label, () => {
+            expect(run(setup())).toEqual(want);
+        });
+    }
 
 });
 

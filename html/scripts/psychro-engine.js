@@ -54,8 +54,8 @@
 //   • basis 'volume' — `share` is CFM, or anything proportional to
 //     volumetric flow (a damper split, a % OA by volume). Each share is
 //     converted to a dry-air mass weight as share ÷ state.v before the
-//     kernel sees it, which is the exact arithmetic air-mixing's flow
-//     tab does by hand (CFM ÷ v).
+//     kernel sees it — the CFM ÷ v step air-mixing's flow tab hands to
+//     this basis.
 //   • basis 'mass' — `share` is lb_da/h or a plain mass fraction, and
 //     goes to the kernel unchanged.
 // Either way the shares are normalised, so fractions need not sum to 1
@@ -73,7 +73,12 @@
 // 'exact' returns ok:false — a two-stream mix has no bracket there.
 // When `P` is omitted, both default to the pressure the first stream's
 // state was solved at (`state.P`), never to sea level, so a state
-// solved at altitude is not silently re-mixed at P_STD.
+// solved at altitude is not silently re-mixed at P_STD. Whichever
+// pressure they end up with — given or defaulted — must be a finite
+// positive number, or they refuse with buildState's "Enter numeric
+// values." rather than hand it to the kernel. A share, the target and
+// a given `P` may be a number or a numeric string; a blank string, null,
+// a boolean or any other non-number is refused, never read as 0.
 //
 // What lives here: anything pure. What does NOT live here: anything that
 // touches the DOM, window.Units, or any specific page's HTML structure.
@@ -170,6 +175,15 @@ const Psychro = (function () {
     // mixStreams dry-bulb recovery all use.
     const cp = W => 0.240 + 0.444 * W;
 
+    // The one coercion mixAir and mixFraction apply to a number a caller
+    // hands them — a share, the target, an explicit pressure: a number, or
+    // a string that spells one (a page's input .value; mixStreams' '0200'
+    // lesson). Number() alone reads '' and whitespace, null, false and []
+    // as 0 and true as 1, so a blank input would mix as a zero share;
+    // those come back NaN here, for the caller's isFinite guard to refuse.
+    const toNumber = x => (typeof x === 'number' || (typeof x === 'string' && x.trim() !== ''))
+        ? Number(x) : NaN;
+
     // Build moist-air state from (mode, dry-bulb, the second value, pressure).
     // mode ∈ {rh, wb, dp, w, h}.
     function solveState(mode, tdb, second, P) {
@@ -216,6 +230,17 @@ const Psychro = (function () {
 
     // Build a state directly from (dry-bulb, humidity ratio).
     //
+    // Inputs first, with solveState's own guard and in its words: a
+    // non-finite dry-bulb or humidity ratio, or a pressure that is not a
+    // finite positive number, is refused as "Enter numeric values."
+    // (codebase-issues #336). Without that line a bad pressure reached
+    // satHumRatio and came back as the boiling-point refusal below — a
+    // message about the dry-bulb for a fault in the pressure — a
+    // non-finite dry-bulb did the same, and a non-finite humidity ratio
+    // came back ok:true: NaN in most fields, or clamped onto the
+    // saturation curve (+Infinity) or to bone-dry (−Infinity). The guard
+    // is solveState's exactly, so it coerces the same way that one does.
+    //
     // At or above the boiling point for the pressure (satPress(tdb) ≥ P —
     // 212 °F at sea level, lower at altitude) the saturation humidity
     // ratio has no meaning and its formula degenerates: P − pw goes to
@@ -227,6 +252,7 @@ const Psychro = (function () {
     // it. Same out-of-range-is-loud stance as dewPointFromVapPress's
     // Infinity return (codebase-issues #103, #238).
     function buildState(tdb, W, P) {
+        if (![tdb, W, P].every(isFinite) || P <= 0) return { ok: false, error: 'Enter numeric values.' };
         const Wsat = satHumRatio(tdb, P);
         if (!(Wsat > 0 && isFinite(Wsat))) {
             return { ok: false, error: 'Dry-bulb is at or above the boiling point for this pressure — outside the psychrometric range.' };
@@ -534,9 +560,9 @@ const Psychro = (function () {
             // but `0 + '200'` is the STRING '0200', so an un-coerced
             // accumulator turned two DOM-read flows into a total of
             // 200800, weights summing to ~0.005, and a silently wrong
-            // dry-bulb returned with ok:true. The four inline air-mixing
-            // call sites this helper is meant to absorb (codebase-issues
-            // #228) all read `.value` off an input.
+            // dry-bulb returned with ok:true. The four call sites
+            // codebase-issues #228 found mixing air inline all read
+            // `.value` off an input.
             const f = Number(s.flow);
             if (!isFinite(f)) return { ok: false, error: 'Enter a numeric flow for every stream.' };
             if (f < 0)        return { ok: false, error: 'Stream flow can’t be negative.' };
@@ -586,11 +612,15 @@ const Psychro = (function () {
     //     linear: { tdb, W, state } }             Σ share·x on the shares as
     //                                             given, + buildState of it
     // or buildState's { ok: false, error } shape. Guards run in a fixed
-    // order — no streams · an invalid state · a share non-finite or
-    // negative after ONE Number() coercion (mixStreams' '0200' lesson) ·
-    // zero total · basis outside the enum · under 'volume', a state with
-    // no positive specific volume — and a kernel refusal (a mix past the
-    // boiling point, #238) is handed back as-is.
+    // order — no streams · an invalid state · a share that is not a
+    // number or a numeric string (toNumber: a blank one is refused, not
+    // read as 0), or is non-finite or negative after that ONE coercion
+    // (mixStreams' '0200' lesson) · zero total · basis outside the enum ·
+    // under 'volume', a state with no positive specific volume · a
+    // pressure that is not a finite positive number, whether the caller
+    // passed it or it is the first stream's own (#336; buildState's
+    // "Enter numeric values." refusal) — and a kernel refusal (a mix past
+    // the boiling point, #238) is handed back as-is.
     //
     // Under 'mass' the kernel gets the coerced shares unchanged, so
     // `exact` IS mixStreams on the same weights, bit for bit. Under
@@ -612,7 +642,7 @@ const Psychro = (function () {
         }
         let total = 0;
         for (let i = 0; i < streams.length; i++) {
-            const f = Number(streams[i].share);
+            const f = toNumber(streams[i].share);
             if (!isFinite(f)) return { ok: false, error: 'Enter a numeric share for every stream.' };
             if (f < 0)        return { ok: false, error: 'Stream share can’t be negative.' };
             raw.push(f);
@@ -630,7 +660,8 @@ const Psychro = (function () {
                 }
             }
         }
-        const P = o.P === undefined ? streams[0].state.P : o.P;
+        const P = toNumber(o.P === undefined ? streams[0].state.P : o.P);
+        if (!(isFinite(P) && P > 0)) return { ok: false, error: 'Enter numeric values.' };
 
         const given = raw.map(f => f / total);
         // Kernel weights: the shares themselves on a mass basis, share ÷ v
@@ -678,16 +709,21 @@ const Psychro = (function () {
     //     fraction, below 0 or above 1, with within:false.
     //   • 'exact' — bisects mixAir(…).exact.tdb onto the target. Outside
     //     the two dry-bulbs there is no bracket, so it returns ok:false.
-    // Guards, in order: an invalid stream state · a non-finite target ·
-    // basis outside the enum · recovery outside the enum · OA and RA at
-    // the same dry-bulb (no unique fraction) · ('exact' only) no bracket.
+    // Guards, in order: an invalid stream state · a target that is not a
+    // number or a numeric string (toNumber, as for a share), or is
+    // non-finite · basis outside the enum · recovery outside the enum ·
+    // a pressure that is not a finite positive number, whether the caller
+    // passed it or it is OA's own (#336; buildState's "Enter numeric
+    // values." refusal — on both recoveries, though 'linear' never uses
+    // it) · OA and RA at the same dry-bulb (no unique fraction) ·
+    // ('exact' only) no bracket.
     function mixFraction(opts) {
         const o = opts || {};
         const oa = o.oa, ra = o.ra;
         if (!oa || !oa.ok || !ra || !ra.ok) {
             return { ok: false, error: 'Outdoor or return air has an invalid air state.' };
         }
-        const target = Number(o.targetTdb);
+        const target = toNumber(o.targetTdb);
         if (!isFinite(target)) return { ok: false, error: 'Enter a numeric mixed-air target.' };
         const basis = o.basis;
         if (basis !== 'mass' && basis !== 'volume') {
@@ -697,6 +733,8 @@ const Psychro = (function () {
         if (recovery !== 'linear' && recovery !== 'exact') {
             return { ok: false, error: 'Name the recovery — linear or exact.' };
         }
+        const P = toNumber(o.P === undefined ? oa.P : o.P);
+        if (!(isFinite(P) && P > 0)) return { ok: false, error: 'Enter numeric values.' };
         if (oa.tdb === ra.tdb) {
             return { ok: false, error: 'Outdoor and return air share a dry-bulb — no unique fraction.' };
         }
@@ -707,7 +745,6 @@ const Psychro = (function () {
         if (!within) {
             return { ok: false, error: 'The target is outside the two air streams — no mix reaches it.' };
         }
-        const P = o.P === undefined ? oa.P : o.P;
         // More outdoor air moves the mix toward OA's dry-bulb, so `dir`
         // says which side of the target a too-small fraction lands on.
         const dir = oa.tdb > ra.tdb ? 1 : -1;
