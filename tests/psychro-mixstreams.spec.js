@@ -168,9 +168,9 @@ test.describe('psychro-engine: mixStreams contract shape', () => {
         // Un-coerced, two DOM-read flows totalled 200800, the weights
         // summed to ~0.005, and the helper returned 0.30 °F where the
         // numeric call returns 60.20 — silently, with ok:true. The four
-        // inline air-mixing call sites this helper exists to absorb
-        // (codebase-issues #228) all read `.value` off an input, so
-        // accept-and-coerce is the contract; this row is what pins it.
+        // call sites codebase-issues #228 found mixing air inline all
+        // read `.value` off an input, so accept-and-coerce is the
+        // contract; this row is what pins it.
         const E = loadEngine();
         const oa = E.Psychro.solveState('rh', 0, 40, E.P_STD);
         const ra = E.Psychro.solveState('rh', 75, 50, E.P_STD);

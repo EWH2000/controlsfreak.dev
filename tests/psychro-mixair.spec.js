@@ -20,7 +20,8 @@
 //   • The private cp(W) fold is a ZERO numeric change — asserted with
 //     toBe against the literal 0.240 + 0.444·W expression it replaced.
 //   • THE §1 TABLE. docs/engine-standardization.md §1 publishes seven
-//     mixing cases under every form the site ships; the last describe
+//     mixing cases under every form the site ships, plus the inline form
+//     two pages ran before they moved onto mixAir; the last describe
 //     block recomputes them from the engine and checks each figure
 //     twice — against literals in this file, and against the doc's own
 //     table cells — so the design note's numbers have a guard. If a
@@ -195,17 +196,43 @@ test.describe('Psychro.mixAir — contract', () => {
     });
 
     test('P defaults to the first stream’s solve pressure, not to sea level', () => {
+        // The mix FOGS, on purpose. Clear of the saturation curve the mixed
+        // dry-bulb, (h − 1061·W) ÷ cp(W), never reads P, so a default that
+        // went to the wrong pressure would leave the dry-bulb of a mix that
+        // stays clear at both pressures — and the fraction mixFraction
+        // bisects out of it — exactly as they were. The fog re-solve reads P
+        // on the saturation curve, so here the pressure shows in the
+        // dry-bulb too.
+        //
+        // mixFraction's default is pinned on its own: a call with no P must
+        // come back ok, on the streams' pressure. mixFraction checks the
+        // pressure it resolves before it calls mixAir, so deleting its
+        // default (leaving an omitted P undefined) is refused there rather
+        // than rescued by mixAir's default further down.
         const E = loadEngine();
         const P = E.pressFromAltitude(5280);
-        const oa = E.Psychro.solveState('rh', 20, 60, P);
-        const ra = E.Psychro.solveState('rh', 72, 40, P);
-        const streams = [{ state: oa, share: 0.3 }, { state: ra, share: 0.7 }];
-        const dflt = E.Psychro.mixAir({ streams, basis: 'mass' });
+        const oa = E.Psychro.solveState('rh', -20, 40, P);
+        const ra = E.Psychro.solveState('rh', 80, 50, P);
+        const streams = [{ state: oa, share: 0.7 }, { state: ra, share: 0.3 }];
         const expl = E.Psychro.mixAir({ streams, basis: 'mass', P });
+        const sea  = E.Psychro.mixAir({ streams, basis: 'mass', P: E.P_STD });
+        // Anti-vacuity: this mix fogs, and sea level moves it.
+        expect(expl.exact.fogging).toBe(true);
+        expect(sea.exact.tdb).not.toBe(expl.exact.tdb);
+
+        const dflt = E.Psychro.mixAir({ streams, basis: 'mass' });
         expect(dflt.P).toBe(P);
         expectSameState(dflt.exact, expl.exact, 0);
-        const fr = E.Psychro.mixFraction({ oa, ra, targetTdb: 55, basis: 'mass', recovery: 'exact' });
-        const fe = E.Psychro.mixFraction({ oa, ra, targetTdb: 55, basis: 'mass', recovery: 'exact', P });
+
+        // Aim mixFraction at that altitude mix's own dry-bulb: the 70 %
+        // comes back at the streams' pressure, and not at sea level's.
+        const args = { oa, ra, targetTdb: expl.exact.tdb, basis: 'mass', recovery: 'exact' };
+        const fe = E.Psychro.mixFraction(Object.assign({ P }, args));
+        const fs = E.Psychro.mixFraction(Object.assign({ P: E.P_STD }, args));
+        expect(Math.abs(fe.fraction - 0.7)).toBeLessThan(1e-9);
+        expect(Math.abs(fs.fraction - 0.7)).toBeGreaterThan(1e-3);
+        const fr = E.Psychro.mixFraction(args);
+        expect(fr.ok).toBe(true);
         expect(fr.fraction).toBe(fe.fraction);
     });
 
@@ -459,15 +486,18 @@ test.describe('mixAir / mixFraction — a bad pressure, share or target is refus
 // ── docs/engine-standardization.md §1, regenerated from the engine ────────
 //
 // Columns, as the doc names them:
-//   A  exact, fraction as mass weight — the INLINE page form today
-//      (air-mixing frac tab :546-551, psychrometric-chart :672-676):
-//      weight W and h, recover tdb from the PRE-clamp W, buildState clamps.
-//      Transcribed below; it is the only column NOT computed by the
-//      engine's mixers, because it is the pre-#236 arithmetic the
-//      migration replaces. Clear of the curve it equals E; in fog it
-//      runs cold (the bold 10.42).
+//   A  exact, fraction as mass weight — the INLINE form the psychrometric
+//      chart and air-mixing's fraction tab ran before each moved onto
+//      mixAir({ basis: 'mass' }), i.e. onto column E (codebase-issues
+//      #228 steps 1 and 2); no page runs it now. Weight W and h, recover
+//      tdb from the PRE-clamp W, buildState clamps. Transcribed below; it
+//      is the only column NOT computed by the engine's mixers, because it
+//      is the pre-#236 arithmetic those moves replaced, and the design
+//      note's table still prints it. Clear of the curve it equals E; in
+//      fog it runs cold (the bold 10.42).
 //   E  mixStreams on the fraction as weights (workbench)
-//      ≡ mixAir({ basis: 'mass' }).exact on the same fractions.
+//      ≡ mixAir({ basis: 'mass' }).exact on the same fractions — what the
+//      chart and air-mixing's fraction tab now print.
 //   B  linear T + W (economizer-ratio) ≡ mixAir(…).linear.tdb.
 //   C  linear T in tenths (coil-freeze-risk) — the integer operands make
 //      it B to one decimal.
@@ -492,7 +522,8 @@ const TABLE = [
       A: '10.42', E: '17.67', B: '10.00', F: '12.81', mass: '74.4', fog: true },
 ];
 
-// The inline A form, transcribed from the pages (see the column note).
+// The inline A form, transcribed from the pages as they stood before they
+// moved onto mixAir (see the column note).
 function inlineExact(E, streams, weights) {
     const M = weights.reduce((a, b) => a + b, 0);
     let W = 0, h = 0;
