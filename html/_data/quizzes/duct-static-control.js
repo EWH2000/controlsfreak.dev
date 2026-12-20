@@ -125,7 +125,10 @@ module.exports = [
         id: 'ds-cube-law',
         prompt: 'Supply-fan power follows the <em>cube</em> of speed. With reset walking the setpoint down far enough that the fan runs at 60 % of its design speed, roughly what percentage of design power does it draw? Enter the answer in %.',
         answer: 21.6,
-        tolerance: 1.0,
+        // "Roughly": a reader who rounds to 20 is right (content-audit
+        // #105). 1.7, not 1.6, because 20 − 21.6 in floating point is a
+        // hair more than 1.6. Accepts 20 to 23.3 typed to one decimal.
+        tolerance: 1.7,
         unit: '%',
         explain: '0.6 × 0.6 × 0.6 = 0.216, so about 22 % — a little over a fifth of design power, the ideal figure the affinity-laws tool computes; the lesson\'s half-speed example lands at an eighth (≈13 %) by the same cube. That cube is why reset is worth the trouble: every tenth of an inch the setpoint walks down lets the fan run slower for the same delivered air. A fixed setpoint captures some of that money; reset goes back for the rest.',
         learnMore: { href: '/education/duct-static-control.html#reset', label: 'Duct Static Control — Setpoint Reset' },

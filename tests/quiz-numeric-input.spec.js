@@ -503,6 +503,21 @@ test.describe('quiz engine — numeric answer box', () => {
         expect((await grade(page, Q_MASS, '44.444')).status, '"44.444" on 44444 ± 250 lb/h').toBe('Not quite.');
     });
 
+    // The shipped cube-law question asks for "roughly" the power at 60 %
+    // speed (21.6 %), so a reader who rounds to 20 is right
+    // (content-audit #105).
+    test('the cube-law question takes a rounded 20 and still refuses a wider miss', async ({ page }) => {
+        const bank = require('../html/_data/quizzes/duct-static-control.js');
+        const q = bank.find((x) => x.id === 'ds-cube-law');
+        expect(q && q.answer, 'the shipped question').toBe(21.6);
+        for (const typed of ['20', '21.6', '22', '23']) {
+            expect((await grade(page, q, typed)).status, `"${typed}" on ${q.answer} ± ${q.tolerance}`).toBe('Correct.');
+        }
+        for (const typed of ['19.8', '23.4']) {
+            expect((await grade(page, q, typed)).status, `"${typed}" on ${q.answer} ± ${q.tolerance}`).toBe('Not quite.');
+        }
+    });
+
     // ── The read line ────────────────────────────────────────────────
 
     test('an ambiguous entry graded RIGHT says how it was read, before the explanation', async ({ page }) => {
