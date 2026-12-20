@@ -9,6 +9,8 @@
 //   TURNSTILE_SECRET   — Cloudflare Turnstile secret key
 //   RESEND_API_KEY     — Resend API key
 
+import pkg from "../package.json" with { type: "json" };
+
 // Not RFC 5321-exact — deliberately simple. Rejects empty parts and
 // leading/trailing dots in the local part and the domain (.user@x.com,
 // user.@x.com, user@.x.com, user@x.com.) so malformed input gets a 400
@@ -46,14 +48,36 @@ const LEGACY_TOOL_REDIRECTS = {
 //                       BY NAME (rename on re-subset — the rule lives
 //                       in assets/fonts/LICENSE.txt).
 //   /scripts/*, /styles.css, /assets/* — immutable ONLY when the
-//                       request carries the `?v=` param the templates
-//                       append ({{ site.version }}), so an unversioned
-//                       reference can never get stuck stale: it just
-//                       keeps the revalidate default.
-// HTML keeps the default on purpose — deploys propagate instantly.
+//                       request's `v` query value (the first, if there
+//                       are several) equals BUILD_VERSION, the
+//                       package.json version this Worker was bundled
+//                       with. The templates append that same version
+//                       to /styles.css and the site-wide scripts
+//                       ({{ site.version }}), and the gloss transform
+//                       to gloss.js, so a page from this build asks
+//                       for exactly this build's files. No `v`, an
+//                       empty one or any other version keeps the
+//                       revalidate default, so such a reference can
+//                       never get stuck stale.
+// Why the value must match, not merely be present: a deploy takes time
+// to reach every Cloudflare location, so for a short while a location
+// still on the previous build can answer a request for the new build's
+// address with its own, older file. It must not mark that file
+// keep-for-a-year under the new address; left on the revalidate
+// default, the browser checks it again on its next load.
+// Not covered: a deploy whose version string is the same as the one
+// before it. A change to a versioned file without a version bump, and
+// equally two pull requests that each bump to the same number, count
+// as no bump here: the old and new builds carry one string, so
+// neither can tell the other's files from its own.
+// If package.json carries no version string, BUILD_VERSION is null and
+// only the fonts are marked.
+// HTML keeps the revalidate default on purpose.
 // NOTE: the package.json version bump is load-bearing for busting —
 // a styles/scripts change without a bump leaves returning visitors
 // on the old file for up to a year (owner accepted, no CI guard).
+const BUILD_VERSION =
+    typeof pkg.version === "string" && pkg.version !== "" ? pkg.version : null;
 function assetCacheControl(url) {
     if (url.pathname.startsWith("/assets/fonts/")) {
         return "public, max-age=31536000, immutable";
@@ -62,7 +86,8 @@ function assetCacheControl(url) {
         url.pathname.startsWith("/scripts/") ||
         url.pathname.startsWith("/assets/") ||
         url.pathname === "/styles.css";
-    if (fingerprintable && url.searchParams.has("v")) {
+    if (fingerprintable && BUILD_VERSION !== null &&
+        url.searchParams.get("v") === BUILD_VERSION) {
         return "public, max-age=31536000, immutable";
     }
     return null;
