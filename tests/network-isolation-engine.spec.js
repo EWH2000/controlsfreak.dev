@@ -490,7 +490,9 @@ function specSides(f, id) {
     const i = route.indexOf(id);
     const n = route.length;
     if (net.topology === 'chain' && i === 0) {
-        return c.short + ' is the first controller on ' + net.name + ': ' + shortOf(net.head) + ' on one side, ' +
+        // a trunk's router side is worded as the other side is; the IP chain's switch is named alone
+        const head = TRUNKS.indexOf(net.id) !== -1 ? specSpan(f, net.id, 0) + ' ' + net.wire + ' to ' + shortOf(net.head) : shortOf(net.head);
+        return c.short + ' is the first controller on ' + net.name + ': ' + head + ' on one side, ' +
             specSpan(f, net.id, 1) + ' ' + net.wire + ' to ' + shortOf(route[1]) + ' on the other.';
     }
     if (net.topology === 'chain' && i === n - 1) {
@@ -1913,8 +1915,8 @@ test.describe('network-isolation engine', () => {
         expect(v2.shift).toEqual({ moves: 3, done: false, clean: 0, par: null, target: null, text: '' });
         // Call 2, Trunk A's failed port: 'break' first is a maybe, free and
         // not a wrong name, then the whole-trunk name. The port find marks
-        // the router found, and once the call is closed the maybe reads
-        // wrong.
+        // the router found, and once the call is closed the maybe still
+        // reads maybe.
         NI.nextCall(s2);
         expect(NI.view(s2).last).toBe(null);
         expect(NI.view(s2).names.map((n) => n.state)).toEqual(['open', 'open', 'open', 'open', 'open']);
@@ -1930,7 +1932,7 @@ test.describe('network-isolation engine', () => {
         expect(v2.marks).toEqual([{ type: 'port', net: 'A', device: 'ROUTER' }]);
         expect(v2.devices.filter((d) => d.mark !== null).map((d) => [d.id, d.mark, d.aria]))
             .toEqual([['ROUTER', 'found', 'Router, trunks A, B and C, found']]);
-        expect(v2.names.map((n) => n.state)).toEqual(['wrong', 'right', 'open', 'open', 'open']);
+        expect(v2.names.map((n) => n.state)).toEqual(['maybe', 'right', 'open', 'open', 'open']);
         expect(v2.score[1]).toEqual({ call: 2, moves: 1, par: 1, clean: true, text: "Call 2: 1 move. Trunk A's port on the router failed." });
         // The trunk-dark find is a break mark with the router as `up`, and
         // there the maybe reads right: two names show 'right'.
@@ -2441,9 +2443,9 @@ test.describe('network-isolation engine', () => {
                 () => where() + ': a name on a closed call ' + resultText(done));
             c.check(NI.view(shift).moves.total === before, () => where() + ': done is free');
             // Once the call is closed a maybe reads right where the find was
-            // a break and wrong where it was a failed port. Every other
-            // state is as it was.
-            const closed = specIsMaybe(picked, f) ? (f.kind === 'trunk-dark' ? 'right' : 'wrong')
+            // a break and stays a maybe where it was a failed port. Every
+            // other state is as it was.
+            const closed = specIsMaybe(picked, f) ? (f.kind === 'trunk-dark' ? 'right' : 'maybe')
                 : picked === specRightName(f) ? 'right' : 'wrong';
             c.check(stateOf(shift, picked) === closed, () => where() + ': state on the closed call ' + stateOf(shift, picked));
         }
@@ -2680,7 +2682,7 @@ test.describe('network-isolation engine', () => {
             "In this building that leaves Trunk C's port on the router. Go and check it.";
         const portAtFirst = NI.act(namedShift(3, fault('port', 'C', 0)), '301');
         expect(plain(portAtFirst)).toEqual({ code: 'cable-fine', counted: true,
-            text: '301 has power. 301 is the first controller on Trunk C: the router on one side, dead trunk to 303 on the other. ' +
+            text: '301 has power. 301 is the first controller on Trunk C: dead trunk to the router on one side, dead trunk to 303 on the other. ' +
                 cableFineReason,
             reason: cableFineReason, device: '301', moves: 1, solved: false });
         const nextReason = 'The trunk was already dead when it got to 303, so the trouble is back along the route, toward the router.';
@@ -4453,5 +4455,72 @@ test.describe('network-isolation engine', () => {
         expect(pairs).toBe(3);
         expect(moves, 'six names and 46 devices twice, on each trunk').toBe(3 * (6 + 46 * 2));
         finish(c);
+    });
+
+    // ── 31 ─────────────────────────────────────────────────────────────
+    // A stop that misses at a trunk's first controller says both sides,
+    // the router's as the other is worded: live or dead trunk to the
+    // router on one side. Every deal of Levels 1 to 3 but a talker, at the
+    // first controller of each trunk. The IP chain's first controller
+    // still names the switch alone, pinned word for word.
+    test('31: a trunk\'s first controller says live or dead on the router\'s side too', () => {
+        const c = checker();
+        const seen = new Set();
+        for (const level of [1, 2, 3]) {
+            for (const f of NI.deals(level)) {
+                if (f.kind === 'talker') continue;
+                for (const t of TRUNKS) {
+                    const route = NETS[t].route;
+                    const r = NI.act(namedShift(level, f), route[0]);
+                    if (r.code === 'found') continue;
+                    const where = 'Level ' + level + ', ' + faultText(f) + ', a stop at ' + route[0];
+                    const near = specSpan(f, t, 0);
+                    const far = specSpan(f, t, 1);
+                    const line = route[0] + ' is the first controller on ' + NETS[t].name + ': ' + near + ' trunk to the router on one side, ' +
+                        far + ' trunk to ' + route[1] + ' on the other.';
+                    c.check(r.text.indexOf(line) !== -1, () => where + ': ' + r.text);
+                    c.check(near === far && (near === 'live' || near === 'dead'), () => where + ': the two sides are ' + near + ' and ' + far);
+                    seen.add(near);
+                }
+            }
+        }
+        finish(c);
+        expect([...seen].sort(), 'both a live and a dead router side are said').toEqual(['dead', 'live']);
+        const ip = NI.act(NI.shiftFrom(2, [[fault('break', 'IPC', 2)]]), 'RTU-1');
+        expect(ip.text.startsWith('RTU-1 is the first controller on the IP chain: the switch on one side, live cable to RTU-2 on the other. ')).toBe(true);
+    });
+
+    // ── 32 ─────────────────────────────────────────────────────────────
+    // A closed whole-trunk call shows as many wrong names as it counts. A
+    // maybe ('break' named on one whole trunk offline) is never one of the
+    // call's wrong names, so where a stop at the router finds a failed port
+    // it stays a maybe, and where one finds a break before the first
+    // controller it reads right. Each trunk, each whole kind, with the
+    // maybe named first, after a wrong name, and not at all.
+    test('32: a maybe stays a maybe once a failed port is found, so the wrong names shown are the wrong names counted', () => {
+        const c = checker();
+        let maybesKept = 0;
+        for (const t of TRUNKS) {
+            for (const kind of WHOLE) {
+                for (const names of [['break', 'whole'], ['alone', 'break', 'whole'], ['break', 'router', 'whole'], ['talker', 'whole']]) {
+                    const f = fault(kind, t, 0);
+                    const sh = NI.shiftFrom(3, [[f]]);
+                    names.forEach((id) => NI.name(sh, id));
+                    const r = NI.act(sh, 'ROUTER');
+                    const where = faultText(f) + ', named ' + names.join(' then ');
+                    c.check(r.code === 'found', () => where + ': the router did not find it, ' + r.code);
+                    const v = plain(NI.view(sh));
+                    const shown = v.names.filter((n) => n.state === 'wrong').map((n) => n.id);
+                    c.check(shown.length === v.moves.wrongNames && v.moves.total === v.moves.stops + v.moves.wrongNames,
+                        () => where + ': ' + shown.length + ' shown wrong (' + shown.join(', ') + '), ' + v.moves.wrongNames + ' counted');
+                    const brk = v.names.find((n) => n.id === 'break').state;
+                    const want = names.indexOf('break') === -1 ? 'open' : kind === 'port' ? 'maybe' : 'right';
+                    c.check(brk === want, () => where + ': the break name reads ' + brk + ', not ' + want);
+                    if (want === 'maybe') maybesKept++;
+                }
+            }
+        }
+        finish(c, 3 * 2 * 4 * 3);
+        expect(maybesKept).toBe(3 * 3);
     });
 });

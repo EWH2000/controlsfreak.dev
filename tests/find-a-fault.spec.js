@@ -2509,7 +2509,8 @@ test.describe('find a fault: the page, against its engine', () => {
         // may be its cause, so naming one is free, the button reads
         // "Maybe. " in its own colours and is not pressed, and the call
         // still waits for the whole-trunk name. Once the router has found
-        // the port, the maybe reads "No. ".
+        // the port, the maybe still reads "Maybe. ": it was never a wrong
+        // name, and the score never counted it as one.
         r = await pressAct(page, m);
         expect(r.code).toBe('found');
         r = await pressNext(page, m);
@@ -2533,8 +2534,9 @@ test.describe('find a fault: the page, against its engine', () => {
         r = await stopAt(page, m, 'ROUTER');
         expect(r.code).toBe('found');
         await expectPageShows(page, m, r.text, 'the failed port found at the router');
-        await expect(page.locator('#nfi-name-break')).toHaveText('No. A break in the cable');
-        await expect(page.locator('#nfi-name-break')).toHaveClass(/nfi-wrong/);
+        await expect(page.locator('#nfi-name-break')).toHaveText('Maybe. A break in the cable');
+        await expect(page.locator('#nfi-name-break')).not.toHaveClass(/nfi-wrong/);
+        await expect(page.locator('#nfi-names button.nfi-wrong')).toHaveCount(NI.view(m.shift).moves.wrongNames);
         await expect(page.locator('#nfi-moves')).toHaveText('Moves on this call: 1. This shift: 3.');
     });
 
