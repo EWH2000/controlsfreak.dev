@@ -706,13 +706,14 @@ test.describe('fbe-engine: AHU sample programs (workbench page)', () => {
     // Same sweep, second workbench. AHU_PROGRAMS shipped with no
     // validity coverage for the same reason FCU_PROGRAMS had none —
     // the sweep names its file rather than walking the workbench pages
-    // (#250). Bounds are the page's CURRENT canvasSize call: 1926×980
+    // (#250). Bounds are the page's CURRENT canvasSize call: 1926 wide
     // since the low-limits sheet stretched the damper tail to 11
-    // columns (height unchanged), and they must match it.
+    // columns, 1095 high since the cold-weather valve hold added a band
+    // under columns 0-4. They must match it.
     test('every AHU program wires existing blocks through compatible pins', () => {
         const AHU_PROGRAMS = sweepLiteral(
             'html/simulators/ddc-workbench.html', 'AHU_PROGRAMS',
-            { w: 1926, h: 980 });
+            { w: 1926, h: 1095 });
 
         expect(Object.keys(AHU_PROGRAMS).sort()).toEqual(
             ['econ-2stage', 'econ-2stage-lowlimits']);

@@ -4981,3 +4981,199 @@ own.
   speed". The first-person sentences after them are untouched.
 - Leaving the duct static question with two fitting answers until he
   answers, with an explanation that now says so.
+
+## 62. The Workbench holds its heating valve on a cold night *(2026-12-19, late evening)*
+
+Section 60 left two questions on his board: which valve his "it" meant,
+and whether the DDC Workbench should leave a part-open heating valve
+alone when the unit is off and it is cold outside (codebase-issues
+#392). He answered both the same afternoon, 2026-12-19. His message,
+whole:
+
+> 1. The way I understand systems if water is moving it's less likley to
+> freeze, so even some tiny ammount of flow is better than stagnant
+> water in the coil, also at least some heat is introduced that way. So
+> yes I meant a closed valve by "it". 2. The DDC workbench should
+> technically be changed to be the same as what is claimed here. If it's
+> a small change go ahead and take care of it.
+
+- His "it" was the fully closed valve, the reading section 60 took. The
+  freeze lesson's sentences from #736 stand as they are. His reason
+  (moving water is less likely to freeze, and some heat comes in with
+  it) is recorded here; no page was changed for it.
+- The Workbench was to be changed to match, and at once if the change
+  was small.
+
+*Not a small change.* The rule that shut the valve without airflow proof
+was drawn into both of the air handler's sheets, so he was told that and
+asked what he wanted. From the choices put to him he picked building it
+as the next run, and, for what turns the hold on, outdoor air below
+about 35 °F; the choices' wording is the assistant's. That question
+asked about his jobs, and said the page would give the answer as field
+experience and not a standard. His pick of the taller sheet, layout A,
+is in section 61.
+
+**As built (PR #740).** On both sheets, with no airflow proof and the
+outdoor air below a Hold OAT constant (35), the heating valve goes to a
+Hold Pos constant (20) and not to zero. Five blocks were added to each
+sheet (Hold OAT, Hold OK, 0% Pos, Hold Pos, Hold Sel) in a row along the
+bottom of the taller sheet; no block that was there moved. With proof
+the heating loop drives the valve as before, and on the low-limits sheet
+the software low-limit trip still drives it fully open. With the unit
+off and the valve held, the status line reads "Unit off — heating valve
+held part open for freeze protection" and is not an error. On a cold
+start, before proof makes, it reads "Fan starting — heating valve part
+open before airflow is proved". The fold on airflow proof says why, as
+field experience and not a standard, gives his 10 % to 30 % and the
+about 35 °F he picked, and links the freeze lesson.
+
+**Mine, not his:**
+
+- 20 % for Hold Pos, from inside his range. The page calls it the
+  simulator's own figure.
+- Five blocks, where he had been told four: the select needed a zero of
+  its own.
+- The status line judges the hold by the module's own 35 and not by the
+  sheet's Hold OAT block. A reader who edits that block can see the line
+  and the sheet disagree between the two numbers.
+- The status line cannot tell a valve set by hand from the sheet's hold.
+  With the fan off on a cold day, a part-open valve set by hand now
+  reads as the hold; before, it read as the error.
+- With the unit off the held valve changes no temperature in the model,
+  because the model's coil only heats moving air. The page says so.
+
+**The reviews.** Two blind readers read the build. Between them they
+raised four objections, two of them the same one, and each was put to a
+refuter. All stood.
+
+- The fan-starting line said the valve was "held part open until airflow
+  is proved". The line also shows for a valve set by hand, which does
+  not let go when proof makes. It now says less, in the reviewer's
+  words.
+- The page's paragraph on the hardwired low-limit stat said the verdict
+  "tells you a coil is loaded with the fan off". After that trip the fan
+  command still reads on, so the line can only say that the fan is
+  commanded on with no air moving. The sentence was untrue before this
+  change too. It now reads in the reviewer's words.
+- The first commit's message said both sheets shut the valve "whenever"
+  proof was down, which left out the low-limits sheet's trip. It was
+  corrected before anything was pushed, in the refuter's wording.
+
+A third reader then read the corrected branch. The code, the page and
+the test pin passed; one word of a commit message was corrected in that
+reader's words, again before anything was pushed. The leftover notes,
+the builder's and the readers', are codebase-issues #394.
+
+**Not asked of him.** Whether, after a low-limit trip is reset on a cold
+day, the valve should fall to the hold before proof makes. The sheet now
+does that, and the page's "restarts in order" sentence was left as it
+is.
+
+## 63. The low-pressure refrigerant rows; the fade-in stays; four entries closed *(2026-12-19, late evening)*
+
+*The refrigerant rows.* His D5 answer in section 61 sent the assistant
+to look for the missing low-pressure rows of the R-407C and R-454B
+tables (codebase-issues #165). Rows were found in manufacturers'
+published tables. Those documents carry their publishers' own terms,
+which the assistant had not cleared, so before adding anything it asked
+him. His message, whole:
+
+> If the info is accessible then go ahead and use it in this case. Since
+> this site is fully free and open and we aren't taking the doc directly
+> or linking it, I'm not worried about it in this particular case.
+> However I appreciate you not assuming you were clear to take the
+> numbers. No difference than if I wrote my own chart from a source that
+> said that and then gave that chart to you.
+
+- The rows go in. What is taken is the values, worked out to round
+  pressures. No document is copied or linked.
+- His go-ahead is for this case. The next source whose terms are
+  restrictive or unread is a new question to him.
+
+**As built (PR #741).** R-407C gains rows at 5 and 15 psig; R-454B gains
+rows at 5, 10, 15, 25, 30 and 35 psig. Each is a straight-line
+interpolation to the round pressure from a table indexed by temperature,
+and the data file's header says which rows come from which publication.
+No row that was there changed. On the P-T tool a reading of 10 psig on
+R-454B now gives a bubble point of -39.2 °F where the straight line
+across the old rows gave -42.1 °F, and 5 psig on R-407C gives -35.2 °F
+where it gave -36.3 °F. The Refrigerant Loop simulator reads the same
+file. The tool's About-this-data sentence says the extra rows are
+interpolated and names the publishers. A test fails if any one of the
+added rows is lost.
+
+**Mine, not his:**
+
+- Every older row was kept, so the R-454B curve has a small step where
+  the added rows meet the older ones, at 20 and 40 psig. The data file
+  notes the step at the joins. The other way was to re-enter the whole
+  table from one publisher.
+- R-454B's 5 psig row rests on one publisher's table in 5 °F steps; the
+  finer table does not reach that low.
+- The page names the two added publishers, as it already named the
+  others. He was told it would, and has not said otherwise.
+
+**The reviews.** Two blind readers read the build against the source
+documents. One re-derived all eight added rows and each matched. Between
+them they raised four objections, two of them the same one, and each was
+put to a refuter. All stood.
+
+- The new test allowed gaps of 10 psig, so it passed with any single
+  added row taken out. It was replaced by the stricter test one reader
+  wrote.
+- The data file's header said every pressure matches the source charts.
+  One added source is in absolute pressure and is converted. The header
+  now says so, in the reader's words.
+- A comment in the Refrigerant Loop simulator quoted a figure that the
+  new rows moved slightly. It now gives the figure loosely, in the
+  reader's words.
+
+On both readers' note, the page's sentence was also changed to say the
+extra rows are interpolated, where it had let "transcribed" cover them.
+A third reader then read the corrected branch and passed it. That reader
+also noticed that the tool's reference card had the bubble point and the
+dew point defined the wrong way round, an error older than this change;
+the two terms changed places in one sentence, in a commit of its own.
+The notes left over are codebase-issues #395.
+
+*The fade-in stays.* His D2 answer in section 61 said desktop page load
+was longer than he would like. The assistant measured it, found the
+download was not the slow part, and offered to remove the cards' fade-in
+on load. The part of his reply on this subject:
+
+> Don't worry about the load time, it's not the fade in and it only
+> happens sometimes on Windows, so I'm going to blame Windows. Keep the
+> fade in I like it.
+
+(The rest of that message is on another subject and is not quoted.)
+
+- The fade-in stays.
+- The load-time question is closed. Nothing was changed for it and no
+  ledger entry is opened.
+
+*Four ledger entries closed.* #165 by the rows above. Three by his
+answers in section 61, where nothing was to be built: #255 (D2: the
+symbols that fall back to a system font stay as they are), #260 (D3: the
+Workbench resetting block state on the first open of its Wiresheet tab
+is kept as deliberate) and #305 (D11: the audit of diagram titles for
+search terms is dropped).
+
+*The Find a Fault change (#739).* Section 61 has his answers. Two blind
+readers passed the code with no objection. The read of its record asked
+for one correction, a quotation credited to three levels that only two
+carry; it was applied in the reader's words and a further reader passed
+the result. Codebase-issues #393 has the notes.
+
+*A late note on section 62.* After that section was written, the last
+blind read of the Workbench change found the hold's rule given without
+the low-limits sheet's trip exception in two places, a ledger note and a
+commit message. Both were corrected in that reader's words before
+anything was pushed, and a further reader passed the result.
+
+**Where the clean-up stands.** In: the first wave (#737), his field
+answers (#738), the six Find a Fault changes (#739), the Workbench's
+hold (#740) and the rows (#741). Not started, each from his answers in
+section 61: the PID tuner's sensor display in Metric (D4), the one
+change to the Worker's cache rule (D9), and the cut card titles as
+pictures (D1). D7 and content-audit #114 are still questions to him. The
+later waves of the triage are not started.

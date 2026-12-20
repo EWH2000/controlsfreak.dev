@@ -123,6 +123,26 @@ test('computed glide keeps each refrigerant in its pill tier (#154)', () => {
     expect(glideRange(REFRIGERANTS.r410a).hi).toBeLessThan(1.5);
 });
 
+// At the low end the saturation curve bends hardest, so a straight line
+// across a wide gap between rows reads low. The R-407C chart steps
+// 0 → 10 → 20 psig there and the R-454B chart 0 → 20 → 40; the added
+// rows close both to 5 psig, and dropping any one of them fails here.
+test('R-407C rows below 20 psig and R-454B rows below 40 psig sit no more than 5 psig apart', () => {
+    for (const [id, top] of [['r407c', 20], ['r454b', 40]]) {
+        for (const curveName of ['bubble', 'dew']) {
+            const curve = REFRIGERANTS[id][curveName];
+            let gaps = 0;
+            for (let i = 1; i < curve.length && curve[i - 1][0] < top; i++) {
+                expect(curve[i][0] - curve[i - 1][0],
+                    `${id}.${curveName}: gap above the ${curve[i - 1][0]} psig row`)
+                    .toBeLessThanOrEqual(5);
+                gaps++;
+            }
+            expect(gaps, `${id}.${curveName}: rows below ${top} psig checked`).toBeGreaterThan(0);
+        }
+    }
+});
+
 // ── Thermistor / RTD generated tables vs published checkpoints ─────
 
 const THERMISTORS = loadGlobal('thermistor-data.js', 'THERMISTOR_TYPES');

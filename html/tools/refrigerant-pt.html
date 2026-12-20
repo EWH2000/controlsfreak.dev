@@ -259,7 +259,10 @@ keywords: pt chart r22 r410a r134a r407c psig kpag saturation glide superheat su
                 The pressure-temperature tables are transcribed from published
                 manufacturer P-T charts — Honeywell's Genetron / Solstice charts
                 for R-22, R-134a, R-407C, R-404A and R-454B, and an iGas chart
-                for R-410A. The tool interpolates linearly between chart rows,
+                for R-410A — with extra rows at the low-pressure end of R-407C
+                (interpolated from an Arkema table) and R-454B (interpolated
+                from Arkema and Chemours tables). The tool interpolates
+                linearly between chart rows,
                 the same move a tech makes reading between lines on the paper
                 card. R-32 and other refrigerants will be added as charts for
                 them are sourced.
@@ -268,8 +271,8 @@ keywords: pt chart r22 r410a r134a r407c psig kpag saturation glide superheat su
                 <strong>Bubble vs. dew.</strong> A pure refrigerant boils at one
                 temperature for a given pressure. A <em>zeotropic blend</em> —
                 R-407C most of all — boils across a range: the
-                <strong>bubble point</strong> is where the last liquid would
-                boil off, the <strong>dew point</strong> where the last vapor
+                <strong>dew point</strong> is where the last liquid would
+                boil off, the <strong>bubble point</strong> where the last vapor
                 would condense. Superheat is measured against the dew point,
                 subcooling against the bubble point. A single-column P-T card
                 averages the two and is quietly wrong on every glide blend.

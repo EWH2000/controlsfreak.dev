@@ -5111,7 +5111,7 @@ measurements disproved (29px). Desktop density untouched — everything
 sits inside the existing `(hover: none)` gate; `touch-floor.spec.js`
 now pins both halves (≥44px on touch, compact on desktop pointer).
 
-### 165. `refrigerant-data.js` coarse low-pressure rows at the table bottoms *(open — 2026-07-16; glide-band wording addressed 2026-07-18)*
+### 165. `refrigerant-data.js` coarse low-pressure rows at the table bottoms *(open — 2026-07-16; glide-band wording addressed 2026-07-18)* *(resolved 2026-12-19 · the low-pressure rows, PR #741)*
 
 Two content-accuracy nits from the 2026-07-16 source-PDF re-verification
 (all ~340 table rows matched their cited sources exactly): (a) the
@@ -5135,6 +5135,16 @@ rows from Genetron Properties data only if low-temp refrigeration
 lookups start mattering. The refrigerant-loop sim's heat-pump mode will
 exercise these rows at low ambient, which slightly strengthens the
 future case, but the call stands.
+
+**(b) done 2026-12-19 (PR #741).** R-407C has rows at 5 and 15 psig and
+R-454B at 5, 10, 15, 25, 30 and 35 psig, each interpolated to the round
+pressure from a manufacturer's table indexed by temperature; the data
+file's header names the publications. They are not from the Genetron
+Properties data this entry proposed. He approved the use for this case
+(rulings section 63). No older row changed, so R-454B has a small step
+where the added rows meet the older ones. `tests/data-integrity.spec.js`
+fails if any one of the added rows is lost. #395 has the readers' notes.
+Resolved.
 
 ### 166. `.tool-tag` / `.ok-pill` accent-on-accent-dim text fails AA in both themes *(addressed 2026-07-18)*
 
@@ -12015,7 +12025,7 @@ and closes with an anti-vacuity check that shipped content actually
 reaches the new branch. Verified red against the old separator before
 being kept.
 
-### 255. `≥`, `≤` and `≠` are not in the bundled mono font, and the block-tag work makes them reachable *(noticed 2026-07-31, FBE block-name lane — RULED 2026-08-01: option 2 taken in the same lane; option 3 stays open as the typography lane)*
+### 255. `≥`, `≤` and `≠` are not in the bundled mono font, and the block-tag work makes them reachable *(noticed 2026-07-31, FBE block-name lane — RULED 2026-08-01: option 2 taken in the same lane; option 3 stays open as the typography lane)* *(resolved 2026-12-19 · option 3 not taken, rulings section 61)*
 
 The comparator block types `ge` / `le` / `ne` label themselves `A ≥ B`, `A ≤ B`
 and `A ≠ B`, and the `tag` added in this change first carried the same glyphs
@@ -12081,6 +12091,11 @@ zero.)
 ruling — `Δ` / `≈` / `→` still come from system fallbacks everywhere they
 appear in prose, and the comparator `label`s still do in the palette. Cosmetic
 in every location.
+
+**2026-12-19: closed.** Option 3 was put to him as a question: re-cut
+the font files to hold the six symbols, or leave them on the fallback
+face. His answer (rulings section 61, D2): "Leave it and close entry".
+The symbols stay on the visitor's fallback font. Resolved.
 
 ### 256. The wiresheet inspector's form controls sit outside the TOUCH-TARGET FLOOR block *(noticed 2026-07-31, FBE block-name lane — RULED 2026-08-01: written exemption, no code change; this entry is the record)* *(addressed 2026-08-01)*
 
@@ -12300,7 +12315,7 @@ was six ancestors up, on shared `.tool-card` chrome that every page carries. A
 new spec that measures ink immediately after a tab click, an accordion open or a
 lazily-mounted widget must wait on the composited quantity, not on visibility.
 
-### 260. The workbench shell's first editor mount resets every block's state — latches release, integrals clear *(noticed 2026-08-02, PR #468's adversarial verify — the sheet note it falsified was fixed in the same PR; the mechanism stands, on both pages)*
+### 260. The workbench shell's first editor mount resets every block's state — latches release, integrals clear *(noticed 2026-08-02, PR #468's adversarial verify — the sheet note it falsified was fixed in the same PR; the mechanism stands, on both pages)* *(resolved 2026-12-19 · kept as deliberate, rulings section 61)*
 
 `ddcw-shell.js`'s lazy editor mount (the Wiresheet tab's first open) swaps
 the driving graph for a fresh clone, so every stateful block re-initializes:
@@ -12330,6 +12345,12 @@ Wiresheet open; write the demo to enter the wiresheet first.
 > released after the first Wiresheet open) with a comment citing this
 > entry. A future fix here must change that row on purpose — which is
 > the point.
+
+**2026-12-19: closed.** He was asked whether the first open of the
+Wiresheet tab should keep block state or stay as it is. His answer
+(rulings section 61, D3): "Close the entry". The reset is kept as
+deliberate, the walkthrough keeps teaching it, and the round-trip row in
+`tests/ddc-workbench-session.spec.js` still pins it. Resolved.
 
 ### 261. The site nav landmark is unnamed — and the workbench pages now carry one named nav beside one bare one *(addressed 2026-08-08 · PR #485)*
 
@@ -14837,7 +14858,7 @@ page names, which would drift the moment a sixth adopts it. No
 version bump was spent: `styles.css`'s cache-bust bump rides the merge
 captain's close-out batch.
 
-### 305. The SVG diagram alt-text audit lived only in an archived doc *(logged 2026-08-12, the clear-the-decks hygiene pass — deferred SEO audit, LOW)* *(deferred 2026-08-12 — GSC trigger)*
+### 305. The SVG diagram alt-text audit lived only in an archived doc *(logged 2026-08-12, the clear-the-decks hygiene pass — deferred SEO audit, LOW)* *(deferred 2026-08-12 — GSC trigger)* *(resolved 2026-12-19 · dropped, rulings section 61)*
 
 The one still-open item anywhere under `docs/audits/` — the SVG
 diagram alt-text audit, named in
@@ -14860,6 +14881,11 @@ audit is bigger and the per-page payoff unmeasured. Log-don't-fix.
 A natural trigger: if a GSC read shows education pages
 underperforming on impressions relative to tools, this is the first
 cheap lever to reach for.
+
+**2026-12-19: dropped.** He was told that the search data this entry
+waited for now shows lessons doing worse than tools, with a lean to drop
+the audit, and he agreed (rulings section 61, D11). No audit is planned.
+Resolved.
 
 ### 306. `.widget-try a` is dead CSS as of the #299 conversion *(noticed 2026-08-12, the #299 lane — cleanup, LOW)* *(addressed 2026-10-05 · PR #624)*
 
@@ -19497,7 +19523,7 @@ slow loop that controls straight off zone temperature, such as a unit
 ventilator's valve", in the page and in the test that pins the sentence
 (`tests/pid-tuner-live.spec.js`). Open, LOW.
 
-### 392. The DDC Workbench calls a part-open heating valve with the fan off an error, the state the freeze lesson's night hold describes *(noticed 2026-12-19 by both readers of #736; the owner's call)*
+### 392. The DDC Workbench calls a part-open heating valve with the fan off an error, the state the freeze lesson's night hold describes *(noticed 2026-12-19 by both readers of #736; the owner's call)* *(resolved 2026-12-19 · the cold-weather hold, PR #740)*
 
 `html/scripts/ddcw-ahu-unit.js`, the status line: with the fan off, no
 airflow and the heating valve open at all (`d.hwFrac > 0`) it reads
@@ -19524,6 +19550,18 @@ does not call an error. The same line is also the intended sign of a
 trip (the comment above it in the script says "The unhelpfulness IS the
 content"), so a change for the hold has to leave a trip reading as it
 does. Open.
+
+**2026-12-19, built (PR #740).** His answer was that the Workbench
+should be changed to match (rulings section 62 has his message). Both
+sheets now send the valve to Hold Pos (20) with no proof while the
+outdoor air is below Hold OAT (35), except that on
+`econ-2stage-lowlimits` the software low-limit trip still drives it
+wide open (`hwtrip`). With the unit off the status line reads the held
+valve as "Unit off — heating valve held part open for freeze
+protection", not as an error. The status line on a trip reads as it
+did: test rows pin the software low-limit trip and the hardwired
+stat's trip against readings taken on the code before the change. #394
+has the builder's and the readers' notes. Resolved.
 
 ### 393. Notes from the blind reviews of the six Find a Fault changes, collected *(noticed 2026-12-19 by the builder and the blind readers of PR #739; each LOW)*
 
@@ -19562,5 +19600,89 @@ are their notes and the builder's.
   anywhere in it.
 - The subject of the commit that added the key rows says "each mark a
   stop leaves"; the picked frame comes from a pick. Its body is right.
+
+Open, each LOW.
+
+### 394. Notes from the build and the blind reviews of the Workbench's cold-weather hold, collected *(noticed 2026-12-19 by the builder and the blind readers of PR #740; each LOW)*
+
+The readers' objections were fixed before the merge (rulings section
+62). These are the notes left over, theirs and the builder's.
+
+- The status line cannot tell a valve set by hand from the sheet's hold,
+  and it judges the hold by the module's `FRZ_HOLD_OAT` and not by the
+  sheet's Hold OAT block. Both are by design and two test rows titled
+  "by design" pin the first. A reader who edits Hold OAT can see the
+  line and the sheet disagree between the two numbers.
+- During the proof's make delay with a valve set by hand (for example
+  the Broken belt preset, then Cold morning) the Call well reads
+  Satisfied while the coil is heating moving air. Before the change it
+  read Heating. The design's rule for Call produces it, and the design
+  did not list it as a reading that changes. Whether that rule should
+  apply only with no air moving is open.
+- On the tick proof makes, the proof well reads MADE while the status
+  line still shows the fan-starting line, because the sheet sees proof
+  one tick late. The stages had the same lag before the change. The
+  fan-starting line shows only for the make delay, which is brief at the
+  default speed.
+- The trip-latch fold says the machine "restarts in order". After a
+  reset with the outdoor air below Hold OAT, the valve now goes from
+  fully open to the hold as the fan starts, before proof makes. Whether
+  the hold is a load is arguable; the sentence was left.
+- Several comments give the hold's rule without the low-limits trip
+  exception that the fold gives: the block above `FRZ_HOLD_OAT` in
+  `ddcw-ahu-unit.js`, the header of the hold's rows in
+  `tests/ddc-workbench-ahu-page.spec.js`, and the header in
+  `tests/ddcw-ahu-unit.spec.js`. Each is true of the proof select and
+  false of the valve while the software low-limit trip holds it fully
+  open.
+- On both sheets two of the new wires share a channel with older ones.
+  The outdoor-air drop into Hold OK runs with the other sensor drops,
+  and Hold Sel's run up to HW Vlv Sel passes where the 0% block's wire
+  leaves, so by eye 0% can still look as if it feeds the heating valve's
+  select.
+- In Metric the fold reads "Hold OAT ships at 35" beside a °C figure.
+  The sheet works in °F and the fold says so.
+- Older, in files this change touched. A comment in `ddcw-ahu-unit.js`
+  says "only space-temp carries an entry today", though all five analog
+  inputs have override entries. Another says the display-unit scan lives
+  in `tests/ddcw-fcu-unit.spec.js`; it moved to
+  `tests/ddcw-display-units.spec.js`. The `canvasSize` comment in
+  `ddc-workbench.html` still carries a frame-rate figure from the FCU
+  sheet. `docs/air-side-sim.md` gives the sheet's old height, in a dated
+  record.
+- In `tests/ddc-workbench-ahu-page.spec.js`, `takeVerdictRecord` calls
+  `takeRecords()` and discards what it returns. Harmless as written.
+- Seen by the builder and not compared with the code before the change:
+  on the starter sheet, a cold start well below freezing stages the
+  compressor on a warm zone and the hardwired stat trips soon after
+  proof makes.
+
+Open, each LOW.
+
+### 395. Notes from the build and the blind reviews of the low-pressure refrigerant rows, collected *(noticed 2026-12-19 by the builder and the blind readers of PR #741; each LOW)*
+
+The readers' objections were fixed before the merge (rulings section
+63). These are the notes left over.
+
+- Older than this change: a comment in `html/tools/refrigerant-pt.html`
+  says "R-454B (≥ 1.8 °F computed)" and a comment in
+  `tests/data-integrity.spec.js` says "R-454B ≥ 1.8". The table's 0 psig
+  row gives a dew-minus-bubble spread of 1.7 °F, before and after the
+  added rows.
+- The Refrigerant Loop simulator reads the same data file. In heating
+  mode at very low evaporator temperatures its R-454B suction pressure
+  moves slightly, and in Metric the R-454B low gauge's temperature ring
+  now draws finer steps. No test covers either, and no pinned value
+  changed.
+- The header of `tests/data-integrity.spec.js` still says the data file
+  is hand-transcribed. A few rows are now interpolated.
+- R-454B's 5 psig row rests on one publisher's table in 5 °F steps; the
+  Chemours table starts above that pressure, so no second table checks
+  it. The data file gives the size of the step at the joins as "a few
+  tenths of a degree", which a reader found could be put more tightly.
+- The readers did not have the Honeywell charts the older R-407C and
+  R-454B rows were transcribed from, so those rows were checked only as
+  they stood in git. #165's 2026-07-16 re-verification is the last check
+  of them against their sources.
 
 Open, each LOW.

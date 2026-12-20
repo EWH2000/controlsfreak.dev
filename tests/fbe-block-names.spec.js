@@ -104,11 +104,12 @@ const MIN_NAMED_PUBLIC = {
     pid: 4, proof: 8, reset: 7,
 };
 const MIN_HAND_NAMED = {
-    // AHU. econ-2stage: 43 blocks, 17 roster + 26 hand. The low-limits
-    // sheet: 55 blocks, the same 17 roster + 38 hand (the winter
+    // AHU. econ-2stage: 48 blocks, 17 roster + 31 hand. The low-limits
+    // sheet: 60 blocks, the same 17 roster + 43 hand (the winter
     // protections and their references are all named in the literal).
-    'econ-2stage': 26,
-    'econ-2stage-lowlimits': 38,
+    // Both counts include the five cold-weather valve-hold blocks.
+    'econ-2stage': 31,
+    'econ-2stage-lowlimits': 43,
     // FCU — four sheets, 95 blocks: 9 roster each (the roster carries 10
     // points, but `rat` has no block on any sheet) plus the hand spine.
     'cool-2stage': 14,
