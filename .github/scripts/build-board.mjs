@@ -78,6 +78,19 @@ function die(...lines) {
     process.exit(1);
 }
 
+// --- arguments: an unknown one stops the run before anything is read or written.
+// Each flag above is read by includes(), so an unknown one (`--help`, a typo)
+// used to be ignored and the board published (codebase-issues #359).
+const KNOWN_ARGS = ['--dry-run', '--stdout'];
+const unknownArgs = process.argv.slice(2).filter((a) => !KNOWN_ARGS.includes(a));
+if (unknownArgs.length) {
+    die(`unknown argument: ${unknownArgs.join(' ')}`,
+        'usage: npm run board [-- --dry-run | --stdout]',
+        '  (no argument)  render docs/board.md and publish it to the hub',
+        '  --dry-run      run every guard, write nothing',
+        '  --stdout       print the HTML, write nothing');
+}
+
 // --- destination guard: before anything is written ---------------------------
 if (!toStdout) {
     if (!DEST.endsWith(DEST_SUFFIX)) {

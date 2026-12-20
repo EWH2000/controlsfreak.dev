@@ -27,7 +27,7 @@
     <script type="application/ld+json">{{ breadcrumbJson | safe }}</script>
     {% endif %}
     {% if canonicalUrl and nav == "education" and page.url != "/education/" %}
-    <script type="application/ld+json">{{ canonicalUrl | techArticleJsonLd(title, description, page.inputPath | gitFirstmod, page.inputPath | gitLastmod, pairedQuiz | cleanCanonical) | safe }}</script>
+    <script type="application/ld+json">{{ canonicalUrl | techArticleJsonLd(title, description, (published | isoDate) if published is defined else (page.inputPath | gitFirstmod), page.inputPath | gitLastmod, pairedQuiz | cleanCanonical) | safe }}</script>
     {% set eduRels = educationSequence[page.url] %}
     {% if eduRels.prev %}<link rel="prev" href="{{ eduRels.prev }}">{% endif %}
     {% if eduRels.next %}<link rel="next" href="{{ eduRels.next }}">{% endif %}
@@ -44,7 +44,7 @@
     {%- endfor %}
     {% endif %}
     {% if canonicalUrl and ((nav == "tools" and page.url != "/tools/") or (nav == "simulators" and page.url != "/simulators/")) %}
-    <script type="application/ld+json">{{ canonicalUrl | softwareApplicationJsonLd(title, description) | safe }}</script>
+    <script type="application/ld+json">{{ canonicalUrl | softwareApplicationJsonLd(title, description, applicationCategory) | safe }}</script>
     {% endif %}
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
     <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">

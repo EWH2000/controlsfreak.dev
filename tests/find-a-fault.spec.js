@@ -153,6 +153,7 @@ const FRONTMATTER = [
     'keywords: MS/TP trunk offline controllers dead trunk network fault isolation BACnet IP router switch cable ' +
         'break troubleshooting game practice',
     'nav: simulators',
+    'applicationCategory: GameApplication',
 ].join('\n');
 // Where the page is, once launched: the clean form every crawl signal
 // carries, its title as the search index lists it, and its label in the
@@ -2246,6 +2247,11 @@ test.describe('find a fault: the page, against its engine', () => {
         // the canonical and og:url, in the clean form
         expect(html.match(/<link rel="canonical"[^>]*>/g)).toEqual(['<link rel="canonical" href="' + CLEAN_URL + '">']);
         expect(html.match(/<meta property="og:url"[^>]*>/g)).toEqual(['<meta property="og:url" content="' + CLEAN_URL + '">']);
+        // the structured data calls it a game, from its applicationCategory
+        // frontmatter, where a simulator's default is UtilityApplication
+        const apps = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+            .map((m) => JSON.parse(m[1])).filter((b) => b['@type'] === 'SoftwareApplication');
+        expect(apps.map((b) => [b.url, b.applicationCategory])).toEqual([[CLEAN_URL, 'GameApplication']]);
     });
 
     test('2 launched in the source', () => {

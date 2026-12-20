@@ -91,7 +91,7 @@ test.describe('trend-capacity engine: shape and purity', () => {
 
     test('carries no capacity or preset of its own', () => {
         // The only numbers in the code are the day/hour/unit constants,
-        // the float tolerance and small formatting constants (15 is the
+        // the float tolerances and small formatting constants (15 is the
         // significant-digit cleanup of a converted interval). A preset
         // would arrive as a literal record count; none may. String
         // literals are stripped first (the formula's '86,400' is text).
@@ -101,7 +101,7 @@ test.describe('trend-capacity engine: shape and purity', () => {
         const literals = new Set((code.match(/\b\d+(\.\d+)?(e-?\d+)?\b/g) || []));
         expect(literals.has('86400'), 'sanity: the scan sees the code').toBe(true);
         for (const n of literals) {
-            expect(['0', '1', '2', '3', '10', '15', '24', '60', '3600', '86400', '1e-9', '0.01'],
+            expect(['0', '1', '2', '3', '10', '15', '24', '60', '3600', '86400', '1e-9', '1e-3', '0.01'],
                 'unexpected numeric literal ' + n).toContain(n);
         }
     });
@@ -278,6 +278,36 @@ test.describe('trend-capacity engine: worked cases (by hand)', () => {
             'Shortest interval: 30 × 86,400 ÷ 1,000 = 2,592 s.');
     });
 
+    // Snapping to a whole number is capped at a thousandth, so past half
+    // a billion records the capacity needed is still rounded up, not to
+    // the nearest record (codebase-issues #350). One point every second
+    // for 5,787.03704 days: 5,787.03704 × 86,400 = 500,000,000.256.
+    test('a capacity needed past half a billion records is still rounded up', () => {
+        const E = loadEngine();
+        const base = { intervalCount: 1, intervalValue: 1, intervalUnit: 's', covCount: 0, covRate: 0,
+            capacity: 1000, mode: 'per-log' };
+        const r = E.plan(Object.assign({}, base, { targetDays: 5787.03704 }));
+        expect(r.capacityNeeded).toBe(500000001);
+        expect(r.formula).toContain('5,787.03704 × (86,400 ÷ 1) ≈ 500,000,001 records per log.');
+        // An exact product stays exact: 10,000 × 86,400 = 864,000,000.
+        const exact = E.plan(Object.assign({}, base, { targetDays: 10000 }));
+        expect(exact.capacityNeeded).toBe(864000000);
+        expect(exact.formula).toContain('10,000 × (86,400 ÷ 1) = 864,000,000 records per log.');
+    });
+
+    // One change-of-value point at 1e-12 changes an hour for 30 days needs
+    // 30 × 1e-12 × 24 = 7.2e-10 of a record: a capacity of 1, not 0.
+    test('the capacity needed is never under one record', () => {
+        const E = loadEngine();
+        for (const mode of ['per-log', 'shared']) {
+            const input = { intervalCount: 0, intervalValue: 15, intervalUnit: 'min', covCount: 1, covRate: 1e-12,
+                capacity: 1, mode, targetDays: 30 };
+            const r = E.plan(input);
+            expect(r.capacityNeeded, mode).toBe(1);
+            expect(r.verdict.state, mode + ': one record holds it').toBe('ok');
+        }
+    });
+
     test('a target of one day reads "1 day"', () => {
         const r = plain(loadEngine().plan(withSeed({ capacity: 5000, targetDays: 1 })));
         expect(r.verdict.text).toBe('Holds the target of 1 day.');
@@ -323,12 +353,32 @@ test.describe('trend-capacity engine: validate-and-mute', () => {
         expect(r.ok).toBe(true);
     });
 
-    test('figures too large to compute honestly mute instead of printing Infinity', () => {
+    // Each case names the inputs of the first figure that fails, and
+    // only those (codebase-issues #350).
+    test('figures too large to compute honestly mute, naming the fields they come from', () => {
         const E = loadEngine();
-        const r = plain(E.plan(withSeed({ capacity: 1e308, targetDays: 1e308 })));
-        expect(r).toEqual({ ok: false, fields: [], message: E.TOO_LARGE });
-        const tiny = plain(E.plan(withSeed({ intervalValue: 1e-310, intervalUnit: 's' })));
-        expect(tiny.ok).toBe(false);
+        const check = (edit, fields, names) => {
+            const r = plain(E.plan(withSeed(edit)));
+            expect(r, JSON.stringify(edit)).toEqual({ ok: false, fields, message: E.TOO_LARGE + ' Check the ' + names + '.' });
+        };
+        // Per log, the change-of-value log fills faster (6 × 24 = 144 a
+        // day against 86,400 ÷ 900 = 96), so its rate and the target
+        // decide the capacity needed: 1e308 × 144 overflows.
+        check({ capacity: 1e308, targetDays: 1e308 }, ['covRate', 'targetDays'], 'changes per hour and retention target');
+        // 86,400 ÷ 1e-310 s overflows: one interval point's records a day.
+        check({ intervalValue: 1e-310, intervalUnit: 's' }, ['intervalValue'], 'logging interval');
+        // 1e306 h is past the largest double in seconds. With a shared
+        // capacity the change-of-value side still gave finite figures, and
+        // the formula printed the interval as "Infinity s".
+        check({ intervalValue: 1e306, intervalUnit: 'h', mode: 'shared' }, ['intervalValue'], 'logging interval');
+        // One point every 1e9 s, one record, a target of 1e15 days: the
+        // shortest interval is 1e15 × 86,400 ÷ 1 = 8.64e19 s, past the
+        // whole numbers a double holds exactly.
+        const slow = { intervalCount: 1, intervalValue: 1e9, intervalUnit: 's', covCount: 0, capacity: 1, targetDays: 1e15 };
+        check(slow, ['capacity', 'targetDays'], 'capacity and retention target');
+        // Shared, the same interval works out as 1 × 86,400 × 1e15 ÷ 1.
+        check(Object.assign({}, slow, { mode: 'shared' }), ['intervalCount', 'capacity', 'targetDays'],
+            'interval-logged points, capacity and retention target');
     });
 });
 

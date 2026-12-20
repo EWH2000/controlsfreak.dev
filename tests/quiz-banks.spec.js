@@ -160,15 +160,15 @@ for (const file of bankFiles) {
             }
 
             // #185: `snippet` is gotcha-only, and the invariant must
-            // hold in BOTH directions. The engine checks one — a gotcha
-            // without a snippet fails the mount — but a snippet on any
-            // other type is silently dropped by the render guard
-            // (`q.type === 'gotcha' && q.snippet`) while head.njk's
+            // hold in BOTH directions. The engine's mount refuses both a
+            // gotcha without a snippet and a snippet on any other type;
+            // this checks the second over every bank without a browser.
+            // Such a snippet would never render (the render guard is
+            // `q.type === 'gotcha' && q.snippet`) while head.njk's
             // FAQPage emitter still concatenates it into the JSON-LD
-            // Question.name: content the page never renders ships as
-            // structured data with no warning anywhere. Mirrors the
-            // resolution-check philosophy `figure` shipped with — a
-            // declared field must never silently no-op.
+            // Question.name. Mirrors the resolution-check philosophy
+            // `figure` shipped with — a declared field must never
+            // silently no-op.
             if (q.type !== 'gotcha') {
                 expect(q.snippet, `${file}/${q.id}: snippet on a non-gotcha — rendered never, published to JSON-LD always (#185)`).toBeUndefined();
             }

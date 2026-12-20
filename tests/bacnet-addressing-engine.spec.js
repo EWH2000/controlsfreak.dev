@@ -369,8 +369,43 @@ test.describe('bacnet-addressing-engine: the checks, against hand-worked lists',
         });
         expect(plain(find(r, 'mac-unrecognised'))[0].text).toBe(
             'Line 3 (C): MAC address \u201cB7\u201d is not recognised. This tool reads a whole number from 0 to 254 ' +
-            'as an MS/TP address, and an IPv4 address with an optional :port as a BACnet/IP address.');
+            'as an MS/TP address, and an IPv4 address with an optional :port as a BACnet/IP address. ' +
+            'It does not read the 12-hex-digit form of a BACnet/IP address.');
         expect(r.devices[3].status).toBe('OK');
+    });
+
+    // codebase-issues #350. IP facts only: what the address is, never what
+    // a device does with it (the engine header says why).
+    test('BACnet/IP: port 0, 0.0.0.0 and 255.255.255.255 each warn; the hex form is named as not read', () => {
+        const r = B.check([
+            'A,1,1,0.0.0.0',
+            'B,2,1,255.255.255.255:47808',
+            'C,3,1,10.0.0.1:0',
+            'D,4,1,0.0.0.0:0',
+            'E,5,1,10.0.0.2:47808',
+            'F,6,1,C0A80164BAC0',
+        ].join('\n'));
+        expect(plain(find(r, 'mac-ip-special'))).toEqual([
+            { severity: 'warning', code: 'mac-ip-special', lines: [1],
+                text: 'Line 1 (A): MAC address 0.0.0.0:47808 has the IPv4 address 0.0.0.0, the unspecified address.' },
+            { severity: 'warning', code: 'mac-ip-special', lines: [2],
+                text: 'Line 2 (B): MAC address 255.255.255.255:47808 has the IPv4 address 255.255.255.255, ' +
+                    'the limited-broadcast address.' },
+            { severity: 'warning', code: 'mac-ip-special', lines: [3],
+                text: 'Line 3 (C): MAC address 10.0.0.1:0 is on UDP port 0, which is not a usable port.' },
+            { severity: 'warning', code: 'mac-ip-special', lines: [4],
+                text: 'Line 4 (D): MAC address 0.0.0.0:0 has the IPv4 address 0.0.0.0, the unspecified address.' },
+            { severity: 'warning', code: 'mac-ip-special', lines: [4],
+                text: 'Line 4 (D): MAC address 0.0.0.0:0 is on UDP port 0, which is not a usable port.' },
+        ]);
+        expect(r.devices.map((d) => d.severity)).toEqual(['warning', 'warning', 'warning', 'warning', 'ok', 'error']);
+        expect(r.devices[3].status).toBe('Warning: IPv4 address 0.0.0.0 is the unspecified address; ' +
+            'Warning: MAC 0.0.0.0:0 is on UDP port 0');
+        // The 12-hex-digit form the converter shows is still not read, and
+        // the message now says so.
+        expect(plain(find(r, 'mac-unrecognised'))[0].text).toMatch(
+            /\u201cC0A80164BAC0\u201d is not recognised\. .* It does not read the 12-hex-digit form of a BACnet\/IP address\.$/);
+        expect(plain(B.readMac('255.255.255.255:0'))).toMatchObject({ state: 'bip', ip: '255.255.255.255', port: 0 });
     });
 
     test('instance and network values: one message each, naming the line and the device', () => {
@@ -551,8 +586,8 @@ test.describe('bacnet-addressing-engine: the checks, against hand-worked lists',
         expect(r.delimiter).toBe('comma');
         expect(r.verdict).toBe('error');
         // The verdict's counts, with the repeated name (VAV-2-07) a warning.
-        expect(plain(r.counts)).toEqual({ error: 12, warning: 5, note: 3 });
-        expect(r.verdictText).toBe('Errors found in this list: 12 errors, 5 warnings, 3 notes.');
+        expect(plain(r.counts)).toEqual({ error: 12, warning: 6, note: 3 });
+        expect(r.verdictText).toBe('Errors found in this list: 12 errors, 6 warnings, 3 notes.');
         expect(find(r, 'name-duplicate').map((f) => f.severity)).toEqual(['warning']);
         // EF-3's fifth cell has text in it, so the extra-cells warning is real.
         expect(plain(find(r, 'extra-cells').map((f) => f.lines)))

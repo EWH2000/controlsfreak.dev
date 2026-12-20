@@ -185,6 +185,12 @@ Frontmatter:
   Renders HTML-autoescaped, so rephrase to avoid `'` and `<` if clean
   view-source matters.
 - `canonical` — full URL with `.html` extension; used for `og:url`.
+- `published` — optional, lessons only: the YYYY-MM-DD a lesson built hidden
+  was listed (the merge that gave it `canonical`). The TechArticle JSON-LD's
+  `datePublished` uses it in place of the first commit's date.
+- `applicationCategory` — optional, tools and simulators: replaces the
+  SoftwareApplication JSON-LD's default `UtilityApplication`
+  (`find-a-fault` sets `GameApplication`).
 - `nav` — one of `home`, `guides`, `tools`, `simulators`, `education`,
   `practice`, `contact`; drives the `.active` marker. Omit on pages
   that don't fit.

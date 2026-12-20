@@ -233,13 +233,17 @@
         if (!q.id) return 'question ' + idx + ' missing id';
         if (!q.prompt) return 'question ' + idx + ' (' + q.id + ') missing prompt';
         if (!q.explain) return 'question ' + idx + ' (' + q.id + ') missing explain';
-        // `figure` is optional on EVERY type — deliberately not mirroring
-        // the gotcha/snippet invariant below, which is one-way (a gotcha
-        // without a snippet fails mount, but a non-gotcha carrying one
-        // renders nothing while the JSON-LD still publishes it). What is
-        // enforced instead is that a declared figure always resolves: a
-        // typo'd or missing id fails mount loudly rather than leaving an
-        // empty slot, so a `figure` can never silently no-op.
+        // A snippet is shown only on a gotcha, but .eleventy.js's
+        // buildQuestionName puts any question's snippet into the FAQPage
+        // JSON-LD. So a snippet on another type fails mount, as a gotcha
+        // without one does below (codebase-issues #185).
+        if (q.snippet !== undefined && q.type !== 'gotcha') {
+            return 'question ' + q.id + ' carries a snippet, which only a gotcha shows';
+        }
+        // `figure` is optional on EVERY type. What is enforced is that a
+        // declared figure always resolves: a typo'd or missing id fails
+        // mount loudly rather than leaving an empty slot, so a `figure`
+        // can never silently no-op.
         if (q.figure !== undefined) {
             if (typeof q.figure !== 'string' || !KEBAB.test(q.figure)) {
                 return 'question ' + q.id + ' figure must be a kebab-case element id';
@@ -477,6 +481,15 @@
     }
 
     // ── DOM helpers ─────────────────────────────────────────────────
+    // Apart from class / html / text, a key in ATTRIBUTE_KEYS or starting
+    // data- / aria- is set as an attribute, and any other key is assigned
+    // as a property. A key that is
+    // only an attribute must be in the list: the property behind
+    // `inputmode` is `inputMode`, so the lowercase key would make an
+    // expando, and `spellcheck` is a boolean property that reads the
+    // STRING 'false' as true (codebase-issues #343).
+    const ATTRIBUTE_KEYS = ['role', 'for', 'type', 'id', 'name', 'value',
+        'inputmode', 'autocomplete', 'autocapitalize', 'spellcheck'];
     function el(tag, attrs, children) {
         const node = document.createElement(tag);
         if (attrs) {
@@ -484,7 +497,7 @@
                 if (k === 'class') node.className = attrs[k];
                 else if (k === 'html') node.innerHTML = attrs[k];
                 else if (k === 'text') node.textContent = attrs[k];
-                else if (k.indexOf('data-') === 0 || k.indexOf('aria-') === 0 || k === 'role' || k === 'for' || k === 'type' || k === 'id' || k === 'name' || k === 'value') {
+                else if (k.indexOf('data-') === 0 || k.indexOf('aria-') === 0 || ATTRIBUTE_KEYS.indexOf(k) !== -1) {
                     node.setAttribute(k, attrs[k]);
                 } else {
                     node[k] = attrs[k];
@@ -592,16 +605,12 @@
             class: 'quiz-numeric-input',
             id: idify('numeric'),
             'aria-label': 'Numeric answer',
-            'aria-describedby': idify('numeric-hint')
+            'aria-describedby': idify('numeric-hint'),
+            inputmode: 'decimal',
+            autocomplete: 'off',
+            autocapitalize: 'off',
+            spellcheck: 'false'
         });
-        // Set as attributes, never through el()'s property fallback: the
-        // property is `inputMode`, so a lowercase `inputmode` key only
-        // made an expando, and `spellcheck` is a boolean property that
-        // reads the STRING 'false' as true.
-        numericInput.setAttribute('inputmode', 'decimal');
-        numericInput.setAttribute('autocomplete', 'off');
-        numericInput.setAttribute('autocapitalize', 'off');
-        numericInput.setAttribute('spellcheck', 'false');
         const numericUnit = el('span', { class: 'quiz-numeric-unit' });
         // Format hint: shown only by rule (a) or (b) in the header, hidden
         // AND empty otherwise — see the accessibility notes for why the

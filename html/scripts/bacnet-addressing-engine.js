@@ -12,6 +12,8 @@
 //   - a MAC address read as neither MS/TP nor BACnet/IP
 //     [mac-unrecognised], the MS/TP broadcast address 255
 //     [mac-broadcast], or an MS/TP address from 128 to 254 [mac-slave];
+//   - a BACnet/IP MAC address on UDP port 0, or with the IPv4 address
+//     0.0.0.0 or 255.255.255.255, one finding for each [mac-ip-special];
 //   - a device instance on more than one row, anywhere in the list
 //     [instance-duplicate];
 //   - a MAC address on more than one row of one network number
@@ -128,6 +130,11 @@
 //     unique across the whole internetwork (the standard's rule). The
 //     name finding states it as a condition, because the name column
 //     may hold some other label.
+// The [mac-ip-special] warning states IP facts, not BACnet facts, so no
+// site page or BACnet rule stands behind it: UDP port 0 is reserved and
+// is not a usable port, 0.0.0.0 is the unspecified address and
+// 255.255.255.255 the limited-broadcast address. It says what the
+// address is and nothing about what a device does with it.
 // Nothing here says how a site should be numbered or what a technician
 // should do first: the tool reports what the list shows and stops.
 //
@@ -177,7 +184,7 @@ const BacnetAddressing = (function () {
         'instance-nan', 'instance-range', 'instance-reserved', 'instance-duplicate',
         'network-nan', 'network-range', 'network-local', 'network-broadcast',
         'mac-broadcast', 'mac-unrecognised', 'mac-duplicate',
-        'mac-slave', 'missing-cell', 'extra-cells', 'network-mixed',
+        'mac-slave', 'mac-ip-special', 'missing-cell', 'extra-cells', 'network-mixed',
         'name-duplicate', 'mstp-summary', 'header-skipped',
     ];
 
@@ -367,6 +374,7 @@ const BacnetAddressing = (function () {
     // (null unless the address can be assigned or warned about):
     // 'm<n>' for MS/TP, 'b<a.b.c.d>:<port>' for BACnet/IP with the port
     // defaulted to 47808. `display` is the address as findings print it.
+    // A 'bip' result also carries its parts: `ip` ('a.b.c.d') and `port`.
     function readMac(cell) {
         const s = String(cell == null ? '' : cell).trim();
         if (s === '') return { state: 'missing', value: null, key: null, display: '' };
@@ -384,8 +392,9 @@ const BacnetAddressing = (function () {
             const portGiven = m[5] !== undefined;
             const port = portGiven ? Number(m[5]) : BIP_DEFAULT_PORT;
             if (octets.every((o) => o <= 255) && port <= PORT_MAX) {
-                const addr = octets.join('.') + ':' + port;
-                return { state: 'bip', value: addr, key: 'b' + addr, display: addr, portGiven };
+                const ip = octets.join('.');
+                const addr = ip + ':' + port;
+                return { state: 'bip', value: addr, key: 'b' + addr, display: addr, portGiven, ip, port };
             }
         }
         return { state: 'unrecognised', value: null, key: null, display: s };
@@ -509,11 +518,30 @@ const BacnetAddressing = (function () {
                         MSTP_MAX + ' range. On MS/TP those are slave addresses; a device that has to pass ' +
                         'the token needs an address from 0 to ' + MSTP_MASTER_MAX + '.');
                     break;
+                case 'bip': {
+                    // IP facts only (see the header): what the address is,
+                    // never what a device does with it.
+                    const special = [];
+                    if (d.mac.ip === '0.0.0.0') special.push('the unspecified address');
+                    if (d.mac.ip === '255.255.255.255') special.push('the limited-broadcast address');
+                    for (const what of special) {
+                        flag(d, 'warning', 'IPv4 address ' + d.mac.ip + ' is ' + what);
+                        add('warning', 'mac-ip-special', [d], ref + ': MAC address ' + d.mac.display +
+                            ' has the IPv4 address ' + d.mac.ip + ', ' + what + '.');
+                    }
+                    if (d.mac.port === 0) {
+                        flag(d, 'warning', 'MAC ' + d.mac.display + ' is on UDP port 0');
+                        add('warning', 'mac-ip-special', [d], ref + ': MAC address ' + d.mac.display +
+                            ' is on UDP port 0, which is not a usable port.');
+                    }
+                    break;
+                }
                 case 'unrecognised':
                     flag(d, 'error', 'MAC address not recognised');
                     add('error', 'mac-unrecognised', [d], ref + ': MAC address “' + d.mac.display +
                         '” is not recognised. This tool reads a whole number from 0 to ' + MSTP_MAX +
-                        ' as an MS/TP address, and an IPv4 address with an optional :port as a BACnet/IP address.');
+                        ' as an MS/TP address, and an IPv4 address with an optional :port as a BACnet/IP address.' +
+                        ' It does not read the 12-hex-digit form of a BACnet/IP address.');
                     break;
                 default:
                     break;
@@ -760,6 +788,7 @@ const BacnetAddressing = (function () {
         'UH-4-02,4002,4,10.0.6.30',
         'EF-2,6001,3,B7',
         'EF-3,6002,3,8,roof fan',
+        'EF-4,6003,1,10.0.5.23:0',
     ].join('\n');
 
     return {

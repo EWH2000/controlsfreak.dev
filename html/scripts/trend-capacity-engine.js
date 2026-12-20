@@ -78,9 +78,12 @@
 //
 //     Invalid → { ok: false, fields: [keys to fix], message }
 //       `message` is the short sentence the page's .failure-callout shows.
-//       Both counts at 0 names both fields. Figures too large to compute
+//       Both counts at 0 names both fields. A figure too large to compute
 //       honestly (anything non-finite, or a whole-number answer above
-//       Number.MAX_SAFE_INTEGER) give fields: [] and TOO_LARGE.
+//       Number.MAX_SAFE_INTEGER) gives TOO_LARGE plus "Check the …",
+//       naming the inputs that figure is worked from; those inputs are
+//       the fields. Where several figures are too large, the first in
+//       plan()'s list decides.
 //
 //     Valid → {
 //       ok: true, mode, targetDays,
@@ -95,7 +98,8 @@
 //                                       same nulls as days
 //       verdict: { state: 'ok'|'warn'|'error', text }
 //       capacityNeeded         whole records, rounded UP: per log (the
-//                              faster-filling kind decides) or in all
+//                              faster-filling kind decides) or in all;
+//                              never under 1
 //       shortestInterval       null when there are no interval points;
 //                              else { seconds } (whole seconds, rounded
 //                              UP) or { impossible: true, covRecords }
@@ -135,6 +139,15 @@
 // 0.7 rate is in the grid): with EPS at 0, the capacity-needed and
 // shortest-interval sweeps fail. The exact-boundary test does not touch
 // it, because its arithmetic is exact.
+// For snapping to a whole number the tolerance is also capped at
+// SNAP_MAX, a thousandth: relative EPS alone reaches half a unit once a
+// figure passes half a billion, and from there it would round a
+// capacity needed to the nearest record, down included, instead of up
+// (codebase-issues #350). For a figure so large that float noise itself
+// is more than a thousandth, a whole answer that should come out exact
+// may come out one higher, and a days figure a tenth lower: both the
+// safe direction. The verdict keeps the relative tolerance, so it can
+// call a capacity one record under the capacity needed enough.
 // ──────────────────────────────────────────────────────────────────────
 
 'use strict';
@@ -151,12 +164,19 @@ const TrendCapacity = (function () {
         'covCount', 'covRate', 'capacity', 'mode', 'targetDays',
     ]);
     const EPS = 1e-9;
-    const TOO_LARGE = 'These numbers are too large to work out. Try smaller values.';
+    const SNAP_MAX = 1e-3;
+    const TOO_LARGE = 'The figures are too large to work out.';
+    // What TOO_LARGE's "Check the …" calls each input, after its label.
+    const FIELD_NAMES = Object.freeze({
+        intervalCount: 'interval-logged points', intervalValue: 'logging interval',
+        covCount: 'change-of-value points', covRate: 'changes per hour',
+        capacity: 'capacity', targetDays: 'retention target',
+    });
 
     // ── Float-noise cleanup ──────────────────────────────────────────
     function snap(x) {
         const r = Math.round(x);
-        return Math.abs(x - r) <= EPS * Math.max(1, Math.abs(x)) ? r : x;
+        return Math.abs(x - r) <= Math.min(EPS * Math.max(1, Math.abs(x)), SNAP_MAX) ? r : x;
     }
     function atLeast(a, b) {
         return a >= b || (b - a) <= EPS * Math.max(1, Math.abs(b));
@@ -388,12 +408,12 @@ const TrendCapacity = (function () {
                 days.cov = cap / perCov;
                 holds.cov = atLeast(days.cov, target);
             }
-            capacityNeeded = ceilWhole(target * Math.max(hasI ? perInterval : 0, hasC ? perCov : 0));
+            capacityNeeded = Math.max(1, ceilWhole(target * Math.max(hasI ? perInterval : 0, hasC ? perCov : 0)));
             if (hasI) shortestInterval = { seconds: Math.max(1, ceilWhole(target * SECONDS_PER_DAY / cap)) };
         } else {
             days.shared = cap / allPerDay;
             holds.shared = atLeast(days.shared, target);
-            capacityNeeded = ceilWhole(target * allPerDay);
+            capacityNeeded = Math.max(1, ceilWhole(target * allPerDay));
             if (hasI) {
                 const covNeed = hasC ? target * nc * perCov : 0;
                 if (atLeast(covNeed, cap)) {
@@ -406,14 +426,36 @@ const TrendCapacity = (function () {
         }
 
         // Honesty guard: a figure that overflowed, or a whole-number answer
-        // past the range a double holds exactly, is not an answer.
-        const figures = [allPerDay, capacityNeeded, perInterval, perCov, days.interval, days.cov, days.shared,
-            shortestInterval && shortestInterval.seconds, shortestInterval && shortestInterval.covRecords];
-        const broken = figures.some((f) => f !== null && f !== undefined && !isFinite(f));
-        const wholes = [capacityNeeded, shortestInterval && shortestInterval.seconds,
-            shortestInterval && shortestInterval.covRecords];
-        const huge = wholes.some((w) => typeof w === 'number' && w > Number.MAX_SAFE_INTEGER);
-        if (broken || huge) return fail([], TOO_LARGE);
+        // past the range a double holds exactly, is not an answer. Each
+        // figure carries the inputs it is worked from; the first one that
+        // fails names them.
+        const pointFields = (hasI ? ['intervalCount', 'intervalValue'] : [])
+            .concat(hasC ? ['covCount', 'covRate'] : []);
+        const iWins = hasI && (!hasC || perInterval >= perCov);
+        const secondsFields = mode === 'shared'
+            ? ['intervalCount', 'capacity', 'targetDays'].concat(hasC ? ['covCount', 'covRate'] : [])
+            : ['capacity', 'targetDays'];
+        const checks = [
+            // [figure, inputs it is worked from, a whole-number answer?]
+            [intervalSeconds, ['intervalValue'], false],
+            [perInterval, ['intervalValue'], false],
+            [perCov, ['covRate'], false],
+            [allPerDay, pointFields, false],
+            [days.interval, ['intervalValue', 'capacity'], false],
+            [days.cov, ['covRate', 'capacity'], false],
+            [days.shared, pointFields.concat(['capacity']), false],
+            [capacityNeeded, (mode === 'shared' ? pointFields : [iWins ? 'intervalValue' : 'covRate']).concat(['targetDays']), true],
+            [shortestInterval && shortestInterval.seconds, secondsFields, true],
+            [shortestInterval && shortestInterval.covRecords, ['covCount', 'covRate', 'targetDays'], true],
+        ];
+        for (const [figure, inputs, whole] of checks) {
+            if (typeof figure !== 'number') continue;
+            if (isFinite(figure) && !(whole && figure > Number.MAX_SAFE_INTEGER)) continue;
+            const fields = FIELDS.filter((k) => inputs.indexOf(k) !== -1);
+            const names = fields.map((k) => FIELD_NAMES[k]);
+            const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
+            return fail(fields, TOO_LARGE + ' Check the ' + list + '.');
+        }
 
         const result = {
             ok: true,

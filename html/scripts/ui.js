@@ -85,8 +85,11 @@
 
     // Copy `text` to the clipboard and flash a "copied!" state on `btn`
     // for ~1.8 s. No-op if there's nothing to copy or the button is
-    // already mid-flash. Fails QUIETLY on clipboard rejection — insecure
-    // context, no user-activation, or permission denied. The silent
+    // already mid-flash. Fails QUIETLY when the copy cannot happen: a
+    // writeText that rejects (no user-activation, permission denied), or
+    // a call that throws before any promise exists — navigator.clipboard
+    // is undefined on an insecure page (codebase-issues #350). Either way
+    // the button unlatches. The silent
     // failure matches what a user would expect (no chrome to surface
     // the error gracefully), and crucially avoids the unhandled-promise
     // rejection that the smoke tests treat as a console-error failure.
@@ -100,10 +103,18 @@
         // queued a second writeText, and its callback captured
         // orig='copied!', leaving the button stuck on 'copied!' (#105). The
         // 'copied!' text still flips on success only (no false flash on a
-        // blocked clipboard); the .catch() unlatches the class.
+        // blocked clipboard); the .catch() unlatches the class, and so does
+        // the catch around the call itself.
         const orig = btn.textContent;
         btn.classList.add('copied');
-        navigator.clipboard.writeText(text).then(() => {
+        let writing;
+        try {
+            writing = navigator.clipboard.writeText(text);
+        } catch (e) {
+            btn.classList.remove('copied');   // threw before any promise — unlatch, stay silent
+            return;
+        }
+        writing.then(() => {
             btn.textContent = 'copied!';
             setTimeout(() => {
                 btn.textContent = orig;

@@ -503,6 +503,21 @@ test.describe('quiz engine — numeric answer box', () => {
         expect((await grade(page, Q_MASS, '44.444')).status, '"44.444" on 44444 ± 250 lb/h').toBe('Not quite.');
     });
 
+    // The shipped cube-law question asks for "roughly" the power at 60 %
+    // speed (21.6 %), so a reader who rounds to 20 is right
+    // (content-audit #105).
+    test('the cube-law question takes a rounded 20 and still refuses a wider miss', async ({ page }) => {
+        const bank = require('../html/_data/quizzes/duct-static-control.js');
+        const q = bank.find((x) => x.id === 'ds-cube-law');
+        expect(q && q.answer, 'the shipped question').toBe(21.6);
+        for (const typed of ['20', '21.6', '22', '23']) {
+            expect((await grade(page, q, typed)).status, `"${typed}" on ${q.answer} ± ${q.tolerance}`).toBe('Correct.');
+        }
+        for (const typed of ['19.8', '23.4']) {
+            expect((await grade(page, q, typed)).status, `"${typed}" on ${q.answer} ± ${q.tolerance}`).toBe('Not quite.');
+        }
+    });
+
     // ── The read line ────────────────────────────────────────────────
 
     test('an ambiguous entry graded RIGHT says how it was read, before the explanation', async ({ page }) => {
@@ -684,6 +699,51 @@ test.describe('quiz engine — numeric answer box', () => {
         await expect(page.locator(`${HOST} .quiz-progress-text`)).toHaveText('Question 2 of 2');
         await expect(input).toHaveAttribute('type', 'text');
         await expect(input).toHaveAttribute('inputmode', 'numeric');
+    });
+
+    // Behind a multiple-choice first question the box is built but never
+    // rendered, so what it carries is what el() gave it at build: render
+    // has not set inputmode yet. el() sets each of these keys as an
+    // attribute (codebase-issues #343); assigned as properties, the
+    // lowercase `inputmode` would make an expando and the string 'false'
+    // would turn spellcheck on.
+    test('the box carries its typing attributes from the moment it is built', async ({ page }) => {
+        const mcqFirst = {
+            type: 'mcq', id: 'qni-mcq-first', prompt: 'Fixture: pick the first.', explain: 'Fixture.',
+            choices: [{ id: 'a', text: 'First', correct: true }, { id: 'b', text: 'Second' }],
+        };
+        expect(await mountFixture(page, [mcqFirst, Q_10K])).toBe(true);
+        const input = box(page);
+        await expect(input).toBeHidden();
+        await expect(input).toHaveAttribute('inputmode', 'decimal');
+        await expect(input).toHaveAttribute('autocomplete', 'off');
+        await expect(input).toHaveAttribute('autocapitalize', 'off');
+        await expect(input).toHaveAttribute('spellcheck', 'false');
+        expect(await input.evaluate((n) => n.spellcheck), 'spellcheck is really off').toBe(false);
+        expect(await input.evaluate((n) => Object.prototype.hasOwnProperty.call(n, 'inputmode')), 'no expando').toBe(false);
+    });
+
+    // A snippet shows only on a gotcha, but the FAQPage JSON-LD publishes
+    // any question's snippet, so mount refuses one on another type
+    // (codebase-issues #185), as it refuses a gotcha without one.
+    test('a snippet on any type but a gotcha fails mount; a gotcha with one mounts', async ({ page }) => {
+        const warnings = [];
+        page.on('console', (m) => { if (m.type() === 'warning') warnings.push(m.text()); });
+        const snippet = '<pre class="quiz-snippet">x := 1</pre>';
+        const choices = [{ id: 'a', text: 'One', correct: true }, { id: 'b', text: 'Two' }];
+        const base = { prompt: 'Fixture: read the snippet.', explain: 'Fixture.' };
+        const refused = [
+            Object.assign({ type: 'mcq', id: 'qni-snippet-mcq', choices: choices, snippet: snippet }, base),
+            Object.assign({ type: 'tf', id: 'qni-snippet-tf', answer: true, snippet: snippet }, base),
+            numeric('qni-snippet-numeric', 1, 0, { snippet: snippet }),
+        ];
+        for (const q of refused) {
+            expect(await mountFixture(page, [Q_10K, q]), q.type + ' with a snippet').toBe(false);
+        }
+        expect(warnings.filter((w) => /carries a snippet, which only a gotcha shows/.test(w))).toHaveLength(3);
+        const gotcha = Object.assign({ type: 'gotcha', id: 'qni-snippet-gotcha', choices: choices, snippet: snippet }, base);
+        expect(await mountFixture(page, [gotcha]), 'a gotcha with its snippet').toBe(true);
+        await expect(page.locator(`${HOST} .quiz-snippet-slot pre.quiz-snippet`)).toHaveText('x := 1');
     });
 
     // ── Where the hint sits ──────────────────────────────────────────
