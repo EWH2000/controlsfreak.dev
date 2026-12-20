@@ -3818,6 +3818,12 @@ sensor leaves Hz at a given flow alone (#114 has what that uncovered).
 The cube-law sentence lost its superlative in the duct static lesson and
 in its bank. The rest stand as written above.
 
+**2026-12-19, the owner's field answers (PR #738).** One more item is
+fixed. The owner confirmed that the exhaust damper is the relief damper
+(rulings section 61), and the freeze lesson's trip sentence now says
+"the outdoor and relief dampers", the word the other lessons use. The
+lesson's diagram still draws only the outdoor and return dampers.
+
 ### 106. pump-control.html says two things about a constant-speed pump on throttling valves; other lesson-side notes from the fourth bank wave *(flagged 2026-11-28, the drafters and blind reviews of PR #681)*
 
 - **`education/pump-control.html`, the constant-speed section.** The
@@ -3894,6 +3900,16 @@ says; the second of them no longer has the pump "spinning at speed". The
 first-person sentences after them are untouched. The two story slots are
 still empty: the owner gave both stories on 2026-12-19 (rulings section
 61) and a later change writes them in.
+
+**2026-12-19, the owner's field answers (PR #738).** Both story slots
+are filled with the stories the owner gave on 2026-12-19 (rulings
+section 61), in first person and in the Start/Stop story's markup.
+Status & Proof: fan status that still says on after the belt goes, on a
+belt-driven motor with status on a CT. Commanding Actuators: fail
+position saving him when he was new and had his gain backwards on a
+minimum mixed-air temperature loop on a cold day. Three other story
+slots are still empty, on Analog Sensing, Comparators & Deadband, and
+Timers & Delays.
 
 ### 107. Older quiz-bank text that the choice-length reviews read against the lessons *(flagged 2026-11-29, the blind reviews of the choice-length rework; each LOW, take opportunistically)*
 
@@ -4242,6 +4258,15 @@ makes that choice a little more tempting.
 
 Open, LOW. No change made.
 
+**2026-12-19, the owner's field answers (PR #738).** The first two of
+the three are fixed on the owner's answers (rulings section 61). A
+wrong-baud device now reads one way in the lesson and in both quiz
+explanations: it goes quiet, and most of the time the rest of the trunk
+is unaffected. "Or three of them" is out of the symptom table's
+dead-or-garbage row, and "an EOL switch on mid-trunk" stays in the
+unstable-or-slow row. The polarity note in brackets and the unexplained
+distractor are as they were.
+
 ### 113. Two older sentences read differently beside the PID tuner's per-equipment tunings *(flagged 2026-12-16, by a blind reviewer of the tuner's second pass; each LOW, neither changed by that pass)*
 
 - `education/duct-static-control.html`: "Loops that quick are tuned
@@ -4321,5 +4346,45 @@ as the only answer. Open, waiting on him.
   takes to push design flow through pipe friction alone". At part load
   the flow being pushed is below design, so the wording is arguable. It
   is older than the wave.
+
+Open, LOW.
+
+### 116. Notes from the blind reviews of the field-answers change, collected *(flagged 2026-12-19; each LOW, none blocked the merge)*
+
+Two blind readers read PR #738 (the owner's answers written into five
+lessons and two quiz banks) and returned no objection. Two of their
+notes were acted on before the merge; these are the rest. None is a
+statement the site gets wrong.
+
+- The `whole-trunk-dead-shape` explanation in the MS/TP bank still says
+  "A wrong termination count or missing bias" belongs on the suspect
+  list for an everything-at-once outage. A wrong count includes too many
+  terminators, which the symptom table no longer lists in its
+  dead-or-garbage row. Not false: his "at the very least" leaves room
+  for worse.
+- The same question's wrong-baud choice stays a wrong choice. With "most
+  of the time" now in its explanation, a reader could defend it by the
+  rare case.
+- Status & Proof: the story says fan status has "lied", where the lesson
+  says the aux contact "is not lying about the thing it watches". The
+  paragraph after the story reconciles the two. That paragraph still
+  opens "That is the whole lesson in one drawing", and now follows the
+  story, not the drawing.
+- Commanding Actuators: the story says "the low limit", his term; the
+  paragraph above it calls the same device the "freeze stat".
+- `mstp-master-address-max` (Controller Swap) has the replacement poll
+  one empty address per rotation and leaves out the rest between sweeps
+  that the lesson describes. Its case, a top-MAC master left at the
+  factory `Max_Master`, would also arise when a new controller is added
+  at the top, so it is not strictly a swap question.
+- `eol-resistor-placement` links to the MS/TP lesson with no anchor; its
+  termination section has one (`#two-wires`). The drill page's related
+  links do not list the MS/TP lesson, though two of its questions now
+  link there.
+- `device-instance-reuse`: the old unit could be given a new instance
+  instead of coming off the network. No choice offers that, so the key
+  is still the only fit.
+- Two wrong choices in each of `eol-resistor-placement` and
+  `mstp-master-address-max` are weak: no technician would hold them.
 
 Open, LOW.
