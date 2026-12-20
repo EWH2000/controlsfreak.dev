@@ -111,7 +111,7 @@ function pidPresets(key) {
 // settling time in one of four forms, whether the step has come to rest,
 // and the error it rests at. One run from rest with no noise and no load
 // (createPidLoop, which reproduces simulatePid): simulatePid's window and
-// ten more, 600 samples each, the run-on this read has always made.
+// ten more, 600 samples each.
 // Returns { settle, sec, atRest, err }:
 //   settle 'time'  — simulatePid's `settled`, kept: inside the ±2 % band at
 //                    every sample after the window. sec is that time in

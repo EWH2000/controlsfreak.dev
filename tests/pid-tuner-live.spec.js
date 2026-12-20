@@ -424,9 +424,9 @@ test('Step from rest: closed, summarised, and still the live three figures', asy
         .toHaveText('Step from rest. Overshoot 7.3%, settling time much more than 80 s, steady-state error not applicable.');
     // A response that settles late in the window and stays settled keeps
     // its time: the 2-way valve at Gain 5, Reset 0.5 enters the band at
-    // 7:16 of its 8 minutes and does not leave it. It is still creeping
-    // inside the band when the read's run ends, so its error reads "≈ 0",
-    // in the units in force.
+    // 7:16 of its 8 minutes and does not leave it. It moves by more than a
+    // quarter of the band after the window, so it is not read at rest and
+    // its error reads "≈ 0", in the units in force.
     await page.selectOption('#pid-proc', 'med');
     await page.locator('#pid-kc').evaluate((el) => { el.value = '5'; el.dispatchEvent(new Event('input', { bubbles: true })); });
     await page.locator('#pid-ki').evaluate((el) => { el.value = '0.5'; el.dispatchEvent(new Event('input', { bubbles: true })); });

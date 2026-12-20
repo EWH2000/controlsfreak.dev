@@ -1016,12 +1016,12 @@ test('Gain 0 or Reset 0, with the other slider at its top, reads never; the clos
     }
 });
 
-// A figure shown is the error the step rests at: at each position of the
-// sample below that pidStepRead reads at rest, its err prints the same
-// string, in either unit system, as the error at the end of a run from rest
-// six times as long. The sample: each scene; gain 0, 1, 2, 4, 8, 14 and 20;
-// reset 0 and 4 %, 10 %, 25 %, 50 % and 100 % of the scene's top; rate 0
-// and half the scene's top.
+// On the sample below, a figure shown is the error at the end of a much
+// longer run: at each position of the sample that pidStepRead reads at rest,
+// its err prints the same string, in either unit system, as the error at the
+// end of a run from rest six times as long. The sample: each scene; gain 0,
+// 1, 2, 4, 8, 14 and 20; reset 0 and 4 %, 10 %, 25 %, 50 % and 100 % of the
+// scene's top; rate 0 and half the scene's top.
 test('on a sample, a figure shown is the error at the end of a much longer run, in both units', () => {
     test.setTimeout(120_000);
     let shown = 0;
