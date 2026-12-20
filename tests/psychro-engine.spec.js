@@ -249,7 +249,7 @@ test.describe('psychro-engine: buildState refuses a bad input in solveState’s 
 
 });
 
-test.describe('psychro-engine: the wet-bulb near 32 °F is the liquid-water root (#397)', () => {
+test.describe('psychro-engine: near 32 °F, the wet-bulb is the liquid-water root wherever one exists (#397)', () => {
 
     // Wa: humRatioFromWetBulb at a wet-bulb of 32 °F. Wb: humRatioFromWetBulb
     // at the largest double below 32. "The band" at a dry-bulb: W from Wa up
@@ -344,15 +344,15 @@ test.describe('psychro-engine: the wet-bulb near 32 °F is the liquid-water root
         expect(Math.abs(s.twb - 32)).toBeLessThanOrEqual(1e-9);
     });
 
-    test('a wet-bulb of 31.5 °F typed at 48 °F is read with the ice form and reported as the liquid root, 32.6267 °F', () => {
+    test('a wet-bulb of 31.5 °F typed at 40 °F is read with the ice form and reported as the liquid root, 32.06835 °F', () => {
         const { Psychro, humRatioFromWetBulb, P_STD } = loadEngine();
-        const s = Psychro.solveState('wb', 48, 31.5, P_STD);
+        const s = Psychro.solveState('wb', 40, 31.5, P_STD);
         expect(s.ok).toBe(true);
-        expect(s.W, 'W is the ice form at 31.5 °F').toBe(humRatioFromWetBulb(31.5, 48, P_STD));
+        expect(s.W, 'W is the ice form at 31.5 °F').toBe(humRatioFromWetBulb(31.5, 40, P_STD));
         expect(s.twb, 'at or above 32 °F').toBeGreaterThanOrEqual(32);
-        expect(Math.abs(humRatioFromWetBulb(s.twb, 48, P_STD) - s.W), 'a root of that W')
+        expect(Math.abs(humRatioFromWetBulb(s.twb, 40, P_STD) - s.W), 'a root of that W')
             .toBeLessThanOrEqual(1e-15);
-        expect(s.twb).toBeCloseTo(32.6267, 4);
+        expect(s.twb).toBeCloseTo(32.06835, 5);
     });
 
     test('a 25 % / 75 % mass mix of bone-dry 38 °F and 55 °F air reads 33.0882 °F, as buildState(50.75, 0) does', () => {
