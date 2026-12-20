@@ -211,7 +211,11 @@ faqs:
                         <code>h<sub>mix</sub> = Σ(m<sub>i</sub> · h<sub>i</sub>) ÷ Σm<sub>i</sub></code>.</li>
                     <li>Recover <button type="button" data-gloss="dry-bulb">dry-bulb</button> by inverting the <button type="button" data-gloss="enthalpy">enthalpy</button> formula
                         <code>h = (0.240 + 0.444·W)·T + 1061·W</code>:<br>
-                        <code>T<sub>mix</sub> = (h<sub>mix</sub> − 1061·W<sub>mix</sub>) ÷ (0.240 + 0.444·W<sub>mix</sub>)</code>.</li>
+                        <code>T<sub>mix</sub> = (h<sub>mix</sub> − 1061·W<sub>mix</sub>) ÷ (0.240 + 0.444·W<sub>mix</sub>)</code>.
+                        If that point lands past the saturation curve, the excess moisture condenses
+                        as fog and the mixed point settles onto the curve instead, at the dry-bulb
+                        where the saturated air and the condensed water together still carry
+                        <code>h<sub>mix</sub></code>.</li>
                     <li>Materialize the full state at the site pressure to read out RH, WB, DP, and v.</li>
                 </ol>
                 <p class="ref-note">
@@ -344,7 +348,8 @@ faqs:
                     <li>Mass-weight humidity ratio and <button type="button" data-gloss="enthalpy">enthalpy</button> directly:
                         <code>W<sub>mix</sub> = 0.22·W<sub>1</sub> + 0.67·W<sub>2</sub> + 0.11·W<sub>3</sub></code>,
                         same for <code>h<sub>mix</sub></code>.</li>
-                    <li>Recover <button type="button" data-gloss="dry-bulb">dry-bulb</button> the same way and materialize the full state.</li>
+                    <li>Recover <button type="button" data-gloss="dry-bulb">dry-bulb</button> the same way — settled onto
+                        the saturation curve if the mix fogs — and materialize the full state.</li>
                 </ol>
                 <p class="ref-note">
                     A schedule that lists "fraction OA" alongside DBs and WBs lands here cleanly.
@@ -395,7 +400,7 @@ faqs:
 <script src="/scripts/psy-widget.js"></script>
 <script>
     // switchTab(name, btn) and copyReadouts(btn, sep, ...ids) come from
-    // /scripts/ui.js; Psychro.solveState / buildState + flat ASHRAE
+    // /scripts/ui.js; Psychro.solveState / mixAir + flat ASHRAE
     // primitives come from /scripts/psychro-engine.js; the Define-by
     // catalog + display→canonical conversion come from /scripts/psy-widget.js.
     (function () {
@@ -521,35 +526,41 @@ faqs:
                 return;
             }
 
-            let m;
+            let shares;
             if (tab === 'flow') {
-                // Volumetric flow → mass-flow via per-stream specific volume.
-                // CFM canonical (toCanonical.airflow gives ft³/min equivalent).
-                m = wRaw.map((cfmD, i) => U.toCanonical.airflow(cfmD) / states[i].v);
+                // Volumetric shares, in canonical CFM (toCanonical.airflow
+                // gives the ft³/min equivalent). The engine's volume basis
+                // turns each into a dry-air mass weight, CFM ÷ v, on the
+                // stream's own state.
+                shares = wRaw.map(cfmD => U.toCanonical.airflow(cfmD));
             } else {
-                // Fractions must sum to 100 within ±0.1.
+                // Fractions must sum to 100 within ±0.1 — a page rule, so it
+                // stays here; the engine normalises whatever it is handed.
                 const sum = wRaw.reduce((a, b) => a + b, 0);
                 if (Math.abs(sum - 100) > 0.1) {
                     setStatus(tab, `Fractions sum to ${sum.toFixed(1)} %; must sum to 100 % (±0.1).`, 'warn');
                     clearOutputs(tab);
                     return;
                 }
-                m = wRaw;
+                shares = wRaw;
             }
 
-            const M = m.reduce((a, b) => a + b, 0);
-            if (!(M > 0)) {
+            if (!(shares.reduce((a, b) => a + b, 0) > 0)) {
                 setStatus(tab, 'Total mass flow is zero — no mix to compute.', 'warn');
                 clearOutputs(tab);
                 return;
             }
 
-            const W_mix = (m[0] * states[0].W + m[1] * states[1].W + m[2] * states[2].W) / M;
-            const h_mix = (m[0] * states[0].h + m[1] * states[1].h + m[2] * states[2].h) / M;
-            // Invert h = (0.240 + 0.444·W)·T + 1061·W to recover dry-bulb.
-            const T_mix = (h_mix - 1061 * W_mix) / (0.240 + 0.444 * W_mix);
-
-            const maState = Psychro.buildState(T_mix, W_mix, P);
+            // The shared mixer (codebase-issues #228): it mass-weights W and
+            // h, recovers the dry-bulb by inverting h = (0.240 + 0.444·W)·T
+            // + 1061·W, and — if that lands past the saturation curve —
+            // re-solves the fogging mix onto the curve (#236).
+            const mix = Psychro.mixAir({
+                streams: states.map((s, i) => ({ state: s, share: shares[i] })),
+                basis: tab === 'flow' ? 'volume' : 'mass',
+                P,
+            });
+            const maState = mix.ok ? mix.exact : null;
             if (!maState || !isFinite(maState.h)) {
                 setStatus(tab, 'Mixed state out of range — check inputs.', 'error');
                 clearOutputs(tab);

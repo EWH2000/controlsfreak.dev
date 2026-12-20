@@ -20,7 +20,8 @@
 //   • The private cp(W) fold is a ZERO numeric change — asserted with
 //     toBe against the literal 0.240 + 0.444·W expression it replaced.
 //   • THE §1 TABLE. docs/engine-standardization.md §1 publishes seven
-//     mixing cases under every form the site ships; the last describe
+//     mixing cases under every form the site ships, plus the inline form
+//     two pages ran before they moved onto mixAir; the last describe
 //     block recomputes them from the engine and checks each figure
 //     twice — against literals in this file, and against the doc's own
 //     table cells — so the design note's numbers have a guard. If a
@@ -195,17 +196,43 @@ test.describe('Psychro.mixAir — contract', () => {
     });
 
     test('P defaults to the first stream’s solve pressure, not to sea level', () => {
+        // The mix FOGS, on purpose. Clear of the saturation curve the mixed
+        // dry-bulb, (h − 1061·W) ÷ cp(W), never reads P, so a default that
+        // went to the wrong pressure would leave the dry-bulb of a mix that
+        // stays clear at both pressures — and the fraction mixFraction
+        // bisects out of it — exactly as they were. The fog re-solve reads P
+        // on the saturation curve, so here the pressure shows in the
+        // dry-bulb too.
+        //
+        // mixFraction's default is pinned on its own: a call with no P must
+        // come back ok, on the streams' pressure. mixFraction checks the
+        // pressure it resolves before it calls mixAir, so deleting its
+        // default (leaving an omitted P undefined) is refused there rather
+        // than rescued by mixAir's default further down.
         const E = loadEngine();
         const P = E.pressFromAltitude(5280);
-        const oa = E.Psychro.solveState('rh', 20, 60, P);
-        const ra = E.Psychro.solveState('rh', 72, 40, P);
-        const streams = [{ state: oa, share: 0.3 }, { state: ra, share: 0.7 }];
-        const dflt = E.Psychro.mixAir({ streams, basis: 'mass' });
+        const oa = E.Psychro.solveState('rh', -20, 40, P);
+        const ra = E.Psychro.solveState('rh', 80, 50, P);
+        const streams = [{ state: oa, share: 0.7 }, { state: ra, share: 0.3 }];
         const expl = E.Psychro.mixAir({ streams, basis: 'mass', P });
+        const sea  = E.Psychro.mixAir({ streams, basis: 'mass', P: E.P_STD });
+        // Anti-vacuity: this mix fogs, and sea level moves it.
+        expect(expl.exact.fogging).toBe(true);
+        expect(sea.exact.tdb).not.toBe(expl.exact.tdb);
+
+        const dflt = E.Psychro.mixAir({ streams, basis: 'mass' });
         expect(dflt.P).toBe(P);
         expectSameState(dflt.exact, expl.exact, 0);
-        const fr = E.Psychro.mixFraction({ oa, ra, targetTdb: 55, basis: 'mass', recovery: 'exact' });
-        const fe = E.Psychro.mixFraction({ oa, ra, targetTdb: 55, basis: 'mass', recovery: 'exact', P });
+
+        // Aim mixFraction at that altitude mix's own dry-bulb: the 70 %
+        // comes back at the streams' pressure, and not at sea level's.
+        const args = { oa, ra, targetTdb: expl.exact.tdb, basis: 'mass', recovery: 'exact' };
+        const fe = E.Psychro.mixFraction(Object.assign({ P }, args));
+        const fs = E.Psychro.mixFraction(Object.assign({ P: E.P_STD }, args));
+        expect(Math.abs(fe.fraction - 0.7)).toBeLessThan(1e-9);
+        expect(Math.abs(fs.fraction - 0.7)).toBeGreaterThan(1e-3);
+        const fr = E.Psychro.mixFraction(args);
+        expect(fr.ok).toBe(true);
         expect(fr.fraction).toBe(fe.fraction);
     });
 
@@ -224,8 +251,10 @@ test.describe('Psychro.mixAir — contract', () => {
             [mix([{ state: good, share: -1 }, { state: bad, share: 1 }], 'nope'),
                 'One of the mixed streams has an invalid air state.'],
             [mix([{ share: 1 }]), 'One of the mixed streams has an invalid air state.'],
-            // 3. a share non-finite or negative after one Number() coercion
+            // 3. a share that is not a number or a numeric string, or is
+            //    non-finite or negative after that one coercion
             [mix([{ state: good, share: 'abc' }], 'nope'), 'Enter a numeric share for every stream.'],
+            [mix([{ state: good, share: '' }, { state: good, share: 1 }], 'nope'), 'Enter a numeric share for every stream.'],
             [mix([{ state: good, share: Infinity }]), 'Enter a numeric share for every stream.'],
             [mix([{ state: good, share: -0.1 }, { state: good, share: 'x' }]), 'Stream share can’t be negative.'],
             // 4. zero total — beats a bad basis
@@ -233,9 +262,14 @@ test.describe('Psychro.mixAir — contract', () => {
             // 5. basis outside the enum — beats a zero specific volume
             [mix([{ state: noV, share: 1 }], 'cfm'), 'Name the mixing basis — mass or volume.'],
             [E.Psychro.mixAir({ streams: [{ state: good, share: 1 }], P: E.P_STD }), 'Name the mixing basis — mass or volume.'],
-            // 6. under 'volume', a state with no positive specific volume
+            // 6. under 'volume', a state with no positive specific volume —
+            //    beats a bad pressure
             [mix([{ state: good, share: 1 }, { state: noV, share: 1 }], 'volume'),
                 'One of the mixed streams has no positive specific volume.'],
+            [E.Psychro.mixAir({ streams: [{ state: noV, share: 1 }], basis: 'volume', P: NaN }),
+                'One of the mixed streams has no positive specific volume.'],
+            // 7. a pressure that is not a finite positive number
+            [E.Psychro.mixAir({ streams: [{ state: good, share: 1 }], basis: 'mass', P: 0 }), 'Enter numeric values.'],
         ];
         for (const [r, msg] of cases) {
             expect(r).toEqual({ ok: false, error: msg });
@@ -371,6 +405,8 @@ test.describe('Psychro.mixFraction — contract', () => {
             [fr({ targetTdb: Infinity }), 'Enter a numeric mixed-air target.'],
             [fr({ basis: 'cfm', recovery: 'x' }), 'Name the mixing basis — mass or volume.'],
             [fr({ recovery: 'quadratic', ra: same }), 'Name the recovery — linear or exact.'],
+            [fr({ recovery: 'quadratic', P: NaN }), 'Name the recovery — linear or exact.'],
+            [fr({ P: 0, ra: same }), 'Enter numeric values.'],
             [fr({ ra: same, recovery: 'linear' }), 'Outdoor and return air share a dry-bulb — no unique fraction.'],
             [fr({ ra: same }), 'Outdoor and return air share a dry-bulb — no unique fraction.'],
             [fr({ targetTdb: 90 }), 'The target is outside the two air streams — no mix reaches it.'],
@@ -384,18 +420,84 @@ test.describe('Psychro.mixFraction — contract', () => {
 
 });
 
+test.describe('mixAir / mixFraction — a bad pressure, share or target is refused (#336, #338)', () => {
+
+    // Each of these used to get through. An explicit pressure was passed
+    // on to the kernel unchecked — most bad ones came back as the
+    // boiling-point refusal, `true` mixed at 1 psia, and the 'linear'
+    // recovery never read it — and Number() read a blank share or target
+    // as 0 (true as 1). Now the pressure, given or defaulted, must be a
+    // finite positive number, and a share or target must be a number or a
+    // numeric string. One test, one assertion, per refusal.
+    const NUMERIC = { ok: false, error: 'Enter numeric values.' };
+    const SHARE   = { ok: false, error: 'Enter a numeric share for every stream.' };
+    const TARGET  = { ok: false, error: 'Enter a numeric mixed-air target.' };
+
+    const setup = () => {
+        const E = loadEngine();
+        const oa = E.Psychro.solveState('rh', -20, 40, E.P_STD);
+        const ra = E.Psychro.solveState('rh', 70, 50, E.P_STD);
+        const air = (P, shares = [0.3, 0.7]) => E.Psychro.mixAir({
+            streams: [{ state: oa, share: shares[0] }, { state: ra, share: shares[1] }], basis: 'mass', P,
+        });
+        const frac = o => E.Psychro.mixFraction(Object.assign(
+            { oa, ra, targetTdb: 40, basis: 'mass', recovery: 'exact', P: E.P_STD }, o));
+        return { E, oa, ra, air, frac };
+    };
+
+    const CASES = [
+        ['mixAir: pressure NaN',             s => s.air(NaN),       NUMERIC],
+        ['mixAir: pressure null',            s => s.air(null),      NUMERIC],
+        ['mixAir: pressure 0',               s => s.air(0),         NUMERIC],
+        ['mixAir: pressure negative',        s => s.air(-14.696),   NUMERIC],
+        ['mixAir: pressure empty string',    s => s.air(''),        NUMERIC],
+        ['mixAir: pressure non-numeric',     s => s.air('abc'),     NUMERIC],
+        ['mixAir: pressure Infinity',        s => s.air(Infinity),  NUMERIC],
+        ['mixAir: pressure true',            s => s.air(true),      NUMERIC],
+        ['mixAir: an omitted P defaults to a stream pressure that is not a number',
+            s => s.E.Psychro.mixAir({
+                streams: [{ state: Object.assign({}, s.oa, { P: undefined }), share: 1 }], basis: 'mass',
+            }), NUMERIC],
+        ['mixAir: share empty string',       s => s.air(s.E.P_STD, ['', 1]),    SHARE],
+        ['mixAir: share whitespace',         s => s.air(s.E.P_STD, ['  ', 1]),  SHARE],
+        ['mixAir: share null',               s => s.air(s.E.P_STD, [null, 1]),  SHARE],
+        ['mixAir: share false',              s => s.air(s.E.P_STD, [false, 1]), SHARE],
+        ['mixAir: share true',               s => s.air(s.E.P_STD, [true, 1]),  SHARE],
+        ['mixAir: share empty array',        s => s.air(s.E.P_STD, [[], 1]),    SHARE],
+        ['mixFraction exact: pressure NaN',  s => s.frac({ P: NaN }),  NUMERIC],
+        ['mixFraction exact: pressure null', s => s.frac({ P: null }), NUMERIC],
+        ['mixFraction exact: pressure 0',    s => s.frac({ P: 0 }),    NUMERIC],
+        ['mixFraction exact: pressure empty string', s => s.frac({ P: '' }), NUMERIC],
+        ['mixFraction linear: pressure NaN', s => s.frac({ P: NaN, recovery: 'linear' }),   NUMERIC],
+        ['mixFraction linear: pressure non-numeric', s => s.frac({ P: 'abc', recovery: 'linear' }), NUMERIC],
+        ['mixFraction: target empty string', s => s.frac({ targetTdb: '' }),   TARGET],
+        ['mixFraction: target whitespace',   s => s.frac({ targetTdb: '  ' }), TARGET],
+        ['mixFraction: target null',         s => s.frac({ targetTdb: null }), TARGET],
+        ['mixFraction: target true',         s => s.frac({ targetTdb: true }), TARGET],
+    ];
+    for (const [label, run, want] of CASES) {
+        test(label, () => {
+            expect(run(setup())).toEqual(want);
+        });
+    }
+
+});
+
 // ── docs/engine-standardization.md §1, regenerated from the engine ────────
 //
 // Columns, as the doc names them:
-//   A  exact, fraction as mass weight — the INLINE page form today
-//      (air-mixing frac tab :546-551, psychrometric-chart :672-676):
-//      weight W and h, recover tdb from the PRE-clamp W, buildState clamps.
-//      Transcribed below; it is the only column NOT computed by the
-//      engine's mixers, because it is the pre-#236 arithmetic the
-//      migration replaces. Clear of the curve it equals E; in fog it
-//      runs cold (the bold 10.42).
+//   A  exact, fraction as mass weight — the INLINE form the psychrometric
+//      chart and air-mixing's fraction tab ran before each moved onto
+//      mixAir({ basis: 'mass' }), i.e. onto column E (codebase-issues
+//      #228 steps 1 and 2); no page runs it now. Weight W and h, recover
+//      tdb from the PRE-clamp W, buildState clamps. Transcribed below; it
+//      is the only column NOT computed by the engine's mixers, because it
+//      is the pre-#236 arithmetic those moves replaced, and the design
+//      note's table still prints it. Clear of the curve it equals E; in
+//      fog it runs cold (the bold 10.42).
 //   E  mixStreams on the fraction as weights (workbench)
-//      ≡ mixAir({ basis: 'mass' }).exact on the same fractions.
+//      ≡ mixAir({ basis: 'mass' }).exact on the same fractions — what the
+//      chart and air-mixing's fraction tab now print.
 //   B  linear T + W (economizer-ratio) ≡ mixAir(…).linear.tdb.
 //   C  linear T in tenths (coil-freeze-risk) — the integer operands make
 //      it B to one decimal.
@@ -420,7 +522,8 @@ const TABLE = [
       A: '10.42', E: '17.67', B: '10.00', F: '12.81', mass: '74.4', fog: true },
 ];
 
-// The inline A form, transcribed from the pages (see the column note).
+// The inline A form, transcribed from the pages as they stood before they
+// moved onto mixAir (see the column note).
 function inlineExact(E, streams, weights) {
     const M = weights.reduce((a, b) => a + b, 0);
     let W = 0, h = 0;
