@@ -2136,7 +2136,7 @@ const DDCWAhuUnit = (function () {
             // makes. Without this branch a held valve on moving air would
             // fall to the heating branches below, which judge the heating
             // loop's valve, not the hold.
-            cls = '';      txt = 'Fan starting — heating valve held part open until airflow is proved';
+            cls = '';      txt = 'Fan starting — heating valve part open before airflow is proved';
         } else if (d.hwFrac > 0 && dt < HEAT_DT_TRIP) {
             cls = 'error'; txt = 'Heating valve open with no ΔT — no heat reaching the air';
         } else if (d.hwFrac > 0 && d.afterHeatT >= HW_LEAVE_MAX - 0.1) {

@@ -2787,7 +2787,7 @@ async function forceSensor(page, point, value) {
 }
 
 const HOLD_OFF_LINE = 'Unit off — heating valve held part open for freeze protection';
-const HOLD_START_LINE = 'Fan starting — heating valve held part open until airflow is proved';
+const HOLD_START_LINE = 'Fan starting — heating valve part open before airflow is proved';
 const IDLE_LINE = 'Unit off — no air moving (idle)';
 const IDLE_CLASS = 'status-pill ahu-verdict';   // setVerdict's class with no modifier
 
