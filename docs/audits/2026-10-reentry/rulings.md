@@ -5068,3 +5068,112 @@ the builder's and the readers', are codebase-issues #394.
 day, the valve should fall to the hold before proof makes. The sheet now
 does that, and the page's "restarts in order" sentence was left as it
 is.
+
+## 63. The low-pressure refrigerant rows; the fade-in stays; four entries closed *(2026-12-19, late evening)*
+
+*The refrigerant rows.* His D5 answer in section 61 sent the assistant
+to look for the missing low-pressure rows of the R-407C and R-454B
+tables (codebase-issues #165). Rows were found in manufacturers'
+published tables. Those documents carry their publishers' own terms,
+which the assistant had not cleared, so before adding anything it asked
+him. His message, whole:
+
+> If the info is accessible then go ahead and use it in this case. Since
+> this site is fully free and open and we aren't taking the doc directly
+> or linking it, I'm not worried about it in this particular case.
+> However I appreciate you not assuming you were clear to take the
+> numbers. No difference than if I wrote my own chart from a source that
+> said that and then gave that chart to you.
+
+- The rows go in. What is taken is the values, worked out to round
+  pressures. No document is copied or linked.
+- His go-ahead is for this case. The next source whose terms are
+  restrictive or unread is a new question to him.
+
+**As built (PR #741).** R-407C gains rows at 5 and 15 psig; R-454B gains
+rows at 5, 10, 15, 25, 30 and 35 psig. Each is a straight-line
+interpolation to the round pressure from a table indexed by temperature,
+and the data file's header says which rows come from which publication.
+No row that was there changed. On the P-T tool a reading of 10 psig on
+R-454B now gives a bubble point of -39.2 °F where the straight line
+across the old rows gave -42.1 °F, and 5 psig on R-407C gives -35.2 °F
+where it gave -36.3 °F. The Refrigerant Loop simulator reads the same
+file. The tool's About-this-data sentence says the extra rows are
+interpolated and names the publishers. A test fails if any one of the
+added rows is lost.
+
+**Mine, not his:**
+
+- Every older row was kept, so the R-454B curve has a small step where
+  the added rows meet the older ones, at 20 and 40 psig. The data file
+  notes the step at the joins. The other way was to re-enter the whole
+  table from one publisher.
+- R-454B's 5 psig row rests on one publisher's table in 5 °F steps; the
+  finer table does not reach that low.
+- The page names the two added publishers, as it already named the
+  others. He was told it would, and has not said otherwise.
+
+**The reviews.** Two blind readers read the build against the source
+documents. One re-derived all eight added rows and each matched. Between
+them they raised four objections, two of them the same one, and each was
+put to a refuter. All stood.
+
+- The new test allowed gaps of 10 psig, so it passed with any single
+  added row taken out. It was replaced by the stricter test one reader
+  wrote.
+- The data file's header said every pressure matches the source charts.
+  One added source is in absolute pressure and is converted. The header
+  now says so, in the reader's words.
+- A comment in the Refrigerant Loop simulator quoted a figure that the
+  new rows moved slightly. It now gives the figure loosely, in the
+  reader's words.
+
+On both readers' note, the page's sentence was also changed to say the
+extra rows are interpolated, where it had let "transcribed" cover them.
+A third reader then read the corrected branch and passed it. That reader
+also noticed that the tool's reference card had the bubble point and the
+dew point defined the wrong way round, an error older than this change;
+the two terms changed places in one sentence, in a commit of its own.
+The notes left over are codebase-issues #395.
+
+*The fade-in stays.* His D2 answer in section 61 said desktop page load
+was longer than he would like. The assistant measured it, found the
+download was not the slow part, and offered to remove the cards' fade-in
+on load. The part of his reply on this subject:
+
+> Don't worry about the load time, it's not the fade in and it only
+> happens sometimes on Windows, so I'm going to blame Windows. Keep the
+> fade in I like it.
+
+(The rest of that message is on another subject and is not quoted.)
+
+- The fade-in stays.
+- The load-time question is closed. Nothing was changed for it and no
+  ledger entry is opened.
+
+*Four ledger entries closed.* #165 by the rows above. Three by his
+answers in section 61, where nothing was to be built: #255 (D2: the
+symbols that fall back to a system font stay as they are), #260 (D3: the
+Workbench resetting block state on the first open of its Wiresheet tab
+is kept as deliberate) and #305 (D11: the audit of diagram titles for
+search terms is dropped).
+
+*The Find a Fault change (#739).* Section 61 has his answers. Two blind
+readers passed the code with no objection. The read of its record asked
+for one correction, a quotation credited to three levels that only two
+carry; it was applied in the reader's words and a further reader passed
+the result. Codebase-issues #393 has the notes.
+
+*A late note on section 62.* After that section was written, the last
+blind read of the Workbench change found the hold's rule given without
+the low-limits sheet's trip exception in two places, a ledger note and a
+commit message. Both were corrected in that reader's words before
+anything was pushed, and a further reader passed the result.
+
+**Where the clean-up stands.** In: the first wave (#737), his field
+answers (#738), the six Find a Fault changes (#739), the Workbench's
+hold (#740) and the rows (#741). Not started, each from his answers in
+section 61: the PID tuner's sensor display in Metric (D4), the one
+change to the Worker's cache rule (D9), and the cut card titles as
+pictures (D1). D7 and content-audit #114 are still questions to him. The
+later waves of the triage are not started.
