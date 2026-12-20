@@ -19497,7 +19497,7 @@ slow loop that controls straight off zone temperature, such as a unit
 ventilator's valve", in the page and in the test that pins the sentence
 (`tests/pid-tuner-live.spec.js`). Open, LOW.
 
-### 392. The DDC Workbench calls a part-open heating valve with the fan off an error, the state the freeze lesson's night hold describes *(noticed 2026-12-19 by both readers of #736; the owner's call)*
+### 392. The DDC Workbench calls a part-open heating valve with the fan off an error, the state the freeze lesson's night hold describes *(noticed 2026-12-19 by both readers of #736; the owner's call)* *(resolved 2026-12-19 · the cold-weather hold, PR #740)*
 
 `html/scripts/ddcw-ahu-unit.js`, the status line: with the fan off, no
 airflow and the heating valve open at all (`d.hwFrac > 0`) it reads
@@ -19524,6 +19524,18 @@ does not call an error. The same line is also the intended sign of a
 trip (the comment above it in the script says "The unhelpfulness IS the
 content"), so a change for the hold has to leave a trip reading as it
 does. Open.
+
+**2026-12-19, built (PR #740).** His answer was that the Workbench
+should be changed to match (rulings section 62 has his message). Both
+sheets now send the valve to Hold Pos (20) with no proof while the
+outdoor air is below Hold OAT (35), except that on
+`econ-2stage-lowlimits` the software low-limit trip still drives it
+wide open (`hwtrip`). With the unit off the status line reads the held
+valve as "Unit off — heating valve held part open for freeze
+protection", not as an error. The status line on a trip reads as it
+did: test rows pin the software low-limit trip and the hardwired
+stat's trip against readings taken on the code before the change. #394
+has the builder's and the readers' notes. Resolved.
 
 ### 393. Notes from the blind reviews of the six Find a Fault changes, collected *(noticed 2026-12-19 by the builder and the blind readers of PR #739; each LOW)*
 
@@ -19562,5 +19574,61 @@ are their notes and the builder's.
   anywhere in it.
 - The subject of the commit that added the key rows says "each mark a
   stop leaves"; the picked frame comes from a pick. Its body is right.
+
+Open, each LOW.
+
+### 394. Notes from the build and the blind reviews of the Workbench's cold-weather hold, collected *(noticed 2026-12-19 by the builder and the blind readers of PR #740; each LOW)*
+
+The readers' objections were fixed before the merge (rulings section
+62). These are the notes left over, theirs and the builder's.
+
+- The status line cannot tell a valve set by hand from the sheet's hold,
+  and it judges the hold by the module's `FRZ_HOLD_OAT` and not by the
+  sheet's Hold OAT block. Both are by design and two test rows titled
+  "by design" pin the first. A reader who edits Hold OAT can see the
+  line and the sheet disagree between the two numbers.
+- During the proof's make delay with a valve set by hand (for example
+  the Broken belt preset, then Cold morning) the Call well reads
+  Satisfied while the coil is heating moving air. Before the change it
+  read Heating. The design's rule for Call produces it, and the design
+  did not list it as a reading that changes. Whether that rule should
+  apply only with no air moving is open.
+- On the tick proof makes, the proof well reads MADE while the status
+  line still shows the fan-starting line, because the sheet sees proof
+  one tick late. The stages had the same lag before the change. The
+  fan-starting line shows only for the make delay, which is brief at the
+  default speed.
+- The trip-latch fold says the machine "restarts in order". After a
+  reset with the outdoor air below Hold OAT, the valve now goes from
+  fully open to the hold as the fan starts, before proof makes. Whether
+  the hold is a load is arguable; the sentence was left.
+- Several comments give the hold's rule without the low-limits trip
+  exception that the fold gives: the block above `FRZ_HOLD_OAT` in
+  `ddcw-ahu-unit.js`, the header of the hold's rows in
+  `tests/ddc-workbench-ahu-page.spec.js`, and the header in
+  `tests/ddcw-ahu-unit.spec.js`. Each is true of the proof select and
+  false of the valve while the software low-limit trip holds it fully
+  open.
+- On both sheets two of the new wires share a channel with older ones.
+  The outdoor-air drop into Hold OK runs with the other sensor drops,
+  and Hold Sel's run up to HW Vlv Sel passes where the 0% block's wire
+  leaves, so by eye 0% can still look as if it feeds the heating valve's
+  select.
+- In Metric the fold reads "Hold OAT ships at 35" beside a °C figure.
+  The sheet works in °F and the fold says so.
+- Older, in files this change touched. A comment in `ddcw-ahu-unit.js`
+  says "only space-temp carries an entry today", though all five analog
+  inputs have override entries. Another says the display-unit scan lives
+  in `tests/ddcw-fcu-unit.spec.js`; it moved to
+  `tests/ddcw-display-units.spec.js`. The `canvasSize` comment in
+  `ddc-workbench.html` still carries a frame-rate figure from the FCU
+  sheet. `docs/air-side-sim.md` gives the sheet's old height, in a dated
+  record.
+- In `tests/ddc-workbench-ahu-page.spec.js`, `takeVerdictRecord` calls
+  `takeRecords()` and discards what it returns. Harmless as written.
+- Seen by the builder and not compared with the code before the change:
+  on the starter sheet, a cold start well below freezing stages the
+  compressor on a warm zone and the hardwired stat trips soon after
+  proof makes.
 
 Open, each LOW.
