@@ -1523,3 +1523,98 @@ test.describe('ddcw-ahu-unit: the jumper across the stat', () => {
         expect(plant.derived.fanCmd).toBe(true);
     });
 });
+
+// ══════════════════════════════════════════════════════════════════════
+// THE COLD-WEATHER VALVE HOLD — the physics half.
+//
+// The sheets hold the heating valve part open when proof is down and the
+// outdoor air is cold (the program literals live on the page; the status
+// line that reads the hold lives in the DOM half, which only the page
+// spec reaches). What this file can pin is the two things the physics
+// half owes the hold: the model does not change because of it, and the
+// derived bag carries what the sequence was handed, so the status line
+// can judge the hold by the same inputs the sheet acted on.
+// ══════════════════════════════════════════════════════════════════════
+
+test.describe('ddcw-ahu-unit: the cold-weather valve hold', () => {
+
+    test('with no airflow, a part-open valve changes no published temperature', () => {
+        // A hot-water coil only heats air that moves across it, so the
+        // valve the sheets hold on a cold night with the fan off must
+        // leave every temperature the plant publishes exactly where a
+        // shut valve leaves it — on a trajectory, not just a snapshot.
+        const Unit = loadUnit();
+        const offCold = (pct) => (p) => {
+            setOa(p, 20);
+            p.actuators['fan-enable'] = false;
+            p.actuators.y1 = false;
+            p.actuators['hw-valve'] = pct;
+        };
+        const shut = run(Unit, offCold(0), 120, 5);
+        const held = run(Unit, offCold(20), 120, 5);
+
+        expect(held.derived.airflowOn, 'no air moves in either run').toBe(false);
+        expect(shut.derived.airflowOn).toBe(false);
+        expect(held.derived.hwValvePct, 'the two runs really differ at the valve').toBe(20);
+        expect(shut.derived.hwValvePct).toBe(0);
+
+        // Every published TEMPERATURE: the derived air-path keys (named
+        // `…T`), every sensor point the roster converts as a temperature,
+        // and the integrated zone. Derived from the bag and the roster
+        // rather than listed, so a new temperature is covered the day it
+        // lands.
+        const dKeys = Object.keys(held.derived).filter((k) => /T$/.test(k));
+        const sKeys = Unit.points
+            .filter((pt) => pt.dir === 'sensor' && pt.conv === 'temp')
+            .map((pt) => pt.plantKey);
+        expect(dKeys.length, 'derived temperature keys found').toBeGreaterThan(0);
+        expect(sKeys.length, 'temperature sensor points found').toBeGreaterThan(0);
+        for (const k of dKeys) {
+            expect(held.derived[k], 'derived.' + k).toBe(shut.derived[k]);
+        }
+        for (const k of sKeys) {
+            expect(held.sensors[k], 'sensors.' + k).toBe(shut.sensors[k]);
+        }
+        expect(held.zoneT, 'the zone').toBe(shut.zoneT);
+        expect(held.derived.qHeat, 'and the coil absorbed nothing').toBe(0);
+    });
+
+    test('the derived bag carries the outdoor air and proof the sequence was handed', () => {
+        // The shell copies plant.sensors into the program BEFORE it calls
+        // update, and update then republishes them. `oatSeq` / `proofSeq`
+        // are the values from before that republish — what the sheet just
+        // acted on — so a reader of `derived` can judge the hold by the
+        // sheet's own inputs.
+        const Unit = loadUnit();
+
+        // Outdoor air: the handed value, not this tick's republish.
+        const pl = Unit.createPlant();
+        setOa(pl, 50);
+        pl.sensors['oat'] = 30;                       // what the sheet was handed
+        Unit.update(pl, 1);
+        expect(pl.derived.oatSeq, 'the value the sheet acted on').toBe(30);
+        expect(pl.sensors['oat'], 'the republished value').toBe(50);
+
+        // A forced sensor is what the sheet reads, so it is what is handed.
+        pl.override['oat'].active = true;
+        pl.override['oat'].value = 25;
+        Unit.update(pl, 1);                           // publishes the forced 25
+        Unit.update(pl, 1);                           // …which the next tick was handed
+        expect(pl.derived.oatSeq).toBe(25);
+        expect(pl.derived.oaT, 'while the truth stays warm').toBe(50);
+
+        // Proof: on the tick the switch makes, the sheet was still handed
+        // NONE; the tick after, it is handed MADE.
+        const pr = Unit.createPlant();
+        let made = -1;
+        for (let i = 0; i < 600 && made < 0; i++) {
+            Unit.update(pr, 1);
+            if (pr.sensors['fan-status'] === true) made = i;
+        }
+        expect(made, 'proof makes').toBeGreaterThan(0);
+        expect(pr.derived.fanStatus, 'the switch made this tick').toBe(true);
+        expect(pr.derived.proofSeq, 'but the sheet was handed NONE').toBe(false);
+        Unit.update(pr, 1);
+        expect(pr.derived.proofSeq, 'and MADE on the next').toBe(true);
+    });
+});

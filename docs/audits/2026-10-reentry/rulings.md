@@ -4981,3 +4981,90 @@ own.
   speed". The first-person sentences after them are untouched.
 - Leaving the duct static question with two fitting answers until he
   answers, with an explanation that now says so.
+
+## 62. The Workbench holds its heating valve on a cold night *(2026-12-19, late evening)*
+
+Section 60 left two questions on his board: which valve his "it" meant,
+and whether the DDC Workbench should leave a part-open heating valve
+alone when the unit is off and it is cold outside (codebase-issues
+#392). He answered both the same afternoon, 2026-12-19. His message,
+whole:
+
+> 1. The way I understand systems if water is moving it's less likley to
+> freeze, so even some tiny ammount of flow is better than stagnant
+> water in the coil, also at least some heat is introduced that way. So
+> yes I meant a closed valve by "it". 2. The DDC workbench should
+> technically be changed to be the same as what is claimed here. If it's
+> a small change go ahead and take care of it.
+
+- His "it" was the fully closed valve, the reading section 60 took. The
+  freeze lesson's sentences from #736 stand as they are. His reason
+  (moving water is less likely to freeze, and some heat comes in with
+  it) is recorded here; no page was changed for it.
+- The Workbench was to be changed to match, and at once if the change
+  was small.
+
+*Not a small change.* The rule that shut the valve without airflow proof
+was drawn into both of the air handler's sheets, so he was told that and
+asked what he wanted. From the choices put to him he picked building it
+as the next run, and, for what turns the hold on, outdoor air below
+about 35 °F; the choices' wording is the assistant's. That question
+asked about his jobs, and said the page would give the answer as field
+experience and not a standard. His pick of the taller sheet, layout A,
+is in section 61.
+
+**As built (PR #740).** On both sheets, with no airflow proof and the
+outdoor air below a Hold OAT constant (35), the heating valve goes to a
+Hold Pos constant (20) and not to zero. Five blocks were added to each
+sheet (Hold OAT, Hold OK, 0% Pos, Hold Pos, Hold Sel) in a row along the
+bottom of the taller sheet; no block that was there moved. With proof
+the heating loop drives the valve as before, and on the low-limits sheet
+the software low-limit trip still drives it fully open. With the unit
+off and the valve held, the status line reads "Unit off — heating valve
+held part open for freeze protection" and is not an error. On a cold
+start, before proof makes, it reads "Fan starting — heating valve part
+open before airflow is proved". The fold on airflow proof says why, as
+field experience and not a standard, gives his 10 % to 30 % and the
+about 35 °F he picked, and links the freeze lesson.
+
+**Mine, not his:**
+
+- 20 % for Hold Pos, from inside his range. The page calls it the
+  simulator's own figure.
+- Five blocks, where he had been told four: the select needed a zero of
+  its own.
+- The status line judges the hold by the module's own 35 and not by the
+  sheet's Hold OAT block. A reader who edits that block can see the line
+  and the sheet disagree between the two numbers.
+- The status line cannot tell a valve set by hand from the sheet's hold.
+  With the fan off on a cold day, a part-open valve set by hand now
+  reads as the hold; before, it read as the error.
+- With the unit off the held valve changes no temperature in the model,
+  because the model's coil only heats moving air. The page says so.
+
+**The reviews.** Two blind readers read the build. Between them they
+raised four objections, two of them the same one, and each was put to a
+refuter. All stood.
+
+- The fan-starting line said the valve was "held part open until airflow
+  is proved". The line also shows for a valve set by hand, which does
+  not let go when proof makes. It now says less, in the reviewer's
+  words.
+- The page's paragraph on the hardwired low-limit stat said the verdict
+  "tells you a coil is loaded with the fan off". After that trip the fan
+  command still reads on, so the line can only say that the fan is
+  commanded on with no air moving. The sentence was untrue before this
+  change too. It now reads in the reviewer's words.
+- The first commit's message said both sheets shut the valve "whenever"
+  proof was down, which left out the low-limits sheet's trip. It was
+  corrected before anything was pushed, in the refuter's wording.
+
+A third reader then read the corrected branch. The code, the page and
+the test pin passed; one word of a commit message was corrected in that
+reader's words, again before anything was pushed. The leftover notes,
+the builder's and the readers', are codebase-issues #394.
+
+**Not asked of him.** Whether, after a low-limit trip is reset on a cold
+day, the valve should fall to the hold before proof makes. The sheet now
+does that, and the page's "restarts in order" sentence was left as it
+is.

@@ -233,12 +233,14 @@ const DDCWAhuUnit = (function () {
     // adding a BI. Two consequences follow and both are load-bearing:
     //   • the VERDICT LADDER MUST NOT NAME THIS TRIP. The ladder is the
     //     graphic's voice and the graphic speaks for what the controller
-    //     can know. An LLS trip lands on the existing "Coil loaded with
-    //     the fan off" branch — the honest, unhelpful thing a real front
-    //     end would show. That is why `plant.lls.tripped` is NOT published
-    //     into `derived`: the ladder reads `d.*` and only `d.*`, so
-    //     keeping the flag off that bag is a structural guard rather than
-    //     a comment nobody reads. The DOM half reads the plant directly to
+    //     can know. An LLS trip leaves the fan command standing with no
+    //     air moving, so it lands on the ladder's generic airflow branches
+    //     — "airflow proof is down" on the page spec's trip rows — the
+    //     honest, unhelpful thing a real front end would show. That is
+    //     why `plant.lls.tripped` is NOT published into `derived`: the
+    //     ladder reads `d.*` and only `d.*`, so keeping the flag off that
+    //     bag is a structural guard rather than a comment nobody reads.
+    //     The DOM half reads the plant directly to
     //     paint the DEVICE, which is a different surface — see the
     //     equipment-register panel on the page.
     //   • the trip is discoverable at the MACHINE and nowhere else: the
@@ -949,6 +951,15 @@ const DDCWAhuUnit = (function () {
         }
 
         // ── 9. publish the sensors a program reads ──
+        // FIRST, keep what the sequence was HANDED this tick. The shell's
+        // binding copied plant.sensors into the program's IO blocks before
+        // it called this update, so until the lines below overwrite them
+        // these two are exactly the outdoor air and the proof the sheet
+        // just acted on. The verdict ladder judges the cold-weather valve
+        // hold by them (FRZ_HOLD_OAT) — judging by the republished values
+        // would disagree with the sheet for one tick at every crossing.
+        const oatSeq   = plant.sensors['oat'];
+        const proofSeq = !!plant.sensors['fan-status'];   // the bi block's own coercion
         // Every AI goes through the override map, so any of them CAN be
         // forced once the controls half exists; only space-temp carries
         // an entry today. A forced sensor lies to the program and to
@@ -1049,6 +1060,15 @@ const DDCWAhuUnit = (function () {
         d.fanStatus   = plant.proof.made;
         d.capActive   = capActive;
         d.fault       = fault;
+        // What the SEQUENCE was handed this tick (kept before step 9
+        // republished the sensors): the outdoor air its oat block read —
+        // the forced value while that sensor is forced — and the proof
+        // its fan-status block read, which trails `fanStatus` above by
+        // one tick when proof makes. The cold-weather valve hold is
+        // judged by these two, so the status line and the sheet agree on
+        // every tick.
+        d.oatSeq      = oatSeq;
+        d.proofSeq    = proofSeq;
         // ⚠ THE HARDWIRED STAT'S LATCH IS ABSENT FROM THIS BAG ON
         // PURPOSE — do not add `d.llsTripped`. `derived` is what the
         // graphic reads, and the verdict ladder reads nothing else, so
@@ -1171,7 +1191,12 @@ const DDCWAhuUnit = (function () {
         // command never invokes; Relinquish_Default is where the point
         // rests with the controller alive and every slot NULL. With the
         // fan resting off and the damper resting shut, the coil sees no
-        // outdoor air, so closed is the coherent software rest.
+        // outdoor air, so closed is the coherent software rest. The
+        // part-open valve a cold night calls for with no proof is the
+        // SEQUENCE's job, the way minimum position is the damper's: both
+        // sheets carry that cold-weather hold (Hold OAT / Hold Pos) and
+        // write it at slot 16. This default is only where the valve rests
+        // when no sheet is writing it.
         { id: 'hw-valve',         kind: 'ao',    dir: 'actuator', plantKey: 'hw-valve',         name: 'HW Vlv',    unit: '%', min: 0, max: 100, step: 5, relinquishDefault: 0 },
         // Rests at ZERO. The machine is constant-volume by design, so
         // this normally sits at 100 — it is an AO because that is what
@@ -1272,6 +1297,17 @@ const DDCWAhuUnit = (function () {
     // practice does. Deliberately two constants; the collision is a
     // coincidence, not a shared value. Do not merge them.
     const FREEZE_WATCH  = 38;   // °F
+    // The cold-weather valve hold. MIRRORS the Hold OAT constant both
+    // shipped sheets carry: with no airflow proof and the outdoor air
+    // below it, the sheets hold the heating valve at Hold Pos instead of
+    // shutting it, and the ladder below reads a part-open valve in that
+    // state as the hold rather than as a coil loaded on still air. The
+    // ladder judges by THIS constant, against the outdoor air the
+    // sequence was handed (`d.oatSeq`) — never by what a reader types
+    // into Hold OAT on the sheet, which the status line cannot read. So
+    // a reader who raises Hold OAT above this figure gets a hold that the
+    // status line calls an error between the two numbers. Accepted.
+    const FRZ_HOLD_OAT  = 35;   // °F — outdoor air
 
     // Canonical ΔT — the AHU's entering-air reference is MIXED air, not
     // return air, because the mixing box sits between the return and the
@@ -1830,9 +1866,32 @@ const DDCWAhuUnit = (function () {
         // the screen — read off `derived`, not off the display locals.
         const minOaFrac = Math.max(0, Math.min(1, p['min-oa-pos'] / 100));
         const economizing = d.oaFrac > minOaFrac + 0.02;
+        // THE COLD-WEATHER VALVE HOLD, decided ONCE and read twice — by
+        // the Call row here and by the verdict ladder below. No stage on,
+        // proof not made AS THE SEQUENCE SAW IT, the valve part open but
+        // not wide open, and the outdoor air the sequence saw below
+        // FRZ_HOLD_OAT. Wide open is excluded because 100 % with no proof
+        // is the low-limits trip's position and keeps its own reading.
+        // There is no ceiling below 100: the hold position is the sheet's
+        // Hold Pos constant, and nothing here sets a maximum for it.
+        //
+        // ⚠ IT READS `oatSeq` / `proofSeq`, NOT `oaT` / `fanStatus` — the
+        // opposite choice to the Econ row below, and deliberately so. The
+        // hold is the SEQUENCE's decision, so it is judged by what the
+        // sequence was handed: a forced OAT really does trigger it, and
+        // judging by the truth would call the sheet wrong for one tick at
+        // every crossing of FRZ_HOLD_OAT and for as long as the outdoor-air
+        // sensor is forced across it.
+        //
+        // The status line cannot tell a hand on the valve from the sheet's
+        // hold, so a part-open valve held in Manual in this state reads as
+        // the hold too. That is accepted: on a cold day with no proof a
+        // part-open valve is the hold, whoever set it.
+        const holdActive = d.stage === 0 && !d.proofSeq && d.hwFrac > 0
+            && d.hwValvePct < 100 && d.oatSeq < FRZ_HOLD_OAT;
         out.dCall.textContent = d.stage > 0
             ? 'Cooling'
-            : (d.hwFrac > 0 ? 'Heating' : 'Satisfied');
+            : ((d.hwFrac > 0 && !holdActive) ? 'Heating' : 'Satisfied');
         // THREE states, not two. "At minimum" alone collapsed two
         // physically different reasons — the high limit (or the
         // differential) says no, versus permitted but nothing is calling —
@@ -1959,7 +2018,12 @@ const DDCWAhuUnit = (function () {
         //    stopped. A broken belt and a fan nobody asked for are the same
         //    hazard to a loaded coil and two different things to go look at.
         //  • IDLE IS NEUTRAL, not an alarm. A unit at rest is normal
-        //    operation.
+        //    operation — and so is the COLD-WEATHER VALVE HOLD (`holdActive`
+        //    above): a part-open heating valve with no proof on a cold day
+        //    is the sequence protecting the coil, not a coil loaded on still
+        //    air. Its two lines, unit off and fan starting before proof
+        //    makes, both carry the idle class. A valve held wide open is not
+        //    the hold, so a low-limits trip keeps its error.
         //  • SIMULTANEOUS HEAT AND COOL outranks either coil's own verdict.
         //    It is the fault this machine exists to be able to show — the
         //    reason it carries two independent setpoints rather than one
@@ -1981,23 +2045,27 @@ const DDCWAhuUnit = (function () {
         //    so it stays unit-free by construction.
         //  • ⚠ NO BRANCH MAY NAME THE HARDWIRED LOW-LIMIT STAT. That
         //    device has no point on this controller, so the graphic
-        //    cannot know it tripped — it can only see the CONSEQUENCE,
-        //    which the first branch below already words correctly: a
-        //    coil loaded with the fan off. The unhelpfulness IS the
-        //    content, and it is what a real front end shows when the
-        //    safety string opens on an unmonitored stat. If this ladder
+        //    cannot know it tripped — it can only see the CONSEQUENCE:
+        //    the fan still commanded and no air moving, which the airflow
+        //    branches below word without a cause. On the page spec's trip
+        //    rows (tests/ddc-workbench-ahu-page.spec.js) that reads
+        //    "airflow proof is down". The unhelpfulness IS the content,
+        //    and it is what a real front end shows when the safety
+        //    string opens on an unmonitored stat. If this ladder
         //    ever starts wanting a friendlier answer here, the fix is a
         //    BI on the roster and a wire in the field, not a branch.
         //    `derived` deliberately does not carry the flag, so writing
         //    such a branch would take a second, visible change.
         let cls, txt;
-        if (!d.airflowOn && (d.stage > 0 || d.hwFrac > 0)) {
+        if (!d.airflowOn && (d.stage > 0 || (d.hwFrac > 0 && !holdActive))) {
             cls = 'error';
             txt = d.fanCmd
                 ? 'Fan commanded on but no air moving — a coil is loaded on dead air'
                 : 'Coil loaded with the fan off — no air across an active coil';
         } else if (!d.airflowOn && d.fanCmd) {
             cls = 'error'; txt = 'Fan commanded on but no air moving — airflow proof is down';
+        } else if (!d.airflowOn && holdActive) {
+            cls = '';      txt = 'Unit off — heating valve held part open for freeze protection';
         } else if (!d.airflowOn) {
             cls = '';      txt = 'Unit off — no air moving (idle)';
         } else if (d.stage > 0 && d.hwFrac > 0) {
@@ -2061,6 +2129,14 @@ const DDCWAhuUnit = (function () {
             cls = 'warn';  txt = 'Cooling — but the coil is running cold (freeze watch)';
         } else if (d.stage > 0) {
             cls = 'ok';    txt = 'Mechanical cooling — clear ΔT across the machine';
+        } else if (holdActive) {
+            // Air IS moving but the proof has not made yet — the make delay
+            // after a cold start. The hold keys on proof, not on airflow, so
+            // the valve sits at the hold on moving air until the switch
+            // makes. Without this branch a held valve on moving air would
+            // fall to the heating branches below, which judge the heating
+            // loop's valve, not the hold.
+            cls = '';      txt = 'Fan starting — heating valve part open before airflow is proved';
         } else if (d.hwFrac > 0 && dt < HEAT_DT_TRIP) {
             cls = 'error'; txt = 'Heating valve open with no ΔT — no heat reaching the air';
         } else if (d.hwFrac > 0 && d.afterHeatT >= HW_LEAVE_MAX - 0.1) {

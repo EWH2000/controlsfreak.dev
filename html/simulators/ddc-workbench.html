@@ -2437,7 +2437,7 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
 
                                     <p class="ahu-teach-p"><strong>Three dampers, one command.</strong> The outside, return and relief blades all move together, because the point roster carries one damper output and the linkage does the rest — return closes as outside opens, and relief opens with it so the building does not pressurise. That is how a packaged economizer is actually built, and it is why all three commands are annotated rather than just the outside one: the drawn blade angles are what tell you the linkage is doing what the single command asked.</p>
 
-                                    <p class="ahu-teach-p"><strong>Not everything on the machine is on the screen.</strong> Grey means no point, and there is a difference between the two kinds of grey here. The filter rack and the intake louver have no point because nothing would ever command them. The small device on the cooling coil&rsquo;s leaving face &mdash; a switch body on the casing roof with a button on it, and one thin capillary hanging down across the coil &mdash; has no point because nobody landed one, which sometimes happens in the field. It is a hardwired low-limit stat: it opens the fan starter circuit directly, so it can stop this machine at any moment, and the controller will not know. When it does, the fan command on this screen keeps reading exactly what it read before, the verdict tells you a coil is loaded with the fan off, and no amount of staring at the front end gets you further. That is not a gap in the graphic. It is the reason the first thing an experienced tech does with a unit that stopped for no reason is walk out to it and look, and it is why the reset button for that device is on the device. The wire somebody eventually lays across that stat&rsquo;s terminals so it will stop dropping the unit is a third thing you only ever learn about the same way.</p>
+                                    <p class="ahu-teach-p"><strong>Not everything on the machine is on the screen.</strong> Grey means no point, and there is a difference between the two kinds of grey here. The filter rack and the intake louver have no point because nothing would ever command them. The small device on the cooling coil&rsquo;s leaving face &mdash; a switch body on the casing roof with a button on it, and one thin capillary hanging down across the coil &mdash; has no point because nobody landed one, which sometimes happens in the field. It is a hardwired low-limit stat: it opens the fan starter circuit directly, so it can stop this machine at any moment, and the controller will not know. When it does, the fan command on this screen keeps reading exactly what it read before, the verdict tells you the fan is commanded on but no air is moving, and no amount of staring at the front end gets you further. That is not a gap in the graphic. It is the reason the first thing an experienced tech does with a unit that stopped for no reason is walk out to it and look, and it is why the reset button for that device is on the device. The wire somebody eventually lays across that stat&rsquo;s terminals so it will stop dropping the unit is a third thing you only ever learn about the same way.</p>
                                 </div>
                             </details>
 
@@ -2524,7 +2524,11 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
                      reader checking it against space-versus-setpoint alone can
                      find the space sitting under the make point and read the
                      row as wrong. It is not — the deadband paragraph in the
-                     teaching block answers that.
+                     teaching block answers that. It also reads Satisfied
+                     while the heating valve sits part open at the
+                     cold-weather hold with no airflow proof (`holdActive` in
+                     ddcw-ahu-unit.js): the valve well shows an opening, but
+                     the heating loop is not what put it there.
 
                      ⚠ DERIVED IS A WELL STATE, NOT A GROUP. UNIT MODE happens
                      to be derived end to end, but SP DIFF is a calculated row
@@ -3216,7 +3220,8 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
                     <div class="prose-fold-body">
                         <p class="ddcw-sheet-note">
                             Airflow proof gates both coils, and the ordering is the
-                            field's. A discharge sensor sitting in still air reads the
+                            field's; the heating valve's freeze protections are the
+                            exceptions. A discharge sensor sitting in still air reads the
                             room, not the coil — so a low limit behind no proof does not
                             merely fail to trip, it goes blind, reporting a comfortable
                             number while the coil behind it could be anything at all.
@@ -3233,6 +3238,26 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
                             what the ΔT well beside the discharge reading is for: a fan
                             reporting ON with no split across a loaded coil is a status
                             that is lying, and the temperatures are what catch it.
+                        </p>
+                        <p class="ddcw-sheet-note">
+                            The heating valve is not gated shut on a cold night, from
+                            field experience and not a standard. Most air handlers that
+                            take in outside air keep the heating valve anywhere from
+                            10&nbsp;% to 30&nbsp;% open while the unit is off on a cold night,
+                            depending on the unit's design. A fully closed valve is a
+                            greater hazard than a part-open one. With no proof and
+                            outdoor air below the Hold OAT constant, the valve goes to
+                            the Hold Pos constant and not to zero, unless a trip on the
+                            low-limits sheet is driving it wide open. Hold OAT ships at
+                            35, and the sheet works in °F; that figure is from field
+                            experience too: the hold comes on below about
+                            <span data-us="35&nbsp;°F" data-metric="1.7&nbsp;°C">35&nbsp;°F</span>
+                            outdoors. Hold Pos ships at 20, this simulator's own figure
+                            from inside that range. With the unit off, the held valve
+                            changes no temperature in this model, because the coil only
+                            heats moving air.
+                            <a href="/education/coil-freeze-protection.html#protection-stack">Coil
+                            Freeze Protection</a> has the reasoning.
                         </p>
                     </div>
                 </details>
@@ -3625,9 +3650,15 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
         //     because a discharge probe in still air reads the zone;
         //   • HEATING is proportional, not staged: (heating-setpoint −
         //     space-temp) through a gain into a limit block clamped 0…100,
-        //     then gated on proof the same way. A modulating valve is worth
-        //     watching precisely because it sits somewhere other than fully
-        //     open or fully shut.
+        //     then selected on the same proof. With proof the loop drives
+        //     the valve; without it the valve does NOT simply shut — the
+        //     COLD-WEATHER HOLD takes over: oat below the Hold OAT constant
+        //     puts the valve at the Hold Pos constant, and only at or above
+        //     Hold OAT does it go to zero. A fully shut valve on a cold coil
+        //     with no air moving is the greater hazard; the airflow-proof
+        //     fold on this page says so and links the freeze lesson. A
+        //     modulating valve is worth watching precisely because it sits
+        //     somewhere other than fully open or fully shut.
         //
         // WHAT THE LOW-LIMITS SHEET ADDS — two winter protections in
         // series, owner's field architecture (2026-08-02):
@@ -3679,10 +3710,11 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
         //     last keeps the starter's tail readable on both sheets.
         //     On the VALVE chain the trip select is DOWNSTREAM of the
         //     proof select — reversed, and load-bearing: a trip stops the
-        //     fan, proof drops, and hwsel falls to zero; if proof had the
-        //     last word the protection would CLOSE the valve on the coldest
-        //     coil of the year. Trip wins: valve open, no airflow, water
-        //     moving.
+        //     fan, proof drops, and hwsel falls to its no-proof value —
+        //     zero, or the cold-weather hold's Hold Pos below Hold OAT; if
+        //     proof had the last word the protection would leave the valve
+        //     shut, or only part open, on the coldest coil of the year.
+        //     Trip wins: valve fully open, no airflow, water moving.
         //
         // Layout: the FCU's candidate-A grid — 175px column pitch
         // (x = 20 + 175·col), one column per link of the longest dependency
@@ -3842,6 +3874,30 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
                     // it feeds.
                     { id: 'dmpout',           type: 'select', x: 1245, y: 470, name: 'Fan Sts Chk' },
                     { id: 'oa-damper',        type: 'ao',    x: 1420, y: 470 },
+
+                    // ── cold-weather valve hold · a band under columns 0-4, on
+                    //    the same rows on both sheets ──
+                    // Without proof hwsel reads IN0, which is Hold Sel: Hold Pos
+                    // while oat is below Hold OAT, 0% Pos otherwise. So with no
+                    // proof on a cold day hwsel asks for a part-open valve, not
+                    // a shut one. Each hold block sits below every other block in
+                    // its column, and the canvas grew to take them, because the
+                    // low-limits sheet had no free slot for the chain without
+                    // moving existing blocks; the starter carries it on the same
+                    // rows, so it is in one place on both sheets. The routing
+                    // fixes two of its columns: Hold OK sits in column 1 because
+                    // Heat Error stands in oat's out row there, so oat reaches no
+                    // column past it; Hold Sel sits in column 4 because a wire
+                    // into hwsel.IN0 from any column further left runs through
+                    // Heat Clamp. 0% Pos is Hold Sel's own zero reference: the
+                    // sheet's 0% stands in Hold Sel's column and cannot feed it.
+                    // 0% Pos's drop to Hold Sel crosses the Hold OK wire, as any
+                    // constant above that wire in column 3 has to.
+                    { id: 'holdoat',          type: 'const', x: 20,   y: 985, params: { value: 35 }, name: 'Hold OAT' },
+                    { id: 'holdok',           type: 'lt',    x: 195,  y: 968, name: 'Hold OK' },
+                    { id: 'holdzero',         type: 'const', x: 545,  y: 924, params: { value: 0 }, name: '0% Pos' },
+                    { id: 'holdpos',          type: 'const', x: 545,  y: 1014, params: { value: 20 }, name: 'Hold Pos' },
+                    { id: 'holdsel',          type: 'select', x: 720, y: 968, name: 'Hold Sel' },
                 ],
                 wires: [
                     // cooling staging — the setpoint is the CUT-OUT
@@ -3868,15 +3924,23 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
                     { from: ['fan-status', 'O'],       to: ['y2gate', 'B'] },
                     { from: ['y1gate', 'Q'],           to: ['y1', 'IN'] },
                     { from: ['y2gate', 'Q'],           to: ['y2', 'IN'] },
-                    // proportional heating, interlocked on the same proof
+                    // proportional heating, selected on the same proof — with
+                    // no proof hwsel passes the cold-weather hold below
                     { from: ['heating-setpoint', 'O'], to: ['heaterr', 'A'] },
                     { from: ['space-temp', 'O'],       to: ['heaterr', 'B'] },
                     { from: ['heaterr', 'O'],          to: ['heatraw', 'A'] },
                     { from: ['gain', 'O'],             to: ['heatraw', 'B'] },
                     { from: ['heatraw', 'O'],          to: ['heatlim', 'IN'] },
                     { from: ['fan-status', 'O'],       to: ['hwsel', 'SEL'] },
-                    { from: ['zero', 'O'],             to: ['hwsel', 'IN0'] },
+                    { from: ['holdsel', 'O'],          to: ['hwsel', 'IN0'] },
                     { from: ['heatlim', 'O'],          to: ['hwsel', 'IN1'] },
+                    // cold-weather hold: hwsel's no-proof input is Hold Pos
+                    // while oat is below Hold OAT, 0% Pos otherwise
+                    { from: ['oat', 'O'],              to: ['holdok', 'A'] },
+                    { from: ['holdoat', 'O'],          to: ['holdok', 'B'] },
+                    { from: ['holdok', 'Q'],           to: ['holdsel', 'SEL'] },
+                    { from: ['holdzero', 'O'],         to: ['holdsel', 'IN0'] },
+                    { from: ['holdpos', 'O'],          to: ['holdsel', 'IN1'] },
                     { from: ['hwsel', 'O'],            to: ['hw-valve', 'IN'] },
                     // fan — enabled on occupancy, constant volume
                     { from: ['occ', 'O'],              to: ['fan-enable', 'IN'] },
@@ -4075,9 +4139,10 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
                     //    the zero hauls crossing this column's bottom band)
                     //    and the valve's trip select. hwtrip sits DOWNSTREAM
                     //    of hwsel: a trip stops the fan and drops proof, and
-                    //    the valve must open anyway — trip has the last
-                    //    word, or the protection closes the valve on the
-                    //    coldest coil of the year. ──
+                    //    the valve must open fully anyway — trip has the
+                    //    last word, or the protection leaves the valve at
+                    //    hwsel's no-proof value, shut or at most Hold Pos,
+                    //    on the coldest coil of the year. ──
                     { id: 'hwtrip',           type: 'select', x: 1070, y: 338, name: 'Trip HW Vlv' },
                     { id: 'dmpsel',           type: 'select', x: 1070, y: 560, name: 'Econ Dmpr' },
 
@@ -4103,6 +4168,30 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
                     { id: 'dmptrip',          type: 'select', x: 1420, y: 865, name: 'Trip Dmpr' },
                     { id: 'dmpout',           type: 'select', x: 1595, y: 470, name: 'Fan Sts Chk' },
                     { id: 'oa-damper',        type: 'ao',    x: 1770, y: 470 },
+
+                    // ── cold-weather valve hold · a band under columns 0-4, on
+                    //    the same rows on both sheets ──
+                    // Without proof hwsel reads IN0, which is Hold Sel: Hold Pos
+                    // while oat is below Hold OAT, 0% Pos otherwise. So with no
+                    // proof on a cold day hwsel asks for a part-open valve, not
+                    // a shut one. Each hold block sits below every other block in
+                    // its column, and the canvas grew to take them, because the
+                    // low-limits sheet had no free slot for the chain without
+                    // moving existing blocks; the starter carries it on the same
+                    // rows, so it is in one place on both sheets. The routing
+                    // fixes two of its columns: Hold OK sits in column 1 because
+                    // Heat Error stands in oat's out row there, so oat reaches no
+                    // column past it; Hold Sel sits in column 4 because a wire
+                    // into hwsel.IN0 from any column further left runs through
+                    // Heat Clamp. 0% Pos is Hold Sel's own zero reference: the
+                    // sheet's 0% stands in Hold Sel's column and cannot feed it.
+                    // 0% Pos's drop to Hold Sel crosses the Hold OK wire, as any
+                    // constant above that wire in column 3 has to.
+                    { id: 'holdoat',          type: 'const', x: 20,   y: 985, params: { value: 35 }, name: 'Hold OAT' },
+                    { id: 'holdok',           type: 'lt',    x: 195,  y: 968, name: 'Hold OK' },
+                    { id: 'holdzero',         type: 'const', x: 545,  y: 924, params: { value: 0 }, name: '0% Pos' },
+                    { id: 'holdpos',          type: 'const', x: 545,  y: 1014, params: { value: 20 }, name: 'Hold Pos' },
+                    { id: 'holdsel',          type: 'select', x: 720, y: 968, name: 'Hold Sel' },
                 ],
                 wires: [
                     // cooling staging — identical to the starter
@@ -4131,17 +4220,25 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
                     { from: ['fan-status', 'O'],       to: ['y2gate', 'B'] },
                     { from: ['y1gate', 'Q'],           to: ['y1', 'IN'] },
                     { from: ['y2gate', 'Q'],           to: ['y2', 'IN'] },
-                    // proportional heating, proof-interlocked, then the
-                    // trip select LAST so a trip opens the valve even with
-                    // the proof gone
+                    // proportional heating, selected on proof (with no proof
+                    // hwsel passes the cold-weather hold below), then the
+                    // trip select LAST so a trip opens the valve fully even
+                    // with the proof gone
                     { from: ['heating-setpoint', 'O'], to: ['heaterr', 'A'] },
                     { from: ['space-temp', 'O'],       to: ['heaterr', 'B'] },
                     { from: ['heaterr', 'O'],          to: ['heatraw', 'A'] },
                     { from: ['gain', 'O'],             to: ['heatraw', 'B'] },
                     { from: ['heatraw', 'O'],          to: ['heatlim', 'IN'] },
                     { from: ['fan-status', 'O'],       to: ['hwsel', 'SEL'] },
-                    { from: ['zero', 'O'],             to: ['hwsel', 'IN0'] },
+                    { from: ['holdsel', 'O'],          to: ['hwsel', 'IN0'] },
                     { from: ['heatlim', 'O'],          to: ['hwsel', 'IN1'] },
+                    // cold-weather hold: hwsel's no-proof input is Hold Pos
+                    // while oat is below Hold OAT, 0% Pos otherwise
+                    { from: ['oat', 'O'],              to: ['holdok', 'A'] },
+                    { from: ['holdoat', 'O'],          to: ['holdok', 'B'] },
+                    { from: ['holdok', 'Q'],           to: ['holdsel', 'SEL'] },
+                    { from: ['holdzero', 'O'],         to: ['holdsel', 'IN0'] },
+                    { from: ['holdpos', 'O'],          to: ['holdsel', 'IN1'] },
                     { from: ['llsok', 'Q'],            to: ['hwtrip', 'SEL'] },
                     { from: ['full-open', 'O'],        to: ['hwtrip', 'IN0'] },
                     { from: ['hwsel', 'O'],            to: ['hwtrip', 'IN1'] },
@@ -4199,9 +4296,11 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
             // Canvas bounds for the sheets above. WIDTH is the low-limits
             // sheet's 11 columns at the 175px pitch (last column left edge
             // 1770 + a 136 block width + the 20px left margin); the starter
-            // uses 9 of them. HEIGHT is unchanged at 980 — the low-limits
-            // relayout tucked its additions into the starter's own vertical
-            // envelope (lowest bottom 971.5, the trip select).
+            // uses 9 of them. HEIGHT grew 980 → 1095 for the cold-weather
+            // valve hold: its five blocks sit in a band under columns 0-4,
+            // on the same rows on both sheets, because the low-limits sheet
+            // had no free slot for the chain without moving existing
+            // blocks. No existing block moved on either sheet.
             // Lives beside the program literals because the sheet layouts
             // and the canvas they were authored to move together. The pane
             // scrolls, so a big sheet costs scrolling rather than clipping
@@ -4211,7 +4310,7 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
             // 1576 → 1926 for the two extra damper-tail columns; the idle
             // profiler measured the Wiresheet row before/after and the fps
             // delta is recorded in the low-limits PR body.
-            canvasSize: { w: 1926, h: 980 },
+            canvasSize: { w: 1926, h: 1095 },
         }));
     })();
 </script>
