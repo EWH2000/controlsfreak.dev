@@ -123,8 +123,9 @@ Calculators, converters, and lookups — open one, get an answer.
   transaction — segmentation, TSM timeout, APDU-too-long). Four
   reference tables (8 classes, 226 codes, 11 reject and 12 abort
   reasons) share one filter; every value is click-to-copy. Enums are
-  imported by script; the field-common descriptions are hand-authored
-  and were adversarially cross-checked for accuracy.
+  imported by script; the field-common descriptions are kept in a data
+  file in this repo (`html/_data/bacnetErrorNotes.js`) and were
+  adversarially cross-checked for accuracy.
 - **BACnet Priority Array** — the command stack behind every
   commandable point, made interactive: type a value into any of the 16
   priority slots, or press **×** to write NULL and release one, and
@@ -1146,10 +1147,11 @@ from now will still run it.
   `FlowEngine` that page IIFEs reach for by name). Most pages
   load them per-page with `<script src="/scripts/xxx.js"></script>`
   before the inline `<script>`; `theme.js`, `units.js`, `search.js`,
-  `nav-menu.js`, `flow-engine.js`, `schematic-bg.js`, and
-  `fullscreen-toggle.js` are loaded site-wide by the layout (theme +
-  units toggles, command palette, nav dropdowns + mobile hamburger,
-  gutter art, fullscreen — all on every page).
+  `nav-menu.js`, `flow-engine.js`, `schematic-bg.js`,
+  `fullscreen-toggle.js`, and `details-print.js` are loaded site-wide
+  by the layout (theme + units toggles, command palette, nav dropdowns
+  + mobile hamburger, gutter art, fullscreen, disclosures printed open
+  — all on every page).
   - `pid-engine.js` — FOPDT process model + PID controller with
     conditional-integration anti-windup. Runs the three PID Basics
     mini-sims and the PID Tuning Helper's step-from-rest figures,
@@ -1166,6 +1168,11 @@ from now will still run it.
     day's load and schedule, the driver that steps the tuner's loop
     through it, the one-minute log and report, and the painter for
     the day's trend.
+  - `pid-season.js` — the PID Tuning Helper's Summer / Winter switch:
+    what each equipment's loop is in each season, the action it is
+    labelled with, the water its picture carries, and the display
+    transform the summer 2-way valve needs. The engine is not told
+    about seasons.
   - `psychro-engine.js` — the psychrometric property core (dry-bulb /
     wet-bulb / RH / dew point / enthalpy at altitude) behind the
     chart tool, air-mixing, coil-sizing, dew-point,
@@ -1198,6 +1205,26 @@ from now will still run it.
     since a top-level `const` isn't a window property.
   - `fbe-engine.js` — function-block catalog + per-tick evaluator
     behind the Function-Block Editor simulator.
+  - `fbe-editor.js` — the Function-Block Editor's DOM / canvas /
+    interaction layer (`window.FBEEditor`), whose `createEditor()`
+    builds one editor on a caller's DOM nodes. The editor page and
+    both DDC Workbench pages load it.
+  - `ddcw-shell.js` — the unit-agnostic half of a DDC Workbench page:
+    the tabs, the statusbar, the off-program window, the per-actuator
+    priority-array command store and the lazy Function-Block Editor
+    mount. One host tick drives the program scan, arbitration, the
+    unit's physics and the paint.
+  - `ddcw-ahu-unit.js` — the air handler unit for the DDC Workbench:
+    a single-zone constant-volume AHU with two stages of DX cooling,
+    a modulating hot-water heating coil and a dry-bulb economizer.
+  - `ddcw-fcu-unit.js` — the DX fan coil unit for the DDC Workbench:
+    its physics, point list, graphic and hand controls, which the
+    shell reaches only through the unit contract.
+  - `ddcw-session.js` — the workbench's per-tab session persistence
+    in `sessionStorage`; the shell boots through it.
+  - `point-arbitration.js` — a BACnet-style 16-slot priority array
+    (`window.PriorityArray`), where the lowest-numbered non-null slot
+    wins; the command-arbitration core both workbench pages load.
   - `wiring-engine.js` — pure circuit solver behind the Controller
     Wiring Simulator: union-find the wired terminals into nets,
     classify them HOT / COM off the transformer, then walk each field
@@ -1224,6 +1251,13 @@ from now will still run it.
     hamburger (`window.NavMenu`); the
     dropdown link lists are generated at build time from per-section
     collections.
+  - `details-print.js` — every `<details>` prints open: it opens each
+    closed one on `beforeprint` and closes exactly those again on
+    `afterprint`.
+  - `gloss.js` — the runtime for inline term glosses. No page loads
+    it by hand: the build's `gloss` transform injects it, with the
+    glosses' panels, on the pages that carry a trigger. The
+    definitions live in `html/_data/glossary.js`.
   - `units.js` + `ui.js` — the site-wide US/metric display toggle
     (`data-us`/`data-metric` spans + `Units.display` helpers) and
     the small shared UI helpers (tab switching, copy buttons).
@@ -1238,6 +1272,27 @@ from now will still run it.
     T/F / spot-the-gotcha / numeric question types. Best score
     persists to `localStorage` under
     `cf_quiz_<slug>_{best,best_total,best_time_ms,attempts,last_iso}`.
+  - `trend-capacity-engine.js` — the arithmetic behind the Trend
+    Capacity Planner: how many days of history a set of trend logs
+    holds, and what capacity or logging interval would hold a target
+    number of days.
+  - `bacnet-addressing-engine.js` — the checks behind the BACnet
+    Addressing Planner: reads a pasted device list (name, device
+    instance, network number, MAC address) and reports in words what
+    the checks find.
+  - `bus-isolation-engine.js` — the rules of the find-the-fault game
+    on the Bus Section Isolation lesson: one made-up floor, one MS/TP
+    trunk, one fault per job.
+  - `network-isolation-engine.js` — the rules of Find a Fault's
+    Levels 1 to 3: one made-up building with one router, three MS/TP
+    trunks and two IP runs, six calls a shift, one fault a call.
+    Modelled on `bus-isolation-engine.js`.
+  - `network-trace-engine.js` — Find a Fault's Level 4, "Trace it
+    out": six calls at six made-up depots, each trunk with one break
+    and no drawing of the wire. It loads after
+    `network-isolation-engine.js` and is a facade over it
+    (`window.NetworkTrace`): Level 4 is handled here and Levels 1 to 3
+    pass straight through.
 - **Worker** at `src/worker.js` — ES-module Worker. Validates
   the contact form, drops honeypot submissions silently, verifies
   Turnstile, and sends via Resend. Falls through to
