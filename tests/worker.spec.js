@@ -8,13 +8,21 @@
 // of the parked honeypot item (codebase-issues #20 bullet 5).
 
 const { test, expect } = require('@playwright/test');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const WORKER_PATH = path.join(__dirname, '..', 'src', 'worker.js');
+const REPO_PKG = path.join(__dirname, '..', 'package.json');
 const ORIGIN = 'https://controlsfreak.dev';
+// The version the Worker compares a `?v=` against, read from the same
+// package.json the build and the Worker read — never typed in here, so a
+// version bump can't strand it.
+const REAL_VERSION = JSON.parse(fs.readFileSync(REPO_PKG, 'utf8')).version;
+// The worker's one package.json import, matched as a whole line.
+const PKG_IMPORT_RE = /^import pkg from "\.\.\/package\.json" with \{ type: "json" \};$/gm;
 
 test('every LEGACY_TOOL_REDIRECTS target resolves under _site/ (#45)', () => {
     const src = fs.readFileSync(WORKER_PATH, 'utf8');
@@ -26,17 +34,39 @@ test('every LEGACY_TOOL_REDIRECTS target resolves under _site/ (#45)', () => {
     }
 });
 
-async function loadWorker() {
-    // The repo is a CommonJS package, so Node refuses to import() the
-    // ES-module worker by its .js path — copy it to a temp .mjs first.
+async function loadWorker(pkgPath = REPO_PKG) {
+    // package.json declares no "type", so Node reads a .js file as
+    // CommonJS. Node 22 still import()s the worker by its .js path, but
+    // only by re-parsing it as an ES module once the CommonJS parse
+    // fails, and it prints a MODULE_TYPELESS_PACKAGE_JSON warning when it
+    // does. A copy with a .mjs extension is an ES module by its name, so
+    // the worker is copied to a temp .mjs first.
+    // In the OS temp folder the worker's `../package.json` import would
+    // not resolve, so that one import is rewritten to the absolute file:
+    // URL of `pkgPath` — the repo's package.json unless a test passes a
+    // scratch one. The rewrite throws unless it finds exactly one import
+    // to change.
     // The dynamic-import cache makes repeat calls within a run cheap.
-    // Name the temp file per-process: fullyParallel runs this spec across
+    // Node caches a module by URL, so the temp file's name carries a hash
+    // of `pkgPath`: two package files get two modules, not one.
+    // Name the temp file per-process too: fullyParallel runs this spec across
     // several worker processes, and fs.writeFileSync isn't atomic, so a
     // shared fixed path let one process import() a half-written module
     // (undefined .default → "Cannot read properties of undefined") — one
     // mechanism behind the "one random full-suite failure" flake (#151).
-    const tmp = path.join(os.tmpdir(), `cf-worker-under-test-${process.pid}.mjs`);
-    fs.writeFileSync(tmp, fs.readFileSync(WORKER_PATH));
+    const src = fs.readFileSync(WORKER_PATH, 'utf8');
+    const found = [...src.matchAll(PKG_IMPORT_RE)].length;
+    if (found !== 1) {
+        throw new Error(
+            `loadWorker: expected exactly 1 line \`import pkg from "../package.json" ` +
+            `with { type: "json" };\` in src/worker.js, found ${found}`);
+    }
+    const pkgUrl = pathToFileURL(pkgPath).href;
+    const rewritten = src.replace(PKG_IMPORT_RE,
+        () => `import pkg from ${JSON.stringify(pkgUrl)} with { type: "json" };`);
+    const tag = crypto.createHash('sha1').update(pkgPath).digest('hex').slice(0, 10);
+    const tmp = path.join(os.tmpdir(), `cf-worker-under-test-${process.pid}-${tag}.mjs`);
+    fs.writeFileSync(tmp, rewritten);
     return (await import(pathToFileURL(tmp).href)).default;
 }
 
@@ -69,7 +99,7 @@ test('a 304 from ASSETS keeps the immutable header on a fingerprinted path (#132
     // request for a fingerprinted asset with a 304 (Not Modified), whose
     // .ok is false — the worker must still re-apply the long-lived header.
     const env = { ...stubEnv(), ASSETS: { fetch: () => new Response(null, { status: 304 }) } };
-    const res = await worker.fetch(new Request(ORIGIN + '/scripts/units.js?v=9.9.9'), env);
+    const res = await worker.fetch(new Request(ORIGIN + `/scripts/units.js?v=${REAL_VERSION}`), env);
     expect(res.status).toBe(304);
     expect(res.headers.get('cache-control')).toContain('immutable');
     // A 304 on an UNversioned path stays on the revalidate default (no header
@@ -166,19 +196,20 @@ test('absent Content-Length is rejected (MAX_BODY hardening)', async () => {
     expect(res.status).toBe(411);
 });
 
-// codebase-issues #84: long-lived asset caching. Fonts are immutable
-// by name; everything else is immutable only when the request carries
-// the ?v= the templates append — unversioned stays on the safe
-// revalidate default, and HTML is never touched.
-test('asset cache-control: fonts always, ?v= opt-in, HTML never', async () => {
+// codebase-issues #84 and #373: long-lived asset caching. Fonts are
+// immutable by name. /scripts/*, /styles.css and /assets/* are immutable
+// only when the request's `v` equals the version this Worker was built
+// with (package.json's) — no `v` stays on the safe revalidate default,
+// and HTML is never touched.
+test('asset cache-control: fonts always, this build\'s ?v= only, HTML never', async () => {
     const worker = await loadWorker();
     const get = async (path) => {
         const res = await worker.fetch(new Request(ORIGIN + path), stubEnv());
         return res.headers.get('cache-control');
     };
     expect(await get('/assets/fonts/overpass-latin-var.woff2')).toContain('immutable');
-    expect(await get('/scripts/units.js?v=3.11.1')).toContain('immutable');
-    expect(await get('/styles.css?v=3.11.1')).toContain('immutable');
+    expect(await get(`/scripts/units.js?v=${REAL_VERSION}`)).toContain('immutable');
+    expect(await get(`/styles.css?v=${REAL_VERSION}`)).toContain('immutable');
     expect(await get('/scripts/units.js')).toBeNull();         // stub sets none; worker must not add
     expect(await get('/tools/signal-scaling.html?v=1')).toBeNull(); // html never fingerprinted
     expect(await get('/')).toBeNull();
