@@ -6742,7 +6742,7 @@ below this line. (Recorded 2026-08-09 after a handoff-verification
 round found open entries — #262, #266, #274, #275 — being classified
 as addressed by readers reasoning from the section header.)
 
-### 185. Quiz `snippet` path: one-way invariant publishes content the page never renders *(2026-07-19; authored-bank exposure CLOSED 2026-08-20 — blocking spec check; engine-side asymmetry remains as defense-in-depth debt, addendum below)* *(partially addressed 2026-08-20 — engine-side asymmetry still open)*
+### 185. Quiz `snippet` path: one-way invariant publishes content the page never renders *(2026-07-19; authored-bank exposure CLOSED 2026-08-20 — blocking spec check; the engine-side asymmetry was left as defense-in-depth debt, addendum below)* *(resolved 2026-12-20 · PR #750)*
 
 Found by the Lane C review during PR #404 (`figure` field), deliberately
 left unfixed there to keep that PR's scope on the new field.
@@ -6792,6 +6792,11 @@ original mechanism — if an engine-touching lane ever opens (#228 /
 completion. Anti-vacuity was probed before commit: a synthetic
 `snippet` on an `mcq` fails the new check with the #185 message; the
 untouched 41 banks pass.
+
+*(Resolved 2026-12-20, PR #750.)* The mount validator now refuses a
+`snippet` on any type but a `gotcha`, so the invariant holds in both
+directions in the engine as well as in the bank spec. No bank carried
+one.
 
 ---
 
@@ -9457,7 +9462,7 @@ prohibited) are itemised in
 `textContent` rewritten unguarded at 10 Hz (item 18) — shipped with (a)
 above; see there for why it could not wait.
 
-### 228. Engineering math is re-implemented per page — air mixing carries three disagreeing forms and no shared helper exists *(noticed 2026-07-27, owner direction — scheduled separately, not this arc)* *(ruled 2026-10-06 — the design note's §6 defaults accepted; execution lane pending, `docs/engine-standardization.md` §4)* *(partially addressed 2026-10-06 · PR #651 step 0, PR #652 step 1, both merged 2026-11-26; steps 2+ pending)*
+### 228. Engineering math is re-implemented per page — air mixing carries three disagreeing forms and no shared helper exists *(noticed 2026-07-27, owner direction — scheduled separately, not this arc)* *(ruled 2026-10-06 — the design note's §6 defaults accepted; execution lane pending, `docs/engine-standardization.md` §4)* *(partially addressed 2026-10-06 · PR #651 step 0, PR #652 step 1, both merged 2026-11-26; PR #747 step 2, merged 2026-12-20; PR #748 the naming comments of steps 4 and 5; steps 3 and 6 pending)*
 
 Owner direction, 2026-07-27: *"The air mixing disagreeing seems like an
 issue I'd like to fix, with all these things using it, it may be good to
@@ -9802,6 +9807,18 @@ tabs of `tools/air-mixing.html` call `mixAir`, and its code passed two
 blind reviews. It is held on a question to the owner (rulings section
 65). Its readers also found a seam in the engine's wet-bulb solve that
 is on `main` today: #397.
+
+*(2026-12-20, later: step 2 is merged, PR #747, v3.99.8.)* The owner
+said to go ahead (rulings section 66). Both tabs of
+`tools/air-mixing.html` mix through `mixAir`, so a mix that fogs prints
+the engine's re-solved state. What its builder and readers left is in
+#398. The wet-bulb seam (#397) is not changed by it. Step 3 and the
+steps after it are not started.
+
+*(2026-12-20, PR #748: the naming comments of steps 4 and 5 are in.)*
+`coil-freeze-risk.html` and the air-handlers lesson widget each say in
+a comment that their blend does not call `Psychro.mixAir`, and why.
+Steps 3 and 6 of the design note stand.
 
 ### 229. `#fcu-ovr-state` is a live region rewritten on every 10 Hz host tick *(noticed 2026-07-27; the AHU's twin shipped guarded 2026-07-30 — **RESOLVED 2026-08-09 · PR #493**, COV announcer per the owner-decision note; closing record at the end)*
 
@@ -16175,7 +16192,7 @@ needed for `modbus-decoding`: every spec that needs the keyed choice
 finds it by `data-correct`. Trimming over-long keys is still bank by bank
 (#342). Closed.
 
-### 336. `Psychro.buildState` has no finite/positive-`P` guard, so a bad pressure is reported as "at or above the boiling point" *(noticed 2026-10-06, #228 step 0 verifier; pre-existing, LOW)*
+### 336. `Psychro.buildState` has no finite/positive-`P` guard, so a bad pressure is reported as "at or above the boiling point" *(noticed 2026-10-06, #228 step 0 verifier; pre-existing, LOW)* *(resolved 2026-12-20 · PR #747)*
 
 `html/scripts/psychro-engine.js` `buildState(tdb, W, P)` (`~:218`) takes
 `P` positionally and never validates it, while `solveState` does
@@ -16189,7 +16206,6 @@ default check and reaches the kernel. No page hits it today (every
 caller `parseFloat`s its inputs first). **Fix shape:** one guard at the
 top of `buildState` returning the engine's "Enter numeric values" shape;
 a spec line in `psychro-engine.spec.js`. Shared script → owner merges.
-Open.
 
 *(2026-11-26: #651 merged with this behaviour as built — a missing
 pressure defaults to the readings' own and an engine error passes
@@ -16198,6 +16214,17 @@ is still wanted. Its merge is no longer the owner's — rulings §20.1.)*
 
 *(2026-12-20: the guard is built on the unpushed air-mixing branch,
 step 2 of #228, and is not merged. Rulings section 65 says why.)*
+
+**Resolved (2026-12-20, PR #747).** `buildState` opens with
+`solveState`'s guard and returns "Enter numeric values." for a
+non-finite dry-bulb or humidity ratio, or a pressure that is not a
+finite positive number. `mixAir` and `mixFraction` refuse such a
+pressure too, given or defaulted, and read a share, the target and a
+given pressure through one coercion that refuses a blank string, null
+or a boolean. `tests/psychro-engine.spec.js` and
+`tests/psychro-mixair.spec.js` carry a test for each refusal. Left as
+it is, and said in the engine's comment: `buildState` coerces the way
+`solveState` does, so a pressure of `true` or `'14.7'` passes it.
 
 ### 337. `building-pressure.html`'s "Not the same pressure" callout has no `id`, so the new bank question links its parent section *(noticed 2026-10-06, Batch B building-pressure lane; #314 family, log-and-fix-opportunistically)* *(scheduled 2026-11-26 — the freeze-season loose-ends run)* *(addressed 2026-11-27 · PR #665, merged)*
 
@@ -16227,6 +16254,9 @@ numbers are as merged and will drift.
   fail — a mutation that breaks the default leaves it green; an empty
   string coerces through `Number('')` to 0; an explicit bad `P` is not
   validated (the #336 family).
+  *(Fixed 2026-12-20, PR #747: the test now uses a mix that fogs, so
+  breaking either pressure default fails it; a blank target is
+  refused; a bad pressure is refused, #336.)*
 - **`tests/link-integrity.spec.js`'s `ID_RE` reads HTML comments.**
   `pid-basics.html` carries a comment that spells
   `id="pid-on-a-wiresheet"` two lines above the element that owns it,
@@ -16240,6 +16270,9 @@ numbers are as merged and will drift.
   comment near the filter-rack markup; `tests/psychro-mixair.spec.js`
   still cites the psych chart's inline form by line as "the INLINE page
   form today".
+  *(2026-12-20, PR #748: the `vav-systems.html` comment now gives the
+  script's thresholds, and the `ddc-workbench.html` comment is
+  corrected. The spec comment had already been corrected.)*
 - **FAQ JSON-LD doubles a true/false verdict.** A `tf` explanation that
   opens "False." is published after an answer that already says False
   (house-wide, from how `buildAnswerText` in `.eleventy.js` builds the
@@ -16510,6 +16543,23 @@ that showed a time now read "> 40 min". (3) is a question to the owner
 retitled *the settling read-out shows a time only if the loop keeps it
 through the run-on, and a pinned tuning leaves later*.
 
+*(Update, 2026-12-20, PR #749.)* `pidSettleHeld` is gone; both pages
+read the step through `pidStepRead`, which makes the same run. Point (3)
+is built to the owner's picks (rulings section 66). Settling Time reads
+a time where one was shown before; "never" with Gain or Reset at 0; ">
+window" where the process is inside the band through the last of the ten
+extra windows; and ">> window" where it is not. Steady-State Error reads
+a figure only where the read finds the step at rest, "≈ 0" beside a kept
+time, and "N/A" otherwise. So the reheat coil at 3 / 7 / 0.25, which the
+update above gives as "> 10 min", now reads ">> 10 min", and on the
+third mini-sim's Slow chip the positions that read "> 40 min" now read
+">> 40 min" or "> 40 min". The lesson's first mini-sim keeps its figure
+at every position; its second reads "≈ 0", a figure or "N/A". The read
+is a bound in both directions, and the engine spec pins a tuning on each
+side. Of the four points: (1) and (4) stand as the update above leaves
+them; (2) and (3) are done. What the build and its reviews noticed and
+left is in #400.
+
 Open, LOW.
 
 ### 341. Quiz snippets wider than about 33 characters run off a phone screen *(noticed 2026-11-27, rendering PR #662's question at 375 px)* *(marker shipped 2026-11-28 · PR #680; the hand re-wrap is open)*
@@ -16607,6 +16657,7 @@ and took the two items marked below; #341 moved to the six-bank run.)*
   (~:1183) says the low-limit stat is "very often" not wired back; the
   owner's word is "sometimes" (rulings §23), and the page and the unit
   script now say so.
+  *(The test comment: fixed 2026-12-20, PR #748.)*
 - **The glossary's freeze stat entry says a trip is "closing dampers"**
   without saying which; the freeze lesson now names the outdoor and
   exhaust dampers. Match it when that entry is next touched.
@@ -16650,6 +16701,10 @@ six-bank run. Two smaller items from the same lane: the engine's
 with `setAttribute`; the helper is unchanged); and a reveal-panel
 locator on `.quiz-reveal-right` can now match two paragraphs, because
 the read line reuses that class. Open, LOW.
+
+*(2026-12-20, PR #750: `el()` now sets `inputmode`, `autocomplete`,
+`autocapitalize` and `spellcheck` as attributes, and the number box
+passes them through it. The locator item is unchanged.)*
 
 *(2026-11-28 · PR #680: the cascade is fixed. The five paragraph
 rules are element-qualified (`p.quiz-progress-text`,
@@ -16834,6 +16889,9 @@ a must-fix):
   puts a hover-styled control's selector in the consolidated block of
   `styles.css`. (Its page-local touch-target floor is what the
   convention asks of widget internals.)
+  *(2026-12-20, PR #748: `CLAUDE.md`'s focus bullet now says some pages
+  keep a page-local rule for their own widget internals. The page is
+  unchanged.)*
 - Light theme: `--text-dim` on `--surface-3` computes to 4.60:1 by a
   reviewer's arithmetic, close to the 4.5:1 floor. On this page that
   pair was measured only by the page's own spec while the page was
@@ -16894,6 +16952,9 @@ a must-fix):
   filled with `replaceChildren` (since PR #677), the only use of that
   method on the site: it needs a browser from 2020 or later, and
   there is no fallback.
+  *(The focus ring: fixed 2026-12-20, PR #750; at phone width it is
+  drawn over the trunk line. The other points of this bullet are
+  unchanged.)*
 - From the floor plan, the styles and their tests: the narrow plan is
   the default and the wide plan overrides it above 700px, so four
   reset rules undo the narrow per-room rules at wide widths. A test
@@ -16941,6 +17002,11 @@ a must-fix):
   did not name BACnet vs Modbus either). `CLAUDE.md`'s count of
   distinct descriptions was stale and was re-derived by the builder
   (140); it counts an open-ended set and will drift again.
+  *(The publication date: fixed 2026-12-20, PR #750. An optional
+  `published` frontmatter key overrides the first-commit date in a
+  lesson's structured data, and this lesson sets it to the day it was
+  listed.)*
+  *(The count: removed from `CLAUDE.md` 2026-12-20, PR #748.)*
 
 Open for the review leftovers only. The launch is done.
 
@@ -16951,7 +17017,7 @@ takes every device offline. The rest of the step's wording is unchanged.
 How a reader with no layout tells which edge of the dead section is the
 trunk's end was not put to him and is not added.
 
-### 346. Lesson-card titles are cut short on the Education landing at the wide four-column width *(measured 2026-11-28 by the launch builder, PR #679; LOW)*
+### 346. Lesson-card titles are cut short on the Education landing at the wide four-column width *(measured 2026-11-28 by the launch builder, PR #679; LOW)* *(deferred 2026-12-20 — left as it is until the redesign, at the owner's word)*
 
 `CLAUDE.md` asks for a `titleShort` that fits one line at the
 four-column 1920px breakpoint, because the titlebar clips with an
@@ -16978,6 +17044,36 @@ fix shape is unchanged, and it is offered on the board's menu.
 *2026-11-30, later.* The owner put it off: "leave the bus section
 iso card as is for now, we'll batch fix later on" (rulings §33).
 Open, LOW, waiting for that batch.
+
+*2026-12-20.* The batch came (rulings section 61, D1). Every landing
+was measured and three looks were put to the owner as pictures. He
+left the title bars as they are: a visual redesign is planned after
+the clean-up and may change the card altogether (rulings section 66).
+What the study found, kept here so it is not done twice:
+
+- Measured in Chromium, dark theme, with the "All" chip: 205 title
+  bars on ten pages. At 1280 px and wider (one layout: the main column
+  stops at 1120 px and a card is 252 px wide) 69 are drawn with an
+  ellipsis, 26 of Education's 42 among them. At 1072 px and at 816 px,
+  the narrowest four-column and three-column widths, 108 are cut. At
+  390 px none is.
+- Look 1, let the title wrap: none is cut at any width measured. 69
+  titles take a second line at 1280 px and wider, and a card under a
+  two-line title starts its text 13 px lower than its neighbours.
+- Look 2, smaller type: at 0.50rem 7 are still cut at 1280 px and
+  wider. 0.44rem, about 7 px, is the largest size that cuts none
+  there.
+- Look 3, drop the section word and its "::" from the bar: none is cut
+  at any width measured and every title stays on one line. The
+  tightest, BUS SECTION ISOLATION, has about 6 px to spare at 1072 and
+  816 px.
+- Not measured: the light theme, other browsers and system fonts, chip
+  states other than All, and the two-column band. Fourteen more titles
+  fit with 0.02 px or less to spare, so another machine's fonts can
+  change the count.
+
+The pictures and the fuller notes are kept with the notes for the
+redesign, outside the repository. Deferred, LOW.
 
 ### 347. In most multiple-choice questions the keyed choice is the longest one *(measured 2026-11-28, the fourth bank wave, PR #681; MEDIUM — it is the tell the shuffle does not hide)* *(fixed 2026-11-29 · PR #688)*
 
@@ -17132,6 +17228,8 @@ points are here; the lesson-side ones are content-audit #106.
   tokens, and nothing pins that the bar is painted in `--amber-fill`;
   `CLAUDE.md`'s touch-target sentence cites the older measurement
   entries and not #343.
+  *(The `CLAUDE.md` sentence: fixed 2026-12-20, PR #748. It now says
+  #343 added the quiz answer box to the block.)*
 - **The workflow script, left from its review:** a drafter's reported
   branch name is never compared with the one the lane pushes fixes to;
   for a field drill, a comma-separated `lesson` list gets the `html`
@@ -17158,6 +17256,8 @@ points are here; the lesson-side ones are content-audit #106.
   `commanding-actuators`; the new questions on them link the parent
   section. Separately, `pump-control`'s closing "Tying It Together"
   heading has no id at all, and no question in the bank targets it.
+  *(The heading's id: added 2026-12-20, PR #750. The two paragraphs with
+  no anchor are unchanged.)*
 - **One existing question was edited:** `controller-wiring` /
   `shared-transformer-crossed-legs`, explanation only. It said "see
   the numeric question", which points at another question in a sampled
@@ -17318,6 +17418,8 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   growing to the right, the left-to-right case;
   `git grep -e 'dir="rtl"' -e 'direction: rtl' -- html/` prints
   nothing.
+  *(Fixed 2026-12-20, PR #748: the comments are narrowed to what the
+  code does. `finish()` is unchanged.)*
 
 **The trend capacity planner (#686), built hidden, launched
 2026-11-30.**
@@ -17331,6 +17433,8 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   74.0740734074074 s, joined by `=`, where the product is
   74.07407340740736. The comment above says a result is "joined by '='
   only when the figure shown is the exact" value.
+  *(The comment: fixed 2026-12-20, PR #748. The unreachable arm is still
+  in the code.)*
 - **Rounding at absurd sizes.** `snap(x)` compares against a tolerance
   relative to the value, so from about 5e8 records "rounded UP" turns
   into plain rounding: one point at 1 s against 5787.03704 days asks for
@@ -17342,6 +17446,9 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   as an input ("Enter a capacity greater than 0 records."), against the
   header's "so the figure shown always does meet it". The too-large
   path, `return fail([], TOO_LARGE);`, names no field to fix.
+  *(Fixed 2026-12-20, PR #750: `snap` caps its tolerance, a capacity
+  needed is at least 1, and a result too large to work out names the
+  inputs to check. What is left is in #401.)*
 - **Days shown against a target in hundredths.** One point at 900 s,
   2,876 records and a 29.95-day target shows 29.9 days beside "Holds the
   target of" 29.95 days. The page does say "Days and hours are rounded
@@ -17426,6 +17533,10 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   `html/tools/bacnet-ip-converter.html`) is reported as not recognised.
   "the same IP and port on two network numbers" is not a finding
   either, as `tests/bacnet-addressing-engine.spec.js` notes.
+  *(2026-12-20, PR #750: port 0, 0.0.0.0 and 255.255.255.255 each raise
+  a warning now, and the not-recognised message says the 12-hex-digit
+  form is not read here. Names that differ only in case, and the same IP
+  and port on two network numbers, are unchanged.)*
 - **Exports.** The CSV and the copied table now open with a Line column
   (`['Line', 'Name', 'Device instance'`), so pasting a copied table
   back into the box reads the line numbers as names and the names as
@@ -17439,6 +17550,10 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   stays latched, though the comment says it "Fails QUIETLY on clipboard
   rejection — insecure" context. Not tried in a browser; the page spec
   stubs `navigator.clipboard.writeText = () => Promise.resolve();`.
+  *(The copy button: fixed 2026-12-20, PR #750. `copyText` no longer
+  throws where the clipboard API is missing or `writeText` throws at
+  once, and the button unlatches; `tests/copy-button.spec.js` holds
+  both. The rest of this bullet is unchanged.)*
 - **On each keystroke.** `listEl.addEventListener('input', render);`
   re-runs the check, rebuilds the table
   (`rowsEl.replaceChildren(...rows);`) and rewrites the
@@ -17465,6 +17580,8 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   and the standard's ranges with no page. The header test's guard,
   `expect(head).not.toMatch(/\bevery\b[^.;]*\bproblem/i);`, catches the
   old wording and would miss the same promise worded another way.
+  *(The title and the header line: fixed 2026-12-20, PR #748. The guard
+  is unchanged.)*
 
 **The choice-length test (#688).**
 
@@ -17513,6 +17630,8 @@ Open.
   judge, for every landing. *2026-11-30:* the owner kept the two short
   titles (rulings §32), and put the wider fix off for a later batch
   (rulings §33).
+  *2026-12-20:* left as it is until the redesign, with #346, at the
+  owner's word (rulings section 66).
 - **One smoke test hardcodes the Protocols count.** In
   `tests/smoke.spec.js` the test "tools landing — URL hash deep-links
   to a category on initial load" counts the visible cards and ends
@@ -17551,6 +17670,7 @@ Open, LOW.
   `/simulators/staging-sequencer.html` scrolled to 900px. Printed
   from the top of the page it is where it belongs. The fix belongs
   in the print rules of `html/styles.css`.
+  *(Fixed 2026-12-20, PR #750: `.site-nav` does not print.)*
 - **Four known contacts between a label and a mark on the game's
   drawings.** `tests/network-fault-isolation.spec.js` test 19 names
   them, each with a measured bound and each required to still
@@ -17598,6 +17718,7 @@ Open, LOW.
   when the window is resized across 1100px. About 70 lines of the
   engine's data tables sit off the 4-space grid. An error for a
   level passed as a string prints it without quotes.
+  *(The data tables' indentation: fixed 2026-12-20, PR #748.)*
 
 Open, LOW.
 
@@ -17948,7 +18069,7 @@ Open, LOW.
 are online". The heading "Stops on this call" stays as it is, on his
 word.
 
-### 359. `build-board.mjs` publishes on an argument it does not know *(noticed 2026-12-03; LOW)*
+### 359. `build-board.mjs` publishes on an argument it does not know *(noticed 2026-12-03; LOW)* *(resolved 2026-12-20 · PR #750)*
 
 `.github/scripts/build-board.mjs` reads two flags, `--dry-run` and
 `--stdout`, each by `process.argv.includes`. Any other argument is
@@ -17960,7 +18081,12 @@ published again. `.github/scripts/publish-preview.mjs` reads its flags
 the same way. The remedy is small: refuse an argument the script does
 not know, and print the usage.
 
-Open, LOW.
+*(Resolved 2026-12-20, PR #750.)* Both scripts now print their usage and
+exit non-zero on an argument they do not know, before anything is
+written; `tests/hub-script-args.spec.js` holds it. One case the check
+cannot see: `npm run board --stdout`, typed without the `--`, hands the
+script no argument at all, so it publishes. That is how npm passes
+arguments and is older than this entry.
 
 ### 360. Leftovers from the failed port on Level 3 of the network game *(noticed 2026-12-03 by the builder and blind reviewers of PR #706; each LOW, the page is hidden)*
 
@@ -18065,15 +18191,22 @@ unless said:
   for mark 22 it is the ink box only. In the page, the comment on the
   box grown by 2 still tells an earlier build's story ("turned"), and
   a rewrap left one short line in the comment on the ways cache.
+  *(The two page comments: fixed 2026-12-20, PR #748. The spec comment
+  was already gone.)*
 
 The trunk's new start (PR #709):
 
 - **The key list above `dirKey` offers two cases no dealt wire
   reaches** (a heater "from a room or the bank", the mezzanine "from a
   room or a heater"), and the paragraph under it repeats itself.
+  *(The repeated sentence: fixed 2026-12-20, PR #748. The key list is
+  unchanged: `keyTable()` calls `dirKey` for every pair of boxes, so
+  those keys are returned.)*
 - **"The spec pins all of that"** in the comment on `OPENING` reads as
   covering "the lowest seed that shows the level". The claim is true
   (seeds 1 to 8 each lack something) and no test holds it.
+  *(Fixed 2026-12-20, PR #748: the comment now says the spec pins the
+  stops and what is on each call's wire.)*
 - **"the fifteen numeric odds"** in the engine header is a count a new
   rule would make wrong; the spec checks its own count, not the
   comment.
@@ -18138,6 +18271,8 @@ The level (PR #713). The engine and the design:
   says the call in play's stops are `moves.stops`; the page's
   `stopsOf` adds `moves.total`, which takes in the boss's price. The
   line that would show it is hidden on Level 4.
+  *(2026-12-20, PR #748: the page's comment above `stopsOf` now says
+  what it adds. The engine header is unchanged.)*
 - **Nothing holds how long `settle` takes.** On call 6 the builder
   saw 0.18 to 0.21 s at worst in Node. A tap made while the idle
   settle runs waits behind it (the first code review put that at up
@@ -18145,7 +18280,7 @@ The level (PR #713). The engine and the design:
 - **A comment puts a ceiling in the owner's mouth.** `REACH`'s comment
   says "a ceiling the owner set on 2026-12-10, never to be raised". He
   picked the choice "Two or three devices"; that it may never be
-  raised is the assistant's.
+  raised is the assistant's. *(Fixed 2026-12-20, PR #748.)*
 
 The page:
 
@@ -18211,12 +18346,15 @@ The page:
   test 48's commentary is stale.
 - **In a picture taken with print styles the site's top nav still
   shows.** A real print was not checked, and it is not this change.
+  *(Fixed 2026-12-20, PR #750: `.site-nav` does not print. Checked under
+  print emulation, not on paper.)*
 
 What the review of the last commit (the cut) noted:
 
 - **`fillRuleGroups` keeps a fallback as dead as the one that was
   cut**: `v.heads || row.heads || []`, with the `row` that only feeds
   it. The comment above still says the groups come from the row.
+  *(Fixed 2026-12-20, PR #748.)*
 - **The page spec's mirror still models a hop from the panel and a
   name that is not a box**, in five places. No test is hollow for it:
   a hop from the panel would now throw on the page and fail the
@@ -18388,6 +18526,7 @@ need.
   exceptions `0x01` and `0x04`. Sequencing Scenarios' header says
   questions the Economizers and Equipment Staging banks ask "are
   left to them", and one new question applies one of theirs.
+  *(Fixed 2026-12-20, PR #748.)*
 - **True/false across the site still leans False.** After this wave
   67 of the 115 true/false questions are keyed False.
 - **From the last read's notes.** `aid-nameplate-mismatch` dropped
@@ -18488,6 +18627,7 @@ owner's frame of a day beside one person; neither was sent back.
   close of `cdb-band-too-narrow`'s; both quote the same lesson
   line. `cdb-one-sided-reset-line` is tagged `terminology` and tests
   reading the edges off a sheet.
+  *(The tag: now `latch`, 2026-12-20, PR #748.)*
 - **Metering Devices.** The snippet of `txv-off-target-first-move`
   only repeats its prompt, and other questions in the bank already
   rule out two of its wrong choices.
@@ -18549,7 +18689,7 @@ On the page as merged in PR #718, while it was still hidden:
   capture again if the drawing moved.
 - **The spec's header still says "1 to 54"** and "LEVEL 4, THE
   DEPOTS (tests 33 to 54)"; the tests run to 68. It was stale before
-  this PR.
+  this PR. *(Fixed 2026-12-20, PR #748.)*
 - **`_site` keeps a renamed page.** 11ty does not clean its output,
   so the old `network-fault-isolation.html` survives a local build
   after the rename until it is removed by hand. CI builds fresh.
@@ -18559,6 +18699,9 @@ section 46):
 
 - **The game's JSON-LD says `UtilityApplication`**, the site's
   default for a simulator, not a game category.
+  *(Fixed 2026-12-20, PR #750: an optional `applicationCategory`
+  frontmatter key, set to `GameApplication` on the game's page. No word
+  a player sees changed.)*
 - **The BACnet hub's cards on the home page and on Guides, and the
   README's paragraph on that hub, do not mention the game.** Their
   pills count lessons and tools; the Hydronics and Refrigeration
@@ -18677,6 +18820,7 @@ field-drill test is a sweep of its own, not started.
   keyed choice is the only one that declines to conclude. The
   header comment's "in the default Sequential order it comes after
   them" leaves out a sampled run that draws it without them.
+  *(The header comment: fixed 2026-12-20, PR #748.)*
 
 Open, LOW.
 
@@ -18895,6 +19039,7 @@ its text. What changed:
   wide-open flow; and the operator question applies the lesson's
   "back in Auto" to the HOA switch, where the lesson's paragraph is
   about released overrides.
+  *(The tag: `hardware` added 2026-12-20, PR #748.)*
 - The balancer record is one valid path, not the only one. Its
   minimum hold ends wide open only if the box enters that hold above
   200 CFM. A box that a higher setpoint had already driven shut
@@ -19073,6 +19218,9 @@ Open. The `fmtDur` fix is LOW and can ride with the tuner's rework.
   rule, so that page did change; the reheat coil at 3.2 / 5.90 / 0.16
   now reads "> 10 min"; `simulatePid` is still untouched. #340's
   update of this date has the rest.)*
+  *(Update, 2026-12-20, PR #749: the rule is now `pidStepRead` in
+  `pid-engine.js`, and that tuning reads ">> 10 min". #340's update for
+  PR #749 says what the read-outs print.)*
 - The fan scene's lack of a drive ramp and box interaction stays with
   #340.
 
@@ -19282,6 +19430,11 @@ has.
   half by the braking pause the modelling note describes and half at a
   limit of the output. At Gain 1 the reset still acts. The Step from
   rest fold shows it without saying why.
+  *(2026-12-20, PR #749: with Rate at the top of its slider that tuning
+  now reads ">> 8 min" beside "N/A" with Reset at 15, and "never" beside
+  "N/A" with Reset at 0, so the fold no longer shows the same figure for
+  both. The pause itself is unchanged and the fold still does not say
+  why.)*
 - **On a phone the tunings and the trend do not fit one screen.** From
   the top of Try a Tuning to the bottom of the trend is 867 to 920 px,
   against screens 667 to 844 px tall, so a reader who presses Too Hot
@@ -19296,6 +19449,7 @@ has.
   *(2026-12-20, PR #745: the run-on is now ten more windows and this
   tuning reads "> 10 min". The rule is still a bound; #340's update of
   that date says what is left.)*
+  *(2026-12-20, PR #749: this tuning now reads ">> 10 min".)*
 - **Version.** The pass is a patch bump (3.97.1) though it changes how
   an existing page behaves. `pid-engine.js` is loaded without `?v=`, so
   no cache busting rides on the number.
@@ -19403,7 +19557,7 @@ the number. **Fix shape:** print U+2212 in `formatPidDelta` and update
 the pins that expect the hyphen. The script is shared by the two pages
 above, so both want checking. Open, LOW.
 
-### 382. README's list of shared scripts has no entry for `pid-season.js` *(noticed 2026-12-18 while adding `pid-day.js` to that list; LOW, older than the day)*
+### 382. README's list of shared scripts has no entry for `pid-season.js` *(noticed 2026-12-18 while adding `pid-day.js` to that list; LOW, older than the day)* *(resolved 2026-12-20 · PR #748)*
 
 `README.md`, the shared-scripts list under the repo tour: it has a
 bullet each for `pid-engine.js`, `pid-chart.js`, `pid-strip.js` and,
@@ -19416,7 +19570,7 @@ display transform.
 
 **Why it matters:** the tour's script list is one entry short for the
 tuner. **Fix shape:** one bullet for `pid-season.js`, written from that
-file's own header. Open, LOW.
+file's own header. Open, LOW. *(Fixed 2026-12-20, PR #748.)*
 
 ### 383. The tuner's day: the radiator's night setback takes away almost all of its heat *(noticed 2026-12-18 by a blind reviewer of the tuner's day in the building; MEDIUM, the day's model)*
 
@@ -19544,7 +19698,7 @@ so the reflection is about 62.5 °F.
 **Fix shape:** "reflected about 62.5 °F", or "shown as 125 °F minus the
 engine's". Open, LOW.
 
-### 389. The `--heat-fill` comment in `styles.css` does not name the PID tuner's dots *(noticed 2026-12-18 by the builder of #734; LOW, a comment)*
+### 389. The `--heat-fill` comment in `styles.css` does not name the PID tuner's dots *(noticed 2026-12-18 by the builder of #734; LOW, a comment)* *(resolved 2026-12-20 · PR #748)*
 
 `html/styles.css`: the comment on `--heat-fill` describes the token as
 the identity of a heating component on the DDC equipment graphics. Since
@@ -19555,7 +19709,7 @@ too (`html/simulators/pid-tuner.html`, the rule on
 
 **Fix shape:** name the tuner's use in each comment, in a change that
 touches `styles.css` for another reason (a stylesheet change carries a
-version bump). Open, LOW.
+version bump). Open, LOW. *(Fixed 2026-12-20, PR #748.)*
 
 ### 390. At the tuner's 18:00 stop the picture's dots empty a moment before the reading says off *(noticed 2026-12-18 by the builder of #734; LOW, predates it)*
 
@@ -19806,7 +19960,7 @@ headings closed.
 
 Open, each LOW.
 
-### 397. The engine's wet-bulb solve jumps near a wet-bulb of 32 °F *(noticed 2026-12-20 by a blind reader of an unmerged air-mixing branch; on `main`; MEDIUM)*
+### 397. The engine's wet-bulb solve jumps near a wet-bulb of 32 °F *(noticed 2026-12-20 by a blind reader of an unmerged air-mixing branch; on `main`; MEDIUM)* *(resolved 2026-12-20 · PR #751)*
 
 `humRatioFromWetBulb` in `html/scripts/psychro-engine.js` switches form
 at a wet-bulb of 32 °F (`twb >= 32`), and its two forms do not meet
@@ -19826,3 +19980,263 @@ air-mixing branch of #228 step 2 (rulings section 65).
 
 Not fixed, and nothing was changed. Which value is right near the seam
 is a question for the engine's source formulation. Open, MEDIUM.
+
+*(2026-12-20, later.)* That branch merged as PR #747, so the live Mixed
+Air tool now prints 31.8 °F for that mix (read off production after the
+merge). The seam is as it was. Still open.
+
+*(Resolved 2026-12-20, PR #751.)* `wetBulbFromHumRatio` now returns the
+liquid-water root wherever one exists, so the wet-bulb it reports no
+longer falls as the humidity ratio rises. One step is left, where the
+answer passes from the ice root up to 32 °F. The engine the live site
+serves gives 33.1 °F for the mix above, through the Mixed Air page's own
+call (checked after the merge). `humRatioFromWetBulb` was not changed,
+so a typed wet-bulb under 32 °F is read as it was; that is #402.
+
+Noticed by the readers of that change and left:
+
+- The Psychrometric Chart's humidifier stage takes its line from the
+  inlet's wet-bulb, so for an inlet in the two-root band its leaving
+  state moved with this fix. Worked out from the code; not viewed in a
+  browser.
+- Just above a dry-bulb of 32 °F the two forms leave a gap, not a band:
+  a humidity ratio in it has no root, and the function returns about
+  32 °F, as it did before. The new comment's "need not agree" covers
+  that only loosely.
+- The comment's "when that is above zero" and "where a liquid root
+  exists this returns it" hold for the humidity ratios `buildState`
+  passes, 0 to saturation. A direct call outside that range is not
+  covered by either.
+- In `tests/psychro-engine.spec.js`, one new test's comment gives its
+  dry-bulb grid as "-30 to 120 °F by 1.3"; the loop stops short of 120.
+  The sweep over humidity ratio in steps of 0.01 gr/lb is long and
+  carries a 180 s timeout.
+
+### 398. Notes from the build and the blind reviews of the air-mixing move, collected *(noticed 2026-12-20 by the builder and the blind readers of PR #747; each LOW)*
+
+What a visitor can see on the Mixed Air tool:
+
+- The status line does not say when a mix fogs. `mixAir` returns
+  `exact.fogging`; the page does not read it.
+- A reviewer's reading: in a mix that fogs, the Humidity ratio and
+  Enthalpy read-outs are the saturated air's, without the condensed
+  water.
+- A printed digit can sit on a rounding tie, and the move changed the
+  last bit of the mixed dry-bulb, so the digit can differ from the old
+  page's. A reader's cases: 80 % of 70.25 °F air at 80 % RH with 20 %
+  at 50 % RH printed 70.2 °F and prints 70.3 °F; in Metric, 30 % and
+  70 % of 0 °C air at 20 % and 50 % RH printed "0.0 °C" and prints
+  "-0.0 °C". The old page could print "-0.0" too. A formatter that
+  drops the sign of a zero would end it.
+- `satPress` changes from its ice form to its water form at 32 °F, so
+  relative humidity can move a step when a mixed dry-bulb sits on
+  32 °F.
+
+Messages for entries no visitor is likely to type:
+
+- Coil sizing and the psychrometric chart show "Enter numeric values."
+  for an entry that overflows, where they showed the boiling-point
+  refusal.
+- A reader's finding: a dry-bulb below absolute zero (it tried -460
+  and -500 °F) is refused with "Enter numeric values." where it was
+  refused with the boiling-point message, on this tool, the dew-point
+  calculator, the psychrometric chart and coil sizing. Neither message
+  fits it.
+- A reader's finding: at the smallest flow a number can hold, the
+  Mixed Air tool says "Mixed state out of range" where it said "Total
+  mass flow is zero", because the page's zero check now sums CFM.
+
+Code, tests and notes:
+
+- The two fog tests in `tests/air-mixing-engine.spec.js` work out what
+  they expect from `Psychro.mixAir` in the page. They pin the page to
+  the engine, not the engine's fog state to a figure.
+- `html/_data/glossary.js` has a comment that cites `air-mixing:362`
+  for "low-limit hardware". The phrase is on line 367 now.
+- `docs/engine-standardization.md` section 3 says a volume-basis share
+  is refused for a `state.v <= 0`. The code tests `!(state.v > 0)`,
+  which also refuses a `v` that is not a number.
+- `Psychro.mixStreams` reads a blank-string flow as 0. `mixAir` refuses
+  a blank share; the kernel under it still coerces with `Number()`.
+  Older than this change.
+
+Open, LOW.
+
+### 399. Notes from the build and the blind reviews of the comments wave, collected *(noticed 2026-12-20 by the builder and the blind readers of PR #748; each LOW, each a comment or a doc line)*
+
+PR #748 trued comments, test headers, the README's tour and lines of
+`CLAUDE.md`. Its builder and readers noticed these and changed none of
+them:
+
+- **`html/simulators/ddc-workbench.html`.** A comment on the filter
+  rack says nothing else on the drawing "runs diagonal" except the
+  filter media. The builder points to the damper blades.
+- **`html/education/coil-freeze-protection.html`.** A markup comment on
+  its filter says the air-handlers lesson's shorter boxes use a
+  "two-stroke hatch". That lesson's own comments now describe pleated
+  media drawn as a zigzag.
+- **`html/_data/bacnetErrorNotes.js`.** The header calls the file
+  "HAND-AUTHORED", the label PR #748 took out of the README.
+- **`CLAUDE.md`.** "every page wraps its inline script in an IIFE" now
+  sits beside the line saying that on some pages a top-level
+  `FlowEngine.init()` call is the whole inline script. The templates
+  list has no entry for `nav-dropdown.njk`, which the nav-menus section
+  names. The head-block line gives two head scripts as examples, and
+  other pages carry one too.
+- **`html/education/vav-systems.html`.** A comment calls the airflow
+  bands "owner-blessed" and cites no ruling. The band comment's "with
+  no interlock" reads as if the bands apply only then; a reader found
+  the script paints them whenever a stage runs.
+- **`tests/find-a-fault.spec.js`.** The header's "LEVEL 4, THE DEPOTS
+  (tests 33 on)" is loose: a reader found two of those tests also play
+  Levels 1 to 3.
+- **`html/simulators/find-a-fault.html`.** `stopsOf` adds the boss's
+  price for the call in play and not for closed calls; it feeds a line
+  the depot level hides. The comment on `fillRuleGroups` says it falls
+  back "where the view names none" and leaves out a second case a
+  reader found, named counts that do not add up to the rules.
+- **`html/styles.css`.** The `--heat-fill` comment now says "the PID
+  tuner's hot-water flow dots". A reader found that on the reheat
+  coil's picture some of the dots that paint is on are air in the duct.
+
+**Also in PR #748, from the 2026-12-19 triage and listed in no
+ledger:** the README's site-wide scripts sentence and the script
+bullets it lacked; in `CLAUDE.md`, the head-block note, the
+load-piping exception, the status-pill list, the description count and
+the missing `faq.njk` entry; comments in
+`tests/data-integrity.spec.js`, `tests/fill-token-misuse.spec.js` and
+`tests/fbe-geometry.spec.js`; and the head comment of
+`html/styleguide.html`.
+
+**Set aside from that wave, still open:** the quiz-growth workflow
+script's header (the last item of #348's workflow notes), and two
+comments in the PID specs (#379, #388), which wait for the change that
+is rewriting those files.
+
+### 400. Notes from the build and the blind reviews of the tuner's read-out words, collected *(noticed 2026-12-20 by the builder and the readers of PR #749; each LOW)*
+
+PR #749 made the Step-from-rest read-outs on the PID tuner and the PID
+Basics lesson print words where a figure misleads (#340's update of
+that date). Its builder and readers noticed these and changed none of
+them:
+
+- **The tiles inside the fold have no spoken form.** The fold's summary
+  line has a visually hidden twin in words, and the live region says
+  the same. The three tiles themselves are read as they are written
+  (">> 80 s", "≈ 0 °F", "N/A"), so what a screen reader says there
+  depends on its punctuation setting. Not checked with a real screen
+  reader.
+- **The live region keeps the old unit after a Units flip.** The
+  `unitschange` handler rewrites the tile and the summary but not
+  `#pid-sr-status`, whose last sentence stays as it was until the next
+  change. Older than this change.
+- **A figure shown is the error at the end of the read's run, not a
+  proven resting value.** With Rate above 0 a step read at rest can go
+  on to swing inside the band, and a much longer run then ends on a
+  different last digit. Two readers found a few such tunings, all with
+  Rate above 0 (one on the 2-way valve at Gain 7.9, Reset 12, Rate
+  0.19); the engine comment says so and the spec pins one on the reheat
+  coil. The tuner's note says "the error at the end of that run", which
+  holds.
+- **"≈ 0" is a wide word.** It shows beside any kept settling time
+  where the step is not read at rest, so the error at the end of the
+  run can be most of the band (a reader's run).
+- **"> window" and ">> window" are bounds.** A few ">" tunings leave
+  the band after the run and a few ">>" tunings settle soon after it;
+  the spec pins one of each. The test on the last outside sample counts
+  the instant the last window begins as part of it; no slider position
+  is known to land there.
+- **PID Basics, second mini-sim.** Its note opens "Offset goes to
+  zero", and on the Fast chip the offset now reads "N/A" at most Reset
+  positions. The sentence that follows says what "N/A" means there.
+- **PID Basics, a comment.** The comment above the shared scripts still
+  lists `fmtDur` among the names the page uses; the page now reaches it
+  only through `pidSettleText`.
+- **`tests/pid-engine.spec.js`, a comment.** It calls the spec's error
+  formatter the page's own copy; the page's also flips the sign in
+  Summer.
+- **Measured figures in comments, older than this change:**
+  `tests/pid-tuner-live.spec.js` (the comments above the Too Hot and
+  the Gain 5 / Reset 0.5 checks) and one in `pid-tuner.html`'s script.
+- **A slow test near its limit, older than this change:** *the fan
+  hunts on Too Hot, past ±0.1 in. w.c. at Typical* ran close to the
+  default timeout on a loaded machine (a reader's timing).
+
+**Already in the ledger, still open:** two comments in the PID specs
+(#379, #388), which this change did not touch.
+
+### 401. Notes from the build and the blind reviews of the third clean-up wave, collected *(noticed 2026-12-20 by the builder and the readers of PR #750; each LOW)*
+
+PR #750 fixed fourteen small behaviour faults. Its builder and readers
+noticed these and changed none of them:
+
+- **Trend Capacity Planner, the verdict against the capacity needed.**
+  The capacity needed is now rounded up with a capped tolerance, and
+  the verdict keeps its relative one, so the page can say a capacity
+  holds the target while showing a capacity needed one record above
+  it. The engine header says so. Readers found it at very large counts
+  and, on a boundary, at small ones.
+- **Trend Capacity Planner, an unused interval.** With no
+  interval-logged points, a logging interval too large to work out now
+  mutes the result and names that field, where the engine used to give
+  a result that ignored it. Both readers called it a note.
+- **Trend Capacity Planner, wording older than this change.** The
+  read-out and the formula can say "1 records per log"; the new floor
+  of 1 reaches that line more often.
+- **Trend Capacity Planner, fields marked invalid.** On a result too
+  large to work out, every input that feeds the overflowing figure is
+  outlined and marked invalid, a sensible one included.
+- **The board script's usage line** reads
+  `npm run board [-- --dry-run | --stdout]`, which can be read as
+  allowing `npm run board --stdout`. A reader suggests the preview
+  script's shape, `[-- [--dry-run] [--stdout]]`. #359's closing note
+  has the npm behaviour behind it.
+- **`tests/hub-script-args.spec.js`** declares a `leaf` it never reads.
+- **The quiz engine's new mount check** tests `snippet !== undefined`,
+  so an empty or null snippet on a question that is not a gotcha also
+  fails mount. No bank has one.
+- **`tests/quiz-numeric-input.spec.js`, the typing-attributes test**
+  would not catch `autocomplete` or `autocapitalize` leaving the
+  attribute list, because those properties reflect to attributes
+  anyway.
+- **`tests/quiz-banks.spec.js`, its header** says the engine validates
+  "only the questions a given run draws"; mount validates every
+  question passed to it.
+- **`tools/bacnet-addressing-planner.html`** still hides `.site-nav` in
+  its own print block, which the shared rule now makes redundant.
+- **Find a Fault under print.** With the nav hidden in print, the
+  page's own measure of the nav's height can read 0 while printing.
+  Not seen to matter; the page is signed off and was not touched.
+- **Bus Section Isolation, the focus ring.** The ring now also paints
+  over the trunk's break and split marks while a neighbouring room has
+  keyboard focus; not viewed in a browser by the readers. The inset
+  ring on a found or neighbouring room was not checked against the
+  trunk line.
+- **Headings with no id.** Thirteen education pages still have an
+  `h2.subhead` with no id; the row this wave fixed was one heading on
+  one page.
+
+### 402. A wet-bulb typed just under 32 °F at a dry-bulb above freezing does not read back as typed *(noticed 2026-12-20 in the design of the #397 fix; older than that fix; LOW)*
+
+`humRatioFromWetBulb` in `html/scripts/psychro-engine.js` reads a typed
+wet-bulb below 32 °F with its ice form and one at or above 32 °F with
+its liquid form. #397's fix changed only the other direction, the
+wet-bulb the engine reports for a given air state. So the two can
+disagree: a wet-bulb typed below 32 °F at a dry-bulb above freezing
+can be shown back above 32 °F on the pages that echo it (the Dew
+Point Calculator's wet-bulb row is one). Run on the fixed engine at
+sea level: 40 °F with 31.5 typed reads back 32.07, and 48 °F with 31.5
+typed reads back 32.63, the second the same as before the fix.
+
+The design of the fix lists what else the typed side does near 32 °F
+and was not touched: stepping the typed value up across 32 can move
+the dew point down; a Units flip can carry a typed value across the
+line; and a typed wet-bulb whose humidity ratio comes out below zero
+is set to dry air without a message, where the other entry modes
+refuse.
+
+Which reading of a wet-bulb under 32 °F is right, a wet wick or an
+iced one, is a field question. It was put to the owner, who works
+from a dry-bulb and RH sensor and rarely slings, and said he could
+not answer it (rulings section 66). Nothing on a page says either.
+Open, LOW; take it only with a source for what a wick does there.

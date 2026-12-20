@@ -5347,3 +5347,253 @@ Three questions are on his board: which look to build for the cut card
 titles, what the Steady-State Error tile shows before a loop is at
 rest, and whether the air-mixing change may take one more round of
 wording and merge.
+
+## 66. His three answers; the tuner's read-out words; a standing go-ahead for the clean-up *(2026-12-20)*
+
+Section 65 left three questions on his board. He answered all three in
+the morning, in five messages inside twenty minutes.
+
+**The fog fix.** His message, whole:
+
+> Go ahead and take care of the fog fix as requested while I review your
+> other questions for me.
+
+The assistant read that as the board line's own terms: put in the last
+reader's sentence, have it read fresh, and merge. It did not read it as
+starting the wet-bulb seam (codebase-issues #397) or anything else.
+
+**The cut card titles.** His message, whole:
+
+> I agree to leave the cut card titles for now as well. The 4.0 redesign
+> will be taking care of that and who knows the design may make the
+> question N/A. However don't waste the time we already spent on  it and
+> document the three ideas as well as what we learned along the way.
+> Make sure notes like the design brief. Basically I just want to make
+> sure we're both taking everything we need to set up for success for
+> the redesign after the cleanup.
+
+So the title bars stay as they are. The three looks and what the study
+measured are written into codebase-issues #346, and the pictures and
+fuller notes are kept outside the repository with the other notes for
+that redesign. "Make sure notes like the design brief" the assistant
+read as: keep them beside the design material he already has.
+
+He had told the assistant of the redesign the evening before, and the
+record had left it out. Asked whether it should stay out, he wrote:
+
+> I am unworried about the redesign in the public record. The only
+> reason I would see to add it is if it helps with organization. Other
+> than that you're good to leave it as is.
+
+So this record names it only where that explains a decision. Nothing
+of the redesign is started or authorised.
+
+**The tuner's read-outs.** The board had offered three choices for the
+Steady-State Error tile on a loop that has not come to rest, and the
+assistant leaned to the first, a dash. His message, whole:
+
+> I also like your lean for the PID issue for the most part. However
+> instead of just lines I'd like a bit more to help show what's going
+> on. So for time until settled, say "never" instead of just a line so a
+> new user can see it's the pid not a sim glitch. The error ammount
+> could say N/A. Again, the approach is good, I'm just concerned about
+> someone seeing that and assuming sim failure not PID failure.
+
+A few minutes later, before the assistant had replied, he added:
+
+> \>8 min is fine, unless it's a theoretical settling hours later I
+> would say >>>8 min, or another way to say much greater than
+
+**The fog fix's last round.** The branch held from section 65 was
+rebuilt on `main` with the third round's sentence in its three places.
+A fresh reader passed the code and that sentence, and asked for one
+more change: a test group's title said "the page prints what it
+printed before the engine", which reads as true of every mix. Under
+his third-round rule the assistant stopped and asked. He picked
+"Apply it and merge (Recommended)". The title now reads "these cases
+print what the page printed before the engine", in the reader's
+words; a second reader confirmed that one line; it merged as PR #747
+(v3.99.8).
+
+**Where ">>" begins, and the other read-out forms.** He then asked:
+
+> Any other questions for me right now. They can be task specific or
+> about general direction.
+
+The assistant put seven, each with choices. His picks, by the label
+he chose:
+
+1. Where the "much greater than" form begins: "Ten times the window
+   (Recommended)". A loop still outside the band after ten more
+   windows reads ">>"; one inside it through the last of them reads
+   ">". There is no test on the clock, so the radiator's Sluggish
+   preset still reads "> 40 min".
+2. How it is written: ">> 8 min (Recommended)".
+3. Steady-State Error beside a settling time, while the loop is still
+   creeping inside the band: "≈ 0 °F (Recommended)".
+4. Whether each clean-up run needs his word: "Standing go-ahead
+   (Recommended)". The assistant reads its limits as these, and they
+   are the assistant's wording, not his: the triaged clean-up list
+   only; runs back to back; each run still ends with no open pull
+   request and a refreshed board; it stops when the board holds three
+   questions for him or when he says stop. New content, Find a
+   Fault's next levels and the redesign are outside it.
+5. Clean-up items about look and layout that a new look would redo:
+   "Leave what a new look redoes (Recommended)". Those are left for
+   the redesign; items a new look would not touch are still fixed.
+6. What counts as the clean-up being finished: "All but the big
+   refactors (Recommended)". The large code tidy-ups that change
+   nothing a visitor sees stay logged.
+7. How the redesign would start, in his own words:
+
+> A mix of two and 3. I'll explain my direction in words and look for
+> links to sites that also show what I'm looking for while you finish
+> cleanup. Also I saw you mention big refactoring work in your last
+> question. If that's urgent I'd rather have a stable base before
+> cosmetic work.
+
+   His "two and 3" are the second and third choices offered: a direction
+   from him first, and a short written brief first. The assistant
+   answered that the refactors are not urgent: they are duplicated code
+   with no known fault, none sits in the stylesheet or the page
+   templates, and the full suite passes on `main`. If one is found to
+   cause a fault it goes before the redesign.
+
+**"never" did not survive for a hunting loop.** The first design said
+"never" for a loop still swinging outside the band at the end of the
+run. A blind reader searched for tunings that read "never" under that
+rule and then settled on a longer run, and found them. "never" can be
+shown only with Gain or Reset at 0, where the loop can only come to rest
+short of setpoint. Asked what a loop still hunting at the end of the run
+should read, he picked ">> 8 min (Recommended)". So "never" prints only
+with Gain or Reset at 0, and the Too Hot preset reads ">>" beside "N/A".
+
+**As built (PR #749, v3.99.10).** On the tuner's Step from rest fold,
+Settling Time reads a time wherever it showed one before; "never"
+with Gain or Reset at 0; "> 8 min" (the window of the equipment
+picked) where the process is inside the band through the last of ten
+more windows; and ">> 8 min" where it is not. Steady-State Error
+reads a figure where the read-out finds the step at rest, "≈ 0 °F"
+beside a kept settling time, and "N/A" otherwise. The fold's note
+says what each form means and that a word or a sign there describes
+the tuning, not a fault in the simulator. On the PID Basics lesson
+the third mini-sim prints the same settling words and the second
+reads "≈ 0", a figure or "N/A". The trend, the overshoot figure and
+the engine's simulation are untouched.
+
+**Mine, not his:**
+
+- The lesson's first mini-sim keeps its figure at every slider
+  position. It is the offset a P-only loop rests at, which is the
+  point of that mini-sim, so "N/A" there would replace a right
+  answer.
+- What "at rest" means: over the ten extra windows the process moves
+  by no more than a quarter of the band and ends no further from
+  setpoint than it began them. It is a bound, not a proof; with Rate
+  above 0 a few tunings read at rest go on to swing inside the band.
+- ">" and ">>" are bounds too: a few ">" tunings leave the band
+  after the run, and a few ">>" tunings settle soon after it.
+- The wording of the sentences added to the tuner's note and to the
+  lesson's two notes.
+- The colours on the tuner: every settling form but a time is red;
+  "≈ 0" and "N/A" are not.
+- The fold's summary line has a second form in words for a screen
+  reader ("much more than 8 min", "not applicable").
+
+**The reviews.** Two readers who did not build it passed the code:
+a time shows exactly where it showed before, and "never" appears
+only with Gain or Reset at 0. Between them they asked for eight
+corrections, all to sentences: two a visitor reads (the tuner's note
+gave one of the two conditions for a figure and said the process "is
+still creeping" where "≈ 0" shows; the lesson's note said "there is
+no steady state to read" of loops that have one), three comments and
+three commit messages. Each was replaced with the reader's sentence.
+A third reader then passed the code and those sentences on the
+corrected head and asked for four commit-message sentences to say
+less; those were replaced the same way, and a mechanical check
+confirmed nothing else had changed. What the readers noticed and
+left is codebase-issues #400.
+
+**The clean-up's second wave (PR #748, v3.99.9).** The first run
+under the standing go-ahead took 42 of the triage's rows: out-of-date
+comments in the code and the tests, the README's tour, and lines of
+the project's instructions. 39 were fixed and 3 were already true. No
+page text changed. Two quiz tags changed, and in Find a Fault's
+script a fallback that no path reaches was removed; no word a player
+sees moved. One blind reader checked that nothing but comments,
+those two tags, one test title and that fallback differed. A second
+read the new sentences against the code and asked for three
+corrections: two lines of the project's instructions said more than
+the code does, and one commit message cited the wrong change. A
+third reader asked for one more, in the assistant's own version-bump
+message. All four were replaced with the readers' sentences before
+the push. What they noticed and left is codebase-issues #399.
+
+**The clean-up's third wave (PR #750, v3.99.11).** Fourteen small
+faults in how scripts, tools and pages behave, each reproduced first
+and given a test: the two hub scripts refuse an argument they do not
+know; a copy button no longer stays latched where the clipboard is
+unavailable; the quiz engine refuses a code snippet on a question
+type that never shows one; the Duct Static quiz's "roughly" question
+takes a rounded 20; the Trend Capacity Planner rounds up at very
+large counts and names the inputs to check when a result is too
+large; the BACnet Addressing Planner warns on UDP port 0, 0.0.0.0
+and 255.255.255.255; the top nav no longer prints; the Bus Section
+Isolation lesson's focus ring is whole at phone width; a Pump
+Control heading has an id; and two optional frontmatter keys correct
+the structured data of that lesson (its launch date) and of Find a
+Fault (a game, not a utility). No word a player sees on Find a Fault
+changed.
+
+**Mine, not his, in that wave:** the tolerance of 1.7 on the "roughly"
+question; that the three address warnings state only what the address
+is in IP terms; hiding the top nav in print; and the two frontmatter
+keys.
+
+**Its reviews.** One of two blind readers passed it clean; the other
+asked for two comment corrections. A third reader, on the corrected
+head, found that one of those replacement sentences still read as a
+complete list when a third case exists, and it was cut to the
+shortest sentence that is true. What the readers noticed and left is
+codebase-issues #401.
+
+**The wet-bulb near 32 °F (PR #751, v3.99.12; codebase-issues #397).**
+The psychrometric engine's wet-bulb could land on either side of
+32 °F for the same air, and so could fall as the air got wetter. It
+now returns the liquid-water answer wherever one exists. One step
+is left, where the answer passes from an iced bulb to a wet one. The
+design was attacked by two readers and revised once before anything
+was built; the build was read by two more who did not write it. Both
+found that one of the ten new tests also passed without the fix, and
+one found that the test group's title and the commit's subject
+claimed the liquid answer everywhere near 32 °F, where the code gives
+it only where one exists. Each was replaced with a reader's text, and
+a third reader passed the corrected head. What the readers noticed
+and left is in #397's closing note.
+
+**His answer to the one question the design asked.** The board asked
+what a sling psychrometer's wick does when air above freezing reads a
+wet-bulb under 32 °F. He wrote, 2026-12-20:
+
+> I just looked at the board and I saw the question you had, I
+> actually rarely use a sling in the field and instead use a digital
+> calibrated dry bulb/Rh% sensor, then I can run the math if I need
+> wet bulb, so I can't answer that question with honesty.
+
+**Mine, not his:** The assistant read that as the design's "rarely"
+case, so the fix went in with no new sentence on the Dew Point
+Calculator or the Psychrometric Chart, and what a typed wet-bulb under
+32 °F does is logged as codebase-issues #402. He said nothing about what
+a wick does, and no page says he did.
+
+**The standing go-ahead in use.** Three changes went in under it
+without a new go-ahead from him: the clean-up's second wave (PR #748),
+its third wave (PR #750) and the wet-bulb fix (PR #751). The words on
+the tuner's read-outs (PR #749) were built to his picks above. Each
+passed the same gate as any other change: tests green on its final
+head, and a reader who did not write it.
+
+**Where it stands.** Nothing is waiting on him. The clean-up goes on
+under the standing go-ahead with the triage's remaining small rows;
+the items about look and layout, and the large code tidy-ups, stay
+logged as he picked.
