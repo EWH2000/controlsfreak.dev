@@ -69,8 +69,7 @@ test('Tools-by-category card deep-links into the pre-filtered Tools page', async
 
 // audit-2026-06 #5 (owner decision): the WHOLE hero follows the units
 // toggle — tree, readout, slider output, aria-valuetext, packet, and
-// the device LCDs (this hero deliberately opts out of the pid-tuner's
-// LCD-stays-canonical convention).
+// the device LCDs.
 test('hero converts every surface for a metric visitor', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('cf_units', 'metric'));
     await page.goto('/');

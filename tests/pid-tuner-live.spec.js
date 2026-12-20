@@ -468,7 +468,15 @@ test('the noise note says what the readouts measure', async ({ page }) => {
     await expect(note.locator('[data-us][data-metric]')).toHaveCount(5);
 });
 
-test('metric units: absolutes convert as absolutes, deltas as deltas; the sensor LCD stays canonical', async ({ page }) => {
+// The sensor LCD beside the PV readout, read in one go: the LCD's markup,
+// and the readout's number and unit ("21.1 °C" → 21.1, °C).
+const lcdAndPv = (page) => page.evaluate(() => {
+    const pv = document.getElementById('pid-now-pv').textContent;
+    const m = pv.match(/^(-?\d+(?:\.\d+)?) (.+)$/);
+    return { lcd: document.getElementById('pid-eq-sensor-v').innerHTML, pv, num: m && m[1], unit: m && m[2] };
+});
+
+test('metric units: absolutes convert as absolutes, deltas as deltas; the sensor LCD reads the PV readout\'s number in °C or Pa', async ({ page }) => {
     const errors = watchErrors(page);
     await page.addInitScript(() => localStorage.setItem('cf_units', 'metric'));
     await open(page);
@@ -484,7 +492,27 @@ test('metric units: absolutes convert as absolutes, deltas as deltas; the sensor
     await expect(sub).toContainText('±0.11 °C');
     await expect(sub).toContainText('0.06 °C steps');
     await expect(sub).not.toContainText('°F');
-    await expect(page.locator('#pid-eq-sensor-v')).toContainText('°F');
+    // The 2-way valve: the LCD shows the readout's number, one decimal of
+    // °C, and no °F.
+    let r = await lcdAndPv(page);
+    expect(r.unit, r.pv).toBe('°C');
+    expect(r.num, r.pv).toMatch(/^-?\d+\.\d$/);
+    expect(r.lcd).toBe(r.num + '<small>°C</small>');
+    // The fan: whole Pa, and no in.wc.
+    await page.selectOption('#pid-proc', 'fast');
+    await expect(page.locator('#pid-now-sp')).toHaveText('373 Pa');
+    r = await lcdAndPv(page);
+    expect(r.unit, r.pv).toBe('Pa');
+    expect(r.num, r.pv).toMatch(/^-?\d+$/);
+    expect(r.lcd).toBe(r.num + '<small>Pa</small>');
+    // Back to US while paused: the LCD turns back to its own short unit,
+    // the readout's number to two decimals.
+    await page.locator('.units-btn[data-units="us"]').click();
+    await expect(page.locator('#pid-now-sp')).toHaveText('1.50 in. w.c.');
+    r = await lcdAndPv(page);
+    expect(r.unit, r.pv).toBe('in. w.c.');
+    expect(r.num, r.pv).toMatch(/^-?\d+\.\d\d$/);
+    expect(r.lcd).toBe(r.num + '<small>in.wc</small>');
     expect(errors).toEqual([]);
 });
 

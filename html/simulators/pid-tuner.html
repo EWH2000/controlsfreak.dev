@@ -350,9 +350,9 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                  the Equipment selector; the actuator + sensor are driven by the
                  running loop, sample by sample — the actuator tracks the
                  commanded output instantly while PV lags by the dead time, and
-                 the sensor LCD shows the reading (noise and all), in canonical
-                 units. aria-hidden chrome: the trend and the readouts carry the
-                 accessible story. -->
+                 the sensor LCD shows the reading (noise and all), in the
+                 units the Units toggle picks. aria-hidden chrome: the trend
+                 and the readouts carry the accessible story. -->
             <div class="pid-eq-strip" aria-hidden="true">
                 <div class="pid-eq-row">
 
@@ -1267,13 +1267,23 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // the display boundary. A setpoint or reading is an ABSOLUTE
         // (Units.display.temp, with the 32 °F offset); a distance from
         // setpoint, a band, a nudge or a noise size is a DELTA
-        // (pidConvertDelta). The sensor LCD stays canonical, as it always has.
+        // (pidConvertDelta). The sensor LCD follows the toggle too: its
+        // number comes from absNum, as the readouts' numbers do (through
+        // fmtAbs), so outside a fast-forward the LCD and the PV readout
+        // show the same number. During one the LCD holds its reading
+        // until the stop, and a units flip redraws that held reading in
+        // the new units (writeLcd).
         const isMetric = () => !!(window.Units && window.Units.current && window.Units.current() === 'metric');
-        function fmtAbs(v) {
+        // An absolute as a bare number in the reader's units: whole Pa, °C
+        // to one decimal, US to proc.dec decimals.
+        function absNum(v) {
             const q = key === 'fast' ? 'staticPressure' : 'temp';
             const dv = window.Units ? window.Units.display[q](v) : v;
             const dec = isMetric() ? (key === 'fast' ? 0 : 1) : proc.dec;
-            return dv.toFixed(dec) + ' ' + pidUnit(key);
+            return dv.toFixed(dec);
+        }
+        function fmtAbs(v) {
+            return absNum(v) + ' ' + pidUnit(key);
         }
         // Delta to fixed decimals: US, metric °C, metric Pa.
         function deltaNum(v, decUS, decC, decPa) {
@@ -1648,6 +1658,16 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         }
 
         // ── Readouts (5 Hz while running; at once on any change) ─────
+        // The sensor LCD. `lcdMeas` is the reading it shows (null: ----),
+        // kept so a units flip during fast-forward can redraw the held face.
+        let lcdMeas = null;
+        function writeLcd(meas) {
+            lcdMeas = meas;
+            const sv = $('pid-eq-sensor-v');
+            if (!sv) return;
+            sv.innerHTML = meas === null ? '----'
+                : absNum(meas) + '<small>' + (isMetric() ? pidUnit(key) : PID_EQ[key].unit) + '</small>';
+        }
         function updateText() {
             const peakEl = $('pid-peak'), backEl = $('pid-back');
             const dt = loop.dt;
@@ -1690,16 +1710,14 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             elText('pid-now-sp', ahuOff ? '—' : fmtAbs(pidShow(loop.sp, mirror)));
             elText('pid-now-out', newest.u.toFixed(1) + ' %');
             // The device faces: gauge percent and the sensor LCD (the reading,
-            // in canonical units — this face is illustrative). During
-            // fast-forward they hold with the rest of the picture and catch
-            // up at the stop (ffStop clears `ff` before it calls this).
+            // the same number as the pid-now-pv readout, in the units the
+            // toggle picks: Pa or °C in metric, the face's own short US unit
+            // otherwise). During fast-forward they hold with the rest of the
+            // picture and catch up at the stop (ffStop clears `ff` before it
+            // calls this).
             if (!ff) {
                 elText('pid-eq-out-pct', Math.round(newest.u) + '%');
-                const sv = $('pid-eq-sensor-v');
-                if (sv) {
-                    sv.innerHTML = ahuOff ? '----'
-                        : newest.meas.toFixed(proc.dec) + '<small>' + PID_EQ[key].unit + '</small>';
-                }
+                writeLcd(ahuOff ? null : newest.meas);
             }
             if (dayOn) {
                 updateLevels();
@@ -1960,8 +1978,8 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // barely stirs. Geometry updates on every frame that stepped at loop
         // pace (during fast-forward it holds until the stop, ffStop); the
         // text faces ride the 5 Hz readout pass, which leaves them alone
-        // during fast-forward too (updateText). The LCD shows canonical
-        // units (°F / in. w.c.) — this device face is illustrative.
+        // during fast-forward too (updateText). `unit` is the LCD's short
+        // US unit; in metric the LCD reads Pa or °C (pidUnit) instead.
         const PID_EQ = {
             fast:  { title: 'Duct Static',  k: 'Static',      unit: 'in.wc', actuator: 'fan' },
             med:   { title: 'Disch. Air',   k: 'Supply Temp', unit: '°F',    actuator: 'valve' },
@@ -2485,7 +2503,8 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         });
         // The loop runs in canonical units, so a units flip only reformats:
         // the step error, the absolutes and deltas in the readouts, the
-        // setpoint line, the band, the noise sentence and the trend's y-axis.
+        // sensor LCD, the setpoint line, the band, the noise sentence and
+        // the trend's y-axis.
         document.addEventListener('unitschange', () => {
             if (stepLast) {
                 $('pid-err').textContent = formatPidDelta(shownErr(stepLast), stepLast, key);
@@ -2495,6 +2514,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             updateDayUi();
             updateUpsetUi();
             updateText();
+            if (ff) writeLcd(lcdMeas);
             paint();
             paintDay();
         });
