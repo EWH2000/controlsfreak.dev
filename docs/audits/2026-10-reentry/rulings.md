@@ -5238,3 +5238,112 @@ the result.
 With this, all 25 of the questions the triage put to him in section 61
 are answered. The three looks he is to be shown as pictures for D1 have
 not been put to him yet.
+
+## 65. "Run it": the next clean-up items *(2026-12-20, early morning)*
+
+Section 64 left nothing waiting on him. Three clean-up items were next
+in line on the board, each resting on an answer in section 61: the one
+change to the Worker's cache rule (D9), the PID tuner's sensor display
+in metric (D4), and the cut card titles, as pictures first (D1). His
+message, whole:
+
+> Run it, clear for the next cleanup items
+
+The assistant read "the next cleanup items" as those three and, after
+them, the one item of the week's five still open: the numbers the
+simulators and tools print. That second part is the assistant's reading,
+and it told him so when the run started.
+
+**As built.**
+
+- **The Worker's cache rule (PR #743), D9.** `src/worker.js` reads the
+  version from `package.json` when it is bundled, and marks a response
+  under `/scripts/`, `/assets/` or `/styles.css` to be kept for a year
+  only when the request's `v` equals that version. Fonts are marked as
+  before. Nothing else in the Worker changed and `wrangler.jsonc` did
+  not change. codebase-issues #373 has what was seen on production.
+- **The tuner's sensor display (PR #744, v3.99.6), D4.** The display
+  drawn on the PID tuner's equipment follows the Units switch. Through a
+  fast-forward it holds the reading it had at the press, as it did
+  before, and a Units flip redraws that held reading in the new units.
+- **Settling times (PR #745, v3.99.7).** The tuner's Step-from-rest
+  Settling Time comes from a rule that runs the step on past the drawn
+  window and shows a time only if the loop stays in the band. The run-on
+  is now ten more windows, where it was one lag plus the dead time, so
+  some tunings with Rate above zero that printed a time now read "> N".
+  The PID Basics lesson's third mini-sim prints its settling time
+  through the same rule. In that lesson's first mini-sim, "These three
+  loops stay well-damped as you push, so what you see is the gap
+  tightening, not the loop ringing" became "On these three loops the
+  measurement never passes setpoint, however far you push".
+- **Air mixing and the engine's guards: built, not merged.** On an
+  unpushed branch both tabs of the Mixed Air Temperature tool mix
+  through the shared engine's `mixAir`, so a mix that fogs prints the
+  engine's re-solved state, which is his ruling in codebase-issues
+  #236, and the engine is stricter about a bad pressure, share or
+  target. Its code passed two blind reviews. It is held on a question
+  to him, for the reason under *The reviews*.
+- **The cut card titles, D1: pictures only.** Today's look and three
+  others are on his hub with the counts. Nothing is built.
+- **Steady-State Error: asked, not built.** In the Step-from-rest fold
+  the tile prints the error at the end of the drawn window, which is a
+  steady-state error only once the loop has stopped moving. What it
+  should show before then is a question on his board.
+
+**Mine, not his:**
+
+- Counting the last item of the week's five under his go-ahead.
+- The Worker rule's design: the comparison with the bundled version, and
+  marking nothing but fonts when `package.json` carries no version.
+- That the display holds through a fast-forward and is redrawn on a
+  Units flip.
+- Ten windows as the length of the run-on, and the wording of the first
+  mini-sim's sentence.
+- The two patch bumps.
+- Leaving seven ledger entries the triage read as already done for a
+  later run (codebase-issues #396).
+
+**The reviews.**
+
+- *The Worker.* Two blind readers attacked the design before anything
+  was built. Both found that its list of tests contradicted its own
+  rule for a `v` given twice, and the design was corrected. Two blind
+  reviews of the build asked for corrections to two test comments and
+  a commit message, and a last read covered them.
+- *The display.* Of two blind reviews, one found that a Units flip
+  during a fast-forward left the display in the old units, which was
+  fixed in the page, and the other a comment that said the display and
+  the read-out beside it cannot disagree, untrue during a fast-forward.
+  A third reader read the fix and asked for two corrections in the
+  tests, which were made. A last read then found a comment in the
+  home page's source that still said the tuner keeps its display in
+  canonical units. It was corrected in that reader's words, a third
+  round under the rule in section 59, and a fresh reader passed the
+  final head.
+- *Settling times.* The design was measured and then attacked by two
+  blind readers before the build. Two blind reviews of the build asked
+  for no change to the code. They asked for corrections to comments and
+  a commit message, among them text that said the pinned tunings begin
+  to swing after the run-on, where each is already swinging inside the
+  band and grows past its edge later. Those were made in their words,
+  and a third blind read of the result was clean.
+- *Air mixing.* Two blind reviews asked for no change to the code and
+  for corrections to comments, commit messages and the design note's
+  guard list. One found that the first write-up was wrong to say
+  the page's strings clear of the curve are unchanged: a last digit can
+  move. A third read found the corrected sentence's list of ways too
+  short, and the assistant rewrote it to name no ways. A fourth read
+  found that still untrue in two cases and wrote a shorter sentence,
+  which was applied word for word, a third round under section 59's
+  rule. A fresh reader then found that sentence untrue as well. In a
+  mix of bone-dry streams the wet-bulb read-out can differ from the old
+  page's by more than a degree, because the engine's wet-bulb solve has
+  a seam near a wet-bulb of 32 °F and the new arithmetic can land on
+  its other side. The seam is on `main` and older than this change
+  (codebase-issues #397). Under the same rule the assistant stopped
+  there, pushed nothing of the change, and put the question to him.
+
+Three questions are on his board: which look to build for the cut card
+titles, what the Steady-State Error tile shows before a loop is at
+rest, and whether the air-mixing change may take one more round of
+wording and merge.

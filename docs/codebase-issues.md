@@ -9797,6 +9797,12 @@ merge, left out of the docs PR to avoid colliding with #651's hunk: the
 §2 table's stale cp cites, and a "Landed" line under §4 step 1. By-
 catch: #336.
 
+*(2026-12-20: step 2 is built, not merged.)* On an unpushed branch both
+tabs of `tools/air-mixing.html` call `mixAir`, and its code passed two
+blind reviews. It is held on a question to the owner (rulings section
+65). Its readers also found a seam in the engine's wet-bulb solve that
+is on `main` today: #397.
+
 ### 229. `#fcu-ovr-state` is a live region rewritten on every 10 Hz host tick *(noticed 2026-07-27; the AHU's twin shipped guarded 2026-07-30 — **RESOLVED 2026-08-09 · PR #493**, COV announcer per the owner-decision note; closing record at the end)*
 
 Same defect as prose-audit item 18, on a different element, found while
@@ -16190,6 +16196,9 @@ pressure defaults to the readings' own and an engine error passes
 straight through; the only caller always supplies pressure. The guard
 is still wanted. Its merge is no longer the owner's — rulings §20.1.)*
 
+*(2026-12-20: the guard is built on the unpushed air-mixing branch,
+step 2 of #228, and is not merged. Rulings section 65 says why.)*
+
 ### 337. `building-pressure.html`'s "Not the same pressure" callout has no `id`, so the new bank question links its parent section *(noticed 2026-10-06, Batch B building-pressure lane; #314 family, log-and-fix-opportunistically)* *(scheduled 2026-11-26 — the freeze-season loose-ends run)* *(addressed 2026-11-27 · PR #665, merged)*
 
 The callout that separates building static from duct static carries no
@@ -16480,6 +16489,27 @@ decoupled from the fan's, and with coupled loops or no boxes it can be
 tuned as hard as the rule gives. In this model the boxes are only the
 load and run no loops of their own, so the rule's fan tunings stand;
 both pages now give that reason, and no gentler fan tuning was built.
+
+*(Update, 2026-12-20, PR #745.)* `pidSettleHeld` now runs the step on
+for ten more windows, where it ran one lag plus the dead time, and keeps
+the time only if every sample of that run is inside the band. The reheat
+coil at 3 / 7 / 0.25 now reads "> 10 min". The rule is still a bound: a
+tuning whose swing stays inside the band through the run-on and grows
+past it later still shows a time, and the engine spec pins one, the
+reheat coil at 2.8 / 11.3 / 0.49. Of the four points left open above:
+(1) the first mini-sim's note on `pid-basics.html` no longer says its
+loops stay well-damped; it says the measurement never passes setpoint
+on them, and its test, retitled *pure P never passes setpoint on the
+Sim 1 loops but overshoots on the dead-time loop (#154)*, checks every
+slider position. The rest of that page's prose was not re-read against
+its sims; the sentences the reviews questioned are in content-audit
+#117. (2) The third mini-sim prints its settling time through
+`pidSettleHeld`; on the Slow chip, 40 of the Rate slider's 201 positions
+that showed a time now read "> 40 min". (3) is a question to the owner
+(rulings section 65) and is not built. (4) stands. The settling test is
+retitled *the settling read-out shows a time only if the loop keeps it
+through the run-on, and a pinned tuning leaves later*.
+
 Open, LOW.
 
 ### 341. Quiz snippets wider than about 33 characters run off a phone screen *(noticed 2026-11-27, rendering PR #662's question at 375 px)* *(marker shipped 2026-11-28 · PR #680; the hand re-wrap is open)*
@@ -19038,6 +19068,11 @@ Open. The `fmtDur` fix is LOW and can ride with the tuner's rework.
   those grids the worst is 0.23 °F past the band, on the reheat coil;
   the case the bullet names, between grid points, goes 0.36 °F past
   it. These are bounds on what was run.)*
+  *(Update, 2026-12-20, PR #745: the run-on is ten more windows, and
+  PID Basics' third mini-sim now prints its settling time through the
+  rule, so that page did change; the reheat coil at 3.2 / 5.90 / 0.16
+  now reads "> 10 min"; `simulatePid` is still untouched. #340's
+  update of this date has the rest.)*
 - The fan scene's lack of a drive ramp and box interaction stays with
   #340.
 
@@ -19070,7 +19105,7 @@ later engine pass can drop both, with a grep for consumers first.
 
 Open, LOW.
 
-### 373. In the minute after a deploy, a request under the new `?v=` can be answered with the old file *(noticed 2026-12-16 on production after PR #725 deployed; LOW)*
+### 373. In the minute after a deploy, a request under the new `?v=` can be answered with the old file *(noticed 2026-12-16 on production after PR #725 deployed; LOW)* *(resolved 2026-12-20 · PR #743)*
 
 What was measured, on one deploy. PR #725 merged at about 20:06 UTC on
 2026-12-16 (`22317be`, v3.97.0). About a minute later production served
@@ -19125,7 +19160,27 @@ then see a `v` that is not its own and would not mark its bytes
 immutable. `src/worker.js` is the owner's. Left as it is: the window is
 short and no harm was observed.
 
-Open, LOW.
+**Resolved (2026-12-20, PR #743).** That cure is built, on the owner's
+permission for this one change to the Worker (rulings sections 61 and
+65). `src/worker.js` imports the version from `package.json` at bundle
+time and marks a response under `/scripts/`, `/assets/` or `/styles.css`
+immutable only when the request's `v` equals it. Any other `v`, an empty
+one or none keeps the revalidate default; fonts are marked as before;
+with no version string in `package.json` only the fonts are marked.
+Nothing else in the Worker changed. The cure rests on what Cloudflare's
+documentation says of Workers: a version carries its own static assets,
+and for a short while after a deploy different locations can run
+different versions. Where the stale bytes of 2026-12-16 came from was
+still not observed. Seen on production: headers sampled for twelve
+minutes after the merge showed a different `v` and an empty `v` on the
+revalidate default from the second sample on, and after the next
+version bump (PR #744) the stylesheet asked for under the new version
+was marked immutable and under the previous version was not. Not
+covered: a deploy whose version string is the same as the one before it
+(#84 stands). The window itself is unchanged: in it a page can still be
+answered with a script from the previous deploy; what changed is that
+such a response under a new version's address is no longer marked to be
+kept for a year.
 
 ### 374. A tuning button on the PID tuner stays pressed after a slider is moved *(noticed 2026-12-16 by a blind reviewer of the first-screen change; LOW, older than that change)* *(addressed 2026-12-16 · the second pass of #340)*
 
@@ -19218,6 +19273,8 @@ has.
   is a fixed string in the scene table of
   `html/simulators/pid-tuner.html`. A reviewer saw it on the built page;
   the same before this pass.
+  *(Fixed 2026-12-20, PR #744, on the owner's answer D4 in rulings
+  section 61: the display follows the Units switch.)*
 - **With Rate at the top of its slider and a high gain, the reset does
   not act on the step from rest.** A reviewer's reading: the 2-way valve
   at Gain 20 shows a Steady-State Error of +3.6 °F whether Reset is 15
@@ -19236,6 +19293,9 @@ has.
   Reset 7, Rate 0.25 shows 2:56 min and later leaves the band again (a
   reviewer's run). This is the case #370 and the second pass's update to
   #340 already describe; logged here so the example is findable.
+  *(2026-12-20, PR #745: the run-on is now ten more windows and this
+  tuning reads "> 10 min". The rule is still a bound; #340's update of
+  that date says what is left.)*
 - **Version.** The pass is a patch bump (3.97.1) though it changes how
   an existing page behaves. `pid-engine.js` is loaded without `?v=`, so
   no cache busting rides on the number.
@@ -19686,3 +19746,83 @@ The readers' objections were fixed before the merge (rulings section
   of them against their sources.
 
 Open, each LOW.
+
+### 396. Notes from the builds and the blind reviews of the 2026-12-20 clean-up run, collected *(noticed 2026-12-20 by the builders and the blind readers of PRs #743 to #745; each LOW)*
+
+The Worker's cache rule (PR #743):
+
+- The bundler inlines the whole of `package.json` into the Worker, not
+  the version alone. It is public data.
+- `tests/worker.spec.js` writes temporary copies of the Worker, and two
+  scratch `package.json` files, into the system's temp folder and does
+  not remove them.
+- A version string carrying a `+` would never match, because a `+` in a
+  query string reads as a space.
+
+The tuner's sensor display (PR #744):
+
+- A reviewer's reading, not checked further: a Units flip during a
+  fast-forward repaints the live trend, which the fast-forward otherwise
+  leaves as it was at the press. Older than that change.
+- The builder's note: a negative duct static reading in US units is
+  wider than the display was sized for; whether a run can reach one
+  was not checked. Older than that change.
+- `tests/home-hero.spec.js` checks one of the home hero's two
+  temperature displays for °C, `#hero-lcd-sat`, and not `#hero-lcd-sp`.
+
+Settling times (PR #745):
+
+- PID Basics' third mini-sim never prints a settling time on the Fast
+  chip: every Rate position reads "> 80 s", before and after that
+  change.
+- On the tuner, dragging the Rate slider can flip Settling Time between
+  a time and "> N" from one position to the next. The longer run-on
+  made that more common.
+- The settling test in `tests/pid-engine.spec.js` runs the rule and its
+  reference over a grid in a vm context. It is several times slower than
+  it was and carries a 120 s timeout.
+- The test titled *PID Basics Sim 3 withholds the slow loop's late
+  settling times the loop does not keep* exercises the engine at that
+  mini-sim's tuning. That the page calls the rule is pinned by a
+  `toContain` in the same spec and by the page test in
+  `tests/smoke.spec.js`.
+- A comment in `tests/pid-tuner-live.spec.js` says the 2-way valve at
+  5 / 0.5 "does not leave" the band. The engine spec shows it through a
+  twenty-window run and no further.
+- The script-list comment in `education/pid-basics.html` names
+  `drawPidChart` and `formatPidDelta` and not `pidUnit`, which the page
+  also calls.
+- The rule runs on every slider input on the tuner and on the lesson's
+  third mini-sim, and a call that shows a time now steps ten more
+  windows. Its cost on a phone was not profiled.
+- The settling test's title says less than its checks, which also hold
+  the rule to showing a time exactly when a twenty-window run keeps it,
+  on the grids they walk.
+
+Ledger housekeeping, not done in that run: seven entries the triage of
+2026-12-19 read as already done (#186, #207, #294, #295, #356, #371 and
+content-audit #103) still need their evidence checked again and their
+headings closed.
+
+Open, each LOW.
+
+### 397. The engine's wet-bulb solve jumps near a wet-bulb of 32 °F *(noticed 2026-12-20 by a blind reader of an unmerged air-mixing branch; on `main`; MEDIUM)*
+
+`humRatioFromWetBulb` in `html/scripts/psychro-engine.js` switches form
+at a wet-bulb of 32 °F (`twb >= 32`), and its two forms do not meet
+there. `wetBulbFromHumRatio` bisects on that function, so near a 32 °F
+wet-bulb it lands on one side of the gap or the other. Run on `main`'s
+engine at sea level: at 14 gr/lb the wet-bulb goes from 31.51 to
+32.09 °F as the dry-bulb goes from 40.06 to 40.07 °F, and at 7 gr/lb
+from 31.11 to 32.01 °F between 44.41 and 44.42 °F.
+
+A page that prints a wet-bulb from `buildState` can show it, the Mixed
+Air tool among them. Which side a reading lands on can turn on the last
+bit of the dry-bulb, so two ways of doing the same arithmetic can print
+wet-bulbs more than a degree apart. Read off the pages: a mix of
+25 % at 38 °F and 75 % at 55 °F, both at 0 % RH, prints a wet-bulb of
+33.1 °F on `main`'s Mixed Air tool and 31.8 °F on the unmerged
+air-mixing branch of #228 step 2 (rulings section 65).
+
+Not fixed, and nothing was changed. Which value is right near the seam
+is a question for the engine's source formulation. Open, MEDIUM.

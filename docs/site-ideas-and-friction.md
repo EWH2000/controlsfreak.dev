@@ -2668,6 +2668,8 @@ particles to dramatize transport delay.
   converters (`formatPidDelta`) are delta-only; the device face is
   illustrative, so the rigorously unit-toggled value stays the
   Steady-State Error metric.
+  *(Superseded 2026-12-20, PR #744: on the owner's answer D4, rulings
+  section 61, the sensor LCD follows the Units switch.)*
 - *Reduced-motion test gotcha* — `test.use({ reducedMotion: 'reduce' })`
   didn't reach `matchMedia` in this runner; `page.emulateMedia(…)` before
   `goto` does. (Playwright forces `no-preference` by default, so the

@@ -4397,3 +4397,32 @@ statement the site gets wrong.
   `mstp-master-address-max` are weak: no technician would hold them.
 
 Open, LOW.
+
+### 117. Sentences on the PID Basics lesson and the Mixed Air tool that the 2026-12-20 reviews questioned *(flagged 2026-12-20; each LOW, none changed by that run)*
+
+Each was raised by a blind reader. The run that raised them (PR #745
+and an unmerged air-mixing branch) left these words as they were.
+
+- `education/pid-basics.html`, the first mini-sim's paragraph: the loop
+  settles "a hair short no matter how hard you push". A reader found the
+  gap at the slider's default is a large part of the step, not a hair.
+- The same paragraph keeps "the overshoot-and-hunt that too much P
+  brings on needs a loop with real dead time" beside a chart that, at
+  high gain, swings about its resting value below setpoint. It does not
+  pass setpoint; a reader may still see hunting there.
+- The same page, the third mini-sim's paragraph: "keep cranking D and
+  the loop just turns sluggish". On the Slow chip more Rate can shorten
+  the settling time: `tests/smoke.spec.js` pins "> 40 min" at a Rate of
+  0.30 and "36:28 min" at 1.28.
+- The same page, the note under the third mini-sim: "A little D crushes
+  the overshoot at almost no cost". On the Slow chip the overshoot
+  shrinks only gradually along the Rate slider, and the settling
+  read-out is "> 40 min" at many of its positions.
+- `tools/air-mixing.html`, the FAQ in its frontmatter: "MAT = Σ(ṁ·T) ÷
+  Σṁ", and "Weighting by mass flow (or density-corrected CFM) is exact".
+  The page inverts the mixed enthalpy, which is not that formula. At the
+  fog corner in `docs/engine-standardization.md`'s table the formula
+  gives 10.00 °F, the page 10.42 °F and the engine's re-solved state
+  17.67 °F. These lines also feed the page's FAQPage structured data.
+
+Open, LOW.
