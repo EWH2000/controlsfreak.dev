@@ -127,7 +127,7 @@ module.exports = [
         answer: 21.6,
         tolerance: 1.0,
         unit: '%',
-        explain: '0.6 × 0.6 × 0.6 = 0.216, so about 22 % — a little over a fifth of design power, the ideal figure the affinity-laws tool computes; the lesson\'s half-speed example lands at an eighth (≈13 %) by the same cube. That cube is why reset is worth the trouble: the fan is the biggest motor on the unit, and every tenth of an inch the setpoint walks down lets it run slower for the same delivered air. A fixed setpoint captures some of that money; reset goes back for the rest.',
+        explain: '0.6 × 0.6 × 0.6 = 0.216, so about 22 % — a little over a fifth of design power, the ideal figure the affinity-laws tool computes; the lesson\'s half-speed example lands at an eighth (≈13 %) by the same cube. That cube is why reset is worth the trouble: every tenth of an inch the setpoint walks down lets the fan run slower for the same delivered air. A fixed setpoint captures some of that money; reset goes back for the rest.',
         learnMore: { href: '/education/duct-static-control.html#reset', label: 'Duct Static Control — Setpoint Reset' },
         tags: ['forced-air', 'duct-static', 'reset']
     },
@@ -153,7 +153,7 @@ module.exports = [
             { id: 'c', text: 'The VFD is losing calibration and over-speeding the motor beyond the speed the loop commands.' },
             { id: 'd', text: 'Nothing — fan speed normally varies that much with the seasons, and static never left setpoint.' }
         ],
-        explain: 'The loop\'s job is to keep static on setpoint, and it\'s doing that job perfectly — by paying 14 extra Hz to drag the same air through something that\'s choking (an icing coil, for one). You will never find this failure on the static trend, because the static trend is the thing the loop is defending. <strong>Hz at a given flow is the honest number</strong>: same load, +14 Hz, something upstream got harder to breathe through. A drifting sensor changes the <em>static</em> story, not the Hz-at-flow story; "seasonal variation" is killed by the trend\'s own "same load" column. This is the fingerprint that pairs with suction pressure diving on the DX side.',
+        explain: 'The loop\'s job is to keep static on setpoint, and it\'s doing that job perfectly — by paying 14 extra Hz to drag the same air through something that\'s choking (an icing coil, for one). You will never find this failure on the static trend, because the static trend is the thing the loop is defending. <strong>Hz at a given flow is the honest number</strong>: same load, +14 Hz, something upstream got harder to breathe through. "Seasonal variation" is killed by the trend\'s own "same load" column. This is the fingerprint that pairs with suction pressure diving on the DX side.',
         learnMore: { href: '/education/duct-static-control.html#static-is-not-flow', label: 'Duct Static Control — Static Is Not Flow' },
         tags: ['forced-air', 'duct-static', 'dx']
     },
@@ -221,7 +221,7 @@ module.exports = [
     {
         type: 'mcq',
         id: 'ds-who-decides',
-        prompt: 'Chapter closed — one synthesis question. In a healthy VAV system, who decides total supply airflow, and who decides duct pressure?',
+        prompt: 'One synthesis question. In a healthy VAV system, who decides total supply airflow, and who decides duct pressure?',
         choices: [
             { id: 'a', text: 'The boxes decide flow, each for its own zone, and the fan holds pressure so they can.', correct: true },
             { id: 'b', text: 'The fan decides both, since it is the only thing in the system that actually moves air.' },
