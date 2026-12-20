@@ -17545,6 +17545,15 @@ Open, LOW.
 
 Open, LOW.
 
+**2026-12-19, six changes to Find a Fault on the owner's answers (PR
+#739).** Two of the smaller things are fixed (rulings section 61 has his
+answers). A stop at a trunk's first controller now gives the router's
+side a state, live or dead, as it does the other side. The four marks
+have key rows: "Cross on the line: the break.", "Heavy box: where the
+fault was found.", "Slashed square in a corner: a box you stopped at."
+and "Solid frame: the box you picked." #393 has what the blind readers
+noted.
+
 ### 353. Leftovers from the fifth bank wave, collected *(noticed 2026-12-01 by the drafters and blind reviewers of PR #699; each LOW, take opportunistically)*
 
 What the wave's agents raised and the merge did not need. The
@@ -17877,6 +17886,12 @@ Addressed (2026-12-11, PR #713).
 
 Open, LOW.
 
+**2026-12-19, six changes to Find a Fault on the owner's answers (PR
+#739).** Level 4's rule for the list now says what the page shows:
+"every controller offline now", each with its address, "then how many
+are online". The heading "Stops on this call" stays as it is, on his
+word.
+
 ### 359. `build-board.mjs` publishes on an argument it does not know *(noticed 2026-12-03; LOW)*
 
 `.github/scripts/build-board.mjs` reads two flags, `--dry-run` and
@@ -17931,6 +17946,11 @@ Open, LOW.
   describe and do not quote, and they are accurate.
 
 Open, each LOW.
+
+**2026-12-19, six changes to Find a Fault on the owner's answers (PR
+#739).** The first item is fixed on his answer. On a closed failed-port
+call, a name that was answered "Maybe." stays "Maybe.", so the call no
+longer shows one more "No." than the score counts.
 
 ### 361. Leftovers from the Level 4 trunk's new start and the sketch in curves *(noticed 2026-12-09 to 10 by the builders, fixers and blind reviewers of PRs #709 and #710; each LOW, the page is hidden)*
 
@@ -18153,6 +18173,16 @@ What the review of the last commit (the cut) noted:
   boss who names on each of 3,000 calls.
 
 Open, each LOW.
+
+**2026-12-19, six changes to Find a Fault on the owner's answers (PR
+#739).** Three items are fixed on his answers (rulings section 61). The
+price line reads "No charge" when a boss who names has nobody left to
+name. Depot E's card gives the first room's MAC in the rule's own words:
+"(it is MAC 5, or 20 if the numbers run against the wire, exceptions
+aside)". The stopped-here mark has a key row (the note on #352). Two
+items stay as they are on his word: the rule's "nearer the break along
+the wire", and the shift line's two uses of "calls". #393 has what the
+blind readers noted.
 
 ### 363. A cheaper drafter tried on the seventh bank wave, and the wave's leftovers *(noticed 2026-12-14 by the drafters, fixers and blind reviewers of PR #716; each LOW, take opportunistically)*
 
@@ -19494,3 +19524,43 @@ does not call an error. The same line is also the intended sign of a
 trip (the comment above it in the script says "The unhelpfulness IS the
 content"), so a change for the hold has to leave a trip reading as it
 does. Open.
+
+### 393. Notes from the blind reviews of the six Find a Fault changes, collected *(noticed 2026-12-19 by the builder and the blind readers of PR #739; each LOW)*
+
+Two blind readers read the six changes and returned no objection. These
+are their notes and the builder's.
+
+- "No charge" has a side effect. Where the line still reads "Costs 1
+  stop", a player now knows without pressing that the boss has somewhere
+  left to name. Before the change that could cost the stop. The price,
+  the count and the score are unchanged, and the careful trace does not
+  read the line.
+- Depot E's card, with its boss sentence, is now past the "80 words at
+  most" the engine's comment gave for a card. The comment names that
+  card as the exception. The card says "exceptions aside" and does not
+  say what the exceptions are; the rule beside it does.
+- The owner's yes on a trunk's first controller was applied to the three
+  trunks. At the IP chain's first controller the stop still names the
+  switch with no state. Levels 1 and 2's rule for the list still says
+  the supervisor reports "for each controller: online or offline", and
+  Level 3's "for each controller: online, offline or flaky". Neither was
+  put to him.
+- Level 4's rule for calls 3 to 6 still says "An address is a MAC on the
+  trunk, or an IP address where a failed controller was replaced." It is
+  true of the plan. The list itself never shows an IP address, since a
+  replaced room is always online and is only counted.
+- On Level 3 the heavy-box row has a red swatch and an amber one, and
+  its words do not say what the amber one means. The slashed-square row
+  also shows when a phone has only the whole-building drawing open,
+  which draws no such mark. The cross is drawn whether or not its line
+  is switched on.
+- In `tests/find-a-fault.spec.js` the list of text elements the page
+  spec measures does not include the new rows' words, and the header
+  still says the tests are "numbered and named 1 to 54". In
+  `tests/network-trace-engine.spec.js` the list of keys an open view may
+  hold is one list for the whole view, so the new key is allowed
+  anywhere in it.
+- The subject of the commit that added the key rows says "each mark a
+  stop leaves"; the picked frame comes from a pick. Its body is right.
+
+Open, each LOW.

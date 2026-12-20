@@ -371,7 +371,7 @@ function checkLine(T, from, text, status) {
 // headings and its groups, word for word. These are the strings as the
 // design's rulings of 2026-12-10 (section 2) left them, not its Appendix A
 // where the two differ.
-const R_LIST_MAC = 'The list is each depot\'s supervisor report, every controller, online or offline, with its MAC, its address on the trunk. ' +
+const R_LIST_MAC = 'The list is each depot\'s supervisor report, every controller offline now, with its MAC, its address on the trunk, then how many are online. ' +
     'The panel in the bay, where the trunk starts, is not listed.';
 const R_DEPOT_SAID = 'Every depot has the same plan and its own wire. What is said here is for depots like this one only. Real sites differ.';
 const R_ROUTE_CREW = 'From the panel every trunk goes up to the mezzanine first, to the four air handlers, then comes down to the rooms. ' +
@@ -404,8 +404,8 @@ const R_BOSS_WIRE = 'The boss knows this depot. For one stop he draws up to thre
     'on from your live stop furthest along it, and no further than a stop that read dead. ' +
     'With no live stop, the three that lead in to your dead stop nearest the panel; with neither, the first three after the air handlers. ' +
     'He never says where the break is, though the wire he draws can run past it. A call that would add nothing to your plan costs nothing.';
-const R_LIST = 'The list is each depot\'s supervisor report, every controller, online or offline, with its address: ' +
-    'a MAC on the trunk, or an IP address where a failed controller was replaced. The panel in the bay, where the trunk starts, is not listed.';
+const R_LIST = 'The list is each depot\'s supervisor report, every controller offline now, with its address, then how many are online. ' +
+    'An address is a MAC on the trunk, or an IP address where a failed controller was replaced. The panel in the bay, where the trunk starts, is not listed.';
 const R_DEPOT_ODDS = 'Every depot has the same plan and its own wire. The odds here are for depots like this one only. Real sites differ: ' +
     'tidier work hides more splices and keeps its numbers in better order.';
 const R_UNITS_REPLACED = 'The four air handlers are wired one after another along the mezzanine (the bank), from either end. ' +
@@ -508,7 +508,8 @@ const SPEC_CALLS = [
     { // call 5
         card: 'Depot E has changed owners, and nobody tracked what each contractor did. New: ' +
             'in half the depots like it a later job re-fed a stretch of rooms. ' +
-            'Over half the time the rooms\' numbering starts at the trunk\'s first room, otherwise at any other room, and three times in four it rises the way the wire runs. ' +
+            'Over half the time the rooms\' numbering starts at the trunk\'s first room (it is MAC 5, or 20 if the numbers run against the wire, exceptions aside), ' +
+            'otherwise at any other room, and three times in four it rises the way the wire runs. ' +
             'Someone on site says one thing. The boss has never been here: for one stop he names where to read the trunk.',
         heads: ['The list', 'This depot', 'The route', 'Air handlers, heaters', 'The numbers', 'A later job', 'Replaced rooms', 'The break', 'Splices', 'A stop', 'People on site', 'Another trade', 'Everything else', 'The boss'],
         rules: [R_LIST, R_DEPOT_ODDS, R_ROUTE_FIRST_CREW, R_UNITS_REFED, R_NUMBERS_5, R_LATER_HALF, R_REPLACED, R_BREAK, R_SPLICES, R_STOP, R_PEOPLE, R_TRADE, R_NO_ODDS_5, R_BOSS_NAME],
@@ -852,7 +853,7 @@ const PERSON_TOTAL = 436;
 const PERSON_BY_CALL = [60, 64, 67, 64, 82, 99];
 const CALLING_FIRST_BY_CALL = [180, 357, 207, 434, 242, 424];
 // The pinned digest of test 2's plays of seeds 1 to 10.
-const DIGEST_1_10 = '5da4d69d';
+const DIGEST_1_10 = '99c4db5e';
 
 // ── Shifts built here ──────────────────────────────────────────────────
 // The six dealt calls of a seed, from truth(), worked out once per worker.
@@ -1001,7 +1002,7 @@ const OPEN_KEYS = new Set([
     'offline', 'online', 'head', 'items',                                           // lists
     'device', 'code',                                                               // log
     'stops', 'total',                                                               // moves (and boss)
-    'knows', 'price', 'name', 'after', 'from', 'stretch', 'to',                     // boss
+    'knows', 'price', 'name', 'after', 'from', 'stretch', 'to', 'nowhere',          // boss
     'counted', 'solved', 'note', 'reason',                                          // last
 ]);
 const NOTE_KEYS = new Set(['depot', 'offline', 'log', 'found', 'device', 'code', 'text', 'type', 'net', 'up', 'down', 'at']);
@@ -1151,7 +1152,7 @@ test.describe('network-trace engine', () => {
                 ? ' The boss knows this depot: for one stop he draws up to three places on the trunk.'
                 : ci === 0 ? ' The boss has never been here: for one stop he names a controller to read the trunk at, never the one that finds the break.'
                     : ' The boss has never been here: for one stop he names where to read the trunk.'), where).toBe(true);
-            expect(v.boss).toEqual({ knows: SPEC_BOSS_KNOWS[ci], price: SPEC_PRICE, calls: [] });
+            expect(v.boss).toEqual({ knows: SPEC_BOSS_KNOWS[ci], price: SPEC_PRICE, calls: [], nowhere: false });
             expect(v.title).toBe('Trace it out');
         });
         // The rules grow down the ladder: every heading of a call is on the next.
@@ -2298,5 +2299,118 @@ test.describe('network-trace engine', () => {
         const before = JSON.stringify(broken);
         expect(() => NT.act(broken, '101')).toThrow();
         expect(JSON.stringify(broken), 'the shift after act threw').toBe(before);
+    });
+
+    // ── 14 ─────────────────────────────────────────────────────────────
+    // The rule "The list" against what the list holds, on every call of
+    // seeds 1 to 60: the controllers offline now, each with its address,
+    // in the view's list, and the rest only counted, so a replaced room
+    // (always online) is never listed. And card 5's start of the rooms'
+    // numbering in the numbers rule's own words, held against the deal of
+    // call 5 at seeds 1 to 2,000: where the numbering starts at the
+    // trunk's first room, that room is MAC 5 when the numbers rise the way
+    // the wire runs and 20 when they run against it, but where the room
+    // was replaced or is in the stretch out of order.
+    test('14: the list rule says what the list holds, and card 5 gives the first room\'s MAC as the numbers rule does', () => {
+        test.setTimeout(60_000);
+        const c = checker();
+        for (let seed = 1; seed <= 60; seed++) {
+            const sh = NT.newShift(4, seed);
+            for (let ci = 0; ci < 6; ci++) {
+                sh.index = ci;
+                const v = plain(NT.view(sh));
+                const where = 'seed ' + seed + ' call ' + (ci + 1);
+                const rule = v.rules[v.heads.indexOf('The list')];
+                c.check(rule === (ci < 2 ? R_LIST_MAC : R_LIST), () => where + ': ' + rule);
+                c.check(!/online or offline/.test(rule) && /every controller offline now/.test(rule) && /then how many are online/.test(rule),
+                    () => where + ': the rule says the list holds more than it does: ' + rule);
+                const off = v.devices.filter((d) => d.status === 'offline');
+                c.check(canon(v.lists.offline.items) === canon(off.map((d) => ({ id: d.id, short: d.short, address: d.address }))),
+                    () => where + ': the list is not every controller offline, with its address');
+                c.check(v.lists.online === (v.devices.length - off.length) + ' controllers are online.', () => where + ': the count of the rest');
+                c.check(v.lists.offline.items.every((x) => /^MAC \d+$/.test(x.address)), () => where + ': a listed address that is not a MAC');
+                c.check(v.devices.filter((d) => d.ip).every((d) => d.status === 'online'), () => where + ': a replaced room offline');
+            }
+        }
+        finish(c, 60 * 6 * 6);
+
+        const paren = '(it is MAC 5, or 20 if the numbers run against the wire, exceptions aside)';
+        expect(R_NUMBERS_5).toContain('starts at the trunk\'s first room ' + paren);
+        expect(SPEC_CALLS[4].card).toContain('starts at the trunk\'s first room ' + paren + ', otherwise at any other room');
+        const s5 = NT.newShift(4, 1);
+        s5.index = 4;
+        expect(NT.view(s5).card).toBe(SPEC_CALLS[4].card);
+        const n = { first: 0, with: 0, against: 0, replaced: 0, outOfOrder: 0 };
+        const d = checker();
+        for (let seed = 1; seed <= 2000; seed++) {
+            const deal = dealsOf(seed)[4];
+            const first = deal.k;
+            d.check(deal.R[0] === first, () => 'seed ' + seed + ': the trunk\'s first room is not the first crew\'s first room');
+            // the numbering starts at the first room: the seam is the edge the trunk enters it by
+            const entry = deal.d === 1 ? (first + 15) % 16 : first;
+            if (deal.seamEdge !== entry) continue;
+            n.first++;
+            if (deal.ip[first]) { n.replaced++; continue; }
+            if (deal.noRhyme && deal.noRhyme.indexOf(first) !== -1) { n.outOfOrder++; continue; }
+            const want = deal.numDir === deal.d ? 5 : 20;
+            if (want === 5) n.with++; else n.against++;
+            d.check(deal.mac[first] === want, () => 'seed ' + seed + ': the first room is MAC ' + deal.mac[first] + ', not ' + want);
+        }
+        finish(d, 2000 + n.with + n.against);
+        // each case the card's words cover is dealt
+        expect(n.with).toBeGreaterThan(100);
+        expect(n.against).toBeGreaterThan(50);
+        expect(n.replaced + n.outOfOrder, 'the exceptions are dealt').toBeGreaterThan(20);
+    });
+
+    // ── 15 ─────────────────────────────────────────────────────────────
+    // view().boss.nowhere is true exactly when a call to the boss now
+    // would be his free BOSS_NOWHERE: seeds 1 to 40, every call, stops at
+    // every box where a stop does not find (but a replaced room whose
+    // splice is well hidden), in list order, with the view read before
+    // each stop and after the last; a call to the boss made on a copy of
+    // the shift, so the shift itself is not changed. And nowhere is false
+    // on a closed call, and (seed 1) once he has named someone.
+    test('15: the view says when the boss has nobody left to name, and only then', () => {
+        test.setTimeout(60_000);
+        const c = checker();
+        let seen = 0;
+        for (let seed = 1; seed <= 40; seed++) {
+            const sh = NT.newShift(4, seed);
+            for (let ci = 0; ci < 6; ci++) {
+                const deal = NT.truth(sh);
+                const miss = SPEC_IDS.filter((id, i) => i !== deal.lNode && i !== deal.fNode && !(deal.ip[i] && deal.ip[i].hidden) &&
+                    !(deal.at !== null && i === deal.at));
+                const look = (where) => {
+                    const v = plain(NT.view(sh));
+                    const r = NT.boss(plain(sh));
+                    const free = !r.counted && r.text === SPEC_BOSS_NOWHERE;
+                    c.check(typeof v.boss.nowhere === 'boolean' && v.boss.nowhere === free, () => where + ': nowhere ' + v.boss.nowhere + ', the boss says ' + r.text);
+                    if (free) seen++;
+                    return v.boss.nowhere;
+                };
+                const where = 'seed ' + seed + ' call ' + (ci + 1);
+                for (const id of miss) {
+                    look(where + ' before a stop at ' + id);
+                    const r = NT.act(sh, id);
+                    if (r.code === 'found') break;
+                }
+                const last = look(where + ' after the misses');
+                c.check(last === !SPEC_BOSS_KNOWS[ci], () => where + ': after every miss, nowhere is ' + last);
+                if (!SPEC_BOSS_KNOWS[ci] && seed === 1) {
+                    // a counted name first: from then on he has named someone
+                    const fresh = plain(NT.newShift(4, 1));
+                    fresh.index = ci;
+                    NT.boss(fresh);
+                    c.check(plain(NT.view(fresh)).boss.nowhere === false, () => where + ': nowhere after a counted name');
+                }
+                NT.act(sh, SPEC_IDS[deal.lNode]);
+                c.check(plain(NT.view(sh)).boss.nowhere === false, () => where + ': nowhere on a closed call');
+                // not past call 6: nextCall there works out every call's careful trace
+                if (ci < 5) NT.nextCall(sh);
+            }
+        }
+        finish(c);
+        expect(seen, 'the boss with nobody left was reached').toBeGreaterThanOrEqual(40 * 3);
     });
 });

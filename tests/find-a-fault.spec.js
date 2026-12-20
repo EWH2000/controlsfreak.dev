@@ -135,6 +135,15 @@ const SCOPE = 'The building is made up and simpler than a real one. One thing is
 const LEGEND_L1 = 'Hatched boxes: offline.';
 const LEGEND_L2 = 'Hatched boxes: offline. Dotted boxes: flaky, dropping offline and coming back.';
 const LEGEND_SPLIT = 'Dashed box: may still hold the fault. Two bars across the line: where the trunk is split.';
+// The legend's mark rows, last in the legend: the break's cross on the
+// building's levels, the heavy box on a level that asks for a name, and
+// the stopped mark and the picked frame on every level, the depot's too.
+const LEGEND_CROSS = 'Cross on the line: the break.';
+const LEGEND_FOUND = 'Heavy box: where the fault was found.';
+const LEGEND_STOP = 'Slashed square in a corner: a box you stopped at.';
+const LEGEND_SEL = 'Solid frame: the box you picked.';
+const MARK_ROWS_OF = { 1: ['nfi-lg-x', 'nfi-lg-stop', 'nfi-lg-sel'], 2: ['nfi-lg-x', 'nfi-lg-stop', 'nfi-lg-sel'],
+    3: ['nfi-lg-x', 'nfi-lg-found', 'nfi-lg-stop', 'nfi-lg-sel'], 4: ['nfi-lg-stop', 'nfi-lg-sel'] };
 const FRONTMATTER = [
     'title: Find a Fault — BACnet Network Troubleshooting Game — controlsfreak.dev',
     'navLabel: Find a Fault',
@@ -661,19 +670,20 @@ async function readLegend(page) {
 // Levels 1 and 2 show the offline row alone, with the hatch swatch only
 // and no word of flaky boxes, suspects or splits. Level 3 shows both
 // swatches on that row and the second row under it. Each level's rows
-// start with one row a drawing it offers: one at Level 1, four after.
+// start with one row a drawing it offers: one at Level 1, four after,
+// and end with the level's mark rows (MARK_ROWS_OF, held in test 69).
 async function expectLegend(page, level, off, where) {
     const lg = await readLegend(page);
     const prints = PRINTS_OF[level].map((id) => 'nfi-lg-' + id);
     if (level !== 3) {
-        expect(lg.ids, where + ': the legend rows').toEqual(prints.concat(['nfi-lg-states']));
+        expect(lg.ids, where + ': the legend rows').toEqual(prints.concat(['nfi-lg-states'], MARK_ROWS_OF[level]));
         expect(lg.states, where + ': the fixed row').toEqual({ text: LEGEND_L1, swatches: 1, hatch: 1, flake: 0, suspect: 0, bars: 0,
             silent: true, on: off, shown: true });
         expect(lg.split, where + ': no second fixed row').toBeNull();
         expect(lg.flakyInk, where + ': no flaky swatch anywhere in the legend').toBe(0);
         expect(lg.text, where + ': no flaky words in the legend').not.toMatch(/flaky|Dotted|Dashed|split/i);
     } else {
-        expect(lg.ids, where + ': the legend rows').toEqual(prints.concat(['nfi-lg-states', 'nfi-lg-split']));
+        expect(lg.ids, where + ': the legend rows').toEqual(prints.concat(['nfi-lg-states', 'nfi-lg-split'], MARK_ROWS_OF[3]));
         expect(lg.states, where + ': the fixed row').toEqual({ text: LEGEND_L2, swatches: 2, hatch: 1, flake: 1, suspect: 0, bars: 0,
             silent: true, on: off, shown: true });
         expect(lg.split, where + ': the second fixed row').toEqual({ text: LEGEND_SPLIT, swatches: 2, hatch: 0, flake: 0, suspect: 1, bars: 2,
@@ -705,11 +715,11 @@ async function legendColumn(page) {
         };
     }));
 }
-// Level 3 with a split open: six rows, every swatch inside its cell, and
+// Level 3 with a split open: ten rows, every swatch inside its cell, and
 // every row's words starting at one x, past the cell.
 async function expectOneLegendColumn(page, where) {
     const rows = await legendColumn(page);
-    expect(rows.map((r) => r.id), where + ': the legend rows').toEqual(PRINT_IDS.map((id) => 'nfi-lg-' + id).concat(['nfi-lg-states', 'nfi-lg-split']));
+    expect(rows.map((r) => r.id), where + ': the legend rows').toEqual(PRINT_IDS.map((id) => 'nfi-lg-' + id).concat(['nfi-lg-states', 'nfi-lg-split'], MARK_ROWS_OF[3]));
     for (const r of rows) {
         expect(r.swatches, where + ': ' + r.id + ' has swatches').toBeGreaterThan(0);
         expect(r.inCell, where + ': ' + r.id + "'s swatches inside its cell").toBe(true);
@@ -1089,16 +1099,19 @@ const stopsLine = (v, shift) => {
 // the same marks in words.
 const BOSS_BUTTON = 'Call the boss';
 // The words beside his button, from the view's phase, which boss the call
-// has, his price and what he has said on this call: none on a closed call;
-// a boss who draws costs the price and nothing when he has nothing new; a
-// boss who names costs it until he has been called on the call, and
-// nothing to hear him again after. NO_CHARGE: the page's own words after
-// a free answer on an open call.
+// has, his price, what he has said on this call and whether he has anyone
+// left to name: none on a closed call; a boss who draws costs the price and
+// nothing when he has nothing new; a boss who names costs it until he has
+// been called on the call, nothing to hear him again after, and nothing
+// where he has nobody left to name (BOSS_NOWHERE_LABEL, test 70).
+// NO_CHARGE: the page's own words after a free answer on an open call.
+const BOSS_NOWHERE_LABEL = 'No charge';
 const bossLabel = (v) => {
     if (v.phase !== 'work') return '';
     const cost = 'Costs ' + countWord(v.boss.price, 'stop', 'stops');
     if (v.boss.knows) return cost + ', nothing if he has nothing new';
-    return v.boss.calls.length ? 'Already called: no charge to hear it again' : cost;
+    if (v.boss.calls.length) return 'Already called: no charge to hear it again';
+    return v.boss.nowhere ? BOSS_NOWHERE_LABEL : cost;
 };
 const NO_CHARGE = 'No charge.';
 const WAIT_LINE = 'Working out what a careful trace takes here.';
@@ -2499,7 +2512,8 @@ test.describe('find a fault: the page, against its engine', () => {
         // may be its cause, so naming one is free, the button reads
         // "Maybe. " in its own colours and is not pressed, and the call
         // still waits for the whole-trunk name. Once the router has found
-        // the port, the maybe reads "No. ".
+        // the port, the maybe still reads "Maybe. ": it was never a wrong
+        // name, and the score never counted it as one.
         r = await pressAct(page, m);
         expect(r.code).toBe('found');
         r = await pressNext(page, m);
@@ -2523,8 +2537,9 @@ test.describe('find a fault: the page, against its engine', () => {
         r = await stopAt(page, m, 'ROUTER');
         expect(r.code).toBe('found');
         await expectPageShows(page, m, r.text, 'the failed port found at the router');
-        await expect(page.locator('#nfi-name-break')).toHaveText('No. A break in the cable');
-        await expect(page.locator('#nfi-name-break')).toHaveClass(/nfi-wrong/);
+        await expect(page.locator('#nfi-name-break')).toHaveText('Maybe. A break in the cable');
+        await expect(page.locator('#nfi-name-break')).not.toHaveClass(/nfi-wrong/);
+        await expect(page.locator('#nfi-names button.nfi-wrong')).toHaveCount(NI.view(m.shift).moves.wrongNames);
         await expect(page.locator('#nfi-moves')).toHaveText('Moves on this call: 1. This shift: 3.');
     });
 
@@ -6447,6 +6462,163 @@ test.describe('find a fault: the page, against its engine', () => {
         }
         expect(failures).toEqual([]);
         expect(measured).toBeGreaterThan(100);
+    });
+
+    test('69 the key has a row for each mark a find, a stop and a pick leave, on the levels where it is drawn', async ({ page }) => {
+        test.setTimeout(180_000);
+        const { m, errors } = await open(page, { width: 1440 });
+        // Each mark row's words and swatches, and the ink of each swatch: a
+        // swatch is drawn with the class its mark is drawn with on the plan,
+        // so its computed stroke is the drawn mark's.
+        const IDS = ['nfi-lg-x', 'nfi-lg-found', 'nfi-lg-stop', 'nfi-lg-sel'];
+        const readRows = () => page.evaluate((ids) => Object.fromEntries(ids.map((id) => {
+            const li = document.getElementById(id);
+            if (!li) return [id, null];
+            const svgs = Array.from(li.querySelectorAll('svg'));
+            const ink = (sel) => Array.from(li.querySelectorAll('svg ' + sel)).map((e) => {
+                const cs = getComputedStyle(e);
+                return [e.getAttribute('class'), cs.stroke, cs.strokeWidth];
+            });
+            const stop = li.querySelector('svg .nfi-stop');
+            return [id, { text: li.textContent, swatches: svgs.length, silent: svgs.every((sv) => sv.getAttribute('aria-hidden') === 'true'),
+                on: li.classList.contains('nfi-on'), shown: li.getClientRects().length > 0,
+                cross: ink('.nfi-x'), found: ink('.nfi-found'), stop: ink('.nfi-stop'), sel: ink('.nfi-sel'), stopShape: stop ? stop.getAttribute('d') : null }];
+        })), IDS);
+        // The first drawn mark of each kind on a plan, and its ink.
+        const planInk = (sel) => page.evaluate((g) => {
+            const root = document.querySelector(g);
+            const one = (c) => {
+                const e = root.querySelector(c);
+                if (!e) return null;
+                const cs = getComputedStyle(e);
+                return [e.getAttribute('class'), cs.stroke, cs.strokeWidth];
+            };
+            const stop = root.querySelector('.nfi-stop');
+            return { cross: one('.nfi-x'), found: one('.nfi-found'), stop: one('.nfi-stop'), sel: one('.nfi-sel'), stopShape: stop ? stop.getAttribute('d') : null };
+        }, sel);
+        // The stopped mark's shape, at any size: a square, and one stroke
+        // from its bottom-left corner to its top-right.
+        const square = (d) => {
+            const x = /^M([\d.]+),([\d.]+) h([\d.]+) v([\d.]+) h-([\d.]+) z M([\d.]+),([\d.]+) L([\d.]+),([\d.]+)$/.exec(d || '');
+            if (!x) return false;
+            const [x0, y0, a, b, c, x1, y1, x2, y2] = x.slice(1).map(Number);
+            const near = (p, q) => Math.abs(p - q) < 0.02;
+            return near(a, b) && near(b, c) && near(x1, x0) && near(y1, y0 + a) && near(x2, x0 + a) && near(y2, y0);
+        };
+        const expectRow = (row, text, n, where) => {
+            expect(row, where).not.toBeNull();
+            expect([row.text, row.swatches, row.silent, row.on, row.shown], where).toEqual([text, n, true, true, true]);
+        };
+
+        // Level 1: the cross, the stopped mark and the picked frame, and no heavy box.
+        await expectLegend(page, 1, true, 'Level 1');
+        let rows = await readRows();
+        expectRow(rows['nfi-lg-x'], LEGEND_CROSS, 1, 'Level 1, the cross');
+        expectRow(rows['nfi-lg-stop'], LEGEND_STOP, 1, 'Level 1, the stopped mark');
+        expectRow(rows['nfi-lg-sel'], LEGEND_SEL, 1, 'Level 1, the picked frame');
+        expect(rows['nfi-lg-found'], 'Level 1 deals breaks alone: no heavy box').toBeNull();
+        expect(square(rows['nfi-lg-stop'].stopShape), rows['nfi-lg-stop'].stopShape).toBe(true);
+        // a miss at Trunk A's first controller, the find, and a box picked: each mark on the floor's drawing
+        const f1 = plain(NI.truth(m.shift))[0];
+        const routeA = BLD.nets.find((n) => n.id === 'A').route;
+        expect(f1.at, 'the opening call\'s break is past the first controller').toBeGreaterThan(1);
+        expect((await stopAt(page, m, routeA[0])).code).not.toBe('found');
+        expect((await stopAt(page, m, routeA[f1.at - 1])).code).toBe('found');
+        await pick(page, m, routeA[1]);
+        let drawn = await planInk('#nfi-lvl-g');
+        rows = await readRows();
+        expect(rows['nfi-lg-x'].cross, 'Level 1: the cross swatch is the drawn cross').toEqual([drawn.cross]);
+        expect(rows['nfi-lg-stop'].stop, 'Level 1: the stopped swatch is the drawn mark').toEqual([drawn.stop]);
+        expect(rows['nfi-lg-sel'].sel, 'Level 1: the picked swatch is the drawn frame').toEqual([drawn.sel]);
+        expect(square(drawn.stopShape), drawn.stopShape).toBe(true);
+
+        // Level 2: the same three rows.
+        await pressLevel(page, m, 2);
+        await expectLegend(page, 2, true, 'Level 2');
+
+        // Level 3: the heavy box too, red and amber, and the red one is the drawn found box.
+        await pressLevel(page, m, 3);
+        await expectLegend(page, 3, true, 'Level 3');
+        rows = await readRows();
+        expectRow(rows['nfi-lg-found'], LEGEND_FOUND, 2, 'Level 3, the heavy box');
+        expect(rows['nfi-lg-found'].found.map((x) => x[0]), 'Level 3: red, then amber for a troublemaker').toEqual(['nfi-found', 'nfi-found nfi-talk']);
+        expect(rows['nfi-lg-found'].found[0][1]).not.toBe(rows['nfi-lg-found'].found[1][1]);
+        const f3 = plain(NI.truth(m.shift))[0];
+        expect(['unpowered', 'card'], 'Level 3 opens on one controller offline on its own').toContain(f3.kind);
+        const alone = BLD.nets.find((n) => n.id === f3.net).route[f3.at];
+        await pressName(page, m, 'alone');
+        expect((await stopAt(page, m, alone)).code).toBe('found');
+        drawn = await planInk('#nfi-lvl-g');
+        expect(drawn.found[0], 'the drawn found box').toBe('nfi-found');
+        expect((await readRows())['nfi-lg-found'].found[0], 'Level 3: the red swatch is the drawn found box').toEqual(drawn.found);
+
+        // Level 4: the stopped mark and the picked frame alone (the sketch's key has the cross).
+        await page.locator('#nfi-level-' + DEPOT).click();
+        const shift = NT.newShift(DEPOT, NT.OPENING[DEPOT]);
+        await expect(page.locator('#nfi-job-text')).toHaveText(NT.view(shift).jobText);
+        expect((await readLegend(page)).ids, 'Level 4, call 1').toEqual(['nfi-lg-states'].concat(MARK_ROWS_OF[4]));
+        rows = await readRows();
+        expectRow(rows['nfi-lg-stop'], LEGEND_STOP, 1, 'Level 4, the stopped mark');
+        expectRow(rows['nfi-lg-sel'], LEGEND_SEL, 1, 'Level 4, the picked frame');
+        const T = NT.truth(shift);
+        const miss = BOX_IDS.filter((id, i) => i !== T.lNode && i !== T.fNode);
+        expect((await stopBox(page, shift, miss[0])).solved).toBe(false);
+        await page.locator(boxSel(miss[1])).click();
+        drawn = await planInk('#nfi-depot-g');
+        rows = await readRows();
+        expect(rows['nfi-lg-stop'].stop, 'Level 4: the stopped swatch is the drawn mark').toEqual([drawn.stop]);
+        expect(rows['nfi-lg-sel'].sel, 'Level 4, open: the picked swatch is the drawn frame').toEqual([drawn.sel]);
+        expect(drawn.sel[0]).toBe('nfi-sel');
+        expect(square(drawn.stopShape), drawn.stopShape).toBe(true);
+        // the call closed: the frame in the sketch's ink, on the plan and in its swatch
+        expect((await stopBox(page, shift, findStop(shift))).code).toBe('found');
+        await page.locator(boxSel(miss[1])).click();
+        drawn = await planInk('#nfi-depot-g');
+        rows = await readRows();
+        expect(drawn.sel[0]).toBe('nfi-sel nfi-sel-sketch');
+        expect(rows['nfi-lg-sel'].sel, 'Level 4, closed: the picked swatch is the drawn frame').toEqual([drawn.sel]);
+        expect(await page.locator('#nfi-legend .nfi-x').count(), 'no cross row in the legend on the depot').toBe(0);
+        expect(await page.locator('#nfi-sketch-key .nfi-x').count(), 'the sketch\'s key has the cross').toBeGreaterThan(0);
+        // the next call opens: the frame in the selection's ink again
+        await nextDepot(page, shift);
+        expect((await readRows())['nfi-lg-sel'].sel.map((x) => x[0])).toEqual(['nfi-sel']);
+        // a call with an IP room: its row stays after the offline row, and the mark rows stay last
+        await stopBox(page, shift, findStop(shift));
+        await nextDepot(page, shift);
+        expect(plain(NT.view(shift)).devices.some((d) => d.ip), 'call 3 has a room with an IP controller').toBe(true);
+        expect((await readLegend(page)).ids, 'Level 4, call 3').toEqual(['nfi-lg-states', 'nfi-lg-tri'].concat(MARK_ROWS_OF[4]));
+        // back to Level 1: the building's rows again
+        await pressLevel(page, m, 1);
+        await expectLegend(page, 1, true, 'Level 1 again');
+        expect(errors).toEqual([]);
+    });
+
+    test('70 Level 4: with nobody left to name, the boss\'s button says No charge', async ({ page }) => {
+        test.setTimeout(180_000);
+        const { errors, shift } = await openDepot(page, { width: 390 });
+        // Call 1, a boss who names, reached by play: a stop at every box
+        // where a stop does not find. The words beside his button cost a stop
+        // while anyone is left for him to name, and nothing once nobody is.
+        const T = NT.truth(shift);
+        const rest = BOX_IDS.filter((id, i) => i !== T.lNode && i !== T.fNode);
+        const price = page.locator('#nfi-boss-price');
+        await expect(price).toHaveText('Costs 1 stop');
+        for (let i = 0; i < rest.length; i++) {
+            expect((await stopBox(page, shift, rest[i])).solved, rest[i]).toBe(false);
+            await expect(price, 'after ' + (i + 1) + ' stops').toHaveText(i === rest.length - 1 ? BOSS_NOWHERE_LABEL : 'Costs 1 stop');
+        }
+        expect(plain(NT.view(shift)).boss.nowhere).toBe(true);
+        // pressed, the answer is free, as the words said, and they stay
+        const before = plain(NT.view(shift)).moves;
+        const r = await callBoss(page, shift);
+        expect([r.code, r.counted, r.text]).toEqual(['boss-same', false, 'The boss: "I do not know that depot, and you have stopped everywhere I would send you."']);
+        expect(plain(NT.view(shift)).moves).toEqual(before);
+        await expect(price).toHaveText(BOSS_NOWHERE_LABEL);
+        await expectDepotShows(page, shift, 'nobody left to name');
+        // the find closes the call, and the words go with it
+        expect((await stopBox(page, shift, findStop(shift))).code).toBe('found');
+        await expect(price).toHaveText('');
+        expect(errors).toEqual([]);
     });
 });
 

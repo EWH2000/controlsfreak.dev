@@ -244,9 +244,10 @@
 // well. The call still waits for the whole-trunk name before a stop.
 // The call records the press in `maybe`, and view() gives that name the
 // state 'maybe' while the call is open, then 'right' once a stop has
-// found a break and 'wrong' once it has found a failed port, so a closed
-// call can show two names 'right'. The words and the state are the same
-// for both kinds until the find.
+// found a break, so a closed call can show two names 'right'. Once a stop
+// has found a failed port it stays 'maybe', so a closed call never shows
+// a wrong name the score does not count. The words and the state are the
+// same for both kinds until the find.
 //
 // A STOP, act(shift, id) while the unit is 'stop', is one trip to one
 // device. A stop at a controller the list shows offline says that
@@ -1795,13 +1796,17 @@ const NetworkIsolation = (function () {
 
     // The wire on both sides of a controller, as far as the next device
     // each way. Only said on a stop that did not find the fault, where the
-    // two sides of a controller in between are never different.
+    // two sides of a controller in between are never different. At a
+    // trunk's first controller the router's side is worded as the other
+    // side is, live or dead; at the IP chain's first controller the
+    // switch's side is named alone.
     function sidesText(f, c) {
         const net = NET[c.net];
         const route = net.route;
         const i = route.indexOf(c.id);
         if (net.topology === 'chain' && i === 0) {
-            return c.short + ' is the first controller on ' + net.name + ': ' + DEVICE[net.head].short +
+            const head = isTrunk(net.id) ? spanState(f, net.id, 0) + ' ' + net.wire + ' to ' + DEVICE[net.head].short : DEVICE[net.head].short;
+            return c.short + ' is the first controller on ' + net.name + ': ' + head +
                 ' on one side, ' + spanState(f, net.id, 1) + ' ' + net.wire + ' to ' + DEVICE[route[1]].short +
                 ' on the other.';
         }
@@ -2092,12 +2097,14 @@ const NetworkIsolation = (function () {
             phase: phase,
             jobText: jobTextOf(shift, shift.index),
             // A name-maybe shows 'maybe' while the call is open, and once a
-            // stop has closed it, 'right' if the find was a break and
-            // 'wrong' if it was a failed port.
+            // stop has closed it, 'right' if the find was a break and still
+            // 'maybe' if it was a failed port: a maybe is not one of the
+            // call's wrong names, so the closed call shows as many 'wrong'
+            // as moves.wrongNames counts.
             names: row.names.map((id) => {
                 let state = 'open';
                 if (call.wrong.indexOf(id) !== -1) state = 'wrong';
-                else if (call.maybe && id === 'break') state = !call.solved ? 'maybe' : call.found.type === 'break' ? 'right' : 'wrong';
+                else if (call.maybe && id === 'break') state = call.solved && call.found.type === 'break' ? 'right' : 'maybe';
                 else if (call.named && id === rightName(f)) state = 'right';
                 return { id: id, label: NAMES[NAME_IDS.indexOf(id)].label, state: state };
             }),
