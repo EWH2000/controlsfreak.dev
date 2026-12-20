@@ -1269,7 +1269,10 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // setpoint, a band, a nudge or a noise size is a DELTA
         // (pidConvertDelta). The sensor LCD follows the toggle too: its
         // number comes from absNum, as the readouts' numbers do (through
-        // fmtAbs), so the LCD and the PV readout cannot disagree.
+        // fmtAbs), so outside a fast-forward the LCD and the PV readout
+        // show the same number. During one the LCD holds its reading
+        // until the stop, and a units flip redraws that held reading in
+        // the new units (writeLcd).
         const isMetric = () => !!(window.Units && window.Units.current && window.Units.current() === 'metric');
         // An absolute as a bare number in the reader's units: whole Pa, °C
         // to one decimal, US to proc.dec decimals.
@@ -1655,6 +1658,16 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         }
 
         // ── Readouts (5 Hz while running; at once on any change) ─────
+        // The sensor LCD. `lcdMeas` is the reading it shows (null: ----),
+        // kept so a units flip during fast-forward can redraw the held face.
+        let lcdMeas = null;
+        function writeLcd(meas) {
+            lcdMeas = meas;
+            const sv = $('pid-eq-sensor-v');
+            if (!sv) return;
+            sv.innerHTML = meas === null ? '----'
+                : absNum(meas) + '<small>' + (isMetric() ? pidUnit(key) : PID_EQ[key].unit) + '</small>';
+        }
         function updateText() {
             const peakEl = $('pid-peak'), backEl = $('pid-back');
             const dt = loop.dt;
@@ -1704,11 +1717,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             // calls this).
             if (!ff) {
                 elText('pid-eq-out-pct', Math.round(newest.u) + '%');
-                const sv = $('pid-eq-sensor-v');
-                if (sv) {
-                    sv.innerHTML = ahuOff ? '----'
-                        : absNum(newest.meas) + '<small>' + (isMetric() ? pidUnit(key) : PID_EQ[key].unit) + '</small>';
-                }
+                writeLcd(ahuOff ? null : newest.meas);
             }
             if (dayOn) {
                 updateLevels();
@@ -2505,6 +2514,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             updateDayUi();
             updateUpsetUi();
             updateText();
+            if (ff) writeLcd(lcdMeas);
             paint();
             paintDay();
         });
