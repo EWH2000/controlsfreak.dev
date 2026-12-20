@@ -17,8 +17,8 @@
 // scaling versus calibration, the 2-10 V live-zero variant, a signal
 // above range max, and what a percent-of-full-scale accuracy spec
 // costs on a too-generous range.
-// Every learnMore anchors the section that teaches the idea
-// (ranges-scaling, live-zero, railed); none needed a parent fallback.
+// Each of these anchors its learnMore at the section that teaches the
+// idea (ranges-scaling, live-zero, railed); none needed a parent fallback.
 
 module.exports = [
     // ── Ranges: what the nameplate promises ───────────────

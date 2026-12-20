@@ -16,8 +16,7 @@
 // commissioning read, the low limit), dehumidification and reheat (dew
 // point, and backing it out of a temperature-and-RH sensor), and the
 // boiler plant's reset schedule. The learnMore anchors deep-link to each
-// lesson's own section ids. Questions the Economizers and Equipment
-// Staging banks already ask are left to them.
+// lesson's own section ids.
 
 module.exports = [
     // ── Plant staging: why stage at all ───────────────────

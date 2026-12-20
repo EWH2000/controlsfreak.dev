@@ -141,9 +141,9 @@ module.exports = [
         tags: ['modbus', 'exceptions']
     },
 
-    // ── Added when the bank grew: naming, the bit tables, the
-    //    remaining exception codes and the shape of a normal read
-    //    response (all anchored to existing <h2> ids) ──
+    // ── Added when the bank grew: naming, coils, exceptions 0x01
+    //    and 0x04 and the shape of a normal read response (all
+    //    anchored to existing <h2> ids) ──
     {
         type: 'tf',
         id: 'master-slave-same-wire',

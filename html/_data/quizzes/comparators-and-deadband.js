@@ -213,7 +213,7 @@ module.exports = [
         ],
         explain: 'R compares TEMP against SP itself, so this sheet hangs its whole band on one side: the call latches on above SP + DB, 75 °F (23.9 °C), holds on the way back down, and drops only below the setpoint, 74 °F (23.3 °C). The setpoint is an edge here, not the middle of the swing. Off below 73 °F (22.7 °C) is a centered sheet\'s reset, SP − DB, read from habit rather than from this sheet; on at 74 °F (23.3 °C) would need SP alone on the S side; and the greater-than going FALSE at 75 °F (23.9 °C) fires no reset, so nothing drops there. Same constants, different edges.',
         learnMore: { href: '/education/comparators-and-deadband.html#which-sense', label: 'Comparators & Deadband — Building the deadband: which sense' },
-        tags: ['comparators-and-deadband', 'logic', 'deadband', 'terminology']
+        tags: ['comparators-and-deadband', 'logic', 'deadband', 'latch']
     },
 
     // ── Walk the band yourself ─────────────────────────────
