@@ -3695,6 +3695,8 @@ brief; none made a merged sentence false. One needs the owner.
   line in the lesson, and "tap" should mean the duct tap. The lesson's
   "the fan is the biggest motor on the unit" holds for a chilled-water
   air handler, not a packaged DX unit.
+  *(`ds-cube-law`: fixed 2026-12-20, PR #750. A rounded 20 is now
+  accepted; the prompt, the answer and the explanation are unchanged.)*
 - **BACnet Networking, one more.** "A Wireshark or Yabe walkthrough"
   pairs a capture tool with a BACnet explorer. **Done 2026-11-27 (PR
   #665):** "A Wireshark walkthrough".
@@ -3703,6 +3705,7 @@ brief; none made a merged sentence false. One needs the owner.
   the home page's plain statement that AI does much of the drafting.
   "AI" on this site otherwise means analog input; the About paragraph is
   the one place it means the other thing.
+  *(The README wording: fixed 2026-12-20, PR #748.)*
 - **Air Handlers.** "the strip" in the sensor-walk prose has no
   antecedent for a reader who skipped the widget.
 - **Coil Freeze Protection quiz (PR #660, five blind reviews, no wrong
@@ -3884,6 +3887,7 @@ lesson's diagram still draws only the outdoor and return dampers.
   `load-piping.html`'s widget says the constant-speed operating point
   "walks up the system curve"; it walks up the pump curve, and the
   widget's arithmetic is right.
+  *(The code comment: fixed 2026-12-20, PR #748.)*
 - **Owner-to-supply anecdote slots still empty:** `status-and-proof`
   (a status point that lied in the field) and `commanding-actuators`
   (a fail-posture story). No question draws on either.
@@ -4402,6 +4406,8 @@ Open, LOW.
 
 Each was raised by a blind reader. The run that raised them (PR #745
 and an unmerged air-mixing branch) left these words as they were.
+*(2026-12-20, later: that branch merged as PR #747. It did not touch
+the FAQ lines in the last item below.)*
 
 - `education/pid-basics.html`, the first mini-sim's paragraph: the loop
   settles "a hair short no matter how hard you push". A reader found the
@@ -4414,10 +4420,13 @@ and an unmerged air-mixing branch) left these words as they were.
   the loop just turns sluggish". On the Slow chip more Rate can shorten
   the settling time: `tests/smoke.spec.js` pins "> 40 min" at a Rate of
   0.30 and "36:28 min" at 1.28.
+  *(2026-12-20, PR #749: the pin at 0.30 is now ">> 40 min".)*
 - The same page, the note under the third mini-sim: "A little D crushes
   the overshoot at almost no cost". On the Slow chip the overshoot
   shrinks only gradually along the Rate slider, and the settling
   read-out is "> 40 min" at many of its positions.
+  *(2026-12-20, PR #749: those positions now read ">> 40 min" or "> 40
+  min".)*
 - `tools/air-mixing.html`, the FAQ in its frontmatter: "MAT = Σ(ṁ·T) ÷
   Σṁ", and "Weighting by mass flow (or density-corrected CFM) is exact".
   The page inverts the mixed enthalpy, which is not that formula. At the

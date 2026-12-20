@@ -227,8 +227,10 @@ load-bearing).
    `<script src>` and the `mixAir({ basis: 'volume' })` call arrive with
    the ruled row, which the queued content lane owns; this step is the
    instruction to that lane, not a second PR.
+   *Comment added 2026-12-20 (PR #748).*
 5. **air-handlers** — naming comment on `:653` / `:731`. Comment-only,
    live page.
+   *Comment added 2026-12-20 (PR #748).*
 6. **Workbench — last, display path only** (`ddcw-shell.js` / the AHU
    page's DOM half). The model's `mixStreams` call is untouched by
    ruling; whether anything is added at all is Q3.
