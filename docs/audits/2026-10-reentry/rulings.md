@@ -5177,3 +5177,64 @@ section 61: the PID tuner's sensor display in Metric (D4), the one
 change to the Worker's cache rule (D9), and the cut card titles as
 pictures (D1). D7 and content-audit #114 are still questions to him. The
 later waves of the triage are not started.
+
+## 64. His two approvals: the pointer after his story, and the manometer *(2026-12-19, late evening)*
+
+Section 61 left two questions on the board, and section 63 still lists
+them as open. The first, D7: may one sentence follow his story on the
+Start/Stop Commands lesson, pointing at the freeze lesson's section on
+reading a trip before resetting it, with his words left as they are. The
+second, content-audit #114: may the trend in a Duct Static quiz question
+gain a line, a manometer at the tap that agrees with the transducer, so
+that the sensor is cleared and one answer is left. He answered both the
+same evening. His message, whole:
+
+> Both requests on the board are approved. You may add the sentence that
+> points to the section and add in that a manometer was used to verify
+> the sensor.
+
+**As built (PR #742).**
+
+- One sentence follows his story's callout on
+  `html/education/start-stop-commands.html`: "Even on a call that
+  simple, the trip is worth reading before the reset: Reading the Trip,
+  in the Coil Freeze Protection lesson, treats it as evidence and says
+  what to pull and check first." It links the freeze lesson's
+  `#reading-the-trip`. His story is unchanged.
+- Question `ds-masked-restriction` in
+  `html/_data/quizzes/duct-static-control.js`: the trend gains the line
+  "MANOMETER AT TAP 1.50 in. w.c. (375 Pa) today · agrees with the
+  transducer", the prompt says a manometer on the static tap agrees with
+  the transducer, and the explanation, which still says the static trend
+  cannot clear the sensor on its own, now adds that the manometer does.
+  The four choices and the keyed answer are unchanged.
+
+**Mine, not his:**
+
+- The pointer's wording. He approved a sentence that points to the
+  section; the words are the assistant's.
+- The line's wording, its place under the static reading, and its
+  figure, which repeats the static reading already on the trend and adds
+  no new number.
+- The clause in the prompt. He was asked about one line in the trend.
+  The prompt also says the manometer agrees, because on a phone the
+  trend block scrolls sideways and the end of the new line starts out of
+  view.
+- The explanation's new sentence on the manometer.
+
+**The reviews.** One blind reader read the two changes against the
+lessons, the bank's rules and his words. It passed the sentence and the
+question, and confirmed that one choice fits the question now. It asked
+for one correction: a code comment beside his story said the story stays
+as he told it, where the page's own record says it was lightly recast
+from his words. The comment was corrected in the reader's words.
+
+*A late note on section 63.* After that section was written, the last
+blind read of the rows change asked for two wording corrections, one in
+a ledger note and one in a commit message. Both were made in that
+reader's words before anything was pushed, and a further reader passed
+the result.
+
+With this, all 25 of the questions the triage put to him in section 61
+are answered. The three looks he is to be shown as pictures for D1 have
+not been put to him yet.

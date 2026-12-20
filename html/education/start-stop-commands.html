@@ -314,7 +314,14 @@ keywords: BO binary output start stop HOA hand off auto interposing relay contac
                 </p>
             </div>
 
+            <!-- The pointer below is the site's sentence, added 2026-12-19 with his approval. It is
+                 not part of his story, which is left as it was. The inline margin is needed
+                 because the paragraph follows a div, where the lesson-rhythm rule does not reach. -->
             <p style="margin-top:1.25rem;">
+                Even on a call that simple, the trip is worth reading before the reset: <a href="/education/coil-freeze-protection.html#reading-the-trip">Reading the Trip</a>, in the Coil Freeze Protection lesson, treats it as evidence and says what to pull and check first.
+            </p>
+
+            <p>
                 The safety string deserves one more beat, because a fair question hides in it: the controller already knows the discharge temperature — why not let the program catch a freeze condition and stop the fan in software? Some sequences do exactly that, as a first line. But the hardwired string exists for every moment software can't be trusted with: the controller powered down, the program mid-download, the network dark, the point overridden by someone troubleshooting three floors away. A trip that protects people or destroys equipment when missed — the firestat, the freeze stat guarding a coil full of water — has to outrank <em>all</em> of that, and copper in series with the coil is the only authority that does. That's the dividing line: <strong>life-safety and equipment-destroying trips live in copper; software <button type="button" data-gloss="interlock">interlocks</button> handle the polite coordination</strong> — sequencing, optimization, the <button type="button" data-gloss="interlock">interlocks</button> that make the plant graceful rather than safe. The BMS gets <em>told</em> about a hardwired trip (ideally through a status or alarm point); it doesn't get a vote in it.
             </p>
 
