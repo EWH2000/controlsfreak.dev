@@ -126,7 +126,7 @@ module.exports = [
         prompt: 'Supply-fan power follows the <em>cube</em> of speed. With reset walking the setpoint down far enough that the fan runs at 60 % of its design speed, roughly what percentage of design power does it draw? Enter the answer in %.',
         answer: 21.6,
         // "Roughly": a reader who rounds to 20 is right (content-audit
-        // #105). 1.7, not 1.6, because 20 − 21.6 in floating point is a
+        // #105). 1.7, not 1.6, because 21.6 − 20 in floating point is a
         // hair more than 1.6. Accepts 20 to 23.3 typed to one decimal.
         tolerance: 1.7,
         unit: '%',

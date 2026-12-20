@@ -146,9 +146,8 @@
 // (codebase-issues #350). For a figure so large that float noise itself
 // is more than a thousandth, a whole answer that should come out exact
 // may come out one higher, and a days figure a tenth lower: both the
-// safe direction. The verdict keeps the relative tolerance, so from a
-// million records up it can call a capacity one record under the
-// capacity needed enough.
+// safe direction. The verdict keeps the relative tolerance, so it can
+// call a capacity one record under the capacity needed enough.
 // ──────────────────────────────────────────────────────────────────────
 
 'use strict';
