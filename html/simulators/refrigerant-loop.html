@@ -1638,7 +1638,7 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
         // warn rather than silently ship the violation (never fires
         // today — verified across all 24 refrigerant/dial/unit combos;
         // the metric ladder needs its 50° rung for that: R-454B's high
-        // dial packs -50→-25°C into 0.052 of the sweep, so 25° can't
+        // dial packs -50→-25°C into about 0.05 of the sweep, so 25° can't
         // clear the floor and 50° resolves it to -50/0/50).
         function tempRingStops(g, refrig) {
             const steps = U.current() === 'metric' ? [5, 10, 20, 25, 50] : [10, 20, 25, 50];

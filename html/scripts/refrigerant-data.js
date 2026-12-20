@@ -25,10 +25,11 @@
 // PDF — not a model.
 //
 // All pressures are GAUGE (psig), matching manifold gauges and the source
-// charts. All temperatures are °F. For a glide blend the saturation curve
-// splits in two: the BUBBLE point (saturated liquid, used for subcooling)
-// and the DEW point (saturated vapor, used for superheat). Pure and
-// near-azeotropic refrigerants have bubble ≈ dew.
+// charts (the one absolute-pressure source, Chemours' R-454B table, is
+// converted; see r454b below). All temperatures are °F. For a glide blend
+// the saturation curve splits in two: the BUBBLE point (saturated liquid,
+// used for subcooling) and the DEW point (saturated vapor, used for
+// superheat). Pure and near-azeotropic refrigerants have bubble ≈ dew.
 //
 // Per-refrigerant source + confidence:
 //   r410a  HIGH  iGas "R410A Pressure-Temperature Chart" (Liquid/Vapor
