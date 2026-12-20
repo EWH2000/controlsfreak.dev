@@ -1399,6 +1399,41 @@ test('education page runs the PID mini-sims and they respond to input', async ({
     expect(errors, 'education page should log no page / console errors').toEqual([]);
 });
 
+// Sim 3 prints its settling time through the tuner's rule (pidSettleHeld),
+// so a slow-loop time the loop does not keep reads "> 40 min". The rule is
+// called inside showMiniMetrics, which a units flip calls again without
+// re-simulating, so the withheld time must survive the flip.
+test('PID Basics Sim 3 shows a settling time only if the loop keeps it, after a units flip too', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto('/education/pid-basics.html');
+    const settle = page.locator('#m3-settle');
+    await expect(settle).toHaveText('3:18 min');            // the opening screen: Medium, rate 0
+
+    const setRate = (v) => page.locator('#m3-slider').evaluate((el, val) => {
+        el.value = val;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+    }, v);
+    const slowChip = page.locator('#sim3 .btn-row .copy-btn').filter({ hasText: 'Slow' });
+    await slowChip.click();
+    await expect(slowChip).toHaveClass(/active/);
+    await expect(page.locator('#m3-slider')).toHaveAttribute('max', '2');
+
+    await setRate('0.30');
+    await expect(page.locator('#m3-val')).toHaveText('0.30');
+    await expect(settle).toHaveText('> 40 min');
+    await setRate('1.28');
+    await expect(page.locator('#m3-val')).toHaveText('1.28');
+    await expect(settle).toHaveText('36:28 min');
+
+    await setRate('0.30');
+    await expect(settle).toHaveText('> 40 min');
+    await page.click('.units-btn[data-units="metric"]');
+    await expect(page.locator('#m1-offset')).toContainText('°C');   // the flip reached the readouts
+    await expect(settle).toHaveText('> 40 min');
+
+    expect(errors, 'PID Basics Sim 3 should log no page / console errors').toEqual([]);
+});
+
 test('tools landing — filter chip narrows to one category and All restores', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/tools/');

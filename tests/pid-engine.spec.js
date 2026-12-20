@@ -41,16 +41,20 @@ test('P-only leaves the analytic steady-state offset (med, Kc=2)', () => {
 
 // Pins the pid-basics "P only" (Sim 1) caption to the engine (#154,
 // content-audit #45). The Education mini-sim exposes only the fast / med
-// / slow chips — all low dead-time (dead÷τ ≈ 0.13) — so pure P cannot
-// ring on them at any reachable gain; the caption must promise a
-// tightening offset, not overshoot. Ringing under P alone needs the
-// dead-time-dominant loop (vhigh, dead÷τ = 0.5), which lives only on the
-// full tuner. Same root cause as content-audit #34, one surface further.
-test('pure P cannot ring on the Sim 1 loops but rings on the dead-time loop (#154)', () => {
+// / slow chips — all low dead-time (dead÷τ ≈ 0.13). At high gain pure P
+// does swing about its own resting value on them, but the measurement
+// never passes setpoint at any slider position, which is what the caption
+// says; it must promise a tightening offset, not overshoot. On a step from
+// rest at any gain the sliders reach, passing setpoint under P alone needs
+// the dead-time-dominant loop (vhigh, dead÷τ = 0.5), which lives only on
+// the full tuner. Same root cause as content-audit #34, one surface
+// further.
+test('pure P never passes setpoint on the Sim 1 loops but overshoots on the dead-time loop (#154)', () => {
     for (const key of ['fast', 'med', 'slow']) {
-        for (const Kc of [10, 20]) {                 // 20 = Sim 1 slider max
+        for (let i = 0; i <= 200; i++) {             // every Sim 1 slider position, gain 0 to 20
+            const Kc = Number((i * 0.1).toFixed(1));
             const r = simulatePid(PID_PROC[key], Kc, 0, 0);
-            expect(r.overshoot, `${key} Kc=${Kc} must not overshoot under pure P`).toBe(0);
+            expect(r.overshoot, `${key} Kc=${Kc} must not pass setpoint under pure P`).toBe(0);
         }
     }
     // The dead-time-dominant loop the caption points at (the full tuner's)
@@ -529,12 +533,13 @@ test('createPidSince: the since-the-last-change states', () => {
     expect(r.peak.toFixed(2)).toBe('1.50');
 });
 
-// ── The per-equipment tunings and the settling rule (the tuner only) ──
+// ── The per-equipment tunings and the settling rule ───────────────────
 // Each equipment has its own four tunings (pidPresets) and its own reset
 // range (PID_RESET), worked out by one rule from that scene's model; the
 // tuner's Step-from-rest settling time goes through pidSettleHeld. The
-// page reads all of these from the engine, so these tests pin what the
-// reader is given. pid-basics.html reads none of them.
+// tuner reads all of these from the engine, so these tests pin what the
+// reader is given. pid-basics.html reads only the settling rule: its Sim 3
+// prints its settling time through pidSettleHeld too.
 
 // The sixteen tunings, as pidPresets gives them: gain / reset (rep/min) /
 // rate (min). Decent PI is the bump-test rule fed the scene's own model;
@@ -596,23 +601,28 @@ test('Decent PI is the bump-test rule\'s answer for the scene\'s own model', () 
     expect(s.ti).toBeCloseTo(2, 12);
 });
 
-// The same step as simulatePid's, carried on to five windows by
+// The same step as simulatePid's, carried on to twenty windows by
 // createPidLoop from rest (no noise, no load): does the process stay inside
-// the ±2 % band from the sample simulatePid named to the end?
+// the ±2 % band from the sample simulatePid named to the end? The reference
+// runs well past pidSettleHeld's own run-on of ten more windows, so it can
+// see a departure the rule does not.
 function keepsSettled(key, kc, rep, rate, settled) {
     const proc = PID_PROC[key];
     const L = createPidLoop(proc);
     L.Kc = kc; L.rep = rep; L.rate = rate;
     const band = 0.02 * Math.abs(proc.sp - proc.bias);
     const from = Math.round(settled / L.dt);
-    for (let k = 0; k <= 5 * WIDTH; k++) {
+    for (let k = 0; k <= 20 * WIDTH; k++) {
         if (k >= from && Math.abs(L.pv - proc.sp) > band) return false;
         L.step();
     }
     return true;
 }
 
-test('the settling read-out shows a time exactly when the loop keeps it', () => {
+test('the settling read-out shows a time only if the loop keeps it through the run-on, and a pinned tuning leaves later', () => {
+    // The rule and the reference both run a loop over a grid in a vm
+    // context, so it is given more than the default time.
+    test.setTimeout(120_000);
     const held = (key, kc, rep, rate) => {
         const sim = simulatePid(PID_PROC[key], kc, rep, rate);
         return { sim, held: pidSettleHeld(sim, PID_PROC[key], kc, rep, rate) };
@@ -670,10 +680,32 @@ test('the settling read-out shows a time exactly when the loop keeps it', () => 
     expect(page).toContain('pidSettleHeld(');
     expect(page).not.toContain('createPidLoop(proc)');
     expect(page).not.toMatch(/\bstayed\b/);
-    // Not covered, and stated in codebase-issues #370: with rate above zero
-    // a swing can start after the run-on. The reheat coil at 3 / 7 / 0.25
-    // shows "2:56 min", then from the third window on holds a swing at
-    // about one and a half times the band.
+    // (g) With rate above zero a swing still inside the band when the window
+    // closes can grow past its edge afterwards.
+    // Each of these enters the band inside the window, which simulatePid
+    // reports, and leaves it again during the run-on: no time is shown, and
+    // the reference agrees the loop does not keep it.
+    for (const [key, kc, rep, rate, raw] of [
+        ['vhigh', 3, 7, 0.25, '2:56 min'],
+        ['vhigh', 3.2, 5.9, 0.16, '2:03 min'],
+        ['vhigh', 4.4, 14.2, 0.34, '9:37 min'],
+        ['med', 6.6, 10.6, 0.02, '62 s'],
+        ['fast', 8.8, 11.5, 0.03, '45 s'],
+    ]) {
+        const at = `${key} ${kc} / ${rep} / ${rate}`;
+        c = held(key, kc, rep, rate);
+        expect(fmtDur(c.sim.settled), `${at}: simulatePid's own figure`).toBe(raw);
+        expect(c.held, `${at}: no time shown`).toBeNull();
+        expect(keepsSettled(key, kc, rep, rate, c.sim.settled), `${at}: not kept`).toBe(false);
+    }
+    // (h) The bound, tested rather than asserted: the run-on sees only what
+    // it runs. The reheat coil at 2.8 / 11.3 / 0.49 stays inside the band
+    // through the run-on, so its time is shown, and it leaves the band
+    // before the reference run ends.
+    c = held('vhigh', 2.8, 11.3, 0.49);
+    expect(c.held).not.toBeNull();
+    expect(fmtDur(c.held)).toBe('9:27 min');
+    expect(keepsSettled('vhigh', 2.8, 11.3, 0.49, c.sim.settled), 'leaves the band after the run-on').toBe(false);
 });
 
 test('simulatePid, PID_PROC and PID_DMAX are what main has', () => {
@@ -701,9 +733,57 @@ test('simulatePid, PID_PROC and PID_DMAX are what main has', () => {
     expect(h.digest('hex')).toBe('adcd3ddf51d80e0f614dec4f30ca3734389e920f6dcef5a7118c84a53bb28a1b');
     expect(Object.keys(simulatePid(PID_PROC.med, 2, 0.5, 0)))
         .toEqual(['t', 'pv', 'sp', 'bias', 'win', 'dec', 'u', 'uEff', 'step', 'overshoot', 'ssErr', 'settled']);
-    // PID Basics loads the same engine and reads none of the tuner's names.
+    // PID Basics loads the same engine and reads none of the tuner's names
+    // but the settling rule, which its Sim 3 shares.
     const basics = fs.readFileSync(path.join(__dirname, '..', 'html', 'education', 'pid-basics.html'), 'utf8');
-    expect(basics).not.toMatch(/\b(PID_RESET|pidStartRule|PID_PRESET_MULT|PID_GAIN_STEP|pidPresets|pidSettleHeld)\b/);
+    expect(basics).not.toMatch(/\b(PID_RESET|pidStartRule|PID_PRESET_MULT|PID_GAIN_STEP|pidPresets)\b/);
+    expect(basics).toContain('pidSettleHeld(');
+});
+
+// PID Basics' Sim 3 (gain 2, reset 4, the Rate slider live) prints its
+// settling time through pidSettleHeld. Every Rate position each chip's
+// slider can reach: the time is shown exactly where the reference keeps
+// it, and the only positions the rule withholds that simulatePid alone
+// would have shown are these on the Slow chip.
+test('PID Basics Sim 3 withholds the slow loop\'s late settling times the loop does not keep', () => {
+    const WITHHELD = {
+        fast: [],
+        med: [],
+        slow: [
+            '0.28', '0.29', '0.30', '0.31', '0.32',
+            '0.64', '0.65', '0.66', '0.67', '0.68', '0.69', '0.70', '0.71', '0.72', '0.73',
+            '1.00', '1.01', '1.02', '1.03', '1.04', '1.05', '1.06', '1.07', '1.08', '1.09', '1.10',
+            '1.11', '1.12', '1.13', '1.14', '1.15', '1.16', '1.17', '1.18', '1.19', '1.20', '1.21', '1.22',
+            '1.24', '1.25',
+        ],
+    };
+    for (const key of ['fast', 'med', 'slow']) {
+        const proc = PID_PROC[key];
+        const withheld = [];
+        let early = Infinity, late = -Infinity;
+        for (let i = 0; i <= Math.round(PID_DMAX[key] / 0.01); i++) {
+            const rate = Number((i * 0.01).toFixed(2));
+            const sim = simulatePid(proc, 2, 4, rate);
+            const h = pidSettleHeld(sim, proc, 2, 4, rate);
+            const at = `${key} rate ${rate.toFixed(2)}`;
+            if (sim.settled === null) {
+                expect(h, `${at}: no time`).toBeNull();
+                continue;
+            }
+            const keeps = keepsSettled(key, 2, 4, rate, sim.settled);
+            expect(h !== null, `${at}: shown exactly when kept`).toBe(keeps);
+            if (h === null) {
+                withheld.push(rate.toFixed(2));
+                early = Math.min(early, sim.settled);
+                late = Math.max(late, sim.settled);
+            }
+        }
+        expect(withheld, key).toEqual(WITHHELD[key]);
+        if (key === 'slow') {
+            expect(fmtDur(early)).toBe('38:40 min');
+            expect(fmtDur(late)).toBe('40 min');
+        }
+    }
 });
 
 // ── The four names behave as named ─────────────────────────────────────

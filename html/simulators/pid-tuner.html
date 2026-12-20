@@ -718,8 +718,10 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             <!-- ── Step from rest ── the earlier page's three figures, same
                  ids and labels: simulatePid, one step from rest with a
                  perfect sensor. Settling Time counts only if the process,
-                 run on past the window by one lag plus dead time, stays
-                 inside the band (pidSettleHeld in pid-engine.js). Closed by
+                 run on from rest for ten more windows, stays inside the
+                 band at every sample of that run (pidSettleHeld in
+                 pid-engine.js, whose comment says what the run-on cannot
+                 see). Closed by
                  default; the summary repeats the three values so a slider
                  move still answers at a glance. (Owner-visible proposal: if
                  it should stand open, drop the <details> wrapper and the
@@ -1183,8 +1185,11 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // They follow every slider input, preset click, equipment change and
         // season change.
         // One change from the earlier page: Settling Time counts only if the
-        // process, run on past the window by one lag plus dead time, stays
-        // inside the band; the check is pidSettleHeld in pid-engine.js.
+        // process, run on from rest for ten more windows, stays inside the
+        // band at every sample of that run; the check is pidSettleHeld in
+        // pid-engine.js, and it sees only what it runs (a swing that stays
+        // inside the band through the run-on and grows past it afterwards
+        // still passes the check; its comment says so).
         // simulatePid reports the last entry into the band, so a response
         // still hunting at the window's end could otherwise print a time;
         // with the per-equipment tunings the case is the fan on Too Hot,
