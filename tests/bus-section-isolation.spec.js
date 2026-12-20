@@ -669,6 +669,7 @@ test.describe('bus section isolation: the page loads, listed', () => {
         expect(front).toMatch(/^nav: education$/m);
         expect(front).toMatch(/^category: protocols$/m);
         expect(front).toMatch(/^keywords: \S/m);
+        expect(front).toMatch(/^published: 2026-11-28$/m);
         expect(front).not.toMatch(/^noindex:/m);
         expect(front).not.toMatch(/^eleventyExcludeFromCollections:/m);
     });
@@ -696,7 +697,10 @@ test.describe('bus section isolation: the page loads, listed', () => {
         expect(article.description).toBe(description);
         expect(article.url).toBe(CLEAN_URL);
         expect(article.mainEntityOfPage).toBe(CLEAN_URL);
-        expect(article.datePublished).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        // The day the lesson was listed (the merge of PR #679, which gave
+        // it its canonical), from its `published` frontmatter. Its first
+        // commit is a day older and is from while it was hidden.
+        expect(article.datePublished).toBe('2026-11-28');
         expect(article.dateModified).toMatch(/^\d{4}-\d{2}-\d{2}$/);
         expect(article.datePublished <= article.dateModified, 'published no later than modified').toBe(true);
         expect(article.author && article.author.name, 'the author is named in the document').toBe('Controls Freak');

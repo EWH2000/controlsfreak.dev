@@ -1137,7 +1137,8 @@ module.exports = function(eleventyConfig) {
     // First-modified (created) date for a source file — the date of the
     // earliest commit touching the path. Used by head.njk for the
     // `datePublished` field of TechArticle JSON-LD on education pages
-    // (`dateModified` reuses gitLastmod). Same fallback shape — and the
+    // that set no `published` (see isoDate, below); `dateModified`
+    // reuses gitLastmod. Same fallback shape — and the
     // same STRICT_GIT_DATES guard: a shallow production clone walked
     // datePublished forward on every deploy, an anti-freshness signal
     // for the E-E-A-T JSON-LD it was built for.
@@ -1153,6 +1154,26 @@ module.exports = function(eleventyConfig) {
             if (strictGitDates) throw err;
             return gitDateFallback(inputPath, "first-commit date");
         }
+    });
+
+    // `published` frontmatter (optional): the day a lesson built hidden
+    // went live. Its first commit is from while it was hidden, so
+    // head.njk writes `published` as the lesson's datePublished in place
+    // of gitFirstmod when the key is set. YAML reads an unquoted
+    // 2026-11-28 as a Date, so a Date and a YYYY-MM-DD string are both
+    // taken, and written as YYYY-MM-DD; anything else fails the build.
+    // The check cannot see an impossible day written unquoted: YAML has
+    // already rolled 2026-02-30 on to 2026-03-02 by the time it gets
+    // here. Quoted, the same day fails.
+    eleventyConfig.addFilter("isoDate", (value) => {
+        const iso = value instanceof Date
+            ? (isNaN(value) ? "" : value.toISOString().slice(0, 10))
+            : String(value);
+        const day = new Date(iso + "T00:00:00Z");
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || isNaN(day) || day.toISOString().slice(0, 10) !== iso) {
+            throw new Error(`published: expected a date written YYYY-MM-DD, got ${JSON.stringify(value)}`);
+        }
+        return iso;
     });
 
     // BreadcrumbList JSON-LD for a page, driven by its `canonical` URL,
@@ -1361,21 +1382,27 @@ module.exports = function(eleventyConfig) {
     // calculator as a free, web-only utility app for Google's
     // SoftwareApplication rich-result eligibility. Uniform shape across
     // every tool page (another drifted count: "all 9 tools" survived to a
-    // 14-tool site — audit-2026-06; applicationCategory + operatingSystem don't vary
+    // 14-tool site — audit-2026-06; operatingSystem doesn't vary
     // meaningfully); per-page data comes from the existing `title`,
-    // `description`, and `canonical` frontmatter. `offers` with price=0
-    // satisfies Google's "free app" validation (alternative would be
-    // aggregateRating, which we don't have). Emitted from head.njk only
-    // when nav: tools AND not on the tools landing itself.
-    eleventyConfig.addFilter("softwareApplicationJsonLd", (canonical, title, description) => {
+    // `description`, and `canonical` frontmatter, and an optional
+    // `applicationCategory` frontmatter replaces the default
+    // UtilityApplication (the network game sets GameApplication).
+    // `offers` with price=0 satisfies Google's "free app" validation
+    // (alternative would be aggregateRating, which we don't have).
+    // Emitted from head.njk on tool and simulator pages, not on either
+    // landing.
+    eleventyConfig.addFilter("softwareApplicationJsonLd", (canonical, title, description, applicationCategory) => {
         if (!canonical) return "";
+        if (applicationCategory !== undefined && (typeof applicationCategory !== "string" || !applicationCategory)) {
+            throw new Error(`applicationCategory: expected a non-empty string, got ${JSON.stringify(applicationCategory)} on ${canonical}`);
+        }
         return scriptSafeStringify({
             "@context": "https://schema.org",
             "@type": "SoftwareApplication",
             "name": cleanTitle(title),
             "description": description,
             "url": canonical,
-            "applicationCategory": "UtilityApplication",
+            "applicationCategory": applicationCategory || "UtilityApplication",
             "operatingSystem": "Web",
             "offers": {
                 "@type": "Offer",
