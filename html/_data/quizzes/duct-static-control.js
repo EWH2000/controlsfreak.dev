@@ -145,15 +145,15 @@ module.exports = [
     {
         type: 'gotcha',
         id: 'ds-masked-restriction',
-        prompt: 'A packaged VAV unit, ordinary weather, no complaints. You pull the month\'s trend anyway — what is it telling you?',
-        snippet: '<pre class="quiz-snippet">SUPPLY STATIC    1.50 in. w.c. (375 Pa) · ON SETPOINT ALL MONTH\nSUPPLY FAN       58 Hz today · 44 Hz same load last month\nTOTAL SUPPLY     18,000 CFM (30,600 m³/h) · normal for the weather\nZONES            quiet · no calls</pre>',
+        prompt: 'A packaged VAV unit, ordinary weather, no complaints. You pull the month\'s trend anyway, and a manometer on the static tap agrees with the transducer — what is the trend telling you?',
+        snippet: '<pre class="quiz-snippet">SUPPLY STATIC    1.50 in. w.c. (375 Pa) · ON SETPOINT ALL MONTH\nMANOMETER AT TAP 1.50 in. w.c. (375 Pa) today · agrees with the transducer\nSUPPLY FAN       58 Hz today · 44 Hz same load last month\nTOTAL SUPPLY     18,000 CFM (30,600 m³/h) · normal for the weather\nZONES            quiet · no calls</pre>',
         choices: [
             { id: 'a', text: 'A restriction is growing upstream, and the loop hides it by spending fan speed to hold static.', correct: true },
             { id: 'b', text: 'The static sensor is drifting low, so the loop is driving the fan harder than the duct needs.' },
             { id: 'c', text: 'The VFD is losing calibration and over-speeding the motor beyond the speed the loop commands.' },
             { id: 'd', text: 'Nothing — fan speed normally varies that much with the seasons, and static never left setpoint.' }
         ],
-        explain: 'The loop\'s job is to keep static on setpoint, and it\'s doing that job perfectly — by paying 14 extra Hz to drag the same air through something that\'s choking (an icing coil, for one). You will never find this failure on the static trend, because the static trend is the thing the loop is defending. <strong>Hz at a given flow is the honest number</strong>: same load, +14 Hz, something upstream got harder to breathe through. A static sensor drifting low would also push the fan harder, so the static trend can\'t clear it on its own; the lesson reads Hz creeping at the same load as a restriction growing somewhere the sensor can\'t see. "Seasonal variation" is killed by the trend\'s own "same load" column. This is the fingerprint that pairs with suction pressure diving on the DX side.',
+        explain: 'The loop\'s job is to keep static on setpoint, and it\'s doing that job perfectly — by paying 14 extra Hz to drag the same air through something that\'s choking (an icing coil, for one). You will never find this failure on the static trend, because the static trend is the thing the loop is defending. <strong>Hz at a given flow is the honest number</strong>: same load, +14 Hz, something upstream got harder to breathe through. A static sensor drifting low would also push the fan harder, and the static trend can\'t clear it on its own. The manometer does: it agrees with the transducer, so the sensor is honest, and Hz creeping at the same load is a restriction growing somewhere the sensor can\'t see. "Seasonal variation" is killed by the trend\'s own "same load" column. This is the fingerprint that pairs with suction pressure diving on the DX side.',
         learnMore: { href: '/education/duct-static-control.html#static-is-not-flow', label: 'Duct Static Control — Static Is Not Flow' },
         tags: ['forced-air', 'duct-static', 'dx']
     },
