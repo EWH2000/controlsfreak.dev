@@ -283,15 +283,17 @@ const TrendCapacity = (function () {
     // ── The formula line ─────────────────────────────────────────────
     // The arithmetic with the reader's own numbers, written with EXACT
     // operands (never a rounded intermediate), so each step closes. A
-    // result is joined by '=' only when the figure shown is the exact
-    // value; anything rounded (days down, needs up) is joined by '≈'.
+    // result is joined by '=' when the figure shown is the exact value
+    // to within snap()'s tolerance; anything rounded further (days down,
+    // needs up) is joined by '≈'.
     // The interval is the one operand that may not be a typed number. In
     // seconds it IS the reader's number, echoed by formatExact like every
     // other. Converted from min or h, the product carries binary float
     // noise (0.03 × 60 comes out 1.7999999999999998), so it is rounded
     // at the 15th significant digit: that recovers the true product
     // whenever it has 15 digits or fewer, and stays far inside EPS when
-    // it has more.
+    // it has more, so near() passes it and that step is joined by '='
+    // either way.
     function exactRel(raw, shown) { return snap(raw) === shown ? '=' : '≈'; }
     function near(a, b) { return atLeast(a, b) && atLeast(b, a); }
     function daysRel(d) {
