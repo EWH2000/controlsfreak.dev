@@ -116,11 +116,11 @@ function pidPresets(key) {
 // simulatePid; 600 is simulatePid's sample count, one window, so the loop's
 // last index is that window plus ten more. Returns the time in seconds, or
 // null.
-// This checks only what it runs: with Rate above zero a slow swing can
-// still begin after the run-on and carry the process out of the band, and
-// then the time shown is one the loop does not keep. The engine spec pins
-// one such tuning. simulatePid's own return is unchanged (the PID Basics
-// mini-sims read its other figures as they come).
+// This checks only what it runs: with Rate above zero a swing that stays
+// inside the band through the run-on can still grow past its edge
+// afterwards, and then the time shown is one the loop does not keep. The
+// engine spec pins one such tuning. simulatePid's own return is unchanged
+// (the PID Basics mini-sims read its other figures as they come).
 function pidSettleHeld(sim, proc, Kc, rep, rate) {
     if (sim.settled === null) return null;
     const ext = createPidLoop(proc);

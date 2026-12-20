@@ -44,10 +44,11 @@ test('P-only leaves the analytic steady-state offset (med, Kc=2)', () => {
 // / slow chips — all low dead-time (dead÷τ ≈ 0.13). At high gain pure P
 // does swing about its own resting value on them, but the measurement
 // never passes setpoint at any slider position, which is what the caption
-// says; it must promise a tightening offset, not overshoot. Passing
-// setpoint under P alone needs the dead-time-dominant loop (vhigh,
-// dead÷τ = 0.5), which lives only on the full tuner. Same root cause as
-// content-audit #34, one surface further.
+// says; it must promise a tightening offset, not overshoot. On a step from
+// rest at any gain the sliders reach, passing setpoint under P alone needs
+// the dead-time-dominant loop (vhigh, dead÷τ = 0.5), which lives only on
+// the full tuner. Same root cause as content-audit #34, one surface
+// further.
 test('pure P never passes setpoint on the Sim 1 loops but overshoots on the dead-time loop (#154)', () => {
     for (const key of ['fast', 'med', 'slow']) {
         for (let i = 0; i <= 200; i++) {             // every Sim 1 slider position, gain 0 to 20
@@ -620,7 +621,7 @@ function keepsSettled(key, kc, rep, rate, settled) {
 
 test('the settling read-out shows a time only if the loop keeps it through the run-on, and a pinned tuning leaves later', () => {
     // The rule and the reference both run a loop over a grid in a vm
-    // context, so this test needs more than the default time.
+    // context, so it is given more than the default time.
     test.setTimeout(120_000);
     const held = (key, kc, rep, rate) => {
         const sim = simulatePid(PID_PROC[key], kc, rep, rate);
@@ -679,7 +680,8 @@ test('the settling read-out shows a time only if the loop keeps it through the r
     expect(page).toContain('pidSettleHeld(');
     expect(page).not.toContain('createPidLoop(proc)');
     expect(page).not.toMatch(/\bstayed\b/);
-    // (g) With rate above zero a swing can start after the window closes.
+    // (g) With rate above zero a swing still inside the band when the window
+    // closes can grow past its edge afterwards.
     // Each of these enters the band inside the window, which simulatePid
     // reports, and leaves it again during the run-on: no time is shown, and
     // the reference agrees the loop does not keep it.
