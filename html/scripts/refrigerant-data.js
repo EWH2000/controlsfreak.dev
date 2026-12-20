@@ -17,16 +17,19 @@
 //
 // Unlike thermistor-data.js (which *generates* its tables from a curve
 // model), every row below is *transcribed* from a published manufacturer
-// pressure-temperature chart. The page interpolates linearly between rows,
-// exactly as a tech reads between the lines of the paper chart. The thing
-// to audit is therefore the transcription — proofread each table against
-// its source PDF — not a model.
+// pressure-temperature chart, apart from a few low-pressure rows in r407c
+// and r454b that are interpolated from published tables (see their notes
+// below). The page interpolates linearly between rows, exactly as a tech
+// reads between the lines of the paper chart. The thing to audit is
+// therefore the transcription — proofread each table against its source
+// PDF — not a model.
 //
 // All pressures are GAUGE (psig), matching manifold gauges and the source
-// charts. All temperatures are °F. For a glide blend the saturation curve
-// splits in two: the BUBBLE point (saturated liquid, used for subcooling)
-// and the DEW point (saturated vapor, used for superheat). Pure and
-// near-azeotropic refrigerants have bubble ≈ dew.
+// charts (the one absolute-pressure source, Chemours' R-454B table, is
+// converted; see r454b below). All temperatures are °F. For a glide blend
+// the saturation curve splits in two: the BUBBLE point (saturated liquid,
+// used for subcooling) and the DEW point (saturated vapor, used for
+// superheat). Pure and near-azeotropic refrigerants have bubble ≈ dew.
 //
 // Per-refrigerant source + confidence:
 //   r410a  HIGH  iGas "R410A Pressure-Temperature Chart" (Liquid/Vapor
@@ -39,11 +42,36 @@
 //                zero glide.
 //   r407c  HIGH  Honeywell G525-710 (A/C page) — Genetron 407C.
 //                Zeotropic blend, large glide (roughly 6–13 °F,
-//                narrowing at high pressure).
+//                narrowing at high pressure). The chart steps
+//                0 → 10 → 20 psig at the bottom, where the curve bends
+//                hardest, so the 5 and 15 psig rows are added from
+//                Arkema's "Saturation Pressure-Temperature Data for
+//                R-407C (psig)" (it prints no document number or
+//                date). That table is indexed by temperature in 1 °F
+//                steps, so each added row is interpolated in a
+//                straight line between its two neighbouring
+//                temperature rows to the round pressure. It agrees
+//                with the Honeywell rows to within rounding wherever
+//                both reach.
 //   r404a  HIGH  Honeywell G525-710 — Genetron 404A. Near-azeotropic
 //                blend, small glide (~1 °F).
 //   r454b  HIGH  Honeywell "PT Chart Solstice 454B", TCS-24-09-EN,
 //                May 2024. Zeotropic blend, small glide (~2 °F).
+//                The chart steps 0 → 20 → 40 psig at the bottom, so
+//                rows are added there from two other publishers'
+//                tables, both indexed by temperature; each added row
+//                is interpolated in a straight line between its two
+//                neighbouring temperature rows to the round pressure.
+//                5 psig: Arkema Forane "Pressure Temperature Chart",
+//                PPC/SDC 05-2025 (5 °F steps; the Chemours table
+//                starts above 5 psig). 10, 15, 25, 30 and 35 psig:
+//                Chemours "Thermodynamic Properties of Opteon XL41
+//                (R-454B), Engineering (I/P) Units", C-XL41THP-ENG
+//                (8/23) (1 °F steps, in psia; 14.696 taken off for
+//                psig). Being other publishers' tables, they read
+//                slightly warmer than the Honeywell chart where they
+//                meet — a few tenths of a degree — so the curve has a
+//                small step at the joins.
 //
 // REFRIGERANT_TYPES = {
 //   <id>: {
@@ -67,7 +95,8 @@
 // }
 // The bubble/dew arrays are NORMALIZED at load time from the raw transcribed
 // `table` in each entry (see the `index` field + normalize() below), so the
-// raw block stays a faithful row-for-row copy of the source PDF.
+// raw block stays a faithful row-for-row copy of the source PDF (bar the
+// interpolated low-pressure rows named under r407c and r454b above).
 // ──────────────────────────────────────────────────────────────────────
 
 'use strict';
@@ -148,13 +177,16 @@ const REFRIGERANT_TYPES = (function () {
         },
 
         // ── R-407C — Honeywell G525-710 A/C page, Genetron 407C (zeotropic) ──
+        // Except the 5 and 15 psig rows: Arkema's R-407C saturation table,
+        // interpolated to those pressures (see the header).
         'r407c': {
             name: 'R-407C', safety: 'A1', blend: true, glide: 10,
             note: 'Zeotropic R-22-replacement blend with large glide — bubble and dew sit roughly 6–13 °F apart (narrowing at high pressure), so superheat and subcooling must reference different temperatures. Charge as a liquid.',
-            ref: 'Honeywell PT Charts G525-710 (Genetron 407C)',
+            ref: 'Honeywell PT Charts G525-710 (Genetron 407C); 5 and 15 psig rows from Arkema Saturation Pressure-Temperature Data for R-407C',
             index: 'pressure',
             table: [
-                [0, -46.5, -33.9], [10, -26.0, -13.8], [20, -11.2, 0.7],
+                [0, -46.5, -33.9], [5, -35.2, -22.8], [10, -26.0, -13.8],
+                [15, -18.1, -6.0], [20, -11.2, 0.7],
                 [30, 0.6, 12.3], [40, 10.4, 21.9], [45, 14.9, 26.3],
                 [50, 19.0, 30.3], [55, 22.9, 34.2], [60, 26.7, 37.8],
                 [65, 30.2, 41.3], [70, 33.6, 44.5], [75, 36.8, 47.7],
@@ -209,13 +241,18 @@ const REFRIGERANT_TYPES = (function () {
         },
 
         // ── R-454B — Honeywell TCS-24-09-EN, Solstice 454B (zeotropic A2L) ──
+        // Except, interpolated to round pressures (see the header): 5 psig
+        // from Arkema PPC/SDC 05-2025; 10, 15, 25, 30 and 35 psig from
+        // Chemours C-XL41THP-ENG (8/23).
         'r454b': {
             name: 'R-454B', safety: 'A2L', blend: true, glide: 2,
             note: 'A2L (mildly flammable) blend, the leading R-410A replacement in new equipment. Small glide (~2 °F). Charge as a liquid.',
-            ref: 'Honeywell PT Chart Solstice 454B, TCS-24-09-EN',
+            ref: 'Honeywell PT Chart Solstice 454B, TCS-24-09-EN; 5 psig row from Arkema PPC/SDC 05-2025; 10, 15, 25, 30 and 35 psig rows from Chemours C-XL41THP-ENG (8/23)',
             index: 'pressure',
             table: [
-                [0, -59.0, -57.3], [20, -25.2, -23.3], [40, -4.6, -2.6],
+                [0, -59.0, -57.3], [5, -48.1, -46.2], [10, -39.2, -37.3],
+                [15, -31.7, -29.7], [20, -25.2, -23.3], [25, -19.2, -17.2],
+                [30, -13.9, -11.8], [35, -9.0, -6.9], [40, -4.6, -2.6],
                 [60, 10.9, 13.0], [70, 17.4, 19.6], [80, 23.4, 25.6],
                 [90, 29.0, 31.1], [95, 31.6, 33.8], [100, 34.1, 36.3],
                 [105, 36.6, 38.8], [110, 38.9, 41.1], [115, 41.2, 43.4],
