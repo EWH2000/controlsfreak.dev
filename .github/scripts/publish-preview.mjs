@@ -131,6 +131,20 @@ function die(...lines) {
     process.exit(1);
 }
 
+// --- arguments: an unknown one stops the run before anything is removed,
+// built, copied or stamped. Each flag above is read by includes(), so an
+// unknown one (`--help`, a typo) used to be ignored and the preview
+// published (codebase-issues #359).
+const KNOWN_ARGS = ['--build', '--dry-run'];
+const unknownArgs = process.argv.slice(2).filter((a) => !KNOWN_ARGS.includes(a));
+if (unknownArgs.length) {
+    die(`unknown argument: ${unknownArgs.join(' ')}`,
+        'usage: npm run publish:preview [-- [--build] [--dry-run]]',
+        '  (no argument)  publish _site as it stands',
+        '  --build        rm -rf _site and rebuild, then publish',
+        '  --dry-run      run every guard and say what would happen, touch nothing');
+}
+
 // --- git provenance for the stamp --------------------------------------------
 // A timestamp alone answers "how old is this?" but not "is this what's on
 // main?" — and those are different questions with different fixes. A stale
