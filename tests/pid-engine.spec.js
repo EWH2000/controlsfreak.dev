@@ -529,12 +529,13 @@ test('createPidSince: the since-the-last-change states', () => {
     expect(r.peak.toFixed(2)).toBe('1.50');
 });
 
-// ── The per-equipment tunings and the settling rule (the tuner only) ──
+// ── The per-equipment tunings and the settling rule ───────────────────
 // Each equipment has its own four tunings (pidPresets) and its own reset
 // range (PID_RESET), worked out by one rule from that scene's model; the
 // tuner's Step-from-rest settling time goes through pidSettleHeld. The
-// page reads all of these from the engine, so these tests pin what the
-// reader is given. pid-basics.html reads none of them.
+// tuner reads all of these from the engine, so these tests pin what the
+// reader is given. pid-basics.html reads only the settling rule: its Sim 3
+// prints its settling time through pidSettleHeld too.
 
 // The sixteen tunings, as pidPresets gives them: gain / reset (rep/min) /
 // rate (min). Decent PI is the bump-test rule fed the scene's own model;
@@ -727,9 +728,57 @@ test('simulatePid, PID_PROC and PID_DMAX are what main has', () => {
     expect(h.digest('hex')).toBe('adcd3ddf51d80e0f614dec4f30ca3734389e920f6dcef5a7118c84a53bb28a1b');
     expect(Object.keys(simulatePid(PID_PROC.med, 2, 0.5, 0)))
         .toEqual(['t', 'pv', 'sp', 'bias', 'win', 'dec', 'u', 'uEff', 'step', 'overshoot', 'ssErr', 'settled']);
-    // PID Basics loads the same engine and reads none of the tuner's names.
+    // PID Basics loads the same engine and reads none of the tuner's names
+    // but the settling rule, which its Sim 3 shares.
     const basics = fs.readFileSync(path.join(__dirname, '..', 'html', 'education', 'pid-basics.html'), 'utf8');
-    expect(basics).not.toMatch(/\b(PID_RESET|pidStartRule|PID_PRESET_MULT|PID_GAIN_STEP|pidPresets|pidSettleHeld)\b/);
+    expect(basics).not.toMatch(/\b(PID_RESET|pidStartRule|PID_PRESET_MULT|PID_GAIN_STEP|pidPresets)\b/);
+    expect(basics).toContain('pidSettleHeld(');
+});
+
+// PID Basics' Sim 3 (gain 2, reset 4, the Rate slider live) prints its
+// settling time through pidSettleHeld. Every Rate position each chip's
+// slider can reach: the time is shown exactly where the reference keeps
+// it, and the only positions the rule withholds that simulatePid alone
+// would have shown are these on the Slow chip.
+test('PID Basics Sim 3 withholds the slow loop\'s late settling times the loop does not keep', () => {
+    const WITHHELD = {
+        fast: [],
+        med: [],
+        slow: [
+            '0.28', '0.29', '0.30', '0.31', '0.32',
+            '0.64', '0.65', '0.66', '0.67', '0.68', '0.69', '0.70', '0.71', '0.72', '0.73',
+            '1.00', '1.01', '1.02', '1.03', '1.04', '1.05', '1.06', '1.07', '1.08', '1.09', '1.10',
+            '1.11', '1.12', '1.13', '1.14', '1.15', '1.16', '1.17', '1.18', '1.19', '1.20', '1.21', '1.22',
+            '1.24', '1.25',
+        ],
+    };
+    for (const key of ['fast', 'med', 'slow']) {
+        const proc = PID_PROC[key];
+        const withheld = [];
+        let early = Infinity, late = -Infinity;
+        for (let i = 0; i <= Math.round(PID_DMAX[key] / 0.01); i++) {
+            const rate = Number((i * 0.01).toFixed(2));
+            const sim = simulatePid(proc, 2, 4, rate);
+            const h = pidSettleHeld(sim, proc, 2, 4, rate);
+            const at = `${key} rate ${rate.toFixed(2)}`;
+            if (sim.settled === null) {
+                expect(h, `${at}: no time`).toBeNull();
+                continue;
+            }
+            const keeps = keepsSettled(key, 2, 4, rate, sim.settled);
+            expect(h !== null, `${at}: shown exactly when kept`).toBe(keeps);
+            if (h === null) {
+                withheld.push(rate.toFixed(2));
+                early = Math.min(early, sim.settled);
+                late = Math.max(late, sim.settled);
+            }
+        }
+        expect(withheld, key).toEqual(WITHHELD[key]);
+        if (key === 'slow') {
+            expect(fmtDur(early)).toBe('38:40 min');
+            expect(fmtDur(late)).toBe('40 min');
+        }
+    }
 });
 
 // ── The four names behave as named ─────────────────────────────────────

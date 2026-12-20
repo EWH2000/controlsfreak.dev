@@ -259,8 +259,10 @@ keywords: gain reset rate proportional integral derivative offset loop error
 {% endblock %}
 
 {% block scripts %}
-<!-- Shared simulation core (PID_PROC, PID_DMAX, simulatePid, fmtDur) plus the
-     canvas drawer and unit-aware delta formatter (drawPidChart, formatPidDelta).
+<!-- Shared simulation core (PID_PROC, PID_DMAX, simulatePid, fmtDur, and the
+     settling-time rule pidSettleHeld, which Sim 3 shares with the tuner) plus
+     the canvas drawer and unit-aware delta formatter (drawPidChart,
+     formatPidDelta).
      /simulators/pid-tuner.html loads the same two files, but draws its trends
      with /scripts/pid-strip.js and, with the day on, /scripts/pid-day.js.
      Classic scripts (not modules),
@@ -347,6 +349,14 @@ keywords: gain reset rate proportional integral derivative offset loop error
         // sign: -sim.ssErr. The full tuner on /simulators/pid-tuner.html
         // shows SP − PV directly: +sim.ssErr, or −sim.ssErr on its summer
         // 2-way valve, which it shows reflected.
+        // Sim 3's settling time goes through pidSettleHeld, the tuner's rule:
+        // simulatePid's `settled` is the last entry into the band, so a loop
+        // still swinging when the window ends would otherwise print a time.
+        // The rule is called here rather than in runMini because the
+        // unitschange handler below calls this function again without
+        // re-simulating. MINI[3] holds the tuning that produced `sim`: runMini
+        // writes the slider into it just before it simulates, and the only
+        // other writer, miniSetProc, calls runMini straight after.
         function showMiniMetrics(n, sim, procKey) {
             const set = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
             const fmtPct = v => v < 0.05 ? 'none' : v.toFixed(1) + ' %';
@@ -358,7 +368,8 @@ keywords: gain reset rate proportional integral derivative offset loop error
                 set('m2-over', fmtPct(sim.overshoot));
             } else {
                 set('m3-over', fmtPct(sim.overshoot));
-                set('m3-settle', sim.settled === null ? '> ' + fmtDur(sim.win) : fmtDur(sim.settled));
+                const held = pidSettleHeld(sim, PID_PROC[procKey], MINI[3].gain, MINI[3].rep, MINI[3].rate);
+                set('m3-settle', held === null ? '> ' + fmtDur(sim.win) : fmtDur(held));
             }
         }
 

@@ -1,8 +1,9 @@
 // ──────────────────────────────────────────────────────────────────────
-// pid-engine.js — shared PID simulation core: the step-response simulation,
-// the tuner's continuous stepping loop, its since-the-last-change readout,
-// its per-equipment sensor-noise table, and its per-equipment tunings,
-// reset range and settling-time rule
+// pid-engine.js — shared PID simulation core: the step-response simulation
+// and the settling-time rule both PID pages print through, the tuner's
+// continuous stepping loop, its since-the-last-change readout, its
+// per-equipment sensor-noise table, and its per-equipment tunings and reset
+// range
 //
 // Loaded as a *classic* script (no type="module") on purpose: each page's
 // logic lives in an IIFE-wrapped inline <script>, and an IIFE's bindings
@@ -17,23 +18,26 @@
 // nothing transpiles or bundles.
 //
 // What lives here: the toy process model + the discrete-time stepping + the
-// canonical-parameter interface (gain, repeats/min, minutes), plus two pure
-// helpers (PID_DMAX, fmtDur) that both PID surfaces need but that don't
-// belong on a single page. Beside simulatePid sit the pieces only the
-// tuner (simulators/pid-tuner.html) uses, kept here because they are pure,
-// the vm-loaded engine spec can test them, and createPidLoop must stay in
-// lockstep with simulatePid: the stepping loop (createPidLoop), the
-// since-the-last-change readout (createPidSince), the sensor-noise table
+// canonical-parameter interface (gain, repeats/min, minutes), plus pieces
+// that both PID surfaces need but that don't belong on a single page: two
+// pure helpers (PID_DMAX, fmtDur) and the Step-from-rest settling rule
+// (pidSettleHeld), whose run-on past simulatePid's window steps a
+// createPidLoop.
+// Beside simulatePid sit the pieces only the tuner
+// (simulators/pid-tuner.html) uses, that run-on aside, kept here because
+// they are pure, the vm-loaded engine spec can test them, and createPidLoop
+// must stay in lockstep with simulatePid: the stepping loop (createPidLoop),
+// the since-the-last-change readout (createPidSince), the sensor-noise table
 // (PID_NOISE, PID_NOISE_STOPS, pidNoiseSpec), a seedable random source
 // (pidRandom), and the per-equipment tunings with their rule (PID_RESET,
-// pidStartRule, PID_PRESET_MULT, PID_GAIN_STEP, pidPresets) and the
-// Step-from-rest settling rule (pidSettleHeld). What does NOT live here:
-// anything that touches the DOM or the units toggle — slider wiring, the
-// canvas drawing, the unit-aware readout formatting. Canvas drawing lives
-// in /scripts/pid-chart.js (the step-response chart), /scripts/pid-strip.js
-// (the tuner's trend) and /scripts/pid-day.js (the tuner's day trend);
-// per-page slider/preset glue stays on the page that hosts the sim
-// (today: simulators/pid-tuner.html and education/pid-basics.html).
+// pidStartRule, PID_PRESET_MULT, PID_GAIN_STEP, pidPresets). What does NOT
+// live here: anything that touches the DOM or the units toggle — slider
+// wiring, the canvas drawing, the unit-aware readout formatting. Canvas
+// drawing lives in /scripts/pid-chart.js (the step-response chart),
+// /scripts/pid-strip.js (the tuner's trend) and /scripts/pid-day.js (the
+// tuner's day trend); per-page slider/preset glue stays on the page that
+// hosts the sim (today: simulators/pid-tuner.html and
+// education/pid-basics.html).
 //
 // The model is a first-order lag plus dead time driven by a PID controller
 // working on error as a % of the loop's nominal span — so the gain means the
@@ -103,9 +107,9 @@ function pidPresets(key) {
     return out;
 }
 
-// The step-from-rest settling time the tuner may show: simulatePid's
-// `settled`, kept only if the same step, run on from rest for ten more
-// windows, stays inside the ±2 % band at every sample of that run.
+// The step-from-rest settling time the tuner and PID Basics' Sim 3 may show:
+// simulatePid's `settled`, kept only if the same step, run on from rest for
+// ten more windows, stays inside the ±2 % band at every sample of that run.
 // simulatePid reports the last entry into the band, so a response still
 // swinging when its window ends would otherwise print a time. The run-on is
 // createPidLoop from rest with no noise and no load, which reproduces
@@ -116,7 +120,7 @@ function pidPresets(key) {
 // still begin after the run-on and carry the process out of the band, and
 // then the time shown is one the loop does not keep. The engine spec pins
 // one such tuning. simulatePid's own return is unchanged (the PID Basics
-// mini-sims read it as it is).
+// mini-sims read its other figures as they come).
 function pidSettleHeld(sim, proc, Kc, rep, rate) {
     if (sim.settled === null) return null;
     const ext = createPidLoop(proc);
@@ -274,11 +278,12 @@ function pidRandom(seed) {
     };
 }
 
-// ── The continuous stepping loop (the tuner only) ─────────────────────
+// ── The continuous stepping loop (the tuner, and the settling run-on) ──
 // The same plant and controller arithmetic as simulatePid, one sample at a
 // time, with state that persists: a movable setpoint, a load, and sensor
 // noise. Bound to one proc (its dt and dead-time queues depend on it); an
-// equipment change makes a new loop.
+// equipment change makes a new loop. The tuner runs it live; pidSettleHeld
+// runs it from rest past simulatePid's window, on both PID pages.
 //
 //   createPidLoop(proc, { random? }) → loop
 //     read:  dt (= proc.win/600), n (samples stepped), pv (true process),
