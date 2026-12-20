@@ -22,14 +22,45 @@ function loadEngine() {
     return vm.runInNewContext(
         src + '\n; ({ PID_PROC, PID_DMAX, simulatePid, fmtDur, PID_NOISE, PID_NOISE_STOPS,'
             + ' pidNoiseSpec, pidRandom, createPidLoop, createPidSince,'
-            + ' PID_RESET, pidStartRule, PID_PRESET_MULT, PID_GAIN_STEP, pidPresets, pidSettleHeld })', {});
+            + ' PID_RESET, pidStartRule, PID_PRESET_MULT, PID_GAIN_STEP, pidPresets, pidStepRead, pidSettleText })', {});
 }
 
 const {
     PID_PROC, PID_DMAX, simulatePid, fmtDur, PID_NOISE, PID_NOISE_STOPS,
     pidNoiseSpec, pidRandom, createPidLoop, createPidSince,
-    PID_RESET, pidStartRule, PID_PRESET_MULT, PID_GAIN_STEP, pidPresets, pidSettleHeld,
+    PID_RESET, pidStartRule, PID_PRESET_MULT, PID_GAIN_STEP, pidPresets, pidStepRead, pidSettleText,
 } = loadEngine();
+
+// The Step-from-rest read-out (pidStepRead) for one tuning, and the time it
+// shows (null for every form but a time).
+const stepRead = (key, kc, rep, rate) => pidStepRead(simulatePid(PID_PROC[key], kc, rep, rate), PID_PROC[key], kc, rep, rate);
+const shownTime = (sim, proc, kc, rep, rate) => {
+    const r = pidStepRead(sim, proc, kc, rep, rate);
+    return r.settle === 'time' ? r.sec : null;
+};
+
+// The pages' own figure formatter, pid-chart.js's formatPidDelta and
+// pidUnit, over the real units.js in either unit system. units.js wires DOM
+// listeners, so its context stubs just enough for it to run
+// (units-engine.spec.js's pattern); the stored choice picks the system.
+function loadFormatter(state) {
+    const read = (file) => fs.readFileSync(path.join(__dirname, '..', 'html', 'scripts', file), 'utf8');
+    const ctx = {
+        localStorage: { getItem: () => (state === 'metric' ? 'metric' : null), setItem: () => {} },
+        document: {
+            documentElement: { dataset: {} },
+            addEventListener: () => {},
+            dispatchEvent: () => {},
+            querySelectorAll: () => [],
+            body: null,
+        },
+        CustomEvent: function CustomEvent() {},
+    };
+    ctx.window = ctx;
+    vm.runInNewContext(read('units.js'), ctx);
+    return vm.runInNewContext(read('pid-chart.js') + '\n; ({ formatPidDelta, pidUnit })', { window: { Units: ctx.window.Units } });
+}
+const FMT = { us: loadFormatter('us'), metric: loadFormatter('metric') };
 
 test('P-only leaves the analytic steady-state offset (med, Kc=2)', () => {
     // Closed-form: pv_ss = (bias + 2·Kc·SP/ ... ) — for med (bias 55,
@@ -536,10 +567,10 @@ test('createPidSince: the since-the-last-change states', () => {
 // ── The per-equipment tunings and the settling rule ───────────────────
 // Each equipment has its own four tunings (pidPresets) and its own reset
 // range (PID_RESET), worked out by one rule from that scene's model; the
-// tuner's Step-from-rest settling time goes through pidSettleHeld. The
+// tuner's Step-from-rest settling time goes through pidStepRead. The
 // tuner reads all of these from the engine, so these tests pin what the
-// reader is given. pid-basics.html reads only the settling rule: its Sim 3
-// prints its settling time through pidSettleHeld too.
+// reader is given. pid-basics.html reads only that read-out: its three
+// mini-sims print through pidStepRead too.
 
 // The sixteen tunings, as pidPresets gives them: gain / reset (rep/min) /
 // rate (min). Decent PI is the bump-test rule fed the scene's own model;
@@ -604,7 +635,7 @@ test('Decent PI is the bump-test rule\'s answer for the scene\'s own model', () 
 // The same step as simulatePid's, carried on to twenty windows by
 // createPidLoop from rest (no noise, no load): does the process stay inside
 // the ±2 % band from the sample simulatePid named to the end? The reference
-// runs well past pidSettleHeld's own run-on of ten more windows, so it can
+// runs well past pidStepRead's own run-on of ten more windows, so it can
 // see a departure the rule does not.
 function keepsSettled(key, kc, rep, rate, settled) {
     const proc = PID_PROC[key];
@@ -625,7 +656,7 @@ test('the settling read-out shows a time only if the loop keeps it through the r
     test.setTimeout(120_000);
     const held = (key, kc, rep, rate) => {
         const sim = simulatePid(PID_PROC[key], kc, rep, rate);
-        return { sim, held: pidSettleHeld(sim, PID_PROC[key], kc, rep, rate) };
+        return { sim, held: shownTime(sim, PID_PROC[key], kc, rep, rate) };
     };
     // (a) The sixteen presets. Measured: 8 shown and kept; 7 with
     // `settled` null; one, the fan's Too Hot, withheld and not kept.
@@ -677,7 +708,7 @@ test('the settling read-out shows a time only if the loop keeps it through the r
     expect(bad).toEqual([]);
     // (f) The tuner calls this function and no longer carries the rule inline.
     const page = tunerSource();
-    expect(page).toContain('pidSettleHeld(');
+    expect(page).toContain('pidStepRead(');
     expect(page).not.toContain('createPidLoop(proc)');
     expect(page).not.toMatch(/\bstayed\b/);
     // (g) With rate above zero a swing still inside the band when the window
@@ -734,14 +765,14 @@ test('simulatePid, PID_PROC and PID_DMAX are what main has', () => {
     expect(Object.keys(simulatePid(PID_PROC.med, 2, 0.5, 0)))
         .toEqual(['t', 'pv', 'sp', 'bias', 'win', 'dec', 'u', 'uEff', 'step', 'overshoot', 'ssErr', 'settled']);
     // PID Basics loads the same engine and reads none of the tuner's names
-    // but the settling rule, which its Sim 3 shares.
+    // but the Step-from-rest read-out, which its mini-sims share.
     const basics = fs.readFileSync(path.join(__dirname, '..', 'html', 'education', 'pid-basics.html'), 'utf8');
     expect(basics).not.toMatch(/\b(PID_RESET|pidStartRule|PID_PRESET_MULT|PID_GAIN_STEP|pidPresets)\b/);
-    expect(basics).toContain('pidSettleHeld(');
+    expect(basics).toContain('pidStepRead(');
 });
 
 // PID Basics' Sim 3 (gain 2, reset 4, the Rate slider live) prints its
-// settling time through pidSettleHeld. Every Rate position each chip's
+// settling time through pidStepRead. Every Rate position each chip's
 // slider can reach: the time is shown exactly where the reference keeps
 // it, and the only positions the rule withholds that simulatePid alone
 // would have shown are these on the Slow chip.
@@ -764,7 +795,7 @@ test('PID Basics Sim 3 withholds the slow loop\'s late settling times the loop d
         for (let i = 0; i <= Math.round(PID_DMAX[key] / 0.01); i++) {
             const rate = Number((i * 0.01).toFixed(2));
             const sim = simulatePid(proc, 2, 4, rate);
-            const h = pidSettleHeld(sim, proc, 2, 4, rate);
+            const h = shownTime(sim, proc, 2, 4, rate);
             const at = `${key} rate ${rate.toFixed(2)}`;
             if (sim.settled === null) {
                 expect(h, `${at}: no time`).toBeNull();
@@ -784,6 +815,261 @@ test('PID Basics Sim 3 withholds the slow loop\'s late settling times the loop d
             expect(fmtDur(late)).toBe('40 min');
         }
     }
+});
+
+// ── The Step-from-rest read-out's other forms (the page's rule) ───────
+// pidStepRead's forms beyond a time, its at-rest flag and its error, each
+// beside a reference: the same step run on from rest by createPidLoop for
+// far more windows than the read's own run, so it can see what the read
+// cannot.
+
+// A reference run of `wins` windows from rest, sample 0 to wins·WIDTH: the
+// last sample outside the ±2 % band (-1 if none), the error at its end,
+// and over samples a to b the process's movement (max − min) and its
+// furthest distance from setpoint, both in bands. Sample WIDTH ends
+// simulatePid's window, 11·WIDTH the read's run.
+function reference(key, kc, rep, rate, wins) {
+    const proc = PID_PROC[key];
+    const L = createPidLoop(proc);
+    L.Kc = kc; L.rep = rep; L.rate = rate;
+    const band = 0.02 * Math.abs(proc.sp - proc.bias);
+    const pv = new Float64Array(wins * WIDTH + 1);
+    let lastOut = -1;
+    for (let i = 0; i <= wins * WIDTH; i++) {
+        pv[i] = L.pv;
+        if (Math.abs(L.pv - proc.sp) > band) lastOut = i;
+        if (i === wins * WIDTH) break;
+        L.step();
+    }
+    const span = (a, b) => pv.subarray(a, b + 1);
+    return {
+        lastOut,
+        err: proc.sp - pv[wins * WIDTH],
+        moved: (a, b) => (Math.max(...span(a, b)) - Math.min(...span(a, b))) / band,
+        far: (a, b) => Math.max(...span(a, b).map((v) => Math.abs(v - proc.sp))) / band,
+    };
+}
+// The reference's last window, samples (wins − 1)·WIDTH + 1 to wins·WIDTH.
+const lastWindow = (wins) => [(wins - 1) * WIDTH + 1, wins * WIDTH];
+
+// The tuner's Steady-State Error tile as the page's rule words it: the
+// error at the end of the run once the step is at rest, "≈ 0" beside a
+// kept time, N/A otherwise. pid-tuner.html's stepErrText is the page's own
+// copy; pid-tuner-live.spec.js pins it on the page.
+const errWords = (read, sim, key, units) => (read.atRest
+    ? FMT[units].formatPidDelta(read.err, sim, key)
+    : read.settle === 'time' ? '≈ 0 ' + FMT[units].pidUnit(key) : 'N/A');
+// One tuning's two Step-from-rest tiles, in either unit system.
+function tiles(key, kc, rep, rate, units = 'us') {
+    const sim = simulatePid(PID_PROC[key], kc, rep, rate);
+    const read = pidStepRead(sim, PID_PROC[key], kc, rep, rate);
+    return { sim, read, settle: pidSettleText(read, sim.win), err: errWords(read, sim, key, units) };
+}
+const WINDOW_WORDS = { fast: '80 s', med: '8 min', slow: '40 min', vhigh: '10 min' };
+
+test('pidSettleText: a time, "> " or ">> " before the window, or never; spelled out for a screen reader', () => {
+    for (const key of Object.keys(PID_PROC)) {
+        const win = PID_PROC[key].win, len = WINDOW_WORDS[key];
+        expect(pidSettleText({ settle: 'later', sec: null }, win), key).toBe('> ' + len);
+        expect(pidSettleText({ settle: 'much', sec: null }, win), key).toBe('>> ' + len);
+        expect(pidSettleText({ settle: 'later', sec: null }, win, true), key).toBe('more than ' + len);
+        expect(pidSettleText({ settle: 'much', sec: null }, win, true), key).toBe('much more than ' + len);
+        expect(pidSettleText({ settle: 'never', sec: null }, win), key).toBe('never');
+        expect(pidSettleText({ settle: 'never', sec: null }, win, true), key).toBe('never');
+    }
+    expect(pidSettleText({ settle: 'time', sec: 137 }, 480)).toBe('2:17 min');
+    expect(pidSettleText({ settle: 'time', sec: 137 }, 480, true)).toBe('2:17 min');
+    expect(pidSettleText({ settle: 'time', sec: 25 }, 80)).toBe('25 s');
+});
+
+test('the named tunings: a time and a figure on Decent PI and Aggressive, ">" on Sluggish and ">>" on Too Hot beside N/A', () => {
+    const TIME = {
+        fast:  { decent: '25 s',      aggr: '12 s' },
+        med:   { decent: '2:17 min',  aggr: '66 s' },
+        slow:  { decent: '12:32 min', aggr: '6 min' },
+        vhigh: { decent: '4:15 min',  aggr: '4:31 min' },
+    };
+    const ZERO = { fast: '0.00 in. w.c.', med: '0.0 °F', slow: '0.0 °F', vhigh: '0.0 °F' };
+    for (const key of Object.keys(PID_PROC)) {
+        for (const [name, t] of Object.entries(pidPresets(key))) {
+            const at = `${key} ${name}`;
+            const x = tiles(key, t.kc, t.rep, t.rate);
+            const kept = name === 'decent' || name === 'aggr';
+            const want = kept ? TIME[key][name] : (name === 'sluggish' ? '> ' : '>> ') + WINDOW_WORDS[key];
+            expect(x.settle, at).toBe(want);
+            expect(x.read.atRest, `${at}: at rest exactly where a time is kept`).toBe(kept);
+            expect(x.err, at).toBe(kept ? ZERO[key] : 'N/A');
+        }
+    }
+});
+
+test('the step read-out pins: the settling and error words at named positions, in both units', () => {
+    // [scene, gain, reset, rate, settling, error (US), error (metric)]
+    for (const [key, kc, rep, rate, settle, us, metric] of [
+        ['med',   5,    0.5,  0,    '7:16 min',  '≈ 0 °F',        '≈ 0 °C'],
+        ['med',   2,    0,    0,    'never',     '+7.7 °F',       '+4.3 °C'],
+        ['med',   0,    4,    0,    'never',     '+15.0 °F',      '+8.3 °C'],
+        ['med',   20,   15,   0.5,  '>> 8 min',  'N/A',           'N/A'],
+        ['med',   20,   0,    0.5,  'never',     'N/A',           'N/A'],
+        ['vhigh', 20,   6,    0,    '>> 10 min', 'N/A',           'N/A'],
+        ['med',   16.1, 12.4, 0.09, '>> 8 min',  'N/A',           'N/A'],
+        ['vhigh', 3.1,  9.5,  0.44, '> 10 min',  'N/A',           'N/A'],
+        ['vhigh', 2.8,  8.6,  0.44, '5:31 min',  '≈ 0 °F',        '≈ 0 °C'],
+        ['fast',  14,   3,    0,    '48 s',      '0.00 in. w.c.', '0 Pa'],
+    ]) {
+        const at = `${key} ${kc} / ${rep} / ${rate}`;
+        const x = tiles(key, kc, rep, rate);
+        expect(x.settle, at).toBe(settle);
+        expect(x.err, `${at} US`).toBe(us);
+        expect(tiles(key, kc, rep, rate, 'metric').err, `${at} metric`).toBe(metric);
+    }
+});
+
+// The read sees only its own run, as its comment says. For each form, a
+// tuning on either side of what the comment says a longer run can show.
+test('the step read-out\'s bounds: a longer run on either side of each form', () => {
+    test.setTimeout(120_000);
+    const REF = 200;                              // windows in each reference run
+    const END = lastWindow(REF);
+    for (const key of Object.keys(PID_PROC)) {
+        const P = pidPresets(key);
+        // '>' that stays: Sluggish does not leave the band again before the
+        // reference ends.
+        let r = stepRead(key, P.sluggish.kc, P.sluggish.rep, P.sluggish.rate);
+        let x = reference(key, P.sluggish.kc, P.sluggish.rep, P.sluggish.rate, REF);
+        expect(r.settle, `${key} Sluggish`).toBe('later');
+        expect(x.lastOut, `${key} Sluggish: back before the read's last window, and stays to the reference's end`).toBeLessThan(10 * WIDTH);
+        // '>>' still unsettled: Too Hot is outside the band in the
+        // reference's last window.
+        r = stepRead(key, P.hot.kc, P.hot.rep, P.hot.rate);
+        x = reference(key, P.hot.kc, P.hot.rep, P.hot.rate, REF);
+        expect(r.settle, `${key} Too Hot`).toBe('much');
+        expect(x.lastOut, `${key} Too Hot: outside in the reference's last window`).toBeGreaterThanOrEqual(END[0]);
+        // A kept time read at rest that stays so: Decent PI stays inside the
+        // band and moves by no more than a quarter of it in the reference's
+        // last window.
+        r = stepRead(key, P.decent.kc, P.decent.rep, P.decent.rate);
+        x = reference(key, P.decent.kc, P.decent.rep, P.decent.rate, REF);
+        expect(r.settle === 'time' && r.atRest, `${key} Decent PI: a kept time, at rest`).toBe(true);
+        expect(x.lastOut, `${key} Decent PI: inside the band to the reference's end`).toBeLessThanOrEqual(WIDTH);
+        expect(x.moved(...END), `${key} Decent PI: still at rest`).toBeLessThanOrEqual(0.25);
+    }
+    // '>>' that settles: the 2-way valve at 16.1 / 12.4 / 0.09 is outside the
+    // band in the read's last window and back inside to the reference's end
+    // soon after the read's run ends.
+    let r = stepRead('med', 16.1, 12.4, 0.09);
+    let x = reference('med', 16.1, 12.4, 0.09, REF);
+    expect(r.settle).toBe('much');
+    expect(x.lastOut, 'med 16.1 / 12.4 / 0.09: back after the run').toBeGreaterThan(11 * WIDTH);
+    expect(x.lastOut, 'med 16.1 / 12.4 / 0.09: soon after').toBeLessThan(20 * WIDTH);
+    // '>' that leaves: the reheat coil at 3.1 / 9.5 / 0.44 is inside the band
+    // through the read's last window and outside it again after the run.
+    r = stepRead('vhigh', 3.1, 9.5, 0.44);
+    x = reference('vhigh', 3.1, 9.5, 0.44, REF);
+    expect(r.settle).toBe('later');
+    expect(x.lastOut, 'vhigh 3.1 / 9.5 / 0.44: outside the band after the run').toBeGreaterThan(11 * WIDTH);
+    // A kept time that leaves the band after the run: the settling test's (h)
+    // pins the reheat coil at 2.8 / 11.3 / 0.49. A step read at rest that
+    // goes on to swing inside the band: the reheat coil at 3 / 8.5 / 0.43
+    // keeps its time and is read at rest, then moves by more than a quarter
+    // of the band in the reference's last window without leaving the band.
+    r = stepRead('vhigh', 3, 8.5, 0.43);
+    x = reference('vhigh', 3, 8.5, 0.43, REF);
+    expect(r.settle === 'time' && r.atRest, 'vhigh 3 / 8.5 / 0.43: a kept time, read at rest').toBe(true);
+    expect(x.lastOut, 'vhigh 3 / 8.5 / 0.43: inside the band from its settling time on').toBeLessThanOrEqual(WIDTH);
+    expect(x.moved(...END), 'vhigh 3 / 8.5 / 0.43: swings later').toBeGreaterThan(0.25);
+    // The at-rest test's second half catches such a swing on the reheat coil
+    // at 2.8 / 8.6 / 0.44: it keeps its time and moves by no more than a
+    // quarter of the band through the run, but gets further from setpoint in
+    // the run's last window than in the first after simulatePid's, so it is
+    // not read at rest; the reference shows its swing growing past that
+    // quarter without leaving the band.
+    r = stepRead('vhigh', 2.8, 8.6, 0.44);
+    x = reference('vhigh', 2.8, 8.6, 0.44, REF);
+    expect(r.settle).toBe('time');
+    expect(r.atRest).toBe(false);
+    expect(x.moved(WIDTH, 11 * WIDTH), 'vhigh 2.8 / 8.6 / 0.44: the run moves by a quarter band or less').toBeLessThanOrEqual(0.25);
+    expect(x.far(10 * WIDTH + 1, 11 * WIDTH), 'vhigh 2.8 / 8.6 / 0.44: further out in the run\'s last window')
+        .toBeGreaterThan(x.far(WIDTH + 1, 2 * WIDTH));
+    expect(x.lastOut, 'vhigh 2.8 / 8.6 / 0.44: inside the band from its settling time on').toBeLessThanOrEqual(WIDTH);
+    expect(x.moved(...END), 'vhigh 2.8 / 8.6 / 0.44: swings later').toBeGreaterThan(0.25);
+});
+
+// Gain or Reset at 0 reads "never" (the page's rule). With no reset the loop
+// can only come to rest short of setpoint, by step ÷ (1 + gain × process
+// gain); at the top of the Gain slider that is still outside the band on
+// every scene, and a reference run is still outside it at its end. At Gain
+// 0 the output never moves, whatever the reset.
+test('Gain 0 or Reset 0, with the other slider at its top, reads never; the closed-form rest there is outside the band', () => {
+    test.setTimeout(60_000);
+    for (const key of Object.keys(PID_PROC)) {
+        const p = PID_PROC[key];
+        const K = p.kproc * 100 / p.range;           // process gain, % of span per % of output
+        const step = p.sp - p.bias, band = 0.02 * Math.abs(step);
+        expect(Math.abs(step) / (1 + 20 * K), `${key}: the rest at gain 20 is outside the band`).toBeGreaterThan(band);
+        const g0 = stepRead(key, 0, PID_RESET[key].max, 0);
+        expect(g0.settle, `${key} gain 0, reset at its top`).toBe('never');
+        expect(g0.err, `${key} gain 0: the process never moved`).toBe(step);
+        const r0 = stepRead(key, 20, 0, 0);
+        expect(r0.settle, `${key} gain 20, reset 0`).toBe('never');
+        expect(reference(key, 20, 0, 0, 200).lastOut, `${key} 20 / 0 / 0: outside at the reference's end`).toBe(200 * WIDTH);
+    }
+});
+
+// On the sample below, a figure shown is the error at the end of a much
+// longer run: at each position of the sample that pidStepRead reads at rest,
+// its err prints the same string, in either unit system, as the error at the
+// end of a run from rest six times as long. The sample: each scene; gain 0,
+// 1, 2, 4, 8, 14 and 20; reset 0 and 4 %, 10 %, 25 %, 50 % and 100 % of the
+// scene's top; rate 0 and half the scene's top.
+test('on a sample, a figure shown is the error at the end of a much longer run, in both units', () => {
+    test.setTimeout(120_000);
+    let shown = 0;
+    for (const key of Object.keys(PID_PROC)) {
+        const proc = PID_PROC[key];
+        for (const kc of [0, 1, 2, 4, 8, 14, 20]) {
+            for (const frac of [0, 0.04, 0.1, 0.25, 0.5, 1]) {
+                for (const rf of [0, 0.5]) {
+                    const rep = Number((PID_RESET[key].max * frac).toFixed(4));
+                    const rate = Number((PID_DMAX[key] * rf).toFixed(4));
+                    const sim = simulatePid(proc, kc, rep, rate);
+                    const r = pidStepRead(sim, proc, kc, rep, rate);
+                    if (!r.atRest) continue;
+                    shown++;
+                    const rest = reference(key, kc, rep, rate, 66).err;
+                    for (const units of ['us', 'metric']) {
+                        expect(FMT[units].formatPidDelta(r.err, sim, key), `${key} ${kc} / ${rep} / ${rate} ${units}`)
+                            .toBe(FMT[units].formatPidDelta(rest, sim, key));
+                    }
+                }
+            }
+        }
+    }
+    expect(shown, 'the sample holds positions read at rest').toBeGreaterThan(0);
+});
+
+// PID Basics' Sim 1 (P only: reset 0, rate 0) shows pidStepRead's err as the
+// offset PV − SP. At every stop of its Gain slider on its three loops the
+// string, in either unit system, is the closed-form rest
+// −step ÷ (1 + gain × process gain).
+test('PID Basics Sim 1: pidStepRead\'s err, as PV − SP, prints the closed-form rest at every gain stop, in both units', () => {
+    test.setTimeout(60_000);
+    let stops = 0;
+    for (const key of ['fast', 'med', 'slow']) {
+        const p = PID_PROC[key], K = p.kproc * 100 / p.range;
+        for (let i = 0; i <= 200; i++) {
+            const kc = Number((i * 0.1).toFixed(1));
+            const sim = simulatePid(p, kc, 0, 0);
+            const r = pidStepRead(sim, p, kc, 0, 0);
+            const rest = -(p.sp - p.bias) / (1 + kc * K);
+            stops++;
+            for (const units of ['us', 'metric']) {
+                expect(FMT[units].formatPidDelta(-r.err, sim, key), `${key} gain ${kc} ${units}`)
+                    .toBe(FMT[units].formatPidDelta(rest, sim, key));
+            }
+        }
+    }
+    expect(stops).toBe(603);
 });
 
 // ── The four names behave as named ─────────────────────────────────────
@@ -852,8 +1138,8 @@ function namedRuns(key, tuning) {
 }
 function fromRest(key, t) {
     const sim = simulatePid(PID_PROC[key], t.kc, t.rep, t.rate);
-    const held = pidSettleHeld(sim, PID_PROC[key], t.kc, t.rep, t.rate);
-    return { overshoot: sim.overshoot, shown: held !== null, settled: held };
+    const read = pidStepRead(sim, PID_PROC[key], t.kc, t.rep, t.rate);
+    return { overshoot: sim.overshoot, shown: read.settle === 'time', settled: read.sec };
 }
 
 test('Sluggish behaves as named on every scene: back late, without crossing', () => {

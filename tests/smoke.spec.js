@@ -106,7 +106,7 @@ test('pid tuner — high dead-time process reaches the unstable regime', async (
     await page.$eval('#pid-ki', el => { el.value = '6';  el.dispatchEvent(new Event('input', { bubbles: true })); });
     // Overshoot clears the >20 % warn threshold, so the readout flags it.
     await expect(page.locator('#pid-over')).toHaveClass(/warn/);
-    await expect(page.locator('#pid-settle')).toContainText('>');   // never settles in window
+    await expect(page.locator('#pid-settle')).toHaveText('>> 10 min');   // outside the band in the read's last window
     expect(errors, 'pid high-dead-time behavioral should log no page / console errors').toEqual([]);
 });
 
@@ -1399,10 +1399,12 @@ test('education page runs the PID mini-sims and they respond to input', async ({
     expect(errors, 'education page should log no page / console errors').toEqual([]);
 });
 
-// Sim 3 prints its settling time through the tuner's rule (pidSettleHeld),
-// so a slow-loop time the loop does not keep reads "> 40 min". The rule is
-// called inside showMiniMetrics, which a units flip calls again without
-// re-simulating, so the withheld time must survive the flip.
+// Sim 3 prints its settling time through the tuner's read-out (pidStepRead),
+// so a slow-loop time the loop does not keep is not shown: at rate 0.30 the
+// loop is outside the band in the read's last window and reads
+// ">> 40 min". The read is kept with the sim, and a units flip calls
+// showMiniMetrics again without re-simulating, so the words must survive
+// the flip.
 test('PID Basics Sim 3 shows a settling time only if the loop keeps it, after a units flip too', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/education/pid-basics.html');
@@ -1420,18 +1422,40 @@ test('PID Basics Sim 3 shows a settling time only if the loop keeps it, after a 
 
     await setRate('0.30');
     await expect(page.locator('#m3-val')).toHaveText('0.30');
-    await expect(settle).toHaveText('> 40 min');
+    await expect(settle).toHaveText('>> 40 min');
     await setRate('1.28');
     await expect(page.locator('#m3-val')).toHaveText('1.28');
     await expect(settle).toHaveText('36:28 min');
 
     await setRate('0.30');
-    await expect(settle).toHaveText('> 40 min');
+    await expect(settle).toHaveText('>> 40 min');
     await page.click('.units-btn[data-units="metric"]');
     await expect(page.locator('#m1-offset')).toContainText('°C');   // the flip reached the readouts
-    await expect(settle).toHaveText('> 40 min');
+    await expect(settle).toHaveText('>> 40 min');
 
     expect(errors, 'PID Basics Sim 3 should log no page / console errors').toEqual([]);
+});
+
+// PID Basics' offsets go through the same read-out: Sim 1 shows the offset
+// its loop rests at; Sim 2 reads "≈ 0" where its settling time is kept and
+// N/A where its loop has not settled to stay and is still moving after the
+// plot. Both are read again, not re-simulated, on a units flip.
+test('PID Basics offsets: a figure, ≈ 0 or N/A, after a units flip too', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto('/education/pid-basics.html');
+    await expect(page.locator('#m1-offset')).toHaveText('-7.7 °F');   // the opening screen: Medium, gain 2
+    await expect(page.locator('#m2-offset')).toHaveText('≈ 0 °F');    // Medium, reset 1.00
+    const fastChip = page.locator('#sim2 .btn-row .copy-btn').filter({ hasText: 'Fast' });
+    await fastChip.click();
+    await expect(fastChip).toHaveClass(/active/);
+    await expect(page.locator('#m2-val')).toHaveText('1.00');
+    await expect(page.locator('#m2-offset')).toHaveText('N/A');
+    await page.click('.units-btn[data-units="metric"]');
+    await expect(page.locator('#m1-offset')).toHaveText('-4.3 °C');
+    await expect(page.locator('#m2-offset')).toHaveText('N/A');
+    await page.locator('#sim2 .btn-row .copy-btn').filter({ hasText: 'Medium' }).click();
+    await expect(page.locator('#m2-offset')).toHaveText('≈ 0 °C');
+    expect(errors, 'PID Basics offsets should log no page / console errors').toEqual([]);
 });
 
 test('tools landing — filter chip narrows to one category and All restores', async ({ page }) => {

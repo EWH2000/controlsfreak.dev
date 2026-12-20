@@ -400,24 +400,47 @@ test('Step from rest: closed, summarised, and still the live three figures', asy
         await expect(page.locator(id)).toBeVisible();
     }
 
-    // A response still hunting when the window ends prints no settling
-    // time: fan + Too Hot is inside the band only for its last three
-    // samples (simulatePid's own figure is 79.73 s of an 80 s window) and,
-    // run on past the window, is outside it again at the next sample.
+    // A response still hunting when the read's run ends reads ">>" and no
+    // error: fan + Too Hot is inside the band only for its last three
+    // samples (simulatePid's own figure is 79.73 s of an 80 s window) and is
+    // outside it in the run's last window. The words are not red on the
+    // error tile; the summary's visible line is hidden from a screen reader,
+    // and its twin says the signs and N/A in words.
     await page.selectOption('#pid-proc', 'fast');
     await page.click('#pid-preset-hot');
-    await expect(page.locator('#pid-settle')).toHaveText('> 80 s');
+    await expect(page.locator('#pid-settle')).toHaveText('>> 80 s');
     await expect(page.locator('#pid-settle')).toHaveClass(/warn/);
     await expect(page.locator('#pid-over')).toHaveText('7.3%');
+    await expect(page.locator('#pid-err')).toHaveText('N/A');
+    await expect(page.locator('#pid-err')).not.toHaveClass(/warn/);
+    await expect(page.locator('#pid-step-state')).toHaveText('overshoot 7.3% · settling >> 80 s · error N/A');
+    await expect(page.locator('#pid-step-state')).toHaveAttribute('aria-hidden', 'true');
+    await expect(page.locator('#pid-step-said'))
+        .toHaveText('overshoot 7.3%, settling time much more than 80 s, steady-state error not applicable');
+    await expect(page.locator('#pid-step-said')).toHaveClass('sr-only');
+    // The live region says the same, once the tuning has been at rest for
+    // a beat.
+    await expect(page.locator('#pid-sr-status'))
+        .toHaveText('Step from rest. Overshoot 7.3%, settling time much more than 80 s, steady-state error not applicable.');
     // A response that settles late in the window and stays settled keeps
     // its time: the 2-way valve at Gain 5, Reset 0.5 enters the band at
-    // 7:16 of its 8 minutes and does not leave it.
+    // 7:16 of its 8 minutes and does not leave it. It moves by more than a
+    // quarter of the band after the window, so it is not read at rest and
+    // its error reads "≈ 0", in the units in force.
     await page.selectOption('#pid-proc', 'med');
     await page.locator('#pid-kc').evaluate((el) => { el.value = '5'; el.dispatchEvent(new Event('input', { bubbles: true })); });
     await page.locator('#pid-ki').evaluate((el) => { el.value = '0.5'; el.dispatchEvent(new Event('input', { bubbles: true })); });
     await expect(page.locator('#pid-settle')).toHaveText('7:16 min');
     await expect(page.locator('#pid-settle')).not.toHaveClass(/warn/);
+    await expect(page.locator('#pid-err')).toHaveText('≈ 0 °F');
+    await expect(page.locator('#pid-err')).not.toHaveClass(/warn/);
     await expect(page.locator('#pid-step-state')).toHaveText(await composed());
+    await expect(page.locator('#pid-step-said'))
+        .toHaveText(/, settling time 7:16 min, steady-state error about 0 °F$/);
+    await page.click('.units-btn[data-units="metric"]');
+    await expect(page.locator('#pid-err')).toHaveText('≈ 0 °C');
+    await expect(page.locator('#pid-step-state')).toHaveText(await composed());
+    await expect(page.locator('#pid-step-said')).toHaveText(/, steady-state error about 0 °C$/);
     expect(errors).toEqual([]);
 });
 
@@ -965,12 +988,16 @@ test('Summer on the 2-way valve: 55 °F, and Add load warms the air so the outpu
 
     // The step from rest's error is SP − PV as shown: with reset off a
     // heating valve stops short below setpoint (+) and a chilled-water one
-    // short above it (−).
+    // short above it (−). With reset off the settling time reads "never",
+    // and the resting error, past 5 % of the step, is red.
     await page.locator('#pid-ki').evaluate((el) => { el.value = '0'; el.dispatchEvent(new Event('input', { bubbles: true })); });
     await page.locator('#pid-kc').evaluate((el) => { el.value = '2'; el.dispatchEvent(new Event('input', { bubbles: true })); });
     await expect(page.locator('#pid-err')).toHaveText('-7.7 °F');
+    await expect(page.locator('#pid-settle')).toHaveText('never');
+    await expect(page.locator('#pid-err')).toHaveClass(/warn/);
     await setSeason(page, 'winter');
     await expect(page.locator('#pid-err')).toHaveText('+7.7 °F');
+    await expect(page.locator('#pid-err')).toHaveClass(/warn/);
     await expect(page.locator('#pid-loop-detail')).toContainText('process gain K ≈ 0.48. ');
     expect(errors).toEqual([]);
 });
