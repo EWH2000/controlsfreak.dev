@@ -482,6 +482,8 @@ test('fast-forward: the picture holds, its gauge and sensor face too, and catche
     // in the new units; the reading it shows is still the held one.
     await page.click('.units-btn[data-units="metric"]');
     await expect(page.locator('#pid-eq-sensor-v')).toContainText('°C');
+    await page.click('.units-btn[data-units="us"]');
+    expect(await face(), 'the held face, back in US').toEqual(f0);
     await page.click('#pid-day-ff');
     const u = Number(await page.locator('#pid-canvas').getAttribute('data-u'));
     await expect(page.locator('#pid-eq-out-pct')).toHaveText(Math.round(u) + '%');
