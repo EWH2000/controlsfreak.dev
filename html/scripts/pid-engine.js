@@ -104,20 +104,25 @@ function pidPresets(key) {
 }
 
 // The step-from-rest settling time the tuner may show: simulatePid's
-// `settled`, but only if the same step, run on past the window by one time
-// constant plus the dead time, stays inside the ±2 % band all the way.
+// `settled`, kept only if the same step, run on from rest for ten more
+// windows, stays inside the ±2 % band at every sample of that run.
 // simulatePid reports the last entry into the band, so a response still
 // swinging when its window ends would otherwise print a time. The run-on is
 // createPidLoop from rest with no noise and no load, which reproduces
-// simulatePid; 600 is simulatePid's sample count. Returns the time in
-// seconds, or null. simulatePid's own return is unchanged (the PID Basics
+// simulatePid; 600 is simulatePid's sample count, one window, so the loop's
+// last index is that window plus ten more. Returns the time in seconds, or
+// null.
+// This checks only what it runs: with Rate above zero a slow swing can
+// still begin after the run-on and carry the process out of the band, and
+// then the time shown is one the loop does not keep. The engine spec pins
+// one such tuning. simulatePid's own return is unchanged (the PID Basics
 // mini-sims read it as it is).
 function pidSettleHeld(sim, proc, Kc, rep, rate) {
     if (sim.settled === null) return null;
     const ext = createPidLoop(proc);
     ext.Kc = Kc; ext.rep = rep; ext.rate = rate;
     const band = 0.02 * Math.abs(sim.step);
-    const last = 600 + Math.ceil((proc.tau + proc.dead) / ext.dt);
+    const last = 600 + 10 * 600;
     for (let i = 0; i <= last; i++) {
         if (i > 600 && Math.abs(ext.pv - proc.sp) > band) return null;
         ext.step();

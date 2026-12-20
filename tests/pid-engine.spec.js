@@ -596,23 +596,28 @@ test('Decent PI is the bump-test rule\'s answer for the scene\'s own model', () 
     expect(s.ti).toBeCloseTo(2, 12);
 });
 
-// The same step as simulatePid's, carried on to five windows by
+// The same step as simulatePid's, carried on to twenty windows by
 // createPidLoop from rest (no noise, no load): does the process stay inside
-// the ±2 % band from the sample simulatePid named to the end?
+// the ±2 % band from the sample simulatePid named to the end? The reference
+// runs well past pidSettleHeld's own run-on of ten more windows, so it can
+// see a departure the rule does not.
 function keepsSettled(key, kc, rep, rate, settled) {
     const proc = PID_PROC[key];
     const L = createPidLoop(proc);
     L.Kc = kc; L.rep = rep; L.rate = rate;
     const band = 0.02 * Math.abs(proc.sp - proc.bias);
     const from = Math.round(settled / L.dt);
-    for (let k = 0; k <= 5 * WIDTH; k++) {
+    for (let k = 0; k <= 20 * WIDTH; k++) {
         if (k >= from && Math.abs(L.pv - proc.sp) > band) return false;
         L.step();
     }
     return true;
 }
 
-test('the settling read-out shows a time exactly when the loop keeps it', () => {
+test('the settling read-out shows a time only if the loop keeps it through the run-on, and a pinned tuning leaves later', () => {
+    // The rule and the reference both run a loop over a grid in a vm
+    // context, so this test needs more than the default time.
+    test.setTimeout(120_000);
     const held = (key, kc, rep, rate) => {
         const sim = simulatePid(PID_PROC[key], kc, rep, rate);
         return { sim, held: pidSettleHeld(sim, PID_PROC[key], kc, rep, rate) };
@@ -670,10 +675,31 @@ test('the settling read-out shows a time exactly when the loop keeps it', () => 
     expect(page).toContain('pidSettleHeld(');
     expect(page).not.toContain('createPidLoop(proc)');
     expect(page).not.toMatch(/\bstayed\b/);
-    // Not covered, and stated in codebase-issues #370: with rate above zero
-    // a swing can start after the run-on. The reheat coil at 3 / 7 / 0.25
-    // shows "2:56 min", then from the third window on holds a swing at
-    // about one and a half times the band.
+    // (g) With rate above zero a swing can start after the window closes.
+    // Each of these enters the band inside the window, which simulatePid
+    // reports, and leaves it again during the run-on: no time is shown, and
+    // the reference agrees the loop does not keep it.
+    for (const [key, kc, rep, rate, raw] of [
+        ['vhigh', 3, 7, 0.25, '2:56 min'],
+        ['vhigh', 3.2, 5.9, 0.16, '2:03 min'],
+        ['vhigh', 4.4, 14.2, 0.34, '9:37 min'],
+        ['med', 6.6, 10.6, 0.02, '62 s'],
+        ['fast', 8.8, 11.5, 0.03, '45 s'],
+    ]) {
+        const at = `${key} ${kc} / ${rep} / ${rate}`;
+        c = held(key, kc, rep, rate);
+        expect(fmtDur(c.sim.settled), `${at}: simulatePid's own figure`).toBe(raw);
+        expect(c.held, `${at}: no time shown`).toBeNull();
+        expect(keepsSettled(key, kc, rep, rate, c.sim.settled), `${at}: not kept`).toBe(false);
+    }
+    // (h) The bound, tested rather than asserted: the run-on sees only what
+    // it runs. The reheat coil at 2.8 / 11.3 / 0.49 stays inside the band
+    // through the run-on, so its time is shown, and it leaves the band
+    // before the reference run ends.
+    c = held('vhigh', 2.8, 11.3, 0.49);
+    expect(c.held).not.toBeNull();
+    expect(fmtDur(c.held)).toBe('9:27 min');
+    expect(keepsSettled('vhigh', 2.8, 11.3, 0.49, c.sim.settled), 'leaves the band after the run-on').toBe(false);
 });
 
 test('simulatePid, PID_PROC and PID_DMAX are what main has', () => {
