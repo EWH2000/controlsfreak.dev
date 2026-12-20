@@ -248,3 +248,224 @@ test.describe('psychro-engine: buildState refuses a bad input in solveState’s 
     }
 
 });
+
+test.describe('psychro-engine: near 32 °F, the wet-bulb is the liquid-water root wherever one exists (#397)', () => {
+
+    // Wa: humRatioFromWetBulb at a wet-bulb of 32 °F. Wb: humRatioFromWetBulb
+    // at the largest double below 32. "The band" at a dry-bulb: W from Wa up
+    // to (not including) Wb.
+    const ICE_TOP = 32 - 2 ** -48;
+    const Wa = (E, tdb, P) => E.humRatioFromWetBulb(32, tdb, P);
+    const Wb = (E, tdb, P) => E.humRatioFromWetBulb(ICE_TOP, tdb, P);
+
+    test('14 gr/lb at 40.06 / 40.07 °F and 7 gr/lb at 44.41 / 44.42 °F read at or above 32 °F, each pair within 0.01 °F', () => {
+        const { wetBulbFromHumRatio, P_STD, GR_PER_LB } = loadEngine();
+        // [gr/lb, the two dry-bulbs, the two wet-bulbs], sea level.
+        [[14, [40.06, 40.07], [32.0831, 32.0891]],
+         [7,  [44.41, 44.42], [32.0020, 32.0079]]].forEach(([gr, tdbs, twbs]) => {
+            const label = gr + ' gr/lb at ' + tdbs.join(' / ') + ' °F';
+            const got = tdbs.map(t => wetBulbFromHumRatio(gr / GR_PER_LB, t, P_STD));
+            got.forEach((t, i) => {
+                expect(t, label + ': at or above 32 °F').toBeGreaterThanOrEqual(32);
+                expect(t, label).toBeCloseTo(twbs[i], 4);
+            });
+            expect(Math.abs(got[0] - got[1]), label + ': the pair within 0.01 °F').toBeLessThan(0.01);
+        });
+    });
+
+    test('in the band the wet-bulb is at or above 32 °F and reproduces W to 1e-15', () => {
+        // Dry-bulb 33 to 66 °F by 1, sea level and 15,000 ft; 40 humidity
+        // ratios evenly spaced inside the band from max(Wa, 0) to Wb.
+        const E = loadEngine();
+        let n = 0;
+        const misses = [];
+        for (const ft of [0, 15000]) {
+            const P = E.pressFromAltitude(ft);
+            for (let tdb = 33; tdb <= 66; tdb++) {
+                const lo = Math.max(Wa(E, tdb, P), 0);
+                const hi = Wb(E, tdb, P);
+                if (!(hi > lo)) continue;
+                for (let i = 0; i < 40; i++) {
+                    const W = lo + (hi - lo) * (i + 0.5) / 40;
+                    const t = E.wetBulbFromHumRatio(W, tdb, P);
+                    const resid = Math.abs(E.humRatioFromWetBulb(t, tdb, P) - W);
+                    n++;
+                    if (!(t >= 32 && resid <= 1e-15)) misses.push({ ft, tdb, W, t, resid });
+                }
+            }
+        }
+        expect(n, 'the sweep reached the band').toBeGreaterThan(0);
+        expect(misses.slice(0, 5), misses.length + ' band states below 32 °F or off W').toEqual([]);
+    });
+
+    test('the wet-bulb does not fall as W rises in 0.01 gr/lb steps, at eight dry-bulbs, sea level and 15,000 ft', () => {
+        // W from 0 to saturation or 60 gr/lb, whichever is lower. A fall of
+        // more than 1e-9 °F between neighbouring steps counts.
+        test.setTimeout(180_000);
+        const E = loadEngine();
+        let n = 0;
+        const falls = [];
+        for (const ft of [0, 15000]) {
+            const P = E.pressFromAltitude(ft);
+            for (const tdb of [36, 40, 44, 48, 50, 56, 60, 64]) {
+                const top = Math.min(E.satHumRatio(tdb, P) * E.GR_PER_LB, 60);
+                let prev = -Infinity;
+                for (let k = 0; k / 100 <= top; k++) {
+                    const t = E.wetBulbFromHumRatio(k / 100 / E.GR_PER_LB, tdb, P);
+                    n++;
+                    if (t < prev - 1e-9) falls.push({ ft, tdb, gr: k / 100, from: prev, to: t });
+                    prev = t;
+                }
+            }
+        }
+        expect(n, 'the sweep ran').toBeGreaterThan(0);
+        expect(falls.slice(0, 5), falls.length + ' falls').toEqual([]);
+    });
+
+    test('at 40 °F the answer steps at Wa: just below it the ice root 31.42996 °F, at it 32 °F', () => {
+        const { wetBulbFromHumRatio, humRatioFromWetBulb, P_STD, GR_PER_LB } = loadEngine();
+        const wa = humRatioFromWetBulb(32, 40, P_STD);
+        expect(wa * GR_PER_LB, 'Wa at 40 °F, gr/lb').toBeCloseTo(13.8754, 4);
+        const wBelow = wa * (1 - 1e-9);
+        const below = wetBulbFromHumRatio(wBelow, 40, P_STD);
+        expect(below).toBeCloseTo(31.42996, 5);
+        expect(Math.abs(humRatioFromWetBulb(below, 40, P_STD) - wBelow), 'a root of that W')
+            .toBeLessThanOrEqual(1e-15);
+        expect(Math.abs(wetBulbFromHumRatio(wa, 40, P_STD) - 32), 'at Wa').toBeLessThanOrEqual(1e-9);
+    });
+
+    test('a wet-bulb of 32 °F typed at 40 °F reads back within 1e-9 °F of 32', () => {
+        const { Psychro, humRatioFromWetBulb, P_STD } = loadEngine();
+        const s = Psychro.solveState('wb', 40, 32, P_STD);
+        expect(s.ok).toBe(true);
+        expect(s.W, 'W is the liquid form at 32 °F, above zero and not clamped')
+            .toBe(humRatioFromWetBulb(32, 40, P_STD));
+        expect(s.W).toBeGreaterThan(0);
+        expect(Math.abs(s.twb - 32)).toBeLessThanOrEqual(1e-9);
+    });
+
+    test('a wet-bulb of 31.5 °F typed at 40 °F is read with the ice form and reported as the liquid root, 32.06835 °F', () => {
+        const { Psychro, humRatioFromWetBulb, P_STD } = loadEngine();
+        const s = Psychro.solveState('wb', 40, 31.5, P_STD);
+        expect(s.ok).toBe(true);
+        expect(s.W, 'W is the ice form at 31.5 °F').toBe(humRatioFromWetBulb(31.5, 40, P_STD));
+        expect(s.twb, 'at or above 32 °F').toBeGreaterThanOrEqual(32);
+        expect(Math.abs(humRatioFromWetBulb(s.twb, 40, P_STD) - s.W), 'a root of that W')
+            .toBeLessThanOrEqual(1e-15);
+        expect(s.twb).toBeCloseTo(32.06835, 5);
+    });
+
+    test('a 25 % / 75 % mass mix of bone-dry 38 °F and 55 °F air reads 33.0882 °F, as buildState(50.75, 0) does', () => {
+        const { Psychro, P_STD } = loadEngine();
+        const a = Psychro.solveState('rh', 38, 0, P_STD);
+        const b = Psychro.solveState('rh', 55, 0, P_STD);
+        const m = Psychro.mixAir({
+            streams: [{ state: a, share: 25 }, { state: b, share: 75 }], basis: 'mass', P: P_STD,
+        });
+        expect(m.ok).toBe(true);
+        expect(m.exact.W).toBe(0);
+        expect(m.exact.tdb, 'the mix lands within 5e-13 of 50.75 °F').toBeCloseTo(50.75, 12);
+        expect(m.exact.tdb, 'and not on it').not.toBe(50.75);
+        const direct = Psychro.buildState(50.75, 0, P_STD);
+        expect(Math.abs(m.exact.twb - direct.twb), 'the two wet-bulbs within 1e-9 °F').toBeLessThanOrEqual(1e-9);
+        expect(m.exact.twb).toBeCloseTo(33.0882, 4);
+    });
+
+    test('a state moved down its own wet-bulb line reports that wet-bulb, to 1e-6 °F', () => {
+        // Starting states: dry-bulb 33 to 66 °F by 1 and 1 to 30 gr/lb by 1
+        // (up to saturation), sea level and 15,000 ft. Each is moved to the
+        // dry-bulbs a quarter, half and three quarters of the way from its
+        // wet-bulb to its dry-bulb, with W from humRatioFromWetBulb at its
+        // wet-bulb.
+        test.setTimeout(90_000);
+        const E = loadEngine();
+        let n = 0;
+        const off = [];
+        for (const ft of [0, 15000]) {
+            const P = E.pressFromAltitude(ft);
+            for (let tdb = 33; tdb <= 66; tdb++) {
+                for (let gr = 1; gr <= 30; gr++) {
+                    const W = gr / E.GR_PER_LB;
+                    if (W > E.satHumRatio(tdb, P)) continue;
+                    const s = E.Psychro.buildState(tdb, W, P);
+                    for (const f of [0.25, 0.5, 0.75]) {
+                        const t = s.twb + (tdb - s.twb) * f;
+                        const moved = E.Psychro.buildState(t, E.humRatioFromWetBulb(s.twb, t, P), P);
+                        n++;
+                        if (!(Math.abs(moved.twb - s.twb) <= 1e-6)) off.push({ ft, tdb, gr, f, line: s.twb, read: moved.twb });
+                    }
+                }
+            }
+        }
+        expect(n, 'the sweep ran').toBeGreaterThan(0);
+        expect(off.slice(0, 5), off.length + ' moved states off their line').toEqual([]);
+    });
+
+    test('outside the rule’s trigger the wet-bulb is the first bisection’s, bit for bit', () => {
+        // firstBisection is a copy of the bisection wetBulbFromHumRatio runs
+        // first, bracket included. Grid: dry-bulb -30 to 120 °F by 1.3, W at
+        // 0/40 to 40/40 of saturation, at 0, 5,000 and 15,000 ft. Skipped:
+        // states where firstBisection lands below 32 °F with the dry-bulb at
+        // least 32 °F and W at least Wa (the rule's trigger). The compared
+        // states include band states where firstBisection lands at or above
+        // 32 °F.
+        test.setTimeout(120_000);
+        const E = loadEngine();
+        const firstBisection = (W, tdb, P) => {
+            let lo = E.dewPointFromVapPress(E.vapPressFromHumRatio(Math.max(W, 0), P));
+            let hi = tdb;
+            if (!isFinite(lo) || lo > hi) lo = Math.min(-148, hi - 200);
+            for (let i = 0; i < 70; i++) {
+                const mid = (lo + hi) / 2;
+                if (E.humRatioFromWetBulb(mid, tdb, P) > W) hi = mid; else lo = mid;
+            }
+            return (lo + hi) / 2;
+        };
+        let compared = 0, bandCompared = 0;
+        const differ = [];
+        for (const ft of [0, 5000, 15000]) {
+            const P = E.pressFromAltitude(ft);
+            for (let tdb = -30; tdb <= 120; tdb += 1.3) {
+                const ws = E.satHumRatio(tdb, P);
+                for (let k = 0; k <= 40; k++) {
+                    const W = ws * k / 40;
+                    const ref = firstBisection(W, tdb, P);
+                    const wa = Wa(E, tdb, P);
+                    if (ref < 32 && tdb >= 32 && W >= wa) continue;
+                    compared++;
+                    if (tdb >= 32 && W >= wa && W < Wb(E, tdb, P)) bandCompared++;
+                    const got = E.wetBulbFromHumRatio(W, tdb, P);
+                    if (!Object.is(got, ref)) differ.push({ ft, tdb, k, ref, got });
+                }
+            }
+        }
+        expect(compared, 'the sweep compared states').toBeGreaterThan(0);
+        expect(bandCompared, 'including band states').toBeGreaterThan(0);
+        expect(differ.slice(0, 5), differ.length + ' states differ').toEqual([]);
+    });
+
+    test('points on the wet-bulb lines −10 to 40 °F by 10 and −20 to 5 °C by 5 read their own line, to 1e-6 °F', () => {
+        // Each line's points run from its wet-bulb to 121 °F by 1 °F, with W
+        // from humRatioFromWetBulb (points where that is below zero are
+        // left out), at sea level and 15,000 ft.
+        const E = loadEngine();
+        const lines = [-10, 0, 10, 20, 30, 40, ...[-20, -15, -10, -5, 0, 5].map(c => c * 9 / 5 + 32)];
+        let n = 0;
+        const off = [];
+        for (const ft of [0, 15000]) {
+            const P = E.pressFromAltitude(ft);
+            for (const twb of lines) {
+                for (let t = twb; t <= 121; t += 1) {
+                    const W = E.humRatioFromWetBulb(twb, t, P);
+                    if (W < 0) continue;
+                    n++;
+                    const read = E.Psychro.buildState(t, W, P).twb;
+                    if (!(Math.abs(read - twb) <= 1e-6)) off.push({ ft, line: twb, tdb: t, read });
+                }
+            }
+        }
+        expect(n, 'the sweep ran').toBeGreaterThan(0);
+        expect(off.slice(0, 5), off.length + ' points off their line').toEqual([]);
+    });
+
+});

@@ -150,16 +150,48 @@ function dewPointFromVapPress(pw) {
     return (lo + hi) / 2;
 }
 
-// Wet-bulb from dry-bulb + humidity ratio. Bisection on [dew point, dry-bulb].
+// Wet-bulb from dry-bulb + humidity ratio, by bisection.
+//
+// TWO ROOTS NEAR 32 °F, AND WHICH ONE THIS RETURNS (codebase-issues #397).
+// humRatioFromWetBulb changes form at a wet-bulb of 32 °F, liquid water at
+// and above it and ice below, and the two forms need not agree there. At a
+// dry-bulb above freezing the ice form just below 32 can give a HIGHER
+// humidity ratio than the liquid form gives at 32, and the humidity ratios
+// between those two values then form a band in which each is reached by a
+// wet-bulb on each side of 32 °F: an ice-bulb below it and a liquid-water
+// wet-bulb at or above it. The first bisection below lands on one or the
+// other according to its own midpoints, which can turn on the last bit of
+// the dry-bulb.
+//
+// The rule: the first bisection's answer is returned unless it lands below
+// 32 °F while the dry-bulb is at least 32 °F and W is at least the liquid
+// form's value at 32, humRatioFromWetBulb(32, tdb, P). For W up to
+// saturation at the dry-bulb, that is the case where a liquid-water root
+// at or above 32 °F exists as well, and a second bisection, on
+// [32, dry-bulb], returns that root instead. So where a liquid root exists
+// this returns it; otherwise it returns the first bisection's answer.
+// Where the band exists, the answer steps from the ice root up to 32 °F
+// where W reaches humRatioFromWetBulb(32, tdb, P), when that is above
+// zero.
+//
+// Why the liquid root: it is the side humRatioFromWetBulb itself puts a
+// wet-bulb of exactly 32 °F on. A wet-bulb below 32 °F is read by
+// humRatioFromWetBulb with the ice form; where the humidity ratio that
+// gives has a liquid root as well, this returns the liquid root, not the
+// wet-bulb that was read.
 function wetBulbFromHumRatio(W, tdb, P) {
+    const bisect = (lo, hi) => {
+        for (let i = 0; i < 70; i++) {
+            const mid = (lo + hi) / 2;
+            if (humRatioFromWetBulb(mid, tdb, P) > W) hi = mid; else lo = mid;
+        }
+        return (lo + hi) / 2;
+    };
     let lo = dewPointFromVapPress(vapPressFromHumRatio(Math.max(W, 0), P));
-    let hi = tdb;
-    if (!isFinite(lo) || lo > hi) lo = Math.min(-148, hi - 200);
-    for (let i = 0; i < 70; i++) {
-        const mid = (lo + hi) / 2;
-        if (humRatioFromWetBulb(mid, tdb, P) > W) hi = mid; else lo = mid;
-    }
-    return (lo + hi) / 2;
+    if (!isFinite(lo) || lo > tdb) lo = Math.min(-148, tdb - 200);
+    const t = bisect(lo, tdb);
+    if (t < 32 && tdb >= 32 && W >= humRatioFromWetBulb(32, tdb, P)) return bisect(32, tdb);
+    return t;
 }
 
 // ── Higher-level solver — wrapped so the helpers are reachable only via
