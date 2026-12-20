@@ -705,9 +705,7 @@ nav: home
 
         // The model runs canonical °F; EVERY display string converts at
         // paint time — owner decision 2026-06-10 (audit-2026-06 #5):
-        // the whole hero follows the units toggle, device LCDs included
-        // (this hero deliberately opts out of the equipment-register
-        // stays-canonical convention the pid-tuner uses).
+        // the whole hero follows the units toggle, device LCDs included.
         const U = window.Units;
         const tF = (f) => U.display.temp(f).toFixed(1);
         const tU = () => U.suffix.temp();
