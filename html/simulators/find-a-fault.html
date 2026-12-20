@@ -3287,6 +3287,26 @@ nav: simulators
         const LEGEND_IP = 'Triangle: a room with an IP controller.';
         const SVG_IP = '<svg class="nfi-sw-box" viewBox="0 0 16 16" aria-hidden="true">' +
             '<path class="nfi-ip-mark" d="M3,13 L13,13 L8,4 Z"/></svg>';
+        // The marks a find, a stop and a pick leave, each in its own row,
+        // each swatch drawn with the class its drawing uses: the break's
+        // cross over a line (any trunk's line, so no trunk's colour, as the
+        // split swatch has), the found box's heavy outline (amber on a
+        // troublemaker, as the drawings draw it), the stopped mark's square
+        // with its slash, and the picked box's frame (in the sketch's ink
+        // while a depot's sketch shows, as the plan draws it then).
+        const LEGEND_CROSS = 'Cross on the line: the break.';
+        const LEGEND_FOUND = 'Heavy box: where the fault was found.';
+        const LEGEND_STOP = 'Slashed square in a corner: a box you stopped at.';
+        const LEGEND_SEL = 'Solid frame: the box you picked.';
+        const SVG_CROSS = '<svg class="nfi-sw" viewBox="0 0 26 12" aria-hidden="true">' +
+            '<line class="nfi-sw-run" x1="1" y1="6" x2="25" y2="6"/>' +
+            '<path class="nfi-x" d="M8.5,1.5 L17.5,10.5 M17.5,1.5 L8.5,10.5"/></svg>';
+        const SVG_FOUND = (cls) => '<svg class="nfi-sw-box" viewBox="0 0 16 16" aria-hidden="true">' +
+            `<rect class="nfi-found${cls}" x="1.5" y="1.5" width="13" height="13"/></svg>`;
+        const SVG_STOP = '<svg class="nfi-sw-box" viewBox="0 0 16 16" aria-hidden="true">' +
+            '<path class="nfi-stop" d="M3.5,3.5 h9 v9 h-9 z M3.5,12.5 L12.5,3.5"/></svg>';
+        const SVG_SEL = (cls) => '<svg class="nfi-sw-box" viewBox="0 0 16 16" aria-hidden="true">' +
+            `<rect class="nfi-sel${cls}" x="1.25" y="1.25" width="13.5" height="13.5"/></svg>`;
         // The key to the sketch, shown with it once a call is closed. Its
         // last row says what the cross marks on this call: a break in a
         // cable (somewhere along the dashed run, which may pass a splice
@@ -3411,6 +3431,51 @@ nav: simulators
             // a depot's legend has no line swatches to line up with
             fixed.parentNode.classList.toggle('nfi-legend-depot', isDepot());
             fillLegendIp(v);
+            fillMarkRows(v);
+        }
+        // The mark rows, last in the legend and in this order, each on the
+        // levels where its mark can be drawn: the cross on the building's
+        // levels (the depot draws its cross on the sketch alone, and the
+        // sketch's key has that row); the heavy box where the level asks
+        // for a name (only there can a find be a box: a level without
+        // names deals breaks alone), with the amber swatch beside it where
+        // the names hold 'talker'; the stopped mark and the picked frame on
+        // every level. renderDepot keeps them in step on the depot, where
+        // the picked frame's ink changes when the call closes.
+        const MARK_ROWS = ['nfi-lg-x', 'nfi-lg-found', 'nfi-lg-stop', 'nfi-lg-sel'];
+        const markSw = {};
+        function fillMarkRows(v) {
+            const depot = isDepot();
+            const names = (v.names || []).map((n) => n.id);
+            const rows = [];
+            if (!depot) rows.push(['nfi-lg-x', SVG_CROSS, LEGEND_CROSS]);
+            if (!depot && names.length) rows.push(['nfi-lg-found', SVG_FOUND('') + (names.indexOf('talker') !== -1 ? SVG_FOUND(' nfi-talk') : ''), LEGEND_FOUND]);
+            rows.push(['nfi-lg-stop', SVG_STOP, LEGEND_STOP]);
+            rows.push(['nfi-lg-sel', SVG_SEL(depot && v.reveal ? ' nfi-sel-sketch' : ''), LEGEND_SEL]);
+            const want = rows.map((r) => r[0]);
+            MARK_ROWS.forEach((id) => {
+                const li = $(id);
+                if (li && want.indexOf(id) === -1) li.parentNode.removeChild(li);
+            });
+            const legend = $('nfi-legend');
+            const lis = rows.map((r) => {
+                let li = $(r[0]);
+                if (!li) {
+                    li = document.createElement('li');
+                    li.id = r[0];
+                    li.className = 'nfi-on';
+                    li.innerHTML = '<span class="nfi-lg-sw"></span><span></span>';
+                    li.lastChild.textContent = r[2];
+                    markSw[r[0]] = null;
+                }
+                if (markSw[r[0]] !== r[1]) {
+                    li.firstChild.innerHTML = r[1];
+                    markSw[r[0]] = r[1];
+                }
+                return li;
+            });
+            const tail = Array.from(legend.children).slice(-lis.length);
+            if (tail.length !== lis.length || tail.some((li, i) => li !== lis[i])) lis.forEach((li) => { legend.appendChild(li); });
         }
         // The depot's IP row, on a call whose list has a room with an IP
         // controller and on no other; renderDepot keeps it in step call by
@@ -3895,6 +3960,7 @@ nav: simulators
             $('nfi-card').classList.toggle('nfi-no-intro', v.call > 1);
             syncRules(v);
             fillLegendIp(v);
+            fillMarkRows(v);
             $('nfi-names').hidden = true;
             const says = $('nfi-says');
             says.textContent = '';
