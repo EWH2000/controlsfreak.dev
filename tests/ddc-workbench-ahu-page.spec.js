@@ -427,8 +427,15 @@ test.describe('AHU workbench page: the controls', () => {
         await expect(page.locator('#ahu-v-fan-status')).toHaveCount(0);
     });
 
-    test('no airflow proof shuts the damper as well as both coils', async ({ page }) => {
+    test('above the hold\'s outdoor temperature, no airflow proof shuts the damper as well as both coils', async ({ page }) => {
         await open(page);
+        // ⚠ THE BELT PRESET'S 85 °F IS WHAT KEEPS THE COLD-WEATHER VALVE
+        // HOLD OFF IN THIS ROW. Both sheets hold the heating valve at Hold
+        // Pos when proof is down and the outdoor air is below Hold OAT, so
+        // "no proof shuts the valve" is only true above that temperature;
+        // the hold's own rows ('AHU workbench page: the cold-weather valve
+        // hold') pin the other side.
+        //
         // ⚠ HAND EVERY POINT BACK FIRST. A scenario preset writes slot 8 on
         // all six outputs, so a reading taken straight after one reports the
         // PRESET and not the sequence — which is what hid this: the damper
@@ -441,8 +448,9 @@ test.describe('AHU workbench page: the controls', () => {
         }
         await settle(page, 3000);
         await expect(page.locator('#ahu-v-fan-proof')).toHaveText('NONE');
-        // All three interlocked outputs, together — the coils already were,
-        // the damper is what changed.
+        // All three outputs the proof decides, together — the coils already
+        // were, the damper is what changed; at this outdoor temperature the
+        // valve's no-proof value is zero, not the hold.
         await expect(page.locator('#ahu-v-oa-dmpr'),
             'a damper open with no air moving is ventilation on paper only')
             .toHaveText('0 %');
@@ -2720,5 +2728,357 @@ test.describe('AHU workbench page: the phone truth stays out of the desktop pane
         await expect(page.locator('p.ddcw-sheet-mobile-note')).toBeHidden();
         await expect(page.locator('.fbe-live')).toBeVisible();
         await expect(page.locator('.desktop-only-sim')).toBeHidden();
+    });
+});
+
+// ══════════════════════════════════════════════════════════════════════
+// THE COLD-WEATHER VALVE HOLD.
+//
+// Both sheets hold the heating valve at the Hold Pos constant when the
+// airflow proof is down and the outdoor air is below the Hold OAT
+// constant, and shut it only at or above Hold OAT. The status line
+// judges the same state by FRZ_HOLD_OAT in ddcw-ahu-unit.js, against the
+// outdoor air and the proof the SEQUENCE was handed this tick, and reads
+// it as a neutral line, not as a coil loaded on still air.
+//
+// Readings taken on the code BEFORE this change are written into the
+// comments of the rows that pin what must not move, so a reader can see
+// that "unchanged" was measured rather than assumed. No row settles AT
+// 35, where the hold changes over: setWeather waits only to within half
+// a degree, so settleWeather below waits on top of it for the exact
+// number.
+// ══════════════════════════════════════════════════════════════════════
+
+// The weather, ARRIVED: setWeather's half-degree window and then the
+// exact number, which the ramp snaps onto (OA_RAMP_RATE), plus a few
+// ticks for the sheet to act on it.
+async function settleWeather(page, degF) {
+    await setWeather(page, degF);
+    await expect
+        .poll(async () => parseFloat(await page.locator('#ahu-r-oat').textContent()),
+            { timeout: 30000, message: 'the weather never settled on ' + degF + ' °F' })
+        .toBe(degF);
+    await settle(page, 600);
+}
+
+// Unoccupied: the sheet's Occupied source switched false, the same click
+// the "an unoccupied unit shuts the damper" row makes — on whichever
+// sheet is running.
+async function unoccupied(page) {
+    await page.locator('.tabs.tabs-flush [data-tab="wiresheet"]').click();
+    const occ = page.locator('#ddcw-fbe-inner .fbe-block[data-id="occ"]');
+    await expect(occ).toHaveCount(1);
+    await occ.locator('.fbe-toggle').click();
+    await page.locator('.tabs.tabs-flush [data-tab="unit"]').click();
+    await expect(page.locator('#ahu-v-fan-run')).toHaveText('OFF');
+}
+
+async function handValve(page, pct) {
+    await page.locator('#ahu-null-hw').uncheck();
+    await page.locator('#ahu-hw-slider').fill(String(pct));
+    await page.locator('#ahu-hw-slider').dispatchEvent('input');
+}
+
+async function forceSensor(page, point, value) {
+    await page.locator('#ahu-ovr-select').selectOption(point);
+    await page.locator('#ahu-ovr-toggle').click();
+    await page.locator('#ahu-ovr-input').fill(String(value));
+    await page.locator('#ahu-ovr-input').dispatchEvent('input');
+}
+
+const HOLD_OFF_LINE = 'Unit off — heating valve held part open for freeze protection';
+const HOLD_START_LINE = 'Fan starting — heating valve part open before airflow is proved';
+const IDLE_LINE = 'Unit off — no air moving (idle)';
+const IDLE_CLASS = 'status-pill ahu-verdict';   // setVerdict's class with no modifier
+
+// Record EVERY change of the status line, not a poll of it. setVerdict
+// writes the class and then the text, and only on a change, so each
+// write is one class record followed by one text record; the class a
+// write SET is the old value of the next class record, or the class the
+// pill carries at the end. The proof well (#ahu-v-fan-proof) is watched
+// by the same observer, so its records interleave in paint order and the
+// first one reading MADE marks the moment the proof is shown made.
+async function watchVerdict(page) {
+    await page.evaluate(() => {
+        const v = document.getElementById('ahu-verdict');
+        const pr = document.getElementById('ahu-v-fan-proof');
+        const log = [];
+        let batch = 0;
+        const mo = new MutationObserver((recs) => {
+            batch++;
+            for (const r of recs) {
+                if (r.target === v && r.type === 'attributes') {
+                    log.push({ b: batch, k: 'cls-old', v: r.oldValue });
+                } else if (r.target === v && r.type === 'childList') {
+                    log.push({ b: batch, k: 'txt',
+                        v: [...r.addedNodes].map((n) => n.textContent).join('') });
+                } else if (pr.contains(r.target)) {
+                    log.push({ b: batch, k: 'proof', v: (r.type === 'childList'
+                        ? [...r.addedNodes].map((n) => n.textContent).join('')
+                        : pr.textContent).trim() });
+                }
+            }
+        });
+        mo.observe(v, { attributes: true, attributeFilter: ['class'],
+            attributeOldValue: true, childList: true });
+        mo.observe(pr, { childList: true, characterData: true, subtree: true });
+        window.__ahuVerdictWatch = { log, mo };
+    });
+}
+
+// The record, as a list of writes: { batch, cls, txt }, plus the batch in
+// which the proof well first read MADE (null if it never did).
+async function takeVerdictRecord(page) {
+    const { log, finalCls } = await page.evaluate(() => {
+        const w = window.__ahuVerdictWatch;
+        w.mo.takeRecords();
+        w.mo.disconnect();
+        return { log: w.log, finalCls: document.getElementById('ahu-verdict').className };
+    });
+    const writes = [];
+    for (const e of log) {
+        if (e.k === 'cls-old') {
+            if (writes.length) writes[writes.length - 1].cls = e.v;
+            writes.push({ batch: e.b, cls: null, txt: null });
+        } else if (e.k === 'txt' && writes.length) {
+            writes[writes.length - 1].txt = e.v;
+        }
+    }
+    if (writes.length) writes[writes.length - 1].cls = finalCls;
+    const made = log.find((e) => e.k === 'proof' && e.v === 'MADE');
+    return { writes, madeBatch: made ? made.b : null };
+}
+
+test.describe('AHU workbench page: the cold-weather valve hold', () => {
+
+    for (const [program, label] of [['econ-2stage', 'the starter'],
+        ['econ-2stage-lowlimits', 'the low-limits sheet']]) {
+        test('unit off on ' + label + ': the valve holds part open below Hold OAT and shuts above it, and the line stays neutral',
+            async ({ page }) => {
+                await open(page);
+                await page.selectOption('#ddcw-program', program);
+                await unoccupied(page);
+
+                await settleWeather(page, 34);
+                await expect(page.locator('#ahu-v-fan-proof')).toHaveText('NONE');
+                await expect(page.locator('#ahu-v-hw-valve'),
+                    'below Hold OAT with no proof the valve sits at Hold Pos').toHaveText('20 %');
+                await expect(page.locator('#ahu-verdict')).toHaveAttribute('class', IDLE_CLASS);
+                await expect(page.locator('#ahu-verdict')).toHaveText(HOLD_OFF_LINE);
+                await expect(page.locator('#ahu-d-call'),
+                    'the hold is not a call for heat').toHaveText('Satisfied');
+
+                await settleWeather(page, 36);
+                await expect(page.locator('#ahu-v-hw-valve'),
+                    'at or above Hold OAT the valve shuts').toHaveText('0 %');
+                await expect(page.locator('#ahu-verdict')).toHaveAttribute('class', IDLE_CLASS);
+                await expect(page.locator('#ahu-verdict')).toHaveText(IDLE_LINE);
+                await expect(page.locator('#ahu-d-call')).toHaveText('Satisfied');
+            });
+    }
+
+    test('the two constants ship at 35 and 20 on both sheets', async () => {
+        // Read off the SOURCE, the way the row 'the software low limit
+        // sits above the hardware one' reads its two settings. Hold OAT
+        // is the outdoor air the hold comes on below; Hold Pos is the
+        // simulator's own figure for the held position. The module's
+        // FRZ_HOLD_OAT has to mirror Hold OAT or the status line and the
+        // sheet disagree between the two numbers.
+        const sheet = fs.readFileSync(path.join(
+            __dirname, '..', 'html', 'simulators', 'ddc-workbench.html'), 'utf8');
+        const unit = fs.readFileSync(path.join(
+            __dirname, '..', 'html', 'scripts', 'ddcw-ahu-unit.js'), 'utf8');
+        const oats = [...sheet.matchAll(/id: 'holdoat',[^\n]*?value: (-?[\d.]+)[^\n]*?name: 'Hold OAT'/g)]
+            .map((m) => parseFloat(m[1]));
+        const poss = [...sheet.matchAll(/id: 'holdpos',[^\n]*?value: (-?[\d.]+)[^\n]*?name: 'Hold Pos'/g)]
+            .map((m) => parseFloat(m[1]));
+        expect(oats, 'Hold OAT on both sheets').toEqual([35, 35]);
+        expect(poss, 'Hold Pos on both sheets').toEqual([20, 20]);
+        const mirror = parseFloat(unit.match(/const FRZ_HOLD_OAT\s*=\s*(-?[\d.]+)/)[1]);
+        expect(mirror, 'the status line judges by the same figure the sheets ship').toBe(oats[0]);
+    });
+
+    test('outdoor air warming from 30 to 40 with the unit off never reads as an error', async ({ page }) => {
+        // The crossing is the tick the hold lets go. The line is judged by
+        // the outdoor air the sequence was HANDED, so on that tick the
+        // valve and the line change together; judged by the truth, the
+        // line would read a held valve on air already past Hold OAT and
+        // call it a loaded coil for one tick.
+        await open(page);
+        await unoccupied(page);
+        await settleWeather(page, 30);
+        await expect(page.locator('#ahu-verdict')).toHaveText(HOLD_OFF_LINE);
+
+        await watchVerdict(page);
+        await settleWeather(page, 40);
+        const { writes } = await takeVerdictRecord(page);
+
+        expect(writes.length, 'the hold let go, so the line changed').toBeGreaterThan(0);
+        for (const w of writes) {
+            expect(w.cls, 'a write mid-transition: ' + w.txt).toBe(IDLE_CLASS);
+        }
+        expect(writes[writes.length - 1].txt).toBe(IDLE_LINE);
+        await expect(page.locator('#ahu-v-hw-valve')).toHaveText('0 %');
+    });
+
+    test('a cold start reads no error from the occupancy change until the proof is made', async ({ page }) => {
+        // Unit off at 20 °F, then occupied. The fan starts at once and the
+        // proof makes after its delay; the hold keys on PROOF, so for that
+        // delay the valve sits at the hold on moving air. That window is
+        // the fan-starting line's, and it must be in the record. What the
+        // line reads AFTER the proof makes is the sequence's ordinary
+        // behaviour and is not asserted here.
+        await open(page);
+        await unoccupied(page);
+        await settleWeather(page, 20);
+        await expect(page.locator('#ahu-verdict')).toHaveText(HOLD_OFF_LINE);
+
+        await watchVerdict(page);
+        await page.locator('.tabs.tabs-flush [data-tab="wiresheet"]').click();
+        await page.locator('#ddcw-fbe-inner .fbe-block[data-id="occ"] .fbe-toggle').click();
+        await page.locator('.tabs.tabs-flush [data-tab="unit"]').click();
+        await expect(page.locator('#ahu-v-fan-proof')).toHaveText('MADE', { timeout: 15000 });
+        const { writes, madeBatch } = await takeVerdictRecord(page);
+
+        expect(madeBatch, 'the observer saw the proof well turn MADE').not.toBeNull();
+        const upToProof = writes.filter((w) => w.batch <= madeBatch);
+        expect(upToProof.map((w) => w.txt), 'the record carries the fan-starting line')
+            .toContain(HOLD_START_LINE);
+        for (const w of upToProof) {
+            expect(w.cls, 'before the proof made: ' + w.txt).not.toMatch(/\berror\b/);
+        }
+    });
+
+    test('the outdoor-air sensor forced below Hold OAT on a warm day holds the valve, and reads as the hold', async ({ page }) => {
+        // The sheet acts on what its oat block READS, and so does the line:
+        // the hold is the sequence's decision, so a forced sensor triggers
+        // it while the real outdoor air stays warm.
+        await open(page);
+        await unoccupied(page);
+        await expect(page.locator('#ahu-oa-slider')).toHaveValue('80');
+        await forceSensor(page, 'oat', 30);
+        await settle(page, 600);
+        await expect(page.locator('#ahu-v-hw-valve')).toHaveText('20 %');
+        await expect(page.locator('#ahu-verdict')).toHaveAttribute('class', IDLE_CLASS);
+        await expect(page.locator('#ahu-verdict')).toHaveText(HOLD_OFF_LINE);
+    });
+
+    // ── what must NOT move ─────────────────────────────────────────────
+
+    for (const degF of [34, 36]) {
+        test('a software trip on the low-limits sheet still drives the valve wide open and reads as before, at ' + degF + ' °F',
+            async ({ page }) => {
+                // Measured on the code before this change, at 34 and at 36:
+                // valve 100 %, class error, "Coil loaded with the fan off —
+                // no air across an active coil", Call "Heating". Wide open is
+                // the trip's position and is not the hold.
+                await open(page);
+                await page.selectOption('#ddcw-program', 'econ-2stage-lowlimits');
+                await settleWeather(page, degF);
+                // DAT forced under the sheet's LLS Trip trips the SOFTWARE
+                // limit only — the hardwired element reads the truth.
+                await forceSensor(page, 'dat', 35);
+                await expect(page.locator('#ahu-v-fan-run')).toHaveText('OFF');
+                await settle(page, 600);
+                await expect(page.locator('#ahu-v-hw-valve')).toHaveText('100 %');
+                await expect(page.locator('#ahu-verdict')).toHaveClass(/\berror\b/);
+                await expect(page.locator('#ahu-verdict'))
+                    .toHaveText('Coil loaded with the fan off — no air across an active coil');
+                await expect(page.locator('#ahu-d-call')).toHaveText('Heating');
+            });
+    }
+
+    test('a hardwired trip reads as it did, with the valve on the preset and with it on the program', async ({ page }) => {
+        // Measured on the code before this change: tripTheStat's state (all
+        // outputs in Manual from the free-cooling preset) read "Fan
+        // commanded on but no air moving — airflow proof is down", class
+        // error, valve 0 %. Every output handed back to the program at
+        // 20 °F read the same line with the valve at 0 %; the valve now
+        // sits at the hold there, and the line does not move, because the
+        // fan command stands and the hold is not a loaded coil.
+        await open(page);
+        await tripTheStat(page);
+        const v = page.locator('#ahu-verdict');
+        await expect(v).toHaveClass(/\berror\b/);
+        await expect(v).toHaveText('Fan commanded on but no air moving — airflow proof is down');
+        await expect(v).not.toHaveText(CAUSE_WORDS);
+
+        for (const id of ['#ahu-null-oad', '#ahu-null-hw', '#ahu-null-stage',
+            '#ahu-null-fan', '#ahu-null-fanen']) {
+            await page.locator(id).check();
+        }
+        await settleWeather(page, 20);
+        await expect(page.locator('#ahu-lls-state')).toHaveText('TRIPPED');
+        await expect(page.locator('#ahu-v-fan-run')).toHaveText('ON');
+        await expect(page.locator('#ahu-v-hw-valve')).toHaveText('20 %');
+        await expect(v).toHaveClass(/\berror\b/);
+        await expect(v).toHaveText('Fan commanded on but no air moving — airflow proof is down');
+    });
+
+    test('a hand-set valve with the fan off on a mild day still reads as a loaded coil', async ({ page }) => {
+        // Measured on the code before this change, same state: class error,
+        // "Coil loaded with the fan off — no air across an active coil".
+        // At 60 °F the hold is off, so a part-open valve is a hand on it.
+        await open(page);
+        await unoccupied(page);
+        await settleWeather(page, 60);
+        await handValve(page, 50);
+        await settle(page, 600);
+        await expect(page.locator('#ahu-v-hw-valve')).toHaveText('50 %');
+        await expect(page.locator('#ahu-verdict')).toHaveClass(/\berror\b/);
+        await expect(page.locator('#ahu-verdict'))
+            .toHaveText('Coil loaded with the fan off — no air across an active coil');
+    });
+
+    // ── two readings that change BY DESIGN ─────────────────────────────
+    // The status line cannot tell a hand on the valve from the sheet's
+    // hold, and on a cold day with no proof a part-open valve IS the hold,
+    // whoever set it. These rows pin the new readings.
+
+    test('by design: a hand-set part-open valve with the fan off on a cold day reads as the hold', async ({ page }) => {
+        // Before this change both states below read "Coil loaded with the
+        // fan off — no air across an active coil" (class error), measured.
+        await open(page);
+        await unoccupied(page);
+        await settleWeather(page, 34);
+        await handValve(page, 30);
+        await settle(page, 600);
+        await expect(page.locator('#ahu-v-hw-valve')).toHaveText('30 %');
+        await expect(page.locator('#ahu-verdict')).toHaveAttribute('class', IDLE_CLASS);
+        await expect(page.locator('#ahu-verdict')).toHaveText(HOLD_OFF_LINE);
+        await expect(page.locator('#ahu-d-call')).toHaveText('Satisfied');
+
+        // The same goes for a latched SOFTWARE trip with a hand holding
+        // the valve below wide open.
+        await page.selectOption('#ddcw-program', 'econ-2stage-lowlimits');
+        await page.locator('#ahu-null-hw').check();
+        await forceSensor(page, 'dat', 35);
+        await expect(page.locator('#ahu-v-hw-valve')).toHaveText('100 %');
+        await handValve(page, 50);
+        await settle(page, 600);
+        await expect(page.locator('#ahu-v-hw-valve')).toHaveText('50 %');
+        await expect(page.locator('#ahu-verdict')).toHaveAttribute('class', IDLE_CLASS);
+        await expect(page.locator('#ahu-verdict')).toHaveText(HOLD_OFF_LINE);
+    });
+
+    test('by design: a hand-set part-open valve under a standing fan command with no air reads proof down', async ({ page }) => {
+        // Before this change this state read "Fan commanded on but no air
+        // moving — a coil is loaded on dead air" (class error) and Call
+        // "Heating", measured. The stages are handed back to the program,
+        // which keeps them off without proof.
+        await open(page);
+        await page.locator('[data-preset="belt"]').click();
+        await page.locator('#ahu-null-stage').check();
+        await page.locator('#ahu-hw-slider').fill('30');
+        await page.locator('#ahu-hw-slider').dispatchEvent('input');
+        await settleWeather(page, 34);
+        await expect(page.locator('#ahu-v-fan-run')).toHaveText('ON');
+        await expect(page.locator('#ahu-v-fan-proof')).toHaveText('NONE');
+        await expect(page.locator('#ahu-v-dx-stg1')).toHaveText('OFF');
+        await expect(page.locator('#ahu-v-hw-valve')).toHaveText('30 %');
+        await expect(page.locator('#ahu-verdict')).toHaveClass(/\berror\b/);
+        await expect(page.locator('#ahu-verdict'))
+            .toHaveText('Fan commanded on but no air moving — airflow proof is down');
+        await expect(page.locator('#ahu-d-call')).toHaveText('Satisfied');
     });
 });

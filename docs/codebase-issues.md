@@ -16888,6 +16888,13 @@ a must-fix):
 
 Open for the review leftovers only. The launch is done.
 
+**2026-12-19, the owner's field answers (PR #738).** One leftover is
+fixed. Step 2 of the lesson now carries the clause the owner approved on
+2026-12-19 (rulings section 61): a break before the first controller
+takes every device offline. The rest of the step's wording is unchanged.
+How a reader with no layout tells which edge of the dead section is the
+trunk's end was not put to him and is not added.
+
 ### 346. Lesson-card titles are cut short on the Education landing at the wide four-column width *(measured 2026-11-28 by the launch builder, PR #679; LOW)*
 
 `CLAUDE.md` asks for a `titleShort` that fits one line at the
@@ -17538,6 +17545,15 @@ Open, LOW.
 
 Open, LOW.
 
+**2026-12-19, six changes to Find a Fault on the owner's answers (PR
+#739).** Two of the smaller things are fixed (rulings section 61 has his
+answers). A stop at a trunk's first controller now gives the router's
+side a state, live or dead, as it does the other side. The four marks
+have key rows: "Cross on the line: the break.", "Heavy box: where the
+fault was found.", "Slashed square in a corner: a box you stopped at."
+and "Solid frame: the box you picked." #393 has what the blind readers
+noted.
+
 ### 353. Leftovers from the fifth bank wave, collected *(noticed 2026-12-01 by the drafters and blind reviewers of PR #699; each LOW, take opportunistically)*
 
 What the wave's agents raised and the merge did not need. The
@@ -17870,6 +17886,12 @@ Addressed (2026-12-11, PR #713).
 
 Open, LOW.
 
+**2026-12-19, six changes to Find a Fault on the owner's answers (PR
+#739).** Level 4's rule for the list now says what the page shows:
+"every controller offline now", each with its address, "then how many
+are online". The heading "Stops on this call" stays as it is, on his
+word.
+
 ### 359. `build-board.mjs` publishes on an argument it does not know *(noticed 2026-12-03; LOW)*
 
 `.github/scripts/build-board.mjs` reads two flags, `--dry-run` and
@@ -17924,6 +17946,11 @@ Open, LOW.
   describe and do not quote, and they are accurate.
 
 Open, each LOW.
+
+**2026-12-19, six changes to Find a Fault on the owner's answers (PR
+#739).** The first item is fixed on his answer. On a closed failed-port
+call, a name that was answered "Maybe." stays "Maybe.", so the call no
+longer shows one more "No." than the score counts.
 
 ### 361. Leftovers from the Level 4 trunk's new start and the sketch in curves *(noticed 2026-12-09 to 10 by the builders, fixers and blind reviewers of PRs #709 and #710; each LOW, the page is hidden)*
 
@@ -18146,6 +18173,16 @@ What the review of the last commit (the cut) noted:
   boss who names on each of 3,000 calls.
 
 Open, each LOW.
+
+**2026-12-19, six changes to Find a Fault on the owner's answers (PR
+#739).** Three items are fixed on his answers (rulings section 61). The
+price line reads "No charge" when a boss who names has nobody left to
+name. Depot E's card gives the first room's MAC in the rule's own words:
+"(it is MAC 5, or 20 if the numbers run against the wire, exceptions
+aside)". The stopped-here mark has a key row (the note on #352). Two
+items stay as they are on his word: the rule's "nearer the break along
+the wire", and the shift line's two uses of "calls". #393 has what the
+blind readers noted.
 
 ### 363. A cheaper drafter tried on the seventh bank wave, and the wave's leftovers *(noticed 2026-12-14 by the drafters, fixers and blind reviewers of PR #716; each LOW, take opportunistically)*
 
@@ -18400,6 +18437,23 @@ owner's frame of a day beside one person; neither was sent back.
   rule out two of its wrong choices.
 
 Open, LOW.
+
+**2026-12-19, the owner's field answers (PR #738).** The three
+Controller Swap repeats are rewritten, on the owner's pick (rulings
+section 61). Each now asks something a swap raises:
+`eol-resistor-placement`, what the trunk needs when the old end-of-line
+controller's terminator leaves with it; `mstp-master-address-max`, what
+a replacement at the trunk's highest MAC does with its `Max_Master` left
+at the factory value; `device-instance-reuse`, what has to be true
+before a replacement set to the old instance goes on the network. The
+ids are kept and the bank still has 14 questions.
+`mstp-master-address-max` changed from a numeric question to multiple
+choice, and its link moved to the MS/TP lesson's token-ring section. The
+drill's header comment now names the trunk's `Max_Master`, which answers
+the header item above. Content-audit #116 has the readers' notes. The
+give-away above no longer holds: `device-instance-reuse` now gives the
+old instance in its prompt, and `i-am-confirms-instance` says nothing
+about its key, the old unit coming off the network.
 
 ### 365. Leftovers from making the network game ready to launch *(noticed 2026-12-15 by the builder and the blind reviewers of PR #718; each LOW)*
 
@@ -18802,6 +18856,10 @@ answered two of this entry's questions (rulings section 61). The leakage
 through the shut damper becomes 75 CFM, which a later change applies.
 His rule on leaving everything in Auto "applies to both", the
 Hand-Off-Auto switch and software overrides, so that explanation stands.
+
+**2026-12-19, the owner's field answers (PR #738).** The balancer
+question's MAX HOLD record now reads 75 CFM (130 m³/h) at the box and at
+the hood, the owner's figure for the leakage through the shut damper.
 
 ### 370. The PID tuner's continuous-graph mockup: what it measured, and a duration bug in `fmtDur` *(noticed 2026-12-15 while building the mockup for rulings section 47; the mockup is not in the repository)*
 
@@ -19439,7 +19497,7 @@ slow loop that controls straight off zone temperature, such as a unit
 ventilator's valve", in the page and in the test that pins the sentence
 (`tests/pid-tuner-live.spec.js`). Open, LOW.
 
-### 392. The DDC Workbench calls a part-open heating valve with the fan off an error, the state the freeze lesson's night hold describes *(noticed 2026-12-19 by both readers of #736; the owner's call)*
+### 392. The DDC Workbench calls a part-open heating valve with the fan off an error, the state the freeze lesson's night hold describes *(noticed 2026-12-19 by both readers of #736; the owner's call)* *(resolved 2026-12-19 · the cold-weather hold, PR #740)*
 
 `html/scripts/ddcw-ahu-unit.js`, the status line: with the fan off, no
 airflow and the heating valve open at all (`d.hwFrac > 0`) it reads
@@ -19466,3 +19524,111 @@ does not call an error. The same line is also the intended sign of a
 trip (the comment above it in the script says "The unhelpfulness IS the
 content"), so a change for the hold has to leave a trip reading as it
 does. Open.
+
+**2026-12-19, built (PR #740).** His answer was that the Workbench
+should be changed to match (rulings section 62 has his message). Both
+sheets now send the valve to Hold Pos (20) with no proof while the
+outdoor air is below Hold OAT (35), except that on
+`econ-2stage-lowlimits` the software low-limit trip still drives it
+wide open (`hwtrip`). With the unit off the status line reads the held
+valve as "Unit off — heating valve held part open for freeze
+protection", not as an error. The status line on a trip reads as it
+did: test rows pin the software low-limit trip and the hardwired
+stat's trip against readings taken on the code before the change. #394
+has the builder's and the readers' notes. Resolved.
+
+### 393. Notes from the blind reviews of the six Find a Fault changes, collected *(noticed 2026-12-19 by the builder and the blind readers of PR #739; each LOW)*
+
+Two blind readers read the six changes and returned no objection. These
+are their notes and the builder's.
+
+- "No charge" has a side effect. Where the line still reads "Costs 1
+  stop", a player now knows without pressing that the boss has somewhere
+  left to name. Before the change that could cost the stop. The price,
+  the count and the score are unchanged, and the careful trace does not
+  read the line.
+- Depot E's card, with its boss sentence, is now past the "80 words at
+  most" the engine's comment gave for a card. The comment names that
+  card as the exception. The card says "exceptions aside" and does not
+  say what the exceptions are; the rule beside it does.
+- The owner's yes on a trunk's first controller was applied to the three
+  trunks. At the IP chain's first controller the stop still names the
+  switch with no state. Levels 1 and 2's rule for the list still says
+  the supervisor reports "for each controller: online or offline", and
+  Level 3's "for each controller: online, offline or flaky". Neither was
+  put to him.
+- Level 4's rule for calls 3 to 6 still says "An address is a MAC on the
+  trunk, or an IP address where a failed controller was replaced." It is
+  true of the plan. The list itself never shows an IP address, since a
+  replaced room is always online and is only counted.
+- On Level 3 the heavy-box row has a red swatch and an amber one, and
+  its words do not say what the amber one means. The slashed-square row
+  also shows when a phone has only the whole-building drawing open,
+  which draws no such mark. The cross is drawn whether or not its line
+  is switched on.
+- In `tests/find-a-fault.spec.js` the list of text elements the page
+  spec measures does not include the new rows' words, and the header
+  still says the tests are "numbered and named 1 to 54". In
+  `tests/network-trace-engine.spec.js` the list of keys an open view may
+  hold is one list for the whole view, so the new key is allowed
+  anywhere in it.
+- The subject of the commit that added the key rows says "each mark a
+  stop leaves"; the picked frame comes from a pick. Its body is right.
+
+Open, each LOW.
+
+### 394. Notes from the build and the blind reviews of the Workbench's cold-weather hold, collected *(noticed 2026-12-19 by the builder and the blind readers of PR #740; each LOW)*
+
+The readers' objections were fixed before the merge (rulings section
+62). These are the notes left over, theirs and the builder's.
+
+- The status line cannot tell a valve set by hand from the sheet's hold,
+  and it judges the hold by the module's `FRZ_HOLD_OAT` and not by the
+  sheet's Hold OAT block. Both are by design and two test rows titled
+  "by design" pin the first. A reader who edits Hold OAT can see the
+  line and the sheet disagree between the two numbers.
+- During the proof's make delay with a valve set by hand (for example
+  the Broken belt preset, then Cold morning) the Call well reads
+  Satisfied while the coil is heating moving air. Before the change it
+  read Heating. The design's rule for Call produces it, and the design
+  did not list it as a reading that changes. Whether that rule should
+  apply only with no air moving is open.
+- On the tick proof makes, the proof well reads MADE while the status
+  line still shows the fan-starting line, because the sheet sees proof
+  one tick late. The stages had the same lag before the change. The
+  fan-starting line shows only for the make delay, which is brief at the
+  default speed.
+- The trip-latch fold says the machine "restarts in order". After a
+  reset with the outdoor air below Hold OAT, the valve now goes from
+  fully open to the hold as the fan starts, before proof makes. Whether
+  the hold is a load is arguable; the sentence was left.
+- Several comments give the hold's rule without the low-limits trip
+  exception that the fold gives: the block above `FRZ_HOLD_OAT` in
+  `ddcw-ahu-unit.js`, the header of the hold's rows in
+  `tests/ddc-workbench-ahu-page.spec.js`, and the header in
+  `tests/ddcw-ahu-unit.spec.js`. Each is true of the proof select and
+  false of the valve while the software low-limit trip holds it fully
+  open.
+- On both sheets two of the new wires share a channel with older ones.
+  The outdoor-air drop into Hold OK runs with the other sensor drops,
+  and Hold Sel's run up to HW Vlv Sel passes where the 0% block's wire
+  leaves, so by eye 0% can still look as if it feeds the heating valve's
+  select.
+- In Metric the fold reads "Hold OAT ships at 35" beside a °C figure.
+  The sheet works in °F and the fold says so.
+- Older, in files this change touched. A comment in `ddcw-ahu-unit.js`
+  says "only space-temp carries an entry today", though all five analog
+  inputs have override entries. Another says the display-unit scan lives
+  in `tests/ddcw-fcu-unit.spec.js`; it moved to
+  `tests/ddcw-display-units.spec.js`. The `canvasSize` comment in
+  `ddc-workbench.html` still carries a frame-rate figure from the FCU
+  sheet. `docs/air-side-sim.md` gives the sheet's old height, in a dated
+  record.
+- In `tests/ddc-workbench-ahu-page.spec.js`, `takeVerdictRecord` calls
+  `takeRecords()` and discards what it returns. Harmless as written.
+- Seen by the builder and not compared with the code before the change:
+  on the starter sheet, a cold start well below freezing stages the
+  compressor on a warm zone and the hardwired stat trips soon after
+  proof makes.
+
+Open, each LOW.
