@@ -1010,7 +1010,7 @@ keywords: 2-way 3-way valve coil bypass diverting mixing tee
                 pumpVal = Math.max(VFD_MIN_SPEED_PCT, sysPct);
             } else {
                 // CS pump head climbs as flow falls — operating point walks
-                // up the system curve toward shutoff at zero flow.
+                // up the pump curve toward shutoff at zero flow.
                 pumpVal = Math.min(CS_SHUTOFF_PCT, 100 + (1 - sysFlow / SYS_DESIGN_GPM) * 40);
             }
 

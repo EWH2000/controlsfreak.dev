@@ -582,17 +582,17 @@ const NetworkIsolation = (function () {
         // port order. This is the order the walker works in.
         nets: [
             { id: 'A',   kind: 'mstp', topology: 'chain', head: 'ROUTER', title: 'Trunk A',  name: 'Trunk A',      wire: 'trunk', era: 1,
-              route: ['108', '110', '112', '111', '109', '107', '307', '309', '311', '312', '310', '308'], history: {} },
+                route: ['108', '110', '112', '111', '109', '107', '307', '309', '311', '312', '310', '308'], history: {} },
             { id: 'B',   kind: 'mstp', topology: 'chain', head: 'ROUTER', title: 'Trunk B',  name: 'Trunk B',      wire: 'trunk', era: 2,
-              route: ['101', '103', '105', '106', '104', '102', 'B-1', 'B-2',
-                      '208', '210', '212', '211', '209', '207', '201', '203', '205', '206', '204', '202'],
-              history: { 1: ['101', '103', '105', '106', '104', '102', '201', '203', '205', '206', '204', '202'] } },
+                route: ['101', '103', '105', '106', '104', '102', 'B-1', 'B-2',
+                    '208', '210', '212', '211', '209', '207', '201', '203', '205', '206', '204', '202'],
+                history: { 1: ['101', '103', '105', '106', '104', '102', '201', '203', '205', '206', '204', '202'] } },
             { id: 'C',   kind: 'mstp', topology: 'chain', head: 'ROUTER', title: 'Trunk C',  name: 'Trunk C',      wire: 'trunk', era: 1,
-              route: ['301', '303', '305', '306', '304', '302'], history: {} },
+                route: ['301', '303', '305', '306', '304', '302'], history: {} },
             { id: 'IPC', kind: 'ip',   topology: 'chain', head: 'SWITCH', title: 'IP chain', name: 'the IP chain', wire: 'cable', era: 1,
-              route: ['RTU-1', 'RTU-2', 'RTU-3', 'RTU-4'], history: {} },
+                route: ['RTU-1', 'RTU-2', 'RTU-3', 'RTU-4'], history: {} },
             { id: 'IPR', kind: 'ip',   topology: 'ring',  head: 'SWITCH', title: 'IP ring',  name: 'the IP ring',  wire: 'cable', era: 1,
-              route: ['AHU-1', 'AHU-2', 'AHU-3', 'AHU-4'], history: {} },
+                route: ['AHU-1', 'AHU-2', 'AHU-3', 'AHU-4'], history: {} },
         ],
         // building order: levels top to bottom, then west wing before east,
         // then ascending id. This is the order of view().devices and of the buttons in the page (the
@@ -653,24 +653,24 @@ const NetworkIsolation = (function () {
         prints: {
             'asbuilt-a': { title: 'Trunk A drawing', legend: 'Trunk A, as built', style: 'a', drawnIn: 1,
                 runs: [{ net: 'A', stations: ['ROUTER', '108', '110', '112', '111', '109', '107',
-                                              '307', '309', '311', '312', '310', '308', 'END'] }] },
+                    '307', '309', '311', '312', '310', '308', 'END'] }] },
             'asbuilt-b': { title: 'Trunk B drawing', legend: 'Trunk B, as built after the east wing job', style: 'b', drawnIn: 2,
                 runs: [{ net: 'B', stations: ['ROUTER', '101', '103', '105', '106', '104', '102', 'B-1', 'B-2',
-                                              '208', '210', '212', '211', '209', '207',
-                                              '201', '203', '205', '206', '204', '202', 'END'] }] },
+                    '208', '210', '212', '211', '209', '207',
+                    '201', '203', '205', '206', '204', '202', 'END'] }] },
             'asbuilt-c': { title: 'Trunk C drawing', legend: 'Trunk C, as built', style: 'c', drawnIn: 1,
                 runs: [{ net: 'C', stations: ['ROUTER', '301', '303', '305', '306', '304', '302', 'END'] }] },
             'ip':        { title: 'IP drawing', legend: 'IP chain and IP ring, as built', style: 'ip', drawnIn: 1,
                 runs: [{ net: 'IPC', stations: ['SWITCH', 'RTU-1', 'RTU-2', 'RTU-3', 'RTU-4', 'END'] },
-                       { net: 'IPR', stations: ['SWITCH', 'AHU-1', 'AHU-2', 'AHU-3', 'AHU-4', 'SWITCH'] }] },
+                    { net: 'IPR', stations: ['SWITCH', 'AHU-1', 'AHU-2', 'AHU-3', 'AHU-4', 'SWITCH'] }] },
             // Not offered by Levels 1 to 3. They are here to prove the
             // honesty model on real routes.
             'orig-b':    { title: 'Original drawing', legend: 'Original controls drawing (before the east wing job)', style: 'orig', drawnIn: 1,
                 runs: [{ net: 'B', stations: ['ROUTER', '101', '103', '105', '106', '104', '102',
-                                              '201', '203', '205', '206', '204', '202', 'END'] }] },
+                    '201', '203', '205', '206', '204', '202', 'END'] }] },
             'retro-b':   { title: 'Retrofit sketch', legend: 'Retrofit sketch (east wing and boiler room)', style: 'retro', drawnIn: 2,
                 runs: [{ net: 'B', stations: [{ open: 'from existing trunk' }, 'B-1', 'B-2',
-                                              '208', '210', '212', '211', '209', '207', { open: 'to existing trunk' }] }] },
+                    '208', '210', '212', '211', '209', '207', { open: 'to existing trunk' }] }] },
         },
         quotes: {
             'owner-east-wing': {
@@ -787,103 +787,103 @@ const NetworkIsolation = (function () {
     // serves, and the spec checks that against BUILDING.
     const LEVELS = deepFreeze([
         { id: 1, title: 'One trunk', button: 'Level 1 · One trunk',
-          names: [],
-          chip: 'Offline',
-          evidence: ['list', 'addresses', 'asbuilt-a'],
-          intro: 'Six calls, all on one trunk. On each one, Trunk A in this made-up building has a break in its cable. ' +
-                 'The list says which controllers are offline. The drawing says where each one sits on the wire.',
-          rules: [
-              'The list is what the supervisor in this made-up building reports for each controller: online or offline. ' +
-                  'MAC is a controller\'s address on its trunk. ' +
-                  'The router and the switch are not on the list.',
-              'Every call on this level is on Trunk A. ' +
-                  'It starts at the router on Floor 1 and serves the east wing of Floor 1 and of Floor 3. ' +
-                  'Its drawing is complete and right. Turn it on to see its line. ' +
-                  'In this building room numbers are odd on one side of a wing and even on the other, ' +
-                  'and on each trunk the MACs go up with the room numbers. ' +
-                  'Neither is the order on the wire. Only the drawing shows that.',
-              'In this building a break takes every controller past it on the trunk offline, and none before it.',
-              'A stop is one trip to one controller, or to the router or the switch. ' +
-                  'A stop finds the break when the break is in Trunk A between that spot and the next device, on either side. ' +
-                  'When it does not, it shows the trunk or cable on both sides as far as the next device each way: ' +
-                  'live (the router or the switch reaches it) or dead (it does not). ' +
-                  'At an offline controller it also says whether the controller has power.',
-              'Looking is free. A stop at a new spot costs one move.',
-          ] },
+            names: [],
+            chip: 'Offline',
+            evidence: ['list', 'addresses', 'asbuilt-a'],
+            intro: 'Six calls, all on one trunk. On each one, Trunk A in this made-up building has a break in its cable. ' +
+                'The list says which controllers are offline. The drawing says where each one sits on the wire.',
+            rules: [
+                'The list is what the supervisor in this made-up building reports for each controller: online or offline. ' +
+                    'MAC is a controller\'s address on its trunk. ' +
+                    'The router and the switch are not on the list.',
+                'Every call on this level is on Trunk A. ' +
+                    'It starts at the router on Floor 1 and serves the east wing of Floor 1 and of Floor 3. ' +
+                    'Its drawing is complete and right. Turn it on to see its line. ' +
+                    'In this building room numbers are odd on one side of a wing and even on the other, ' +
+                    'and on each trunk the MACs go up with the room numbers. ' +
+                    'Neither is the order on the wire. Only the drawing shows that.',
+                'In this building a break takes every controller past it on the trunk offline, and none before it.',
+                'A stop is one trip to one controller, or to the router or the switch. ' +
+                    'A stop finds the break when the break is in Trunk A between that spot and the next device, on either side. ' +
+                    'When it does not, it shows the trunk or cable on both sides as far as the next device each way: ' +
+                    'live (the router or the switch reaches it) or dead (it does not). ' +
+                    'At an offline controller it also says whether the controller has power.',
+                'Looking is free. A stop at a new spot costs one move.',
+            ] },
         { id: 2, title: 'Which network', button: 'Level 2 · Which network',
-          names: [],
-          chip: 'Offline',
-          evidence: ['list', 'addresses', 'asbuilt-a', 'asbuilt-b', 'asbuilt-c', 'ip'],
-          intro: 'Six calls. On each one, one cable in this made-up building has a break in it. ' +
-                 'The list says which controllers are offline. The drawings say which network they are on.',
-          rules: [
-              'The list is what the supervisor in this made-up building reports for each controller: online or offline. ' +
-                  'MAC is a controller\'s address on its own trunk, and two trunks in this building can use the same number. ' +
-                  'The router and the switch are not on the list.',
-              'Every network has a drawing of its route, and every drawing is complete and right. ' +
-                  'Turn a drawing on to see its line. ' +
-                  'In this building room numbers are odd on one side of a wing and even on the other, ' +
-                  'and on each trunk the MACs go up with the room numbers. ' +
-                  'Neither is the order on the wire. Only the drawing shows that.',
-              'In this building every run starts at the router or the switch, ' +
-                  'and a break takes every controller past it on its run offline, and none before it. ' +
-                  'The break is never on the IP ring.',
-              'A stop is one trip to one controller, or to the router or the switch. ' +
-                  'A stop finds the break when the break is in the cable between that spot and the next device, on either side. ' +
-                  'When it does not, it shows the trunk or cable on both sides as far as the next device each way: ' +
-                  'live (the router or the switch reaches it) or dead (it does not). ' +
-                  'At an offline controller it also says whether the controller has power.',
-              'Looking is free. A stop at a new spot costs one move.',
-          ] },
+            names: [],
+            chip: 'Offline',
+            evidence: ['list', 'addresses', 'asbuilt-a', 'asbuilt-b', 'asbuilt-c', 'ip'],
+            intro: 'Six calls. On each one, one cable in this made-up building has a break in it. ' +
+                'The list says which controllers are offline. The drawings say which network they are on.',
+            rules: [
+                'The list is what the supervisor in this made-up building reports for each controller: online or offline. ' +
+                    'MAC is a controller\'s address on its own trunk, and two trunks in this building can use the same number. ' +
+                    'The router and the switch are not on the list.',
+                'Every network has a drawing of its route, and every drawing is complete and right. ' +
+                    'Turn a drawing on to see its line. ' +
+                    'In this building room numbers are odd on one side of a wing and even on the other, ' +
+                    'and on each trunk the MACs go up with the room numbers. ' +
+                    'Neither is the order on the wire. Only the drawing shows that.',
+                'In this building every run starts at the router or the switch, ' +
+                    'and a break takes every controller past it on its run offline, and none before it. ' +
+                    'The break is never on the IP ring.',
+                'A stop is one trip to one controller, or to the router or the switch. ' +
+                    'A stop finds the break when the break is in the cable between that spot and the next device, on either side. ' +
+                    'When it does not, it shows the trunk or cable on both sides as far as the next device each way: ' +
+                    'live (the router or the switch reaches it) or dead (it does not). ' +
+                    'At an offline controller it also says whether the controller has power.',
+                'Looking is free. A stop at a new spot costs one move.',
+            ] },
         { id: 3, title: 'Name it first', button: 'Level 3 · Name it first',
-          names: ['break', 'whole', 'alone', 'talker', 'router'],
-          chip: 'Offline and flaky',
-          evidence: ['list', 'addresses', 'asbuilt-a', 'asbuilt-b', 'asbuilt-c', 'ip'],
-          intro: 'Six calls, and not all of them are breaks. One thing is wrong on each call, and it is one of five things. ' +
-                 'Name it from the list and the drawings before you go anywhere. A wrong name costs a move.',
-          rules: [
-              'The list is what the supervisor in this made-up building reports for each controller: online, offline or flaky. ' +
-                  'Flaky means dropping offline and coming back. ' +
-                  'MAC is a controller\'s address on its own trunk, and two trunks in this building can use the same number. ' +
-                  'The router and the switch are not on the list.',
-              'Every network has a drawing of its route, and every drawing is complete and right. ' +
-                  'Turn a drawing on to see its line. ' +
-                  'In this building room numbers are odd on one side of a wing and even on the other, ' +
-                  'and on each trunk the MACs go up with the room numbers. ' +
-                  'Neither is the order on the wire. Only the drawing shows that.',
-              'One of five things is wrong on a call: a break in a cable, one whole trunk offline, one controller offline on its own, ' +
-                  'a controller transmitting when it should not (the troublemaker), or the router without power. ' +
-                  'The fault is never on an IP run. ' +
-                  'Name it first, from the list and the drawings. The right name is free and a wrong name costs one move.',
-              'In this building a break takes every controller past it on its trunk offline, and none before it. ' +
-                  'Here a controller offline on its own has no power, or has power and a comm card that has failed quietly. ' +
-                  'Either way the trunk passes through it, so only that controller is offline. A stop there says which. ' +
-                  'No call starts with only the last controller on a trunk offline.',
-              'In this building each trunk has its own port on the router. ' +
-                  'One whole trunk offline, with the other trunks online, is one of two things: ' +
-                  'its port has failed, or its cable has a break before the first controller. ' +
-                  'The list and the drawings cannot say which, so it has a name of its own. ' +
-                  'Naming it a break costs no move, and the answer is maybe. ' +
-                  'A stop at the router can say which. There the trunk is swapped with another, each onto the other\'s port, ' +
-                  'and the trouble stays with the port or follows the trunk. ' +
-                  'On one whole trunk offline make the router your first stop: a stop at its first controller finds a break before it, and cannot find a failed port.',
-              'In this building a troublemaker makes every controller on its trunk flaky and takes none offline. ' +
-                  'Every trunk in this building starts at the router, and with the router without power the trunks are offline and the IP runs are online.',
-              'For a break, one whole trunk offline, a controller offline on its own or the router, you make stops. ' +
-                  'A stop is one trip to one controller, or to the router or the switch. ' +
-                  'It finds a break when the break is in the cable between that spot and the next device, on either side. ' +
-                  'When it does not, it shows the trunk or cable on both sides as far as the next device each way: ' +
-                  'live (the router or the switch reaches it) or dead (it does not). ' +
-                  'At an offline controller it also says whether the controller has power.',
-              'For a troublemaker you split its trunk. A split past a controller leaves that controller and everything ' +
-                  'before it on its trunk connected, and cuts off everything past it. Only one split is open at a time. ' +
-                  'A new one joins the trunk again and splits it at the new spot.',
-              'The list then shows the connected part as online, which means stable, or as flaky. ' +
-                  'Stable means the troublemaker is in the part cut off. Flaky means it is in the connected part. ' +
-                  'Keep splitting until only one controller may still hold the fault. ' +
-                  'The game counts your moves against splitting what is left at the middle each time.',
-              'Looking is free. A stop at a new spot costs one move. A split costs one move unless it repeats the last one.',
-          ] },
+            names: ['break', 'whole', 'alone', 'talker', 'router'],
+            chip: 'Offline and flaky',
+            evidence: ['list', 'addresses', 'asbuilt-a', 'asbuilt-b', 'asbuilt-c', 'ip'],
+            intro: 'Six calls, and not all of them are breaks. One thing is wrong on each call, and it is one of five things. ' +
+                'Name it from the list and the drawings before you go anywhere. A wrong name costs a move.',
+            rules: [
+                'The list is what the supervisor in this made-up building reports for each controller: online, offline or flaky. ' +
+                    'Flaky means dropping offline and coming back. ' +
+                    'MAC is a controller\'s address on its own trunk, and two trunks in this building can use the same number. ' +
+                    'The router and the switch are not on the list.',
+                'Every network has a drawing of its route, and every drawing is complete and right. ' +
+                    'Turn a drawing on to see its line. ' +
+                    'In this building room numbers are odd on one side of a wing and even on the other, ' +
+                    'and on each trunk the MACs go up with the room numbers. ' +
+                    'Neither is the order on the wire. Only the drawing shows that.',
+                'One of five things is wrong on a call: a break in a cable, one whole trunk offline, one controller offline on its own, ' +
+                    'a controller transmitting when it should not (the troublemaker), or the router without power. ' +
+                    'The fault is never on an IP run. ' +
+                    'Name it first, from the list and the drawings. The right name is free and a wrong name costs one move.',
+                'In this building a break takes every controller past it on its trunk offline, and none before it. ' +
+                    'Here a controller offline on its own has no power, or has power and a comm card that has failed quietly. ' +
+                    'Either way the trunk passes through it, so only that controller is offline. A stop there says which. ' +
+                    'No call starts with only the last controller on a trunk offline.',
+                'In this building each trunk has its own port on the router. ' +
+                    'One whole trunk offline, with the other trunks online, is one of two things: ' +
+                    'its port has failed, or its cable has a break before the first controller. ' +
+                    'The list and the drawings cannot say which, so it has a name of its own. ' +
+                    'Naming it a break costs no move, and the answer is maybe. ' +
+                    'A stop at the router can say which. There the trunk is swapped with another, each onto the other\'s port, ' +
+                    'and the trouble stays with the port or follows the trunk. ' +
+                    'On one whole trunk offline make the router your first stop: a stop at its first controller finds a break before it, and cannot find a failed port.',
+                'In this building a troublemaker makes every controller on its trunk flaky and takes none offline. ' +
+                    'Every trunk in this building starts at the router, and with the router without power the trunks are offline and the IP runs are online.',
+                'For a break, one whole trunk offline, a controller offline on its own or the router, you make stops. ' +
+                    'A stop is one trip to one controller, or to the router or the switch. ' +
+                    'It finds a break when the break is in the cable between that spot and the next device, on either side. ' +
+                    'When it does not, it shows the trunk or cable on both sides as far as the next device each way: ' +
+                    'live (the router or the switch reaches it) or dead (it does not). ' +
+                    'At an offline controller it also says whether the controller has power.',
+                'For a troublemaker you split its trunk. A split past a controller leaves that controller and everything ' +
+                    'before it on its trunk connected, and cuts off everything past it. Only one split is open at a time. ' +
+                    'A new one joins the trunk again and splits it at the new spot.',
+                'The list then shows the connected part as online, which means stable, or as flaky. ' +
+                    'Stable means the troublemaker is in the part cut off. Flaky means it is in the connected part. ' +
+                    'Keep splitting until only one controller may still hold the fault. ' +
+                    'The game counts your moves against splitting what is left at the middle each time.',
+                'Looking is free. A stop at a new spot costs one move. A split costs one move unless it repeats the last one.',
+            ] },
     ]);
 
     // The five names a level with a naming step offers, in button order.

@@ -215,9 +215,9 @@ test('thermistor/RTD tables are monotonic in the right direction', () => {
 });
 
 // ── BACnet enumeration tables ───────────────────────────────────────
-// bacnetEnums.js is hand-TRANSCRIBED from ASHRAE 135 (the 2026-07
-// expansion cross-checked against the bacnet-stack reference enums,
-// pending owner review — see the module's `user to verify` markers).
+// bacnetEnums.js is transcribed from ASHRAE 135; its header says every
+// id->name was verified 2026-07-13 against two open implementations
+// independent of bacnet-stack.
 // Uniqueness + identity pins catch a transposed id; the
 // objectTypeNames 1:1 check pins the derived map the converter page
 // injects at build time. Plain require — it's a CommonJS _data

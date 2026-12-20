@@ -25,7 +25,7 @@
 // `data-nfi-of="<device id>"`, which is how a check here knows which box
 // a mark is on, rather than only how many there are.
 //
-// LEVEL 4, THE DEPOTS (tests 33 to 54). The fourth level is not the
+// LEVEL 4, THE DEPOTS (tests 33 on). The fourth level is not the
 // building: its row carries `plan: 'depot'`, and its rules and words are
 // the facade's (/scripts/network-trace-engine.js, window.NetworkTrace),
 // which hands Levels 1 to 3 straight through to the engine above. The
@@ -37,7 +37,7 @@
 // The facade's own rules and sentences are held to a written-out copy in
 // tests/network-trace-engine.spec.js, not here.
 //
-// THE NUMBERS. Tests are numbered and named 1 to 54 in a fixed order,
+// THE NUMBERS. Tests are numbered in their names, in a fixed order,
 // and comments refer to them by number. The strings written out here are
 // of three kinds. The page's own: its headings, intro, the legend's fixed
 // rows, scope note, readout hints, moves line, the "No. ", "Yes. " and

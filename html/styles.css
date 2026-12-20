@@ -171,7 +171,8 @@
                                     --heat-ink).
 
                                   Component identity on the DDC equipment graphics —
-                                  a heating serpentine, a valve body. Dark rides --heat
+                                  a heating serpentine, a valve body — and the PID
+                                  tuner's hot-water flow dots. Dark rides --heat
                                   unchanged: 6.95:1 on --bg, 5.13:1 on --surface-2, i.e.
                                   1.7-2.3x the non-text floor, and already the warm
                                   orange the convention names, so there is nothing to
@@ -192,9 +193,10 @@
     --amber-glow:   rgba(224,169,74,0.26);
     --amber-ink:    #e0a94a;   /* = --amber — dark amber already clears AA (4.86:1);
                                   light needs its own deeper step below */
-    --amber-fill:   #e0a94a;   /* = --amber — NEVER FOR TEXT. Object paint for component
-                                  identity (a modulating damper's frame and blades) and the
-                                  quiz snippet's edge marker; see
+    --amber-fill:   #e0a94a;   /* = --amber — NEVER FOR TEXT. Object paint, for example
+                                  a modulating damper's frame and blades, the quiz
+                                  snippet's edge marker, the PID tuner's load pips and
+                                  its day trend's outdoor line; see
                                   the family rule at --heat-fill. Dark rides --amber
                                   unchanged — 8.58:1 on --bg, 6.33:1 on --surface-2,
                                   2.1-2.9x the 3:1 non-text floor, and already the bright
@@ -3372,8 +3374,9 @@ p.quiz-progress-text {
    tables need their columns, so a line wider than the box scrolls
    sideways instead of wrapping. At 375px about 33 characters fit and most
    snippets are wider, so a solid 3px --amber-fill bar marks each side
-   that has more to scroll to (codebase-issues #341). A snippet that fits
-   shows no bar; one that overflows shows the right bar at rest, both
+   that has more to scroll to (codebase-issues #341). In left-to-right
+   text a snippet that fits shows no bar; one that overflows by more than
+   quiz-engine.js's SNIPPET_SLACK_PX shows the right bar at rest, both
    while scrolled part-way, and only the left bar at the end.
    Two boxes, because a scroll box clips its content at the OUTSIDE of
    its padding (codebase-issues #349). When the <pre> was both the frame
@@ -3393,8 +3396,7 @@ p.quiz-progress-text {
      in the side padding at the border, so no letter can ever reach one.
      quiz-engine.js shows each by toggling .quiz-snippet-slot--more-left
      / --more-right from the scroller's position (see "Snippet edge
-     marker" there). Without the script neither class is set and no bar
-     shows: the snippet still has its gap and still scrolls.
+     marker" there).
    A snippet that fits has its text 1rem from the left border and 0.85rem
    from the top, exactly as when the <pre> carried the padding.
    --amber-fill is object paint, never ink (the -fill family rule): it

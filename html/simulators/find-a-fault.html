@@ -1883,11 +1883,11 @@ nav: simulators
         // The shortest ways round, for every hop of every sketch. `ends`
         // are the points the hops run between (the start in the panel,
         // then every box's mark), `rects` every box a hop may have to go
-        // round. The
-        // function handed back takes two ends and the boxes in the way (by
-        // their places in rects) and gives the shortest way from one end
-        // to the other through the boxes' corners, each corner with the
-        // way out from its box, that crosses none of those boxes; or null.
+        // round. The function handed back takes two ends and the boxes in
+        // the way (by their places in rects) and gives the shortest way
+        // from one end to the other through the boxes' corners, each
+        // corner with the way out from its box, that crosses none of those
+        // boxes; or null.
         // Which boxes lie across the line between two points is worked out
         // the first time a hop asks, and kept for the rest.
         function waysRound(ends, rects) {
@@ -2660,8 +2660,7 @@ nav: simulators
         // order changes. A heater hangs 1.5 off the wall of the rooms
         // beside it, and those rooms' marks sit on that wall's line. So its
         // block, the box grown by 2, stops at that line: grown across it,
-        // the block turned the plain hop between those two rooms into a
-        // loop round the heater.
+        // the block would cross the plain hop between those two rooms.
         const SK_SOLID = PLAN.boxes.filter((b) => b.kind === 'heater').map((b) => inRing(grown(DG[b.id].box, 2)))
             .concat([grown(D_MEZZ, 1)]);
         const SK_PANEL = grown(D_PANEL, 2);
@@ -3554,8 +3553,8 @@ nav: simulators
         }
 
         // The depot level's panel, folded: one disclosure for each group
-        // its row names (ruleGroups: a label and a count each, in order),
-        // or one holding every paragraph where the row names none. Every
+        // the view names (ruleGroups: a label and a count each, in order),
+        // or one holding every paragraph where the view names none. Every
         // paragraph is in the page, in order, word for word. Where the
         // level heads its paragraphs (heads), each heading stands before
         // its paragraph, but in a fold of one paragraph, whose own label
@@ -3576,11 +3575,10 @@ nav: simulators
             return sp;
         };
         function fillRuleGroups(box, v) {
-            const row = state.row;
             const named = v.ruleGroups || [];
             const sum = named.reduce((n, g) => n + g.count, 0);
             const groups = named.length && sum === v.rules.length ? named : [{ label: RULES_ALL, count: v.rules.length }];
-            const heads = v.heads || row.heads || [];
+            const heads = v.heads || [];
             const before = state.rulesBefore;
             const isNew = (t) => !!before && before.indexOf(t) === -1;
             let at = 0;
@@ -3889,9 +3887,11 @@ nav: simulators
 
         // ══ render, the depot: one plan, what is said, the log, and on a
         // closed call the sketch ═════════════════════════════════════════
-        // The depot's view carries no running total: it is the stops of
-        // the calls already closed (each call's misses and its find) and
-        // of this one.
+        // The depot's view carries no running total. stopsOf adds the
+        // stops of the calls before this one (each call's misses and its
+        // find) to this call's moves.total (its stops and the price of
+        // its counted calls to the boss). It feeds only the again line,
+        // which the depot level hides.
         const stopsOf = (v) => v.notes.reduce((n, c) => n + c.log.length + 1, 0) + v.moves.total;
         function addLine(list, text, cls) {
             const li = document.createElement('li');

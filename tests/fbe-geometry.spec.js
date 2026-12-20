@@ -164,8 +164,8 @@ for (const [key, s] of Object.entries(SURFACES)) {
 // '*' exempts the WHOLE sheet from the forward + margin checks — the
 // public 'proof' example alternates its chain between the top and
 // bottom rows at tight x-pitch so every link draws a long visible
-// vertical run (see the layout comment at
-// function-block-editor.html:287-292); an ARRAY names the exact
+// vertical run (see the layout comment beginning "Layout: the chain
+// alternates" in function-block-editor.html); an ARRAY names the exact
 // wires (the "out.PIN → in.PIN" labels the assertions print) allowed
 // on the fallback, and every OTHER wire on that sheet keeps the full
 // forward + margin discipline. Never "fix" an exempted surface to

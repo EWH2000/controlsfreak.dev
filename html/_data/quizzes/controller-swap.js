@@ -227,6 +227,6 @@ module.exports = [
         ],
         explain: 'At both holds the hood agrees with the box, so its flow number is honest: a K that needed trimming would leave the box sitting on its setpoint while the hood disagreed. The setpoints did go to 200 and 900 CFM (340 and 1,530 m³/h), so the overrides took, and the flow changed between holds, so the damper moves; it moves the wrong way, standing wide open on the 0 % command the loop sends when it wants less air and nearly shut on the 100 % it sends when it wants more. That is an actuator wired or configured for the wrong sense, the reversed action that commanding 0, 50 and 100 % and watching the damper is there to catch at checkout.',
         learnMore: { href: '/education/controls-commissioning.html#ccx-method', label: 'Controls Commissioning — The method, per point type' },
-        tags: ['controller-swap', 'software', 'commissioning', 'balancing']
+        tags: ['controller-swap', 'hardware', 'software', 'commissioning', 'balancing']
     }
 ];

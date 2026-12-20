@@ -57,6 +57,9 @@ from the recurring content-accuracy audits.
     as a "Part of" column (the spoke→pillar link for a topic cluster;
     every BACnet page points back at `/bacnet/` this way). Per the
     forward-link convention, only link pages that exist.
+  - `faq.njk` — `faqBlock()` macro: the visible FAQ, rendered from the
+    page's `faqs:` frontmatter, the same source `head.njk` turns into
+    FAQPage JSON-LD.
 - **Directory data:** `html/html.11tydata.js` overrides 11ty's
   pretty-URL permalink so `signal-scaling.html` lands at
   `_site/tools/signal-scaling.html`. Load-bearing for the
@@ -178,10 +181,8 @@ Frontmatter:
   **not** check uniqueness: a lane proved that by shipping a
   byte-identical description on two pages through a green build.
   "Never reused" is therefore authorial convention, not a build gate —
-  it holds today (142 distinct descriptions across the 142 source
-  pages that carry one, derived)
-  purely by hand, so a duplicate will not fail CI. Renders
-  HTML-autoescaped, so rephrase to avoid `'` and `<` if clean
+  it holds today purely by hand, so a duplicate will not fail CI.
+  Renders HTML-autoescaped, so rephrase to avoid `'` and `<` if clean
   view-source matters.
 - `canonical` — full URL with `.html` extension; used for `og:url`.
 - `nav` — one of `home`, `guides`, `tools`, `simulators`, `education`,
@@ -242,8 +243,9 @@ Frontmatter:
   attribute name all pass. Read it as *no literal unflagged education flow
   path ships*, never as *no unflagged flow path ships*.
 
-Blocks: `head` (optional — inline `<style>` or head-loaded script;
-Turnstile on `contact.html` is the only current head-script example);
+Blocks: `head` (optional — inline `<style>` or head-loaded script:
+Turnstile on `contact.html`, or a chip binding installed before its
+chips are parsed, as in `simulators/function-block-editor.html`);
 `content` (required); `scripts` (end-of-body — shared `<script src>`
 first, then the page's inline `<script>`, since the inline code
 references symbols the shared scripts export).
@@ -969,7 +971,9 @@ section headers).
   `FOCUS INDICATORS` block in `styles.css` (the browser default
   outline is suppressed elsewhere). When adding a new custom-styled
   interactive element with a `:hover` rule, add its selector to that
-  block — don't scatter a one-off rule next to the `:hover`.
+  block — don't scatter a one-off rule next to the `:hover`. Some
+  pages also keep a page-local `:focus-visible` rule for their own
+  widget internals in `{% block head %}`.
 - **Touch-target floor** lives in one consolidated `TOUCH-TARGET
   FLOOR` block in `styles.css` (right after `FOCUS INDICATORS`),
   scoped to `@media (hover: none)`. On touch devices the chrome-level
@@ -983,9 +987,10 @@ section headers).
   `input.quiz-numeric-input`) and the measured-short
   buttons (`.copy-btn`, `.quiz-action`) are in the block too —
   successive measurement passes (audit-2026-06 #24, codebase-issues
-  #164 / #172) disproved the old "already clear 44px" claims; only
-  `.quiz-choice` and the multi-row textareas genuinely clear the
-  floor natively. The block holds *shared-class* selectors only:
+  #164 / #172) disproved the old "already clear 44px" claims, and
+  #343 added the quiz answer box to the block; only `.quiz-choice`
+  and the multi-row textareas genuinely clear the floor natively.
+  The block holds *shared-class* selectors only:
   widget internals with no shared class (the vfds source selects)
   get a page-local `(hover: none)` floor in their own
   `{% block head %}`.
@@ -1001,8 +1006,8 @@ section headers).
 - **Tool-output status chrome** is two shared `styles.css` classes:
   `.failure-callout` (a single static warn callout with a left rule —
   one-shot invalid-input message) and `.status-pill` (a stateful
-  `.ok` / `.warn` / `.error` verdict pill, shared by economizer-ratio /
-  air-mixing / coil-sizing / refrigerant-pt). Reach for the pill when a
+  `.ok` / `.warn` / `.error` verdict pill, shared across many pages —
+  grep `status-pill` for them). Reach for the pill when a
   tool reports a multi-state verdict, the callout for a single failure
   line. A page needing a near-pill variant (e.g. dew-point-calculator's
   amber `.edge` state) stacks page-local deltas on the shared base
@@ -1084,8 +1089,8 @@ section headers).
 - **`'use strict';`** — first statement inside every page-inline
   IIFE and every shared classic script under `html/scripts/`.
   `src/worker.js` is an ES module (implicit-strict).
-  `html/education/load-piping.html` is the one exception — no
-  inline IIFE, just a top-level `FlowEngine.init()` call.
+  A top-level `FlowEngine.init()` call on an education page sits
+  outside the IIFE; on some pages that call is the whole inline script.
 - **Validate-and-mute:** read inputs with `parseFloat`; if anything
   isn't finite (use `!isFinite(x)`, not `isNaN(x)` — `isFinite`
   also rejects `Infinity`, which matters on calcs like

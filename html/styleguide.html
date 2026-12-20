@@ -7,13 +7,13 @@ noindex: true
 
 {% block head %}
     <style>
-        /* Styleguide-only layout + the software-register Niagara cues
-           (.tree / .wiresheet) and the .trend sparkline. These three are
-           NOT yet shared production components (the function-block editor
-           has its own wiresheet), so they live page-local here until a
-           real consumer promotes them to styles.css. The two-register
-           DEVICE / LCD / GAUGE.eq vocabulary, by contrast, IS shared —
-           it lives in styles.css and this page just exercises it. */
+        /* Styleguide-only layout + the software-register Niagara cue
+           (.wiresheet). It is NOT yet a shared production component (the
+           function-block editor has its own wiresheet), so it lives
+           page-local here until a real consumer promotes it to
+           styles.css. The two-register DEVICE / LCD / GAUGE.eq
+           vocabulary, by contrast, IS shared — it lives in styles.css and
+           this page just exercises it. */
 
         .sg-lead { max-width: 70ch; }
         .sg-lead code { font-family: var(--mono); font-size: 0.9em; color: var(--text-bright); }

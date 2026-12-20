@@ -515,8 +515,9 @@ const NetworkTrace = (function () {
     // On the wire the bank comes first and a room follows it, so a line at
     // an air handler only says where the wire goes on (B, or S to the first
     // room), and only the first room's line names the mezzanine (M, coming
-    // in). phrase() words every key both ways all the same: table(), below,
-    // words every key in both directions to read a line back.
+    // in). phrase() words every key both ways all the same, because
+    // table(), below, needs every key in both directions to read a line
+    // back.
     // endWord: along a south or north hall, or the bank, east or west; along
     // a west or east hall, north or south.
     function endWord(from, to) {
@@ -619,7 +620,7 @@ const NetworkTrace = (function () {
     // 1, 3 and 5 he has never been there and names one controller.
     const BOSS_KNOWS = Object.freeze([false, true, false, true, false, true]);
     const PRICE = 1;            // a counted call to the boss costs this many stops, on every call
-    const REACH = 3;            // the most places one drawing shows: a ceiling the owner set on 2026-12-10, never to be raised
+    const REACH = 3;            // the most places one drawing shows: the owner picked "Two or three devices" on 2026-12-10 (rulings section 43)
     // Said once a call, with the fifth stop that does not find; the short
     // form where the boss has been called on this call already, or where
     // a call made now would not be counted.
@@ -1039,7 +1040,7 @@ const NetworkTrace = (function () {
     // wire: call 2's heater run sits between two rooms; call 3 has a
     // replaced room in view and one well hidden; call 4 has a stretch of
     // rooms numbered out of order; call 5 has a later job. The spec pins
-    // all of that.
+    // the stops and what is on each call's wire.
     const OPENING = deepFreeze({ 1: NI.OPENING[1], 2: NI.OPENING[2], 3: NI.OPENING[3], 4: 3440 });
 
     const isTrace = (shift) => shift !== null && typeof shift === 'object' && shift.level === 4;

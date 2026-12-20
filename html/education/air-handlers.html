@@ -663,7 +663,9 @@ keywords: ahu mixing box mixed air return relief outside air supply fan filter c
     // Internal model is IP (°F); converted at the display boundary.
     // Dry-bulb only by design — the humidity half of mixing belongs to
     // psychrometrics-basics / the psych chart, and re-teaching it here
-    // would bloat the widget past its one job.
+    // would bloat the widget past its one job. So the blend is inline
+    // and does not call Psychro.mixAir, which takes a full air state for
+    // each stream; this widget has no moisture input.
     (function () {
         'use strict';
 
