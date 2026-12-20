@@ -3919,15 +3919,19 @@ nav: simulators
         // What a call to the boss costs, beside his button, read from the
         // view alone: nothing on a closed call (the button is off); a boss
         // who draws costs the price, and nothing when he has nothing new; a
-        // boss who names costs it once a call, and nothing to hear him again.
+        // boss who names costs it once a call, nothing to hear him again,
+        // and nothing where he has nobody left to name (the view's
+        // boss.nowhere), since that answer is free.
         // A free answer on an open call carries the page's NO_CHARGE after
         // his words.
         const NO_CHARGE = 'No charge.';
+        const BOSS_NOWHERE_LABEL = 'No charge';
         function bossLabel(v) {
             if (v.phase !== 'work') return '';
             const cost = 'Costs ' + countWord(v.boss.price, 'stop', 'stops');
             if (v.boss.knows) return cost + ', nothing if he has nothing new';
-            return v.boss.calls.length ? 'Already called: no charge to hear it again' : cost;
+            if (v.boss.calls.length) return 'Already called: no charge to hear it again';
+            return v.boss.nowhere ? BOSS_NOWHERE_LABEL : cost;
         }
         // The line under the result, in its own status region: the nudge
         // that comes with a fifth stop, or a closed call's score once the

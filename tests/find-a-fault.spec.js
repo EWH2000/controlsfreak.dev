@@ -1099,16 +1099,19 @@ const stopsLine = (v, shift) => {
 // the same marks in words.
 const BOSS_BUTTON = 'Call the boss';
 // The words beside his button, from the view's phase, which boss the call
-// has, his price and what he has said on this call: none on a closed call;
-// a boss who draws costs the price and nothing when he has nothing new; a
-// boss who names costs it until he has been called on the call, and
-// nothing to hear him again after. NO_CHARGE: the page's own words after
-// a free answer on an open call.
+// has, his price, what he has said on this call and whether he has anyone
+// left to name: none on a closed call; a boss who draws costs the price and
+// nothing when he has nothing new; a boss who names costs it until he has
+// been called on the call, nothing to hear him again after, and nothing
+// where he has nobody left to name (BOSS_NOWHERE_LABEL, test 70).
+// NO_CHARGE: the page's own words after a free answer on an open call.
+const BOSS_NOWHERE_LABEL = 'No charge';
 const bossLabel = (v) => {
     if (v.phase !== 'work') return '';
     const cost = 'Costs ' + countWord(v.boss.price, 'stop', 'stops');
     if (v.boss.knows) return cost + ', nothing if he has nothing new';
-    return v.boss.calls.length ? 'Already called: no charge to hear it again' : cost;
+    if (v.boss.calls.length) return 'Already called: no charge to hear it again';
+    return v.boss.nowhere ? BOSS_NOWHERE_LABEL : cost;
 };
 const NO_CHARGE = 'No charge.';
 const WAIT_LINE = 'Working out what a careful trace takes here.';
@@ -6587,6 +6590,34 @@ test.describe('find a fault: the page, against its engine', () => {
         // back to Level 1: the building's rows again
         await pressLevel(page, m, 1);
         await expectLegend(page, 1, true, 'Level 1 again');
+        expect(errors).toEqual([]);
+    });
+
+    test('70 Level 4: with nobody left to name, the boss\'s button says No charge', async ({ page }) => {
+        test.setTimeout(180_000);
+        const { errors, shift } = await openDepot(page, { width: 390 });
+        // Call 1, a boss who names, reached by play: a stop at every box
+        // where a stop does not find. The words beside his button cost a stop
+        // while anyone is left for him to name, and nothing once nobody is.
+        const T = NT.truth(shift);
+        const rest = BOX_IDS.filter((id, i) => i !== T.lNode && i !== T.fNode);
+        const price = page.locator('#nfi-boss-price');
+        await expect(price).toHaveText('Costs 1 stop');
+        for (let i = 0; i < rest.length; i++) {
+            expect((await stopBox(page, shift, rest[i])).solved, rest[i]).toBe(false);
+            await expect(price, 'after ' + (i + 1) + ' stops').toHaveText(i === rest.length - 1 ? BOSS_NOWHERE_LABEL : 'Costs 1 stop');
+        }
+        expect(plain(NT.view(shift)).boss.nowhere).toBe(true);
+        // pressed, the answer is free, as the words said, and they stay
+        const before = plain(NT.view(shift)).moves;
+        const r = await callBoss(page, shift);
+        expect([r.code, r.counted, r.text]).toEqual(['boss-same', false, 'The boss: "I do not know that depot, and you have stopped everywhere I would send you."']);
+        expect(plain(NT.view(shift)).moves).toEqual(before);
+        await expect(price).toHaveText(BOSS_NOWHERE_LABEL);
+        await expectDepotShows(page, shift, 'nobody left to name');
+        // the find closes the call, and the words go with it
+        expect((await stopBox(page, shift, findStop(shift))).code).toBe('found');
+        await expect(price).toHaveText('');
         expect(errors).toEqual([]);
     });
 });
