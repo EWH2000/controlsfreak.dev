@@ -200,7 +200,7 @@ module.exports = [
             { id: 'c', text: 'Normal — a healthy EEV sits at 100% open most of the time.' },
             { id: 'd', text: 'The stepper has failed closed and the position reading is false.' }
         ],
-        explain: 'When valve position hard-rails at 0% or 100% with superheat still off-target, the loop is out of authority: it has opened (or closed) as far as it can and the process variable still won\'t come to setpoint, so the problem is no longer the metering device\'s opening. Wide open + high superheat means the coil simply isn\'t getting enough refrigerant for reasons upstream of the valve — undercharge, a restriction, a mis-measured load, or a drifting sensor. Chasing the valve is the wrong move.',
+        explain: 'When valve position hard-rails at 0% or 100% with superheat still off-target, the loop is out of authority: it has opened (or closed) as far as it can and the process variable still won\'t come to setpoint, so the problem is no longer the metering device\'s opening. Wide open + high superheat means feed isn\'t the limit anymore — the charge is, or the coil load is wrong, or a sensor is lying. Chasing the valve is the wrong move.',
         learnMore: { href: '/education/metering-devices-txv-eev.html#eev', label: 'TXVs vs. EEVs — The EEV' },
         tags: ['refrigeration', 'metering', 'eev', 'troubleshooting']
     },

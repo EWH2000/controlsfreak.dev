@@ -4775,3 +4775,209 @@ setback, and the "sometimes" of his unit ventilators.
 
 **What comes next is his.** "Before getting into our next move." Nothing
 else is started.
+
+## 61. He picks the clean-up; its triage, its questions and his answers *(2026-12-19, evening)*
+
+That evening he answered the board's line "What comes next is your
+pick". His message, whole, sent with a fresh export from each of the two
+search consoles:
+
+> I have some thoughts as for what's next, I think I really want to
+> knock out all outstanding issues before more content with how much is
+> on the site now. Here's a fresh Google and Bing search export.
+
+**How the assistant reads it** (readings, not his words):
+
+- "all outstanding issues" is the open entries of the two ledgers,
+  `docs/codebase-issues.md` and `docs/content-audit.md`, with the
+  deferred ones read again. The unbuilt pages and feature ideas in
+  `docs/site-ideas-and-friction.md` are content, and wait. He was told
+  this reading the same evening.
+- "before more content": no new lesson, tool, simulator, quiz or game
+  level until he says.
+- The exports are read for the order of work only (pages people reach
+  from search go first within a step). They are not in the repository.
+
+**The triage.** Nine readers, read-only, did the triage. Seven of them
+went through every open entry but #392, which was already being built:
+79 entries. They hold 498 single things, because many entries are
+bundles. Of those, 77 were already fixed and 104 ask for nothing (a
+decision or a measurement on record), which leaves 317: 282 the
+assistant can do alone (216 small, 55 of about a page, 11 large) and 35
+that waited on him. The 30 deferred entries were read again as 36
+things: keep 14 deferred, close 15 for good, reopen 7. A sweep for work
+no ledger lists found 19 things, most of them comments and notes that
+have gone out of date, seven of them in the README and the project's
+instructions. Every finding came back with a quotation from the current
+file, and a script found all 553 quotations in the files they name. The
+row-level findings are kept with the project's notes, not in the
+repository; each wave closes its rows in the ledger entries they came
+from.
+
+**The order of work** is the assistant's, and he was told it: the
+Workbench hold of #392; words that tell a reader something false;
+numbers the simulators and tools print; the quiz banks; pages that
+misbehave; Find a Fault and Bus Section Isolation, after his answers;
+tests and build checks; comments and documents; then the large items,
+each its own decision.
+
+**The questions.** The 35 things that waited on him became 25 short
+questions on a page on his hub, in four groups, all but A1, A3, A4 and
+A5 with the assistant's lean. The questions and the leans are the
+assistant's words. He answered all but one that evening, in four
+messages.
+
+*Group A, from the field.* His message, whole:
+
+> A1: 90% of the time the other controllers remain unaffected, so let's
+> go with that. A2: I agree with your lean, unstable or slow. A3: Yes
+> the exhaust damper is the relief damper, I'm sure an engineer would
+> argue the difference but that's because it comes down to the
+> engineering of pressure in the building and what the AHU is doing in
+> relation to that. A4: I think it should be a little lower, >100CFM is
+> a bit much, let's go to 75. A5: It applies to both, lock out tag out
+> should always be applied for safety when needed but beyond that it
+> really depends on the site and system. However plenty of times
+> software overrides are used. A6: I can't tell you how many times fan
+> status has lied to me because it's a belt driven motor and status is
+> on a CT, the belt goes and the fan still says on. Also fail position
+> has saved me when I had my gain backwards for a min MAT PID on a cold
+> day when I was new and the low limit cut power to the dampers even
+> though my logic was driving them full open. Moving onto B now.
+
+- A1 asked whether a controller set to the wrong baud goes quiet or
+  disturbs the trunk; the MS/TP lesson and its quiz say both. The
+  lesson, its symptom table and the quiz will say it goes quiet and the
+  rest of the trunk is usually unaffected. His "90%" is an estimate from
+  the job and is written as "most of the time", never as a measured
+  figure (the assistant's wording).
+- A2: a third end-of-line switch on in mid-trunk goes in the lesson's
+  unstable-or-slow row only.
+- A3: the freeze lesson names that blade the relief damper, as the other
+  lessons do.
+- A4: the Controller Swap question shows 75 CFM through the shut damper,
+  where it shows 120.
+- A5 asked whether his rule of section 47, back in Auto before walking
+  out, covers the Hand-Off-Auto switches at the starters or only
+  software overrides. "It applies to both": the drill's explanation
+  stands. His remark on lock-out and tag-out is recorded here and goes
+  on no page.
+- A6: two lessons held an empty slot for a story of his. Both stories go
+  in at the slots in first person, lightly recast, and he is shown them.
+
+*Group B, words on Find a Fault's signed-off levels.* His message,
+whole:
+
+> B1: I agree, yes. B2: Also agreed, no charge. B3: Agreed to add the
+> rows. B4: Yes, add it. B5: Yes, make counts agree. B6: Accept as is.
+> B7: Agreed with all calls here as well, good decision making, onto C
+> now.
+
+- B1: Level 4's rule on the list is reworded to say what the page shows
+  (the offline controllers, and a count of the rest).
+- B2: the boss's button reads "No charge" when he names controllers and
+  has nobody left to name.
+- B3: the key gains rows for the break's cross, the stopped-here tick,
+  the found box and the selection box.
+- B4: a stop at a trunk's first controller says whether the router's
+  side is live or dead.
+- B5: on a closed failed-port call a name answered "maybe" stays a
+  maybe, so the count of noes agrees with the score.
+- B6: the rule on the controller nearest the break along the wire stays
+  as it is.
+- B7: the heading over the stops and the shift line's two uses of
+  "calls" stay; Depot E's card says which MAC the trunk's first room is,
+  in the full rule's words.
+- His yes covers what each question asked and no other visible word on
+  those levels.
+
+*Group C, Bus Section Isolation.* His message, whole:
+
+> Go ahead and add the clause for C
+
+- Step 2 gains one clause: a break before the first controller takes
+  every device offline. The rest of his wording there stays.
+
+*Group D, choices that are his.* His message, whole:
+
+> D1: Yes this is that batch and I'll review the options you present as
+> you noted. D2: Leave it and close entry, page load time is already
+> longer than I'd like when visiting on desktop. D3: Close the entry.
+> D4: Yes, convert it. D5: See if you can find the rows yourself, if you
+> can't then leave it as a board item for me to source. D6: Agreed with
+> your lean to rewrite. D8: Agreed to keep it until spring. D9: Yes, you
+> have my permission. D10: No spikes, email has worked without issue or
+> spam. D11: Also agreed with your read.
+
+- D1: the card titles cut short on the landings (#346, #351) are the
+  batch he spoke of in section 33. He is shown three looks as pictures
+  before anything is built.
+- D2: the six symbols drawn in a fallback font stay as they are, and
+  that item of #255 closes. His remark on desktop page load is new: the
+  assistant measures it and reports on the board, and changes nothing on
+  it without him.
+- D3: the Workbench resetting latches and timers on the first open of
+  its Wiresheet tab is kept as deliberate, and #260 closes.
+- D4: the sensor display drawn on the PID tuner's equipment converts
+  with the Units switch (#377).
+- D5: the assistant looks for the missing low rows of two refrigerant
+  tables in a manufacturer's published table; if none can be sourced it
+  becomes a board item for him (#165).
+- D6: three older Controller Swap questions that repeat lesson-quiz
+  questions are rewritten to an angle only a swap has; the drill stays
+  at 14 (#364).
+- D7 was not answered and stays on the board.
+- D8: the home page's Featured line stays on the Coil Freeze Protection
+  lesson until spring (#365).
+- D9: his permission for one change to `src/worker.js`: a file asked for
+  with a version is marked long-lived only when that version matches the
+  running build (#373). Everything else in the Worker is still his.
+- D10: no spike in sends, so the contact form's rate limit stays
+  deferred (#7).
+- D11: the audit of diagram titles for search terms is dropped (#305).
+
+*The Workbench's sheet.* The same evening he was shown two layouts for
+the hold of #392, as pictures on his hub: A, a taller sheet with the
+hold's blocks in a row along the bottom and no existing block moved; and
+B, a sheet of the same size with three heating blocks moved. His
+message, whole:
+
+> I just looked at the two wiresheets, and I agree with A 100%, it reads
+> much cleaner.
+
+- A is what is being built. The hold's own record comes with its change.
+
+**The first wave** is the pull request this section rides in (#737): 23
+places where the site told a reader something false, said more than its
+own lesson, or said two things that disagree. Fifteen quiz banks, four
+lessons and two tool pages changed, each by saying less or by using the
+lesson's words; no question was added, removed or re-keyed. Two blind
+readers then read the change against the lessons and raised four
+objections, each put to a refuter. Three stood. Two were applied in the
+reviewers' words: a sentence in a duct static explanation, and a stale
+source comment in the coil selection lesson. The third, a way to reword
+one choice, was not applied, because the other reviewer showed it would
+give away a later question; it is content-audit #114 and a question to
+him. The fourth was refuted: the wording it objected to is the lesson's
+own.
+
+**Asked of him:**
+
+- D7, still open: whether one sentence may follow his story on the
+  Start/Stop lesson, pointing at the freeze lesson's section on reading
+  a trip before resetting it. His words there would stay as they are.
+- The duct static question of content-audit #114: whether its trend may
+  gain a line, a manometer at the tap that agrees with the transducer,
+  so that the sensor is cleared and one answer is left.
+
+**Calls that are the assistant's:**
+
+- The order of work, and reading "all outstanding issues" as the
+  ledgers.
+- "Most of the time" for his "90% of the time".
+- In the Pump Control lesson's deadhead widget, the two sentences that
+  lead into the first-person story were corrected to agree with the
+  lesson's own paragraph, and the deadhead is no longer "spinning at
+  speed". The first-person sentences after them are untouched.
+- Leaving the duct static question with two fitting answers until he
+  answers, with an explanation that now says so.

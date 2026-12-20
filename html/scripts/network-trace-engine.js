@@ -3,7 +3,8 @@
 // game on /simulators/find-a-fault.html. Six calls at six
 // made-up depots built from one set of plans. Each depot's trunk has one
 // break, and nobody has a drawing of the wire. The player reads the
-// supervisor's list (who is offline, and every address), the plan, the
+// supervisor's list (who is offline, with each one's address, and how
+// many are online), the plan (every box with its address), the
 // call's card and rules and, on calls 5 and 6, the one thing someone on
 // site says, then stops at boxes, and may call the boss. A stop that misses
 // says whether the trunk is live or dead there and, above the ceiling,
@@ -311,7 +312,10 @@
 //                on this call, counted calls only, in order: { kind:
 //                'name', name, after, text } or { kind: 'wire', from,
 //                stretch: [ids], to, after, text }; after is the number
-//                of stops made before the call] }
+//                of stops made before the call], nowhere (boolean: true
+//                only on an open call where he does not know the depot,
+//                has named nobody, and has nobody left to name, so a call
+//                to him now is BOSS_NOWHERE and free) }
 //   par          null while the call is open; once it is closed, the
 //                careful trace's stops if settle (or nextCall on call 6)
 //                has worked them out, whether before or after the find,
@@ -860,7 +864,9 @@ const NetworkTrace = (function () {
         name: 'The boss has never been here: for one stop he names where to read the trunk.',
         wire: 'The boss knows this depot: for one stop he draws up to three places on the trunk.',
     });
-    // A card for each call, 80 words at most, shown on that call only. It
+    // A card for each call, shown on that call only, 80 words at most but
+    // card 5, which also gives the first room's MAC in the numbers rule's
+    // own words (its boss sentence included, as for every card). It
     // opens with one made-up sentence about the depot, which is what tells
     // the player how far to trust the numbering, then says what is new.
     const CARD_BODY = Object.freeze([
@@ -879,7 +885,8 @@ const NetworkTrace = (function () {
             'The air handlers\' numbers, and the heaters\', each rise along the wire three times in four.',
         'Depot E has changed owners, and nobody tracked what each contractor did. ' +
             'New: in half the depots like it a later job re-fed a stretch of rooms. ' +
-            'Over half the time the rooms\' numbering starts at the trunk\'s first room, otherwise at any other room, and three times in four it rises the way the wire runs. ' +
+            'Over half the time the rooms\' numbering starts at the trunk\'s first room (it is MAC 5, or 20 if the numbers run against the wire, exceptions aside), ' +
+            'otherwise at any other room, and three times in four it rises the way the wire runs. ' +
             'Someone on site says one thing.',
         'The boss warned you about Depot F: old, cheaply run, passed from contractor to contractor. ' +
             'A later job has re-fed a stretch of rooms. The rooms\' numbering starts at any room and rises along the wire only half the time. ' +
@@ -907,8 +914,9 @@ const NetworkTrace = (function () {
     const BETWEEN_SPLICES = 'the rooms replaced, the splice that came apart, which two controllers side by side on the trunk a broken cable lies between, then which cable where splices that show divide it';
     const BANK = [
         ['The list', 0, [
-            [[1, 2], 'The list is each depot\'s supervisor report, every controller, online or offline, with its MAC, its address on the trunk. The panel in the bay, where the trunk starts, is not listed.'],
-            [[3, 4, 5, 6], 'The list is each depot\'s supervisor report, every controller, online or offline, with its address: a MAC on the trunk, or an IP address where a failed controller was replaced. ' +
+            [[1, 2], 'The list is each depot\'s supervisor report, every controller offline now, with its MAC, its address on the trunk, then how many are online. The panel in the bay, where the trunk starts, is not listed.'],
+            [[3, 4, 5, 6], 'The list is each depot\'s supervisor report, every controller offline now, with its address, then how many are online. ' +
+                'An address is a MAC on the trunk, or an IP address where a failed controller was replaced. ' +
                 'The panel in the bay, where the trunk starts, is not listed.'],
         ]],
         ['This depot', 0, [
@@ -1140,10 +1148,15 @@ const NetworkTrace = (function () {
             moves: { stops: call.stops, boss: call.paid, total: call.stops + PRICE * call.paid },
             // What he has drawn or named on this call, as he said it. The
             // hidden call keeps nothing more about a boss call than this.
+            // nowhere: a call to him now would be BOSS_NOWHERE, free (a
+            // boss who names, on an open call, who has named nobody and has
+            // nobody left to name). A press tells the player as much, for
+            // nothing, so the view may say it before the press.
             boss: { knows: bossKnows(shift.index), price: PRICE,
                     calls: call.boss.map((b) => (b.kind === 'wire'
                         ? { kind: 'wire', from: b.from, stretch: b.stretch.slice(), to: b.to, after: b.after, text: b.text }
-                        : { kind: 'name', name: b.name, after: b.after, text: b.text })) },
+                        : { kind: 'name', name: b.name, after: b.after, text: b.text })),
+                    nowhere: !call.solved && !bossKnows(shift.index) && call.boss.length === 0 && bossName(call) === -1 },
             par: call.solved ? call.par : null,
             score: call.solved && call.par !== null ? callScoreText4(call) : null,
             last: call.last ? JSON.parse(JSON.stringify(call.last)) : null,

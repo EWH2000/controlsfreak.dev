@@ -3092,13 +3092,14 @@ drawing.
   page with two widgets, and this page stayed deliberately shallow
   on it so it didn't pre-cover ground.
 - `[future: sequencing.html]` (the closing) — **partly paid.** The
-  closing's staging mention now links to equipment-staging.html;
-  the rest of the broader sequence layer — setpoint reset against
+  closing links equipment-staging.html and, since 2026-12-19,
+  setpoint-math-reset.html#reset for setpoint reset against
   outside-air temperature *(shipped 2026-07-18 —
   education/setpoint-math-reset.html, the sheet-side math; the
-  system-side WHY stays here on the DP-reset section)*, mode
-  transitions, morning warm-up — stays plain-prose forward-link
-  for future pages.
+  system-side WHY stays here on the DP-reset section)*. Mode
+  transitions and morning warm-up are now stated as outside the
+  page, with no forward promise; they stay tracked here for
+  future pages.
 - `[future: balancing.html]` *(shipped 2026-05-16)* — not directly forward-linked from
   pump-control (the load-piping page already carries the link),
   but worth noting that pump-control's "DP setpoint reset assumes

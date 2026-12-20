@@ -122,7 +122,7 @@ module.exports = [
             { id: 'c', text: 'FC03 failed with exception <code>0x83</code> — server failure.' },
             { id: 'd', text: 'The device returned 0x02 = two registers, value 0x83.' }
         ],
-        explain: 'The response FC byte is <code>0x83</code> = <code>0x03 | 0x80</code>, so it\'s an exception, and the byte after it (<code>0x02</code>) is the exception <em>code</em>: Illegal Data Address. The function code was understood, but the requested address isn\'t in the device\'s documented map — most often a 5-digit off-by-one (asking for register <code>0x31</code> = 49 when the map stops short). <code>0x83</code> is the marker, not the reason; the reason is always the byte after it.',
+        explain: 'The response FC byte is <code>0x83</code> = <code>0x03 | 0x80</code>, so it\'s an exception, and the byte after it (<code>0x02</code>) is the exception <em>code</em>: Illegal Data Address. The function code was understood, but the requested address isn\'t in the device\'s documented map — for example, a 5-digit off-by-one (asking for register <code>0x31</code> = 49 when the map stops short). <code>0x83</code> is the marker, not the reason; the reason is always the byte after it.',
         learnMore: { href: '/education/modbus-basics.html#exceptions', label: 'Modbus Basics — Exception responses' },
         tags: ['modbus', 'exceptions', 'troubleshooting']
     },
