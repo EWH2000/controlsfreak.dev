@@ -291,3 +291,21 @@ test('Simulators stays a flat menu (no category groups)', async ({ page }) => {
     await expect(menu.locator('a[href="/simulators/pid-tuner.html"]')).toBeVisible();
     expect(errors, 'flat simulators menu should log no errors').toEqual([]);
 });
+
+// codebase-issues #352 / #362: the nav is sticky, so on paper it landed
+// over the content wherever the page had been scrolled to. The print
+// block in styles.css hides it; on screen it is untouched. Two pages that
+// set no print rule of their own for the nav, scrolled away from the top.
+test('the top nav does not print, and still shows on screen', async ({ page }) => {
+    for (const url of ['/simulators/find-a-fault.html', '/simulators/staging-sequencer.html']) {
+        await page.goto(url);
+        await page.evaluate(() => window.scrollTo(0, 600));
+        const nav = page.locator('.site-nav');
+        await expect(nav, url + ': on screen').toBeVisible();
+        await page.emulateMedia({ media: 'print' });
+        expect(await page.evaluate(() => matchMedia('print').matches), 'printing').toBe(true);
+        await expect(nav, url + ': not printed').toBeHidden();
+        await page.emulateMedia({ media: 'screen' });
+        await expect(nav, url + ': back on screen').toBeVisible();
+    }
+});

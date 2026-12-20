@@ -619,6 +619,13 @@ main { flex: 1; }
     justify-content: space-between;
     gap: 0.4rem 1.75rem;
 }
+/* The top nav is for working the site, not for paper, and it is
+   sticky: printed, it landed over the content wherever the page had
+   been scrolled to (codebase-issues #352, #362). After the rule above,
+   so it wins the cascade at equal specificity. */
+@media print {
+    .site-nav { display: none; }
+}
 .site-nav-brand {
     font-family: var(--mono);
     font-size: 1rem;
