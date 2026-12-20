@@ -137,9 +137,13 @@ Contract:
   prints, *computed* rather than copied from a note.
 - **`ok:false` is `buildState`'s shape**: `{ ok: false, error: '…' }`.
   Guards, in order: no streams · any `state.ok === false` · a share
-  non-finite or negative after one `Number()` coercion (the `'0200'`
-  accumulator lesson in `mixStreams`' body) · zero total · `basis` not
-  in the enum · under `'volume'`, any `state.v <= 0`.
+  that is not a number or a numeric string, or is non-finite or negative
+  after that one coercion (a blank string, null or a boolean is refused,
+  never read as 0; the `'0200'` accumulator lesson in `mixStreams`'
+  body) · zero total · `basis` not in the enum · under `'volume'`, any
+  `state.v <= 0` · a pressure, given or defaulted from the first stream,
+  that is not a finite positive number (`buildState`'s "Enter numeric
+  values.").
 - **Pure.** No DOM, no `window.Units`; the bare `{}` vm context is the
   assertion, as for every other engine export.
 - **Not in the contract: display rounding.** The integer-tenths blend
@@ -200,6 +204,20 @@ load-bearing).
 2. **air-mixing** — both tabs, three streams. `exact.fogging` becomes
    available; surfacing it in the status pill is a *follow-on*, not
    this PR.
+   *Merged 2026-12-20 (PR #747).* Both tabs now mix through `mixAir`:
+   the fraction tab on `basis: 'mass'`, the flow tab on
+   `basis: 'volume'` with the CFM shares. The two air-mixing rows of
+   the §2 table, and the `air-mixing.html:527` cite in §3, are the
+   inline form that PR removed — read them as the pre-migration
+   record. So are §1's sentences that the kernel has one consumer,
+   that the public pages still mix inline, and that the #236 ruling
+   has reached one surface: the workbench, the chart and both
+   air-mixing tabs now reach the kernel. No page runs §1's column A
+   now; the spec keeps it as that record. Clear of the curve the
+   page's mixed dry-bulb and humidity ratio differ from the old ones
+   only by floating-point rounding, except for flows so large or so
+   small that the old arithmetic overflowed or lost precision. The
+   page's status pill still does not say when a mix fogs.
 3. **economizer-ratio** — `mixFraction({ recovery: 'linear' })` for
    `:328` / `:493`, `mixAir(…).linear.state` for `:535-538`. Closure
    preserved by construction; optionally an `exact` aside in the formula
