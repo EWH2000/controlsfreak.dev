@@ -705,8 +705,9 @@ keywords: vav box terminal box variable air volume damper flow ring flow cross v
     //   two 37.5-ton DX stages want ≥ FLOOR1/FLOOR2 total CFM
     //   (300 CFM/ton each). Interlocked, a stage sheds rather than
     //   run starved; with no interlock, stages run on demand and the
-    //   coil status follows CFM/ton (OK ≥ 350, thin ≥ 300, starving
-    //   below). The starved preset reproduces the author's building —
+    //   coil status follows CFM/ton (OK ≥ 400, thin ≥ 350, starving
+    //   below), and below 300 the status line faults the running stage.
+    //   The starved preset reproduces the author's building —
     //   the anecdote pins once revealed (state.anecdoteShown).
     (function () {
         'use strict';
