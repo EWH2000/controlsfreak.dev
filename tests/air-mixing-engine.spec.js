@@ -109,7 +109,7 @@ const CLEAR = [
     },
 ];
 
-test.describe('air mixing — clear of saturation, the page prints what it printed before the engine', () => {
+test.describe('air mixing — clear of saturation, these cases print what the page printed before the engine', () => {
     for (const c of CLEAR) {
         test(c.name, async ({ page }) => {
             const errors = watchErrors(page);
