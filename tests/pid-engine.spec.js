@@ -41,16 +41,19 @@ test('P-only leaves the analytic steady-state offset (med, Kc=2)', () => {
 
 // Pins the pid-basics "P only" (Sim 1) caption to the engine (#154,
 // content-audit #45). The Education mini-sim exposes only the fast / med
-// / slow chips — all low dead-time (dead÷τ ≈ 0.13) — so pure P cannot
-// ring on them at any reachable gain; the caption must promise a
-// tightening offset, not overshoot. Ringing under P alone needs the
-// dead-time-dominant loop (vhigh, dead÷τ = 0.5), which lives only on the
-// full tuner. Same root cause as content-audit #34, one surface further.
-test('pure P cannot ring on the Sim 1 loops but rings on the dead-time loop (#154)', () => {
+// / slow chips — all low dead-time (dead÷τ ≈ 0.13). At high gain pure P
+// does swing about its own resting value on them, but the measurement
+// never passes setpoint at any slider position, which is what the caption
+// says; it must promise a tightening offset, not overshoot. Passing
+// setpoint under P alone needs the dead-time-dominant loop (vhigh,
+// dead÷τ = 0.5), which lives only on the full tuner. Same root cause as
+// content-audit #34, one surface further.
+test('pure P never passes setpoint on the Sim 1 loops but overshoots on the dead-time loop (#154)', () => {
     for (const key of ['fast', 'med', 'slow']) {
-        for (const Kc of [10, 20]) {                 // 20 = Sim 1 slider max
+        for (let i = 0; i <= 200; i++) {             // every Sim 1 slider position, gain 0 to 20
+            const Kc = Number((i * 0.1).toFixed(1));
             const r = simulatePid(PID_PROC[key], Kc, 0, 0);
-            expect(r.overshoot, `${key} Kc=${Kc} must not overshoot under pure P`).toBe(0);
+            expect(r.overshoot, `${key} Kc=${Kc} must not pass setpoint under pure P`).toBe(0);
         }
     }
     // The dead-time-dominant loop the caption points at (the full tuner's)
