@@ -17,7 +17,8 @@
 // statuses, the counts and the verdict together.
 //
 // THE FACTS. The engine's header names the page that carries each BACnet
-// fact it states. The last block reads those pages and checks the phrases
+// fact it states, or says the fact is a range or rule of the standard
+// itself. The last block reads those pages and checks the phrases
 // are still there, so a lesson edit that drops one turns this file red
 // instead of leaving the tool quoting a sentence the site no longer says.
 
@@ -764,7 +765,7 @@ test.describe('bacnet-addressing-engine: CSV and the clipboard', () => {
 });
 
 // ══════════════════════════════════════════════════════════════════════
-test.describe('bacnet-addressing-engine: every BACnet fact is one the site already carries', () => {
+test.describe('bacnet-addressing-engine: the pages its header cites still carry the phrases it rests on', () => {
 
     // The engine states these facts; each phrase below is the supporting
     // line on the site's own page (the engine header says which). If a

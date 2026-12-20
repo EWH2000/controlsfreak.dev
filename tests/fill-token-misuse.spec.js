@@ -28,11 +28,13 @@
 // contrast-sweep.spec.js is the site's rendered contrast guard and it
 // would NOT catch this, for two independent reasons, both documented in
 // its own header:
-//   1. It walks `tests/pages.js` (+ styleguide.html). The primary
-//      consumer of these tokens, `simulators/ddc-workbench-ahu-mockup
-//      .html`, is `noindex: true` + `eleventyExcludeFromCollections:
-//      true` with no `canonical`, so it is absent from the sitemap and
-//      therefore from PAGES. No spec visits it at all.
+//   1. It walks `tests/pages.js` (+ styleguide.html). One consumer of
+//      these tokens, `simulators/ddc-workbench-ahu-mockup.html`, is
+//      `noindex: true` + `eleventyExcludeFromCollections: true` with no
+//      `canonical`, so it is absent from the sitemap and therefore from
+//      PAGES, and the sweep never loads it. Its own spec
+//      (tests/ddc-workbench-ahu-mockup.spec.js) and this file's rendered
+//      arm, below, do.
 //   2. SVG text is explicitly out of its scope ("diagram labels sit over
 //      drawn geometry, not over CSS backgrounds, so ancestor-walking
 //      cannot resolve their backdrop"). `fill: var(--amber-fill)` on an

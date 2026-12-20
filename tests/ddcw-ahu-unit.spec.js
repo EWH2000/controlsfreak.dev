@@ -1180,7 +1180,7 @@ test.describe('ddcw-ahu-unit: sensed vs truth', () => {
 // face, landed in the fan starter circuit. It is PLANT: it opens the
 // starter no matter what the fan-enable BO resolves to, on either
 // program sheet, and it is deliberately absent from the roster because
-// in the field that stat is very often not wired back to the controller
+// in the field that stat is sometimes not wired back to the controller
 // at all. Everything below pins the BEHAVIOUR and the ABSENCE; the
 // setting itself (LLS_STAT_TRIP) is a field number, so no row asserts
 // 38 — every one of them discovers the boundary by driving the plant,
