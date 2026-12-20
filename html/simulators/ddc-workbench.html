@@ -3220,7 +3220,8 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
                     <div class="prose-fold-body">
                         <p class="ddcw-sheet-note">
                             Airflow proof gates both coils, and the ordering is the
-                            field's. A discharge sensor sitting in still air reads the
+                            field's; the heating valve's freeze protections are the
+                            exceptions. A discharge sensor sitting in still air reads the
                             room, not the coil — so a low limit behind no proof does not
                             merely fail to trip, it goes blind, reporting a comfortable
                             number while the coil behind it could be anything at all.
@@ -3237,6 +3238,26 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
                             what the ΔT well beside the discharge reading is for: a fan
                             reporting ON with no split across a loaded coil is a status
                             that is lying, and the temperatures are what catch it.
+                        </p>
+                        <p class="ddcw-sheet-note">
+                            The heating valve is not gated shut on a cold night, from
+                            field experience and not a standard. Most air handlers that
+                            take in outside air keep the heating valve anywhere from
+                            10 % to 30 % open while the unit is off on a cold night,
+                            depending on the unit's design. A fully closed valve is a
+                            greater hazard than a part-open one. With no proof and
+                            outdoor air below the Hold OAT constant, the valve goes to
+                            the Hold Pos constant and not to zero, unless a trip on the
+                            low-limits sheet is driving it wide open. Hold OAT ships at
+                            35, and the sheet works in °F; that figure is from field
+                            experience too: the hold comes on below about
+                            <span data-us="35 °F" data-metric="1.7 °C">35 °F</span>
+                            outdoors. Hold Pos ships at 20, this simulator's own figure
+                            from inside that range. With the unit off, the held valve
+                            changes no temperature in this model, because the coil only
+                            heats moving air.
+                            <a href="/education/coil-freeze-protection.html#protection-stack">Coil
+                            Freeze Protection</a> has the reasoning.
                         </p>
                     </div>
                 </details>
@@ -3634,9 +3655,10 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
         //     COLD-WEATHER HOLD takes over: oat below the Hold OAT constant
         //     puts the valve at the Hold Pos constant, and only at or above
         //     Hold OAT does it go to zero. A fully shut valve on a cold coil
-        //     with no air moving is the greater hazard. A modulating valve
-        //     is worth watching precisely because it sits somewhere other
-        //     than fully open or fully shut.
+        //     with no air moving is the greater hazard; the airflow-proof
+        //     fold on this page says so and links the freeze lesson. A
+        //     modulating valve is worth watching precisely because it sits
+        //     somewhere other than fully open or fully shut.
         //
         // WHAT THE LOW-LIMITS SHEET ADDS — two winter protections in
         // series, owner's field architecture (2026-08-02):
