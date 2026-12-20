@@ -4288,7 +4288,7 @@ distractor are as they were.
 second, name the time constant as what sets the reset. Each is a
 sentence, and the first is in a lesson. Open, LOW.
 
-### 114. A duct static question marks a low-reading sensor wrong, though it fits the trend *(flagged 2026-12-19 by both blind reviewers of the clean-up's first wave; an owner question)*
+### 114. A duct static question marks a low-reading sensor wrong, though it fits the trend *(flagged 2026-12-19 by both blind reviewers of the clean-up's first wave; an owner question)* *(resolved 2026-12-19 · the manometer line, PR #742)*
 
 `html/_data/quizzes/duct-static-control.js`, question
 `ds-masked-restriction`. The trend shows static on setpoint all month
@@ -4310,11 +4310,20 @@ section 20). The reviewers offered two ways out. One rewords the choice
 to a sensor drifting high, which the trend refutes; it is not taken,
 because its explanation would then hand over the answer of
 `ds-tube-stuck-high`, which follows it in the default order. The other
-leaves the item as it is, and that is where it stands for now. A third
+leaves the item as it is, and that is where it stood. A third
 is put to the owner on the board: one more line in the trend, a
 manometer at the tap that agrees with the transducer, which clears the
 sensor by the check the bank already teaches and leaves the restriction
-as the only answer. Open, waiting on him.
+as the only answer.
+
+**2026-12-19, answered and built (PR #742).** He approved the third way
+(rulings section 64 has his message). The trend now carries a manometer
+at the tap that agrees with the transducer, the prompt says so too, and
+the explanation says the manometer clears the sensor. The choice about a
+sensor drifting low is now refuted by the question's own evidence. A
+reader's note, not acted on: a slipping belt or a dirty fan wheel would
+also raise Hz at the same flow, and neither is a choice, so one answer
+still fits. Resolved.
 
 ### 115. Notes from the blind reviews of the clean-up's first wave, collected *(flagged 2026-12-19; each LOW, none changed by that wave)*
 
