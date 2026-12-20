@@ -708,17 +708,19 @@
         // inside it is a bare sideways scroller (styles.css, before
         // .quiz-snippet-slot). The slot's ::before / ::after are 3px bars
         // in its side padding, shown only while .quiz-snippet-slot--more-left
-        // / --more-right is set. These keep the two classes true to the
-        // scroller: a bar on each side with more to scroll to, none on a
-        // snippet that fits.
+        // / --more-right is set. These keep the two classes true to a
+        // left-to-right scroller: a bar on each side with more to scroll
+        // to, none on a snippet that fits.
         // Repainted on the scroller's scroll (passive), on its resize (a
         // ResizeObserver: rotation, window width), on a web font finishing
         // (which changes the text's width without resizing the box), and
         // once per render. The scroll listener and the observation move to
-        // each new scroller and leave the old one, so nothing outlives its
-        // question. SNIPPET_SLACK_PX absorbs sub-pixel rounding: scrollLeft
-        // can be fractional while scrollWidth and clientWidth are rounded,
-        // so the end of the scroll can read half a pixel short of it.
+        // each new scroller and leave the old one when the next question
+        // shows; finish() does not move them, so the last question's
+        // scroller stays watched behind the results card. SNIPPET_SLACK_PX
+        // absorbs sub-pixel rounding: scrollLeft can be fractional while
+        // scrollWidth and clientWidth are rounded, so the end of the scroll
+        // can read half a pixel short of it.
         const SNIPPET_SLACK_PX = 1;
         let snippetScroller = null;
         const snippetResize = typeof ResizeObserver === 'function'
