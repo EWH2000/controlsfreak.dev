@@ -106,7 +106,7 @@ test('pid tuner — high dead-time process reaches the unstable regime', async (
     await page.$eval('#pid-ki', el => { el.value = '6';  el.dispatchEvent(new Event('input', { bubbles: true })); });
     // Overshoot clears the >20 % warn threshold, so the readout flags it.
     await expect(page.locator('#pid-over')).toHaveClass(/warn/);
-    await expect(page.locator('#pid-settle')).toContainText('>');   // never settles in window
+    await expect(page.locator('#pid-settle')).toHaveText('>> 10 min');   // still outside the band at the end of the read's run
     expect(errors, 'pid high-dead-time behavioral should log no page / console errors').toEqual([]);
 });
 

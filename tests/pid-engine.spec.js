@@ -567,10 +567,10 @@ test('createPidSince: the since-the-last-change states', () => {
 // ── The per-equipment tunings and the settling rule ───────────────────
 // Each equipment has its own four tunings (pidPresets) and its own reset
 // range (PID_RESET), worked out by one rule from that scene's model; the
-// tuner's Step-from-rest settling time goes through pidSettleHeld. The
+// tuner's Step-from-rest settling time goes through pidStepRead. The
 // tuner reads all of these from the engine, so these tests pin what the
 // reader is given. pid-basics.html reads only the settling rule: its Sim 3
-// prints its settling time through pidSettleHeld too.
+// prints its settling time through pidSettleHeld.
 
 // The sixteen tunings, as pidPresets gives them: gain / reset (rep/min) /
 // rate (min). Decent PI is the bump-test rule fed the scene's own model;
@@ -708,7 +708,7 @@ test('the settling read-out shows a time only if the loop keeps it through the r
     expect(bad).toEqual([]);
     // (f) The tuner calls this function and no longer carries the rule inline.
     const page = tunerSource();
-    expect(page).toContain('pidSettleHeld(');
+    expect(page).toContain('pidStepRead(');
     expect(page).not.toContain('createPidLoop(proc)');
     expect(page).not.toMatch(/\bstayed\b/);
     // (g) With rate above zero a swing still inside the band when the window
@@ -854,7 +854,8 @@ const lastWindow = (wins) => [(wins - 1) * WIDTH + 1, wins * WIDTH];
 
 // The tuner's Steady-State Error tile as the page's rule words it: the
 // error at the end of the run once the step is at rest, "≈ 0" beside a
-// kept time, N/A otherwise.
+// kept time, N/A otherwise. pid-tuner.html's stepErrText is the page's own
+// copy; pid-tuner-live.spec.js pins it on the page.
 const errWords = (read, sim, key, units) => (read.atRest
     ? FMT[units].formatPidDelta(read.err, sim, key)
     : read.settle === 'time' ? '≈ 0 ' + FMT[units].pidUnit(key) : 'N/A');

@@ -717,17 +717,22 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
 
             <!-- ── Step from rest ── the earlier page's three figures, same
                  ids and labels: simulatePid, one step from rest with a
-                 perfect sensor. Settling Time counts only if the process,
-                 run on from rest for ten more windows, stays inside the
-                 band at every sample of that run (pidSettleHeld in
-                 pid-engine.js, whose comment says what the run-on cannot
-                 see). Closed by
-                 default; the summary repeats the three values so a slider
-                 move still answers at a glance. (Owner-visible proposal: if
-                 it should stand open, drop the <details> wrapper and the
-                 summary.) -->
+                 perfect sensor. Settling Time and Steady-State Error come
+                 from pidStepRead in pid-engine.js, which runs the step on
+                 from rest for ten more windows: a time only if the process
+                 stays inside the band at every sample of that run, else
+                 "never", "> window" or ">> window" (the page's rule); the
+                 error, taken at the end of that run, once the step is at
+                 rest, else "≈ 0" beside a kept time and N/A without one.
+                 The function's comment says what each reading checks and
+                 what the run cannot see. Closed by default; the summary
+                 repeats the three values so a slider move still answers at
+                 a glance, and a visually hidden twin beside them says the
+                 same with the signs, "≈" and N/A in words. (Owner-visible
+                 proposal: if it should stand open, drop the <details>
+                 wrapper and the summary.) -->
             <details class="prose-fold" id="pid-step">
-                <summary><span class="pid-fold-title">Step from rest</span><span id="pid-step-state">overshoot — · settling — · error —</span></summary>
+                <summary><span class="pid-fold-title">Step from rest</span><span id="pid-step-state" aria-hidden="true">overshoot — · settling — · error —</span><span class="sr-only" id="pid-step-said"></span></summary>
                 <div class="prose-fold-body">
                     <div class="bit-readouts">
                         <div class="readout">
@@ -750,7 +755,17 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         overshoot more there than from rest. Aggressive shows it with the noise at
                         Perfect and the load as the scene starts: a nudge leaves the output off its
                         limits, while the step from rest holds it at a limit for part of the way, and
-                        reset waits while it is there.
+                        reset waits while it is there. A word or a sign in place of a figure describes
+                        this tuning; it is not a fault in the simulator. Settling Time shows a time only
+                        if the process then stays inside the ±2% band for ten more windows as long as the
+                        one these figures are measured over. Failing that, it reads “never” with Gain or
+                        Reset at 0, where the loop can only come to rest short of setpoint; “&gt;” (more
+                        than the window) if the process is inside the band through the last of those ten
+                        windows; and “&gt;&gt;” (much more than it, if it settles at all) if it is not.
+                        Steady-State Error shows the error at the end of that run, and only once the
+                        process moves by no more than a quarter of the band over those ten windows;
+                        otherwise it reads “≈ 0” beside a settling time, where the process is still
+                        creeping inside the band, and N/A (not applicable) where there is none.
                     </p>
                 </div>
             </details>
@@ -1042,7 +1057,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
 {% block scripts %}
 <!-- Shared simulation core — the FOPDT process model + discrete-time stepping
      (PID_PROC, PID_DMAX, simulatePid, fmtDur; PID_RESET, pidStartRule,
-     PID_PRESET_MULT, pidPresets, pidSettleHeld) and the tuner's continuous loop
+     PID_PRESET_MULT, pidPresets, pidStepRead, pidSettleText) and the tuner's continuous loop
      beside it (createPidLoop, createPidSince, pidNoiseSpec, pidRandom); the
      unit-aware delta helpers (formatPidDelta, pidConvertDelta, pidUnit); and
      the tuner's trend history + painter (createPidHistory, pidStripAxisLabel, drawPidStrip);
@@ -1184,18 +1199,21 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // The three readouts: simulatePid from rest for the current tuning.
         // They follow every slider input, preset click, equipment change and
         // season change.
-        // One change from the earlier page: Settling Time counts only if the
-        // process, run on from rest for ten more windows, stays inside the
-        // band at every sample of that run; the check is pidSettleHeld in
-        // pid-engine.js, and it sees only what it runs (a swing that stays
-        // inside the band through the run-on and grows past it afterwards
-        // still passes the check; its comment says so).
+        // Settling Time and Steady-State Error go through pidStepRead in
+        // pid-engine.js, which runs the step on from rest for ten more
+        // windows: a time only if the process stays inside the band through
+        // that run, else "never", "> window" or ">> window" (the page's
+        // rule); the error, taken at the end of that run, once the step is at
+        // rest, else "≈ 0" beside a kept time and N/A without one. The
+        // function's comment says what each reading checks and what the run
+        // cannot see.
         // simulatePid reports the last entry into the band, so a response
         // still hunting at the window's end could otherwise print a time;
         // with the per-equipment tunings the case is the fan on Too Hot,
         // where simulatePid's own figure is 79.73 s of an 80 s window and the
         // process leaves the band again at the next sample.
         let stepLast = null;   // last step result, kept so a units flip can reformat
+        let stepRead = null;   // its pidStepRead result, kept with it
         function readSliders() {
             return {
                 Kc:   parseFloat($('pid-kc').value),
@@ -1209,7 +1227,9 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             updatePidLabels(Kc, rep, rate);
 
             const sim = simulatePid(PID_PROC[k], Kc, rep, rate);
+            const read = pidStepRead(sim, PID_PROC[k], Kc, rep, rate);
             stepLast = sim;
+            stepRead = read;
 
             const overEl = $('pid-over');
             const setEl  = $('pid-settle');
@@ -1218,30 +1238,45 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             overEl.textContent = sim.overshoot < 0.05 ? 'none' : sim.overshoot.toFixed(1) + '%';
             overEl.classList.toggle('warn', sim.overshoot > 20);
 
-            const held = pidSettleHeld(sim, PID_PROC[k], Kc, rep, rate);
-            setEl.textContent = held === null ? '> ' + fmtDur(sim.win) : fmtDur(held);
-            setEl.classList.toggle('warn', held === null);
+            setEl.textContent = pidSettleText(read, sim.win);
+            setEl.classList.toggle('warn', read.settle !== 'time');
 
-            // The engine's ssErr is SP − PV: positive = PV settled BELOW SP.
-            // The mini-sims on /education/pid-basics.html flip the sign to show
-            // the offset as PV − SP — keep that distinction; pass +ssErr here
-            // (shownErr: the shown SP − PV, which the summer valve reverses).
-            // The step itself runs in the engine's terms: overshoot is a
-            // share of the step and settling a time, both the same shown
-            // reflected.
-            errEl.textContent = formatPidDelta(shownErr(sim), sim, k);
-            errEl.classList.toggle('warn', Math.abs(sim.ssErr) > 0.05 * sim.step);
+            // pidStepRead's err is SP − PV at the end of its run: positive =
+            // PV rests BELOW SP. The mini-sims on /education/pid-basics.html
+            // flip the sign to show the offset as PV − SP — keep that
+            // distinction; pass +err here (shownErr: the shown SP − PV, which
+            // the summer valve reverses). The step itself runs in the
+            // engine's terms: overshoot is a share of the step and settling a
+            // time, both the same shown reflected.
+            errEl.textContent = stepErrText(k);
+            errEl.classList.toggle('warn', read.atRest && Math.abs(read.err) > 0.05 * sim.step);
 
             updateStepState();
             announceMetrics();
         }
-        // The step's steady-state error as the page shows it: SP − PV in
-        // shown terms, which under the summer valve's mirror is −ssErr.
-        const shownErr = sim => (mirror === null ? sim.ssErr : -sim.ssErr);
+        // The step's steady-state error as the page shows it (the page's
+        // rule): once the step is at rest (pidStepRead's atRest), SP − PV at
+        // the end of its run in shown terms, which under the summer valve's
+        // mirror is −err; "≈ 0" beside a kept settling time; N/A otherwise.
+        const shownErr = err => (mirror === null ? err : -err);
+        const stepErrText = k => (stepRead.atRest ? formatPidDelta(shownErr(stepRead.err), stepLast, k)
+            : stepRead.settle === 'time' ? '≈ 0 ' + pidUnit(k) : 'N/A');
         function updateStepState() {
             elText('pid-step-state', 'overshoot ' + $('pid-over').textContent
                 + ' · settling ' + $('pid-settle').textContent
                 + ' · error ' + $('pid-err').textContent);
+            elText('pid-step-said', stepSaid('overshoot '));
+        }
+        // The same three in the words a screen reader speaks, for the
+        // summary's hidden twin and the live region: the signs before a
+        // window's length are spelled out, "≈ 0" is said as "about 0" and
+        // N/A as "not applicable".
+        function stepSaid(lead) {
+            const err = $('pid-err').textContent;
+            return lead + $('pid-over').textContent
+                + ', settling time ' + pidSettleText(stepRead, stepLast.win, true)
+                + ', steady-state error ' + (stepRead.atRest ? err
+                    : stepRead.settle === 'time' ? err.replace('≈', 'about') : 'not applicable');
         }
 
         // One polite live region, two writers. The step figures: debounced, a
@@ -1254,9 +1289,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             srTimer = setTimeout(function () {
                 const sr = $('pid-sr-status');
                 if (!sr) return;
-                sr.textContent = 'Step from rest. Overshoot ' + $('pid-over').textContent
-                    + ', settling time ' + $('pid-settle').textContent
-                    + ', steady-state error ' + $('pid-err').textContent + '.';
+                sr.textContent = 'Step from rest. ' + stepSaid('Overshoot ') + '.';
             }, 800);
         }
         function say(text) {
@@ -2512,7 +2545,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // the trend's y-axis.
         document.addEventListener('unitschange', () => {
             if (stepLast) {
-                $('pid-err').textContent = formatPidDelta(shownErr(stepLast), stepLast, key);
+                $('pid-err').textContent = stepErrText(key);
                 updateStepState();
             }
             updateUnitText();
