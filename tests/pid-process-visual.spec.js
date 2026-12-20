@@ -101,8 +101,8 @@ test('the running loop drives the live sensor readout', async ({ page }) => {
 // deterministic paused frame (the page starts paused and paints the
 // gauge, the actuator and the text readouts once at load), so the gauge
 // text, the gauge fill, and the actuator geometry can be compared exactly.
-// (Deliberately NO units-flip assertion on the sensor LCD — it is
-// documented as staying canonical.)
+// (No units-flip assertion on the sensor LCD here: that lives in
+// pid-tuner-live.spec.js.)
 test('output gauge text matches the fill, and the actuator opens with the output', async ({ page }) => {
     const errors = watchErrors(page);
     await page.emulateMedia({ reducedMotion: 'reduce' });
