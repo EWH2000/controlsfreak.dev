@@ -147,8 +147,12 @@ const SURFACES = {
         // the starter uses 9 of them. h shrank 1210 → 980 with the
         // no-burial relayout — the sheet got shorter, not taller, once
         // the sources moved next to their consumers — and the
-        // low-limits sheet fits inside that same height.
-        canvas: { w: 1926, h: 980 },
+        // low-limits sheet fit inside that same height. It grew
+        // 980 → 1095 with the cold-weather valve hold: five blocks in a
+        // band under columns 0-4, on the same rows on both sheets, with
+        // no existing block moved. The page's canvasSize call carries
+        // the reasoning.
+        canvas: { w: 1926, h: 1095 },
     },
 };
 const REGISTRIES = {};
