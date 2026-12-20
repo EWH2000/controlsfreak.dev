@@ -1481,6 +1481,99 @@ test.describe('bus section isolation: reachable without a mouse or colour', () =
         expect(errors).toEqual([]);
     });
 
+    // codebase-issues #345: the trunk line (.bsi-link, z-index 2) runs over
+    // a room along its corridor side, and painted over that edge of the
+    // focus ring: the ring sits 3 to 5px in from the border edge, and the
+    // line's 3px reached over its inner half. Read off the screen at a
+    // phone's width and pixel ratio (at a ratio of 1 the 2px ring lands
+    // across pixel edges and reads as a blend): on the corridor side of a room on each side of the
+    // plan, both halves of the ring's band are the ring's colour, and at
+    // least one point read lies on a trunk line, so the read is not of
+    // bare floor.
+    test.describe('at a phone pixel ratio', () => {
+    test.use({ deviceScaleFactor: 3 });
+    test('at phone width the focus ring is drawn over the trunk line', async ({ page }) => {
+        const { errors } = await open(page, { width: 390 });
+        await expect(jobBtn(page, 'layout')).toHaveAttribute('aria-pressed', 'true');
+        const rgb = (page, token) => page.evaluate((t) => {
+            const probe = document.createElement('span');
+            probe.style.color = 'var(' + t + ')';
+            document.body.appendChild(probe);
+            const c = getComputedStyle(probe).color.match(/\d+/g).slice(0, 3).map(Number);
+            probe.remove();
+            return c;
+        }, token);
+        const ring = await rgb(page, '--accent');
+        const line = await rgb(page, '--teal');
+        const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+        let onLine = 0;
+        for (const n of ['203', '208', '212', '202']) {
+            await tabTo(page, `.bsi-room[data-bsi-room="${n}"]`);
+            expect(await focusRing(page)).toEqual({ style: 'solid', width: 2, ringed: true });
+            // The card fades up into place on load: a read during that is
+            // dimmed, and a place measured during it is off by the time
+            // the picture is taken.
+            await page.evaluate(() => Promise.all(document.getAnimations()
+                .filter((a) => a.effect && a.effect.getTiming().iterations !== Infinity)
+                .map((a) => a.finished.catch(() => null))));
+            const geo = await page.evaluate(() => {
+                const el = document.activeElement;
+                const r = el.getBoundingClientRect();
+                const side = el.getAttribute('data-bsi-sn');
+                const pts = [];
+                for (const f of [0.2, 0.35, 0.5, 0.65, 0.8]) {
+                    for (const d of [3.5, 4.5]) {    // the ring's outer and inner half
+                        pts.push(side === 'l' ? [r.right - d, r.top + f * r.height]
+                            : side === 'r' ? [r.left + d, r.top + f * r.height]
+                            : side === 't' ? [r.left + f * r.width, r.bottom - d]
+                            : [r.left + f * r.width, r.top + d]);
+                    }
+                }
+                // Where each drawn trunk line is: 3px along one edge of its link's box.
+                const lines = Array.from(document.querySelectorAll('#bsi-plan .bsi-link'))
+                    .filter((l) => !l.matches('.is-break, .is-split, .is-tail'))
+                    .map((l) => {
+                        const b = l.getBoundingClientRect();
+                        const e = l.getAttribute('data-bsi-ln');
+                        return e === 't' ? [b.left, b.top - 1, b.right, b.top + 2]
+                            : e === 'b' ? [b.left, b.bottom - 2, b.right, b.bottom + 1]
+                            : e === 'l' ? [b.left - 1, b.top, b.left + 2, b.bottom]
+                            : [b.right - 2, b.top, b.right + 1, b.bottom];
+                    });
+                const inside = (p, q) => p[0] > q[0] && p[0] < q[2] && p[1] > q[1] && p[1] < q[3];
+                // Whole CSS pixels, so the picture's origin is exactly the clip's.
+                const x0 = Math.floor(r.left + scrollX) - 8;
+                const y0 = Math.floor(r.top + scrollY) - 8;
+                return {
+                    side,
+                    clip: { x: x0, y: y0, width: Math.ceil(r.right + scrollX) + 8 - x0, height: Math.ceil(r.bottom + scrollY) + 8 - y0 },
+                    pts: pts.map((p) => ({ x: p[0] + scrollX - x0, y: p[1] + scrollY - y0, onLine: lines.some((q) => inside(p, q)) })),
+                };
+            });
+            const png = await page.screenshot({ fullPage: true, clip: geo.clip });
+            const px = await page.evaluate(async ({ b64, pts }) => {
+                const img = new Image();
+                img.src = 'data:image/png;base64,' + b64;
+                await img.decode();
+                const c = document.createElement('canvas');
+                c.width = img.width;
+                c.height = img.height;
+                const g = c.getContext('2d');
+                g.drawImage(img, 0, 0);
+                const k = img.width / pts.w;
+                return pts.list.map((p) => Array.from(g.getImageData(Math.floor(p.x * k), Math.floor(p.y * k), 1, 1).data.slice(0, 3)));
+            }, { b64: png.toString('base64'), pts: { w: geo.clip.width, list: geo.pts } });
+            geo.pts.forEach((p, i) => {
+                if (p.onLine) onLine += 1;
+                const where = `room ${n} (${geo.side}) point ${i}: rgb(${px[i]}), ring rgb(${ring}), line rgb(${line})`;
+                expect(dist(px[i], ring) < dist(px[i], line) && dist(px[i], ring) < 60, where).toBe(true);
+            });
+        }
+        expect(onLine, 'some of the points read lie on a trunk line').toBeGreaterThan(0);
+        expect(errors).toEqual([]);
+    });
+    });
+
     test('every control is a real button with a name that carries room, MAC and status', async ({ page }) => {
         await open(page);
         // Read through the accessibility tree, not the attribute.

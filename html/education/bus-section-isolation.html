@@ -76,6 +76,21 @@ keywords: ms/tp mstp trunk down offline devices daisy chain break find the break
             outline-offset: 2px;
         }
         .bsi-room:focus-visible { outline-offset: -5px; }
+        /* The trunk line (.bsi-link, z-index 2) runs over the room along
+           its corridor side and painted over the inner half of the ring
+           on that edge (codebase-issues #345). The same ring again, as a box over the
+           links: a room makes no stacking context, so its ::before's
+           z-index is weighed against theirs. inset: 2px from the padding
+           box puts its 2px border where the outline is, 3 to 5px in from
+           the border edge. */
+        .bsi-room:focus-visible::before {
+            content: "";
+            position: absolute;
+            inset: 2px;
+            z-index: 3;
+            border: 2px solid var(--accent);
+            pointer-events: none;
+        }
 
         /* The call for the selected job. */
         .bsi-job-title {
