@@ -154,7 +154,7 @@ module.exports = [
             { id: 'c', text: 'Change the configured curve type and watch whether the reading recovers.' },
             { id: 'd', text: 'Switch the input between resistance and voltage modes to reset it.' }
         ],
-        explain: 'The display signature told you <em>what</em> (open circuit → cold rail); metering at both ends tells you <em>where</em>. The circuit is sensor + run + terminations in series, so one measurement at each end splits it: healthy ohms at the head with OL back at the panel means the break is between them — and loose terminations and damaged splices fail far more often than elements do. OL at the head convicts the sensor itself. A curve change can\'t fix an open — no curve maps infinite ohms to a mild morning.',
+        explain: 'The display signature told you <em>what</em> (open circuit → cold rail); metering at both ends tells you <em>where</em>. The circuit is sensor + run + terminations in series, so one measurement at each end splits it: healthy ohms at the head with OL back at the panel convicts the run and its terminations. OL at the head convicts the sensor itself. A curve change can\'t fix an open — no curve maps infinite ohms to a mild morning.',
         learnMore: { href: '/education/temperature-sensors.html#verification', label: 'Temperature Sensors — reading the verdict' },
         tags: ['temperature-sensors', 'verification', 'failure-modes']
     },

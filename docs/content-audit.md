@@ -3810,6 +3810,20 @@ brief; none made a merged sentence false. One needs the owner.
     name"*, is followed by the common cases before the no-input case it
     is about.
 
+**2026-12-19, the clean-up's first wave (PR #737).** Three items of this
+list are fixed. The psychrometrics question gives the dew point's metric
+twin as 19.3 °C and the margin as 9.3 °C, the figures the lesson's
+widget shows. The duct static explanation no longer says a drifting
+sensor leaves Hz at a given flow alone (#114 has what that uncovered).
+The cube-law sentence lost its superlative in the duct static lesson and
+in its bank. The rest stand as written above.
+
+**2026-12-19, the owner's field answers (PR #738).** One more item is
+fixed. The owner confirmed that the exhaust damper is the relief damper
+(rulings section 61), and the freeze lesson's trip sentence now says
+"the outdoor and relief dampers", the word the other lessons use. The
+lesson's diagram still draws only the outdoor and return dampers.
+
 ### 106. pump-control.html says two things about a constant-speed pump on throttling valves; other lesson-side notes from the fourth bank wave *(flagged 2026-11-28, the drafters and blind reviews of PR #681)*
 
 - **`education/pump-control.html`, the constant-speed section.** The
@@ -3875,6 +3889,27 @@ brief; none made a merged sentence false. One needs the owner.
   (a fail-posture story). No question draws on either.
 
 Open.
+
+**2026-12-19, the clean-up's first wave (PR #737).** Two items are
+fixed. The paragraph that called a floor an "upper limit" now says "two
+floors". The true/false question on a constant-speed pump no longer
+offers variable speed as the other cure for a deadhead; its explanation,
+and the two sentences that lead into the first-person story in the
+lesson's widget, now say what the lesson's own paragraph on the bypass
+says; the second of them no longer has the pump "spinning at speed". The
+first-person sentences after them are untouched. The two story slots are
+still empty: the owner gave both stories on 2026-12-19 (rulings section
+61) and a later change writes them in.
+
+**2026-12-19, the owner's field answers (PR #738).** Both story slots
+are filled with the stories the owner gave on 2026-12-19 (rulings
+section 61), in first person and in the Start/Stop story's markup.
+Status & Proof: fan status that still says on after the belt goes, on a
+belt-driven motor with status on a CT. Commanding Actuators: fail
+position saving him when he was new and had his gain backwards on a
+minimum mixed-air temperature loop on a cold day. Three other story
+slots are still empty, on Analog Sensing, Comparators & Deadband, and
+Timers & Delays.
 
 ### 107. Older quiz-bank text that the choice-length reviews read against the lessons *(flagged 2026-11-29, the blind reviews of the choice-length rework; each LOW, take opportunistically)*
 
@@ -4073,6 +4108,19 @@ before the rework as after it.
 
 Open.
 
+**2026-12-19, the clean-up's first wave (PR #737).** Ten items of this
+list are fixed, each by saying less or by using the lesson's words: the
+discovery prompt in `bacnet-networking`; the override sentence in
+`controller-swap` ("may be gone or may have ridden through it", as the
+commissioning lesson's story has it); "One synthesis question" in
+`duct-static-control`; the positional claim in `economizers`; the
+live-zero choice and explanation in `field-wiring-sensors`, with the
+matching line on the signal scaling tool; the out-of-authority causes in
+`metering-devices-txv-eev`, now in the lesson's words; the rankings of
+causes in `modbus-basics` and `modbus-decoding`; the ranking of failures
+in `temperature-sensors`; and the forced-reset explanation in
+`wiresheet-traces`. The rest stand as written above.
+
 ### 108. bacnet-networking.html gives the MS/TP MAC range as "0 to 127" without saying it is the masters' range *(flagged 2026-11-29, while building the hidden BACnet addressing planner, PR #687; LOW)*
 
 `html/education/bacnet-networking.html` describes the MS/TP MAC as
@@ -4091,7 +4139,7 @@ and the lesson's sentence is true of the devices it is about.
 
 Open.
 
-### 109. An older setpoint-math explanation calls −1 "one of the few" slopes that read the same in metric *(flagged 2026-12-01, a blind reviewer of PR #699; LOW)*
+### 109. An older setpoint-math explanation calls −1 "one of the few" slopes that read the same in metric *(flagged 2026-12-01, a blind reviewer of PR #699; LOW)* *(resolved 2026-12-19 · the clean-up's first wave, PR #737)*
 
 `html/_data/quizzes/setpoint-math-reset.js`, question
 `smr-derive-slope`, ends its explanation: "(A slope of −1 is one of
@@ -4107,9 +4155,11 @@ rounded metric figures happen to give −1.0 exactly here. Not changed
 in PR #699: the question is older than that wave, which added
 questions and changed no existing one.
 
-Open.
+Resolved 2026-12-19 in the clean-up's first wave (PR #737). The sentence
+says less: "(The slope reads the same in metric: −33.4 ÷ 33.4 °C is −1.0
+too, because it is a ratio of deltas.)" The "one of the few" is gone.
 
-### 110. The airflow tool's worked example names an "earlier mismatch" it never shows, and its note says one reading separates the causes *(flagged 2026-12-15, a read-only scout of the drill idea in rulings section 46; LOW)*
+### 110. The airflow tool's worked example names an "earlier mismatch" it never shows, and its note says one reading separates the causes *(flagged 2026-12-15, a read-only scout of the drill idea in rulings section 46; LOW)* *(resolved 2026-12-19 · the clean-up's first wave, PR #737)*
 
 `html/tools/airflow.html`, the worked example. Its third step ends:
 "the configured K checks out, so the earlier mismatch was somewhere
@@ -4128,9 +4178,13 @@ Both sentences want a check against the tool and a rewrite if they
 do not hold. Until then no quiz question is keyed on the note. Not
 changed in PR #720, which is a launch and its record.
 
-Open.
+Resolved 2026-12-19 in the clean-up's first wave (PR #737). The third
+step now ends "the configured K checks out." and names no earlier
+mismatch. The note keeps its first sentence and drops the one about a
+single reading separating the causes. The note's "usually has" is a
+frequency no page sources; #115 lists it.
 
-### 111. bacnet-mstp.html gives two outcomes for a pair swapped at one device, and for an end-of-line switch on in mid-trunk *(flagged 2026-12-15, by a blind reader of the design for a mock-up built from the lesson; resolved 2026-12-16)*
+### 111. bacnet-mstp.html gives two outcomes for a pair swapped at one device, and for an end-of-line switch on in mid-trunk *(flagged 2026-12-15, by a blind reader of the design for a mock-up built from the lesson)* *(resolved 2026-12-16)*
 
 `education/bacnet-mstp.html` says of a swapped pair that "One swapped
 device can drag the whole segment down, not just itself", and its
@@ -4204,6 +4258,15 @@ makes that choice a little more tempting.
 
 Open, LOW. No change made.
 
+**2026-12-19, the owner's field answers (PR #738).** The first two of
+the three are fixed on the owner's answers (rulings section 61). A
+wrong-baud device now reads one way in the lesson and in both quiz
+explanations: it goes quiet, and most of the time the rest of the trunk
+is unaffected. "Or three of them" is out of the symptom table's
+dead-or-garbage row, and "an EOL switch on mid-trunk" stays in the
+unstable-or-slow row. The polarity note in brackets and the unexplained
+distractor are as they were.
+
 ### 113. Two older sentences read differently beside the PID tuner's per-equipment tunings *(flagged 2026-12-16, by a blind reviewer of the tuner's second pass; each LOW, neither changed by that pass)*
 
 - `education/duct-static-control.html`: "Loops that quick are tuned
@@ -4224,3 +4287,104 @@ Open, LOW. No change made.
 (tuned gently, for the owner's reasons) without "or they hunt"; for the
 second, name the time constant as what sets the reset. Each is a
 sentence, and the first is in a lesson. Open, LOW.
+
+### 114. A duct static question marks a low-reading sensor wrong, though it fits the trend *(flagged 2026-12-19 by both blind reviewers of the clean-up's first wave; an owner question)*
+
+`html/_data/quizzes/duct-static-control.js`, question
+`ds-masked-restriction`. The trend shows static on setpoint all month
+and the fan at 58 Hz where the same load took 44 Hz a month before. The
+keyed answer is a restriction growing upstream. Another choice says the
+static sensor is drifting low, so the loop drives the fan harder than
+the duct needs, and it is marked wrong. Until the first wave the
+explanation dismissed that choice with a sentence that was false: "A
+drifting sensor changes the static story, not the Hz-at-flow story". The
+lesson says a tube reading low makes the loop drive the fan up, and so
+does this bank's own cutout question. With the sentence gone, nothing on
+the trend rules the sensor out. The explanation now says so, and gives
+the lesson's reading of the trend ("a restriction growing somewhere the
+sensor can't see").
+
+That leaves a question with two answers that fit. On a sister question
+the owner's ruling is that the sensing side is checked first (rulings
+section 20). The reviewers offered two ways out. One rewords the choice
+to a sensor drifting high, which the trend refutes; it is not taken,
+because its explanation would then hand over the answer of
+`ds-tube-stuck-high`, which follows it in the default order. The other
+leaves the item as it is, and that is where it stands for now. A third
+is put to the owner on the board: one more line in the trend, a
+manometer at the tap that agrees with the transducer, which clears the
+sensor by the check the bank already teaches and leaves the restriction
+as the only answer. Open, waiting on him.
+
+### 115. Notes from the blind reviews of the clean-up's first wave, collected *(flagged 2026-12-19; each LOW, none changed by that wave)*
+
+- `html/education/equipment-staging.html`, the paragraph that says
+  "Those are sequencing topics for pages of their own": a soft promise
+  for mode transitions and morning warm-up, and outdoor-air reset now
+  has a lesson the sentence does not link (Setpoint Math & Reset).
+- `modbus-decoding.js`: one prompt names a vendor's product, where the
+  house rule keeps questions platform-agnostic. That bank must not grow,
+  but a prompt can be reworded.
+- `duct-static-control.js`: `ds-who-decides` calls a misread "the
+  misread behind half the bad fixes on VAV systems", a frequency no
+  lesson carries; and a code comment still calls the bank's last section
+  "the chapter close".
+- `html/tools/airflow.html`: the note's "usually has" is the same kind
+  of frequency.
+- `modbus-basics.js`, `exception-decode-wire`: the example in brackets
+  ("when the map stops short") describes an address past the end of the
+  map more than an off-by-one.
+- `wiresheet-traces.js`, `wst-forced-reset-leg`: the explanation says
+  "three trips and no service calls"; a reviewer read the prompt as
+  saying someone got there each time.
+- Explanations that never answer one of their wrong choices, as the
+  reviewers read them: `ds-masked-restriction` (the VFD choice),
+  `live-zero-broken-wire` in `field-wiring-sensors`,
+  `wst-forced-reset-leg`, and `open-reading-localize` in
+  `temperature-sensors`.
+- `html/education/pump-control.html`: the reset's floor is "what it
+  takes to push design flow through pipe friction alone". At part load
+  the flow being pushed is below design, so the wording is arguable. It
+  is older than the wave.
+
+Open, LOW.
+
+### 116. Notes from the blind reviews of the field-answers change, collected *(flagged 2026-12-19; each LOW, none blocked the merge)*
+
+Two blind readers read PR #738 (the owner's answers written into five
+lessons and two quiz banks) and returned no objection. Two of their
+notes were acted on before the merge; these are the rest. None is a
+statement the site gets wrong.
+
+- The `whole-trunk-dead-shape` explanation in the MS/TP bank still says
+  "A wrong termination count or missing bias" belongs on the suspect
+  list for an everything-at-once outage. A wrong count includes too many
+  terminators, which the symptom table no longer lists in its
+  dead-or-garbage row. Not false: his "at the very least" leaves room
+  for worse.
+- The same question's wrong-baud choice stays a wrong choice. With "most
+  of the time" now in its explanation, a reader could defend it by the
+  rare case.
+- Status & Proof: the story says fan status has "lied", where the lesson
+  says the aux contact "is not lying about the thing it watches". The
+  paragraph after the story reconciles the two. That paragraph still
+  opens "That is the whole lesson in one drawing", and now follows the
+  story, not the drawing.
+- Commanding Actuators: the story says "the low limit", his term; the
+  paragraph above it calls the same device the "freeze stat".
+- `mstp-master-address-max` (Controller Swap) has the replacement poll
+  one empty address per rotation and leaves out the rest between sweeps
+  that the lesson describes. Its case, a top-MAC master left at the
+  factory `Max_Master`, would also arise when a new controller is added
+  at the top, so it is not strictly a swap question.
+- `eol-resistor-placement` links to the MS/TP lesson with no anchor; its
+  termination section has one (`#two-wires`). The drill page's related
+  links do not list the MS/TP lesson, though two of its questions now
+  link there.
+- `device-instance-reuse`: the old unit could be given a new instance
+  instead of coming off the network. No choice offers that, so the key
+  is still the only fit.
+- Two wrong choices in each of `eol-resistor-placement` and
+  `mstp-master-address-max` are weak: no technician would hold them.
+
+Open, LOW.

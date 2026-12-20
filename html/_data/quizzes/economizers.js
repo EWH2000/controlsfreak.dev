@@ -52,7 +52,7 @@ module.exports = [
             { id: 'c', text: 'Because code requires every damper in an air handler to share a single control signal.' },
             { id: 'd', text: 'To keep the airflow even across the filter face, so the filters load evenly.' }
         ],
-        explain: 'The three dampers are three faces of a single decision. More outdoor air in means less return air reused — and that displaced air has to exit the building, which is the relief damper\'s job. One signal drives the set so the recipe changes while total airflow through the unit stays roughly constant. What happens when the relief half of that bargain fails is the building-pressure story, next in the chapter.',
+        explain: 'The three dampers are three faces of a single decision. More outdoor air in means less return air reused — and that displaced air has to exit the building, which is the relief damper\'s job. One signal drives the set so the recipe changes while total airflow through the unit stays roughly constant. What happens when the relief half of that bargain fails is the building-pressure story, a page of its own in this chapter.',
         learnMore: { href: '/education/economizers.html#damper-assembly', label: 'Economizers — One Signal, Three Dampers' },
         tags: ['forced-air', 'economizer', 'dampers']
     },

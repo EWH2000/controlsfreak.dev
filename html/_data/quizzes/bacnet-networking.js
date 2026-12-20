@@ -104,7 +104,7 @@ module.exports = [
     {
         type: 'gotcha',
         id: 'asymmetric-bdt',
-        prompt: 'Discovery from subnet A finds subnet B\'s devices, but B can\'t find A\'s — no errors anywhere. The two BBMDs\' Broadcast Distribution Tables look like this. What\'s wrong?',
+        prompt: 'Discovery from subnet A reaches subnet B, but the I-Am replies never make it back — no errors anywhere. The two BBMDs\' Broadcast Distribution Tables look like this. What\'s wrong?',
         snippet: '<pre class="quiz-snippet">BDT of BBMD A (192.168.1.10):  [ 10.0.5.10 : 47808 ]\nBDT of BBMD B (10.0.5.10):     [ (empty) ]</pre>',
         choices: [
             { id: 'a', text: 'BBMD B is bound to a UDP port other than 47808.' },

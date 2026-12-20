@@ -16888,6 +16888,13 @@ a must-fix):
 
 Open for the review leftovers only. The launch is done.
 
+**2026-12-19, the owner's field answers (PR #738).** One leftover is
+fixed. Step 2 of the lesson now carries the clause the owner approved on
+2026-12-19 (rulings section 61): a break before the first controller
+takes every device offline. The rest of the step's wording is unchanged.
+How a reader with no layout tells which edge of the dead section is the
+trunk's end was not put to him and is not added.
+
 ### 346. Lesson-card titles are cut short on the Education landing at the wide four-column width *(measured 2026-11-28 by the launch builder, PR #679; LOW)*
 
 `CLAUDE.md` asks for a `titleShort` that fits one line at the
@@ -17109,6 +17116,12 @@ points are here; the lesson-side ones are content-audit #106.
   snippets is outside the face's range too.
 
 Open.
+
+**2026-12-19, the clean-up's first wave (PR #737).** Two items of this
+list are fixed: the Start/Stop explanation's "many sequences have one"
+is now the lesson's "some", and the Commanding Actuators explanation
+sends loop action to Comparators & Deadband, where the lesson sends it.
+The rest stand as written above.
 
 ### 349. A quiz snippet that scrolls has no gap between its text and the box's edge, and the scroll marker sits under the letters there *(reported 2026-11-28 by the owner, from the before-and-after page of PR #680 on his phone; measured the same day; cosmetic, on every snippet wide enough to scroll)* *(fixed 2026-11-29 · v3.94.2)*
 
@@ -18395,6 +18408,23 @@ owner's frame of a day beside one person; neither was sent back.
 
 Open, LOW.
 
+**2026-12-19, the owner's field answers (PR #738).** The three
+Controller Swap repeats are rewritten, on the owner's pick (rulings
+section 61). Each now asks something a swap raises:
+`eol-resistor-placement`, what the trunk needs when the old end-of-line
+controller's terminator leaves with it; `mstp-master-address-max`, what
+a replacement at the trunk's highest MAC does with its `Max_Master` left
+at the factory value; `device-instance-reuse`, what has to be true
+before a replacement set to the old instance goes on the network. The
+ids are kept and the bank still has 14 questions.
+`mstp-master-address-max` changed from a numeric question to multiple
+choice, and its link moved to the MS/TP lesson's token-ring section. The
+drill's header comment now names the trunk's `Max_Master`, which answers
+the header item above. Content-audit #116 has the readers' notes. The
+give-away above no longer holds: `device-instance-reuse` now gives the
+old instance in its prompt, and `i-am-confirms-instance` says nothing
+about its key, the old unit coming off the network.
+
 ### 365. Leftovers from making the network game ready to launch *(noticed 2026-12-15 by the builder and the blind reviewers of PR #718; each LOW)*
 
 On the page as merged in PR #718, while it was still hidden:
@@ -18564,7 +18594,7 @@ field-drill test is a sweep of its own, not started.
 
 Open, LOW.
 
-### 367. `balancing.html` promises a future lesson in body prose *(noticed 2026-12-15 by a read-only scout of the drill idea in rulings section 46; LOW)*
+### 367. `balancing.html` promises a future lesson in body prose *(noticed 2026-12-15 by a read-only scout of the drill idea in rulings section 46; LOW)* *(resolved 2026-12-19 · the clean-up's first wave, PR #737)*
 
 `html/education/balancing.html`, the paragraph that begins "What
 this page doesn't cover", says of the job-site balancing procedure:
@@ -18581,7 +18611,13 @@ paragraph should now point at: the Air Balancing lesson
 balancing, for the air side. Not changed in PR #720, which is a
 launch and its record.
 
-Open, LOW.
+Resolved 2026-12-19 in the clean-up's first wave (PR #737). The
+paragraph stays with the concepts and sends the method to the air side:
+"The proportional method itself is the same one the air side uses", with
+a link to Air Balancing's section on it. The comment under it says the
+same, and the callout's "future follow-up" sentence is gone. A stale
+source comment in `coil-selection.html` that repeated the promise went
+with it.
 
 ### 368. The tenth quiz wave: the owner's frame of a day beside one person, first use *(noticed 2026-12-15 by a read-only scout, the lane's reviewer, a blind read and the assistant; each LOW)*
 
@@ -18782,6 +18818,18 @@ its text. What changed:
   tell, since each other choice echoes a word of its own.
 
 Open, LOW.
+
+**2026-12-19, the clean-up's first wave (PR #737).** One item is fixed:
+the operator question's explanation no longer calls a status that stays
+on "the split that is Hand's signature". The same evening the owner
+answered two of this entry's questions (rulings section 61). The leakage
+through the shut damper becomes 75 CFM, which a later change applies.
+His rule on leaving everything in Auto "applies to both", the
+Hand-Off-Auto switch and software overrides, so that explanation stands.
+
+**2026-12-19, the owner's field answers (PR #738).** The balancer
+question's MAX HOLD record now reads 75 CFM (130 m³/h) at the box and at
+the hood, the owner's figure for the leakage through the shut damper.
 
 ### 370. The PID tuner's continuous-graph mockup: what it measured, and a duration bug in `fmtDur` *(noticed 2026-12-15 while building the mockup for rulings section 47; the mockup is not in the repository)*
 

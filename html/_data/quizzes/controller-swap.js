@@ -14,10 +14,10 @@
 // the job: documenting the old landing before anything comes out,
 // configuring the sensor inputs, and the trunk's termination;
 // re-landing power on a shared transformer; carrying over the station
-// address and the device instance, and leaving the balancing valves
-// where they are; then the software side — the backup, confirming the
-// replacement's identity from its I-Am, re-binding graphics, and
-// commissioning past "the points read".
+// address, the trunk's Max_Master and the device instance, and leaving
+// the balancing valves where they are; then the software side — the
+// backup, confirming the replacement's identity from its I-Am,
+// re-binding graphics, and commissioning past "the points read".
 //
 // Others put the reader beside one person on one day of the job. In
 // the last hour of a swap, with the building's operator at the
@@ -64,14 +64,14 @@ module.exports = [
     {
         type: 'mcq',
         id: 'eol-resistor-placement',
-        prompt: 'The new controller sits on an MS/TP (RS-485) trunk. Where do end-of-line termination resistors belong?',
+        prompt: 'The controller you\'re replacing is the last device at one physical end of its MS/TP trunk, and its EOL switch is on. The replacement comes out of the box with its EOL switch off. What does the trunk need from the swap?',
         choices: [
-            { id: 'a', text: 'At every device on the trunk, via its EOL switch.' },
-            { id: 'b', text: 'Only at the two physical ends of the trunk.', correct: true },
-            { id: 'c', text: 'Only at the supervisor or router on the trunk.' },
-            { id: 'd', text: 'Nowhere — RS-485 doesn\'t use termination resistors.' }
+            { id: 'a', text: 'The replacement\'s EOL switched on, since the trunk still ends at that device.', correct: true },
+            { id: 'b', text: 'Nothing more, since the terminator at the far end already covers the whole trunk.' },
+            { id: 'c', text: 'The EOL switched on at the next device in, since that one is already proven.' },
+            { id: 'd', text: 'The EOL switched on at every device, since one left with the old controller.' }
         ],
-        explain: 'RS-485 wants exactly two terminations: one at each physical end of the daisy-chain, matched to the cable impedance to kill reflections. A device in the middle of the run is not terminated. If the controller you removed happened to be an end-of-line device, the new one needs its EOL jumper/resistor set the same way — and if you\'ve mid-spanned a device that used to be the end, you\'ve now got the wrong count and a flaky bus.',
+        explain: 'Termination is a 120 Ω resistor across the pair at each physical end of the trunk, exactly two, and most controllers carry it onboard behind an EOL switch or jumper. So the old controller\'s terminator came out with it, while the trunk still ends where it always did: switch the replacement\'s EOL on, the way the old one was set. Left off, the trunk has one missing at an end, and the far end\'s resistor was only ever one of the two. Moving it to the next device in puts one mid-trunk and leaves the real end bare; switching on every device\'s puts several mid-trunk. One missing at an end or one switched on mid-trunk is almost always felt trunk-wide, as an unstable or slow bus, not only at that device.',
         learnMore: { href: '/education/bacnet-mstp.html', label: 'BACnet MS/TP — termination & trunk wiring' },
         tags: ['controller-swap', 'hardware', 'mstp', 'rs485']
     },
@@ -103,27 +103,30 @@ module.exports = [
         tags: ['controller-swap', 'hardware', 'mstp', 'addressing']
     },
     {
-        type: 'numeric',
+        type: 'mcq',
         id: 'mstp-master-address-max',
-        prompt: 'Valid MS/TP master station addresses run from 0 up to what maximum?',
-        answer: 127,
-        tolerance: 0,
-        unit: '',
-        explain: 'An MS/TP MAC is a single byte, and masters live in the range 0–127 (128–254 are reserved for slaves; 255 is the broadcast address). The practical ceiling on how high you should go is the bus\'s Max_Master setting — the token only passes up to Max_Master, so an address above it is invisible no matter how valid it looks.',
-        learnMore: { href: '/education/bacnet-networking.html#three-addresses', label: 'BACnet Networking — Three addresses, one device' },
+        prompt: 'The controller you\'re replacing holds the highest MAC on its MS/TP trunk, 23, and it ran <code>Max_Master</code> = 30 like every other device there. The replacement goes in at MAC 23 with its <code>Max_Master</code> still at the factory 127. What does that leave the trunk with?',
+        choices: [
+            { id: 'a', text: 'A slower ring, since the replacement now polls the empty addresses up to 127.', correct: true },
+            { id: 'b', text: 'No change, since the other devices\' ceiling of 30 caps every poll on the trunk.' },
+            { id: 'c', text: 'A missing replacement, since no master at 30 polls a device set to 127.' },
+            { id: 'd', text: 'A duplicate address, since the replacement now answers for MACs 24 to 127.' }
+        ],
+        explain: 'A token holder polls for newcomers only between itself and the next known master, and never above its own <code>Max_Master</code>, so the other devices\' 30 caps their own searches, not the replacement\'s. As the highest MAC, the replacement is the master just below the empty range, and at 127 it inherits a hundred-odd addresses nobody owns. It sends a Poll-For-Master to one of them per rotation, and each one stalls the ring for a timeout while nobody answers: the trunk stays online but sluggish, with no address claimed twice. It still joins the ring, because MAC 23 sits under the ceiling of every master that polls for it. Set its <code>Max_Master</code> to 30, the same as every other device on the trunk.',
+        learnMore: { href: '/education/bacnet-mstp.html#token-ring', label: 'BACnet MS/TP — The token ring' },
         tags: ['controller-swap', 'hardware', 'mstp', 'addressing']
     },
     {
         type: 'mcq',
         id: 'device-instance-reuse',
-        prompt: 'The replacement is a BACnet/IP controller. What should its device-instance number be?',
+        prompt: 'The failing BACnet/IP controller still communicates, and you\'ve set its replacement to the same device instance. Before the replacement goes on the network, what has to be true?',
         choices: [
-            { id: 'a', text: 'A brand-new unique number; update the graphics to match afterward.' },
-            { id: 'b', text: 'The same device instance number the old controller had.', correct: true },
-            { id: 'c', text: 'Its IP address\'s last octet, so the instance follows the address.' },
-            { id: 'd', text: 'Left at the factory default; the BMS reassigns it.' }
+            { id: 'a', text: 'The old unit is off the network, since two units the BMS sees can\'t share one instance.', correct: true },
+            { id: 'b', text: 'The replacement is given a different IP address, since that keeps the two units apart.' },
+            { id: 'c', text: 'The two units sit on different subnets, since an instance is unique only within one.' },
+            { id: 'd', text: 'The old unit\'s graphics are deleted, since they would otherwise bind to the wrong unit.' }
         ],
-        explain: 'The device instance is the controller\'s application-layer identity — what every graphic binding and inter-device reference points at, and what survives a re-IP or a move. Reuse the old instance and the rest of the system keeps working untouched. Pick a new one and you\'re re-binding everything that referenced the old device — and if the old instance is still claimed elsewhere, a duplicate-instance conflict is its own miserable afternoon.',
+        explain: 'Taking the old instance is right: the device instance is what the BMS graphic remembers and what the sequence programs against, so the graphics and programs that named the old unit find the replacement. But it must be unique across the whole site, and two controllers visible to the same BMS must pick different instance numbers, so only one may claim it at a time: the old unit comes off the network first. A different IP address doesn\'t keep them apart, because the IP address and UDP port are the BACnet/IP MAC, how a message is delivered, not who the device is. A different subnet doesn\'t either, because the instance identifies a controller across the entire internetwork. And the graphics stay: keeping them bound is why the replacement takes the old instance.',
         learnMore: { href: '/education/bacnet-networking.html#three-addresses', label: 'BACnet Networking — Three addresses, one device' },
         tags: ['controller-swap', 'hardware', 'bacnet-ip', 'addressing']
     },
@@ -190,7 +193,7 @@ module.exports = [
             { id: 'c', text: 'Meter the interposing relay\'s coil, and confirm its 24 V is there.' },
             { id: 'd', text: 'Trip the freeze stat, confirm the status drops, then reset it at the unit.' }
         ],
-        explain: 'Command ON with status ON is what Auto looks like on a healthy unit, and also what Hand looks like while the program wants the fan on: Hand wires the starter\'s coil around the BO and the interposing relay, and the status reports the running fan whatever the command says. On that readout, only a change tells them apart: command the fan off and in Auto the status follows it down, while in Hand it stays ON, the split that is Hand\'s signature; then release that command, an override like any other, and watch the sequence bring the fan back. The priority array cannot see a selector switch, 24 V on the relay coil proves the BO is commanding but not that the relay\'s contact runs the fan, and the freeze stat sits downstream of the HOA, so it drops the fan in Hand as surely as in Auto. On a swap the controls contractor makes sure everything is back in Auto before walking out, and for this fan that is a check that proves the switch is back in Auto.',
+        explain: 'Command ON with status ON is what Auto looks like on a healthy unit, and also what Hand looks like while the program wants the fan on: Hand wires the starter\'s coil around the BO and the interposing relay, and the status reports the running fan whatever the command says. On that readout, only a change tells them apart: command the fan off and in Auto the status follows it down, while in Hand it stays ON; then release that command, an override like any other, and watch the sequence bring the fan back. The priority array cannot see a selector switch, 24 V on the relay coil proves the BO is commanding but not that the relay\'s contact runs the fan, and the freeze stat sits downstream of the HOA, so it drops the fan in Hand as surely as in Auto. On a swap the controls contractor makes sure everything is back in Auto before walking out, and for this fan that is a check that proves the switch is back in Auto.',
         learnMore: { href: '/education/start-stop-commands.html#hoa', label: 'Start/Stop Commands — HOA semantics' },
         tags: ['controller-swap', 'software', 'commissioning']
     },
@@ -205,7 +208,7 @@ module.exports = [
             { id: 'c', text: 'Re-calibrating every sensor on the new controller against a reference.' },
             { id: 'd', text: 'Replacing the field wiring that was landed on the old controller.' }
         ],
-        explain: 'Points reading values only proves the inputs are wired and scaled — it says nothing about whether the control logic does the right thing. You have to exercise the sequence: command outputs, watch the equipment respond, confirm interlocks and setpoints. And commandable outputs come up with their priority arrays reset — any operator override or hand-off that was holding a point before the swap is gone, and any slot you leave written will quietly fight the sequence. "It reads" is the start of commissioning, not the end.',
+        explain: 'Points reading values only proves the inputs are wired and scaled — it says nothing about whether the control logic does the right thing. You have to exercise the sequence: command outputs, watch the equipment respond, confirm interlocks and setpoints. And commandable outputs may come up with their priority arrays reset — an operator override or hand-off that was holding a point before the swap may be gone or may have ridden through it, and any slot you leave written will quietly fight the sequence. "It reads" is the start of commissioning, not the end.',
         learnMore: { href: '/education/bacnet-basics.html#priority-array', label: 'BACnet Basics — The priority array' },
         tags: ['controller-swap', 'software', 'commissioning']
     },
@@ -215,7 +218,7 @@ module.exports = [
         type: 'gotcha',
         id: 'balancer-holds-damper-runs-backwards',
         prompt: 'The morning after a VAV box\'s controller was swapped, the air balancer is on site to re-check the box. You hold it at its minimum with its program\'s minimum-flow override point, then at its maximum by overriding the flow setpoint itself, and the balancer takes a hood reading at each hold. What does the record below say is wrong?',
-        snippet: '<pre class="quiz-snippet">VAV-12 · CFM (m³/h)\nMIN HOLD  flow SP 200 (340)\n  damper  0 % command\n  box     860 (1,460)\n  hood    850 (1,440)\nMAX HOLD  flow SP 900 (1,530)\n  damper  100 % command\n  box     120 (200)\n  hood    120 (200)</pre>',
+        snippet: '<pre class="quiz-snippet">VAV-12 · CFM (m³/h)\nMIN HOLD  flow SP 200 (340)\n  damper  0 % command\n  box     860 (1,460)\n  hood    850 (1,440)\nMAX HOLD  flow SP 900 (1,530)\n  damper  100 % command\n  box     75 (130)\n  hood    75 (130)</pre>',
         choices: [
             { id: 'a', text: 'The new controller\'s K is off: its flow number is misleading the loop.' },
             { id: 'b', text: 'The override points never took: the zone loop is still running the box.' },

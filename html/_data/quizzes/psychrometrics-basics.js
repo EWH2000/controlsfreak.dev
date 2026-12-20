@@ -223,12 +223,12 @@ module.exports = [
         prompt: 'A pool room is holding its humidity spec exactly. On a cold winter day the tech reads the BAS and says the windows can\'t be sweating. The readings are below. What\'s the catch?',
         snippet: '<pre class="quiz-snippet">SPACE DB     82 °F (27.8 °C)\nSPACE RH     60 %        spec: ≤ 60 % RH\nGLASS SURF   50 °F (10.0 °C)\nclaim: "humidity is at spec, so the glass stays dry"</pre>',
         choices: [
-            { id: 'a', text: 'The glass sweats — this room\'s dew point sits near 67 °F (19.4 °C), well above the glass.', correct: true },
+            { id: 'a', text: 'The glass sweats — this room\'s dew point sits near 67 °F (19.3 °C), well above the glass.', correct: true },
             { id: 'b', text: 'Nothing — the room is holding its RH spec, so the glass stays dry and the claim is correct.' },
             { id: 'c', text: 'The glass is fine; 60 % RH is a comfort limit and says nothing about condensation on surfaces.' },
             { id: 'd', text: 'The glass only starts sweating once the room climbs past its 60 % RH limit, so it is dry today.' }
         ],
-        explain: 'Meeting the RH spec says nothing about the glass until you back out the dew point: 82 °F (27.8 °C) at 60 % RH has a dew point near 67 °F (19.4 °C), so the 50 °F (10.0 °C) glass sits about 17 °F (9.4 °C) below it and grows water. The control target is dew point below the coldest surface in the room, with margin to spare — the lesson\'s widget opens on exactly this case and reads condensation. The fight is won at the coil, by driving leaving-air dew point well below the glass.',
+        explain: 'Meeting the RH spec says nothing about the glass until you back out the dew point: 82 °F (27.8 °C) at 60 % RH has a dew point near 67 °F (19.3 °C), so the 50 °F (10.0 °C) glass sits about 17 °F (9.3 °C) below it and grows water. The control target is dew point below the coldest surface in the room, with margin to spare — the lesson\'s widget opens on exactly this case and reads condensation. The fight is won at the coil, by driving leaving-air dew point well below the glass.',
         learnMore: { href: '/education/psychrometrics-basics.html#pool-widget', label: 'Psychrometrics Basics — Does This Air Sweat the Windows?' },
         tags: ['psychrometrics', 'dew-point', 'relative-humidity']
     }
