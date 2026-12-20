@@ -170,7 +170,7 @@ keywords: gain reset rate proportional integral derivative offset loop error
                 <span class="ps-label">Overshoot</span>
                 <span class="ps-value live" id="m2-over">—</span>
             </div>
-            <p class="ref-note compact">Offset goes to zero — but the overshoot is the new problem to watch.</p>
+            <p class="ref-note compact">Offset goes to zero — but the overshoot is the new problem to watch. Where the offset reads N/A (not applicable), the loop has not settled inside the ±2% band to stay and is still moving after the plot ends, so there is no steady state to read.</p>
         </div>
     </div>
 
@@ -221,7 +221,7 @@ keywords: gain reset rate proportional integral derivative offset loop error
                 <span class="ps-label">Settling time (±2%)</span>
                 <span class="ps-value live" id="m3-settle">—</span>
             </div>
-            <p class="ref-note compact">A little D crushes the overshoot at almost no cost; overdo it and the loop just turns sluggish. The rate slider's range scales with the loop — a useful Td grows right along with τ, so derivative has room to act on a slow process too. The reason slow HVAC loops mostly run PI is a different one: D works off the rate of change of the measurement, and on a slow, noisy sensor that's mostly amplified noise.</p>
+            <p class="ref-note compact">A little D crushes the overshoot at almost no cost; overdo it and the loop just turns sluggish. The rate slider's range scales with the loop — a useful Td grows right along with τ, so derivative has room to act on a slow process too. The reason slow HVAC loops mostly run PI is a different one: D works off the rate of change of the measurement, and on a slow, noisy sensor that's mostly amplified noise. The settling time is a time only if the loop then stays inside the ±2% band for ten more plot lengths. Failing that, it reads “&gt;” (more than the plot’s length) if the loop is inside the band through the last of those ten, and “&gt;&gt;” (much more than it, if it settles at all) if it is not.</p>
         </div>
     </div>
 
@@ -260,9 +260,9 @@ keywords: gain reset rate proportional integral derivative offset loop error
 
 {% block scripts %}
 <!-- Shared simulation core (PID_PROC, PID_DMAX, simulatePid, fmtDur, and the
-     settling-time rule pidSettleHeld, which Sim 3 shares with the tuner) plus
-     the canvas drawer and unit-aware delta formatter (drawPidChart,
-     formatPidDelta).
+     Step-from-rest read-out pidStepRead with its words pidSettleText, which
+     the mini-sims share with the tuner) plus the canvas drawer and
+     unit-aware delta formatter (drawPidChart, formatPidDelta).
      /simulators/pid-tuner.html loads the same two files, but draws its trends
      with /scripts/pid-strip.js and, with the day on, /scripts/pid-day.js.
      Classic scripts (not modules),
@@ -291,6 +291,7 @@ keywords: gain reset rate proportional integral derivative offset loop error
         };
         const MINI_KNOB = { 1: 'gain', 2: 'rep', 3: 'rate' };          // which knob each slider drives
         const miniLast  = {};                                          // last sim result per sim — for redraw on resize
+        const miniRead  = {};                                          // last pidStepRead result per sim: the offsets and Sim 3's settling words
 
         // ── Pick the process model (Fast / Medium / Slow chip) for sim n ──
         function miniSetProc(n, key, btn) {
@@ -313,6 +314,7 @@ keywords: gain reset rate proportional integral derivative offset loop error
             updateMiniSlider(n, cfg);
             const sim = simulatePid(PID_PROC[cfg.proc], cfg.gain, cfg.rep, cfg.rate);
             miniLast[n] = sim;
+            miniRead[n] = pidStepRead(sim, PID_PROC[cfg.proc], cfg.gain, cfg.rep, cfg.rate);
             drawMini(n, sim);
             showMiniMetrics(n, sim, cfg.proc);
         }
@@ -343,33 +345,34 @@ keywords: gain reset rate proportional integral derivative offset loop error
         }
 
         // ── Key-metric callouts under each chart ──
-        // The engine's ssErr is SP − PV (positive = PV settled BELOW SP).
-        // The mini-sims express the metric as an offset relative to SP
-        // (PV − SP, reading negative when the PV hangs below), so flip the
-        // sign: -sim.ssErr. The full tuner on /simulators/pid-tuner.html
-        // shows SP − PV directly: +sim.ssErr, or −sim.ssErr on its summer
-        // 2-way valve, which it shows reflected.
-        // Sim 3's settling time goes through pidSettleHeld, the tuner's rule:
-        // simulatePid's `settled` is the last entry into the band, so a loop
-        // still swinging when the window ends would otherwise print a time.
-        // The rule is called here rather than in runMini because the
-        // unitschange handler below calls this function again without
-        // re-simulating. MINI[3] holds the tuning that produced `sim`: runMini
-        // writes the slider into it just before it simulates, and the only
-        // other writer, miniSetProc, calls runMini straight after.
+        // The offsets, Sim 2's "≈ 0" and Sim 3's settling time go through
+        // pidStepRead, the tuner's Step-from-rest read-out, taken in runMini
+        // with the sim and kept in miniRead, so the unitschange handler below
+        // can call this function again without re-simulating. Its err is
+        // SP − PV at the end of its run (positive = PV rests BELOW SP); the
+        // mini-sims show the offset as PV − SP, reading negative when the PV
+        // hangs below, so they pass -err. The full tuner on
+        // /simulators/pid-tuner.html shows SP − PV directly: +err, or −err on
+        // its summer 2-way valve, which it shows reflected.
+        // Sim 1 shows that err at every position: P alone on these three
+        // loops rests short by step ÷ (1 + gain × process gain), and the
+        // engine spec pins the string to that offset at every gain, in both
+        // units. Sim 2 reads "≈ 0" where the settling time is kept, the
+        // offset where the step is at rest, and N/A otherwise; Sim 3's
+        // settling time is the read-out's words (pidSettleText).
         function showMiniMetrics(n, sim, procKey) {
             const set = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
             const fmtPct = v => v < 0.05 ? 'none' : v.toFixed(1) + ' %';
-            const fmtOffset = formatPidDelta(-sim.ssErr, sim, procKey);
+            const read = miniRead[n];
+            const fmtOffset = formatPidDelta(-read.err, sim, procKey);
             if (n === 1) {
                 set('m1-offset', fmtOffset);
             } else if (n === 2) {
-                set('m2-offset', Math.abs(sim.ssErr) < 0.02 * sim.step ? `≈ 0 ${pidUnit(procKey)}` : fmtOffset);
+                set('m2-offset', read.settle === 'time' ? `≈ 0 ${pidUnit(procKey)}` : read.atRest ? fmtOffset : 'N/A');
                 set('m2-over', fmtPct(sim.overshoot));
             } else {
                 set('m3-over', fmtPct(sim.overshoot));
-                const held = pidSettleHeld(sim, PID_PROC[procKey], MINI[3].gain, MINI[3].rep, MINI[3].rate);
-                set('m3-settle', held === null ? '> ' + fmtDur(sim.win) : fmtDur(held));
+                set('m3-settle', pidSettleText(read, sim.win));
             }
         }
 
@@ -402,7 +405,7 @@ keywords: gain reset rate proportional integral derivative offset loop error
         }));
         // Re-render the offset readouts when the global units flip. The sim
         // itself doesn't need re-running (the engine is canonical); just refresh
-        // the readout strings, which read miniLast for free.
+        // the readout strings, which read miniLast and miniRead for free.
         document.addEventListener('unitschange', () => [1, 2, 3].forEach(n => {
             if (miniLast[n]) showMiniMetrics(n, miniLast[n], MINI[n].proc);
         }));

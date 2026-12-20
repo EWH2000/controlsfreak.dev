@@ -1,6 +1,6 @@
 // ──────────────────────────────────────────────────────────────────────
 // pid-engine.js — shared PID simulation core: the step-response simulation
-// and the settling-time rule both PID pages print through, the tuner's
+// and the Step-from-rest read-out both PID pages print through, the tuner's
 // continuous stepping loop, its since-the-last-change readout, its
 // per-equipment sensor-noise table, and its per-equipment tunings and reset
 // range
@@ -19,9 +19,9 @@
 //
 // What lives here: the toy process model + the discrete-time stepping + the
 // canonical-parameter interface (gain, repeats/min, minutes), plus pieces
-// that both PID surfaces need but that don't belong on a single page: two
-// pure helpers (PID_DMAX, fmtDur) and the Step-from-rest settling rule
-// (pidSettleHeld), whose run-on past simulatePid's window steps a
+// that both PID surfaces need but that don't belong on a single page: three
+// pure helpers (PID_DMAX, fmtDur, pidSettleText) and the Step-from-rest
+// read-out (pidStepRead), whose run-on past simulatePid's window steps a
 // createPidLoop.
 // Beside simulatePid sit the pieces only the tuner
 // (simulators/pid-tuner.html) uses, that run-on aside, kept here because
@@ -175,33 +175,6 @@ function pidSettleText(read, win, spoken) {
     return (spoken ? (much ? 'much more than ' : 'more than ') : (much ? '>> ' : '> ')) + fmtDur(win);
 }
 
-// The step-from-rest settling time the tuner and PID Basics' Sim 3 may show:
-// simulatePid's `settled`, kept only if the same step, run on from rest for
-// ten more windows, stays inside the ±2 % band at every sample of that run.
-// simulatePid reports the last entry into the band, so a response still
-// swinging when its window ends would otherwise print a time. The run-on is
-// createPidLoop from rest with no noise and no load, which reproduces
-// simulatePid; 600 is simulatePid's sample count, one window, so the loop's
-// last index is that window plus ten more. Returns the time in seconds, or
-// null.
-// This checks only what it runs: with Rate above zero a swing that stays
-// inside the band through the run-on can still grow past its edge
-// afterwards, and then the time shown is one the loop does not keep. The
-// engine spec pins one such tuning. simulatePid's own return is unchanged
-// (the PID Basics mini-sims read its other figures as they come).
-function pidSettleHeld(sim, proc, Kc, rep, rate) {
-    if (sim.settled === null) return null;
-    const ext = createPidLoop(proc);
-    ext.Kc = Kc; ext.rep = rep; ext.rate = rate;
-    const band = 0.02 * Math.abs(sim.step);
-    const last = 600 + 10 * 600;
-    for (let i = 0; i <= last; i++) {
-        if (i > 600 && Math.abs(ext.pv - proc.sp) > band) return null;
-        ext.step();
-    }
-    return sim.settled;
-}
-
 // Run one step-response simulation (the PID Basics mini-sims' chart and
 // the tuner's Step-from-rest figures).
 //   proc — an entry from PID_PROC (or anything with the same shape)
@@ -350,7 +323,7 @@ function pidRandom(seed) {
 // The same plant and controller arithmetic as simulatePid, one sample at a
 // time, with state that persists: a movable setpoint, a load, and sensor
 // noise. Bound to one proc (its dt and dead-time queues depend on it); an
-// equipment change makes a new loop. The tuner runs it live; pidSettleHeld
+// equipment change makes a new loop. The tuner runs it live; pidStepRead
 // runs it from rest past simulatePid's window, on both PID pages.
 //
 //   createPidLoop(proc, { random? }) → loop

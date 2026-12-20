@@ -569,8 +569,8 @@ test('createPidSince: the since-the-last-change states', () => {
 // range (PID_RESET), worked out by one rule from that scene's model; the
 // tuner's Step-from-rest settling time goes through pidStepRead. The
 // tuner reads all of these from the engine, so these tests pin what the
-// reader is given. pid-basics.html reads only the settling rule: its Sim 3
-// prints its settling time through pidSettleHeld.
+// reader is given. pid-basics.html reads only that read-out: its three
+// mini-sims print through pidStepRead too.
 
 // The sixteen tunings, as pidPresets gives them: gain / reset (rep/min) /
 // rate (min). Decent PI is the bump-test rule fed the scene's own model;
@@ -765,14 +765,14 @@ test('simulatePid, PID_PROC and PID_DMAX are what main has', () => {
     expect(Object.keys(simulatePid(PID_PROC.med, 2, 0.5, 0)))
         .toEqual(['t', 'pv', 'sp', 'bias', 'win', 'dec', 'u', 'uEff', 'step', 'overshoot', 'ssErr', 'settled']);
     // PID Basics loads the same engine and reads none of the tuner's names
-    // but the settling rule, which its Sim 3 shares.
+    // but the Step-from-rest read-out, which its mini-sims share.
     const basics = fs.readFileSync(path.join(__dirname, '..', 'html', 'education', 'pid-basics.html'), 'utf8');
     expect(basics).not.toMatch(/\b(PID_RESET|pidStartRule|PID_PRESET_MULT|PID_GAIN_STEP|pidPresets)\b/);
-    expect(basics).toContain('pidSettleHeld(');
+    expect(basics).toContain('pidStepRead(');
 });
 
 // PID Basics' Sim 3 (gain 2, reset 4, the Rate slider live) prints its
-// settling time through pidSettleHeld. Every Rate position each chip's
+// settling time through pidStepRead. Every Rate position each chip's
 // slider can reach: the time is shown exactly where the reference keeps
 // it, and the only positions the rule withholds that simulatePid alone
 // would have shown are these on the Slow chip.
@@ -1000,7 +1000,7 @@ test('the step read-out\'s bounds: a longer run on either side of each form', ()
 // gain); at the top of the Gain slider that is still outside the band on
 // every scene, and a reference run is still outside it at its end. At Gain
 // 0 the output never moves, whatever the reset.
-test('Gain 0 or Reset 0 reads never: the closed-form rest is outside the band at the top of the other slider', () => {
+test('Gain 0 or Reset 0, with the other slider at its top, reads never; the closed-form rest there is outside the band', () => {
     test.setTimeout(60_000);
     for (const key of Object.keys(PID_PROC)) {
         const p = PID_PROC[key];
@@ -1022,7 +1022,7 @@ test('Gain 0 or Reset 0 reads never: the closed-form rest is outside the band at
 // six times as long. The sample: each scene; gain 0, 1, 2, 4, 8, 14 and 20;
 // reset 0 and 4 %, 10 %, 25 %, 50 % and 100 % of the scene's top; rate 0
 // and half the scene's top.
-test('a figure shown is the error at the end of a much longer run, in both units', () => {
+test('on a sample, a figure shown is the error at the end of a much longer run, in both units', () => {
     test.setTimeout(120_000);
     let shown = 0;
     for (const key of Object.keys(PID_PROC)) {
@@ -1046,6 +1046,30 @@ test('a figure shown is the error at the end of a much longer run, in both units
         }
     }
     expect(shown, 'the sample holds positions read at rest').toBeGreaterThan(0);
+});
+
+// PID Basics' Sim 1 (P only: reset 0, rate 0) shows pidStepRead's err as the
+// offset PV − SP. At every stop of its Gain slider on its three loops the
+// string, in either unit system, is the closed-form rest
+// −step ÷ (1 + gain × process gain).
+test('PID Basics Sim 1: pidStepRead\'s err, as PV − SP, prints the closed-form rest at every gain stop, in both units', () => {
+    test.setTimeout(60_000);
+    let stops = 0;
+    for (const key of ['fast', 'med', 'slow']) {
+        const p = PID_PROC[key], K = p.kproc * 100 / p.range;
+        for (let i = 0; i <= 200; i++) {
+            const kc = Number((i * 0.1).toFixed(1));
+            const sim = simulatePid(p, kc, 0, 0);
+            const r = pidStepRead(sim, p, kc, 0, 0);
+            const rest = -(p.sp - p.bias) / (1 + kc * K);
+            stops++;
+            for (const units of ['us', 'metric']) {
+                expect(FMT[units].formatPidDelta(-r.err, sim, key), `${key} gain ${kc} ${units}`)
+                    .toBe(FMT[units].formatPidDelta(rest, sim, key));
+            }
+        }
+    }
+    expect(stops).toBe(603);
 });
 
 // ── The four names behave as named ─────────────────────────────────────
