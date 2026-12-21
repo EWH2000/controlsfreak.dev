@@ -1009,7 +1009,7 @@ test('the notes: the night facts in About the day and the radiator line in the s
     expect(await page.locator('#pid-settings').getAttribute('open'), 'Simulator settings is closed').toBeNull();
     expect(await page.locator('#pid-season-note').evaluate(words)).toContain(
         "the radiator's loop keeps running here in summer so there is still a loop to tune. From field "
-        + 'experience, a modulating radiator valve is uncommon; read this picture as any slow loop that '
+        + "experience, a modulating radiator valve is uncommon; read the radiator's picture as any slow loop that "
         + "controls straight off zone temperature, such as a unit ventilator's valve. Each picture");
     expect(errors).toEqual([]);
 });
