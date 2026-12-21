@@ -165,17 +165,6 @@ module.exports = [
         tags: ['hydronics', 'primary-secondary']
     },
     {
-        type: 'numeric',
-        id: 'twin-t-mixed-supply-temp',
-        prompt: 'In a twin-T plant the injection pump moves 40 GPM (2.5 L/s) of 180 °F (82.2 °C) primary water into a system loop moving 200 GPM (12.6 L/s). The other 160 GPM (10.1 L/s) is system return at 140 °F (60.0 °C). What supply temperature reaches the loads, in °F?',
-        answer: 148,
-        tolerance: 1,
-        unit: '°F',
-        explain: 'Mass-balance the blend: (40 × 180 + 160 × 140) ÷ 200 = (7,200 + 22,400) ÷ 200, which gives a supply of 148 °F (64.4 °C). In SI the same blend is (2.5 × 82.2 + 10.1 × 60.0) ÷ 12.6 ≈ 64.4. Speed the injection pump up and more primary water joins the blend, so the supply climbs — which is why the injection pump is the control point.',
-        learnMore: { href: '/education/hydronic-loops.html#d3', label: 'Hydronic Loops — Primary-secondary twin-T' },
-        tags: ['hydronics', 'primary-secondary', 'injection']
-    },
-    {
         type: 'mcq',
         id: 'loads-see-mixed-temp',
         prompt: 'In a twin-T system, what water actually reaches the loads?',
@@ -186,6 +175,17 @@ module.exports = [
             { id: 'd', text: 'A blend of injected primary water and cooler system return.', correct: true }
         ],
         explain: 'The loads see the mixed temperature. Injected primary water joins the system loop at the tees and blends with cooler system return before it reaches a single load — in the lesson\'s worked example, 40 GPM of 180 °F (82.2 °C) primary meets 160 GPM of 140 °F (60.0 °C) return at the tees, and the loads get the flow-weighted average of the two, not either one. More injection puts more hot water in the blend, which is how the injection pump sets supply temperature.',
+        learnMore: { href: '/education/hydronic-loops.html#d3', label: 'Hydronic Loops — Primary-secondary twin-T' },
+        tags: ['hydronics', 'primary-secondary', 'injection']
+    },
+    {
+        type: 'numeric',
+        id: 'twin-t-mixed-supply-temp',
+        prompt: 'In a twin-T plant the injection pump moves 40 GPM (2.5 L/s) of 180 °F (82.2 °C) primary water into a system loop moving 200 GPM (12.6 L/s). The other 160 GPM (10.1 L/s) is system return at 140 °F (60.0 °C). What supply temperature reaches the loads, in °F?',
+        answer: 148,
+        tolerance: 1,
+        unit: '°F',
+        explain: 'Mass-balance the blend: (40 × 180 + 160 × 140) ÷ 200 = (7,200 + 22,400) ÷ 200, which gives a supply of 148 °F (64.4 °C). In SI the same blend is (2.5 × 82.2 + 10.1 × 60.0) ÷ 12.6 ≈ 64.4. Speed the injection pump up and more primary water joins the blend, so the supply climbs — which is why the injection pump is the control point.',
         learnMore: { href: '/education/hydronic-loops.html#d3', label: 'Hydronic Loops — Primary-secondary twin-T' },
         tags: ['hydronics', 'primary-secondary', 'injection']
     },
