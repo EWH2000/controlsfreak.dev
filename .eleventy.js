@@ -1258,7 +1258,8 @@ module.exports = function(eleventyConfig) {
     // also carries `isPartOf` pointing at the lesson's TechArticle node —
     // the reciprocal of the lesson's `hasPart`. Emitted from head.njk only
     // when nav: practice AND _data/quizzes/<page.fileSlug>.js exists, so the
-    // practice landing (which has neither) gets nothing.
+    // practice landing (which has neither) gets nothing. A True/False
+    // explanation that already opens with its verdict is published alone.
     // WHY IT EXISTS — not a Google search win. In August 2023 Google
     // restricted FAQ rich results to well-known government and health
     // sites, so this markup earns no SERP treatment on this domain. It is
@@ -1314,6 +1315,15 @@ module.exports = function(eleventyConfig) {
             answer = correct ? stripHtml(correct.text) : "";
         }
         const explanation = stripHtml(q.explain);
+        // A tf explanation that already opens with its own verdict carries
+        // the answer itself, so it is published alone: prepending the
+        // verdict printed "False. False. …" (codebase-issues #338). Only the
+        // SAME word as a whole word counts ("False.", "False —", "True,"):
+        // "Falsely" is not a verdict, and a False answer whose explanation
+        // opens "True in general, but …" keeps its "False." in front.
+        if (q.type === "tf" && new RegExp("^" + answer + "(?![\\w'\u2019-])").test(explanation)) {
+            return explanation;
+        }
         // The join is a sentence break, so it supplies only the punctuation
         // the answer is missing: a choice written as a full sentence already
         // ends in one, and an unconditional ". " published

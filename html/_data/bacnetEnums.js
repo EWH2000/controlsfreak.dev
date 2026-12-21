@@ -21,6 +21,7 @@
 // editorial. Name and desc strings render with `| safe` (they are
 // site-authored, never user input) — escape & and < by hand if a
 // future entry ever needs them.
+// Property ids 126 and 144 verified 2026-12-21 against BACpypes3 + BACnet4J.
 
 const objectTypes = [
     { id: 0, name: 'Analog Input (AI)', desc: 'A sensed analog value coming in — temperature, pressure, humidity.' },
@@ -92,7 +93,8 @@ const objectTypes = [
 
 // Ascending by id. Every id->name verified 2026-07-13 against BACpypes3
 // + BACnet4J (both independent of bacnet-stack); property-identifier
-// numbers are stable across 135 editions.
+// numbers are stable across 135 editions. Ids 126 and 144 were verified
+// 2026-12-21, against the same two.
 const propertyIds = [
     { id: 4, name: 'Active_Text', desc: "The display text for a binary object's active state." },
     { id: 11, name: 'APDU_Timeout', desc: 'Milliseconds the device waits for a reply before retrying.' },
@@ -147,8 +149,10 @@ const propertyIds = [
     { id: 120, name: 'Vendor_Identifier', desc: "The manufacturer's assigned BACnet vendor ID number." },
     { id: 121, name: 'Vendor_Name', desc: "The manufacturer's name." },
     { id: 123, name: 'Weekly_Schedule', desc: "The Schedule object's normal Monday-to-Sunday program." },
+    { id: 126, name: 'Buffer_Size', desc: 'Trend Log: the most records its buffer can hold.' },
     { id: 139, name: 'Protocol_Revision', desc: 'Which revision of ASHRAE 135 the device implements.' },
     { id: 141, name: 'Record_Count', desc: 'Trend Log: how many records the buffer holds right now.' },
+    { id: 144, name: 'Stop_When_Full', desc: 'Trend Log: what a full log does — stop logging, or carry on by overwriting its oldest record.' },
     { id: 145, name: 'Total_Record_Count', desc: 'Trend Log: how many records have ever been collected.' },
     { id: 152, name: 'Active_COV_Subscriptions', desc: 'The COV subscriptions the device is currently serving.' },
     { id: 155, name: 'Database_Revision', desc: "Bumps whenever the device's object database changes — a re-discovery cue." },
