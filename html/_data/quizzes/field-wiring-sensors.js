@@ -219,7 +219,7 @@ module.exports = [
             { id: 'd', text: 'The input needs a 4-20 mA transmitter in the circuit before it can register a contact change.' }
         ],
         explain: 'A digital input detects a circuit being completed, but it matters <em>which way the current is meant to flow</em>. A <strong>sinking</strong> input expects the field device to pull the terminal toward the common/0 V rail; a <strong>sourcing</strong> input expects it pulled toward the supply. Wire a dry contact against the input\'s expected polarity — or land the input\'s common on the wrong rail — and the contact closes but the input never sees the transition it\'s looking for. Check the controller\'s input-wiring diagram for which side the shared common belongs on; many inputs are jumper- or config-selectable.',
-        learnMore: { href: '/education/controller-wiring.html#inputs', label: 'Controller Wiring — inputs' },
+        learnMore: { href: '/education/controller-wiring.html#inputs', label: 'Controller Wiring — a binary input\'s return to COM' },
         tags: ['field-wiring-sensors', 'wiring', 'binary-input']
     },
 

@@ -74,7 +74,7 @@ module.exports = [
             { id: 'd', text: 'The CRC failed, and the high bit marks the frame as a line error.' }
         ],
         explain: 'The device <em>is</em> talking — that already rules out wiring, baud, and address-not-responding. A Modbus exception response echoes the function code with the <strong>high bit set</strong> (e.g. FC 03 → 0x83) and adds an exception code. <code>0x02</code> = <strong>illegal data address</strong>: usually an off-by-one (5-digit "40001" vs the zero-based 0x0000 on the wire) or a register simply not implemented in that map. <code>0x01</code> = illegal function, <code>0x03</code> = illegal data value. A getting-an-answer-but-it\'s-an-exception symptom points at your <em>request</em>, not the link.',
-        learnMore: { href: '/education/modbus-decoding.html', label: 'Modbus Decoding' },
+        learnMore: { href: '/education/modbus-basics.html#exceptions', label: 'Modbus Basics — Exception responses' },
         tags: ['troubleshooting', 'modbus', 'comms']
     },
 
@@ -122,7 +122,6 @@ module.exports = [
             { id: 'd', text: 'The pump is rotating backward.' }
         ],
         explain: 'Hot supply at the branch + a proven-open valve + a cold coil means water isn\'t actually <em>flowing through that coil</em>, and at a building high point the classic reason is <strong>trapped air</strong>. Air collects at system high points; an air pocket in or just upstream of the coil throttles or blocks flow even though the valve is wide open and hot water is available right there. Crack the coil\'s air vent until water comes; the heat usually returns immediately. The location (top of the building) plus "everything upstream is hot and open but the coil is cold" is what fingers air over a setpoint or pump problem.',
-        learnMore: { href: '/education/balancing.html', label: 'Hydronic Balancing' },
         tags: ['troubleshooting', 'hydronics', 'air']
     },
 
