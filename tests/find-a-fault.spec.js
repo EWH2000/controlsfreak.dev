@@ -2251,7 +2251,9 @@ test.describe('find a fault: the page, against its engine', () => {
     test('1 launched in the built page', () => {
         expect(fs.existsSync(BUILT), 'the page is built').toBe(true);
         const html = fs.readFileSync(BUILT, 'utf8');
-        expect(html, 'no noindex, in any form').not.toMatch(/<meta[^>]+name="robots"/);
+        // A robots meta matched on its attribute, whatever its quotes or
+        // spacing (codebase-issues #291).
+        expect(html, 'no noindex, in any form').not.toMatch(/<meta[^>]+name\s*=\s*["']?robots\b/i);
         expect(html).not.toContain('noindex');
         // the canonical and og:url, in the clean form
         expect(html.match(/<link rel="canonical"[^>]*>/g)).toEqual(['<link rel="canonical" href="' + CLEAN_URL + '">']);
@@ -2270,8 +2272,9 @@ test.describe('find a fault: the page, against its engine', () => {
         const desc = /^description: (.*)$/m.exec(fm[1])[1];
         expect(desc.length).toBeGreaterThanOrEqual(140);
         expect(desc.length).toBeLessThanOrEqual(160);
-        // The HIDDEN comment went with the hidden status.
-        expect(SOURCE_TEXT).not.toContain('{# HIDDEN');
+        // The HIDDEN comment went with the hidden status. Matched on the
+        // comment's opening and the word, whatever the spacing between.
+        expect(SOURCE_TEXT).not.toMatch(/\{#-?\s*HIDDEN\b/);
     });
 
     test('3 launched everywhere else', () => {
@@ -3968,7 +3971,9 @@ test.describe('find a fault: the page, against its engine', () => {
         // with nothing on either drawing moving, and a number must never
         // drive geometry again.
         expect(INLINE_SCRIPT).not.toMatch(/%\s*100\b/);
-        expect(INLINE_SCRIPT).not.toMatch(/Number\(\s*d\.id\s*\)/);
+        // Any device's id, whatever the variable is called (the script
+        // names a device `dev` as well as `d`).
+        expect(INLINE_SCRIPT).not.toMatch(/Number\(\s*\w+\.id\s*\)/);
         expect(INLINE_SCRIPT).not.toMatch(/\brun\(\s*\d{3}/);
         // As drawn: on every floor's plan the odd rooms are the north row,
         // above every even room, on both drawings.

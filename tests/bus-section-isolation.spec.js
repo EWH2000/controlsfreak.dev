@@ -2026,9 +2026,11 @@ test.describe('bus section isolation: the floor plan', () => {
         expect(await page.locator('#bsi-plan .bsi-link').evaluateAll((els) =>
             els.every((el) => el.getAttribute('aria-hidden') === 'true'))).toBe(true);
         // Out of the accessibility tree: the plan's group holds the box,
-        // the sixteen rooms and nothing a space says.
+        // the sixteen rooms and nothing a space says. The two short labels
+        // are matched without their full stop, so a label spelt out in full
+        // ("Elevator") is still caught (codebase-issues #291).
         const tree = await page.getByRole('group', { name: 'Floor plan · pick a controller' }).ariaSnapshot();
-        for (const word of ['Corridor', 'Stair', 'Elev.', 'Restrooms', 'Elec.']) expect(tree).not.toContain(word);
+        for (const word of ['Corridor', 'Stair', 'Elev', 'Restrooms', 'Elec']) expect(tree).not.toContain(word);
         expect(tree).toContain('Supervisor or router');
         // Clicking a space is not a pick.
         const before = await feedback(page).textContent();

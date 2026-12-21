@@ -193,9 +193,12 @@ test.describe('trend capacity planner: listed', () => {
         // crawl-facing address has no .html (CLAUDE.md, Conventions).
         expect(all(/<link rel="canonical" href="([^"]*)">/g)).toEqual([CLEAN_URL]);
         expect(all(/<meta property="og:url" content="([^"]*)">/g)).toEqual([CLEAN_URL]);
-        expect(html).not.toContain('name="robots"');
+        // No robots meta and no keywords meta, matched on the attribute
+        // whatever its quotes or spacing, so a change in how head.njk writes
+        // a tag cannot let one through unseen (codebase-issues #291).
+        expect(html).not.toMatch(/\bname\s*=\s*["']?robots\b/i);
         // `keywords` feeds the search index only, never a meta tag.
-        expect(html).not.toContain('name="keywords"');
+        expect(html).not.toMatch(/\bname\s*=\s*["']?keywords\b/i);
 
         const blocks = all(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g).map((s) => JSON.parse(s));
         expect(blocks.map((b) => b['@type'])).toEqual(['BreadcrumbList', 'SoftwareApplication']);

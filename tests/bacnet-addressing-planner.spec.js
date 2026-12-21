@@ -108,9 +108,12 @@ test.describe('bacnet addressing planner: listed', () => {
         // crawl-facing address has no .html (CLAUDE.md, Conventions).
         expect(all(/<link rel="canonical" href="([^"]*)">/g)).toEqual([CLEAN_URL]);
         expect(all(/<meta property="og:url" content="([^"]*)">/g)).toEqual([CLEAN_URL]);
-        expect(html).not.toContain('name="robots"');
+        // No robots meta and no keywords meta, matched on the attribute
+        // whatever its quotes or spacing, so a change in how head.njk writes
+        // a tag cannot let one through unseen (codebase-issues #291).
+        expect(html).not.toMatch(/\bname\s*=\s*["']?robots\b/i);
         // `keywords` feeds the search index only, never a meta tag.
-        expect(html).not.toContain('name="keywords"');
+        expect(html).not.toMatch(/\bname\s*=\s*["']?keywords\b/i);
 
         const blocks = all(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g).map((s) => JSON.parse(s));
         expect(blocks.map((b) => b['@type'])).toEqual(['BreadcrumbList', 'SoftwareApplication']);
@@ -384,7 +387,8 @@ test.describe('bacnet addressing planner: the page works', () => {
         const r = B.check(B.EXAMPLE);
         const summaries = r.findings.filter((f) => f.code === 'mstp-summary');
         expect(summaries.length, 'sanity: the example has MS/TP notes').toBeGreaterThan(0);
-        for (const f of summaries) expect(f.text).not.toMatch(/\bline \d/i);
+        // Any space between the word and the figure, a no-break one too.
+        for (const f of summaries) expect(f.text).not.toMatch(/\bline\s*\d/i);
         // The reading rules: a blank instance cell on the first line is a
         // device missing its instance, not a header.
         const rules = await say('.bap-input p.ref-note');
