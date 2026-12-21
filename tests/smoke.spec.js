@@ -599,7 +599,22 @@ test('practice FAQPage answers join the explanation exactly once (#254)', () => 
     const fs = require('fs');
     const path = require('path');
     const bankDir = path.join(__dirname, '..', 'html', '_data', 'quizzes');
-    const strip = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    // Mirrors stripHtml in .eleventy.js, character references included
+    // (#406): the built answer text is decoded, so a keyed choice that
+    // writes `&times;` opens it with `×`. NAMED is a copy of the build's
+    // NAMED_ENTITIES; a name added there that a keyed choice uses must be
+    // added here too, or this mirror stops matching the built text.
+    const NAMED = {
+        amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0',
+        ndash: '\u2013', mdash: '\u2014', minus: '\u2212', times: '\u00d7',
+        larr: '\u2190', rarr: '\u2192',
+    };
+    const decode = (s) => s.replace(/&(?:#([0-9]+)|#[xX]([0-9a-fA-F]+)|([A-Za-z][A-Za-z0-9]*));/g, (ref, dec, hex, name) => {
+        if (name !== undefined) return Object.prototype.hasOwnProperty.call(NAMED, name) ? NAMED[name] : ref;
+        const cp = dec !== undefined ? parseInt(dec, 10) : parseInt(hex, 16);
+        return cp > 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff) ? String.fromCodePoint(cp) : ref;
+    });
+    const strip = (s) => decode(String(s || '').replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
     const banks = fs.readdirSync(bankDir).filter(f => f.endsWith('.js')).sort();
     expect(banks.length, 'there should be quiz banks to sweep').toBeGreaterThan(0);
 
