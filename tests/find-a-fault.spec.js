@@ -5177,24 +5177,43 @@ test.describe('find a fault: the page, against its engine', () => {
             await check('every rules group open, the plan in words too');
             await nextDepot(page, shift);
             await check('the next call');
-            // A call that ends in a splice that came apart, at this width.
+            // The calls that end in a splice that came apart, at this width:
+            // each room test 37 draws one in at 1440 wide, measured the same way.
+            const cameApart = [];
             await stopBox(page, shift, findStop(shift));
             await nextDepot(page, shift);
-            await stopBox(page, shift, findStop(shift));
-            await nextDepot(page, shift);
-            await stopBox(page, shift, findStop(shift));
-            expect(plain(NT.view(shift)).reveal.break.at).not.toBeNull();
-            await check('a splice that came apart');
-            await expectSketch(page, shift, at + ', call 4');
+            for (let call = 3; call <= 6; call++) {
+                await stopBox(page, shift, findStop(shift));
+                const apart = plain(NT.view(shift)).reveal.break.at;
+                if (call === 4) await check('a splice that came apart');
+                if (apart) {
+                    cameApart.push(apart);
+                    await expectSketch(page, shift, at + ', call ' + call);
+                }
+                if (call < 6) await nextDepot(page, shift);
+            }
             // Another shift, whose third depot has replaced rooms on the
             // narrow west and east sides: the longer addresses fit there too.
-            const other = await depotCall(page, shift, 133, 3);
+            let other = await depotCall(page, shift, 133, 3);
             expect(plain(NT.view(other)).devices.filter((d) => d.ip).map((d) => d.id + ' ' + d.address))
                 .toEqual(['104 IP 10.0.4.4', '108 IP 10.0.4.8', '114 IP 10.0.4.14']);
             await check('replaced rooms on the west and east sides');
             await stopBox(page, other, findStop(other));
             await check('their sketch');
+            cameApart.push(plain(NT.view(other)).reveal.break.at);
             await expectSketch(page, other, at + ', another shift');
+            // and, once at each width (the sketch is placed the same in
+            // either theme), the third calls of the other shifts test 37
+            // picks for a splice come apart beside a heater or beside UH-2's name
+            const more = theme === 'dark' ? [75, 6, 1] : [];
+            for (const seed of more) {
+                other = await depotCall(page, other, seed, 3);
+                await stopBox(page, other, findStop(other));
+                cameApart.push(plain(NT.view(other)).reveal.break.at);
+                await expectSketch(page, other, at + ', seed ' + seed + ', call 3');
+            }
+            expect(cameApart, at + ': the rooms whose splice came apart')
+                .toEqual(['110', '101', '105', '108'].concat(more.length ? ['113', '104', '109'] : []));
             expect(problems).toEqual([]);
             expect(errors).toEqual([]);
         }
@@ -5304,14 +5323,16 @@ test.describe('find a fault: the page, against its engine', () => {
 
     test('42 Level 4: a second press on New shift made while the call opens is dropped', async ({ browser, baseURL }) => {
         test.setTimeout(180_000);
-        // A phone, its CPU slowed six times through CDP, and real taps. A
-        // press on New shift shows itself taken, and deals one frame and
-        // one task later. A second tap sent straight after the first lands
-        // in that gap, while the call is opening. The page must drop it,
-        // not deal a second shift after the first. (The deal itself is
-        // quick now: the figure a call is set against is worked out
-        // afterwards, in an idle moment, so no tap waits behind it here.
-        // The seeds are the ones whose figure took longest to work out.)
+        // A phone, its CPU slowed six times through CDP. A press on New
+        // shift shows itself taken, and deals one frame and one task later.
+        // A second real tap, sent once the first press has been taken and
+        // while the frame its deal waits on is held back by the test, lands
+        // in that gap, while the call is opening, however fast or slow the
+        // machine. The page must drop it, not deal a second shift after the
+        // first. (The deal itself is quick now: the figure a call is set
+        // against is worked out afterwards, in an idle moment, so no tap
+        // waits behind it here. The seeds are the ones whose figure took
+        // longest to work out.)
         const SLOW = [18975, 11417, 3729, 12045, 2469, 17580];
         const context = await browser.newContext({ baseURL, isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
         const page = await context.newPage();
@@ -5319,11 +5340,35 @@ test.describe('find a fault: the page, against its engine', () => {
         page.on('console', (msg) => { if (msg.type() === 'error') errors.push('console: ' + msg.text()); });
         page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
         // Spec-side only: note when each of New shift's deals starts and
-        // returns, and when each press on New shift was made.
+        // returns, and when each press on New shift was made; and a hold on
+        // frames: while it is on, a frame callback asked for waits, and the
+        // release hands each one to the browser as asked.
         await page.addInitScript(() => {
             let wrapped;
             window.__nfiDeals = [];
             window.__nfiPresses = [];
+            const raf = window.requestAnimationFrame.bind(window);
+            const caf = window.cancelAnimationFrame.bind(window);
+            let held = null;
+            let fake = 0;
+            const real = new Map();
+            window.requestAnimationFrame = (cb) => {
+                if (!held) return raf(cb);
+                fake -= 1;
+                held.set(fake, cb);
+                return fake;
+            };
+            window.cancelAnimationFrame = (id) => {
+                if (held && held.has(id)) held.delete(id);
+                else caf(real.has(id) ? real.get(id) : id);
+            };
+            window.__nfiHold = () => { held = new Map(); };
+            window.__nfiHeld = () => (held ? held.size : 0);
+            window.__nfiRelease = () => {
+                const list = held;
+                held = null;
+                list.forEach((cb, id) => real.set(id, raf(cb)));
+            };
             Object.defineProperty(window, 'NetworkTrace', {
                 configurable: true,
                 get() { return wrapped; },
@@ -5380,20 +5425,32 @@ test.describe('find a fault: the page, against its engine', () => {
         const dealt = [];
         let during = 0;
         for (let i = 0; i < 5; i++) {
+            const at = 'try ' + (i + 1);
             await seedNext(SLOW[i]);
             const before = await counts();
-            await Promise.all([tap(), tap()]);
+            // Frames held, the first tap: its press is taken (the button
+            // busy) and its deal waits on a held frame. Then the second tap,
+            // and once its press has reached the page, the release.
+            await page.evaluate(() => window.__nfiHold());
+            await tap();
+            await expect.poll(() => page.evaluate((n) => [window.__nfiPresses.length - n, window.__nfiDeals.length,
+                document.getElementById('nfi-new').getAttribute('aria-busy'), window.__nfiHeld() > 0], before.presses.length), at + ': the first press taken, its deal held')
+                .toEqual([1, before.deals.length, 'true', true]);
+            await tap();
+            await expect.poll(() => page.evaluate(() => window.__nfiPresses.length), at + ': the second press reached the page').toBe(before.presses.length + 2);
+            expect((await counts()).deals.length, at + ': no deal while the frames are held').toBe(before.deals.length);
+            await page.evaluate(() => window.__nfiRelease());
             await settled();
             const after = await counts();
             const deals = after.deals.slice(before.deals.length);
             const presses = after.presses.slice(before.presses.length);
             dealt.push(deals.length);
-            expect(deals.length, 'try ' + (i + 1) + ': shifts dealt by two presses, one straight after the other').toBe(1);
+            expect(deals.length, 'try ' + (i + 1) + ': shifts dealt by two presses, the second while the first one\'s deal waits').toBe(1);
             expect(presses, 'try ' + (i + 1) + ': both presses reached the page').toHaveLength(2);
             // not vacuous: the second press reached the page before the first one's deal was made
             if (deals.length && presses[1] >= presses[0] && presses[1] < deals[0][0]) during += 1;
         }
-        expect(dealt, 'two presses, one straight after the other, deal one shift, five times').toEqual([1, 1, 1, 1, 1]);
+        expect(dealt, 'two presses, the second while the first one\'s deal waits, deal one shift, five times').toEqual([1, 1, 1, 1, 1]);
         expect(during, 'each second press was made while the call was opening').toBe(5);
         const moved = Math.abs((await page.locator('#nfi-new').boundingBox()).y - box.y);
         expect(moved, 'the button stayed under the point tapped').toBeLessThan(1);
@@ -7063,6 +7120,153 @@ test.describe('find a fault: the page, against its engine', () => {
             }
             expect(errors).toEqual([]);
         }
+    });
+
+    // Test 36 looks for runs of the wire's order in the card, and so cannot
+    // see one box of it given away: a box's place on the wire, or which box
+    // comes next. This test holds the whole page to what the engine hands
+    // over instead. A twin page is dealt the same calls with the order of
+    // the hidden wire changed (the test, not the page, changes the shift the
+    // engine hands back), and wherever the engine's view and marks of the
+    // two are the same, so must the two pages be, every element, attribute
+    // and word in main. On the first call of other shifts, compared as it
+    // opens, no box keeps its place and no two boxes stay next to each
+    // other. On the opening shift's first call, played as test 36 plays it,
+    // the boxes keep their places where a stop, the boss's answer or the
+    // break could tell them, and every other box moves.
+    test('76 Level 4: an open call\'s page is the same for a wire dealt in another order', async ({ page }) => {
+        test.setTimeout(120_000);
+        const OTHER = [5, 150];
+        const STOPS = ['105', '116', '110'];
+        // the opening call's twin: the stops played on a copy find the
+        // boss's answer, and the places pinned are each told box's and the
+        // break's ends, with their neighbours on the wire
+        const opening = NT.newShift(DEPOT, NT.OPENING[DEPOT]);
+        const deal = plain(NT.truth(opening));
+        const probe = plain(opening);
+        STOPS.forEach((id) => NT.act(probe, id));
+        const named = plain(NT.boss(probe)).name;
+        expect(typeof named, 'sanity: the boss names a box on the opening call').toBe('string');
+        const pinned = new Set();
+        STOPS.concat([named, BOX_IDS[deal.lNode], BOX_IDS[deal.fNode]]).forEach((id) => {
+            const i = deal.W.indexOf(BOX_IDS.indexOf(id));
+            [i - 1, i, i + 1].forEach((j) => { if (j >= 0 && j < deal.W.length) pinned.add(j); });
+        });
+        const free = deal.W.map((n, i) => i).filter((i) => !pinned.has(i));
+        const twinW = deal.W.slice();
+        free.forEach((i, k) => { twinW[i] = deal.W[free[(k + 1) % free.length]]; });
+        expect(twinW.filter((n, i) => n !== deal.W[i]).length, 'sanity: the opening call\'s twin moves every box not pinned').toBe(free.length);
+        expect(free.length, 'sanity: most of the wire is free to move').toBeGreaterThan(deal.W.length / 3);
+        // the other shifts' first calls: the places taken a third at a time,
+        // so no place is kept and no two neighbours stay neighbours
+        const n = deal.W.length;
+        const third = (r) => [...Array(n).keys()].filter((k) => k % 3 === r);
+        const ORDER = third(1).reverse().concat(third(0).reverse(), third(2));
+        expect(ORDER.slice().sort((a, b) => a - b)).toEqual([...Array(n).keys()]);
+        expect(ORDER.filter((k, j) => k === j || (j > 0 && Math.abs(k - ORDER[j - 1]) === 1)), 'no place kept and no neighbours kept').toEqual([]);
+        const twins = { [NT.OPENING[DEPOT]]: twinW };
+        let prev = opening;
+        for (const seed of OTHER) {
+            prev = NT.nextShift(DEPOT, seed, prev);
+            const W = plain(NT.truth(prev)).W;
+            twins[prev.seed] = ORDER.map((k) => W[k]);
+        }
+        // the engine's own reading of the twins: the same view and marks
+        // wherever the pages are compared, and a different wire
+        const twinOf = (shift) => {
+            const t = plain(shift);
+            t.calls[0].deal.W = twins[t.seed].slice();
+            return t;
+        };
+        const sameReading = (a, b, where) => {
+            expect(JSON.stringify(NT.view(b)) === JSON.stringify(NT.view(a)), where + ': the twin\'s view is the same').toBe(true);
+            expect(JSON.stringify(NT.marks(NT.view(b))) === JSON.stringify(NT.marks(NT.view(a))), where + ': the twin\'s marks are the same').toBe(true);
+            expect(plain(NT.truth(b)).W, where + ': sanity, the twin\'s wire differs').not.toEqual(plain(NT.truth(a)).W);
+        };
+        const twinPage = await page.context().newPage();
+        await twinPage.addInitScript(([depot, byseed]) => {
+            let wrapped;
+            window.__nfiTwinned = [];
+            const twin = (s) => {
+                if (s && s.level === depot && byseed[s.seed]) {
+                    s.calls[0].deal.W = byseed[s.seed].slice();
+                    window.__nfiTwinned.push(s.seed);
+                }
+                return s;
+            };
+            Object.defineProperty(window, 'NetworkTrace', {
+                configurable: true,
+                get() { return wrapped; },
+                set(v) {
+                    wrapped = Object.assign({}, v, {
+                        newShift() { return twin(v.newShift.apply(v, arguments)); },
+                        nextShift() { return twin(v.nextShift.apply(v, arguments)); },
+                    });
+                },
+            });
+        }, [DEPOT, twins]);
+        const { errors, shift } = await openDepot(page, { width: 1440 });
+        const t = await openDepot(twinPage, { width: 1440 });
+        let real = shift;
+        let mirror = twinOf(shift);
+        // every element in main, in document order: its tag, its attributes, its words
+        const dom = (pg) => pg.evaluate(() => {
+            const out = [];
+            const walk = (el) => {
+                out.push('<' + el.tagName + ' ' + Array.from(el.attributes).map((a) => a.name + '=' + a.value).sort().join(' ') + '>');
+                for (const c of el.childNodes) {
+                    if (c.nodeType === 1) walk(c);
+                    else if (c.nodeType === 3) out.push('#' + c.textContent);
+                }
+            };
+            walk(document.querySelector('main'));
+            return out;
+        });
+        let compared = 0;
+        const same = async (where) => {
+            sameReading(real, mirror, where);
+            await expect(twinPage.locator('#nfi-result')).toHaveText(await page.locator('#nfi-result').textContent());
+            const [a, b] = [await dom(page), await dom(twinPage)];
+            const at = a.findIndex((x, i) => x !== b[i]);
+            expect(at === -1 ? null : [at, a[at], b[at]], where + ': the first difference between the two pages').toBeNull();
+            expect(b.length, where).toBe(a.length);
+            compared += 1;
+        };
+        const both = async (fn) => { await fn(page); await fn(twinPage); };
+        await same('the opening call');
+        for (const id of STOPS) {
+            await stopBox(page, shift, id);
+            NT.act(mirror, id);
+            await both((pg) => pg.locator(boxSel(id)).click());
+            await twinPage.locator('#nfi-act').click();
+            await same('after a stop at ' + id);
+            if (id === '116') {
+                await both((pg) => pg.locator(boxSel('AH-3')).click());
+                await same('after a pick');
+            }
+        }
+        expect((await callBoss(page, shift)).name).toBe(named);
+        NT.boss(mirror);
+        await twinPage.locator('#nfi-boss').click();
+        await same('after a call to the boss');
+        await both((pg) => pg.locator('#nfi-chip-off').click());
+        await same('with the chip off');
+        await both((pg) => pg.locator('#nfi-chip-off').click());
+        // other shifts, each compared as its first call opens
+        for (const seed of OTHER) {
+            real = await newDepotShift(page, real, seed);
+            await twinPage.evaluate((x) => { Math.random = () => x; }, (seed + 0.5) / 4294967296);
+            await twinPage.locator('#nfi-new').click();
+            await expect(twinPage.locator('#nfi-job-text')).toHaveText(NT.view(real).jobText);
+            await expect(twinPage.locator('#nfi-new')).not.toHaveAttribute('aria-busy', 'true');
+            mirror = twinOf(real);
+            await same('seed ' + seed + ', as its first call opens');
+        }
+        expect(compared, 'sanity: the pages were compared at each step').toBe(STOPS.length + 4 + OTHER.length);
+        expect(await twinPage.evaluate(() => window.__nfiTwinned), 'sanity: the twin page was dealt each twin wire')
+            .toEqual([NT.OPENING[DEPOT]].concat(OTHER));
+        expect(errors).toEqual([]);
+        expect(t.errors).toEqual([]);
     });
 });
 

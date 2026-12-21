@@ -1271,7 +1271,9 @@ test.describe('network-trace engine', () => {
     // to the boss after its first stop, and closed; the view, every result
     // of a stop and of a call, marks(view) and settle() on the open call
     // looked at as they come. Views after a miss at every box, seeds 1 to
-    // 8. Scribbling on what is handed out, seeds 1 to 3.
+    // 8, and on those seeds each call that replaced a room beside a twin
+    // whose hidden flags are turned over. Scribbling on what is handed
+    // out, seeds 1 to 3.
     test('3: the view hides the deal while a call is open, and reveals it once closed', () => {
         test.setTimeout(60_000);
         const c = checker();
@@ -1366,11 +1368,61 @@ test.describe('network-trace engine', () => {
                 });
             });
         }
+        // Hidden by value as well as by key: whatever an open call shows
+        // must not depend on what the player cannot know yet. Each call of
+        // seeds 1 to 8 that replaced a room is played beside a twin, the
+        // same deal with every replaced room's hidden flag turned over
+        // (truth() hands out a copy, so the twin is a deal of its own and
+        // no shift is touched). Both are stopped in step at the trunk boxes
+        // in the plan's order up to the find, a boss who draws called after
+        // each stop, and every view, line and drawing must match. What
+        // reads the flag by rule is left out: a stop AT a replaced room (it
+        // shows nothing where the splice is hidden), what a boss who names
+        // would name (he skips a hidden splice), and the view's
+        // boss.nowhere, which says before the press that he has nobody
+        // left to name, an answer he gives free. The stop at a replaced
+        // room is the probe that the twin is read at all: one twin of the
+        // pair shows nothing there and the other does not.
+        let twinned = 0; let probes = 0;
+        for (let seed = 1; seed <= 8; seed++) {
+            dealsOf(seed).forEach((deal, ci) => {
+                const rooms = Object.keys(deal.ip).map(Number);
+                if (!rooms.length) return;
+                const turned = plain(deal);
+                rooms.forEach((n) => { turned.ip[n].hidden = !turned.ip[n].hidden; });
+                const where = 'seed ' + seed + ' call ' + (ci + 1);
+                rooms.forEach((n) => {
+                    const codes = [deal, turned].map((d) => NT.act(oneCall(seed, d, ci, null), idOf(n)).code);
+                    c.check(codes.filter((x) => x === 'nothing').length === 1, () => where + ': ' + idOf(n) + ' reads ' + codes.join(' and ') + ' with its flag either way');
+                    probes++;
+                });
+                twinned++;
+                const a = oneCall(seed, deal, ci, null);
+                const b = oneCall(seed, turned, ci, null);
+                const knows = NT.view(a).boss.knows;
+                const same = (x, y, what) => c.check(canon(x) === canon(y), () => where + ': ' + what + ' changes with the hidden flags');
+                same(NT.view(a), NT.view(b), 'the view at open');
+                for (const id of SPEC_IDS) {
+                    if (deal.ip[LIST_INDEX[id]]) continue;
+                    const r = NT.act(a, id);
+                    same(r, NT.act(b, id), 'the line at ' + id);
+                    if (r.code === 'found') break;
+                    const va = plain(NT.view(a)); const vb = plain(NT.view(b));
+                    if (!knows) { delete va.boss.nowhere; delete vb.boss.nowhere; }
+                    same(va, vb, 'the view after a stop at ' + id);
+                    if (knows) same(NT.boss(a), NT.boss(b), 'the boss\'s drawing after a stop at ' + id);
+                }
+            });
+        }
         expect(opens).toBe(60 * 6);
         expect(closes).toBe(60 * 6);
         // the FOLLOWER finds on its first stop on many calls; a call to the boss comes on the rest
         expect(bossCalls).toBeGreaterThan(100);
         expect(misses).toBeGreaterThan(8 * 6 * 18);
+        // calls 3 to 6 always replace a room (the ladder), so every seed
+        // gives four twins at least, each with a probe
+        expect(twinned).toBeGreaterThanOrEqual(8 * 4);
+        expect(probes).toBeGreaterThanOrEqual(twinned);
         finish(c);
 
         // Nothing handed out reaches back into the shift: scribble on every
