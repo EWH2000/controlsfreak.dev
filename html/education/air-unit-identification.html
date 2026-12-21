@@ -5,7 +5,7 @@ canonical: https://controlsfreak.dev/education/air-unit-identification.html
 nav: education
 category: forced-air
 pairedQuiz: https://controlsfreak.dev/practice/air-unit-identification.html
-keywords: rtu ahu mau doas makeup air unit heat pump split system fan coil nameplate mechanical schedule tag tonnage model number identify what is this unit
+keywords: rtu ahu mau doas makeup air unit heat pump split system fan coil nameplate mechanical schedule tag tonnage model number identify what is this unit panel door notes hieroglyphics
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
@@ -411,6 +411,10 @@ keywords: rtu ahu mau doas makeup air unit heat pump split system fan coil namep
 
             <p>
                 Guardrails, because an override is still an override. First, confirm the season really is asleep: plenty of buildings run hot water all summer for reheat and dehumidification, so check that the plant is off and the loop cold before trusting a heating command to be harmless. Command a specific output, not a demand — on a packaged unit a first-stage "cooling call" isn't one output, it's a sequence, and an integrated <button type="button" data-gloss="economizer">economizer</button> answers it by opening the outside-air damper. Keep it brief and keep it boring — a valve stroke held for seconds, not an experiment left running over lunch. Stay away from anything that can't tolerate even a harmless-looking nudge: life-safety systems, lab and pressure-critical spaces, and any freeze-risk path — an outside-air damper in January is not a diagnostic tool, and it will happily volunteer for the job if you command "cooling" instead of a valve. Tell the operator what you're doing before you do it. And release everything you touched, then watch it actually return to auto — <strong>an override left behind is a lie you added to the pile</strong>, and the next tech will be auditing you.
+            </p>
+
+            <p>
+                Earlier techs leave paper of their own. When the question is what this equipment is and what serves what, the first place to look for that paper is the inside of the control panel's door, at the panel hieroglyphics written there: an address, which network port or trunk serves which part of the building, a date. Formal information outranks them when it exists; with nothing else to go on, those markings earn a good deal of trust. The main way they go wrong is an upgrade after which nobody crossed out or changed the old note. Use what you already know to judge whether a note is accurate.
             </p>
 
             <!-- ───────────────── 5 · Lineup-walker widget ───────────────── -->
