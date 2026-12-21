@@ -16968,6 +16968,9 @@ a must-fix):
   hidden; since the launch the shared sweep loads it too. The page
   spec's contrast test covers text inside `#bsi-game` only; non-text
   marks are not measured.
+  *(2026-12-21, PR #778: the page spec now also measures the marks a
+  player reads off the plan, in both themes, and holds them to 3:1 where
+  they lie on a floor. What that sweep does not see is in #414.)*
 - The controller's MAC line and status word are 0.62rem. Legibility on
   a phone is the owner's eye. At launch he said "it fits good on a
   phone"; he was not asked about the size of the type.
@@ -17038,6 +17041,11 @@ a must-fix):
   *(The focus ring: fixed 2026-12-20, PR #750; at phone width it is
   drawn over the trunk line. The other points of this bullet are
   unchanged.)*
+  *(2026-12-21, PR #778: `tests/bus-section-isolation.spec.js` now names
+  the trunk line and the break's cross as under 3:1 where they cross a
+  partition, and does not hold those points. It names a third kind that
+  this bullet does not have: the split mark's edge is under 3:1 over a
+  partition too. The page is unchanged.)*
 - From the floor plan, the styles and their tests: the narrow plan is
   the default and the wide plan overrides it above 700px, so four
   reset rules undo the narrow per-room rules at wide widths. A test
@@ -17878,6 +17886,20 @@ Open, LOW.
   for line, with no literal sentence to anchor some of the
   families. A later part of the game should close these before it
   leans on them.
+  *(2026-12-21, PR #778: the page spec is now
+  `tests/find-a-fault.spec.js`. Closed in this change: the wiring a
+  building drawing shows is compared with the engine's run at Levels 1,
+  2 and 3; the device buttons are measured against their boxes at phone
+  width as well, and the bands of All floors at both widths; the
+  contrast check runs at phone width too, in both themes, and reads the
+  drawings' other words; the bare-global check finds a top-level
+  `const`, `let` or `class`; and stop lines of the kinds the spec did
+  not spell out whole are pinned word for word. Closed by earlier
+  commits, before this change: the riser notes are compared with the
+  engine's `notes()`, at Level 1 with one drawing on offer, and "Click"
+  against "Tap" is pinned in the hint. Left: the touch test checks
+  height only, since the page's touch floor promises a height and no
+  width. #414 has what the builder and the reviewers noted.)*
 - **Smaller things the blind reviewers of PR #698 found in the
   game, left for the next part.** A stop that misses at a trunk's
   first controller names the router on one side without saying live
@@ -21344,5 +21366,88 @@ They saw these and changed none of them.
   changes length with the time elapsed, which at phone width could in
   principle change a wrap. That is timing and not noise. The second
   agent noted it and did not pursue it.
+
+Open, each LOW.
+
+### 414. Notes from the build and the blind reviews of the fifteenth wave, collected *(noticed 2026-12-21 by the builder, the fixer and the reviewers of PR #778; each LOW)*
+
+Collected from the notes of the builder, the fixer and the reviewers of
+PR #778, which changed three spec files and no page. Two bullets are
+defects of a page that the new tests showed; both pages' look is signed
+off, so they are logged here and nothing was changed. The rest are
+limits of the new tests.
+
+- **Find a Fault, light theme, desktop width: two headings under the
+  text floor.** On the All floors drawing the open floor's highlight
+  (`.nfi-cur-bg`, filled `var(--blue-dim)`) is drawn under that floor's
+  heading row, and the "Core" and "East wing" headings on it
+  (`.nfi-t-hd2`, filled `var(--text-dim)`) are under 4.5:1. The
+  builder's new check of the drawings' words found it.
+  `tests/find-a-fault.spec.js` test 25 names those two headings and does
+  not hold them, and fails if that set changes. The page is unchanged:
+  the page's look is signed off, and the shared contrast sweep leaves
+  SVG text out by design.
+- **Bus Section Isolation: the split mark over a partition.** Where the
+  split mark's edge crosses a partition it is drawn on the wall's own
+  ink and is under 3:1, as the trunk line and the break's cross are
+  (#345). The builder's new mark tests found it; they name the three
+  kinds and hold none of them over a wall. The page is unchanged.
+- **What the two new sweeps do not see.** A CSS `filter` on a mark; a
+  stroke drawn over an SVG word's glyphs; a filled rect drawn after a
+  word; a `url()` pattern fill; a box-shadow list past its first colour;
+  and any state outside the two walks. A reviewer tried the first two
+  with temporary edits and the tests still passed; the rest it read from
+  the code.
+- **Two more limits of the new sweeps.** In the bus spec a point on a
+  dashed or dotted border's gap, or on a door strip, counts as wall, so
+  it is never held. In the Find a Fault spec a drawing word's backdrop
+  is built from the filled rects drawn before it, read at three points
+  along each run of ink, so a word laid over a line is measured against
+  what lies under the line. The builder noted both, and a reviewer the
+  second.
+- **The bus game's mark tests run at one width.** Both run at 1280px.
+  The plan at phone width, where the lanes, links and marks sit on
+  another grid, is not swept for marks. Two reviewers noted it.
+- **One END in the desktop walk.** The states
+  `tests/find-a-fault.spec.js` test 25 visits draw only Trunk A's END. A
+  change to Trunk C's END ink was seen by test 75, at phone width, and
+  not by test 25. Two reviewers noted it.
+- **Backdrops that are read more simply than the ink.** In the bus spec,
+  a wall's colour is read from a room's top border only, and the
+  backdrop for the split mark on its own fill is built from that fill at
+  full strength. In the Find a Fault spec's older arm, the box and wash
+  under a device's id and tag take their own fill-opacity and no
+  parent's opacity. Wall points are not held.
+- **The key-only global check in four other engine specs.**
+  `tests/network-trace-engine.spec.js`,
+  `tests/bus-isolation-engine.spec.js`,
+  `tests/trend-capacity-engine.spec.js` and
+  `tests/bacnet-addressing-engine.spec.js` still check `Object.keys` of
+  the context only, which a top-level `const`, `let` or `class` gets
+  past. The builder noted that the new probe in
+  `tests/network-isolation-engine.spec.js` would carry over to each. One
+  limit of that probe: an engine that shadowed `Object` or `globalThis`
+  itself would make it throw where it should list the name.
+- **The riser notes at Levels 2 and 3.** They are compared with the
+  engine's `notes()` at Level 1 with one drawing on offer. With four
+  drawings on offer they are never compared. The builder noted it.
+- **"Click" and "Tap" on the building levels.** The two literal pins are
+  on Level 4's hint. The hints of Levels 1 to 3 are checked against a
+  verb the spec works out from the page's own media queries.
+- **Test 73's two edges.** Reversing the order of a drawn line's points
+  gives the same picture and would fail it. A controller whose dot stops
+  being drawn drops out of what the test expects, which its comment
+  says. One reviewer noted both.
+- **A comment that says less than the code.** The bus spec's comment
+  says a border or an inset shadow is measured "from the mark itself".
+  The mark tile, the key's split mark and the pressed job's frame are
+  also measured against the parent's backdrop. Two reviewers noted it.
+- **The walk's states moved, and one test reads while the card fades
+  in.** The shared walk gained Floor 3 after the find, so the state
+  "after a wrong name" is now measured with the level drawing on Floor 3
+  where it was on Floor 1; no assertion was loosened. Test 74 can read
+  geometry while the card's fade-in still runs; within one read both of
+  its measures follow the same transform, so a reviewer judged it
+  deterministic.
 
 Open, each LOW.

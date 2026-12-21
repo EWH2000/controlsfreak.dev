@@ -4635,6 +4635,16 @@ saw these and changed none of them.
   keyed choice on his board, not these definitions. Nobody checked the
   definitions against a standard in this change; that check comes before
   any rewording.
+  *(2026-12-21, PR #777: the definitions were then checked. The
+  published contents list of IEC 61131-2, and makers that follow it,
+  attach the two names the other way round from this explanation; other
+  makers label the two kinds as it did. The standard's own definitions
+  were not opened. On the owner's word (rulings section 78) the
+  explanation no longer says which kind is which. Left, as a note of
+  both readers of that change: the new sentence says "common/0 V" where
+  the old one said "the common/0 V rail", and, two sentences on, the
+  same explanation uses "the input's common" for a terminal that can sit
+  on either rail.)*
 - **`coil-selection.html`:
   "a 180/150 spread a condensing boiler is perfectly happy to run".**
   The builder notes that a 150 °F return is above the range
