@@ -114,7 +114,7 @@ const SEED = {
 };
 
 // Per-log buffers only: the interval cannot help a change-of-value log.
-const COV_NOTE = 'No logging interval changes a change-of-value log, so those logs fall short at any interval; ' +
+const COV_NOTE = 'In this tool, no logging interval changes a change-of-value log, so those logs fall short at any interval; ' +
     'the capacity needed above holds them.';
 
 // Every output, as the reader sees it. A hidden row reads as null.
@@ -468,6 +468,12 @@ test.describe('trend capacity planner: the arithmetic on screen (worked by hand)
         expect(s.daysInterval).toBe('30.0 days');
         expect(s.verdict).toBe('Holds the target of 30 days.');
         expect(s.verdictClass).toBe('status-pill ok');
+        // A target in hundredths: 2,876 ÷ 96 = 29.958 holds 29.95, and the
+        // row shows it to the target's places, not as 29.9 below it.
+        await set(page, { capacity: 2876, targetDays: 29.95 });
+        s = await screen(page);
+        expect(s.daysInterval).toBe('29.95 days');
+        expect(s.verdict).toBe('Holds the target of 29.95 days.');
     });
 });
 

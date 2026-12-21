@@ -42,7 +42,7 @@ module.exports = [
             { id: 'c', text: 'two bytes — the 16-bit network number of its bus' },
             { id: 'd', text: 'the 22-bit device instance, 0 to 4,194,302' }
         ],
-        explain: 'An MS/TP MAC is one byte: the device\'s RS-485 station address, in the range 0–127. A BACnet/IP MAC, by contrast, is six bytes (four of IPv4 address plus two of UDP port). Both are <em>data-link</em> addresses — the network number and device instance live at higher layers.',
+        explain: 'An MS/TP MAC is one byte: the device\'s RS-485 station address, in the range 0–127 for a master (a device that passes the token). A BACnet/IP MAC, by contrast, is six bytes (four of IPv4 address plus two of UDP port). Both are <em>data-link</em> addresses — the network number and device instance live at higher layers.',
         learnMore: { href: '/education/bacnet-networking.html#three-addresses', label: 'BACnet Networking — Three addresses, one device' },
         tags: ['bacnet', 'mstp', 'addressing']
     },

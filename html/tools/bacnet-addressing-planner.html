@@ -33,6 +33,12 @@ keywords: duplicate device instance device id conflict mac address collision net
 
         .bap-verdict[hidden] { display: none; }
 
+        /* Download CSV and Copy table are disabled while the box holds no
+           device rows; dimmed the way the DDC workbench pages dim theirs,
+           and with no hover colour, since a click does nothing. */
+        .bap-export .copy-btn[disabled] { opacity: 0.55; cursor: not-allowed; }
+        .bap-export .copy-btn[disabled]:hover { border-color: var(--border); color: var(--text-dim); }
+
         /* Findings: one line each, the severity said in a word. The colour
            on the word and the left rule repeat what the word says; nothing
            is carried by colour alone. Ink tokens only (-ink / --red-text),
@@ -387,6 +393,9 @@ keywords: duplicate device instance device id conflict mac address collision net
         function render() {
             updatePrintHead();
             const report = BacnetAddressing.check(listEl.value);
+            // Nothing to save or copy while no device row is in the box.
+            csvBtn.disabled = report.empty;
+            copyBtn.disabled = report.empty;
             if (report.empty) { mute(); return; }
 
             setValue(countEl, String(report.devices.length));

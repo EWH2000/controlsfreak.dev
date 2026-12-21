@@ -63,8 +63,8 @@
 //                         status: 'OK' or 'Error: …; Warning: …' }
 //                     `cells` are the four cells as entered (trimmed;
 //                     a missing cell is ''). `line` is 1-based and counts
-//                     every line of the text, blank ones included, so it
-//                     matches what the reader sees in the box.
+//                     the lines as typed, blank ones included; a line the
+//                     box wraps on screen is still one line.
 //         findings    [{ severity, code, lines: [n…], text }], errors
 //                     first, then warnings, then notes; within a
 //                     severity, by first line. `code` is one of CODES.
@@ -82,7 +82,9 @@
 //       The reading step on its own. rows: [{ line, cells, extra }] where
 //       `cells` always has four entries and `extra` counts the NON-EMPTY
 //       cells past the fourth (an empty one, such as the trailing tab of
-//       a spreadsheet paste or a trailing comma, is not counted).
+//       a spreadsheet paste or a trailing comma, is not counted); in this
+//       tool's own export, the cells past its Status column (READING
+//       RULES).
 //   BacnetAddressing.readInstance(cell) / readNetwork(cell) / readMac(cell)
 //       Classify one cell: { state, value, … }. See each function.
 //   BacnetAddressing.toCsv(report) → string
@@ -142,13 +144,13 @@
 //   - Lines split on CRLF, CR or LF. A line break always ends a row,
 //     even inside quotes (a device list has no multi-line cells; an
 //     unclosed quote runs to the end of its line).
-//   - The delimiter is chosen once per text: tab if any line has a tab
-//     outside quotes (a spreadsheet paste); otherwise comma or semicolon,
-//     whichever splits more lines into a four-cell row (then whichever
-//     appears on more lines; a tie goes to comma). A line is a four-cell
-//     row when it has four cells or more and nothing in the cells past
-//     the fourth, so a delimiter closing each line does not count
-//     against it.
+//   - The delimiter is chosen once per text (for this tool's own export,
+//     see the last rule): tab if any line has a tab outside quotes (a
+//     spreadsheet paste); otherwise comma or semicolon, whichever splits
+//     more lines into a four-cell row (then whichever appears on more
+//     lines; a tie goes to comma). A line is a four-cell row when it has
+//     four cells or more and nothing in the cells past the fourth, so a
+//     delimiter closing each line does not count against it.
 //   - A field that opens with a double quote is a quoted field: the
 //     delimiter inside it is text and "" is one quote.
 //   - A line whose cells are all blank is skipped (a spreadsheet's empty
@@ -157,6 +159,16 @@
 //     instance cell is not blank and is not a number. The report says so
 //     in a note, quoting that cell, because a typo in a first device row
 //     can look the same.
+//   - A list whose first non-blank line is CSV_HEADER, split by tab or
+//     by comma, is this tool's own export (toTsv, toCsv) pasted back, and
+//     reads as the same devices: that line sets the delimiter and is the
+//     header row, the Line and Status columns are not read, and the
+//     quote the formula guard put before a leading = + - or @ comes off.
+//     Every row of such a list is read in the export's columns. From the
+//     copied table, a cell that held a tab, CR or LF (each made a space)
+//     or that opens with a double quote does not come back as entered;
+//     from either export, nor does one entered with a quote already
+//     before a leading = + - or @, which loses it.
 // ──────────────────────────────────────────────────────────────────────
 
 'use strict';
@@ -307,30 +319,53 @@ const BacnetAddressing = (function () {
     // not skipped as a header.
     const NUMBERISH = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
 
+    // This tool's own export opens with CSV_HEADER (see READING RULES):
+    // the delimiter that splits a line into exactly that, or null.
+    function exportDelimiter(raw) {
+        for (const name of ['tab', 'comma']) {
+            const cells = splitCells(raw, DELIMS[name]);
+            if (cells.length === CSV_HEADER.length && cells.every((c, k) => c === CSV_HEADER[k])) return name;
+        }
+        return null;
+    }
+
+    // Undo guardFormula: the quote it put before a leading = + - or @.
+    function unguard(cell) {
+        return cell.replace(/^'(?=[=+\-@])/, '');
+    }
+
     function parse(text) {
         const lines = splitLines(text);
         const filled = [];
         lines.forEach((raw, i) => {
             if (raw.trim() !== '') filled.push({ line: i + 1, raw });
         });
-        const delimiter = detectDelimiter(filled.map((f) => f.raw));
+        const exported = filled.length ? exportDelimiter(filled[0].raw) : null;
+        const delimiter = exported || detectDelimiter(filled.map((f) => f.raw));
         const delim = delimiter === null ? null : DELIMS[delimiter];
+        // In an export the four cells follow its Line column, and only the
+        // cells past its Status column are extra.
+        const first = exported ? 1 : 0;
+        const past = exported ? CSV_HEADER.length : 4;
         const rows = [];
         let header = null;
         for (const f of filled) {
             const all = splitCells(f.raw, delim);
             if (all.every((c) => c === '')) continue;
             if (rows.length === 0 && header === null) {
-                const inst = all.length > 1 ? all[1] : '';
+                const inst = all.length > first + 1 ? all[first + 1] : '';
                 if (inst !== '' && !NUMBERISH.test(inst)) {
                     header = { line: f.line, cell: inst };
                     continue;
                 }
             }
-            const cells = [0, 1, 2, 3].map((k) => (k < all.length ? all[k] : ''));
+            const cells = [0, 1, 2, 3].map((k) => {
+                const c = first + k < all.length ? all[first + k] : '';
+                return exported ? unguard(c) : c;
+            });
             // Only a cell with something in it counts: a trailing delimiter
             // (a spreadsheet's trailing tab, a trailing comma) is not data.
-            const extra = all.slice(4).filter((c) => c !== '').length;
+            const extra = all.slice(past).filter((c) => c !== '').length;
             rows.push({ line: f.line, cells, extra });
         }
         return { delimiter, header, rows };
@@ -427,7 +462,7 @@ const BacnetAddressing = (function () {
                 code: 'header-skipped',
                 lines: [parsed.header.line],
                 text: 'Line ' + parsed.header.line + ' was read as a header row and skipped: its device ' +
-                    'instance cell, “' + parsed.header.cell + '”, is not a number.',
+                    'instance cell, “' + parsed.header.cell + '”, is not written as a whole number in plain digits.',
             });
         }
 

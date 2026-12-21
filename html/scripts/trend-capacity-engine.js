@@ -109,7 +109,9 @@
 //       formula                the .result-formula line: the arithmetic
 //                              with the reader's own numbers, exact
 //                              operands throughout, '=' for an exact
-//                              result and '≈' for a rounded one
+//                              result and '≈' for a rounded one; a
+//                              shortest interval worked out under one
+//                              second is said in words instead
 //     }
 //
 //   Formatting (pure, 'en-US' grouping so Node and Chromium agree):
@@ -118,17 +120,32 @@
 //   formatExact(x)      the shortest round-trip form of x, grouped —
 //                       how the page echoes a number the reader typed
 //   floorTenths(x)      ⌊10x⌋ as an integer, after float-noise cleanup
-//   formatDays(d)       '10.4 days', rounded DOWN to a tenth; under two
-//                       days also '(33.3 hours)', likewise rounded down
+//   formatDays(d, target)
+//                       '10.4 days', rounded DOWN to a tenth; under two
+//                       days also '(33.3 hours)', likewise rounded down.
+//                       Given the target, it rounds down to as many
+//                       decimal places as the target is written with
+//                       when that is more than one, up to MAX_PLACES:
+//                       '29.95 days' against a 29.95-day target; fewer
+//                       for a figure that would overflow at that many
 //   formatDuration(s)   whole seconds as '43 min 12 s' (d / h / min / s,
 //                       zero parts omitted)
 //
 // ── ROUNDING, AND WHY IT GOES THE WAY IT DOES ───────────────────────
 // The verdict is decided on UNROUNDED values. Days and hours on screen
 // are rounded DOWN, so a log that falls short can never be displayed as
-// the target figure: ⌊10d⌋/10 ≤ d < target. What would meet the target
-// is rounded UP (capacity to a whole record, interval to a whole
-// second), so the figure shown always does meet it.
+// the target figure: the figure shown is at most d, and d < target. To a
+// tenth that is ⌊10d⌋/10 ≤ d < target. They are rounded to the
+// target's own decimal places when it has more than one (up to
+// MAX_PLACES, fewer for a figure that would overflow at that many), so
+// a log that holds a target written to that many places is not
+// displayed below it either, unless it is short of it by no more
+// than the verdict's float-noise tolerance (EPS, below): 29.958 days
+// against a 29.95-day target reads 29.95, where a tenth would read 29.9.
+// A target written to more places than MAX_PLACES can still sit above
+// the figure shown. What would meet the target is rounded UP (capacity
+// to a whole record, interval to a whole second), so the figure shown
+// always does meet it.
 // One concession to binary floating point: 0.7 changes an hour should
 // be 0.7 × 24 = 16.8 records a day, but comes out 16.799999999999997,
 // so 30 days of it is 503.9999999999999 where 504 is meant. Every
@@ -145,9 +162,10 @@
 // capacity needed to the nearest record, down included, instead of up
 // (codebase-issues #350). For a figure so large that float noise itself
 // is more than a thousandth, a whole answer that should come out exact
-// may come out one higher, and a days figure a tenth lower: both the
-// safe direction. The verdict keeps the relative tolerance, so it can
-// call a capacity one record under the capacity needed enough.
+// may come out one higher, and a days figure one step lower in its last
+// place: both the safe direction. The verdict keeps the relative
+// tolerance, so it can call a capacity one record under the capacity
+// needed enough.
 // ──────────────────────────────────────────────────────────────────────
 
 'use strict';
@@ -165,6 +183,8 @@ const TrendCapacity = (function () {
     ]);
     const EPS = 1e-9;
     const SNAP_MAX = 1e-3;
+    // The most decimal places a days or hours figure is shown to.
+    const MAX_PLACES = 3;
     const TOO_LARGE = 'The figures are too large to work out.';
     // What TOO_LARGE's "Check the …" calls each input, after its label.
     const FIELD_NAMES = Object.freeze({
@@ -182,14 +202,32 @@ const TrendCapacity = (function () {
         return a >= b || (b - a) <= EPS * Math.max(1, Math.abs(b));
     }
     function ceilWhole(x) { return Math.ceil(snap(x)); }
-    function floorTenths(x) { return Math.floor(snap(x * 10)); }
+    // ⌊x × 10^places⌋ as an integer, after float-noise cleanup.
+    function floorPlaces(x, places) { return Math.floor(snap(x * Math.pow(10, places))); }
+    function floorTenths(x) { return floorPlaces(x, 1); }
+    // How many decimal places a days figure takes beside this target: as
+    // many as the target is written with, at least one, at most
+    // MAX_PLACES. A target String() writes in exponent form (under a
+    // millionth of a day, or 1e21 and up) takes one.
+    function placesFor(target, d) {
+        const s = String(target);
+        const dot = s.indexOf('.');
+        let k = (dot === -1 || /e/i.test(s)) ? 1 : Math.min(MAX_PLACES, Math.max(1, s.length - dot - 1));
+        // Fewer places where d × 10^k would overflow.
+        while (k > 1 && !isFinite(d * Math.pow(10, k))) k -= 1;
+        return k;
+    }
 
     // ── Formatting ───────────────────────────────────────────────────
     // Built once: a fresh toLocaleString() per figure builds a formatter
     // per call, which is what an input event re-paints a dozen times.
     const NF_2DP = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
     const NF_2SIG = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 2 });
-    const NF_1DP = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    // NF_PLACES[k]: exactly k decimal places, for k from 1 to MAX_PLACES.
+    const NF_PLACES = {};
+    for (let k = 1; k <= MAX_PLACES; k += 1) {
+        NF_PLACES[k] = new Intl.NumberFormat('en-US', { minimumFractionDigits: k, maximumFractionDigits: k });
+    }
     function formatNumber(x) {
         if (x !== 0 && Math.abs(x) < 0.01) return NF_2SIG.format(x);
         return NF_2DP.format(x);
@@ -207,13 +245,18 @@ const TrendCapacity = (function () {
         const frac = dot === -1 ? '' : body.slice(dot);
         return (neg ? '-' : '') + group(intPart) + frac;
     }
-    function tenthsText(t) { return NF_1DP.format(t / 10); }
-    function formatDays(d) {
-        const t = floorTenths(d);
-        const daysPart = t > 0 ? tenthsText(t) + ' days' : 'under 0.1 days';
+    // Days, and hours under two days, rounded down to
+    // placesFor(target, d) places; to a tenth when no target is given.
+    function formatDays(d, target) {
+        const k = target === undefined ? 1 : placesFor(target, d);
+        const step = Math.pow(10, k);
+        const text = (n) => NF_PLACES[k].format(n / step);
+        const under = 'under ' + text(1);
+        const t = floorPlaces(d, k);
+        const daysPart = (t > 0 ? text(t) : under) + ' days';
         if (!(d < 2)) return daysPart;
-        const h = floorTenths(d * HOURS_PER_DAY);
-        const hoursPart = h > 0 ? tenthsText(h) + ' hours' : 'under 0.1 hours';
+        const h = floorPlaces(d * HOURS_PER_DAY, k);
+        const hoursPart = (h > 0 ? text(h) : under) + ' hours';
         return daysPart + ' (' + hoursPart + ')';
     }
     function formatDuration(seconds) {
@@ -278,7 +321,7 @@ const TrendCapacity = (function () {
         if (mode === 'shared') {
             return holds.shared
                 ? { state: 'ok', text: 'Holds the target of ' + T + ' ' + dayWord(target) + '.' }
-                : { state: 'error', text: 'Falls short: holds ' + formatDays(days.shared) + asked };
+                : { state: 'error', text: 'Falls short: holds ' + formatDays(days.shared, target) + asked };
         }
         const hasI = holds.interval !== null;
         const hasC = holds.cov !== null;
@@ -286,18 +329,18 @@ const TrendCapacity = (function () {
         if (allHold) return { state: 'ok', text: 'Holds the target of ' + T + ' ' + dayWord(target) + '.' };
         if (hasI && hasC) {
             if (holds.interval) {
-                return { state: 'warn', text: 'Interval logs hold it, change-of-value logs fall short: ' + formatDays(days.cov) + asked };
+                return { state: 'warn', text: 'Interval logs hold it, change-of-value logs fall short: ' + formatDays(days.cov, target) + asked };
             }
             if (holds.cov) {
-                return { state: 'warn', text: 'Change-of-value logs hold it, interval logs fall short: ' + formatDays(days.interval) + asked };
+                return { state: 'warn', text: 'Change-of-value logs hold it, interval logs fall short: ' + formatDays(days.interval, target) + asked };
             }
             return {
                 state: 'error',
-                text: 'Falls short: interval logs hold ' + formatDays(days.interval) +
-                    ' and change-of-value logs ' + formatDays(days.cov) + ',' + asked,
+                text: 'Falls short: interval logs hold ' + formatDays(days.interval, target) +
+                    ' and change-of-value logs ' + formatDays(days.cov, target) + ',' + asked,
             };
         }
-        return { state: 'error', text: 'Falls short: holds ' + formatDays(hasI ? days.interval : days.cov) + asked };
+        return { state: 'error', text: 'Falls short: holds ' + formatDays(hasI ? days.interval : days.cov, target) + asked };
     }
 
     // ── The formula line ─────────────────────────────────────────────
@@ -305,7 +348,10 @@ const TrendCapacity = (function () {
     // operands (never a rounded intermediate), so each step closes. A
     // result is joined by '=' when the figure shown is the exact value
     // to within snap()'s tolerance; anything rounded further (days down,
-    // needs up) is joined by '≈'.
+    // needs up) is joined by '≈'. The one exception is a shortest
+    // interval worked out under one second: rounded up to a whole second
+    // that is 1 s, and '≈' would join the two figures as if they were
+    // close, so that step says 'is under 1 s, rounded up to 1 s'.
     // The interval is the one operand that may not be a typed number. In
     // seconds it IS the reader's number, echoed by formatExact like every
     // other. Converted from min or h, the product carries binary float
@@ -316,12 +362,18 @@ const TrendCapacity = (function () {
     // either way.
     function exactRel(raw, shown) { return snap(raw) === shown ? '=' : '≈'; }
     function near(a, b) { return atLeast(a, b) && atLeast(b, a); }
-    function daysRel(d) {
-        const text = formatDays(d);
+    function daysRel(d, target) {
+        const text = formatDays(d, target);
         if (/^under/.test(text)) return 'is ' + text;
-        const exactDays = snap(d * 10) === floorTenths(d);
-        const exactHours = !(d < 2) || snap(d * HOURS_PER_DAY * 10) === floorTenths(d * HOURS_PER_DAY);
+        const k = placesFor(target, d);
+        const exactDays = snap(d * Math.pow(10, k)) === floorPlaces(d, k);
+        const exactHours = !(d < 2) ||
+            snap(d * HOURS_PER_DAY * Math.pow(10, k)) === floorPlaces(d * HOURS_PER_DAY, k);
         return (exactDays && exactHours ? '= ' : '≈ ') + text;
+    }
+    function secondsRel(raw, seconds) {
+        if (snap(raw) < 1) return 'is under 1 s, rounded up to 1 s';
+        return exactRel(raw, seconds) + ' ' + formatExact(seconds) + ' s';
     }
     function formulaOf(input, r) {
         const X = formatExact;
@@ -339,8 +391,8 @@ const TrendCapacity = (function () {
             parts.push(X(input.intervalValue) + ' ' + input.intervalUnit + ' ' + (near(I, shownI) ? '=' : '≈') + ' ' + IS + ' s.');
         }
         if (r.mode === 'per-log') {
-            if (hasI) parts.push('Interval log: ' + cap + ' ÷ (' + iRate + ') ' + daysRel(r.days.interval) + '.');
-            if (hasC) parts.push('Change-of-value log: ' + cap + ' ÷ (' + cRate + ') ' + daysRel(r.days.cov) + '.');
+            if (hasI) parts.push('Interval log: ' + cap + ' ÷ (' + iRate + ') ' + daysRel(r.days.interval, input.targetDays) + '.');
+            if (hasC) parts.push('Change-of-value log: ' + cap + ' ÷ (' + cRate + ') ' + daysRel(r.days.cov, input.targetDays) + '.');
             const iWins = hasI && (!hasC || r.perPoint.interval >= r.perPoint.cov);
             const rawCap = input.targetDays * (iWins ? r.perPoint.interval : r.perPoint.cov);
             parts.push('Capacity needed: ' + T + ' × (' + (iWins ? iRate : cRate) + ') ' +
@@ -348,14 +400,14 @@ const TrendCapacity = (function () {
             if (hasI) {
                 const rawSec = input.targetDays * SECONDS_PER_DAY / input.capacity;
                 parts.push('Shortest interval: ' + T + ' × 86,400 ÷ ' + cap + ' ' +
-                    exactRel(rawSec, r.shortestInterval.seconds) + ' ' + formatExact(r.shortestInterval.seconds) + ' s.');
+                    secondsRel(rawSec, r.shortestInterval.seconds) + '.');
             }
             return parts.join(' ');
         }
         const iAll = hasI ? X(input.intervalCount) + ' × ' + iRate : '';
         const cAll = hasC ? X(input.covCount) + ' × ' + cRate : '';
         const all = [iAll, cAll].filter(Boolean).join(' + ');
-        parts.push('All logs: ' + cap + ' ÷ (' + all + ') ' + daysRel(r.days.shared) + '.');
+        parts.push('All logs: ' + cap + ' ÷ (' + all + ') ' + daysRel(r.days.shared, input.targetDays) + '.');
         parts.push('Capacity needed: ' + T + ' × (' + all + ') ' +
             exactRel(input.targetDays * r.allPerDay, r.capacityNeeded) + ' ' + formatExact(r.capacityNeeded) + ' records in all.');
         if (hasI) {
@@ -370,7 +422,7 @@ const TrendCapacity = (function () {
                 const rawSec = input.intervalCount * SECONDS_PER_DAY * input.targetDays / (input.capacity - covNeed);
                 const room = hasC ? '(' + cap + ' − ' + covExpr + ')' : cap;
                 parts.push('Shortest interval: ' + X(input.intervalCount) + ' × 86,400 × ' + T + ' ÷ ' + room + ' ' +
-                    exactRel(rawSec, s.seconds) + ' ' + formatExact(s.seconds) + ' s.');
+                    secondsRel(rawSec, s.seconds) + '.');
             }
         }
         return parts.join(' ');
