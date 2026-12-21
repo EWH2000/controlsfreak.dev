@@ -2236,6 +2236,11 @@ test.describe('network-trace engine', () => {
         const r = NT.name(s, 'break');
         expect(plain(r)).toEqual({ code: 'no-names', counted: false, text: 'This level has one kind of problem, a break in the trunk. Go and find it.', reason: '' });
         expect(level1.text, 'Level 1 keeps its own sentence').toBe('This level has one kind of problem, a break in a cable. Go and find it.');
+        // Every name in the game has that answer here, the whole-trunk
+        // name Level 3 offers among them (codebase-issues #360).
+        const ids = plain(NI.NAMES).map((n) => n.id);
+        expect(ids, 'the whole-trunk name is one of them').toContain('whole');
+        for (const id of ids) expect(plain(NT.name(s, id)), 'name ' + id).toEqual(plain(r));
         expect(NT.view(s).moves.total).toBe(0);
         expect(plain(NT.view(s).last)).toEqual(plain(r));
         expect(() => NT.name(s, 'nonsense')).toThrow('NetworkTrace: no name nonsense in this game');
