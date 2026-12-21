@@ -314,9 +314,14 @@ test('an unstable tuning hunts at Typical', async ({ page }) => {
     // Too Hot pressed on a loop holding setpoint on Decent PI at the
     // starting load, on the reheat coil and on the fan: the output reaches
     // both limits within two chart widths (the fan showed both within 1.29
-    // widths on 800 engine runs), and Back inside never reports a return.
-    // Not "never left": the tile truthfully says that for a moment after
-    // the press on some seeds. And not after an Add load, where "after ..."
+    // widths on 800 engine runs), and the test checks that Back inside
+    // reports no return from the first poll that finds the output at a
+    // limit. Not before then: on some noise paths the process leaves the
+    // band soon after the press and then stays inside it for the tile's
+    // hold (the scene's time constant plus its dead time) before the swing
+    // grows, and the tile reads "after ..." (codebase-issues #386). Not
+    // "never left": the tile truthfully says that for a moment after the
+    // press on some seeds. And not after an Add load, where "after ..."
     // can appear between swings.
     // The limits are read from every sample the trend holds, through the
     // history the page hands to drawPidStrip, and not from the output
@@ -364,7 +369,9 @@ test('an unstable tuning hunts at Typical', async ({ page }) => {
             const [a, b] = await outRange();
             lo = Math.min(lo, a);
             hi = Math.max(hi, b);
-            expect(await page.locator('#pid-back').textContent(), `${key}, poll ${i}`).not.toMatch(/^after/);
+            if (lo <= 0 || hi >= 100) {
+                expect(await page.locator('#pid-back').textContent(), `${key}, poll ${i}`).not.toMatch(/^after/);
+            }
         }
         expect(lo <= 0 && hi >= 100, `${key} output ran ${lo.toFixed(1)} to ${hi.toFixed(1)} %`).toBe(true);
     }
@@ -489,6 +496,45 @@ test('the noise note says what the readouts measure', async ({ page }) => {
     await expect(note).toContainText('no input filter');
     await expect(note).toContainText('Since the last change');
     await expect(note.locator('[data-us][data-metric]')).toHaveCount(5);
+});
+
+// A figure and its unit do not part at a line end (codebase-issues #387):
+// every unit span on the page holds a non-breaking space between them, in
+// the markup's fallback and in both values the units walker paints, and so
+// do the plain percent figures in About the day.
+test('a figure and its unit are joined by a non-breaking space, in both unit systems', async ({ browser, baseURL }) => {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'html', 'simulators', 'pid-tuner.html'), 'utf8');
+    const spans = [...src.matchAll(/<span data-us="([^"]*)" data-metric="([^"]*)">([\s\S]*?)<\/span>/g)];
+    expect(spans.length, 'the page has unit spans').toBeGreaterThan(0);
+    for (const [, us, metric, fallback] of spans) {
+        for (const t of [us, metric, fallback]) {
+            expect(t, 'figure and unit apart in the markup').not.toMatch(/\d\s+(?:°F|°C|Pa|in\.)/);
+            expect(t, 'figure and unit joined in the markup').toMatch(/\d&nbsp;(?:°F|°C|Pa|in\.)/);
+        }
+    }
+    for (const units of ['us', 'metric']) {
+        const context = await browser.newContext({ baseURL });
+        await context.addInitScript((u) => localStorage.setItem('cf_units', u), units);
+        const page = await context.newPage();
+        const errors = watchErrors(page);
+        await page.goto(URL);
+        await expect(page.locator('html')).toHaveAttribute('data-units', units);
+        const painted = await page.evaluate(() => ({
+            spans: [...document.querySelectorAll('#main [data-us][data-metric]')].map((el) => el.textContent),
+            about: [...document.getElementById('pid-day-about').querySelectorAll('p')].map((el) => el.textContent),
+        }));
+        expect(painted.spans.length, units).toBe(spans.length);
+        for (const t of painted.spans) {
+            expect(t, `${units}: the walker paints a non-breaking space`).toMatch(/\d\u00a0(?:°F|°C|Pa|in\.)/);
+            expect(t, `${units}: and no ordinary one`).not.toMatch(/\d[ \t\n]+(?:°F|°C|Pa|in\.)/);
+            expect(t, `${units}: not the entity's six characters`).not.toContain('&nbsp;');
+        }
+        const about = painted.about.join(' ');
+        expect(about, `${units}: About the day's percent figures`).toMatch(/\d\u00a0%/);
+        expect(about, `${units}: no percent figure apart from its sign`).not.toMatch(/\d[ \t\n]+%/);
+        expect(errors).toEqual([]);
+        await context.close();
+    }
 });
 
 // The sensor LCD beside the PV readout, read in one go: the LCD's markup,
@@ -677,7 +723,7 @@ test('a long run stays error-free', async ({ page }) => {
 // The owner picked a Summer / Winter switch for the whole page, with each
 // loop's action shown as a label that follows the season and cannot be set
 // wrong (rulings section 56, question 2). Only the 2-way valve's loop
-// changes: in summer it is the engine's loop shown reflected about 125 °F,
+// changes: in summer it is the engine's loop shown reflected about 62.5 °F,
 // a direct-acting chilled-water loop at 55 °F (both the simulator's
 // figures).
 
@@ -770,25 +816,60 @@ test('the season: a season change restarts the clock, and the Now line says what
     expect(errors).toEqual([]);
 });
 
-// The page always starts in Winter. A browser that restores form fields on
-// a history visit would hand the Season select back on Summer after the
-// page had started in Winter, with no change event; the select opts out
-// (autocomplete="off"), so it comes back on Winter with everything else.
+// The page always starts on its defaults: Winter, the 2-way valve on Decent
+// PI, the field Parameter Style, Typical noise and the bump test's seeded
+// example. A browser that restores form fields on a history visit would hand
+// a field back changed after the page had started from its default, with no
+// change event; every field opts out (autocomplete="off"), so each comes
+// back on its default with everything else (codebase-issues #380).
 // Playwright's Chromium has the back/forward cache off, so going back
 // re-runs the page, which is the case that can disagree.
-test('the season: after a history visit the select and the page agree, on Winter', async ({ page }) => {
+test('after a history visit every field and the page agree, on the page\'s defaults', async ({ page }) => {
     const errors = watchErrors(page);
     await open(page);
+    // Every field but the Day select is changed the way a reader changes
+    // it before leaving.
     await setSeason(page, 'summer');
     await expect(page.locator('#pid-settings-state')).toHaveText(/ · season: Summer · day: off$/);
+    await page.selectOption('#pid-proc', 'slow');
+    await page.selectOption('#pid-conv', 'timeSec');
+    await setNoise(page, 0);
+    for (const [id, v] of [['pid-kc', '7'], ['pid-ki', '1.5'], ['pid-kd', '1']]) {
+        await page.locator('#' + id).fill(v);
+    }
+    await expect(page.locator('#pid-kc-val')).toHaveText('7.0');
+    for (const [id, v] of [['pid-sg-dco', '20'], ['pid-sg-dpv', '5'], ['pid-sg-tau', '60'], ['pid-sg-dead', '10']]) {
+        await page.fill('#' + id, v);
+    }
+    await expect(page.locator('#pid-sg-kc')).not.toHaveText('2.00');
     await page.evaluate(() => { window.pidBeforeLeaving = true; });
     await page.goto('/');
     await page.goBack();
     expect(await page.evaluate(() => window.pidBeforeLeaving), 'the page ran again').toBeUndefined();
-    await expect(page.locator('#pid-settings-state')).toHaveText(/ · season: Winter · day: off$/);
-    await expect(page.locator('#pid-season')).toHaveValue('winter');
+    // The fields, each on the page's default.
+    const DEFAULTS = {
+        'pid-season': 'winter', 'pid-day-select': 'off',
+        'pid-proc': 'med', 'pid-conv': 'field', 'pid-noise': '2',
+        'pid-kc': '3.9', 'pid-ki': '1.35', 'pid-kd': '0',
+        'pid-sg-dco': '10', 'pid-sg-dpv': '10', 'pid-sg-tau': '120', 'pid-sg-dead': '15',
+    };
+    for (const [id, v] of Object.entries(DEFAULTS)) {
+        await expect(page.locator('#' + id), id).toHaveValue(v);
+        await expect(page.locator('#' + id), id).toHaveAttribute('autocomplete', 'off');
+    }
+    // And the page agrees with them.
+    await expect(page.locator('#pid-settings-state'))
+        .toHaveText('sensor noise: Typical · style: Gain · Reset · Rate (field) · season: Winter · day: off');
     await expect(page.locator('#pid-eq-act-med')).toHaveText('hot water · reverse-acting');
     await expect(page.locator('#pid-eq-action')).toHaveText('Winter: hot water, reverse-acting.');
+    await expect(page.locator('#pid-speed')).toHaveText('shown at 24× real time');
+    await expect(page.locator('#pid-kc-val')).toHaveText('3.9');
+    await expect(page.locator('#pid-ki-lbl')).toHaveText('Reset (rep/min)');
+    await expect(page.locator('#pid-ki-val')).toHaveText('1.35');
+    await expect(page.locator('#pid-kd-val')).toHaveText('0.00');
+    await expect(page.locator('#pid-noise-val')).toHaveText('Typical');
+    await expect(page.locator('#pid-sg-kc')).toHaveText('2.00');
+    await expect(page.locator('#pid-sg-ti')).toHaveText('0.50');
     expect(errors).toEqual([]);
 });
 
@@ -929,7 +1010,7 @@ test('the notes: the night facts in About the day and the radiator line in the s
     expect(await page.locator('#pid-settings').getAttribute('open'), 'Simulator settings is closed').toBeNull();
     expect(await page.locator('#pid-season-note').evaluate(words)).toContain(
         "the radiator's loop keeps running here in summer so there is still a loop to tune. From field "
-        + 'experience, a modulating radiator valve is uncommon; read this picture as any slow loop that '
+        + "experience, a modulating radiator valve is uncommon; read the radiator's picture as any slow loop that "
         + "controls straight off zone temperature, such as a unit ventilator's valve. Each picture");
     expect(errors).toEqual([]);
 });

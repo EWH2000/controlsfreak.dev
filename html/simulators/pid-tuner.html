@@ -304,7 +304,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             <div class="form-row">
                 <div class="field">
                     <label for="pid-proc">Equipment</label>
-                    <select id="pid-proc" aria-describedby="pid-eq-action">
+                    <select id="pid-proc" autocomplete="off" aria-describedby="pid-eq-action">
                         <option value="fast">Supply fan VFD · duct static pressure</option>
                         <option value="med" selected>2-way valve · discharge-air temp</option>
                         <option value="slow">Radiator · space temperature</option>
@@ -553,14 +553,14 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                             At 07:00 the fan and the 2-way valve start from rest, the way Step from rest
                             starts, with the morning's load already on them. The report under the readouts
                             says how long the reading took to get inside the band. While the air handler is
-                            off the output reads 0 % because the loop is not running; what a real heating valve
+                            off the output reads 0&nbsp;% because the loop is not running; what a real heating valve
                             does on a freezing night with the unit off is the freeze-protection sequence's call,
                             not this loop's (see
                             <a href="/education/coil-freeze-protection.html">Coil Freeze Protection</a>).
                         </p>
                         <p class="pid-note">
                             From field experience, not a standard: most air handlers that take in outside air
-                            keep the heating valve anywhere from 10 % to 30 % open, depending on the unit's
+                            keep the heating valve anywhere from 10&nbsp;% to 30&nbsp;% open, depending on the unit's
                             design, for freeze protection while the unit is off on a cold night. A fully
                             closed valve is a greater hazard than a part-open one: it makes the coil more
                             likely to freeze. It does isolate the coil, but only until the valve opens at the
@@ -581,27 +581,27 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         </p>
                         <p class="pid-note">
                             When the day and your load presses ask for more than the output can give, it sits
-                            at 100 % (or 0 %) and the reading stays off setpoint until the load eases.
+                            at 100&nbsp;% (or 0&nbsp;%) and the reading stays off setpoint until the load eases.
                         </p>
                         <p class="pid-note">
                             The band is from field experience, not a standard. On a healthy system duct static
-                            stays within <span data-us="±0.1 in. w.c." data-metric="±25 Pa">±0.1 in. w.c.</span> of setpoint.
+                            stays within <span data-us="±0.1&nbsp;in. w.c." data-metric="±25&nbsp;Pa">±0.1&nbsp;in. w.c.</span> of setpoint.
                             On discharge air from a modulating valve,
-                            <span data-us="±1 °F" data-metric="±0.6 °C">±1 °F</span> at the most is what a
+                            <span data-us="±1&nbsp;°F" data-metric="±0.6&nbsp;°C">±1&nbsp;°F</span> at the most is what a
                             controls technician likes to see, though that can depend on the application; in a
                             zone on a slow loop, no more than
-                            <span data-us="±1 °F" data-metric="±0.6 °C">±1 °F</span>.
+                            <span data-us="±1&nbsp;°F" data-metric="±0.6&nbsp;°C">±1&nbsp;°F</span>.
                             Inside the band is not the same as well tuned: on the radiator, Too Hot keeps the
-                            room within about <span data-us="±1 °F" data-metric="±0.6 °C">±1 °F</span> while the
+                            room within about <span data-us="±1&nbsp;°F" data-metric="±0.6&nbsp;°C">±1&nbsp;°F</span> while the
                             valve swings from shut to wide open. Watch the output too.
                         </p>
                         <p class="pid-note">
                             The day is the simulator's own: its hours, outdoor curve and load sizes are chosen
                             to teach, not measured from one building; the larger swings are there to put a
                             tuning through its paces. From field experience, not a standard: real jobs mostly
-                            set back somewhere from <span data-us="5 °F" data-metric="2.8 °C">5 °F</span> to
-                            <span data-us="10 °F" data-metric="5.6 °C">10 °F</span>; this one uses
-                            <span data-us="10 °F" data-metric="5.6 °C">10 °F</span> so the setback is easy to
+                            set back somewhere from <span data-us="5&nbsp;°F" data-metric="2.8&nbsp;°C">5&nbsp;°F</span> to
+                            <span data-us="10&nbsp;°F" data-metric="5.6&nbsp;°C">10&nbsp;°F</span>; this one uses
+                            <span data-us="10&nbsp;°F" data-metric="5.6&nbsp;°C">10&nbsp;°F</span> so the setback is easy to
                             see. <span id="pid-day-oss">Some jobs start the equipment ahead of the occupied
                             time, by an amount worked out each day from how far the space is from its setpoint
                             and from the outdoor temperature (optimal start), so the space is at setpoint when
@@ -618,7 +618,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         <label id="pid-kc-lbl" for="pid-kc">Gain (Kc)</label>
                         <span class="slider-val" id="pid-kc-val">3.9</span>
                     </div>
-                    <input type="range" id="pid-kc" min="0" max="20" step="0.1" value="3.9">
+                    <input type="range" id="pid-kc" autocomplete="off" min="0" max="20" step="0.1" value="3.9">
                     <span class="slider-sub" id="pid-kc-sub"></span>
                 </div>
                 <div class="slider-field">
@@ -626,7 +626,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         <label id="pid-ki-lbl" for="pid-ki">Reset (rep/min)</label>
                         <span class="slider-val" id="pid-ki-val">1.35</span>
                     </div>
-                    <input type="range" id="pid-ki" min="0" max="15" step="0.05" value="1.35">
+                    <input type="range" id="pid-ki" autocomplete="off" min="0" max="15" step="0.05" value="1.35">
                     <span class="slider-sub" id="pid-ki-sub"></span>
                 </div>
                 <div class="slider-field">
@@ -634,7 +634,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         <label id="pid-kd-lbl" for="pid-kd">Rate (Td, min)</label>
                         <span class="slider-val" id="pid-kd-val">0.00</span>
                     </div>
-                    <input type="range" id="pid-kd" min="0" max="0.5" step="0.01" value="0">
+                    <input type="range" id="pid-kd" autocomplete="off" min="0" max="0.5" step="0.01" value="0">
                     <span class="slider-sub" id="pid-kd-sub"></span>
                 </div>
             </div>
@@ -782,7 +782,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                     <div class="pid-settings-grid">
                         <div class="field">
                             <label for="pid-conv">Parameter Style</label>
-                            <select id="pid-conv">
+                            <select id="pid-conv" autocomplete="off">
                                 <option value="field" selected>Gain · Reset · Rate (field)</option>
                                 <option value="timeMin">Gain · Ti · Td (minutes)</option>
                                 <option value="timeSec">Gain · Ti · Td (seconds)</option>
@@ -794,7 +794,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                                 <label for="pid-noise">Sensor noise</label>
                                 <span class="slider-val" id="pid-noise-val">Typical</span>
                             </div>
-                            <input type="range" id="pid-noise" min="0" max="4" step="1" value="2">
+                            <input type="range" id="pid-noise" autocomplete="off" min="0" max="4" step="1" value="2">
                             <div class="pid-noise-stops" aria-hidden="true"><span>Perfect</span><span>Clean</span><span>Typical</span><span>Noisy</span><span>Rough</span></div>
                             <p class="pid-note" id="pid-noise-sub"></p>
                         </div>
@@ -820,27 +820,27 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         The noise sizes are judgement anchored on published sensor and controller data — no
                         source measures this noise directly — and held to what a healthy loop shows in the
                         field. At Typical the noise alone keeps duct static within
-                        <span data-us="±0.1 in. w.c." data-metric="±25 Pa">±0.1 in. w.c.</span>, and a
+                        <span data-us="±0.1&nbsp;in. w.c." data-metric="±25&nbsp;Pa">±0.1&nbsp;in. w.c.</span>, and a
                         well-tuned discharge-air loop at steady state reads within
-                        <span data-us="±0.1 °F" data-metric="±0.06 °C">±0.1 °F</span> most of the time. Past
+                        <span data-us="±0.1&nbsp;°F" data-metric="±0.06&nbsp;°C">±0.1&nbsp;°F</span> most of the time. Past
                         Typical the duct-static reading swings beyond
-                        <span data-us="±0.1 in. w.c." data-metric="±25 Pa">±0.1 in. w.c.</span> with the fan
+                        <span data-us="±0.1&nbsp;in. w.c." data-metric="±25&nbsp;Pa">±0.1&nbsp;in. w.c.</span> with the fan
                         speed held, which in the field is the mark of a very noisy sensor. No noise setting on
-                        its own reaches <span data-us="±0.5 in. w.c." data-metric="±124 Pa">±0.5 in. w.c.</span>
-                        or <span data-us="±3 °F" data-metric="±1.7 °C">±3 °F</span>. The controller here has no
+                        its own reaches <span data-us="±0.5&nbsp;in. w.c." data-metric="±124&nbsp;Pa">±0.5&nbsp;in. w.c.</span>
+                        or <span data-us="±3&nbsp;°F" data-metric="±1.7&nbsp;°C">±3&nbsp;°F</span>. The controller here has no
                         input filter: it acts on the reading exactly as the trend draws it. The two figures
                         under <em>Since the last change</em> measure the real process, which only a simulator
                         can see.
                     </p>
                     <p class="pid-note" id="pid-season-note">
                         In summer the 2-way valve holds the discharge air at
-                        <span data-us="55 °F" data-metric="12.8 °C">55 °F</span> with chilled water, so its
+                        <span data-us="55&nbsp;°F" data-metric="12.8&nbsp;°C">55&nbsp;°F</span> with chilled water, so its
                         controller is direct-acting: the output rises as the reading climbs above setpoint.
                         The fan, the radiator and the reheat coil keep their winter loops. A fan holding duct
                         static is reverse-acting in any season, and a radiator or a reheat coil only heats; the
                         radiator's loop keeps running here in summer so there is still a loop to tune. From
-                        field experience, a modulating radiator valve is uncommon; read this picture as any
-                        slow loop that controls straight off zone temperature, such as a unit ventilator's
+                        field experience, a modulating radiator valve is uncommon; read the radiator's picture
+                        as any slow loop that controls straight off zone temperature, such as a unit ventilator's
                         valve. Each picture shows its loop's action, and the action follows the season: there
                         is no separate setting to get wrong.
                     </p>
@@ -851,7 +851,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         radiator's room, so it needs less heat while they are there. At night the air handler
                         is off, so the fan and the 2-way valve stop at 18:00 and start again from rest at
                         07:00. In winter, the radiator runs all night with its setpoint set back
-                        <span data-us="10 °F" data-metric="5.6 °C">10 °F</span>.
+                        <span data-us="10&nbsp;°F" data-metric="5.6&nbsp;°C">10&nbsp;°F</span>.
                         <span id="pid-day-go" hidden><a href="#pid-day">See the day's trend</a>.</span>
                     </p>
                 </div>
@@ -883,7 +883,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 <h2 class="ps-section-label" style="margin-top:1.75rem;">Loop Speed Reference</h2>
 
                 <p style="margin-bottom:1.1rem;font-size:0.9rem;line-height:1.75;color:var(--text);">
-                    "Fast loop / slow loop" is loose shorthand for the dominant time constant — roughly how long the process takes to get most of the way to a new value after the output changes. Loops with longer time constants and more dead time need a slower reset. Speed is not a license to tune hot, though. Each Equipment here has its own four tunings, worked out from its model by a rule and not taken from a job. Decent PI is what the bump-test rule further down this page gives for that model's time constant, dead time and process gain. Sluggish is a quarter of that answer's gain and reset, Aggressive is twice both, and Too Hot is four times the gain with eight times the reset. Each is rounded to the slider's steps after the multiplying, so the sliders do not always show exact multiples of one another. Too Hot is past the stability limit on every Equipment here: with the sensor noise at Typical it starts to hunt on its own, and at Perfect it can sit still on setpoint until something disturbs it, then hunts; a leftover error too small to see is enough to start it. On the duct-static scene at Typical that hunt carries the reading more than <span data-us="0.1 in. w.c." data-metric="25 Pa">0.1 in. w.c.</span> from setpoint. From the load the scene starts at, the reading dips about <span data-us="0.25 in. w.c." data-metric="62 Pa">0.25 in. w.c.</span> below setpoint and rises about <span data-us="0.15 in. w.c." data-metric="37 Pa">0.15 in. w.c.</span> above it; that is the toy's figure, it moves with the load and the noise setting, and it is not a measure of a real loop. From field experience, not a standard: most poorly tuned static loops that got through commissioning swing around <span data-us="±0.25 in. w.c." data-metric="±62 Pa">±0.25 in. w.c.</span>, and <span data-us="±0.5 in. w.c." data-metric="±124 Pa">±0.5 in. w.c.</span> is about the most seen from bad tuning, and a swing that size is almost placeholder-level bad. The rule treats every loop alike, and the field does not: a real static loop should be tuned more gently. Part of the reason is what a miss costs. If duct static sags for a second it is not ideal, but it is not generally a problem. Compare the differential pressure on a water-source heat-pump loop, where the heat pumps trip if it drops too low — that loop is tuned more aggressively. The other part is downstream: the VAV boxes may run loops of their own, decoupled from the fan's, and a static loop tuned hard can end up fighting them. Where those loops are coupled to the fan's, or there are no boxes, a static loop can be tuned as aggressively as the discharge-air valve, by the same rule. In this model the boxes are only the load: they run no loops of their own to fight the fan's, so its fan tunings come from the same rule as the valve's; on a job whose boxes run their own decoupled loops, the static loop should be tuned more gently than that. The Equipment selector picks one of the buckets below:
+                    "Fast loop / slow loop" is loose shorthand for the dominant time constant — roughly how long the process takes to get most of the way to a new value after the output changes. Loops with longer time constants and more dead time need a slower reset. Speed is not a license to tune hot, though. Each Equipment here has its own four tunings, worked out from its model by a rule and not taken from a job. Decent PI is what the bump-test rule further down this page gives for that model's time constant, dead time and process gain. Sluggish is a quarter of that answer's gain and reset, Aggressive is twice both, and Too Hot is four times the gain with eight times the reset. Each is rounded to the slider's steps after the multiplying, so the sliders do not always show exact multiples of one another. Too Hot is past the stability limit on every Equipment here: with the sensor noise at Typical it starts to hunt on its own, and at Perfect it can sit still on setpoint until something disturbs it, then hunts; a leftover error too small to see is enough to start it. On the duct-static scene at Typical that hunt carries the reading more than <span data-us="0.1&nbsp;in. w.c." data-metric="25&nbsp;Pa">0.1&nbsp;in. w.c.</span> from setpoint. From the load the scene starts at, the reading dips about <span data-us="0.25&nbsp;in. w.c." data-metric="62&nbsp;Pa">0.25&nbsp;in. w.c.</span> below setpoint and rises about <span data-us="0.15&nbsp;in. w.c." data-metric="37&nbsp;Pa">0.15&nbsp;in. w.c.</span> above it; that is the toy's figure, it moves with the load and the noise setting, and it is not a measure of a real loop. From field experience, not a standard: most poorly tuned static loops that got through commissioning swing around <span data-us="±0.25&nbsp;in. w.c." data-metric="±62&nbsp;Pa">±0.25&nbsp;in. w.c.</span>, and <span data-us="±0.5&nbsp;in. w.c." data-metric="±124&nbsp;Pa">±0.5&nbsp;in. w.c.</span> is about the most seen from bad tuning, and a swing that size is almost placeholder-level bad. The rule treats every loop alike, and the field does not: a real static loop should be tuned more gently. Part of the reason is what a miss costs. If duct static sags for a second it is not ideal, but it is not generally a problem. Compare the differential pressure on a water-source heat-pump loop, where the heat pumps trip if it drops too low — that loop is tuned more aggressively. The other part is downstream: the VAV boxes may run loops of their own, decoupled from the fan's, and a static loop tuned hard can end up fighting them. Where those loops are coupled to the fan's, or there are no boxes, a static loop can be tuned as aggressively as the discharge-air valve, by the same rule. In this model the boxes are only the load: they run no loops of their own to fight the fan's, so its fan tunings come from the same rule as the valve's; on a job whose boxes run their own decoupled loops, the static loop should be tuned more gently than that. The Equipment selector picks one of the buckets below:
                 </p>
 
                 <div class="table-scroll">
@@ -958,7 +958,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 how long before the PV clearly starts to move — and <strong>time constant (τ)</strong> — from
                 that first movement to about 63&nbsp;% of the total change (let the PV settle fully so the
                 total is real). Enter the PV change as a percentage of the loop's span:
-                <span data-us="an 8 °F rise on a 0–100 °F span" data-metric="a 4 °C rise on a 0–50 °C span">an
+                <span data-us="an 8&nbsp;°F rise on a 0–100&nbsp;°F span" data-metric="a 4&nbsp;°C rise on a 0–50&nbsp;°C span">an
                 8&nbsp;°F rise on a 0–100&nbsp;°F span</span> is 8&nbsp;%. Signs follow the trend — a downward
                 output step or a falling PV go in as negatives. Every real loop has some dead time — if the
                 trend shows none, use the controller's sample interval.
@@ -969,14 +969,14 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             <div class="form-row">
                 <div class="field">
                     <label for="pid-sg-dco">Output step (ΔCO, %)</label>
-                    <input type="number" id="pid-sg-dco" value="10" step="any" inputmode="decimal">
+                    <input type="number" id="pid-sg-dco" autocomplete="off" value="10" step="any" inputmode="decimal">
                 </div>
                 <div class="field">
                     <!-- No inputmode override here: mobile decimal keypads often
                          drop the minus key, and ΔPV is the entry that carries
                          sign (a falling PV enters as a negative). -->
                     <label for="pid-sg-dpv">PV change (ΔPV, % of span)</label>
-                    <input type="number" id="pid-sg-dpv" value="10" step="any">
+                    <input type="number" id="pid-sg-dpv" autocomplete="off" value="10" step="any">
                 </div>
             </div>
             <div class="form-row">
@@ -984,11 +984,11 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                     <!-- .sg-greek escapes the label uppercase transform: Τ/Θ read
                          as Latin T / a zero once capitalized. -->
                     <label for="pid-sg-tau">Time constant (<span class="pid-sg-greek">τ</span>, <span id="pid-sg-tau-unit">s</span>)</label>
-                    <input type="number" id="pid-sg-tau" value="120" step="any" inputmode="decimal">
+                    <input type="number" id="pid-sg-tau" autocomplete="off" value="120" step="any" inputmode="decimal">
                 </div>
                 <div class="field">
                     <label for="pid-sg-dead">Dead time (<span class="pid-sg-greek">θ</span>, <span id="pid-sg-dead-unit">s</span>)</label>
-                    <input type="number" id="pid-sg-dead" value="15" step="any" inputmode="decimal">
+                    <input type="number" id="pid-sg-dead" autocomplete="off" value="15" step="any" inputmode="decimal">
                 </div>
             </div>
             <div class="field" role="group" aria-labelledby="pid-sg-tunit-lbl" style="margin-bottom:1.25rem;">
@@ -1187,7 +1187,6 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         let pausedAtStart = reduced;              // the reduced-motion note until Run is pressed
         let hiddenTab = document.hidden === true;
         let offScreen = 'IntersectionObserver' in window;   // held until the observer reports
-        let dayPanelVisible = false;              // #pid-day on screen (its own observer)
         let raf = 0, lastTs = null, acc = 0, textCount = 0;
         let fanAngle = 0, flowWritten = null;
 
@@ -1538,9 +1537,20 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 mode: day.mode, band: DAY_FIELD_BAND[key], dt: day.dt, K_OCC: day.K_OCC, K_UNOCC: day.K_UNOCC,
             });
             daySamples = 0; sinceK = 0; reportMinute = -1; dayTicks.length = 0;
-            daySeen = !('IntersectionObserver' in window) || dayPanelVisible;
+            daySeen = !('IntersectionObserver' in window) || dayPanelOnScreen();
             day.runUp(day.K_OCC - DAY_LAND, s => dayRecord(s, true));
             loop = day.current();
+        }
+        // #pid-day on screen now, measured at the call. The panel's observer
+        // reports after the next frame, so just after a scroll its last
+        // report can still hold the panel's old place (codebase-issues
+        // #385). A hidden panel (the day just turned on from Off) is not on
+        // screen.
+        function dayPanelOnScreen() {
+            const el = $('pid-day');
+            if (el.hidden) return false;
+            const r = el.getBoundingClientRect();
+            return r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
         }
         const daySwing = () => { const v = parseInt($('pid-day-select').value, 10); return DAY_SWINGS.indexOf(v) >= 0 ? v : DAY_SWINGS[0]; };
         // "The day starts at building time 06:48; the air handler starts at
@@ -1880,6 +1890,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             let n = Math.floor(acc);
             if (n > MAX_STEPS) { n = MAX_STEPS; acc = 0; } else acc -= n;
             if (!n) return;
+            const wasOff = ahuOff;
             for (let i = 0; i < n; i++) { if (dayOn) dayStep(); else stepOnce(); }
             updateScene(real);
             paint();
@@ -1888,6 +1899,12 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 textCount = 0;
                 updateText();
                 paintDay();
+            } else if (ahuOff !== wasOff) {
+                // A sample in this frame started or stopped the air handler,
+                // and updateScene has just changed the picture's dots: the
+                // readouts follow in the same frame, not at the next 5 Hz
+                // update (codebase-issues #390).
+                updateText();
             }
         }
 
@@ -1971,11 +1988,16 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             if (ffRaf) { cancelAnimationFrame(ffRaf); ffRaf = 0; }
             ffUi();
         }
+        // The speed text beside Pause. A fast-forward's is no longer than the
+        // "shown at N× real time" it replaces, so wherever that fits beside
+        // Pause on one row this does too, and the press does not wrap the
+        // run group (codebase-issues #384). The button and the Now line
+        // already say fast-forward.
         function ffUi() {
             const b = $('pid-day-ff');
             elText('pid-day-ff-label', ff ? 'Stop fast-forward' : 'Fast-forward');
             b.setAttribute('aria-pressed', ff ? 'true' : 'false');
-            elText('pid-speed', ff ? (ff.mode === 'chunk' ? 'fast-forward' : 'fast-forward: about a day a minute') : speedText);
+            elText('pid-speed', ff ? (ff.mode === 'chunk' ? 'fast-forward' : 'about a day a minute') : speedText);
         }
 
         function runNoteText() {
@@ -2500,8 +2522,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             // The day's panel: the run holds at the landing until it has
             // been on screen once since the day was turned on.
             new IntersectionObserver(entries => {
-                dayPanelVisible = entries[entries.length - 1].isIntersecting;
-                if (dayPanelVisible && dayOn && !daySeen) {
+                if (entries[entries.length - 1].isIntersecting && dayOn && !daySeen) {
                     daySeen = true;
                     applyRunState();
                 }
@@ -2511,9 +2532,9 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // ── Init ──
         canvas.setAttribute('data-seed', String(seed));   // a test hook, as data-meas
         readTokens();
-        // The ranges and Decent PI for whatever Equipment the select holds: a
-        // browser that restores form fields on reload can hand over one the
-        // markup's ranges do not match.
+        // The ranges and Decent PI for the Equipment the select holds (the
+        // markup's default: the select opts out of a browser's restore with
+        // autocomplete="off").
         setRanges($('pid-proc').value);
         setTuning(pidPresets($('pid-proc').value).decent);
         pressChip(chipFor('decent'));

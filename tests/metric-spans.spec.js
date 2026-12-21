@@ -148,7 +148,7 @@ const ALLOWLIST = [
     },
     {
         file: 'html/simulators/pid-tuner.html',
-        us: 'an 8 °F rise on a 0–100 °F span',
+        us: 'an 8&nbsp;°F rise on a 0–100&nbsp;°F span',
         why: 'A metric-native RE-INSTANTIATION, not a conversion — recorded as '
             + 'working-as-designed by the 2026-08 audit. The sentence teaches a '
             + 'RATIO ("enter the PV change as a percentage of the loop\'s span"), '

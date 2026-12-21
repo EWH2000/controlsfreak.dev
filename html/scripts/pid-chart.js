@@ -100,13 +100,6 @@ function drawPidChart(canvas, sim, opts) {
     const X = tt => padL + (tt / win) * w;
     const Y = vv => padT + h - ((vv - yMin) / (yMax - yMin)) * h;
 
-    // Hand the geometry this draw used to anything that needs to map
-    // (t, value) → px identically (the y-range above is data-fit, so a
-    // caller cannot recompute Y()). Its one reader was the PID tuner's
-    // playhead overlay, which the continuous trend replaced; nothing reads
-    // it today. Kept so drawPidChart's behaviour is unchanged.
-    canvas._pidGeom = { padL, padT, w, h, win, yMin, yMax };
-
     ctx.lineWidth = 1;
 
     if (isFull) {

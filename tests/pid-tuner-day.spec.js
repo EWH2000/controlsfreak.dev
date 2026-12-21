@@ -48,11 +48,11 @@ async function dayOn(page, swing = '20', see = true) {
         await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', /running|paused/);
     }
 }
-// The page learns whether #pid-day is on screen from its
-// IntersectionObserver, which reports after the browser's next frame, not
-// at the scroll. A test that scrolls the panel off screen and then makes
-// a change that restarts the day waits here first, or the page can still
-// hold the panel's old position.
+// A fresh report from an IntersectionObserver on #pid-day, which comes
+// after the browser's next frame, not at the scroll. Since
+// codebase-issues #385 the page measures the panel itself when the day
+// starts again, and its observer only releases the hold; the tests that
+// waited here before that fix still do.
 async function panelReported(page) {
     await page.evaluate(() => new Promise((resolve) => {
         const io = new IntersectionObserver(() => { io.disconnect(); resolve(); });
@@ -132,21 +132,44 @@ for (const at of [{ w: 1280, h: 800, max: 360 }, { w: 390, h: 844, max: 440 }, {
         const on = await gap();
         expect(on - off).toBeGreaterThan(0);
         expect(on - off).toBeLessThanOrEqual(at.max);
-        // Fast-forward moves no box: the button keeps its width and the
-        // bar its rows when the label swaps.
-        const ffBox = () => page.locator('#pid-day-ff').boundingBox();
-        const before = await ffBox();
-        await page.locator('#pid-day').scrollIntoViewIfNeeded();
-        await page.click('#pid-day-ff');
-        await page.clock.runFor(100);
-        await expect(page.locator('#pid-day-ff')).toHaveAttribute('aria-pressed', 'true');
-        const during = await ffBox();
-        expect(during.width).toBe(before.width);
-        expect(during.height).toBe(before.height);
-        expect(await gap()).toBe(on);
+        await ffMovesNoBox(page, gap);
         await ctx.close();
     });
 }
+
+// Fast-forward moves no box: the button keeps its width and the bar its
+// rows when the label swaps, and the speed text beside Pause does not wrap,
+// so nothing between the live trend and the sliders moves. `gap` is read
+// with the day on, before the press.
+async function ffMovesNoBox(page, gap) {
+    const on = await gap();
+    const ffBox = () => page.locator('#pid-day-ff').boundingBox();
+    const before = await ffBox();
+    await page.locator('#pid-day').scrollIntoViewIfNeeded();
+    await page.click('#pid-day-ff');
+    await page.clock.runFor(100);
+    await expect(page.locator('#pid-day-ff')).toHaveAttribute('aria-pressed', 'true');
+    const during = await ffBox();
+    expect(during.width).toBe(before.width);
+    expect(during.height).toBe(before.height);
+    expect(await gap()).toBe(on);
+}
+
+// A narrower phone (codebase-issues #384), with the press made from a
+// running loop. The room the day takes is checked by the test above at its
+// own sizes; this one checks Fast-forward alone.
+test('Fast-forward moves no box at 360 × 800', async ({ browser, baseURL }) => {
+    const ctx = await browser.newContext({ baseURL, viewport: { width: 360, height: 800 } });
+    const page = await ctx.newPage();
+    await open(page);
+    const gap = () => page.evaluate(() => document.querySelector('.pid-controls').getBoundingClientRect().top
+        - document.getElementById('pid-canvas').getBoundingClientRect().bottom);
+    await dayOn(page, '20', false);
+    await page.clock.runFor(500);
+    await ffMovesNoBox(page, gap);
+    await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'running');
+    await ctx.close();
+});
 
 test('day on (valve): 06:48:00, held until the panel is seen, then the 07:00 start at loop pace', async ({ browser, baseURL }) => {
     // A phone, so the settings fold sits far below the day's panel.
@@ -211,7 +234,7 @@ test('fast-forward: a second press stops it and the loop carries on, same count 
     await page.click('#pid-day-ff');
     await expect(page.locator('#pid-day-ff')).toHaveAccessibleName('Stop fast-forward');
     await expect(page.locator('#pid-day-ff')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#pid-speed')).toHaveText('fast-forward: about a day a minute');
+    await expect(page.locator('#pid-speed')).toHaveText('about a day a minute');
     const s0 = await sample(page);
     await page.clock.runFor(5000);
     // The live trend holds, but its count still moves with the words.
@@ -288,6 +311,50 @@ test('mid-run: an equipment change restarts at its landing; a units change repai
     await expect(page.locator('#pid-day-line')).toContainText(/outdoor −?\d+\.\d °C/);
     await expect(page.locator('#pid-day-legend')).toContainText('±25 Pa');
     await expect(page.locator('#pid-day-select option[value="20"]')).toHaveText('On · 11.1 °C outdoor swing');
+    expect(errors).toEqual([]);
+});
+
+// The picture's dots and the readouts change in the same frame at the
+// schedule's edges (codebase-issues #390): the readouts are otherwise
+// written at 5 Hz, so the dots could empty while the reading still showed
+// a number. A MutationObserver on the scene's flow path records the
+// readouts when the frame that wrote the density has finished.
+test('at 07:00 and at 18:00 the readouts change in the frame the dots do', async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await dayOn(page);
+    await page.evaluate(() => {
+        const path = document.querySelector('#pid-eq-scene-med [data-flow]');
+        const read = (id) => document.getElementById(id).textContent;
+        let last = path.getAttribute('data-flow-density');
+        window.__densLog = [];
+        new MutationObserver(() => {
+            const d = path.getAttribute('data-flow-density');
+            if (d === last) return;
+            last = d;
+            window.__densLog.push({
+                d, pv: read('pid-now-pv'), sp: read('pid-now-sp'), out: read('pid-now-out'),
+                face: read('pid-eq-sensor-v'), pct: read('pid-eq-out-pct'),
+            });
+        }).observe(path, { attributes: true, attributeFilter: ['data-flow-density'] });
+    });
+    const log = () => page.evaluate(() => window.__densLog.splice(0));
+    await expect(page.locator('#pid-now-pv')).toHaveText('off');
+    await page.clock.runFor(31000);                                // past 07:00 at loop pace
+    const start = await log();
+    expect(start.length, 'the dots start at 07:00').toBeGreaterThan(0);
+    expect(start[0].d).not.toBe('0.05');
+    expect(start[0].pv, 'a reading in the frame the dots start').not.toBe('off');
+    expect(start[0].face).not.toBe('----');
+    await ffToLanding(page, '17:48');
+    await page.clock.runFor(200);
+    await log();
+    await page.clock.runFor(31000);                                // past 18:00 at loop pace
+    const stop = (await log()).filter((r) => r.d === '0.05');
+    expect(stop.length, 'the dots empty at 18:00').toBe(1);
+    expect(stop[0], 'off in the frame the dots empty').toEqual(expect.objectContaining({
+        pv: 'off', sp: '—', out: '0.0 %', face: '----', pct: '0%',
+    }));
     expect(errors).toEqual([]);
 });
 
@@ -444,6 +511,42 @@ test('after an equipment change with the day on, the run holds at the landing un
     await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'running');
     await page.clock.runFor(1000);
     await expect(page.locator('#pid-now-time')).not.toHaveText('Building time 06:58:00');
+    await ctx.close();
+});
+
+// Whether the panel has been seen is decided, when the day starts again,
+// from where the panel is at that moment and not from the observer's last
+// report, which comes a frame later (codebase-issues #385). So a change made
+// in the same task as the scroll that took the panel off screen holds at the
+// landing, as one made a frame later does.
+test('a day started again in the same task as the scroll that hid the panel holds at the landing (phone)', async ({ browser, baseURL }) => {
+    const ctx = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    await open(page);
+    await dayOn(page);
+    await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'running');
+    await panelReported(page);
+    const at = await page.evaluate(() => {
+        const panel = document.getElementById('pid-day');
+        window.scrollBy({ top: panel.getBoundingClientRect().bottom + 10, behavior: 'instant' });
+        const sel = document.getElementById('pid-proc');
+        sel.value = 'fast';
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        return {
+            run: document.getElementById('pid-sim').getAttribute('data-run'),
+            panelBottom: panel.getBoundingClientRect().bottom,
+            simBottom: document.getElementById('pid-sim').getBoundingClientRect().bottom,
+        };
+    });
+    expect(at.panelBottom, 'the panel is above the screen').toBeLessThan(0);
+    expect(at.simBottom, 'the simulator is still on screen').toBeGreaterThan(0);
+    expect(at.run, 'held at once').toBe('held');
+    await expect(page.locator('#pid-now-time')).toHaveText('Building time 06:58:00');
+    await page.clock.runFor(3000);
+    await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'held');
+    await expect(page.locator('#pid-now-time')).toHaveText('Building time 06:58:00');
+    await page.locator('#pid-day').scrollIntoViewIfNeeded();
+    await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'running');
     await ctx.close();
 });
 

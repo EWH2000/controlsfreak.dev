@@ -1416,7 +1416,7 @@ test('a small change can overshoot more than the step from rest', () => {
     // more than the step from rest, and Aggressive shows why with the noise
     // at Perfect and the load as the scene starts: a nudge leaves the
     // output off its limits, while the step from rest holds it at a limit
-    // for part of the climb.
+    // for part of the way.
     const vAggr = pidPresets('vhigh').aggr, mHot = pidPresets('med').hot;
     expect(nudgeOvershoot('vhigh', vAggr, 1))                       // measured 49.3 %
         .toBeGreaterThan(simulatePid(PID_PROC.vhigh, vAggr.kc, vAggr.rep, vAggr.rate).overshoot);  // 20.6 %
