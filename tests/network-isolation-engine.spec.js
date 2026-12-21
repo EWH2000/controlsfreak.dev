@@ -912,6 +912,35 @@ test.describe('network-isolation engine', () => {
         vm.runInNewContext(src, bare);
         expect(Object.keys(bare), 'nothing leaks onto a bare global').toEqual([]);
 
+        // A top-level const, let or class is a binding every later script
+        // on the page shares, but not a property of the global object, so
+        // the key check above cannot see it. Such a binding is named by a
+        // word in the source, so every word in the source is tried as a
+        // name: one that resolves after the engine has run, and not in a
+        // fresh context, is a global the engine made. So is a word that
+        // names one of the global object's own properties (a built-in such
+        // as escape) but, after the engine has run, no longer reads it. The
+        // engine's own const NetworkIsolation is the one it is allowed.
+        const ran = vm.createContext({});
+        vm.runInContext(src, ran);
+        const fresh = vm.createContext({});
+        const resolves = (context, name) => {
+            try {
+                return vm.runInContext('(() => { try { void ' + name + '; return true; } ' +
+                    'catch (e) { if (e instanceof ReferenceError) return false; throw e; } })()', context);
+            } catch (e) {
+                if (e && e.name === 'SyntaxError') return false;   // a keyword, not a name
+                throw e;
+            }
+        };
+        const words = [...new Set(src.match(/[A-Za-z_$][\w$]*/g))];
+        expect(words.length, 'sanity: the source was split into words').toBeGreaterThan(100);
+        const builtIns = vm.runInContext('Object.getOwnPropertyNames(globalThis)', ran);
+        const shadows = (name) => builtIns.includes(name) &&
+            !vm.runInContext('Object.is(' + name + ', globalThis.' + name + ')', ran);
+        const made = words.filter((w) => (resolves(ran, w) && !resolves(fresh, w)) || shadows(w)).sort();
+        expect(made, 'no lexical global but the export').toEqual(['NetworkIsolation']);
+
         const ctx = { window: {} };
         vm.runInNewContext(src, ctx);
         expect(Object.keys(ctx.window)).toEqual(['NetworkIsolation']);
@@ -2709,6 +2738,39 @@ test.describe('network-isolation engine', () => {
         NI.name(mp, 'whole');
         NI.act(mp, 'ROUTER');
         expect(NI.name(mp, 'break').text).toBe("This call is closed. Trunk A's port on the router failed.");
+
+        // Whole stop lines of the kinds the lines above do not spell out
+        // whole, word for word as the page shows them on the opening shifts
+        // of Levels 2 and 3: a stop short of the break, the router with
+        // nothing wrong at it, a repeat, a lone controller's neighbour, and
+        // the router without power, from a trunk and at the router. Each is
+        // copied from the page, never built from the engine's pieces.
+        const at = (shift, id) => { const r = NI.act(shift, id); return [r.code, r.text]; };
+        const l2 = NI.newShift(2, NI.OPENING[2]);
+        expect(at(l2, '208')).toEqual(['upstream', 'Live trunk on both sides of 208. The break is not here. ' +
+            'The trunk is live through 208, so the break is further along the route, away from the router.']);
+        expect(at(l2, 'ROUTER')).toEqual(['head-fine', 'The router has power. Trunk A is live to 108. Trunk B is live to 101. ' +
+            'Trunk C is live to 301. Nothing is wrong at the router.']);
+        NI.act(l2, '303');
+        expect(at(l2, '303')).toEqual(['repeat', 'You already stopped at 303. Live trunk on both sides of 303. ' +
+            'Nothing on Trunk C is offline. The trouble is on another network.']);
+        const l3 = NI.newShift(3, NI.OPENING[3]);
+        NI.name(l3, 'alone');
+        expect(at(l3, '103')).toEqual(['not-this-one', 'Live trunk on both sides of 103. Nothing is wrong at 103. ' +
+            'One controller on Trunk B is offline, and it is not this one.']);
+        expect(at(l3, '103')).toEqual(['repeat', 'You already stopped at 103. Live trunk on both sides of 103. ' +
+            'Nothing is wrong at 103. One controller on Trunk B is offline, and it is not this one.']);
+        NI.act(l3, '105');
+        NI.nextCall(l3);
+        NI.name(l3, 'whole');
+        NI.act(l3, 'ROUTER');
+        NI.nextCall(l3);
+        expect(plain(NI.truth(l3))).toEqual([fault('router', null, null)]);
+        NI.name(l3, 'router');
+        expect(at(l3, '110')).toEqual(['router-dark', '110 has power. Dead trunk on both sides of 110. ' +
+            'The trunk was already dead when it got to 110, so the trouble is back along the route, toward the router.']);
+        expect(at(l3, 'ROUTER')).toEqual(['found', 'Found it. The router has no power. Every trunk in this building starts at ' +
+            'the router, so trunks A, B and C are all offline. 2 moves. The list and the drawings pointed here in one move.']);
 
         // The talker sentence on the Level 3 opening shift's troublemaker
         // call, split at the middle each time. The troublemaker at room 201

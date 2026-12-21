@@ -801,6 +801,104 @@ async function expectLevelButtonsFit(page, where) {
     return b;
 }
 
+// Every device button sits on its box in the level drawing, within 1px:
+// the room's own rect, or for the router and the switch the room their
+// button covers (HEAD_HIT). Opens each floor in turn.
+async function expectDevicesOnBoxes(page, m, where) {
+    let measured = 0;
+    const off = [];
+    for (const L of LEVEL_IDS) {
+        await show(page, m, L);
+        const rows = await page.evaluate(([lvl, hit]) => {
+            const svg = document.getElementById('nfi-lvl-svg');
+            const ctm = svg.getScreenCTM();
+            const toScreen = (b) => {
+                const p1 = new DOMPoint(b[0], b[1]).matrixTransform(ctm);
+                const p2 = new DOMPoint(b[0] + b[2], b[1] + b[3]).matrixTransform(ctm);
+                return [p1.x, p1.y, p2.x, p2.y];
+            };
+            return Array.from(document.querySelectorAll('#nfi-devs-' + lvl + ' .nfi-dev')).map((b) => {
+                const id = b.getAttribute('data-nfi-dev');
+                const q = b.getBoundingClientRect();
+                const room = document.querySelector('#nfi-lvl-g rect.nfi-room[data-nfi-of="' + id + '"]');
+                let box;
+                if (room) { const s = room.getBoundingClientRect(); box = [s.left, s.top, s.right, s.bottom]; } else box = toScreen(hit[id]);
+                return { id, btn: [q.left, q.top, q.right, q.bottom], box };
+            });
+        }, [lower(L), HEAD_HIT]);
+        for (const row of rows) {
+            measured += 1;
+            if (row.btn.some((n, i) => Math.abs(n - row.box[i]) > 1)) off.push(`${row.id}: button ${fmt(row.btn)} box ${fmt(row.box)}`);
+        }
+    }
+    expect(measured, where).toBe(48);
+    expect(off, where).toEqual([]);
+}
+
+// The five bands of All floors, each a button laid over its floor: from
+// the top of the drawing to its foot, edge to edge with no gap between
+// them, each as wide as the drawing, and each holding every box its floor
+// has in the drawing, within half a pixel. A box is read from the drawing
+// itself and its floor from the engine.
+async function expectBandsOverFloors(page, m, where) {
+    await show(page, m, 'ALL');
+    const r = await page.evaluate(() => {
+        const box = (el) => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; };
+        return {
+            svg: box(document.getElementById('nfi-all-svg')),
+            bands: Array.from(document.querySelectorAll('.nfi-band')).map((b) => ({ of: b.getAttribute('data-nfi-view'), box: box(b) })),
+            boxes: Array.from(document.querySelectorAll('#nfi-all-g rect.nfi-room[data-nfi-of], #nfi-all-g rect.nfi-head[data-nfi-of]'))
+                .map((el) => ({ id: el.getAttribute('data-nfi-of'), box: box(el) })),
+        };
+    });
+    expect(r.bands.map((b) => b.of), where + ': a band a floor, top down').toEqual(LEVEL_IDS);
+    expect(r.svg[2] - r.svg[0], where + ': the drawing is drawn').toBeGreaterThan(100);
+    const near = (a, b) => Math.abs(a - b) <= 0.5;
+    const off = [];
+    r.bands.forEach((b, i) => {
+        if (!near(b.box[0], r.svg[0]) || !near(b.box[2], r.svg[2])) off.push(`${b.of}: band ${fmt(b.box)} not as wide as the drawing ${fmt(r.svg)}`);
+        const top = i === 0 ? r.svg[1] : r.bands[i - 1].box[3];
+        if (!near(b.box[1], top)) off.push(`${b.of}: band starts at ${fmt([b.box[1]])}, not at ${fmt([top])}`);
+    });
+    const last = r.bands[r.bands.length - 1];
+    if (!near(last.box[3], r.svg[3])) off.push(`${last.of}: the last band ends at ${fmt([last.box[3]])}, the drawing at ${fmt([r.svg[3]])}`);
+    const bandOf = {};
+    r.bands.forEach((b) => { bandOf[b.of] = b.box; });
+    for (const d of r.boxes) {
+        const b = bandOf[LEVEL_OF[d.id]];
+        if (!(d.box[1] >= b[1] - 0.5 && d.box[3] <= b[3] + 0.5 && d.box[0] >= b[0] - 0.5 && d.box[2] <= b[2] + 0.5)) {
+            off.push(`${d.id} (${LEVEL_OF[d.id]}): box ${fmt(d.box)} outside its band ${fmt(b)}`);
+        }
+    }
+    expect(new Set(r.boxes.map((d) => d.id)).size, where + ': boxes read').toBe(48);
+    expect(r.boxes, where + ': one box a device').toHaveLength(48);
+    expect(off, where).toEqual([]);
+}
+
+// The controllers a drawn line meets, in the order it meets them: each
+// controller's dot within half a unit of one of its segments, by the
+// distance along the line to the nearest point.
+function visitsOf(points, dots) {
+    const P = points.trim().split(/\s+/).map((pt) => pt.split(',').map(Number));
+    const hits = [];
+    let run = 0;
+    for (let i = 0; i < P.length - 1; i++) {
+        const [ax, ay] = P[i];
+        const [bx, by] = P[i + 1];
+        const len = Math.hypot(bx - ax, by - ay);
+        for (const id of Object.keys(dots)) {
+            const [x, y] = dots[id];
+            const t = len ? Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / (len * len))) : 0;
+            if (Math.hypot(ax + t * (bx - ax) - x, ay + t * (by - ay) - y) <= 0.5) hits.push([run + t * len, id]);
+        }
+        run += len;
+    }
+    hits.sort((a, b) => a[0] - b[0]);
+    const out = [];
+    for (const [, id] of hits) if (out[out.length - 1] !== id) out.push(id);
+    return out;
+}
+
 async function tabGrid(page) {
     return page.$$eval('.nfi-tab', (ts) => ts.map((t) => {
         const r = t.getBoundingClientRect();
@@ -1022,7 +1120,9 @@ async function contrastSweep(page) {
                 }
                 const tcs = getComputedStyle(t);
                 const ink0 = parse(tcs.fill);
-                ink0.a *= parseFloat(tcs.fillOpacity) * parseFloat(tcs.opacity);
+                let o = 1;
+                for (let n = t; n; n = n.parentElement) o *= parseFloat(getComputedStyle(n).opacity);
+                ink0.a *= parseFloat(tcs.fillOpacity) * o;
                 const ink = over(ink0, bg);
                 draw.push({
                     what: gid + ' ' + of + ' "' + t.textContent + '"' + (wash ? ' (washed)' : ''),
@@ -1033,14 +1133,143 @@ async function contrastSweep(page) {
                 });
             }
         }
+        // The drawings' other words (headings, labels, the router and the
+        // switch, END), each run of its own ink measured on its own: a
+        // word's own glyphs with its fill, and each tspan in it with its
+        // own. Against what lies under it: the filled rects drawn before
+        // it whose box holds the point, composited in drawing order over
+        // the drawing's background. Read at the middle and near each end,
+        // and the lowest of the three is kept, with the classes of the
+        // rects under that point.
+        const words = [];
+        for (const gid of ['nfi-all-g', 'nfi-lvl-g']) {
+            const g = document.getElementById(gid);
+            if (!shown(g.ownerSVGElement)) continue;
+            const svgBack = backdropOf(g.ownerSVGElement);
+            const fills = Array.from(g.querySelectorAll('rect')).map((r) => {
+                const cs = getComputedStyle(r);
+                const c = parse(cs.fill);
+                if (!c || cs.display === 'none' || cs.visibility === 'hidden') return null;
+                let o = 1;
+                for (let n = r; n; n = n.parentElement) o *= parseFloat(getComputedStyle(n).opacity);
+                c.a *= parseFloat(cs.fillOpacity) * o;
+                if (!(c.a > 0)) return null;
+                const b = r.getBBox();
+                return { el: r, c, cls: (r.getAttribute('class') || '').split(/\s+/)[0], b: [b.x, b.y, b.x + b.width, b.y + b.height] };
+            }).filter(Boolean);
+            const runs = [];
+            for (const t of g.querySelectorAll('text:not([data-nfi-of])')) {
+                const tb = t.getBBox();
+                const kids = Array.from(t.querySelectorAll('tspan'));
+                const own = kids.length ? kids[0].getBBox().x - tb.x : tb.width;
+                runs.push({ el: t, of: t, x: tb.x, w: own, y: tb.y + tb.height / 2 });
+                for (const k of kids) {
+                    const kb = k.getBBox();
+                    runs.push({ el: k, of: t, x: kb.x, w: kb.width, y: kb.y + kb.height / 2 });
+                }
+            }
+            for (const u of runs) {
+                const cs = getComputedStyle(u.el);
+                let worst = null;
+                for (const x of [u.x + Math.min(1, u.w / 2), u.x + u.w / 2, u.x + u.w - Math.min(1, u.w / 2)]) {
+                    let bg = svgBack;
+                    const under = [];
+                    for (const f of fills) {
+                        if (!(f.el.compareDocumentPosition(u.el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+                        if (x >= f.b[0] && x <= f.b[2] && u.y >= f.b[1] && u.y <= f.b[3]) { bg = over(f.c, bg); under.push(f.cls); }
+                    }
+                    const ink0 = parse(cs.fill);
+                    let o = 1;
+                    for (let n = u.el; n; n = n.parentElement) o *= parseFloat(getComputedStyle(n).opacity);
+                    ink0.a *= parseFloat(cs.fillOpacity) * o;
+                    const ink = over(ink0, bg);
+                    const r = Math.round(ratio(ink, bg) * 100) / 100;
+                    if (!worst || r < worst.ratio) worst = { ratio: r, ink: hex(ink), backdrop: hex(bg), under };
+                }
+                const text = u.el === u.of ? Array.from(u.el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent).join('') : u.el.textContent;
+                words.push(Object.assign({
+                    what: gid + ' "' + text + '"' + (u.el === u.of ? '' : ' in "' + u.of.textContent + '"'),
+                    text,
+                    cls: (u.el.getAttribute('class') || '').split(/\s+/)[0],
+                }, worst));
+            }
+        }
         return {
             theme: document.documentElement.getAttribute('data-theme'),
             sanity: ratio({ r: 255, g: 255, b: 255, a: 1 }, { r: 0, g: 0, b: 0, a: 1 }),
             rows,
             draw,
+            words,
         };
     });
 }
+
+// The states both contrast tests (25 and the phone's) measure, in this
+// order: Level 1's opening, a miss and a find, Floor 3 after the find,
+// Level 3 after a wrong name, a split open on the talker call of a
+// Level 3 deal, and that shift done. take(state) is called in each.
+async function walkContrastStates(page, m, take) {
+    await take('opening');
+    await stopAt(page, m, '308');
+    await take('after a miss');
+    await stopAt(page, m, '111');
+    await take('after a find');
+    // Floor 3, where the drawing the find turned on ends, with its END.
+    await show(page, m, 'F3');
+    await take('after a find, Floor 3');
+    await pressLevel(page, m, 3);
+    await pressName(page, m, 'break');
+    await take('after a wrong name');
+    await pressNew(page, m, 291);
+    await pressName(page, m, 'talker');
+    // Split past 201, which leaves the troublemaker (212) in the
+    // connected part: the flaky list and the offline list both show.
+    await stopAt(page, m, '201');
+    const vs = NI.view(m.shift);
+    expect(vs.split).not.toBeNull();
+    expect(vs.lists.offline.items.length > 0 && vs.lists.flaky.items.length > 0).toBe(true);
+    await take('a split open');
+    await play(page, m);
+    expect(NI.view(m.shift).shift.done).toBe(true);
+    await take('shift done');
+}
+
+// Every reading contrastSweep returns, held to 4.5:1 and counted. A
+// drawing word under 4.5:1 that notHeld(row) names is kept apart in
+// notHeld, by its text, for the test to check.
+function contrastTally(theme, notHeld) {
+    const t = { failures: [], notHeld: new Set(), seenClasses: new Set(), wordClasses: new Set(), rows: 0, drawn: 0, washed: 0, words: 0 };
+    t.add = (s, state) => {
+        for (const row of s.rows) {
+            t.rows += 1;
+            t.seenClasses.add(row.cls);
+            if (!(row.ratio >= 4.5)) t.failures.push(`${theme} ${state}: ${row.what} ${row.ratio}:1 (${row.ink} on ${row.backdrop}, ${row.px}px)`);
+        }
+        for (const row of s.draw) {
+            t.drawn += 1;
+            if (row.washed) t.washed += 1;
+            if (!(row.ratio >= 4.5)) t.failures.push(`${theme} ${state}: ${row.what} ${row.ratio}:1 (${row.ink} on ${row.backdrop})`);
+        }
+        for (const row of s.words) {
+            t.words += 1;
+            t.wordClasses.add(row.cls);
+            if (row.ratio >= 4.5) continue;
+            if (notHeld && notHeld(row)) { t.notHeld.add(row.text); continue; }
+            t.failures.push(`${theme} ${state}: ${row.what} ${row.ratio}:1 (${row.ink} on ${row.backdrop})`);
+        }
+    };
+    return t;
+}
+// The text the contrast tests must have measured, by class.
+const CONTRAST_CLASSES = ['nfi-level-btn', 'nfi-level-text', 'nfi-eyebrow', 'nfi-job-text', 'nfi-name', 'nfi-tab',
+    'nfi-readout b', 'nfi-st-offline', 'nfi-act', 'nfi-next', 'nfi-result', 'nfi-moves', 'nfi-chip-off-text span',
+    'nfi-offl li', 'nfi-offl span', 'nfi-flak li', 'nfi-flak span', 'nfi-rules li', 'nfi-notes li',
+    'nfi-score-list li', 'nfi-lg-states span', 'nfi-lg-split span', 'nfi-onl', 'nfi-shift', 'nfi-shift-btn', 'ref-note',
+    'page-intro', 'nfi-hint', 'nfi-mid'];
+// The drawings' other words they must have measured, by class: band and
+// floor headings (with a band's chevron and its wing), labels, the router
+// and the switch, and END.
+const DRAWING_WORD_CLASSES = ['nfi-t-band', 'nfi-t-chev', 'nfi-t-wing', 'nfi-t-hd', 'nfi-t-hd2', 'nfi-t-lbl', 'nfi-t-head', 'nfi-t-end'];
 
 // ── Level 4: the depots ────────────────────────────────────────────────
 // The level whose row carries `plan: 'depot'`, mirrored on NT. The page's
@@ -2942,35 +3171,8 @@ test.describe('find a fault: the page, against its engine', () => {
             expect(fit).toEqual({ tabs: 5, tabsIn: true, drawing: true, act: true });
         }).toPass({ timeout: 10_000 });
 
-        // Every device button sits on its box in the drawing, within 1px.
-        let measured = 0;
-        const off = [];
-        for (const L of LEVEL_IDS) {
-            await show(page, m, L);
-            const rows = await page.evaluate(([lvl, hit]) => {
-                const svg = document.getElementById('nfi-lvl-svg');
-                const ctm = svg.getScreenCTM();
-                const toScreen = (b) => {
-                    const p1 = new DOMPoint(b[0], b[1]).matrixTransform(ctm);
-                    const p2 = new DOMPoint(b[0] + b[2], b[1] + b[3]).matrixTransform(ctm);
-                    return [p1.x, p1.y, p2.x, p2.y];
-                };
-                return Array.from(document.querySelectorAll('#nfi-devs-' + lvl + ' .nfi-dev')).map((b) => {
-                    const id = b.getAttribute('data-nfi-dev');
-                    const q = b.getBoundingClientRect();
-                    const room = document.querySelector('#nfi-lvl-g rect.nfi-room[data-nfi-of="' + id + '"]');
-                    let box;
-                    if (room) { const s = room.getBoundingClientRect(); box = [s.left, s.top, s.right, s.bottom]; } else box = toScreen(hit[id]);
-                    return { id, btn: [q.left, q.top, q.right, q.bottom], box };
-                });
-            }, [lower(L), HEAD_HIT]);
-            for (const row of rows) {
-                measured += 1;
-                if (row.btn.some((n, i) => Math.abs(n - row.box[i]) > 1)) off.push(`${row.id}: button ${fmt(row.btn)} box ${fmt(row.box)}`);
-            }
-        }
-        expect(measured).toBe(48);
-        expect(off).toEqual([]);
+        await expectDevicesOnBoxes(page, m, '1440');
+        await expectBandsOverFloors(page, m, '1440');
         expect(errors).toEqual([]);
     });
 
@@ -3596,59 +3798,33 @@ test.describe('find a fault: the page, against its engine', () => {
         test.setTimeout(120_000);
         for (const theme of ['dark', 'light']) {
             const { m, errors } = await open(page, { theme, width: 1440 });
-            const failures = [];
-            const seenClasses = new Set();
-            let rows = 0;
-            let drawn = 0;
-            let washed = 0;
-            const take = async (state) => {
+            // Not held here: under 4.5:1 today in the light theme, a defect
+            // of the page and not an exception. On a desktop, All floors
+            // lays the open floor's highlight (.nfi-cur-bg) under that
+            // floor's heading row, and two of its headings (.nfi-t-hd2) sit
+            // on it. They are named exactly below, so a fix fails here as
+            // surely as another word falling under 4.5:1.
+            const tally = contrastTally(theme, (row) => row.cls === 'nfi-t-hd2' && row.under.includes('nfi-cur-bg'));
+            await walkContrastStates(page, m, async (state) => {
                 const s = await contrastSweep(page);
                 expect(s.theme, state).toBe(theme);
                 expect(s.sanity).toBeCloseTo(21, 5);
                 expect(s.rows.length, state + ': text measured').toBeGreaterThan(40);
                 expect(s.draw.length, state + ': drawing words measured').toBeGreaterThanOrEqual(92 + 4);
-                for (const row of s.rows) {
-                    rows += 1;
-                    seenClasses.add(row.cls);
-                    if (!(row.ratio >= 4.5)) failures.push(`${theme} ${state}: ${row.what} ${row.ratio}:1 (${row.ink} on ${row.backdrop}, ${row.px}px)`);
-                }
-                for (const row of s.draw) {
-                    drawn += 1;
-                    if (row.washed) washed += 1;
-                    if (!(row.ratio >= 4.5)) failures.push(`${theme} ${state}: ${row.what} ${row.ratio}:1 (${row.ink} on ${row.backdrop})`);
-                }
-            };
-            await take('opening');
-            await stopAt(page, m, '308');
-            await take('after a miss');
-            await stopAt(page, m, '111');
-            await take('after a find');
-            await pressLevel(page, m, 3);
-            await pressName(page, m, 'break');
-            await take('after a wrong name');
-            await pressNew(page, m, 291);
-            await pressName(page, m, 'talker');
-            // Split past 201, which leaves the troublemaker (212) in the
-            // connected part: the flaky list and the offline list both show.
-            await stopAt(page, m, '201');
-            const vs = NI.view(m.shift);
-            expect(vs.split).not.toBeNull();
-            expect(vs.lists.offline.items.length > 0 && vs.lists.flaky.items.length > 0).toBe(true);
-            await take('a split open');
-            await play(page, m);
-            expect(NI.view(m.shift).shift.done).toBe(true);
-            await take('shift done');
-            expect(failures).toEqual([]);
-            expect(rows).toBeGreaterThan(300);
-            expect(drawn).toBeGreaterThan(600);
-            expect(washed, 'washed words were measured').toBeGreaterThan(20);
-            for (const cls of ['nfi-level-btn', 'nfi-level-text', 'nfi-eyebrow', 'nfi-job-text', 'nfi-name', 'nfi-tab',
-                'nfi-readout b', 'nfi-st-offline', 'nfi-act', 'nfi-next', 'nfi-result', 'nfi-moves', 'nfi-chip-off-text span',
-                'nfi-offl li', 'nfi-offl span', 'nfi-flak li', 'nfi-flak span', 'nfi-rules li', 'nfi-notes li',
-                'nfi-score-list li', 'nfi-lg-states span', 'nfi-lg-split span', 'nfi-onl', 'nfi-shift', 'nfi-shift-btn', 'ref-note',
-                'page-intro', 'nfi-hint', 'nfi-mid']) {
-                expect([...seenClasses], `${theme}: the sweep should have measured .${cls}`).toContain(cls);
+                tally.add(s, state);
+            });
+            expect(tally.failures).toEqual([]);
+            expect(tally.rows).toBeGreaterThan(300);
+            expect(tally.drawn).toBeGreaterThan(600);
+            expect(tally.washed, 'washed words were measured').toBeGreaterThan(20);
+            for (const cls of CONTRAST_CLASSES) {
+                expect([...tally.seenClasses], `${theme}: the sweep should have measured .${cls}`).toContain(cls);
             }
+            for (const cls of DRAWING_WORD_CLASSES) {
+                expect([...tally.wordClasses], `${theme}: the sweep should have measured a drawing word .${cls}`).toContain(cls);
+            }
+            expect([...tally.notHeld].sort(), `${theme}: the headings under 4.5:1 on the open floor's highlight`)
+                .toEqual(theme === 'light' ? ['Core', 'East wing'] : []);
             expect(errors).toEqual([]);
         }
     });
@@ -6797,6 +6973,96 @@ test.describe('find a fault: the page, against its engine', () => {
         await expect(page.locator('#nfi-result')).toHaveText(second.text);
         await expect(moves).toHaveText('Stops on this call: 2. This shift: 2.');
         expect(errors).toEqual([]);
+    });
+    test('73 each building drawing\'s wiring meets its controllers in its run\'s own order', async ({ page }) => {
+        test.setTimeout(120_000);
+        const { m, errors } = await open(page, { width: 1440 });
+        const read = (gid) => page.evaluate((id) => {
+            const g = document.getElementById(id);
+            const dots = {};
+            g.querySelectorAll('rect.nfi-dot[data-nfi-of]').forEach((r) => {
+                dots[r.getAttribute('data-nfi-of')] = [+r.getAttribute('x') + +r.getAttribute('width') / 2,
+                    +r.getAttribute('y') + +r.getAttribute('height') / 2];
+            });
+            return { dots, lines: Array.from(g.querySelectorAll('polyline')).map((p) => ({ cls: p.getAttribute('class'), points: p.getAttribute('points') })) };
+        }, gid);
+        let compared = 0;
+        for (const level of [1, 2, 3]) {
+            if (level !== 1) await pressLevel(page, m, level);
+            const offered = PRINTS_OF[level];
+            for (const id of offered) {
+                const chip = page.locator('#nfi-chip-' + id);
+                if ((await chip.getAttribute('aria-pressed')) !== 'true') await chip.click();
+                await expect(chip).toHaveAttribute('aria-pressed', 'true');
+                m.prints[id] = true;
+            }
+            for (const v of VIEWS) {
+                const where = 'Level ' + level + ', ' + v;
+                let d;
+                if (v === 'ALL') d = await read('nfi-all-g');
+                else { await show(page, m, v); d = await read('nfi-lvl-g'); }
+                expect(Object.keys(d.dots).length, where + ': dots read').toBeGreaterThan(0);
+                // Each run of each drawing on offer, cut to the controllers
+                // this drawing shows, in the engine's order for that run.
+                const want = [];
+                for (const id of offered) {
+                    for (const run of BLD.prints[id].runs) {
+                        const here = run.stations.filter((st) => typeof st === 'string' && d.dots[st]);
+                        if (here.length) want.push(BLD.prints[id].style + ': ' + here.join(' '));
+                    }
+                }
+                const drawn = d.lines.map((l) => ({ style: l.cls.replace(/^nfi-r-/, ''), seq: visitsOf(l.points, d.dots) }));
+                // A line that meets no controller only passes through this
+                // drawing, up the riser: its run has none on it.
+                for (const l of drawn.filter((x) => !x.seq.length)) {
+                    expect(want.some((w) => w.startsWith(l.style + ': ')), where + ': a ' + l.style + ' line that meets none of its run\'s controllers').toBe(false);
+                }
+                expect(drawn.filter((x) => x.seq.length).map((x) => x.style + ': ' + x.seq.join(' ')).sort(), where).toEqual(want.sort());
+                compared += want.length;
+            }
+        }
+        // the four drawings' runs on their floors, at Levels 2 and 3, and
+        // Trunk A's alone at Level 1
+        expect(compared, 'runs compared').toBeGreaterThan(20);
+        expect(errors).toEqual([]);
+    });
+
+    test('74 phone, 360 by 740: each device button on its box, and each band over its floor', async ({ page }) => {
+        const { m, errors } = await open(page, { width: 360, height: 740 });
+        await expectDevicesOnBoxes(page, m, '360');
+        await expectBandsOverFloors(page, m, '360');
+        expect(errors).toEqual([]);
+    });
+
+    test('75 contrast on a phone, 360 by 740, both themes', async ({ page }) => {
+        test.setTimeout(300_000);
+        for (const theme of ['dark', 'light']) {
+            const { m, errors } = await open(page, { theme, width: 360, height: 740 });
+            const tally = contrastTally(theme);
+            await walkContrastStates(page, m, async (state) => {
+                // A phone shows one drawing at a time, so in each state every
+                // view is opened and measured.
+                for (const v of VIEWS) {
+                    await show(page, m, v);
+                    const s = await contrastSweep(page);
+                    const where = state + ', ' + v;
+                    expect(s.theme, where).toBe(theme);
+                    expect(s.sanity).toBeCloseTo(21, 5);
+                    expect(s.rows.length, where + ': text measured').toBeGreaterThan(40);
+                    expect(s.draw.length, where + ': drawing words measured').toBeGreaterThan(0);
+                    tally.add(s, where);
+                }
+            });
+            expect(tally.failures).toEqual([]);
+            expect(tally.washed, 'washed words were measured').toBeGreaterThan(20);
+            for (const cls of CONTRAST_CLASSES) {
+                expect([...tally.seenClasses], `${theme}: the sweep should have measured .${cls}`).toContain(cls);
+            }
+            for (const cls of DRAWING_WORD_CLASSES) {
+                expect([...tally.wordClasses], `${theme}: the sweep should have measured a drawing word .${cls}`).toContain(cls);
+            }
+            expect(errors).toEqual([]);
+        }
     });
 });
 
