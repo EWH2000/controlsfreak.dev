@@ -171,7 +171,7 @@ keywords: trend log history retention buffer size records capacity logging inter
                     <span class="ps-label" id="tcp-need-interval-label">Shortest interval for the interval logs</span>
                     <span class="ps-value muted" id="tcp-need-interval">—</span>
                 </div>
-                <p class="bit-hint tcp-hint" id="tcp-need-interval-note" hidden>No logging interval changes a change-of-value log, so those logs fall short at any interval; the capacity needed above holds them.</p>
+                <p class="bit-hint tcp-hint" id="tcp-need-interval-note" hidden>In this tool, no logging interval changes a change-of-value log, so those logs fall short at any interval; the capacity needed above holds them.</p>
                 <p class="bit-hint tcp-hint">Days and hours are rounded down; the capacity and interval needed are rounded up.</p>
 
                 <div class="result-formula wrap" id="tcp-formula"></div>
@@ -332,9 +332,9 @@ keywords: trend log history retention buffer size records capacity logging inter
             showRow('tcp-row-days-interval', !shared && hasI);
             showRow('tcp-row-days-cov', !shared && hasC);
             showRow('tcp-row-days-shared', shared);
-            if (!shared && hasI) setLive('tcp-days-interval', T.formatDays(r.days.interval));
-            if (!shared && hasC) setLive('tcp-days-cov', T.formatDays(r.days.cov));
-            if (shared) setLive('tcp-days-shared', T.formatDays(r.days.shared));
+            if (!shared && hasI) setLive('tcp-days-interval', T.formatDays(r.days.interval, r.targetDays));
+            if (!shared && hasC) setLive('tcp-days-cov', T.formatDays(r.days.cov, r.targetDays));
+            if (shared) setLive('tcp-days-shared', T.formatDays(r.days.shared, r.targetDays));
 
             verdict.className = 'status-pill ' + r.verdict.state;
             verdict.textContent = r.verdict.text;

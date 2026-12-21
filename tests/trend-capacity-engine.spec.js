@@ -44,11 +44,12 @@ const SEED = Object.freeze({
 const withSeed = (o) => Object.assign({}, SEED, o);
 
 // Parse the days figure a shortfall verdict prints ("holds 29.9 days" /
-// "logs fall short: 6.9 days" / "under 0.1 days"). Returns every figure
-// the sentence states, as numbers (0.1 for "under 0.1").
+// "logs fall short: 6.9 days" / "under 0.1 days", or "29.94 days" beside
+// a target written in hundredths). Returns every figure the sentence
+// states, as numbers (0.1 for "under 0.1").
 function shownDays(text) {
     const out = [];
-    const re = /(under )?([\d,]+\.\d) days/g;
+    const re = /(under )?([\d,]+\.\d+) days/g;
     let m;
     while ((m = re.exec(text))) out.push(parseFloat(m[2].replace(/,/g, '')));
     return out;
@@ -319,6 +320,25 @@ test.describe('trend-capacity engine: worked cases (by hand)', () => {
         }
     });
 
+    // A need under one second rounds up to 1 s, which can be many times
+    // the need, so the formula says so in words instead of joining the
+    // two with '≈' (codebase-issues #350). One point, 1,000,000 records, one
+    // day: 1 × 86,400 ÷ 1,000,000 = 0.0864 s. At 86,400 records the need
+    // is exactly 1 s, and that step is still joined by '='.
+    test('a shortest interval under one second is said in words, not joined to 1 s by ≈', () => {
+        const E = loadEngine();
+        const one = { intervalCount: 1, intervalValue: 1, intervalUnit: 's', covCount: 0, covRate: 0, targetDays: 1 };
+        const perLog = E.plan(Object.assign({}, one, { capacity: 1000000, mode: 'per-log' }));
+        expect(plain(perLog.shortestInterval)).toEqual({ seconds: 1 });
+        expect(perLog.formula).toContain('Shortest interval: 1 × 86,400 ÷ 1,000,000 is under 1 s, rounded up to 1 s.');
+        const shared = E.plan(Object.assign({}, one, { capacity: 1000000, mode: 'shared' }));
+        expect(plain(shared.shortestInterval)).toEqual({ seconds: 1 });
+        expect(shared.formula).toContain('Shortest interval: 1 × 86,400 × 1 ÷ 1,000,000 is under 1 s, rounded up to 1 s.');
+        for (const r of [perLog, shared]) expect(r.formula).not.toContain('≈ 1 s');
+        const exact = E.plan(Object.assign({}, one, { capacity: 86400, mode: 'per-log' }));
+        expect(exact.formula).toContain('Shortest interval: 1 × 86,400 ÷ 86,400 = 1 s.');
+    });
+
     test('a target of one day reads "1 day"', () => {
         const r = plain(loadEngine().plan(withSeed({ capacity: 5000, targetDays: 1 })));
         expect(r.verdict.text).toBe('Holds the target of 1 day.');
@@ -476,6 +496,51 @@ test.describe('trend-capacity engine: the rounding promises, swept', () => {
         }
         expect(failures.slice(0, 10)).toEqual([]);
         expect(shortfalls, 'sanity: the grid reaches the shortfall branch').toBeGreaterThan(1000);
+    });
+
+    // The other side of the rounding (codebase-issues #350): days are
+    // shown to the target's own decimal places when it has more than
+    // one, so a log that holds is never shown below the target, and,
+    // rounded down, never above its own days. One point at 900 s is
+    // 86,400 ÷ 900 = 96 records a day; 2,876 ÷ 96 = 29.958 days, which
+    // holds a 29.95-day target and reads 29.95 (a tenth would read 29.9).
+    test('a log that holds is never displayed below the target, or above its own days', () => {
+        const E = loadEngine();
+        const one = E.plan({ intervalCount: 1, intervalValue: 900, intervalUnit: 's', covCount: 0, covRate: 0,
+            capacity: 2876, mode: 'per-log', targetDays: 29.95 });
+        expect(one.verdict.text).toBe('Holds the target of 29.95 days.');
+        expect(E.formatDays(one.days.interval, 29.95)).toBe('29.95 days');
+        expect(one.formula).toContain('Interval log: 2,876 ÷ (86,400 ÷ 900) ≈ 29.95 days.');
+
+        // Above by more than float noise: 0.56 days computes as
+        // 0.5599999999999999, and the engine's EPS cleanup reads it as
+        // 0.56 (relative 1e-9, as in the oracle below).
+        const above = (shown, exact) => shown - exact > 1e-9 * Math.max(1, exact);
+        const failures = [];
+        let held = 0;
+        for (const input of grid()) {
+            const r = E.plan(input);
+            if (!r.ok) continue;
+            for (const k of ['interval', 'cov', 'shared']) {
+                if (r.holds[k] === null) continue;
+                const d = r.days[k];
+                const text = E.formatDays(d, input.targetDays);
+                const m = /^(under )?([\d,]+\.\d+) days(?: \((under )?([\d,]+\.\d+) hours\))?$/.exec(text);
+                if (!m) { failures.push('unread: ' + text); continue; }
+                const days = parseFloat(m[2].replace(/,/g, ''));
+                const hours = m[4] === undefined ? null : parseFloat(m[4].replace(/,/g, ''));
+                if (!m[1] && above(days, d)) failures.push(text + ' is above ' + d + ' | ' + show(input));
+                if (hours !== null && !m[3] && above(hours, d * 24)) failures.push(text + ' is above ' + d * 24 + ' h | ' + show(input));
+                if (!r.holds[k]) continue;
+                held += 1;
+                if (m[1] || days < input.targetDays) failures.push(text + ' holds ' + input.targetDays + ' | ' + show(input));
+                if (hours !== null && (m[3] || hours < input.targetDays * 24 - 1e-9)) {
+                    failures.push(text + ' holds ' + input.targetDays + ' days in hours | ' + show(input));
+                }
+            }
+        }
+        expect(failures.slice(0, 10)).toEqual([]);
+        expect(held, 'sanity: the grid reaches logs that hold').toBeGreaterThan(1000);
     });
 
     test('the capacity needed meets the target, and one record less does not', () => {
