@@ -86,3 +86,38 @@ test('the blown-fuse flash outlives a repaint inside it, and its own timer still
     await expect(page.locator('#cw-fuse .tag')).toHaveText('FUSE OK');
     expect(errors).toEqual([]);
 });
+
+// content-audit #105. The BACnet MS/TP lesson says of this simulator that
+// "its NET terminals are greyed out". The page does that from the engine's
+// `disabled` flag: the row gets cw-term--disabled, which draws it at
+// reduced opacity, and the row gets no pin, so nothing can be wired to it.
+test('the Network group\'s terminals are greyed out and carry no pin (content-audit #105)', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto(URL_PATH);
+    const rows = await page.evaluate(() => Array.from(document.querySelectorAll('.cw-term')).map((row) => {
+        let label = row.previousElementSibling;
+        while (label && !label.classList.contains('cw-group-label')) label = label.previousElementSibling;
+        return {
+            term: row.querySelector('.cw-term-label').textContent,
+            group: label ? label.textContent : null,
+            disabled: row.classList.contains('cw-term--disabled'),
+            opacity: parseFloat(getComputedStyle(row).opacity),
+            pins: row.querySelectorAll('.cw-pin').length,
+            shown: row.getClientRects().length > 0,
+        };
+    }));
+    const net = rows.filter((r) => r.group === 'Network');
+    const live = rows.filter((r) => r.group !== 'Network');
+    expect(net.map((r) => r.term), 'the Network group\'s terminals').toEqual(['NET+', 'NET−', 'REF']);
+    expect(live.length, 'sanity: the other groups have terminals').toBeGreaterThan(0);
+    for (const r of live) {
+        expect([r.disabled, r.opacity, r.pins], 'terminal ' + r.term + ' is live, at full opacity, with one pin').toEqual([false, 1, 1]);
+    }
+    for (const r of net) {
+        expect(r.shown, r.term + ' is on screen').toBe(true);
+        expect(r.disabled, r.term + ' is disabled').toBe(true);
+        expect(r.opacity, r.term + ' is greyed (drawn at reduced opacity)').toBeLessThan(1);
+        expect(r.pins, r.term + ' has no pin to wire').toBe(0);
+    }
+    expect(errors).toEqual([]);
+});
