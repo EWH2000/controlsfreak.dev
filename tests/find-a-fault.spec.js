@@ -3920,6 +3920,12 @@ test.describe('find a fault: the page, against its engine', () => {
         expect(codeOnly(INLINE_SCRIPT)).not.toMatch(/\blevel\s*[!=]==?\s*\d/);
         expect(codeOnly(INLINE_SCRIPT)).not.toMatch(/\bid\s*[!=]==?\s*4\b/);
         expect(INLINE_SCRIPT).toContain("state.row.plan === 'depot'");
+        // Whether a shift is done is read through doneOf, which reads a
+        // building view's shift.done and a depot view's phase: a depot view
+        // has no `shift`, so a bare read of shift.done anywhere else would be
+        // right on the building's levels only.
+        expect(codeOnly(INLINE_SCRIPT).match(/\.shift\.done\b/g), 'shift.done is read in doneOf and nowhere else').toHaveLength(1);
+        expect(INLINE_SCRIPT).toContain("const doneOf = (v) => (v.shift ? v.shift.done : v.phase === 'done');");
 
         // A device's place on both drawings comes from its wing, row and
         // col, and a line's stops from the engine's routes, never from a
