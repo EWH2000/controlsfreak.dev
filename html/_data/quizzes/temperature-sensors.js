@@ -260,7 +260,7 @@ module.exports = [
             { id: 'c', text: 'A 10K thermistor failing toward a short, far below its usual ohms.' },
             { id: 'd', text: 'A shunted 10K vendor convention, built to read low at room temperature.' }
         ],
-        explain: 'Climbing ohms put it in the RTD family, and 1,000 Ω narrows it to two names. A Pt1000 is the Pt100 curve scaled ten times — 1,000 Ω at 32 °F (0.0 °C), rising about 2.2 Ω per °F — so by 70 °F it already reads roughly 1,080 Ω; the element that reads about 1,000 Ω at 70 °F (21.1 °C) is the Balco, the nickel-iron cousin common on older gear. The thermistor stories fail the hand test, since an NTC\'s ohms fall as it warms — and a shunted 10K reads about 4.7–5.2 kΩ at 77 °F (25.0 °C), nowhere near 1,000 Ω.',
+        explain: 'Climbing ohms put it in the RTD family, and 1,000 Ω narrows it to two names. A Pt1000 is the Pt100 curve scaled ten times — 1,000 Ω at 32 °F (0.0 °C), rising about 2.2 Ω per °F — so by 70 °F (21.1 °C) it already reads roughly 1,080 Ω; the element that reads about 1,000 Ω at 70 °F is the Balco, the nickel-iron cousin common on older gear. The thermistor stories fail the hand test, since an NTC\'s ohms fall as it warms — and a shunted 10K reads about 4.7–5.2 kΩ at 77 °F (25.0 °C), nowhere near 1,000 Ω.',
         learnMore: { href: '/education/temperature-sensors.html#rtds-vs-thermistors', label: 'Temperature Sensors — RTDs, the Other Family' },
         tags: ['temperature-sensors', 'rtd']
     }
