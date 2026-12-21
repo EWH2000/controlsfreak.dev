@@ -260,7 +260,7 @@ test.describe('quiz look — the answer box at 320px', () => {
     test.beforeEach(async ({ page }) => { await openHost(page); });
     test.afterEach(async ({ page }) => { await cleanUp(page); });
 
-    test('the box is 9rem with a 16px font, a two-word unit on its line, in the site field look', async ({ page }) => {
+    test('the box is 9rem with a 1rem font of at least 16px, a two-word unit on its line, in the site field look', async ({ page }) => {
         expect(await mountFixture(page, [NUMERIC])).toBe(true);
         const r = await page.evaluate((sel) => {
             const host = document.querySelector(sel);
@@ -296,7 +296,10 @@ test.describe('quiz look — the answer box at 320px', () => {
         }, HOST);
 
         expect(r.width, `box width ${r.width}px = 9rem`).toBeCloseTo(9 * r.rem, 2);
-        // iOS Safari zooms the page on focus into any field under 16px.
+        // The rule's figure (input.quiz-numeric-input, font-size: 1rem)...
+        expect(r.fontSize, `box font size ${r.fontSize}px = 1rem`).toBeCloseTo(1 * r.rem, 2);
+        // ...and the floor it is there for: iOS Safari zooms the page on
+        // focus into any field under 16px.
         expect(r.fontSize, 'box font size').toBeGreaterThanOrEqual(16);
         // The site-wide field look: the --bg well and --text-bright entry
         // of the global input block, not a background of the quiz's own.
