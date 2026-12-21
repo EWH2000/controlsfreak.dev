@@ -8,9 +8,7 @@
 // cf_quiz_vfds_* localStorage keys. Pairs with the VFDs lesson;
 // learnMore hrefs deep-link its <h2> anchors. Coverage: what a VFD
 // is, the cube law, run vs. speed sources, the six parameter groups,
-// network points, fault categories and the manual bypass. The bypass
-// section has no id, so its question anchors the nearest parent,
-// #fault-codes.
+// network points, fault categories and the manual bypass.
 
 module.exports = [
     // ── What a VFD is ──────────────────────────────────────
@@ -216,7 +214,7 @@ module.exports = [
             { id: 'd', text: 'In bypass the motor runs at minimum frequency so it cannot be overloaded.' }
         ],
         explain: 'The bypass path skips the drive entirely: line power goes straight to the motor across a second contactor, so the motor sees fixed line frequency and runs at full speed. Nothing variable is left in the path: bypass keeps a critical load running while a replacement drive is on order, but it gives up the drive\'s speed control.',
-        learnMore: { href: '/education/vfds.html#fault-codes', label: 'VFDs — Fault Codes (bypass arrangements follow it)' },
+        learnMore: { href: '/education/vfds.html#bypass', label: 'VFDs — Bypass Arrangements' },
         tags: ['vfd', 'drives', 'bypass', 'troubleshooting']
     }
 ];
