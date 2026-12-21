@@ -16686,6 +16686,9 @@ and took the two items marked below; #341 moved to the six-bank run.)*
 - **The glossary's freeze stat entry says a trip is "closing dampers"**
   without saying which; the freeze lesson now names the outdoor and
   exhaust dampers. Match it when that entry is next touched.
+  *(2026-12-21, PR #764: it now reads
+  "closing the outdoor and relief dampers", the freeze lesson's names
+  for them.)*
 
 Open, LOW.
 
@@ -17038,6 +17041,9 @@ a must-fix):
   lesson's structured data, and this lesson sets it to the day it was
   listed.)*
   *(The count: removed from `CLAUDE.md` 2026-12-20, PR #748.)*
+  *(2026-12-21, PR #764: the hub's description no longer lists lesson
+  topics. It reads "lessons that build from the object model up to the
+  wire and out across the network".)*
 
 Open for the review leftovers only. The launch is done.
 
@@ -17708,6 +17714,9 @@ Open.
   number a controller reported and get its meaning." The hub now
   also holds the addressing planner, which takes a device list. Not
   false, incomplete. Noticed by the blind reviewer of this PR.
+  *(2026-12-21, PR #764: the intro's sentence now ends
+  "or check the addressing of a whole device list", the hub's own words
+  for the planner.)*
 
 Open, LOW.
 
@@ -17959,6 +17968,10 @@ Open, LOW.
   other cause the game uses, is the game's own rule. A row for it
   would improve `html/education/bacnet-mstp.html`. Not done in this
   run, which was the game.
+  *(2026-12-21, PR #764: no row was added. The first row's suspects now
+  end "a comm card that has failed quietly — a controller can have power
+  and still be offline on its own", and its Layer cell reads
+  "Ring / addressing, or the device".)*
 - **The drawings carry no compass.** The rule about room numbers
   says "one side of a wing" and "the other" for that reason. If a
   later level needs a direction, the plans need a north mark first.
@@ -18657,6 +18670,10 @@ need.
   (`html/education/vfds.html`), so `vfd-bypass-still-variable`
   links to `#fault-codes`, the section before it. The bank's header
   comment calls that "the nearest parent"; it is a sibling.
+  *(2026-12-21, PR #764: the heading now has the id `bypass`,
+  `vfd-bypass-still-variable` links it under the label
+  "VFDs — Bypass Arrangements", and the bank's header comment no longer
+  says the section has no id.)*
 - **Header comments that say a little more than the questions do.**
   Analog Sensing's "Every learnMore anchors the section that
   teaches the idea" is true of the new ones only. Modbus Basics'
@@ -19102,6 +19119,9 @@ final head:
 - Its `learnMore` lands on `#ddcw-fold-setpoints`, a closed
   `<details>`: the reader arrives at the summary and has to open it.
   No other bank links a fold of that page.
+  *(2026-12-21, PR #764: left as it is. The summary the reader lands on
+  names the subject, and opening the fold from the address would be a
+  script change.)*
 - In `full-trend-log-kept-first-days` the choice that says the logs
   overwrite refutes itself for a reader who knows what overwriting
   means.
@@ -19109,6 +19129,9 @@ final head:
   of the buffer. The explanation is unchanged.)*
 - The Trend Capacity Planner's scope note has no id, so that
   question's `learnMore` links the top of the page.
+  *(2026-12-21, PR #764: the Scope heading now has the id `tcp-scope`,
+  and the question's `learnMore` links it under the label
+  "Trend Capacity Planner — Scope". The bank's header comment follows.)*
 
 Open, LOW.
 
@@ -19215,9 +19238,9 @@ its text. What changed:
   (860 CFM) is under its maximum setpoint (900). The loop behaviour
   needs it; a sharp reader may ask why the box cannot make its
   maximum.
-  *(2026-12-21, PR #762: the explanation now says why, in the Duct
-  Static Control lesson's words: a box driven to its stops can ask for
-  more than the trunk offers.)*
+  *(2026-12-21, PR #762: the explanation now says why, after the Duct
+  Static Control lesson's sentence: a box driven to its stops can ask
+  for more than the trunk offers.)*
 - The render script's ASCII check flags the middle dot and the
   superscript three in that question's snippet. Both are inside the
   bundled mono face's range and older snippets on `main` use both.
@@ -20826,5 +20849,85 @@ changed none of them.
   "design superheat and subcooling" and "target numbers". One names one
   of the two reasons the explanation gives against the jumper choice.
   One reader noted the first and the confirming reader the second.
+
+Open, each LOW.
+
+### 409. Notes from the build and the blind reviews of the tenth wave, collected *(noticed 2026-12-21 by the builder and the readers of PR #764; each LOW)*
+
+Collected from the builder's and the readers' notes on PR #764, small
+wording fixes on lesson, hub, tool and simulator pages. They saw these
+and changed none of them.
+
+- **`duct-static-control`, `ds-loop-speed`.** Its keyed choice, "Fast —
+  static answers a speed change in seconds, so it wants gentle gain.",
+  and the last sentence of its explanation still give speed as the
+  reason for gentle gain. The lesson now gives reasons beyond the loop
+  math, and says that with the box loops coupled, or with no boxes, the
+  static loop can be tuned as aggressively as the discharge-air valve
+  loop. The confirming reader found nothing in the question untrue and
+  called what is left a field question. It is on the owner's board. The
+  builder noted the key as well.
+- **`bacnet-mstp`, `max-master-ceiling`.** Its wrong choice
+  "Its transceiver failed in shipping" now sits beside the table's
+  quietly failed comm card for the same symptom. The explanation's
+  "Nothing is broken" is an inference the snippet does not prove. Older
+  than this wave. The confirming reader noted it.
+- **The same claim, one page over.**
+  `education/psychrometrics-basics.html` and its quiz still say the
+  mixed point "lands on the straight line", where the Psychrometric
+  Chart's note now says "very nearly". The builder and one reader noted
+  it.
+- **Quiz lines that no longer echo their lesson.** `bacnet-networking`'s
+  question on the MS/TP MAC gives 0 to 127 without "for a master".
+  `start-stop-commands` / `duct-detector-unseen` repeats the
+  "more common" sentence without "than of the freeze stat"; its prompt
+  makes the comparison. `sequencing-scenarios` /
+  `economizer-lockout-which-end` still ends "ask which end". The second
+  reads correctly through its prompt, and the third does not contradict
+  its lesson. The builder noted the first two and one reader the third.
+- **A vendor's product name on the BACnet hub.** The Networking card
+  says "reading the EBO hex-blob device address". Older than this wave.
+  One reader noted it. The assistant checked afterwards: the Networking
+  lesson that the card describes names EBO for that string as well.
+- **The BACnet hub's wording.** The description says
+  "tools that decode what a device reports", and the addressing planner
+  does not decode. The intro's new option is about a whole device list,
+  while the question that sets it up is about one device on the bench.
+  The description takes the intro's
+  "from the object model up to the wire and out across the network",
+  while the lesson path puts Networking before MS/TP. A reader noted
+  each; none is untrue.
+- **The hub's card on the home page and on Guides** lists the hub's
+  lessons and its kinds of tool, the same kind of list this wave took
+  out of the hub's description. It will drift when a lesson is added.
+  The builder noted it.
+- **Coil Freeze Protection, *Reading the Trip*.** The new opener keeps
+  "may not say its own name", though a trip with no input never does;
+  and the moved frequency sentence ends
+  "but sometimes there is no input at all", which now repeats the
+  opener. One reader noted each. The sentence that carries his
+  frequencies is word for word as it was.
+- **The glossary's freeze stat entry** says a trip closes the outdoor
+  and relief dampers with no condition. The owner gave the 24 V route
+  with a condition, "if it's a proper" safety circuit (rulings section
+  22). The entry had no condition before this wave either. One reader
+  noted it.
+- **Duct Static Control.**
+  "A real static loop should be tuned more gently" does not say than
+  what; the reader has to supply the tuner's rule from the sentences
+  before it. The same paragraph still says
+  "The zone loops you met last page", a page named by its position,
+  older than this wave. One reader noted each.
+- **`bacnet-mstp.html`, the mid-trunk polarity swap.** No other page has
+  a sentence saying every device past the swap sees the pair reversed.
+  It follows from the lesson's rule that + lands on + at every device.
+  One reader noted it and judged the physics true.
+- **The 404 page.** Its description still leaves out Guides, and a
+  comment in `tests/smoke.spec.js` calls its own list of five links
+  "the four key recovery links" when the list is longer and has no
+  Guides link. The builder noted it.
+- **Smaller.** The VFDs lesson's "Tying It Back to Load Piping" heading
+  has no id. Two glossary definitions have an uneven line in the source
+  after their edits. The builder noted both.
 
 Open, each LOW.
