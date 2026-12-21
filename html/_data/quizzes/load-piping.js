@@ -217,7 +217,7 @@ module.exports = [
             { id: 'c', text: 'Two-way loads need a constant-speed pump, so the VFD itself is the mistake.' },
             { id: 'd', text: 'A drive only slows so far — with every valve shut, the pump dead-heads.', correct: true }
         ],
-        explain: 'A VFD lets the pump slow with the building, but not to zero — the lesson\'s widget drive can\'t go below about 25 % speed. With every two-way valve modulated shut there\'s nowhere for the water to go, and a pump still turning against a closed loop dead-heads, heating the water in its volute. The minimum-flow bypass is the floor that catches this; a DPBV opening on a Δp setpoint is the constant-speed-pump fix instead, since under VFD pressure control the drive already caps loop Δp.',
+        explain: 'A VFD lets the pump slow with the building, but not to zero — the drive in the lesson\'s widget can\'t go below about 25 % speed. With every two-way valve modulated shut there\'s nowhere for the water to go, and a pump still turning against a closed loop dead-heads, heating the water in its volute. The minimum-flow bypass is the floor that catches this; a DPBV opening on a Δp setpoint is the constant-speed-pump fix instead, since under VFD pressure control the drive already caps loop Δp.',
         learnMore: { href: '/education/load-piping.html#tie-back', label: 'Load Piping — Tying it back to the twin-T' },
         tags: ['hydronics', 'two-way', 'vfd', 'minimum-flow', 'deadhead']
     }
