@@ -190,7 +190,7 @@ module.exports = [
             { id: 'c', text: 'The far loads\' coils are undersized for the load they carry.' },
             { id: 'd', text: 'Air in the loop, which always clears itself.' }
         ],
-        explain: 'A boiler swap, pump-impeller trim, system refill, or a newly tied-in load all shift the system curve. The CBVs never moved, but the operating point did, so the trim set at the old condition no longer delivers the design flows — the loop is "self-unbalanced" again with nobody having touched it. The fix is to re-walk the loop with a manometer, not to chase the symptom in the occupied space.',
+        explain: 'A boiler swap, pump-impeller trim, system refill, or a newly tied-in load all shift the system curve. The CBVs never moved, but the operating point did, so the trim set at the old condition no longer delivers the design flows — the loop is "self-unbalanced" again with nobody having touched it. Air in the loop can move a CBV\'s flow too, but clearing it would not undo the swap\'s change to the system curve. The fix is to re-walk the loop with a manometer, not to chase the symptom in the occupied space.',
         learnMore: { href: '/education/balancing.html#diagnose', label: 'Hydronic Balancing — When the loop isn\'t balanced' },
         tags: ['hydronics', 'balancing', 'troubleshooting']
     },
