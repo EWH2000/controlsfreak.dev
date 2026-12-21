@@ -713,7 +713,7 @@ test('the settling read-out shows a time only if the loop keeps it through the r
     // createPidLoop call with one argument; the live loop always passes its
     // options too. Matched on that call whatever the argument is called
     // (codebase-issues #291).
-    expect(page).not.toMatch(/\bcreatePidLoop\(\s*[^,()]+\)/);
+    expect(page).not.toMatch(/createPidLoop\(\s*[^,()]+\)/);
     expect(page).not.toMatch(/\bstayed\b/);
     // (g) With rate above zero a swing still inside the band when the window
     // closes can grow past its edge afterwards.

@@ -111,9 +111,9 @@ test.describe('bacnet addressing planner: listed', () => {
         // No robots meta and no keywords meta, matched on the attribute
         // whatever its quotes or spacing, so a change in how head.njk writes
         // a tag cannot let one through unseen (codebase-issues #291).
-        expect(html).not.toMatch(/\bname\s*=\s*["']?robots\b/i);
+        expect(html).not.toMatch(/name\s*=\s*["']?robots\b/i);
         // `keywords` feeds the search index only, never a meta tag.
-        expect(html).not.toMatch(/\bname\s*=\s*["']?keywords\b/i);
+        expect(html).not.toMatch(/name\s*=\s*["']?keywords\b/i);
 
         const blocks = all(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g).map((s) => JSON.parse(s));
         expect(blocks.map((b) => b['@type'])).toEqual(['BreadcrumbList', 'SoftwareApplication']);

@@ -2274,7 +2274,7 @@ test.describe('find a fault: the page, against its engine', () => {
         expect(desc.length).toBeLessThanOrEqual(160);
         // The HIDDEN comment went with the hidden status. Matched on the
         // comment's opening and the word, whatever the spacing between.
-        expect(SOURCE_TEXT).not.toMatch(/\{#-?\s*HIDDEN\b/);
+        expect(SOURCE_TEXT).not.toMatch(/\{#-?\s*HIDDEN/);
     });
 
     test('3 launched everywhere else', () => {

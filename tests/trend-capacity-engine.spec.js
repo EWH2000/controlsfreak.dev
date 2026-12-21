@@ -244,7 +244,7 @@ test.describe('trend-capacity engine: worked cases (by hand)', () => {
         expect(noInt.verdict.text).toBe('Falls short: holds 6.9 days of the 30 asked for.');
         expect(noInt.formula).not.toContain('Interval log');
         // The seed's interval, with any space between figure and unit.
-        expect(noInt.formula).not.toMatch(/\b15\s*min\b/);
+        expect(noInt.formula).not.toMatch(/15\s*min/);
     });
 
     test('the exact boundary: one record short is short, the exact capacity holds', () => {
@@ -336,7 +336,7 @@ test.describe('trend-capacity engine: worked cases (by hand)', () => {
         expect(plain(shared.shortestInterval)).toEqual({ seconds: 1 });
         expect(shared.formula).toContain('Shortest interval: 1 × 86,400 × 1 ÷ 1,000,000 is under 1 s, rounded up to 1 s.');
         // With any space around the figure, a no-break one too.
-        for (const r of [perLog, shared]) expect(r.formula).not.toMatch(/≈\s*1\s*s\b/);
+        for (const r of [perLog, shared]) expect(r.formula).not.toMatch(/≈\s*1\s*s/);
         const exact = E.plan(Object.assign({}, one, { capacity: 86400, mode: 'per-log' }));
         expect(exact.formula).toContain('Shortest interval: 1 × 86,400 ÷ 86,400 = 1 s.');
     });
