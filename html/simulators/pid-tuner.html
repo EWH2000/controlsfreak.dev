@@ -2532,9 +2532,9 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // ── Init ──
         canvas.setAttribute('data-seed', String(seed));   // a test hook, as data-meas
         readTokens();
-        // The ranges and Decent PI for whatever Equipment the select holds: a
-        // browser that restores form fields on reload can hand over one the
-        // markup's ranges do not match.
+        // The ranges and Decent PI for the Equipment the select holds (the
+        // markup's default: the select opts out of a browser's restore with
+        // autocomplete="off").
         setRanges($('pid-proc').value);
         setTuning(pidPresets($('pid-proc').value).decent);
         pressChip(chipFor('decent'));

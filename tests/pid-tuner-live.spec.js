@@ -827,8 +827,8 @@ test('the season: a season change restarts the clock, and the Now line says what
 test('after a history visit every field and the page agree, on the page\'s defaults', async ({ page }) => {
     const errors = watchErrors(page);
     await open(page);
-    // Each field is changed the way a reader changes it, and the page is
-    // seen to follow before leaving.
+    // Every field but the Day select is changed the way a reader changes
+    // it before leaving.
     await setSeason(page, 'summer');
     await expect(page.locator('#pid-settings-state')).toHaveText(/ · season: Summer · day: off$/);
     await page.selectOption('#pid-proc', 'slow');
@@ -848,7 +848,8 @@ test('after a history visit every field and the page agree, on the page\'s defau
     expect(await page.evaluate(() => window.pidBeforeLeaving), 'the page ran again').toBeUndefined();
     // The fields, each on the page's default.
     const DEFAULTS = {
-        'pid-season': 'winter', 'pid-proc': 'med', 'pid-conv': 'field', 'pid-noise': '2',
+        'pid-season': 'winter', 'pid-day-select': 'off',
+        'pid-proc': 'med', 'pid-conv': 'field', 'pid-noise': '2',
         'pid-kc': '3.9', 'pid-ki': '1.35', 'pid-kd': '0',
         'pid-sg-dco': '10', 'pid-sg-dpv': '10', 'pid-sg-tau': '120', 'pid-sg-dead': '15',
     };

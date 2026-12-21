@@ -48,11 +48,11 @@ async function dayOn(page, swing = '20', see = true) {
         await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', /running|paused/);
     }
 }
-// The page learns whether #pid-day is on screen from its
-// IntersectionObserver, which reports after the browser's next frame, not
-// at the scroll. A test that scrolls the panel off screen and then makes
-// a change that restarts the day waits here first, or the page can still
-// hold the panel's old position.
+// A fresh report from an IntersectionObserver on #pid-day, which comes
+// after the browser's next frame, not at the scroll. Since
+// codebase-issues #385 the page measures the panel itself when the day
+// starts again, and its observer only releases the hold; the tests that
+// waited here before that fix still do.
 async function panelReported(page) {
     await page.evaluate(() => new Promise((resolve) => {
         const io = new IntersectionObserver(() => { io.disconnect(); resolve(); });
