@@ -770,25 +770,59 @@ test('the season: a season change restarts the clock, and the Now line says what
     expect(errors).toEqual([]);
 });
 
-// The page always starts in Winter. A browser that restores form fields on
-// a history visit would hand the Season select back on Summer after the
-// page had started in Winter, with no change event; the select opts out
-// (autocomplete="off"), so it comes back on Winter with everything else.
+// The page always starts on its defaults: Winter, the 2-way valve on Decent
+// PI, the field Parameter Style, Typical noise and the bump test's seeded
+// example. A browser that restores form fields on a history visit would hand
+// a field back changed after the page had started from its default, with no
+// change event; every field opts out (autocomplete="off"), so each comes
+// back on its default with everything else (codebase-issues #380).
 // Playwright's Chromium has the back/forward cache off, so going back
 // re-runs the page, which is the case that can disagree.
-test('the season: after a history visit the select and the page agree, on Winter', async ({ page }) => {
+test('after a history visit every field and the page agree, on the page\'s defaults', async ({ page }) => {
     const errors = watchErrors(page);
     await open(page);
+    // Each field is changed the way a reader changes it, and the page is
+    // seen to follow before leaving.
     await setSeason(page, 'summer');
     await expect(page.locator('#pid-settings-state')).toHaveText(/ · season: Summer · day: off$/);
+    await page.selectOption('#pid-proc', 'slow');
+    await page.selectOption('#pid-conv', 'timeSec');
+    await setNoise(page, 0);
+    for (const [id, v] of [['pid-kc', '7'], ['pid-ki', '1.5'], ['pid-kd', '1']]) {
+        await page.locator('#' + id).fill(v);
+    }
+    await expect(page.locator('#pid-kc-val')).toHaveText('7.0');
+    for (const [id, v] of [['pid-sg-dco', '20'], ['pid-sg-dpv', '5'], ['pid-sg-tau', '60'], ['pid-sg-dead', '10']]) {
+        await page.fill('#' + id, v);
+    }
+    await expect(page.locator('#pid-sg-kc')).not.toHaveText('2.00');
     await page.evaluate(() => { window.pidBeforeLeaving = true; });
     await page.goto('/');
     await page.goBack();
     expect(await page.evaluate(() => window.pidBeforeLeaving), 'the page ran again').toBeUndefined();
-    await expect(page.locator('#pid-settings-state')).toHaveText(/ · season: Winter · day: off$/);
-    await expect(page.locator('#pid-season')).toHaveValue('winter');
+    // The fields, each on the page's default.
+    const DEFAULTS = {
+        'pid-season': 'winter', 'pid-proc': 'med', 'pid-conv': 'field', 'pid-noise': '2',
+        'pid-kc': '3.9', 'pid-ki': '1.35', 'pid-kd': '0',
+        'pid-sg-dco': '10', 'pid-sg-dpv': '10', 'pid-sg-tau': '120', 'pid-sg-dead': '15',
+    };
+    for (const [id, v] of Object.entries(DEFAULTS)) {
+        await expect(page.locator('#' + id), id).toHaveValue(v);
+        await expect(page.locator('#' + id), id).toHaveAttribute('autocomplete', 'off');
+    }
+    // And the page agrees with them.
+    await expect(page.locator('#pid-settings-state'))
+        .toHaveText('sensor noise: Typical · style: Gain · Reset · Rate (field) · season: Winter · day: off');
     await expect(page.locator('#pid-eq-act-med')).toHaveText('hot water · reverse-acting');
     await expect(page.locator('#pid-eq-action')).toHaveText('Winter: hot water, reverse-acting.');
+    await expect(page.locator('#pid-speed')).toHaveText('shown at 24× real time');
+    await expect(page.locator('#pid-kc-val')).toHaveText('3.9');
+    await expect(page.locator('#pid-ki-lbl')).toHaveText('Reset (rep/min)');
+    await expect(page.locator('#pid-ki-val')).toHaveText('1.35');
+    await expect(page.locator('#pid-kd-val')).toHaveText('0.00');
+    await expect(page.locator('#pid-noise-val')).toHaveText('Typical');
+    await expect(page.locator('#pid-sg-kc')).toHaveText('2.00');
+    await expect(page.locator('#pid-sg-ti')).toHaveText('0.50');
     expect(errors).toEqual([]);
 });
 

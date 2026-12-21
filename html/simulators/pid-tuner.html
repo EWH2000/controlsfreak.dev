@@ -304,7 +304,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             <div class="form-row">
                 <div class="field">
                     <label for="pid-proc">Equipment</label>
-                    <select id="pid-proc" aria-describedby="pid-eq-action">
+                    <select id="pid-proc" autocomplete="off" aria-describedby="pid-eq-action">
                         <option value="fast">Supply fan VFD · duct static pressure</option>
                         <option value="med" selected>2-way valve · discharge-air temp</option>
                         <option value="slow">Radiator · space temperature</option>
@@ -618,7 +618,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         <label id="pid-kc-lbl" for="pid-kc">Gain (Kc)</label>
                         <span class="slider-val" id="pid-kc-val">3.9</span>
                     </div>
-                    <input type="range" id="pid-kc" min="0" max="20" step="0.1" value="3.9">
+                    <input type="range" id="pid-kc" autocomplete="off" min="0" max="20" step="0.1" value="3.9">
                     <span class="slider-sub" id="pid-kc-sub"></span>
                 </div>
                 <div class="slider-field">
@@ -626,7 +626,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         <label id="pid-ki-lbl" for="pid-ki">Reset (rep/min)</label>
                         <span class="slider-val" id="pid-ki-val">1.35</span>
                     </div>
-                    <input type="range" id="pid-ki" min="0" max="15" step="0.05" value="1.35">
+                    <input type="range" id="pid-ki" autocomplete="off" min="0" max="15" step="0.05" value="1.35">
                     <span class="slider-sub" id="pid-ki-sub"></span>
                 </div>
                 <div class="slider-field">
@@ -634,7 +634,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         <label id="pid-kd-lbl" for="pid-kd">Rate (Td, min)</label>
                         <span class="slider-val" id="pid-kd-val">0.00</span>
                     </div>
-                    <input type="range" id="pid-kd" min="0" max="0.5" step="0.01" value="0">
+                    <input type="range" id="pid-kd" autocomplete="off" min="0" max="0.5" step="0.01" value="0">
                     <span class="slider-sub" id="pid-kd-sub"></span>
                 </div>
             </div>
@@ -782,7 +782,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                     <div class="pid-settings-grid">
                         <div class="field">
                             <label for="pid-conv">Parameter Style</label>
-                            <select id="pid-conv">
+                            <select id="pid-conv" autocomplete="off">
                                 <option value="field" selected>Gain · Reset · Rate (field)</option>
                                 <option value="timeMin">Gain · Ti · Td (minutes)</option>
                                 <option value="timeSec">Gain · Ti · Td (seconds)</option>
@@ -794,7 +794,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                                 <label for="pid-noise">Sensor noise</label>
                                 <span class="slider-val" id="pid-noise-val">Typical</span>
                             </div>
-                            <input type="range" id="pid-noise" min="0" max="4" step="1" value="2">
+                            <input type="range" id="pid-noise" autocomplete="off" min="0" max="4" step="1" value="2">
                             <div class="pid-noise-stops" aria-hidden="true"><span>Perfect</span><span>Clean</span><span>Typical</span><span>Noisy</span><span>Rough</span></div>
                             <p class="pid-note" id="pid-noise-sub"></p>
                         </div>
@@ -969,14 +969,14 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             <div class="form-row">
                 <div class="field">
                     <label for="pid-sg-dco">Output step (ΔCO, %)</label>
-                    <input type="number" id="pid-sg-dco" value="10" step="any" inputmode="decimal">
+                    <input type="number" id="pid-sg-dco" autocomplete="off" value="10" step="any" inputmode="decimal">
                 </div>
                 <div class="field">
                     <!-- No inputmode override here: mobile decimal keypads often
                          drop the minus key, and ΔPV is the entry that carries
                          sign (a falling PV enters as a negative). -->
                     <label for="pid-sg-dpv">PV change (ΔPV, % of span)</label>
-                    <input type="number" id="pid-sg-dpv" value="10" step="any">
+                    <input type="number" id="pid-sg-dpv" autocomplete="off" value="10" step="any">
                 </div>
             </div>
             <div class="form-row">
@@ -984,11 +984,11 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                     <!-- .sg-greek escapes the label uppercase transform: Τ/Θ read
                          as Latin T / a zero once capitalized. -->
                     <label for="pid-sg-tau">Time constant (<span class="pid-sg-greek">τ</span>, <span id="pid-sg-tau-unit">s</span>)</label>
-                    <input type="number" id="pid-sg-tau" value="120" step="any" inputmode="decimal">
+                    <input type="number" id="pid-sg-tau" autocomplete="off" value="120" step="any" inputmode="decimal">
                 </div>
                 <div class="field">
                     <label for="pid-sg-dead">Dead time (<span class="pid-sg-greek">θ</span>, <span id="pid-sg-dead-unit">s</span>)</label>
-                    <input type="number" id="pid-sg-dead" value="15" step="any" inputmode="decimal">
+                    <input type="number" id="pid-sg-dead" autocomplete="off" value="15" step="any" inputmode="decimal">
                 </div>
             </div>
             <div class="field" role="group" aria-labelledby="pid-sg-tunit-lbl" style="margin-bottom:1.25rem;">
