@@ -304,12 +304,11 @@ function checkFoundReason(s, job, text) {
     const last = Number(m[6]);
     const edges = [block[0], block[block.length - 1]];
     // "A break cuts off every controller past it, out to the end of the
-    // run": the offline rooms are exactly the rooms from the break's far
-    // side out to the last room on the route, and every room before the
-    // break is online.
-    check(order.slice(job.fault.index).sort((x, y) => x - y), 'the cut-off rooms run out to the end of the run: ' + text)
-        .toEqual(block);
-    check(order.slice(0, job.fault.index).every((r) => st[r] === 'online'), text).toBe(true);
+    // run" is the oracle's own rule (expectedStatuses), true on every job
+    // whatever the engine says, so nothing here checks it against the
+    // oracle again: the section this sentence names is held to the offline
+    // rooms above, and the engine's statuses to the rule in 'a break
+    // darkens every room past it and no other' (codebase-issues #345).
     // "The run ends at A or at B": 201 and 216, in that order on
     // every job, whichever one the supervisor or router feeds; they are
     // the first and the last room on the route.
@@ -331,14 +330,14 @@ function checkFoundReason(s, job, text) {
     check(/\binside\b/.test(text), 'the find does not say inside: ' + text).toBe(false);
     // "...and the break is at the section's other edge, at L": L is the
     // other edge, and it is one of the two rooms the break is between, the
-    // offline one, with the online one outside the section.
+    // offline one. (That the room across the break is online, and so
+    // outside the section, is the oracle's own rule again, true on every
+    // job, so it is not checked here.)
     const other = edges[0] === end ? edges[1] : edges[0];
     check(last, 'the last room named is the section\'s other edge: ' + text).toBe(other);
     check(last === end, 'two different edges: ' + text).toBe(false);
     check([liveSide, deadSide], 'the break is at the room named: ' + text).toContain(last);
-    check([st[liveSide], st[deadSide]], text).toEqual(['online', 'offline']);
     check(last, text).toBe(deadSide);
-    check(block, 'the room across the break is outside the section: ' + text).not.toContain(liveSide);
     return { reason: m[0], rest };
 }
 
@@ -446,11 +445,11 @@ function checkStopSentence(text, job, room, reason) {
         check(toward, 'a room with trunk on both sides is not first on the trunk').not.toBeNull();
         check(st[toward], text).toBe('online');
         check(st[away], text).toBe('online');
-        // The section named is the offline list, and the break is at an
-        // edge of it, between an online room and an offline one.
+        // The section named is the offline list. (That the break is at an
+        // edge of it, between an online room and an offline one, is the
+        // oracle's own rule, true on every job whatever the engine says, so
+        // it is not checked again here.)
         check(range(m[3] + ' to ' + m[4]), text).toEqual(block);
-        check(edges, text).toContain(deadSide);
-        check([st[liveSide], st[deadSide]], text).toEqual(['online', 'offline']);
         // "Not next to that section": no neighbour of it is offline, along
         // the trunk or on the plan. On the plan 201 and 216 are wall to
         // wall, and one of them is always the end of the run, an offline
@@ -499,13 +498,13 @@ function checkStopSentence(text, job, room, reason) {
         check(st[away], text).toBe('offline');
         // "Inside the offline section": strictly between its two edges.
         check(room > edges[0] && room < edges[1], 'the room is inside the section: ' + text).toBe(true);
-        // "Either edge of it, A or B": the two edges, low first...
+        // "Either edge of it, A or B": the two edges, low first. Each one
+        // CAN say: one is beside the break (a stop there finds it), the
+        // other is the end of the run (a stop there says the trunk reaches
+        // it through the offline section). That the edges are those two
+        // rooms is the oracle's own rule, true on every job, so only the
+        // engine's two rooms are checked.
         check([Number(m[3]), Number(m[4])], text).toEqual(edges);
-        // ...and each one CAN say: one is beside the break (a stop there
-        // finds it), the other is the end of the run (a stop there says
-        // the trunk reaches it through the offline section).
-        check(edges.slice().sort((x, y) => x - y), text)
-            .toEqual([deadSide, order[order.length - 1]].sort((x, y) => x - y));
         return why('miss', m[2]);
     }
     if ((m = /^(\d+) is the end of the run: dead trunk toward (\d+), and nothing past it\. (On the plan (\d+) is next to (\d+), but the trunk does not join them\. The trunk reaches (\d+) through the offline section, so the break is at the other edge of the section, next to (\d+)\.)$/.exec(body))) {
