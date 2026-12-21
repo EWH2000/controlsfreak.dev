@@ -213,7 +213,7 @@ module.exports = [
         type: 'gotcha',
         id: 'fb-economizer-and',
         prompt: 'On the economizer-enable sheet (OAT < changeover setpoint, AND cooling mode on), the live values read OAT = 62, setpoint = 60, cooling = ON. Is the economizer enabled?',
-        snippet: '<pre class="quiz-snippet">OAT (analog in):     62\nchangeover SP:       60\ncomparator OAT<SP:   ?\ncooling mode (DI):   ON\nAND → econ enable:   ?</pre>',
+        snippet: '<pre class="quiz-snippet">OAT (analog in):     62\nchangeover SP:       60\ncomparator OAT&lt;SP:   ?\ncooling mode (DI):   ON\nAND → econ enable:   ?</pre>',
         choices: [
             { id: 'a', text: 'Yes — cooling mode is on, and one TRUE input is enough to pass the AND.' },
             { id: 'b', text: 'No — 62 is not less than 60, so the comparator is FALSE and the AND stays false.', correct: true },

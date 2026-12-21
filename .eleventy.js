@@ -1266,8 +1266,41 @@ module.exports = function(eleventyConfig) {
     // search) parse FAQPage even where Google renders nothing. Owner
     // ruling 2026-10-05, codebase-issues #317 — don't re-add the SEO
     // premise when weighing whether to keep it.
+    //
+    // stripHtml turns an HTML-authored source string (a quiz bank field, a
+    // `faqs:` answer, a BACnet enum note) into the plain text the JSON-LD
+    // publishes. A `faqs:` question goes through it too, but faq.njk
+    // prints the question escaped, so write the character itself in one:
+    // a reference there shows as written on the page and decoded here.
+    // A source may write `&lt;`, `&gt;`, `&ndash;` and kin where
+    // the page shows the character, so the text has to be decoded as well
+    // as de-tagged, or the entity's own letters are published
+    // (codebase-issues #406). The decode runs AFTER the tag strip, so a
+    // decoded `<` is text and never read as the start of a tag, and BEFORE
+    // the whitespace collapse, so a decoded `&nbsp;` folds into a space as
+    // a raw no-break space already does. It is one pass: each reference is
+    // replaced once and the replacement is never re-read, so `&amp;lt;`
+    // publishes as `&lt;`, not `<`. A named entity missing from the list
+    // below, or a numeric reference to no valid character, is left as
+    // written, and smoke.spec.js's #406 test fails on one that reaches a
+    // built page; add a missing name here. The printed JSON stays
+    // script-safe whatever this decodes: every filter that calls stripHtml
+    // prints through scriptSafeStringify, which escapes every `<`.
+    const NAMED_ENTITIES = new Map([
+        ["amp", "&"], ["lt", "<"], ["gt", ">"], ["quot", "\""], ["apos", "'"],
+        ["nbsp", "\u00a0"], ["ndash", "\u2013"], ["mdash", "\u2014"],
+        ["minus", "\u2212"], ["times", "\u00d7"], ["larr", "\u2190"],
+        ["rarr", "\u2192"],
+    ]);
+    const decodeEntities = (s) =>
+        s.replace(/&(?:#([0-9]+)|#[xX]([0-9a-fA-F]+)|([A-Za-z][A-Za-z0-9]*));/g, (ref, dec, hex, name) => {
+            if (name !== undefined) return NAMED_ENTITIES.has(name) ? NAMED_ENTITIES.get(name) : ref;
+            const cp = dec !== undefined ? parseInt(dec, 10) : parseInt(hex, 16);
+            const valid = cp > 0 && cp <= 0x10ffff && !(cp >= 0xd800 && cp <= 0xdfff);
+            return valid ? String.fromCodePoint(cp) : ref;
+        });
     const stripHtml = (s) =>
-        String(s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+        decodeEntities(String(s || "").replace(/<[^>]+>/g, "")).replace(/\s+/g, " ").trim();
     const buildQuestionName = (q) =>
         stripHtml(q.prompt) + (q.snippet ? " " + stripHtml(q.snippet) : "");
     const buildAnswerText = (q) => {
