@@ -5899,8 +5899,9 @@ with its source in the lesson, not a field-practice fact, so it was not
 put to him. Leaving the two rows above alone. Not moving the question.
 Two Controller Swap questions were edited after a check against this
 file. The balancer question, which rests on his field answers, now says
-in its prompt that the box is modulating, and its explanation gains the
-Duct Static Control lesson's sentence on a box at its stops. The older
+in its prompt that the box is modulating, and its explanation gains a
+sentence on a box at its stops, after the Duct Static Control lesson's
+(corrected 2026-12-21: this said the lesson's own sentence). The older
 `points-read-is-not-commissioned` loses "or hand-off", which cued the
 question before it. His answers are unchanged, and the board lists
 both edits for him.
@@ -5919,4 +5920,132 @@ and left is codebase-issues #408.
 
 **Where it stands.** The one question on his board (section 69) still
 stands and holds nothing. The clean-up goes on under the standing
+go-ahead with the triage's remaining rows.
+
+## 71. The tenth wave under the standing go-ahead *(2026-12-21)*
+
+No new word from the owner is recorded here. Section 66 holds his
+standing go-ahead for the clean-up and the limits the assistant reads
+into it; this section records one more wave that went in under it, and
+which calls were the assistant's.
+
+**The tenth wave (PR #764, version 3.99.18).** Twenty-eight small rows,
+most of them about wording on lesson, hub, tool and simulator pages,
+went to one builder: from content-audit #104, #105, #108, #112 and #113,
+from codebase-issues #342, #345, #351, #355, #363, #368 and #391, and
+two the triage found that are in no ledger. It was to make the smallest
+change on the page each row names, to add no fact, and to treat this
+file as a source beside the site's pages. Twenty-four rows were fixed.
+Three were left as they are, on purpose. One, the tuner's radiator line
+(#391), had been fixed already in PR #753; the triage's row was out of
+date.
+
+- Lessons: Duct Static Control drops
+  "Loops that quick are tuned gently or they hunt" and gives his two
+  reasons for a gentle static loop. Coil Freeze Protection ties the
+  sequence's route to the loss of 24 V, and *Reading the Trip* opens on
+  the no-input case. Start/Stop Commands gives the duct smoke detector
+  its full name at first mention, makes its "more common" comparison
+  explicit, and reworded one sentence that PR #765 then put back
+  (below). The MS/TP symptom table adds a quietly failed comm card and
+  says what a mid-trunk polarity swap does. BACnet Networking says the
+  MAC range is a master's. Economizers, Air Handlers and PID Basics
+  change a phrase each.
+- The BACnet hub's description stops listing lessons, and its intro
+  names the addressing planner's job.
+- Tools and simulators: the Psychrometric Chart's mixed point falls
+  "very nearly" on the line. The PID tuner's runaway cell names the
+  actuator's direction as well as the controller's action, and its Loop
+  Speed Reference ties a slower reset to the time constant alone.
+- Two glossary definitions say which lockouts and which dampers. Two
+  headings gain an id, and the quiz links that wanted them now land on
+  them. The styleguide's sample drive wears the mock drive's badge in
+  place of a real model number. The 404 page lists Guides.
+- Left as they are: the Load Piping widget's two constants (no question
+  keys on them, and the widget shows both flows); the first "front end"
+  in Start/Stop Commands, which is inside his story; and a quiz link
+  that lands on a closed fold of the DDC Workbench, whose summary names
+  the subject.
+
+**The builder against the triage.** Besides the out-of-date row, the
+builder reported three of the triage's proposed fixes as wrong or not
+needed. The triage's "outdoor and exhaust dampers" became
+"outdoor and relief", because since his answer in section 61 the lessons
+call that blade the relief damper. Its "a crossed splice mid-trunk"
+named a cause no page gives, so the row keeps its phrase and gains only
+what the swap does to the devices past it. Its
+"(dead time sets the gain)" was not needed: dropping
+"and more dead time" answers the row by saying less. It also corrected
+one bank header comment that its own change had made untrue, and said
+so.
+
+**Mine, not his.** Choosing the twenty-eight rows. Letting six of them
+touch sentences that rest on his answers, under the rule that an edit
+goes only as far as his recorded words carry and that his story is not
+touched. Those edits are the assistant's reading of his words, not his:
+"than of the freeze stat" makes explicit a comparison that his sentence
+in section 23 leaves to its context ("Most common I see is a freeze stat
+input, it's more common for the controller to not know status of the
+duct smoke"); the freeze lesson's first layer now ties the sequence's
+route to the loss of 24 V, with his condition of "a proper" safety
+circuit (section 22); the freeze lesson's opener is reordered around the
+sentence that carries his frequencies, which is unchanged; the Duct
+Static lesson's "or they hunt" is gone and his two reasons carry the
+paragraph; and the quietly failed comm card of section 35 is now in the
+MS/TP lesson, with his "can". The sixth was put back (next paragraph).
+The board lists each for him. Applying two corrections a blind reader
+asked for, one of them to a quiz bank the builder had not been sent to.
+Putting what is left of that quiz question to him as a question instead
+of rewording its keyed choice. Leaving the three rows above alone.
+
+**One edit put back (PR #765, version 3.99.19).** PR #764 also changed
+"There are plenty of units that give an operator no reason they
+shouldn't be running" in Start/Stop Commands to
+"Sometimes a unit gives an operator no reason", citing his "sometimes"
+in section 23. The assistant's brief told the builder to prefer his own
+word there, and the facts reader and the fresh reader of #764 each took
+the old wording for the page's own. The blind reader of this record then
+noted that the commit which first wrote the sentence (f65cd45,
+2026-08-09) gives it as "The owner's general observation", set in the
+house voice. His "sometimes" in section 23 is about a safety circuit
+that reports nothing. The sentence is wider: it counts units that give
+no reason, and a tripped breaker is one of its three causes. The
+assistant judged that his word does not carry that far, that how many
+units is his to say, and that the reword should not have gone in
+unasked. PR #765 put the sentence back, character for character, and
+left the other edits #764 made to that page in place. Its blind reviewer
+asked for one correction, to a commit message, which was made in its
+words before the push; the files it read are the files that merged. It
+also noted that "sometimes" is his own word for the no-information case
+and that the restored sentence does not contradict the page. The board
+tells him of the change and the reversal, so he can say which he wants.
+The changed wording was live from #764's merge until #765's.
+
+**How it was read.** One builder and two blind readers. One reader
+passed the builder's head. The other asked for two things, and both went
+in as commits of the assistant's own, in that reader's wording. The Duct
+Static quiz's `ds-loop-speed` explanation still quoted the sentence the
+lesson had just dropped; the clause is cut. The MS/TP table's first row
+had gained the comm card while its Layer cell still said
+"Ring / addressing"; the cell now adds "or the device". The version bump
+followed. A fresh reader then passed the final head, and confirmed that
+his story's callout is the same on both sides, character for character.
+The builder ran the page, link, glossary, quiz and tuner specs and one
+shard of the contrast sweep; one reader ran the page, link, glossary,
+tuner and quiz-bank specs on the builder's head; and the assistant ran
+the builder's list without the contrast shard, and with the phone-width
+sweep, on the final head. What the builder and the readers noticed and
+left is codebase-issues #409.
+
+**A correction to section 70.** It said the balancer question's
+explanation gained the Duct Static Control lesson's sentence. The
+sentence is a recast of the lesson's, as that record's confirming reader
+noted. Section 70, the note in codebase-issues #369 and the board's line
+now say so.
+
+**Where it stands.** Two questions are on his board and neither holds
+anything: the six quiz explanations of section 69, and whether the Duct
+Static quiz's keyed choice should give his reasons for a gentle loop
+where it gives the loop's speed. Content-audit #104, #108, #112 and #113
+are closed by this wave. The clean-up goes on under the standing
 go-ahead with the triage's remaining rows.

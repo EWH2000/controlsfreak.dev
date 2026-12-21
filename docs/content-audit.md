@@ -3612,7 +3612,7 @@ stack — and takes only the house spelling ("freeze stat territory") when
 the spelling sweep reaches it. The dangling ref-note clause was trimmed
 in PR #640's follow-up commit before it merged. Closed.
 
-### 104. psychrometric-chart.html's MA ref-note says the mixed point "falls on the straight line between OA and RA" — true only to ~0.8 °F *(flagged 2026-10-06, #228 step 1 verifier; LOW)*
+### 104. psychrometric-chart.html's MA ref-note says the mixed point "falls on the straight line between OA and RA" — true only to ~0.8 °F *(flagged 2026-10-06, #228 step 1 verifier; LOW)* *(resolved 2026-12-21 · PR #764)*
 
 **Location:** `html/tools/psychrometric-chart.html:~337`, the MA
 ref-note's pre-existing sentence. **Lens:** working engineer. **Issue:**
@@ -3623,6 +3623,11 @@ fraction since W is mass-linear). Invisible at chart scale; a (b)-class
 prose claim. **Verification:** by computation in the step-1 verify
 round. **Suggested direction:** "on (very nearly) the straight line".
 Not this PR's wording; take it with step 2 of #228.
+
+Resolved 2026-12-21 (PR #764). The MA note now reads "The mixed point
+falls very nearly on the straight line between OA and RA on the chart".
+The Psychrometrics Basics lesson and its quiz still say the point lands
+on the line (codebase-issues #409).
 
 ### 105. Content advisories from the 2026-11-26 blind reviews that did not block a merge, collected *(flagged 2026-11-26/27, the catch-up run's second-agent reviews)*
 
@@ -3652,12 +3657,20 @@ brief; none made a merged sentence false. One needs the owner.
   tuner's symptom table sends a wrong-way loop to "the real controller",
   while `commanding-actuators.html` teaches that the inversion can sit
   at the actuator and to fix the layer that is wrong.
+  *(2026-12-21, PR #764: the lesson and its quiz's
+  `fast-loop-skips-derivative` now say "transducer". The tuner's cell
+  now reads "wrong action on the real controller, or the wrong direction
+  at the actuator", and links the section of Commanding Actuators that
+  says to fix the layer that is wrong.)*
 - **Economizers.** The `oat` gloss lists "low-ambient lockouts" without
   saying what is locked out — the phrase PR #642 took out of the lesson
   because in the field it usually means the compressor lockout. And
   "ask which end they mean" does not separate a low-limit (dampers back
   to minimum) from a freeze stat trip (fan off, dampers shut); "ask what
   is locked out, and by what" would.
+  *(2026-12-21, PR #764: the gloss now says
+  "compressor low-ambient lockouts", and the lesson now reads
+  "ask what is locked out, and by what".)*
 - **BACnet Networking's not-covered list.** "no broadcasts at all" for
   BACnet/SC is loose (the hub distributes logical broadcasts; "no IP
   broadcasts" is exact); "how to spot a Forwarded-NPDU" is listed as
@@ -3670,6 +3683,8 @@ brief; none made a merged sentence false. One needs the owner.
   Forwarded-NPDU Who-Is on the wire. (Two more the same review raised — an unsupported
   superlative and an over-broad "this page stops at" clause — were fixed
   before PR #643 merged.)
+  *(2026-12-21, PR #764: the clause about a Who-Is in a capture is cut
+  from the list. The item keeps the Abort and Reject PDUs.)*
 - **Quiz banks.** `hydronic-loops`: the `injection-pump-stopped` snippet
   shows a climbing 196 °F reading that is a scenario value, not a lesson
   figure; in a sequential run the `twin-t-mixed-supply-temp` numeric
@@ -3686,6 +3701,9 @@ brief; none made a merged sentence false. One needs the owner.
   swapped places, with no text changed. `load-piping`: the phrase now
   reads "the drive in the lesson's widget". The other items in this
   bullet are unchanged.)*
+  *(2026-12-21, PR #764: the `load-piping` gap is left as it is. The
+  builder found that no question keys on either constant and that the
+  widget's read-outs show both flows.)*
 - **Duct Static bank (final review of PR #648).** Pre-existing:
   `ds-masked-restriction`'s explain says a drifting sensor "changes the
   static story, not the Hz-at-flow story" — inside a closed loop the
@@ -3716,6 +3734,7 @@ brief; none made a merged sentence false. One needs the owner.
   *(The README wording: fixed 2026-12-20, PR #748.)*
 - **Air Handlers.** "the strip" in the sensor-walk prose has no
   antecedent for a reader who skipped the widget.
+  *(2026-12-21, PR #764: it now reads "the widget".)*
 - **Coil Freeze Protection quiz (PR #660, five blind reviews, no wrong
   key found).** Left as built: the keyed choice is the *shortest* in
   five of twelve choice questions (the mirror of the longest-key tell;
@@ -3776,6 +3795,10 @@ brief; none made a merged sentence false. One needs the owner.
   - The lesson now carries two routes to the same end state — "the
     sequence then closes the outdoor dampers" in the first layer, the
     loss of 24 V in *Reading the Trip* — without connecting them.
+    *(2026-12-21, PR #764: connected. The first layer now says the
+    sequence closes the dampers and opens the valve where the controller
+    is told of the trip, and that on a proper safety circuit the loss of
+    24 V on the same trip does the same, naming *Reading the Trip*.)*
   - `start-stop-commands.html` calls an unpointed safety string *"the
     common case"*; the freeze lesson, one click away, says *"Sometimes"*
     for a freeze stat not on an input. If "the common case" is not the
@@ -3791,6 +3814,8 @@ brief; none made a merged sentence false. One needs the owner.
     first person. The board tells him so.
   - The story holds that page's first "front end", unglossed; the
     glossed one is two paragraphs down.
+    *(2026-12-21, PR #764: left as it is. The word is inside his story,
+    which is not touched; the glossed one is the first outside it.)*
   - `bacnet-mstp.html` now states another page's UI ("its NET terminals
     are greyed out"), which no spec pins; on screen the group reads
     "Network" with rows NET+ / NET− / REF.
@@ -3818,19 +3843,33 @@ brief; none made a merged sentence false. One needs the owner.
     to know the status of the duct smoke detector"*, his sentence nearly
     word for word. Read in context the comparison is to the freeze
     stat; read alone it can be taken as "more common than not".
+    *(2026-12-21, PR #764: the sentence now ends
+    "than of the freeze stat". The assistant's call is in rulings
+    section 71, and the board asks him to say if it reads wrong.)*
   - That page now names one device three ways: "duct smoke detector",
     "duct detector", "duct-detector shutdown contact".
+    *(2026-12-21, PR #764: the first mention now reads
+    "a duct smoke detector's shutdown contact". After the full name the
+    page uses one short form, "duct detector".)*
   - The same paragraph's *"There are plenty of units that give an
     operator no reason they shouldn't be running"* is unaltered. It
     lists three causes and does not call an unpointed string usual, but
     it sits three sentences after "Most often the freeze stat has an
     input".
+    *(2026-12-21, PR #764: PR #764 changed it to open
+    "Sometimes a unit gives an operator no reason". PR #765 put it back
+    the same morning, character for character: the commit that first
+    wrote the sentence (f65cd45) records it as the owner's general
+    observation, so how many units that is, is his to say.)*
   - The freeze lesson now mentions an exhaust damper once; its diagram
     draws the return and outdoor dampers only, and other pages call the
     same blade "relief".
   - The freeze lesson's opener, *"One kind of trip may not say its own
     name"*, is followed by the common cases before the no-input case it
     is about.
+    *(2026-12-21, PR #764: the opener now names the no-input case, and
+    the sentence that carries his frequencies follows the fan-failure
+    sentence, word for word as it was.)*
 
 **2026-12-19, the clean-up's first wave (PR #737).** Three items of this
 list are fixed. The psychrometrics question gives the dew point's metric
@@ -4174,7 +4213,7 @@ causes in `modbus-basics` and `modbus-decoding`; the ranking of failures
 in `temperature-sensors`; and the forced-reset explanation in
 `wiresheet-traces`. The rest stand as written above.
 
-### 108. bacnet-networking.html gives the MS/TP MAC range as "0 to 127" without saying it is the masters' range *(flagged 2026-11-29, while building the hidden BACnet addressing planner, PR #687; LOW)*
+### 108. bacnet-networking.html gives the MS/TP MAC range as "0 to 127" without saying it is the masters' range *(flagged 2026-11-29, while building the hidden BACnet addressing planner, PR #687; LOW)* *(resolved 2026-12-21 · PR #764)*
 
 `html/education/bacnet-networking.html` describes the MS/TP MAC as
 "the device's station address on the RS-485 bus, in the range 0 to
@@ -4190,7 +4229,10 @@ MS/TP range. Two words would close it ("for masters"), or a clause
 pointing at the MS/TP lesson. Not changed here: the planner is hidden,
 and the lesson's sentence is true of the devices it is about.
 
-Open.
+Resolved 2026-12-21 (PR #764). The sentence now ends
+"in the range 0 to 127 for a master (a device that passes the token)".
+The lesson's quiz still gives the range without "for a master"
+(codebase-issues #409).
 
 ### 109. An older setpoint-math explanation calls −1 "one of the few" slopes that read the same in metric *(flagged 2026-12-01, a blind reviewer of PR #699; LOW)* *(resolved 2026-12-19 · the clean-up's first wave, PR #737)*
 
@@ -4276,7 +4318,7 @@ either fault does, so nothing changes there. The suspect "wrong baud on
 that device" stays in the one-device row: his answer does not touch it
 (see #112).
 
-### 112. bacnet-mstp.html: a wrong-baud device reads two ways, and an end-of-line fault sits in two rows of the symptom table *(flagged 2026-12-16, by the blind reader of the #111 correction; LOW)*
+### 112. bacnet-mstp.html: a wrong-baud device reads two ways, and an end-of-line fault sits in two rows of the symptom table *(flagged 2026-12-16, by the blind reader of the #111 correction; LOW)* *(resolved 2026-12-21 · PR #764)*
 
 Older text on the lesson and in its quiz, not changed by the #111
 correction. Three things, none of them ruled on by the owner.
@@ -4309,8 +4351,6 @@ a removed EOL terminator. The key holds on the two devices taking turns;
 the explanation never says why the terminator choice is wrong, and #111
 makes that choice a little more tempting.
 
-Open, LOW. No change made.
-
 **2026-12-19, the owner's field answers (PR #738).** The first two of
 the three are fixed on the owner's answers (rulings section 61). A
 wrong-baud device now reads one way in the lesson and in both quiz
@@ -4326,7 +4366,15 @@ lost with the old controller almost always shows as an unstable or slow
 bus, felt trunk-wide, and that two devices taking turns offline is the
 duplicate MAC's pattern. The polarity note in brackets is as it was.
 
-### 113. Two older sentences read differently beside the PID tuner's per-equipment tunings *(flagged 2026-12-16, by a blind reviewer of the tuner's second pass; each LOW, neither changed by that pass)*
+Resolved 2026-12-21 (PR #764). The last open part is answered: the
+dead-or-garbage row now reads "Polarity swap introduced mid-trunk, so
+every device past it sees the pair reversed", which sets it apart from
+one device's swapped terminals in the row above. No page says how such a
+swap gets in, and none was added. The wrong-baud wording and the third
+terminator were answered in PR #738, and the unexplained distractor in
+PR #762.
+
+### 113. Two older sentences read differently beside the PID tuner's per-equipment tunings *(flagged 2026-12-16, by a blind reviewer of the tuner's second pass; each LOW, neither changed by that pass)* *(resolved 2026-12-21 · PR #764)*
 
 - `education/duct-static-control.html`: "Loops that quick are tuned
   gently or they hunt". On the tuner the supply fan now holds steady on
@@ -4345,7 +4393,18 @@ duplicate MAC's pattern. The polarity note in brackets is as it was.
 **Fix shape:** for the first, say what the lesson can stand behind
 (tuned gently, for the owner's reasons) without "or they hunt"; for the
 second, name the time constant as what sets the reset. Each is a
-sentence, and the first is in a lesson. Open, LOW.
+sentence, and the first is in a lesson.
+
+Resolved 2026-12-21 (PR #764). The Duct Static lesson no longer says
+"Loops that quick are tuned gently or they hunt". It says a real static
+loop should be tuned more gently, for reasons beyond the loop math, and
+gives the owner's two (rulings sections 21 and 52). The tuner's Loop
+Speed Reference now reads
+"Loops with longer time constants need a slower reset." The builder and
+a blind reader found that the Duct Static quiz's `ds-loop-speed`
+explanation still quoted the dropped sentence; that clause is cut in the
+same pull request. What is left of that question is on the owner's board
+(codebase-issues #409).
 
 ### 114. A duct static question marks a low-reading sensor wrong, though it fits the trend *(flagged 2026-12-19 by both blind reviewers of the clean-up's first wave; an owner question)* *(resolved 2026-12-19 · the manometer line, PR #742)*
 
