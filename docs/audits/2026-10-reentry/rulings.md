@@ -5597,3 +5597,101 @@ head, and a reader who did not write it.
 under the standing go-ahead with the triage's remaining small rows;
 the items about look and layout, and the large code tidy-ups, stay
 logged as he picked.
+
+## 67. The evening's two waves under the standing go-ahead *(2026-12-20)*
+
+No new word from the owner is recorded here. Section 66 holds his
+standing go-ahead for the clean-up and the limits the assistant reads
+into it; this section records what went in under it that evening, and
+which calls were the assistant's.
+
+**The fourth wave (PR #753, v3.99.13).** Twelve small open entries
+around the PID Tuning Helper went to one builder; eleven were fixed and
+one was not.
+
+- Fixed: #372 (the unread `_pidGeom` stamp is gone; the engine's
+  unread `u` / `uEff` stay, so that entry is still open for those),
+  #378 (the profiler's paused-tuner note, corrected to what profiling
+  found; the page is unchanged), #379 and #388 (two test comments),
+  #380 (every form field opts out of the browser's restore), #384
+  (the live fast-forward's speed text is shorter, so the bar no longer
+  wraps on a narrow phone), #385 (the day measures its panel when it
+  starts again), #386 (the hunt test's check), #387 (a non-breaking
+  space between figure and unit in the page's unit spans and in About
+  the day's percent figures), #390 (the readouts change with the dots
+  at 07:00 and 18:00) and #391 (the season note names the radiator's
+  picture).
+- Not fixed: #375, the flow dots rebuilt several times a second on a
+  hunting loop. The builder reproduced it and showed on engine runs
+  that the fix planned for the wave, a margin on the band edges, does
+  not remove the rebuilds. It stays open.
+
+**Mine, not his.** The shorter fast-forward text ("about a day a minute"
+where it read "fast-forward: about a day a minute"). Opting every field
+out of the browser's restore: after a reload, or a Back visit that runs
+the page again, every field now starts on the page's default, where a
+browser that restored form fields before the page's script ran used to
+keep some of them. Narrowing the hunt test's check to the polls from the
+first that shows the output at a limit. Leaving #375 unfixed. The owner
+wrote that he is very happy with the tuner (section 59); what a visitor
+can notice of this wave is listed on the board.
+
+**How it was read.** Two blind readers read the built head and each
+asked for corrections: six in all once the two lists were merged, three
+in comments or a test and three in commit messages. They were applied,
+most in the readers' words; one commit subject and one test comment are
+the assistant's wording. A confirming reader of the corrected head asked
+for two more commit-message sentences to be reworded and offered a
+third; all three were applied in its words, with no file changed, and a
+fresh reader passed them. That second round was wording only. What the
+readers noticed and left is codebase-issues #403.
+
+**The fifth wave (PR #754, v3.99.14).** Nine small leftovers in Find a
+Fault and its two engines, and the Controller Wiring simulator's fuse
+lamp, went to one builder under one rule: not one word a player reads on
+the signed-off levels was to change.
+
+- Fixed in the engines: an error for a level passed as a string names
+  it in quotes; the trace engine refuses a level that is not a number
+  with its own error; the boss's answer on a closed call carries a
+  `kind`. Fixed on the page: the name handler reads through `doneOf`;
+  a band that loses the focus to nowhere on a resize across 1100px
+  gets it back; on Level 4 the second click of a double click on the
+  stop bar is ignored. Fixed on Controller Wiring: a repaint no longer
+  cuts the blown-fuse flash short (#293).
+- Kept as it was: a free "nothing to add" wire answer still returns
+  its three fields, because the engine's spec holds them; the engine's
+  API note now says so.
+- Not fixed: with "The plan in words" open, a press can move the
+  button just pressed. The builder found that no page-local style
+  stops it. Not checked: the keyboard press under the busy flag in a
+  browser other than Chromium, which is the only one on the build box.
+  Both stay open in the ledger.
+
+**Mine, not his.** Counting these rows under the standing go-ahead at
+all: they change how a signed-off game behaves in corners, though no
+sentence on its levels was reworded. One a player can meet is on Level
+4, where a double click on the stop bar after a stop now leaves that
+stop's own line on screen; before, the second click read as a repeat and
+its line took the first one's place. A single press by mouse or keyboard
+does what it did, and so did a tap on an emulated phone; a real phone
+was not tried.
+
+**How it was read.** Two blind readers read the built head. One played
+the new page and the page on `main` side by side, same moves, on every
+level's opening shift, and found no differing text; it returned clean.
+The other asked for four corrections: the new fuse-lamp test aimed its
+click by a clock rule Playwright does not keep, so it could fail on a
+correct page; `nextShift` still passed a level that is not a number to
+the other engine; and two commit messages. All four were applied in its
+words. A fresh reader then passed the code of the corrected head and
+asked for one commit-message sentence to be corrected, where it named
+the wrong test. That, and a shorter form the reader offered for one
+other sentence, were applied in its words with no file changed, and a
+second fresh reader passed the final head. That second round was wording
+only. What the readers noticed and left is codebase-issues #404.
+
+**Where it stands.** Nothing is waiting on him. The clean-up goes on
+under the standing go-ahead with the triage's remaining small rows; the
+items about look and layout, and the large code tidy-ups, stay logged
+as he picked.
