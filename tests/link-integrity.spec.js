@@ -71,6 +71,14 @@ const BANK_DIR = path.join(SRC, '_data', 'quizzes');
 // lesson anchors are `<h2 class="subhead" id="…">` and a heading-only
 // scan would miss the widget ids quizzes also deep-link.
 const ID_RE = /\sid="([^"]+)"/g;
+// Ids are read with HTML comments blanked out first (codebase-issues
+// #338): an id spelled inside `<!-- … -->` is on no element, so a link
+// to it lands at the top of the page, and counting it would let a
+// commented-out id satisfy the link checks below. The `gloss` transform
+// in .eleventy.js masks comments out before its own scan in the same way.
+// The href and chip scans read the whole file, comments included.
+const COMMENT_RE = /<!--[\s\S]*?-->/g;
+const idsIn = (html) => html.replace(COMMENT_RE, ' ').matchAll(ID_RE);
 const HREF_RE = /href="([^"]+)"/g;
 const CHIP_RE = /<button[^>]*class="[^"]*filter-chip[^"]*"[^>]*data-category="([^"]+)"/g;
 const OFF_SITE = /^(https?:|mailto:|tel:|data:)/;
@@ -99,7 +107,7 @@ const allIds = new Set();
 for (const abs of builtHtml) {
     const html = fs.readFileSync(abs, 'utf8');
     const ids = new Set();
-    for (const [, id] of html.matchAll(ID_RE)) {
+    for (const [, id] of idsIn(html)) {
         ids.add(id);
         allIds.add(id);
     }
@@ -150,7 +158,7 @@ test('_site/ is current with html/ sources', () => {
             continue;
         }
         const builtIds = idsByUrl.get('/' + rel);
-        for (const [, id] of fs.readFileSync(abs, 'utf8').matchAll(ID_RE)) {
+        for (const [, id] of idsIn(fs.readFileSync(abs, 'utf8'))) {
             // Templated ids can't be compared literally —
             // tools/bacnet-priority.html emits id="bpri-slot-{{ s.n }}".
             if (id.includes('{')) continue;
