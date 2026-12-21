@@ -616,7 +616,14 @@ const MANIFEST = [
             return n0 === n1 ? null : `loop still stepping while paused (data-sample ${n0} → ${n1})`;
         },
         scrollTo: '.pid-eq-scene-host',
-        why: 'The same page after Pause: it should read like the control row. 1280 '
+        why: 'The same page after Pause. Its CPU should read like the control row\'s; '
+            + 'its frame rate has not: in this headless browser the paused page drops '
+            + 'frames that cost no main-thread time while the gutter moves beside the '
+            + 'simulator. With the scene in the middle of the screen, as here, hiding '
+            + 'the gutter or the whole simulator brought the frame rate up to the '
+            + 'control\'s; hiding any one part of the simulator did not, nor did '
+            + 'scrolling to the top or the foot of the page (codebase-issues #378). So '
+            + 'read what Pause saves from the CPU, not the fps. 1280 '
             + 'WIDE ONLY, and motion "moving" only because the gutter shows at 1240 px '
             + 'and wider. NO motionSel: the page\'s own flow pools are emptied on '
             + 'purpose while paused. Below 1240 px there would be no particles at all '
