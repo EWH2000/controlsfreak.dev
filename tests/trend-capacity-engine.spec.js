@@ -499,12 +499,13 @@ test.describe('trend-capacity engine: the rounding promises, swept', () => {
     });
 
     // The other side of the rounding (codebase-issues #350): days are
-    // shown to the target's own decimal places when it has more than
-    // one, so a log that holds is never shown below the target, and,
-    // rounded down, never above its own days. One point at 900 s is
-    // 86,400 ÷ 900 = 96 records a day; 2,876 ÷ 96 = 29.958 days, which
-    // holds a 29.95-day target and reads 29.95 (a tenth would read 29.9).
-    test('a log that holds is never displayed below the target, or above its own days', () => {
+    // shown to the target's own decimal places, at least one and up
+    // to three, so across this grid a log that holds is not shown below
+    // the target, and, rounded down, never above its own days. One
+    // point at 900 s is 86,400 ÷ 900 = 96 records a day; 2,876 ÷ 96 =
+    // 29.958 days, which holds a 29.95-day target and reads 29.95 (a
+    // tenth would read 29.9).
+    test('across the grid, a log that holds is not displayed below the target, or above its own days', () => {
         const E = loadEngine();
         const one = E.plan({ intervalCount: 1, intervalValue: 900, intervalUnit: 's', covCount: 0, covRate: 0,
             capacity: 2876, mode: 'per-log', targetDays: 29.95 });
@@ -541,6 +542,19 @@ test.describe('trend-capacity engine: the rounding promises, swept', () => {
         }
         expect(failures.slice(0, 10)).toEqual([]);
         expect(held, 'sanity: the grid reaches logs that hold').toBeGreaterThan(1000);
+    });
+
+    // A days figure so large that d × 10^k would overflow at the
+    // target's places takes fewer places, as many as stay finite, so it
+    // reads as a figure, not as ∞.
+    test('a huge days figure beside a target with more places is not shown as ∞', () => {
+        const E = loadEngine();
+        const r = E.plan({ intervalCount: 1, intervalValue: 100000, intervalUnit: 'h', covCount: 0, covRate: 0,
+            capacity: 1e303, mode: 'per-log', targetDays: 1.125 });
+        expect(r.ok).toBe(true);
+        expect(E.formatDays(r.days.interval, 1.125)).not.toContain('∞');
+        expect(E.formatDays(r.days.interval, 1.125)).toBe(E.formatDays(r.days.interval));
+        expect(r.formula).not.toContain('∞');
     });
 
     test('the capacity needed meets the target, and one record less does not', () => {

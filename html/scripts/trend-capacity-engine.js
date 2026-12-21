@@ -126,7 +126,8 @@
 //                       Given the target, it rounds down to as many
 //                       decimal places as the target is written with
 //                       when that is more than one, up to MAX_PLACES:
-//                       '29.95 days' against a 29.95-day target
+//                       '29.95 days' against a 29.95-day target; fewer
+//                       for a figure that would overflow at that many
 //   formatDuration(s)   whole seconds as '43 min 12 s' (d / h / min / s,
 //                       zero parts omitted)
 //
@@ -136,8 +137,9 @@
 // the target figure: the figure shown is at most d, and d < target. To a
 // tenth that is ⌊10d⌋/10 ≤ d < target. They are rounded to the
 // target's own decimal places when it has more than one (up to
-// MAX_PLACES), so a log that holds a target written to that many places
-// is not displayed below it either, unless it is short of it by no more
+// MAX_PLACES, fewer for a figure that would overflow at that many), so
+// a log that holds a target written to that many places is not
+// displayed below it either, unless it is short of it by no more
 // than the verdict's float-noise tolerance (EPS, below): 29.958 days
 // against a 29.95-day target reads 29.95, where a tenth would read 29.9.
 // A target written to more places than MAX_PLACES can still sit above
@@ -207,11 +209,13 @@ const TrendCapacity = (function () {
     // many as the target is written with, at least one, at most
     // MAX_PLACES. A target String() writes in exponent form (under a
     // millionth of a day, or 1e21 and up) takes one.
-    function placesFor(target) {
+    function placesFor(target, d) {
         const s = String(target);
         const dot = s.indexOf('.');
-        if (dot === -1 || /e/i.test(s)) return 1;
-        return Math.min(MAX_PLACES, Math.max(1, s.length - dot - 1));
+        let k = (dot === -1 || /e/i.test(s)) ? 1 : Math.min(MAX_PLACES, Math.max(1, s.length - dot - 1));
+        // Fewer places where d × 10^k would overflow.
+        while (k > 1 && !isFinite(d * Math.pow(10, k))) k -= 1;
+        return k;
     }
 
     // ── Formatting ───────────────────────────────────────────────────
@@ -241,10 +245,10 @@ const TrendCapacity = (function () {
         const frac = dot === -1 ? '' : body.slice(dot);
         return (neg ? '-' : '') + group(intPart) + frac;
     }
-    // Days, and hours under two days, rounded down to placesFor(target)
-    // places; to a tenth when no target is given.
+    // Days, and hours under two days, rounded down to
+    // placesFor(target, d) places; to a tenth when no target is given.
     function formatDays(d, target) {
-        const k = target === undefined ? 1 : placesFor(target);
+        const k = target === undefined ? 1 : placesFor(target, d);
         const step = Math.pow(10, k);
         const text = (n) => NF_PLACES[k].format(n / step);
         const under = 'under ' + text(1);
@@ -361,7 +365,7 @@ const TrendCapacity = (function () {
     function daysRel(d, target) {
         const text = formatDays(d, target);
         if (/^under/.test(text)) return 'is ' + text;
-        const k = placesFor(target);
+        const k = placesFor(target, d);
         const exactDays = snap(d * Math.pow(10, k)) === floorPlaces(d, k);
         const exactHours = !(d < 2) ||
             snap(d * HOURS_PER_DAY * Math.pow(10, k)) === floorPlaces(d * HOURS_PER_DAY, k);
