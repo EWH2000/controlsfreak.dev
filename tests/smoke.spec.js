@@ -835,6 +835,44 @@ test('psychrometric chart computes the AHU chain on load', async ({ page }) => {
     expect(errors, 'psychrometric behavioral should log no page / console errors').toEqual([]);
 });
 
+// codebase-issues #338: the mixed-air readout. The expected figure is the
+// page's own engine (the global Psychro the chart loads) run on the
+// inputs as the page shows them on load: OA and RA solved from their
+// fields at the altitude field's pressure, mixed by mass at the MA
+// field's outdoor-air share. The readout must match it to the tenth the
+// page prints.
+test('psychrometric chart — the MA readout is the engine\'s mix of the page\'s own inputs (#338)', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto('/tools/psychrometric-chart.html');
+    await page.click('.psy-pill[data-step="ma"]');
+    await expect(page.locator('#ma-tdb-out')).toBeVisible();
+    const want = await page.evaluate(() => {
+        const val = (id) => document.getElementById(id).value;
+        const P = pressFromAltitude(Number(val('psy-alt')) || 0);
+        const oa = Psychro.solveState(val('oa-mode'), Number(val('oa-tdb')), Number(val('oa-second')), P);
+        const ra = Psychro.solveState(val('ra-mode'), Number(val('ra-tdb')), Number(val('ra-second')), P);
+        const pct = Number(val('ma-pct'));
+        const mix = Psychro.mixAir({ streams: [{ state: oa, share: pct }, { state: ra, share: 100 - pct }], basis: 'mass', P });
+        return {
+            units: document.documentElement.getAttribute('data-units'),
+            ok: oa.ok && ra.ok && mix.ok,
+            pct,
+            oa: oa.tdb,
+            ra: ra.tdb,
+            tdb: mix.ok ? mix.exact.tdb.toFixed(1) : null,
+        };
+    });
+    // The fields are read as °F and feet, so the page must be in US units.
+    expect(want.units, 'sanity: the page loads in US units').toBe('us');
+    expect(want.ok, 'sanity: the default inputs solve').toBe(true);
+    // Anti-vacuity: a real mix of two different airs, so the share matters.
+    expect(want.pct, 'sanity: the default mixes both streams').toBeGreaterThan(0);
+    expect(want.pct, 'sanity: the default mixes both streams').toBeLessThan(100);
+    expect(want.oa, 'sanity: OA and RA differ in dry-bulb').not.toBe(want.ra);
+    await expect(page.locator('#ma-tdb-out')).toHaveText(want.tdb);
+    expect(errors, 'psychrometric MA readout should log no page / console errors').toEqual([]);
+});
+
 // #238 follow-up: buildState refuses a dry-bulb at or above boiling, so
 // an HC stage driven past 212 °F must take the same not-ok arm the CC
 // stage has — error in #psy-msg, no truthy ok:false state handed on to
