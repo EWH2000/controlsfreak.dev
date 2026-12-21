@@ -136,7 +136,7 @@ module.exports = [
             { id: 'c', text: 'The value written is out of range.', correct: true },
             { id: 'd', text: 'The device is offline.' }
         ],
-        explain: '<code>0x03</code> Illegal Data Value means the address was valid but the value isn\'t — writing 150 to a 0–100 % register is the canonical example. Contrast: <code>0x02</code> (Illegal Data Address) is a bad <em>address</em>, where the function code is fine but the register sits outside the device\'s documented range.',
+        explain: '<code>0x03</code> Illegal Data Value means the address was valid but the value isn\'t — writing 150 to a 0–100 % register is the canonical example. Contrast: a bad <em>address</em> is a different exception, Illegal Data Address, where the function code is fine but the register sits outside the device\'s documented range.',
         learnMore: { href: '/education/modbus-basics.html#exceptions', label: 'Modbus Basics — Exception responses' },
         tags: ['modbus', 'exceptions']
     },
@@ -158,7 +158,7 @@ module.exports = [
         id: 'exception-server-failure-0x04',
         prompt: 'A power meter answers a read with the function byte <code>0x83</code> followed by <code>0x04</code>. The meter is reporting a fault inside itself, not a problem with the register address the client asked for.',
         answer: true,
-        explain: '<code>0x04</code> is Server Failure: an internal device error (a sensor fault, an internal comms problem on a multi-board unit, a coprocessor that didn\'t answer), so the device can\'t produce a meaningful answer. An address outside the documented range comes back as <code>0x02</code>, Illegal Data Address, instead.',
+        explain: '<code>0x04</code> is Server Failure: an internal device error (a sensor fault, an internal comms problem on a multi-board unit, a coprocessor that didn\'t answer), so the device can\'t produce a meaningful answer. An address outside the documented range comes back as a different exception, Illegal Data Address, instead.',
         learnMore: { href: '/education/modbus-basics.html#exceptions', label: 'Modbus Basics — Exception responses' },
         tags: ['modbus', 'exceptions']
     },
@@ -187,7 +187,7 @@ module.exports = [
             { id: 'c', text: 'The value written is outside the allowed range.' },
             { id: 'd', text: 'It hit an internal fault and cannot answer.' }
         ],
-        explain: 'The function byte <code>0x86</code> is <code>0x06 | 0x80</code>, so this is an exception, and the byte after it, <code>0x01</code>, is Illegal Function: the server doesn\'t implement that function code at all. A read-only device hit with FC06 is the textbook case. The exception says nothing about the register address or the value; a bad address is <code>0x02</code> and a bad value is <code>0x03</code>.',
+        explain: 'The function byte <code>0x86</code> is <code>0x06 | 0x80</code>, so this is an exception, and the byte after it, <code>0x01</code>, is Illegal Function: the server doesn\'t implement that function code at all. A read-only device hit with FC06 is the textbook case. The exception says nothing about the register address or the value; a bad address or a bad value is a different exception.',
         learnMore: { href: '/education/modbus-basics.html#exceptions', label: 'Modbus Basics — Exception responses' },
         tags: ['modbus', 'exceptions', 'troubleshooting']
     },
