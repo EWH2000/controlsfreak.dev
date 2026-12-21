@@ -908,9 +908,11 @@ const NetworkIsolation = (function () {
     // (without power). Pinned by the engine spec.
     const OPENING = deepFreeze({ 1: 9, 2: 36, 3: 291 });
 
+    // A level is a number. One passed as a string is named in quotes, so
+    // the error tells '2' from 2.
     function levelRow(level) {
         for (let i = 0; i < LEVELS.length; i++) if (LEVELS[i].id === level) return LEVELS[i];
-        throw new Error('NetworkIsolation: no level ' + String(level) + ' in this game');
+        throw new Error('NetworkIsolation: no level ' + (typeof level === 'string' ? JSON.stringify(level) : String(level)) + ' in this game');
     }
 
     // ── Words for lists of ids ───────────────────────────────────────

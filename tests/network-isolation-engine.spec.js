@@ -3720,7 +3720,11 @@ test.describe('network-isolation engine', () => {
         expect(() => NI.nextShift(7, 0, null)).toThrow(/level 7/);
         expect(() => NI.deals(5)).toThrow(/level 5/);
         expect(() => NI.shiftFrom(4, [[fault('break', 'A', 3)]])).toThrow(/level 4/);
-        expect(() => NI.newShift('1', 0), 'a level is a number').toThrow(/level 1/);
+        // A level is a number: one passed as a string is named in quotes,
+        // so the message tells it from the number.
+        expect(() => NI.newShift('1', 0), 'a level is a number').toThrow('NetworkIsolation: no level "1" in this game');
+        expect(() => NI.newShift(4, 0)).toThrow('NetworkIsolation: no level 4 in this game');
+        expect(() => NI.newShift('4', 0)).toThrow('NetworkIsolation: no level "4" in this game');
         const forged = plain(NI.newShift(2, 36));
         forged.level = 9;
         expect(() => NI.view(forged)).toThrow(/level 9/);
