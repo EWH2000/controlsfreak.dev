@@ -865,7 +865,7 @@ module.exports = {
         term: 'OAT (outdoor-air temperature)',
         def: 'The outdoor-air temperature at the unit\'s intake — written '
            + 'OAT or OA-T. Half the air-side sequence keys off it: '
-           + 'economizer changeover, low-ambient lockouts, and reset '
+           + 'economizer changeover, compressor low-ambient lockouts, and reset '
            + 'schedules all lean on this one sensor, which is why its '
            + 'shielding and placement matter more than most.',
         owners: ['/education/air-handlers.html'],
@@ -1315,8 +1315,9 @@ module.exports = {
         term: 'freeze stat',
         def: 'The hardwired coil-protection safety — a stat whose long '
            + 'capillary element snakes across the coil face and trips '
-           + 'on the coldest foot of it, stopping the fan and closing '
-           + 'dampers before a water coil can freeze and burst. Also '
+           + 'on the coldest foot of it, stopping the fan and closing the '
+           + 'outdoor and relief dampers before a water coil can freeze '
+           + 'and burst. Also '
            + 'written freezestat, or called a low-limit stat, and commonly '
            + 'manual-reset: a trip stays tripped until a person finds '
            + 'out why.',
