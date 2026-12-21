@@ -694,6 +694,8 @@ test.describe('bacnet-addressing-engine: generated lists against an oracle', () 
     });
 
     test('duplicates match a nested-loop oracle', () => {
+        let named = 0;
+        let caseOnly = 0;
         for (const seed of SEEDS) {
             const r = B.check(makeList(seed));
             const rows = r.devices;
@@ -707,6 +709,7 @@ test.describe('bacnet-addressing-engine: generated lists against an oracle', () 
             };
             const instDup = new Set();
             const macDup = new Set();
+            const nameDup = new Set();
             for (let i = 0; i < rows.length; i++) {
                 for (let j = 0; j < rows.length; j++) {
                     if (i === j) continue;
@@ -714,12 +717,25 @@ test.describe('bacnet-addressing-engine: generated lists against an oracle', () 
                     if (validInst(a[1]) && validInst(b[1]) && Number(a[1]) === Number(b[1])) instDup.add(rows[i].line);
                     if (validNet(a[2]) && validNet(b[2]) && Number(a[2]) === Number(b[2]) &&
                         macKey(a[3]) && macKey(a[3]) === macKey(b[3])) macDup.add(rows[i].line);
+                    // The engine's header: a name on more than one row,
+                    // spelled exactly the same; names that differ only in
+                    // case are not matched (the generator deals VAV-1 and
+                    // vav-1 for that).
+                    if (a[0] !== '' && a[0] === b[0]) nameDup.add(rows[i].line);
                 }
             }
             const got = (code) => new Set(find(r, code).flatMap((f) => f.lines));
             expect([...got('instance-duplicate')].sort(), 'seed ' + seed).toEqual([...instDup].sort());
             expect([...got('mac-duplicate')].sort(), 'seed ' + seed).toEqual([...macDup].sort());
+            expect([...got('name-duplicate')].sort(), 'seed ' + seed).toEqual([...nameDup].sort());
+            if (rows.some((x, i) => rows.some((y, j) => i !== j && x.cells[0] !== y.cells[0] &&
+                x.cells[0].toLowerCase() === y.cells[0].toLowerCase()))) caseOnly++;
+            if (nameDup.size) named++;
         }
+        // Anti-vacuity: the sweep deals repeated names, and names that
+        // differ only in case.
+        expect(named, 'seeds with a repeated name').toBeGreaterThan(0);
+        expect(caseOnly, 'seeds with two names that differ only in case').toBeGreaterThan(0);
     });
 });
 

@@ -42,7 +42,11 @@
 //     cut to the scroller's clip, against the box (inside its border) and
 //     the bars (from the pseudo-elements' computed position). No drawn
 //     character may come nearer the border than the box's side padding,
-//     and none may overlap a bar.
+//     and none may overlap a bar. Because each rect is cut to the clip
+//     first, those two character checks follow from the zone checks
+//     beside them (the width of each side padding, and each bar lying
+//     between the border and the clip): they cannot fail unless one of
+//     those fails too. The pixels are the independent guard.
 //   - pixels: the side padding on each side is screenshotted and decoded
 //     on a canvas. Every pixel there must be the box's background, except
 //     the bar's columns while it shows, which must be the bar's colour.
@@ -256,7 +260,7 @@ test.describe('quiz look — the answer box at 320px', () => {
     test.beforeEach(async ({ page }) => { await openHost(page); });
     test.afterEach(async ({ page }) => { await cleanUp(page); });
 
-    test('the box is 9rem with a 16px font, a two-word unit on its line, in the site field look', async ({ page }) => {
+    test('the box is 9rem with a 1rem font of at least 16px, a two-word unit on its line, in the site field look', async ({ page }) => {
         expect(await mountFixture(page, [NUMERIC])).toBe(true);
         const r = await page.evaluate((sel) => {
             const host = document.querySelector(sel);
@@ -292,7 +296,10 @@ test.describe('quiz look — the answer box at 320px', () => {
         }, HOST);
 
         expect(r.width, `box width ${r.width}px = 9rem`).toBeCloseTo(9 * r.rem, 2);
-        // iOS Safari zooms the page on focus into any field under 16px.
+        // The rule's figure (input.quiz-numeric-input, font-size: 1rem)...
+        expect(r.fontSize, `box font size ${r.fontSize}px = 1rem`).toBeCloseTo(1 * r.rem, 2);
+        // ...and the floor it is there for: iOS Safari zooms the page on
+        // focus into any field under 16px.
         expect(r.fontSize, 'box font size').toBeGreaterThanOrEqual(16);
         // The site-wide field look: the --bg well and --text-bright entry
         // of the global input block, not a background of the quiz's own.
@@ -459,6 +466,10 @@ async function snippetAt(page, slotSel, where) {
             text: pre.textContent,
             whiteSpace: pcs.whiteSpace,
             fontSize: parseFloat(pcs.fontSize),
+            lineHeight: parseFloat(pcs.lineHeight),
+            // Where the scroller's first line starts: inside its top border
+            // and its top padding.
+            lineTop: pre.getBoundingClientRect().top + parseFloat(pcs.borderTopWidth) + parseFloat(pcs.paddingTop),
             rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
         };
     }, { sel: slotSel, where });
@@ -532,7 +543,9 @@ async function expectSnippetEdges(page, slotSel, where, want, label) {
     expect(g.runsRight > 0, `${at}: text runs past the right of the clip (${g.runsRight} characters)`).toBe(want.right);
 
     // (1) The gap: the box's 1rem side padding. No drawn character comes
-    // nearer the border than that, on either side.
+    // nearer the border than that, on either side. (The characters are cut
+    // to the clip, so this and the bar-overlap check below hold whenever
+    // the zone-width and bar-position checks do; see the header.)
     const gapLeft = Math.min(...g.chars.map((c) => c.left - g.box.left));
     const gapRight = Math.min(...g.chars.map((c) => g.box.right - c.right));
     expect(gapLeft, `${at}: nearest drawn character to the left border`).toBeGreaterThanOrEqual(g.rem - 0.5);
@@ -642,9 +655,17 @@ for (const width of [320, 412]) {
                 const g = await expectSnippetEdges(page, `${HOST} .quiz-snippet-slot`, 'rest', NO_BARS, `${width}px ${theme}, fits`);
                 expect(g.max, 'the short snippet fits').toBe(0);
                 // The look it had when the <pre> carried the padding: its
-                // text starts 1rem inside the left border.
+                // text starts 1rem inside the left border, and its line
+                // 0.85rem below the top one. A glyph's box is not its line's
+                // (the browser rounds where the glyph sits in the line), so
+                // the line's top is read from the scroller, and every drawn
+                // character is held inside that one line.
                 const first = Math.min(...g.chars.map((c) => c.left));
                 expect(first - g.box.left, 'text inset from the left border').toBeCloseTo(g.rem, 1);
+                expect(g.lineTop - g.box.top, 'the line\'s inset from the top border').toBeCloseTo(0.85 * g.rem, 1);
+                expect(g.lineHeight, 'sanity: the line height resolves to px').toBeGreaterThan(0);
+                expect(Math.min(...g.chars.map((c) => c.top)), 'the text is on that line').toBeGreaterThanOrEqual(g.lineTop - 0.01);
+                expect(Math.max(...g.chars.map((c) => c.bottom)), 'the text is on that line').toBeLessThanOrEqual(g.lineTop + g.lineHeight + 0.01);
             });
         }
     });
@@ -657,30 +678,47 @@ test.describe('quiz look — a snippet\'s bars and listeners end with its questi
     test.afterEach(async ({ page }) => { await cleanUp(page); });
 
     test('moving on drops the old scroller\'s listener and observer, and its bars', async ({ page }) => {
-        // Net scroll listeners and ResizeObserver observations per element,
-        // counted from here on.
+        // From here on: the scroll listeners each element holds, kept as
+        // the browser keeps them, by function and capture flag (adding a
+        // pair already held, or removing one not held, changes nothing),
+        // and the net ResizeObserver observations per element.
         await page.evaluate(() => {
             const nets = new Map();
-            const bump = (el, key, d) => {
-                const r = nets.get(el) || { scroll: 0, observed: 0 };
-                r[key] += d;
+            const listeners = new Map();
+            const bump = (el, d) => {
+                const r = nets.get(el) || { observed: 0 };
+                r.observed += d;
                 nets.set(el, r);
             };
+            const capture = (opts) => Boolean(typeof opts === 'object' && opts !== null ? opts.capture : opts);
+            const held = (el) => { if (!listeners.has(el)) listeners.set(el, []); return listeners.get(el); };
             const add = EventTarget.prototype.addEventListener;
             const remove = EventTarget.prototype.removeEventListener;
             EventTarget.prototype.addEventListener = function (type, fn, opts) {
-                if (type === 'scroll' && this instanceof Element) bump(this, 'scroll', 1);
+                if (type === 'scroll' && this instanceof Element && fn) {
+                    const list = held(this);
+                    const c = capture(opts);
+                    if (!list.some((l) => l.fn === fn && l.capture === c)) list.push({ fn, capture: c });
+                }
                 return add.call(this, type, fn, opts);
             };
             EventTarget.prototype.removeEventListener = function (type, fn, opts) {
-                if (type === 'scroll' && this instanceof Element) bump(this, 'scroll', -1);
+                if (type === 'scroll' && this instanceof Element) {
+                    const list = held(this);
+                    const c = capture(opts);
+                    const at = list.findIndex((l) => l.fn === fn && l.capture === c);
+                    if (at !== -1) list.splice(at, 1);
+                }
                 return remove.call(this, type, fn, opts);
             };
             const observe = ResizeObserver.prototype.observe;
             const unobserve = ResizeObserver.prototype.unobserve;
-            ResizeObserver.prototype.observe = function (el, opts) { bump(el, 'observed', 1); return observe.call(this, el, opts); };
-            ResizeObserver.prototype.unobserve = function (el) { bump(el, 'observed', -1); return unobserve.call(this, el); };
-            window.qlookNet = (el) => nets.get(el) || { scroll: 0, observed: 0 };
+            ResizeObserver.prototype.observe = function (el, opts) { bump(el, 1); return observe.call(this, el, opts); };
+            ResizeObserver.prototype.unobserve = function (el) { bump(el, -1); return unobserve.call(this, el); };
+            window.qlookNet = (el) => ({
+                scroll: listeners.has(el) ? listeners.get(el).length : 0,
+                observed: nets.has(el) ? nets.get(el).observed : 0,
+            });
         });
         expect(await mountFixture(page, [WIDE, NUMERIC, SHORT])).toBe(true);
         const slotSel = `${HOST} .quiz-snippet-slot`;

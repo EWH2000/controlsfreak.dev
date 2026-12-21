@@ -1559,7 +1559,7 @@ test.describe('network-trace engine', () => {
     // view; what a stop at a box prints is test 4's, which holds that a
     // stop finds exactly at the break's two places and shows nothing
     // exactly at a well-hidden replaced room.
-    test('6: each call\'s stated odds hold on its dealt wire, and the never-events never happen', () => {
+    test('6: each call\'s stated odds hold on its dealt wire, and each never-event counts zero over the calls dealt here', () => {
         test.setTimeout(120_000);
         const SEEDS = 4000;
         const tally = {};
@@ -1570,13 +1570,6 @@ test.describe('network-trace engine', () => {
         };
         const never = {};
         const bump = (call, k, cond) => { const key = 'call ' + call + ': ' + k; if (!(key in never)) never[key] = 0; if (cond) never[key] += 1; };
-        const NEVER_SAID = [
-            'From the panel the trunk goes up to the mezzanine first.',
-            'From the panel the trunk goes to the hall heaters first.',
-            'The air handlers were the last thing on that trunk.',
-            'I remember the trunk coming off the mezzanine and down into the hall heaters.',
-            'From the mezzanine the trunk goes to the hall heaters first.',
-        ];
         let calls = 0;
         for (let seed = 1; seed <= SEEDS; seed++) {
             const sh = NT.newShift(4, seed);
@@ -1714,7 +1707,6 @@ test.describe('network-trace engine', () => {
 
                 // What is said
                 bump(call, 'a sentence said where nobody speaks, or none where someone does', v.says.length !== (call <= 4 ? 0 : 1));
-                bump(call, 'a person saying a sentence nobody says', v.says.some((q) => NEVER_SAID.indexOf(q.text) !== -1));
                 const offSides = ['N', 'E', 'S', 'W'].filter((sd) => v.devices.some((d) => d.status === 'offline' && !isAHId(d.id) && sideOfId(d.id) === sd));
                 const findSides = finders.map(sideOfId).filter((sd) => sd !== 'M');
                 const rightOff = offSides.filter((sd) => findSides.indexOf(sd) !== -1);
@@ -1733,7 +1725,7 @@ test.describe('network-trace engine', () => {
                     if (t === 'An outfit came back a few years in and re-fed some of the rooms. I could not tell you which ones.') ok = deal.later !== null && call !== 6;
                     else if (t === 'Other than replacing what failed, no outfit has come back and re-fed any of the rooms.') ok = deal.later === null && call !== 6;
                     else if ((m = /^I remember the trunk coming off the mezzanine and down to the (north|east|south|west) side\.$/.exec(t))) ok = isRoomId(afterBank) && ROOM[afterBank].side === SIDEOF[m[1]];
-                    else ok = false;
+                    else ok = false;   // a sentence of no shape above is one nobody on site says
                     // on call 6 nobody speaks of the later job: a sentence about one is a never-event there
                     bump(call, 'a sentence without "I think" that is not true, or one about a later job on call 6', !ok);
                 });

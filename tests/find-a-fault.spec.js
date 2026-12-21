@@ -1134,10 +1134,13 @@ const framedBy = (m) => {
 };
 // The marks in words, as the page writes them: the engine's words for a
 // place and for each box between the page's own labels; the boxes framed
-// on the latest stop's row alone, as the plan frames them.
+// on the latest stop's row alone, as the plan frames them. Each hop's two
+// ends, and each name the boss gives, are taken to be boxes: on an open
+// call the engine gives no other (codebase-issues #362), and expectMarks
+// fails on one that is not before it compares these words.
 const marksInWords = (m, v) => {
     const label = Object.fromEntries(v.devices.map((d) => [d.id, d.label]));
-    const name = (id) => label[id] || PLAN.panel.label;
+    const name = (id) => label[id];
     const read = { live: 'trunk live', dead: 'trunk dead', nothing: 'nothing to see' };
     const by = { line: 'Read from your own stop', boss: 'Drawn by the boss' };
     const framed = framedBy(m);
@@ -1145,7 +1148,7 @@ const marksInWords = (m, v) => {
         (st.place ? (st.dir === 'out' ? ' The wire goes on ' : ' The wire comes in ') + st.place + '.' : '') +
         (st === framed ? ' That fits ' + st.fits.map(name).join(', ') + '.' : ''));
     m.hops.forEach((h) => rows.push(by[h.by] + ': ' + name(h.from) + ' to ' + name(h.to) + ', away from the panel.'));
-    m.named.filter((id) => label[id]).forEach((id) => rows.push('Named by the boss: ' + name(id) + '.'));
+    m.named.forEach((id) => rows.push('Named by the boss: ' + name(id) + '.'));
     return rows.length ? rows : [MARKS_NONE];
 };
 // Spec-only: the wire as dealt, and a box whose stop closes the call (the
@@ -1286,6 +1289,8 @@ async function expectMarks(page, v, where) {
         return m;
     }
     expect(m.found, where + ': an open call has no find').toBeNull();
+    expect(m.hops.flatMap((h) => [h.from, h.to]).concat(m.named).filter((id) => !BOX_IDS.includes(id)),
+        where + ': every hop end and every name is a box').toEqual([]);
     expect(got.groups, where).toEqual([true, true]);
     expect(got.stops.map((st) => [st.id, st.state, st.end]), where + ': the stops, as marks(view) gives them')
         .toEqual(m.stops.map((st) => [st.id, st.state, !!st.end]));
@@ -1302,7 +1307,7 @@ async function expectMarks(page, v, where) {
     expect(got.fits.slice().sort(), where + ': the boxes the latest stop\'s line fits, where it fits several, and no others').toEqual([...fits].sort());
     // a hop's end at a box not stopped at lands on a dot
     const stopped = new Set(m.stops.map((st) => st.id));
-    const pins = new Set(m.hops.flatMap((h) => [h.from, h.to]).filter((id) => id !== 'PANEL' && !stopped.has(id)));
+    const pins = new Set(m.hops.flatMap((h) => [h.from, h.to]).filter((id) => !stopped.has(id)));
     expect(got.pins.map((q) => q.id).sort(), where + ': the dots').toEqual([...pins].sort());
     // and nothing else is drawn in the two groups
     expect(got.inOver, where + ': nothing else over the plan (each dot on its border)').toBe(got.stops.length + 2 * got.pins.length + got.named.length);
@@ -1313,7 +1318,7 @@ async function expectMarks(page, v, where) {
     for (const h of got.hops) {
         const what = where + ': the hop ' + h.from + ' to ' + h.to;
         expect([h.cls, h.edge, h.sameLine], what).toEqual(['nfi-hop nfi-hop-' + h.by, 'nfi-hop-edge', true]);
-        if (place[h.from]) expect(Math.hypot(h.start[0] - place[h.from][0], h.start[1] - place[h.from][1]), what + ' starts at its first box').toBeLessThan(0.05);
+        expect(Math.hypot(h.start[0] - place[h.from][0], h.start[1] - place[h.from][1]), what + ' starts at its first box').toBeLessThan(0.05);
         expect(Math.hypot(h.end[0] - place[h.to][0], h.end[1] - place[h.to][1]), what + ' ends at its second box').toBeLessThan(0.05);
         expect([h.arrow, h.arrowEdge], what + ' carries its arrowhead, on a border').toEqual(['nfi-arr nfi-arr-' + h.by, true]);
         // (its middle is a point of the line; its back and its tip lie on the

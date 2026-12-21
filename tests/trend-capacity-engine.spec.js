@@ -91,17 +91,28 @@ test.describe('trend-capacity engine: shape and purity', () => {
 
     test('carries no capacity or preset of its own', () => {
         // The only numbers in the code are the day/hour/unit constants,
-        // the float tolerances and small formatting constants (15 is the
-        // significant-digit cleanup of a converted interval). A preset
-        // would arrive as a literal record count; none may. String
-        // literals are stripped first (the formula's '86,400' is text).
+        // the float tolerances and small formatting constants. 15 is
+        // allowed only as `toPrecision(15)`, the significant-digit cleanup
+        // of a converted interval: that call is taken out before the scan,
+        // so a 15 written as a number anywhere else in the code fails. A
+        // preset would arrive as a literal record count; none may.
+        // Single-quoted string literals are stripped before the scan (the
+        // formula's '86,400' is text), so a string that is nothing but a
+        // number, the shape a preset written in quotes would take, is
+        // refused on its own first.
         const code = fs.readFileSync(ENGINE, 'utf8')
-            .split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n')
-            .replace(/'(?:[^'\\\n]|\\.)*'/g, "''");
-        const literals = new Set((code.match(/\b\d+(\.\d+)?(e-?\d+)?\b/g) || []));
+            .split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
+        const strings = code.match(/'(?:[^'\\\n]|\\.)*'/g) || [];
+        expect(strings.length, 'sanity: the scan sees the strings').toBeGreaterThan(10);
+        expect(strings.filter((q) => /^'\s*[-+]?[.,]*\d[\d.,]*\s*'$/.test(q)), 'a string literal that is only a number').toEqual([]);
+        expect(code.includes('toPrecision(15)'), 'sanity: the one place 15 is needed').toBe(true);
+        const scanned = code
+            .replace(/'(?:[^'\\\n]|\\.)*'/g, "''")
+            .split('toPrecision(15)').join('toPrecision()');
+        const literals = new Set((scanned.match(/\b\d+(\.\d+)?(e-?\d+)?\b/g) || []));
         expect(literals.has('86400'), 'sanity: the scan sees the code').toBe(true);
         for (const n of literals) {
-            expect(['0', '1', '2', '3', '10', '15', '24', '60', '3600', '86400', '1e-9', '1e-3', '0.01'],
+            expect(['0', '1', '2', '3', '10', '24', '60', '3600', '86400', '1e-9', '1e-3', '0.01'],
                 'unexpected numeric literal ' + n).toContain(n);
         }
     });

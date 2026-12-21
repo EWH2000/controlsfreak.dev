@@ -835,6 +835,44 @@ test('psychrometric chart computes the AHU chain on load', async ({ page }) => {
     expect(errors, 'psychrometric behavioral should log no page / console errors').toEqual([]);
 });
 
+// codebase-issues #338: the mixed-air readout. The expected figure is the
+// page's own engine (the global Psychro the chart loads) run on the
+// inputs as the page shows them on load: OA and RA solved from their
+// fields at the altitude field's pressure, mixed by mass at the MA
+// field's outdoor-air share. The readout must match it to the tenth the
+// page prints.
+test('psychrometric chart — the MA readout is the engine\'s mix of the page\'s own inputs (#338)', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto('/tools/psychrometric-chart.html');
+    await page.click('.psy-pill[data-step="ma"]');
+    await expect(page.locator('#ma-tdb-out')).toBeVisible();
+    const want = await page.evaluate(() => {
+        const val = (id) => document.getElementById(id).value;
+        const P = pressFromAltitude(Number(val('psy-alt')) || 0);
+        const oa = Psychro.solveState(val('oa-mode'), Number(val('oa-tdb')), Number(val('oa-second')), P);
+        const ra = Psychro.solveState(val('ra-mode'), Number(val('ra-tdb')), Number(val('ra-second')), P);
+        const pct = Number(val('ma-pct'));
+        const mix = Psychro.mixAir({ streams: [{ state: oa, share: pct }, { state: ra, share: 100 - pct }], basis: 'mass', P });
+        return {
+            units: document.documentElement.getAttribute('data-units'),
+            ok: oa.ok && ra.ok && mix.ok,
+            pct,
+            oa: oa.tdb,
+            ra: ra.tdb,
+            tdb: mix.ok ? mix.exact.tdb.toFixed(1) : null,
+        };
+    });
+    // The fields are read as °F and feet, so the page must be in US units.
+    expect(want.units, 'sanity: the page loads in US units').toBe('us');
+    expect(want.ok, 'sanity: the default inputs solve').toBe(true);
+    // Anti-vacuity: a real mix of two different airs, so the share matters.
+    expect(want.pct, 'sanity: the default mixes both streams').toBeGreaterThan(0);
+    expect(want.pct, 'sanity: the default mixes both streams').toBeLessThan(100);
+    expect(want.oa, 'sanity: OA and RA differ in dry-bulb').not.toBe(want.ra);
+    await expect(page.locator('#ma-tdb-out')).toHaveText(want.tdb);
+    expect(errors, 'psychrometric MA readout should log no page / console errors').toEqual([]);
+});
+
 // #238 follow-up: buildState refuses a dry-bulb at or above boiling, so
 // an HC stage driven past 212 °F must take the same not-ok arm the CC
 // stage has — error in #psy-msg, no truthy ok:false state handed on to
@@ -1488,9 +1526,15 @@ test('tools landing — URL hash deep-links to a category on initial load', asyn
     const errors = watchErrors(page);
     await page.goto('/tools/#protocols');
 
-    // Page boots with Protocols active.
-    await expect(page.locator('.filter-chip[data-category="protocols"]')).toHaveClass(/active/);
-    expect(await page.locator('.nav-card:not([hidden])').count()).toBe(10);
+    // Page boots with Protocols active, showing as many cards as its chip
+    // counts (read from the chip, as the education test below does, so a
+    // new protocol tool needs no edit here).
+    const chip = page.locator('.filter-chip[data-category="protocols"]');
+    await expect(chip).toHaveClass(/active/);
+    const n = parseInt((await chip.locator('.filter-chip-count').textContent()).trim(), 10);
+    expect(n, 'the Protocols chip counts some tools').toBeGreaterThan(0);
+    await expect(page.locator('.nav-card:not([hidden])')).toHaveCount(n);
+    await expect(page.locator('.nav-card[data-category="protocols"]:not([hidden])')).toHaveCount(n);
 
     // Unknown hash falls back to [All].
     await page.goto('/tools/#nonsense');
@@ -3788,6 +3832,36 @@ test('coil-freeze-risk — metric first paint rewrites inputs and the formula cl
     await expect(page.locator('#cfr-pill')).toContainText('reads air, not fluid');
 
     expect(errors, 'coil-freeze-risk metric behavioral should log no errors').toEqual([]);
+});
+
+// content-audit #105. The hint for a blank setpoint writes the field's
+// starting figure out in both units ("this tool starts at … °F (… °C)"),
+// and the field carries that figure as its value. Both are read from the
+// built page, in each unit system, so changing one without the other fails.
+test('coil-freeze-risk — the blank-setpoint hint gives the setpoint field\'s own starting figure (content-audit #105)', async ({ page }) => {
+    const errors = watchErrors(page);
+    const num = (t) => Number(t.replace('−', '-'));
+    const hint = async () => {
+        await page.fill('#cfr-sp', '');
+        await expect(page.locator('#cfr-callout')).toBeVisible();
+        const text = await page.locator('#cfr-callout').textContent();
+        const m = /starts at (\S+) °F \((\S+) °C\)/.exec(text);
+        expect(m, 'the hint gives the setpoint in °F and °C: ' + text).not.toBeNull();
+        return { f: num(m[1]), c: num(m[2]) };
+    };
+
+    await page.goto('/tools/coil-freeze-risk.html');
+    const us = num(await page.locator('#cfr-sp').inputValue());
+    expect(Number.isFinite(us), 'sanity: the field starts with a figure').toBe(true);
+    expect((await hint()).f, 'the hint\'s °F figure is the field\'s US value').toBe(us);
+
+    await page.addInitScript(() => localStorage.setItem('cf_units', 'metric'));
+    await page.goto('/tools/coil-freeze-risk.html');
+    const metric = num(await page.locator('#cfr-sp').inputValue());
+    expect(Number.isFinite(metric), 'sanity: the field starts with a figure').toBe(true);
+    expect((await hint()).c, 'the hint\'s °C figure is the field\'s metric value').toBe(metric);
+
+    expect(errors, 'coil-freeze-risk setpoint hint should log no errors').toEqual([]);
 });
 
 test('minimum-outdoor-air — presets seed rates, Ez divides, %OA verdicts, hand-edits flip to Custom', async ({ page }) => {

@@ -97,8 +97,9 @@ async function open(page, opts) {
     return { errors, response };
 }
 
-// Type values in the way a reader does: fill() fires `input`,
-// selectOption() fires `change`, and the page recalculates on each.
+// Type values in the way a reader does: fill() fires `input`, and
+// selectOption() fires `input` and `change`. The page recalculates on
+// `input`, from every field.
 async function set(page, values) {
     for (const [key, v] of Object.entries(values)) {
         const sel = FIELD[key];
@@ -727,7 +728,13 @@ test.describe('trend capacity planner: the ink is readable in both themes', () =
     // bus-section-isolation.spec.js measure: opacity composited up the
     // ancestor chain, backdrop found by walking out to the first opaque
     // background. contrast-sweep.spec.js sees this page only as it
-    // loads; this walks every verdict state.
+    // loads; this walks every verdict state. As contrast-sweep.spec.js
+    // does, it also measures the two ink sources a text-node scan cannot
+    // see: `::before` / `::after` content that is a quoted string with a
+    // letter or digit in it (in the pseudo-element's own colour, size,
+    // opacity and background), and the `::placeholder` of a text-like
+    // field that carries one (in the placeholder's colour, size and
+    // opacity).
     async function sweep(page) {
         return page.evaluate(async () => {
             // Settle first: the card fades in on load, and a sample taken
@@ -761,7 +768,11 @@ test.describe('trend capacity planner: the ink is readable in both themes', () =
             };
             const hex = (c) => '#' + [c.r, c.g, c.b]
                 .map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
-            const measure = (el) => {
+            // One ink source on an element: `src` is '' for its own text or
+            // value, else the pseudo-element; `cs` the style the ink is drawn
+            // in; `own` a background the pseudo-element paints itself; `extra`
+            // an opacity the pseudo-element carries on top of the element's.
+            const measure = (el, src, text, cs, own, extra) => {
                 const chain = [];
                 for (let n = el; n; n = n.parentElement) chain.push(n);
                 let opacity = 1;
@@ -773,14 +784,15 @@ test.describe('trend capacity planner: the ink is readable in both themes', () =
                 }
                 let backdrop = { r: 255, g: 255, b: 255, a: 1 };
                 for (let i = layers.length - 1; i >= 0; i--) backdrop = over(layers[i], backdrop);
-                const cs = getComputedStyle(el);
+                const ownBg = own ? parse(own) : null;
+                if (ownBg && ownBg.a > 0) backdrop = over(Object.assign({}, ownBg, { a: ownBg.a * opacity }), backdrop);
                 const raw = parse(cs.color);
-                const ink = over(Object.assign({}, raw, { a: raw.a * opacity }), backdrop);
+                const ink = over(Object.assign({}, raw, { a: raw.a * opacity * extra }), backdrop);
                 const px = parseFloat(cs.fontSize);
                 const large = px >= 24 || (px >= 18.66 && parseInt(cs.fontWeight, 10) >= 700);
-                const shown = (el.matches('input, select') ? el.value : el.textContent).trim();
                 return {
-                    what: (el.id || el.className || el.tagName) + ' "' + shown.slice(0, 32) + '"',
+                    what: (el.id || el.className || el.tagName) + (src ? ' ' + src : '') + ' "' + text.slice(0, 32) + '"',
+                    src,
                     ratio: Math.round(ratio(ink, backdrop) * 100) / 100,
                     floor: large ? 3 : 4.5,
                     ink: hex(ink),
@@ -788,16 +800,42 @@ test.describe('trend capacity planner: the ink is readable in both themes', () =
                     px,
                 };
             };
+            // contrast-sweep.spec.js's two rules: pseudo content is text only
+            // if it says something, and only these input types draw their text.
+            const speaks = (t) => /[0-9A-Za-zÀ-ɏ]/.test(t);
+            const TEXTUAL = ['text', 'number', 'search', 'email', 'tel', 'url', 'password'];
             const card = document.querySelector('.tcp-card');
-            const owners = Array.from(card.querySelectorAll('*')).filter((el) =>
-                el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' &&
-                (el.matches('input, select')
+            const rows = [];
+            for (const el of card.querySelectorAll('*')) {
+                if (el.getClientRects().length === 0 || getComputedStyle(el).visibility === 'hidden') continue;
+                const own = el.matches('input, select')
                     ? el.value !== ''
-                    : Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim() !== '')));
+                    : Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim() !== '');
+                if (own) {
+                    const shown = (el.matches('input, select') ? el.value : el.textContent).trim();
+                    rows.push(measure(el, '', shown, getComputedStyle(el), null, 1));
+                }
+                for (const pe of ['::before', '::after']) {
+                    const ps = getComputedStyle(el, pe);
+                    const lit = /^(["'])(.*)\1$/.exec((ps.content || '').trim());
+                    if (!lit || !speaks(lit[2])) continue;
+                    const po = parseFloat(ps.opacity);
+                    rows.push(measure(el, pe, lit[2].trim(), ps, ps.backgroundColor, isFinite(po) ? po : 1));
+                }
+                if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+                    const type = (el.getAttribute('type') || 'text').toLowerCase();
+                    const ph = (el.getAttribute('placeholder') || '').trim();
+                    if (ph && (el.tagName === 'TEXTAREA' || TEXTUAL.includes(type))) {
+                        const ps = getComputedStyle(el, '::placeholder');
+                        const po = parseFloat(ps.opacity);
+                        rows.push(measure(el, '::placeholder', ph, ps, null, isFinite(po) ? po : 1));
+                    }
+                }
+            }
             return {
                 theme: document.documentElement.getAttribute('data-theme'),
                 sanity: ratio({ r: 255, g: 255, b: 255, a: 1 }, { r: 0, g: 0, b: 0, a: 1 }),
-                rows: owners.map(measure),
+                rows,
             };
         });
     }
@@ -807,6 +845,7 @@ test.describe('trend capacity planner: the ink is readable in both themes', () =
             await open(page, { theme });
             const failures = [];
             const seen = new Set();
+            const sources = new Set();
             let measured = 0;
             const take = async (state) => {
                 const s = await sweep(page);
@@ -815,6 +854,7 @@ test.describe('trend capacity planner: the ink is readable in both themes', () =
                 for (const row of s.rows) {
                     measured += 1;
                     seen.add(row.what.split(' ')[0]);
+                    sources.add(row.src);
                     if (!(row.ratio >= row.floor)) {
                         failures.push(`${state}: ${row.what} ${row.ratio}:1 < ${row.floor} (${row.ink} on ${row.backdrop}, ${row.px}px)`);
                     }
@@ -842,6 +882,7 @@ test.describe('trend capacity planner: the ink is readable in both themes', () =
                 expect(seen.has(id), 'measured ' + id).toBe(true);
             }
             expect(measured).toBeGreaterThan(150);
+            expect(sources.has('::placeholder'), 'the fields\' placeholders were measured').toBe(true);
         });
     }
 });
