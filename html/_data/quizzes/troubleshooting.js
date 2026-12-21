@@ -40,8 +40,8 @@
 // commissioning agent's trend review finds every log full and holding
 // only its first days: which end of the history survived names a log
 // set to stop when full rather than one that overwrites its oldest
-// record (the Trend Capacity Planner's Scope note, which carries no id,
-// so its learnMore links the page; it does not repeat
+// record (the Trend Capacity Planner's Scope note, which its learnMore
+// links; it does not repeat
 // controls-commissioning's trend-buffer-wrap-hours, which assumes an
 // overwriting log and computes how far back it reaches).
 
@@ -270,7 +270,7 @@ module.exports = [
             { id: 'd', text: 'A controller restart on day 4: it came back with every log disabled.' }
         ],
         explain: 'A full log does one of two things, and its <code>Stop_When_Full</code> property decides which: stop logging, or carry on by overwriting its oldest record. A log that overwrites always holds the newest stretch, so on day 14 it would run up to day 14 and reach back as far as its records go; these hold day 1 to day 4, every one at its full count with nothing since, which is a log that recorded from empty until it filled and then stopped. The interval, with the record count, sets how many days a full log covers in either mode, not which end of the test it keeps, and a controller with no restarts rules a restart out.',
-        learnMore: { href: '/tools/trend-capacity-planner.html', label: 'Trend Capacity Planner' },
+        learnMore: { href: '/tools/trend-capacity-planner.html#tcp-scope', label: 'Trend Capacity Planner — Scope' },
         tags: ['troubleshooting', 'commissioning', 'trends']
     },
 

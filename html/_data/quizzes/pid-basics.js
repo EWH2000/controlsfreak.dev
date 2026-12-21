@@ -205,7 +205,7 @@ module.exports = [
         id: 'fast-loop-skips-derivative',
         prompt: 'On a fast loop such as duct static pressure, adding derivative is the usual way to tighten control.',
         answer: false,
-        explain: 'False. Derivative earns its keep on a process with a lot of lag, where P + I keeps pushing while the effect is still on its way. A fast loop has little lag to anticipate, so D buys almost nothing — and a duct static transmitter reads turbulence, so D has plenty of noise to amplify. Fast loops run PI.',
+        explain: 'False. Derivative earns its keep on a process with a lot of lag, where P + I keeps pushing while the effect is still on its way. A fast loop has little lag to anticipate, so D buys almost nothing — and a duct static transducer reads turbulence, so D has plenty of noise to amplify. Fast loops run PI.',
         learnMore: { href: '/education/pid-basics.html#d-term', label: 'PID Basics — D, Derivative / Rate' },
         tags: ['pid', 'derivative']
     },

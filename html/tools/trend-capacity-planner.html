@@ -180,7 +180,7 @@ keywords: trend log history retention buffer size records capacity logging inter
         </div>
 
         <section class="tool-body-row">
-            <h2 class="ps-section-label">Scope</h2>
+            <h2 class="ps-section-label" id="tcp-scope">Scope</h2>
             <p class="ref-note">
                 Every figure here is arithmetic on the numbers typed in, and nothing more. The change-of-value figure is only as good as the estimate behind it: a point that changes more often than estimated fills its log sooner than shown. The tool knows no controller and no supervisor, so the record limit has to come from the one in front of you: looked up where the device fixes it, chosen where it is yours to set. In BACnet terms, a Trend Log’s Buffer_Size is the most records its buffer can hold, and its Stop_When_Full property decides what a full log does: stop logging, or carry on by overwriting its oldest record. Either way, the days shown are how long the records take to fill up — for a log that overwrites, how far back its history reaches; for one that stops, how long it records, from empty, before it stops.
             </p>
