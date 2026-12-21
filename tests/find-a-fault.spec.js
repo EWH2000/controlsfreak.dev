@@ -2552,6 +2552,32 @@ test.describe('find a fault: the page, against its engine', () => {
         await expect(page.locator('#nfi-name-break')).not.toHaveClass(/nfi-wrong/);
         await expect(page.locator('#nfi-names button.nfi-wrong')).toHaveCount(NI.view(m.shift).moves.wrongNames);
         await expect(page.locator('#nfi-moves')).toHaveText('Moves on this call: 1. This shift: 3.');
+
+        // A break before Trunk A's first controller, with a break named
+        // first: a maybe, then the whole-trunk name. The stop that finds
+        // the break turns the maybe to "Yes. ", so the closed call shows
+        // two names marked "Yes. " (codebase-issues #360). Seed 16's first
+        // call is that break (test 19).
+        const start16 = await pressNew(page, m, 16);
+        expect(NI.view(m.shift).seed).toBe(16);
+        expect(plain(NI.truth(m.shift))).toEqual([{ kind: 'trunk-dark', net: 'A', at: 0 }]);
+        await expectPageShows(page, m, start16, 'seed 16 dealt');
+        r = await pressName(page, m, 'break');
+        expect([r.code, r.counted]).toEqual(['name-maybe', false]);
+        await expectPageShows(page, m, r.text, 'seed 16: a maybe');
+        await expect(page.locator('#nfi-name-break')).toHaveText('Maybe. A break in the cable');
+        r = await pressName(page, m, 'whole');
+        expect([r.code, r.counted]).toEqual(['name-right', false]);
+        await expectPageShows(page, m, r.text, 'seed 16: the whole-trunk name');
+        r = await stopAt(page, m, 'ROUTER');
+        expect(r.code).toBe('found');
+        await expectPageShows(page, m, r.text, 'seed 16: the break found at the router');
+        for (const [id, words] of [['break', 'Yes. A break in the cable'], ['whole', 'Yes. One whole trunk offline: its port or its cable']]) {
+            await expect(page.locator('#nfi-name-' + id)).toHaveText(words);
+            await expect(page.locator('#nfi-name-' + id)).toHaveAttribute('aria-pressed', 'true');
+        }
+        await expect(page.locator('#nfi-names button.nfi-right')).toHaveCount(2);
+        await expect(page.locator('#nfi-names button.nfi-wrong')).toHaveCount(0);
     });
 
     test('10 a talker call', async ({ page }) => {
