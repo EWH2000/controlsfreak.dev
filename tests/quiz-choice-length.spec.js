@@ -10,10 +10,13 @@
 // for its length.
 //
 // What is measured. A "multiple-choice question" is type `mcq` or
-// `gotcha`. A choice's length is its VISIBLE text: tags stripped, a
-// character reference (`&deg;`, `&frac12;`, `&#176;`, `&#xB0;`)
-// counted as one character, whitespace collapsed. A bare `<` with a
-// `>` later in the same choice would be read as a tag, so write
+// `gotcha`, and its keyed choice is the one marked `correct: true`, as
+// quiz-banks.spec.js requires. A choice's length is its VISIBLE text:
+// tags stripped, a character reference (`&deg;`, `&frac12;`, `&#176;`,
+// `&#xB0;`, `&nbsp;`) counted as one character, whitespace collapsed
+// (an `&nbsp;` is counted before the collapse, so a space beside it is
+// not merged into it, as a browser does not merge the two). A bare `<`
+// with a `>` later in the same choice would be read as a tag, so write
 // `&lt;` in choice text. Per question:
 //   keyed-longest   the keyed choice is strictly longer than every
 //                   other choice (a tie is not "longest")
@@ -61,7 +64,6 @@ const bankFiles = fs.readdirSync(BANK_DIR).filter(f => f.endsWith('.js')).sort()
 function visibleLength(html) {
     return String(html)
         .replace(/<[^>]*>/g, '')
-        .replace(/&nbsp;/g, ' ')
         .replace(/&[a-z][a-z0-9]*;|&#\d+;|&#x[0-9a-f]+;/gi, 'x')
         .replace(/\s+/g, ' ')
         .trim()
@@ -73,7 +75,7 @@ function measure(bank) {
     for (const q of bank) {
         if (q.type !== 'mcq' && q.type !== 'gotcha') continue;
         const choices = q.choices || [];
-        const keyed = choices.findIndex(c => c && c.correct);
+        const keyed = choices.findIndex(c => c && c.correct === true);
         if (keyed < 0 || choices.length < 2) continue;   // quiz-banks.spec.js owns the shape
         const lengths = choices.map(c => visibleLength(c.text));
         const others = lengths.filter((_, i) => i !== keyed);
@@ -131,6 +133,15 @@ test('the measure still bites (anti-vacuity, #347)', () => {
     // Markup and character references are not length.
     expect(visibleLength('<strong>48&nbsp;&deg;F</strong>  and   up')).toBe('48 xF and up'.length);
     expect(visibleLength('1&frac12; in. at 70&#176;F or 21&#xB0;C')).toBe('1x in. at 70xF or 21xC'.length);
+    // A no-break space beside a space is two characters on the page, so
+    // it is not collapsed into the space.
+    expect(visibleLength('a&nbsp; b')).toBe('ax b'.length);
+
+    // The key is the choice marked `correct: true`. A merely truthy mark
+    // is not one, so a question carrying no `true` is not measured.
+    expect(measure([{ id: 'k', type: 'mcq', choices: [
+        { id: 'a', text: 'x'.repeat(90), correct: 1 }, { id: 'b', text: 'x'.repeat(60) },
+    ] }]).n).toBe(0);
 
     // Each target is broken ALONE by a fixture of its own, and the one
     // problem that comes back is checked by its wording. A target that
@@ -152,6 +163,16 @@ test('the measure still bites (anti-vacuity, #347)', () => {
     onlyProblem(five([100, 100, 78, 77]), 'mean ratio');
     // Target 3, low: ties the shortest; 40 / 60 = 0.67.
     onlyProblem(five([40, 40, 70, 70]), 'mean ratio');
+    // Target 3's two edges, each a thousandth inside and a thousandth
+    // outside the band (RATIO_MIN 0.85, RATIO_MAX 1.15). The keyed choice
+    // ties one other, so targets 1 and 2 stay quiet, and the other three
+    // add up to 3,000, so the ratio is the keyed length over 1,000. These
+    // are lengths written out, not worked out from the two constants, so
+    // moving either limit by more than a thousandth turns one of them.
+    expect(problems(measure(five([1149, 1149, 926, 925])))).toEqual([]);    // 1.149
+    onlyProblem(five([1151, 1151, 925, 924]), 'mean ratio');                 // 1.151
+    expect(problems(measure(five([851, 851, 1075, 1074])))).toEqual([]);    // 0.851
+    onlyProblem(five([849, 849, 1076, 1075]), 'mean ratio');                 // 0.849
     // Target 4: one standout (100 > 1.5 x 60) in an otherwise balanced
     // bank, whose mean ratio stays in band at 1.12.
     const balanced = [
@@ -176,6 +197,12 @@ test('the measure still bites (anti-vacuity, #347)', () => {
     onlyProblem([1, 2, 3].map(longest).concat([1, 2, 3, 4].map(neither)), 'is the longest in 3 of 7');
     // ...and never under one: in a bank of two, one keyed-longest passes.
     expect(problems(measure([longest(1), neither(1)]))).toEqual([]);
+
+    // gotcha questions are measured as mcq ones are: the same five as
+    // gotcha questions break target 1 alone.
+    const asGotcha = q => Object.assign({}, q, { type: 'gotcha' });
+    onlyProblem(five([62, 58, 60, 60]).map(asGotcha), 'is the longest in 5 of 5');
+    expect(measure([asGotcha(fake('g', [60, 62, 58, 61]))]).n).toBe(1);
 
     // tf and numeric questions are not measured.
     expect(measure([{ id: 't', type: 'tf', answer: true }, { id: 'n', type: 'numeric', answer: 4 }]).n).toBe(0);
