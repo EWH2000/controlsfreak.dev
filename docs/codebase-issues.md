@@ -3859,7 +3859,7 @@ Units.display (temp or staticPressure) and draws a unit tag inside
 the plot's top-left (mirroring the SP tag); the tuner redraws on
 unitschange. Verified by metric screenshots of both axis flavors.
 
-### 92. Nav `category` lives in two unlinked sources *(deferred 2026-06-14)*
+### 92. Nav `category` lives in two unlinked sources *(deferred 2026-06-14)* *(resolved 2026-12-21 · PR #773)*
 
 The cascading nav dropdowns group pages by a `category` frontmatter key
 (read by the `navGroups` filter into `NAV_CATEGORIES`). The section
@@ -3878,6 +3878,16 @@ equals the target page's frontmatter. Note: education is the one place
 they legitimately differ — the landing uses granular keys (drives,
 control, …) under the `fundamentals` chip, while the nav frontmatter
 uses the chip-level `fundamentals`.
+
+**Resolved 2026-12-21 (PR #773).** The tie this entry names as the
+cheapest guard is in, as a spec and not as a build collection:
+`tests/landing-card-categories.spec.js` parses every `navCard()` call on
+the Tools, Education and Practice landings and fails when a card's
+category is not its page's `category` frontmatter. On Education it reads
+which card keys the catch-all chip gathers from the landing's own filter
+script, so the difference this entry describes is not copied into the
+spec. The two sources stay two; nothing is planned to unify them. What
+the guard does not cover is in #413.
 
 <!--
 2026-06-15 backend/mechanical codebase audit — multi-agent fan-out across 13 code
@@ -7019,7 +7029,7 @@ out-of-selector paragraphs kept their load-bearing inline margins.
 
 ---
 
-### 191. Link text that names a page is unguarded, even where the href is *(open — 2026-07-20, low priority)*
+### 191. Link text that names a page is unguarded, even where the href is *(open — 2026-07-20, low priority)* *(resolved 2026-12-21 · PR #773)*
 
 Noticed by the #177 lane while building the home-desc drift guard.
 
@@ -7038,6 +7048,17 @@ Low priority — a stale link label is a cosmetic mismatch, not a broken
 path. Worth doing only if the #177 guard generalizes cheaply; that guard
 already extracts Title-Case runs from the built home page, so pointing
 the same detector at anchor text across landings may be a small delta.
+
+**Resolved 2026-12-21 (PR #773).** `tests/link-text-titles.spec.js`
+holds link text on the landings and topic hubs to the title of the page
+it points at: a run of two or more Title-Case words in an anchor's text
+must appear, word for word and in order, as one piece of that page's
+title, so a page renamed away from the name, or a right name on a wrong
+link, fails. The spec requires that the anchor this entry quotes is
+among those it checked. Nav cards are left out, and, as the spec's
+header says, a label of one word or of acronyms makes no run. The nav
+cards, and link text on pages that are not landings or hubs, are in
+#413.
 
 ---
 
@@ -19685,7 +19706,7 @@ that changes what the page shows. The other fix shape, a density change
 that does not rebuild the pool, is in `flow-engine.js`, which every page
 loads. Open, LOW.)*
 
-### 376. The tuner's hunt test polled a read-out the fan's swing is locked to, and its file's header said the noise is the same on every run *(noticed 2026-12-16 in the fix rounds of the tuner's second pass; fixed the same day, in that pass)*
+### 376. The tuner's hunt test polled a read-out the fan's swing is locked to, and its file's header said the noise is the same on every run *(noticed 2026-12-16 in the fix rounds of the tuner's second pass; fixed the same day, in that pass)* *(resolved 2026-12-21 · PR #773)*
 
 `tests/pid-tuner-live.spec.js`, *an unstable tuning hunts at Typical*:
 the second pass added the supply fan to this test. It pressed Too Hot
@@ -19725,6 +19746,15 @@ so each run seeds a different noise path. The header now says so. **Left
 open, LOW:** the file's other tests of a noisy loop were written under
 that header, and none has been checked across seeds the way this one now
 has.
+
+**Resolved 2026-12-21 (PR #773).** The item left open above is done. The
+builder of the fourteenth wave read every test in the file against the
+page and the engine and found none, other than the hunt test, whose
+verdict the noise path can change. A second agent was then given that
+finding to refute, test by test, on the engine and in repeated browser
+runs, and could not. No test was changed. Where the builder's reasons
+were thinner than written, and one check that is safe only because it is
+loose, are in #413.
 
 ### 377. Leftovers from the PID tuner's second pass *(noticed 2026-12-16 by the builder and the blind reviewers of the second pass; each LOW and older than that pass unless it says otherwise)*
 
@@ -21219,5 +21249,95 @@ changed test files only. They saw these and changed none of them.
   "Measured when this was written", and the builder measured one of them
   a little lower. The sentence says when it was measured, so it was
   left.
+
+Open, each LOW.
+
+### 413. Notes from the build and the blind reviews of the fourteenth wave, collected *(noticed 2026-12-21 by the builder and the readers of PR #773 and by a second agent; each LOW)*
+
+Collected from the notes of the builder and the readers of PR #773,
+which added two spec files and changed no other file, and of a second
+agent that tried to refute the builder's finding on the tuner's tests.
+They saw these and changed none of them.
+
+- **The link-text guard reads landings and topic hubs only.** That was
+  the row's scope. A link in a lesson's, a tool's or a quiz page's own
+  prose whose text names another page is not read by
+  `tests/link-text-titles.spec.js`.
+- **Nav cards are outside the link-text guard.** A card's short and full
+  titles are page names in link text, and the exemption leaves them
+  unchecked; the reason written beside it does not say so. Both readers
+  noted it. The builder notes that the same rule, pointed at the cards'
+  full titles, would flag card names today that are not word-for-word
+  pieces of their pages' titles.
+- **What the link-text rule passes, and what it would wrongly fail.** A
+  retitle that keeps the anchor's words as a piece of the new title
+  passes. An anchor whose Title-Case run is no part of its target's
+  title fails, though nothing may be wrong with it;
+  `tests/home-hero.spec.js` has `NON_PAGE_NAMES` for that case and this
+  spec has no such list. Its header says
+  "Two things differ from that guard" and does not count this one. One
+  reader noted both.
+- **The link-text guard's liveness rests on one anchor.** Only the
+  anchor #191 quotes is required to be among those checked. A change of
+  markup that hides other anchors from the read, such as a single-quoted
+  `href`, would shrink what is checked and stay green. Its `decode()`
+  handles numeric entities and five named ones, so another named entity
+  in anchor text would split a word. The code reader noted both.
+- **The home page's hero sits outside `<main>`.** Its quick-tool links
+  and its Featured link are not read by the link-text guard. The builder
+  noted it.
+- **The home guard and an ampersand.** `tests/home-hero.spec.js` matches
+  a run of name words with `title.includes(name)`. A home card
+  description naming a page whose title has an `&` between those words
+  would fail it by mistake, because the run drops the `&`. No
+  description does today. The builder noted it.
+- **The category guard and the catch-all's own key.** An Education card
+  given the key `fundamentals` itself would pass
+  `tests/landing-card-categories.spec.js` and show under no chip. One
+  reader says the partition check in `tests/landing-chip-counts.spec.js`
+  catches that; the other did not test it. A card for a page in another
+  section is checked for existence only, and no landing has one today.
+- **The category guard reads one call shape.** A Nunjucks comment on a
+  landing that mentions `navCard(`, or a call with two fields on one
+  line, would fail its count check or be misread. The spec's comments
+  say fields are read one per line and do not mention the comment case.
+  One reader noted it.
+- **Three sentences in the new specs' comments.** In
+  `tests/link-text-titles.spec.js`,
+  "could leave the old name on the anchor, with a green build" is true
+  only as a could: the home page's copy names the same drill, and its
+  own guard goes red on a rename. In
+  `tests/landing-card-categories.spec.js`,
+  "as in landing-completeness.spec.js" could be misread, since that spec
+  reads the built site, and the sentence on
+  `landing-chip-counts.spec.js` could add that the Tools chips are
+  checked in `tests/home-hero.spec.js`. The readers noted them and asked
+  for no change.
+- **The hunt test, run again.** The row left the tuner's hunt test out.
+  The builder replayed its steps on the engine all the same and did not
+  see the fan runs that #403 records as missing a limit inside the
+  test's window. It changed nothing.
+- **Reasons on the tuner's tests that were thinner than written.** For
+  the three tests that the first screen holds in both seasons, the
+  builder's reason names the read-out values only; the sensor display
+  and the gauge's figure also sit above the measured positions, and hold
+  for the same cause, a mono face and a fixed count of characters. For
+  the test of the picture and the trend the builder gave repeated runs
+  and no mechanism; that test loads the page without installing a clock,
+  so its noise is seeded from the real clock. For Pause and Run on the
+  fan, the builder's reason is the floor of the flow density, which is
+  true but never reached. The second agent noted all three. It ran the
+  first screen's three tests and Pause and Run repeatedly in a browser,
+  where they passed, and did not run the test of the picture and the
+  trend.
+- **The reduced-motion test's loose check.** After a load change
+  `tests/pid-tuner-live.spec.js` asserts only that Back inside is not a
+  dash. On a few noise paths the tile says the loop is still outside, or
+  inside and not yet settled, so tightening the check to a settled time
+  would make it depend on the noise. The second agent noted it.
+- **The first-screen tests and the Now line.** The Now line's text
+  changes length with the time elapsed, which at phone width could in
+  principle change a wrap. That is timing and not noise. The second
+  agent noted it and did not pursue it.
 
 Open, each LOW.

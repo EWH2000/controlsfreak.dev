@@ -306,6 +306,8 @@ render flat.
 section). **Category keys mirror the landing pages' `navCard()`
 `category` values but are an independent source — keep the two in sync
 (codebase-issues, two-source category drift).**
+`tests/landing-card-categories.spec.js` fails CI when a card and its
+page disagree on the Tools, Education or Practice landing.
 
 ### Conventions
 
