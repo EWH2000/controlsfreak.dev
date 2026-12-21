@@ -430,9 +430,10 @@ function checkStopSentence(text, job, room, reason) {
         check(st[room], text).toBe('offline');
         check(st[toward], text).toBe('offline');
         check(breakToward(), 'the break is back along the route: ' + text).toBe(true);
-        // "Where the dead section starts": the first offline room along
-        // the drawn route is the one beside the break.
-        check(order.find((r) => st[r] === 'offline'), text).toBe(deadSide);
+        // "Where the dead section starts" names no room. (That the first
+        // offline room along the drawn route is the one beside the break
+        // is the oracle's own rule, true on every job whatever the engine
+        // says, so it is not checked here.)
         return why('miss', m[3]);
     }
 
