@@ -75,7 +75,8 @@ keywords: ms/tp mstp baud bbmd foreign device router subnet broadcast who-is
                     of IPv4 address plus two bytes of UDP port (almost always
                     <code>0xBAC0</code> — 47808). On <strong>MS/TP</strong> the
                     MAC is a single byte: the device's station address on the
-                    RS-485 bus, in the range 0 to 127.</li>
+                    RS-485 bus, in the range 0 to 127 for a master (a device
+                    that passes the token).</li>
             </ul>
 
             <svg class="bac-svg" viewBox="0 0 620 240" role="img"
@@ -631,8 +632,7 @@ keywords: ms/tp mstp baud bbmd foreign device router subnet broadcast who-is
                     broadcast, BBMD and Foreign Device machinery applies
                     to it.</li>
                 <li><strong>Capture-driven troubleshooting.</strong> A
-                    Wireshark walkthrough — what a Who-Is looks like
-                    in a capture, what an
+                    Wireshark walkthrough — what an
                     Abort or Reject PDU is telling you. A capture is often
                     the fastest path to a root cause, but reading one is a
                     tool skill layered on top of the concepts here, so it
