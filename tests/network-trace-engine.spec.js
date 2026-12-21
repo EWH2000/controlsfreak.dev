@@ -1117,6 +1117,12 @@ test.describe('network-trace engine', () => {
         expect(canon(NT.nextShift(2, 36, four))).toBe(canon(NI.newShift(2, 36)));
         // A bad level is still the old engine's error.
         expect(() => NT.newShift(5, 1)).toThrow('NetworkIsolation: no level 5 in this game');
+        // A level that is not a number is this engine's own error, and never
+        // reaches the old engine: '4' is not Level 4, nor any other level.
+        expect(() => NT.newShift('4', 1)).toThrow('NetworkTrace: no level "4" in this game');
+        expect(() => NT.newShift('1', 9)).toThrow('NetworkTrace: no level "1" in this game');
+        expect(() => NT.newShift(undefined, 1)).toThrow('NetworkTrace: no level undefined in this game');
+        expect(() => NT.nextShift('4', 1, null)).toThrow('NetworkTrace: no level "4" in this game');
     });
 
     // ── 2 ──────────────────────────────────────────────────────────────
@@ -1461,7 +1467,8 @@ test.describe('network-trace engine', () => {
                 const done = NT.act(s, SPEC_IDS.find((id) => id !== T.L));
                 c.check(done.code === 'done' && done.counted === false && done.text === line, () => 'the closed-call line at seed ' + seed + ': ' + done.text);
                 const bd = NT.boss(s);
-                c.check(canon(bd) === canon({ code: 'done', counted: false, text: line, moves: 1, solved: true }), () => 'a call to the boss on a closed call at seed ' + seed + ': ' + canon(bd));
+                // kind: null, as every other answer of his carries a kind
+                c.check(canon(bd) === canon({ code: 'done', counted: false, kind: null, text: line, moves: 1, solved: true }), () => 'a call to the boss on a closed call at seed ' + seed + ': ' + canon(bd));
             });
         }
         expect(lines).toBe(200 * 6 * 23);

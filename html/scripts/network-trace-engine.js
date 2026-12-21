@@ -355,6 +355,8 @@
 //     newShift(level, seed)      → shift. seed is read as an unsigned
 //                                  32-bit value; the same arguments give
 //                                  deep-equal shifts. Works out no par.
+//                                  A level that is not a number throws
+//                                  here, and is not passed through.
 //     nextShift(level, seed, prev) → newShift(level, seed) when prev is
 //                                  null or not a Level 4 shift (a prev
 //                                  that fails the shape check below is
@@ -381,10 +383,20 @@
 //                                  null on a lead-in, to is null
 //                                  otherwise). Codes: boss (counted) ·
 //                                  boss-same (nothing new, a repeat, or
-//                                  nowhere left: not counted). On a closed
-//                                  call: { code: 'done', counted: false,
-//                                  text, moves, solved: true }, with no
-//                                  `kind`. Throws on any other level.
+//                                  nowhere left: not counted). A free
+//                                  "nothing to add" answer (boss-same,
+//                                  kind 'wire') still carries `from`,
+//                                  `stretch` and `to`: the drawing he
+//                                  would have given, every hop of it
+//                                  already on the plan. The page reads
+//                                  none of the three from an answer (it
+//                                  draws from marks(view)); the engine
+//                                  spec holds them against the wire on
+//                                  that answer too, so they stay. On a
+//                                  closed call: { code: 'done', counted:
+//                                  false, kind: null, text, moves,
+//                                  solved: true }. Throws on any other
+//                                  level.
 //     settle(shift)              → { par, score, shift }. On an open call
 //                                  it works the par out, keeps it and
 //                                  returns nulls. On a closed call: the
@@ -1079,7 +1091,13 @@ const NetworkTrace = (function () {
     function newShift4(seed) {
         return dealShift4(seed);
     }
+    // A level is a number. Any other value is refused here, named in
+    // quotes when it is a string, so '4' is not handed on to the other
+    // engine, whose error would name the wrong game.
     function newShift(level, seed) {
+        if (typeof level !== 'number') {
+            throw new Error('NetworkTrace: no level ' + (typeof level === 'string' ? JSON.stringify(level) : idWords(level)) + ' in this game');
+        }
         return level === 4 ? newShift4(seed) : NI.newShift(level, seed);
     }
 
@@ -1089,6 +1107,7 @@ const NetworkTrace = (function () {
         return JSON.stringify([LIST_ORDER.map((n) => addressOf(dl, n) + '|' + statusOf(dl, n)), dl.says.map((q) => q.who + '|' + q.text)]);
     }
     function nextShift(level, seed, prev) {
+        if (typeof level !== 'number') return newShift(level, seed);
         // A shift of the other kind has no first screen to compare: as no prev.
         if (level !== 4) return NI.nextShift(level, seed, isTrace(prev) ? null : prev);
         let shift = dealShift4(seed);
@@ -1508,7 +1527,7 @@ const NetworkTrace = (function () {
         let r;
         let entry = null;           // a counted call: what the hidden call keeps of it
         if (call.solved) {
-            r = { code: 'done', counted: false, text: 'This call is closed. The break is ' + whereWords(call.deal) + '.' };
+            r = { code: 'done', counted: false, kind: null, text: 'This call is closed. The break is ' + whereWords(call.deal) + '.' };
         } else {
             const o = bossOffer(call, shift.index);
             r = o.r;

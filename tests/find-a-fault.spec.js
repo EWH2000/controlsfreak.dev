@@ -3920,6 +3920,12 @@ test.describe('find a fault: the page, against its engine', () => {
         expect(codeOnly(INLINE_SCRIPT)).not.toMatch(/\blevel\s*[!=]==?\s*\d/);
         expect(codeOnly(INLINE_SCRIPT)).not.toMatch(/\bid\s*[!=]==?\s*4\b/);
         expect(INLINE_SCRIPT).toContain("state.row.plan === 'depot'");
+        // Whether a shift is done is read through doneOf, which reads a
+        // building view's shift.done and a depot view's phase: a depot view
+        // has no `shift`, so a bare read of shift.done anywhere else would be
+        // right on the building's levels only.
+        expect(codeOnly(INLINE_SCRIPT).match(/\.shift\.done\b/g), 'shift.done is read in doneOf and nowhere else').toHaveLength(1);
+        expect(INLINE_SCRIPT).toContain("const doneOf = (v) => (v.shift ? v.shift.done : v.phase === 'done');");
 
         // A device's place on both drawings comes from its wing, row and
         // col, and a line's stops from the engine's routes, never from a
@@ -6624,6 +6630,125 @@ test.describe('find a fault: the page, against its engine', () => {
         // the find closes the call, and the words go with it
         expect((await stopBox(page, shift, findStop(shift))).code).toBe('found');
         await expect(price).toHaveText('');
+        expect(errors).toEqual([]);
+    });
+
+    test('71 focus stays on its control when the window crosses 1100px, also when the browser takes it off first', async ({ page }) => {
+        test.setTimeout(120_000);
+        // Narrowing the window hides the navigator, where the All floors
+        // drawing and its bands sit, and the browser can take the focus off
+        // a band there before the page is told of the change. Spec-side
+        // only: a second MediaQueryList on the page's own query, made
+        // before the page's, so its change listener is called first. Where
+        // the focused element is no longer drawn, it takes the focus off,
+        // as the browser can. Either way it notes, while the page has not
+        // yet been told, the element focus last left and where the drawing
+        // then was.
+        await page.addInitScript(() => {
+            window.__nfiOff = [];
+            let last = null;
+            document.addEventListener('focusout', (e) => { last = e.target; }, true);
+            window.matchMedia('(min-width: 1100px)').addEventListener('change', () => {
+                const a = document.activeElement;
+                if (a && a !== document.body && !a.getClientRects().length) a.blur();
+                if (document.activeElement === document.body && last) {
+                    window.__nfiOff.push([last.id, document.getElementById('nfi-view-all').parentNode.id]);
+                }
+            });
+        });
+        const { m, errors } = await open(page, { width: 1440 });
+        const active = () => page.evaluate(() => document.activeElement.id);
+        const holder = () => page.evaluate(() => document.getElementById('nfi-view-all').parentNode.id);
+        const off = () => page.evaluate(() => window.__nfiOff.splice(0));
+        const shown = (id) => page.evaluate((i) => document.getElementById(i).getClientRects().length > 0, id);
+        for (const level of [1, 2, 3]) {
+            if (level !== 1) await pressLevel(page, m, level);
+            for (const L of LEVEL_IDS) {
+                const band = 'nfi-band-' + lower(L);
+                const at = 'Level ' + level + ', ' + band;
+                await page.focus('#' + band);
+                expect(await active(), at).toBe(band);
+                // under 1100px: the drawing moves into the stage, and the
+                // band has the focus again there
+                await page.setViewportSize({ width: 1000, height: 900 });
+                await expect.poll(holder, at + ': the drawing moved into the stage').toBe('nfi-plan');
+                expect(await off(), at + ': the focus was off the band before the page was told').toEqual([[band, 'nfi-ov-frame']]);
+                expect(await shown(band), at + ': the band is drawn under 1100px').toBe(true);
+                expect(await active(), at + ': focus is back on the band under 1100px').toBe(band);
+                // and back: the band is drawn all the way, and keeps the focus
+                await page.setViewportSize({ width: 1440, height: 900 });
+                await expect.poll(holder, at + ': the drawing moved back into the navigator').toBe('nfi-ov-frame');
+                expect(await off(), at + ': nothing took the focus on the way back').toEqual([]);
+                expect(await active(), at + ': focus stays on the band from 1100px').toBe(band);
+            }
+        }
+        // The depot level moves its log, which holds no control: focus on a
+        // control in the game stays where it was, both ways.
+        await page.locator('#nfi-level-' + DEPOT).click();
+        await expect(page.locator('#nfi-view-depot')).toBeVisible();
+        await expect(page.locator('#nfi-level-' + DEPOT)).not.toHaveAttribute('aria-busy', 'true');
+        for (const id of ['nfi-box-101', 'nfi-boss', 'nfi-new']) {
+            await page.focus('#' + id);
+            await page.setViewportSize({ width: 1000, height: 900 });
+            await expect.poll(() => page.evaluate(() => document.getElementById('nfi-log').parentNode.id), id + ': the log moved').toBe('nfi-panel');
+            expect(await active(), id + ', under 1100px').toBe(id);
+            await page.setViewportSize({ width: 1440, height: 900 });
+            await expect.poll(() => page.evaluate(() => document.getElementById('nfi-log').parentNode.id), id + ': the log moved back').toBe('nfi-pane-nav');
+            expect(await active(), id + ', from 1100px').toBe(id);
+        }
+        expect(await off(), 'the depot: nothing took the focus').toEqual([]);
+        expect(errors).toEqual([]);
+    });
+
+    test('72 Level 4: a double click on the stop bar after a miss leaves the miss\'s line, and a press later still repeats', async ({ page }) => {
+        // Spec-side only: the detail of each click that reaches the stop bar.
+        await page.addInitScript(() => {
+            window.__nfiActClicks = [];
+            document.addEventListener('click', (e) => {
+                if (e.target && e.target.id === 'nfi-act') window.__nfiActClicks.push(e.detail);
+            }, true);
+        });
+        const { errors, shift } = await openDepot(page, { width: 1440 });
+        const clicks = () => page.evaluate(() => window.__nfiActClicks.splice(0));
+        const settled = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0)))));
+        const moves = page.locator('#nfi-moves');
+        // On the opening call a stop at 114 misses.
+        await page.locator(boxSel('114')).click();
+        await page.locator('#nfi-act').dblclick();
+        const miss = plain(NT.act(shift, '114'));
+        expect(miss.code, 'sanity: a miss').toBe('dead');
+        await settled();
+        expect(await clicks(), 'sanity: both clicks of the double click reached the stop bar').toEqual([1, 2]);
+        await expect(page.locator('#nfi-result')).toHaveText(miss.text);
+        await expect(moves).toHaveText('Stops on this call: 1. This shift: 1.');
+        expect(await page.locator('#nfi-log-list > li').count(), 'one stop in the log').toBe(1);
+        // A press made on its own afterwards is a repeat, as it always was:
+        // the mouse, then the keyboard.
+        const repeat = plain(NT.act(shift, '114'));
+        expect(repeat.code, 'sanity: a repeat').toBe('repeat');
+        await page.locator('#nfi-act').click();
+        await settled();
+        expect(await clicks()).toEqual([1]);
+        await expect(page.locator('#nfi-result')).toHaveText(repeat.text);
+        await page.locator('#nfi-result').evaluate((el) => { el.textContent = ''; });
+        await page.locator('#nfi-act').focus();
+        await page.keyboard.press('Enter');
+        await settled();
+        expect(await clicks(), 'a press from the keyboard has no click count').toEqual([0]);
+        await expect(page.locator('#nfi-result')).toHaveText(plain(NT.act(shift, '114')).text);
+        await expect(moves).toHaveText('Stops on this call: 1. This shift: 1.');
+        // A double click at another box where a stop does not find makes
+        // that one stop, and its line stays.
+        const T = NT.truth(shift);
+        const other = BOX_IDS.find((id, i) => id !== '114' && i !== T.lNode && i !== T.fNode && i !== T.at);
+        await page.locator(boxSel(other)).click();
+        await page.locator('#nfi-act').dblclick();
+        const second = plain(NT.act(shift, other));
+        expect(second.code, 'sanity: ' + other + ' does not find').not.toBe('found');
+        await settled();
+        expect(await clicks()).toEqual([1, 2]);
+        await expect(page.locator('#nfi-result')).toHaveText(second.text);
+        await expect(moves).toHaveText('Stops on this call: 2. This shift: 2.');
         expect(errors).toEqual([]);
     });
 });

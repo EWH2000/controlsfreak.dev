@@ -4316,7 +4316,7 @@ applicationCategory: GameApplication
         const dropped = (e) => busy || e.timeStamp < quiet;
 
         function onName(id) {
-            const wasDone = NI.view(state.shift).shift.done;
+            const wasDone = doneOf(NI.view(state.shift));
             const r = NI.name(state.shift, id);
             settle(wasDone);
             render();
@@ -4325,6 +4325,13 @@ applicationCategory: GameApplication
 
         $('nfi-act').addEventListener('click', (e) => {
             if (dropped(e) || isDisabled($('nfi-act')) || !state.sel) return;
+            // The depot: a click the browser counts as the second (or later)
+            // of a double click or a double tap, by its detail, is ignored.
+            // Where the click before it made a stop, this one would press
+            // again at the box still selected, and its answer would take the
+            // place of the stop's own line. A press on its own, from the
+            // mouse, a tap or the keyboard, is a press as before.
+            if (isDepot() && e.detail > 1) return;
             const wasDone = doneOf(NI.view(state.shift));
             const r = NI.act(state.shift, state.sel);
             const v = settle(wasDone);
@@ -4553,12 +4560,23 @@ applicationCategory: GameApplication
                 if (log.parentNode !== $('nfi-panel')) $('nfi-panel').appendChild(log);
             }
         }
+        // A band that has focus keeps it across the move. Narrowing the
+        // window hides the navigator the drawing sits in, and the browser
+        // can take the focus off a band there before onMode is called: a
+        // focusout with nowhere to go, from a band no longer drawn. That
+        // band is held here until onMode, or until focus lands anywhere.
+        let lostBand = null;
+        $('nfi-view-all').addEventListener('focusout', (e) => {
+            lostBand = !e.relatedTarget && !e.target.getClientRects().length ? e.target : null;
+        });
+        document.addEventListener('focusin', () => { lostBand = null; });
         function onMode() {
             const va = $('nfi-view-all');
             const f = document.activeElement;
-            const keep = va.contains(f) ? f : null;
+            const keep = va.contains(f) ? f : (!f || f === document.body) ? lostBand : null;
             place();
             render();
+            lostBand = null;
             if (keep && !va.hidden) keep.focus({ preventScroll: true });
         }
         mqDesk.addEventListener('change', onMode);
