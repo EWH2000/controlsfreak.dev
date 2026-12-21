@@ -677,7 +677,7 @@ test('a long run stays error-free', async ({ page }) => {
 // The owner picked a Summer / Winter switch for the whole page, with each
 // loop's action shown as a label that follows the season and cannot be set
 // wrong (rulings section 56, question 2). Only the 2-way valve's loop
-// changes: in summer it is the engine's loop shown reflected about 125 °F,
+// changes: in summer it is the engine's loop shown reflected about 62.5 °F,
 // a direct-acting chilled-water loop at 55 °F (both the simulator's
 // figures).
 
