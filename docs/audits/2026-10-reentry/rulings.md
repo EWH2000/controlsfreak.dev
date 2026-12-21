@@ -5838,3 +5838,85 @@ noticed and left is codebase-issues #407 and content-audit #118.
 **Where it stands.** One question is on his board and holds nothing. The
 clean-up goes on under the standing go-ahead with the triage's remaining
 small rows.
+
+## 70. The ninth wave under the standing go-ahead *(2026-12-21)*
+
+No new word from the owner is recorded here. Section 66 holds his
+standing go-ahead for the clean-up and the limits the assistant reads
+into it; this section records one more wave that went in under it, and
+which calls were the assistant's.
+
+**The ninth wave (PR #762, version 3.99.17).** Thirty small rows about
+quiz wording, from codebase-issues #342, #348, #353, #354, #363, #364,
+#366, #368 and #369 and content-audit #112, went to one builder. It was
+to edit bank files only, plus the visible intro of two practice pages,
+and to add no fact. This time its brief named this file as a source
+beside the site's pages, after the eighth wave's cut (section 69).
+Twenty-six rows were fixed, in seventeen banks and the two intros. Two
+were found already fixed on `main`. Two were left as they are. No
+question was added, removed or moved, and which choice is keyed changed
+nowhere; one keyed choice was reworded.
+
+- Explanations that handed another question its answer, or echoed it,
+  are trimmed or reworded: in Refrigerant Cycle Basics, Modbus Basics,
+  Controller Wiring, Analog Sensing, Comparators and Deadband, and the
+  First Months and Controller Swap drills.
+- Tells are removed. Wrong choices that their own stem or snippet
+  refuted are replaced, or the line that gave them away is cut. Two
+  keyed choices that stood out by their form no longer do.
+- Some prompts and explanations gain a clause their lesson carries,
+  among them the nameplate question's missing condition, why the keypad
+  test comes before the hand-over, why a wide-open box can fall short of
+  its maximum, and why a lost terminator is not the duplicate-address
+  pattern.
+- Small things: two links gain their anchor, one snippet is wrapped to
+  fit a phone, a double space is closed, a metric figure moves to its
+  first mention, a superheat target is labelled "design", and
+  "an AND of AND blocks" no longer puts a plural on a code chip. The
+  Unit Identification intro names two topics its quiz tests, and the
+  First Months intro drops "yet".
+- Left as they are: two true/false statements that stay close to one
+  lesson sentence each, and a TXV question whose wrong choices need
+  designing, not rewording.
+
+**The builder against the triage.** The builder reported six rows whose
+proposed fix was wrong or could not be used as written. Among them: a
+move of one question that would have given another's answer away in the
+default run; an intro wording that did not match what the question
+tests; and a cited lesson line that was about something else, with the
+right line a few lines above it. It reported each one and what it did
+instead.
+
+**Mine, not his.** Choosing the thirty rows: small ones in the banks,
+leaving the two that span every bank, the ones about glyphs and fonts
+(left for the new look, his pick of section 66) and the bundles of
+advisory notes. Correcting one clause the wave was not sent to fix:
+`setpoint-vs-actual` said a PID loop has a steady-state offset
+proportional to the load, which the PID Basics lesson contradicts. The
+builder and one reader pointed it out, the reader offered the wording,
+and it went in as a commit of the assistant's own. It is control theory
+with its source in the lesson, not a field-practice fact, so it was not
+put to him. Leaving the two rows above alone. Not moving the question.
+Two Controller Swap questions were edited after a check against this
+file. The balancer question, which rests on his field answers, now says
+in its prompt that the box is modulating, and its explanation gains the
+Duct Static Control lesson's sentence on a box at its stops. The older
+`points-read-is-not-commissioned` loses "or hand-off", which cued the
+question before it. His answers are unchanged, and the board lists
+both edits for him.
+
+**How it was read.** One builder and two blind readers. One reader
+passed the builder's head. The other asked for two things: one sentence
+of a commit message, which said the ledger proposed the move when only
+the triage's row did, deleted as that reader offered; and a replaced
+wrong choice that left the keyed choice the only one of its form,
+replaced with that reader's text. The assistant's commit on the offset
+clause and the version bump followed. A fresh reader then passed the
+final head. The builder rendered one row's two snippets at phone width;
+no reader rendered a question or a snippet, and the other changed
+questions were not rendered. What the builder and the readers noticed
+and left is codebase-issues #408.
+
+**Where it stands.** The one question on his board (section 69) still
+stands and holds nothing. The clean-up goes on under the standing
+go-ahead with the triage's remaining rows.

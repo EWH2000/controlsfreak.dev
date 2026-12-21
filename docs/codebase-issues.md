@@ -16669,6 +16669,9 @@ and took the two items marked below; #341 moved to the six-bank run.)*
 - **`modbus-decoding` / `fc03-vs-fc04-poll`'s explanation says "#1 being
   the 5-digit off-by-one above".** That points at another question, and
   dangles when the reader picks Random order.
+  *(2026-12-21, PR #762: nothing to change. The builder found the
+  pointer already gone from `main`: since PR #737 the explanation names
+  the trap and points at no other question.)*
 - **Three stale comments.** *(Two fixed 2026-11-27, PR #672: the
   engine header and `wiresheet-traces.js`. The test comment remains.)*
   `quiz-engine.js:60` still calls the
@@ -17249,6 +17252,10 @@ points are here; the lesson-side ones are content-audit #106.
   the answer to `crossed-commons-voltage`, the next question in bank
   order; `temperature-sensors` / `balco-or-pt1000` gives "70 °F" once
   without its metric figure before giving it with one.
+  *(2026-12-21, PR #762: `shared-transformer-crossed-legs` no longer
+  says how far apart the commons sit, and no question moved.
+  `balco-or-pt1000` now carries the metric figure at its first
+  "70 °F".)*
 - **From the last review of the look-and-feel change (PR #680):**
   `tests/quiz-look.spec.js`'s header says a test fails when a rule's
   rem figure changes, but the answer box's type is checked as a floor
@@ -17846,6 +17853,9 @@ point about an older question is content-audit #109.
   with the block names as code chips renders as "AND s" in an
   explanation, because the quiz styles pad a code chip
   (`.quiz-reveal-explain code`).
+  *(2026-12-21, PR #762: the explanation now reads
+  "an AND of AND blocks", so no chip carries a plural. The styles are
+  unchanged.)*
 
 Open, LOW.
 
@@ -17881,6 +17891,13 @@ What the wave's agents raised and the merge did not need.
   explanation answers `one-lookup-per-pressure`, the question after
   it; and `metering-holds-superheat`'s rules out the three wrong
   choices of `no-universal-target`.
+  *(2026-12-21, PR #762: the three Random-order ones are cut.
+  `compressor-lift` no longer says both pressures move together,
+  `condenser-high-side` no longer says where the heat goes, and
+  `heat-moved-not-made` no longer names the evaporator. No question
+  moved, and the bank's header note is brought up to date. The four that
+  hold in Sequential order are unchanged. What still leaks under Random
+  is in #408.)*
 - **Notes the reviewers classed as advisory, left as they were.**
   `es-first-lag-stages-on` is a true statement that tests little,
   and a reader could argue False for a plant that a minimum stage
@@ -17898,6 +17915,8 @@ What the wave's agents raised and the merge did not need.
   `high-superheat-starved` reads "(target ~ 10 °F / 5.6 °C)", and
   the new `no-universal-target` teaches that no one superheat target
   fits every system.
+  *(2026-12-21, PR #762: the snippet's figure is now labelled
+  "design target".)*
 - **The two rewritten true statements stay close to one lesson
   sentence each.** `ds-pressure-profile` follows the Duct Static
   Control lesson's sentence on the pressure at the sensor, and
@@ -17906,6 +17925,10 @@ What the wave's agents raised and the merge did not need.
   says a True statement that repeats a lesson sentence tests little.
   The second one's id names a claim its prompt no longer makes, and
   keeps its name because question ids stay stable across edits.
+  *(2026-12-21, PR #762: left as they are. The builder found that
+  recasting either as an application meant writing a new question, and
+  that its trial wordings added claims the lesson's sentence does not
+  make.)*
 - **A check mark in a snippet drew as an empty box** when the
   wave's questions were rendered in headless Chromium. The new
   question's mark was removed. Seven banks still carry one in a
@@ -18619,6 +18642,10 @@ need.
   `economizer-non-integrated-read` is 35 characters and one line of
   `exception-illegal-function-fc06`, the request, is 32. Neither box
   scrolled sideways when rendered 390 px wide.
+  *(2026-12-21, PR #762: the builder rendered both at phone width. The
+  line in `economizer-non-integrated-read` ran past its box and is
+  wrapped; the one in `exception-illegal-function-fc06` fit and is
+  unchanged.)*
 - **Older snippets in these banks still carry characters outside
   ASCII:** `aid-paper-lies-gotcha`, `config-span-mismatch`,
   `vfd-wont-run-from-bms`, `bo-command-and-watch-the-equipment`,
@@ -18649,6 +18676,12 @@ need.
   pattern the new questions extend. The Unit Identification page's
   intro lists the quiz's topics and does not name nameplates or the
   people on site.
+  *(2026-12-21, PR #762: `aid-nameplate-mismatch`'s prompt now adds that
+  no other row of the schedule lists the nameplate's model. Three Modbus
+  Basics explanations no longer give another exception's number: each
+  says "a different exception", and two name it in words. The Unit
+  Identification intro now names a nameplate that disagrees with the
+  schedule and the names people on site use.)*
 
 Open, LOW.
 
@@ -18731,6 +18764,9 @@ owner's frame of a day beside one person; neither was sent back.
   answer (the keyed choice and the explain both turn on whether the
   new unit took the old instance). The reviewer called it mild: the two
   are meant to sit together.
+  *(2026-12-21, PR #762: nothing to change. The builder found that
+  `device-instance-reuse` is keyed on the old unit being off the
+  network, which `i-am-confirms-instance` does not mention.)*
 - **The drill's header does not describe `mstp-master-address-max`.**
   "Carrying over the station address" covers it only loosely; the
   question asks for the valid range. No clause is false.
@@ -18740,9 +18776,16 @@ owner's frame of a day beside one person; neither was sent back.
   line. `cdb-one-sided-reset-line` is tagged `terminology` and tests
   reading the edges off a sheet.
   *(The tag: now `latch`, 2026-12-20, PR #748.)*
+  *(2026-12-21, PR #762: the close of `cdb-modulating-closes-a-loop` now
+  says the timer is meant as a last line of defense, in the lesson's
+  words, and no longer repeats the other question's close.)*
 - **Metering Devices.** The snippet of `txv-off-target-first-move`
   only repeats its prompt, and other questions in the bank already
   rule out two of its wrong choices.
+  *(2026-12-21, PR #762: left as it is. A gotcha question must carry a
+  snippet, and the builder found no replacement wrong choice that
+  passed every test its brief set. It needs new wrong choices designed,
+  not a rewording (#408).)*
 
 Open, LOW.
 
@@ -18912,6 +18955,13 @@ field-drill test is a sweep of its own, not started.
   drifts). In `external-loop-supply-return` the prompt and snippet
   rule out the "nothing more" choice, and "the loop the lesson
   draws" is in the lesson's prose, not its diagram.
+  *(2026-12-21, PR #762: `zero-twenty-ma-no-live-zero`'s scale line now
+  gives the range only, so it no longer answers the negative-pressure
+  choice. In `curve-mismatch-hot-end` the choice the prompt's figures
+  ruled out is replaced. In `external-loop-supply-return` the
+  "nothing more" choice is replaced by a jumper from UI3 to COM, which
+  the explanation now answers, and the explanation says "describes". The
+  tool's table is unchanged.)*
 - **Surviving Your First Months.** `bypass-left-on-cube-law` shares
   its setting with `vfds`' `vfd-bypass-still-variable`; the reader
   passed it narrowly. In `first-drive-startup-order` the order with
@@ -18919,23 +18969,41 @@ field-drill test is a sweep of its own, not started.
   confirming reader offered a sentence from the lesson's hand-over
   line. `setpoint-vs-actual`, earlier in the bank, undercuts one
   wrong choice of `contactor-chatter-read-command`.
+  *(2026-12-21, PR #762: `first-drive-startup-order`'s explanation now
+  gives the lesson's hand-over line as the reason the keypad test comes
+  first. `setpoint-vs-actual` no longer says the sensor has noise, and
+  no question moved. The same explanation said a PID loop has a
+  steady-state offset; it now says
+  "a proportional-only loop settles with an offset", as the PID Basics
+  lesson has it. `bypass-left-on-cube-law` is unchanged.)*
 - **Troubleshooting.** `motor-swap-stale-motor-data` is the thinnest
   of the three (one lesson, two sections).
   `new-drive-short-of-full-speed`'s keyed choice is the only one
   that quotes the snippet's figures. `high-subcooling-overcharge`'s
   link has no anchor; `#abnormal` exists.
+  *(2026-12-21, PR #762: `new-drive-short-of-full-speed`'s keyed choice
+  no longer quotes the snippet's figures. `high-subcooling-overcharge`
+  and `low-superheat-flooding` now link `#abnormal`.
+  `motor-swap-stale-motor-data` is unchanged.)*
 - **Wiresheet Traces.** `wst-select-pins-swapped` is the bank's
   third question keyed on a transposed pair, and its snippet has a
   double space in one row. The bank's two true/false questions are
   both keyed False, so the next one added must be True.
+  *(2026-12-21, PR #762: the double space is closed. The other two items
+  are notes and stand.)*
 - **Analog Sensing.** `full-scale-error-ratio` uses the same duct
   and ranges as `range-pick-mid-span`, and its explanation rules
   out one of that question's choices.
+  *(2026-12-21, PR #762: `full-scale-error-ratio`'s closing sentence
+  about the too-generous range is cut. The two questions still share a
+  duct and ranges (#408).)*
 - **Controls Commissioning.** `blank-override-log-at-turnover`'s
   keyed choice is the only one that declines to conclude. The
   header comment's "in the default Sequential order it comes after
   them" leaves out a sampled run that draws it without them.
   *(The header comment: fixed 2026-12-20, PR #748.)*
+  *(2026-12-21, PR #762: a second choice now declines to conclude, for a
+  reason the explanation answers.)*
 
 Open, LOW.
 
@@ -19037,6 +19105,8 @@ final head:
 - In `full-trend-log-kept-first-days` the choice that says the logs
   overwrite refutes itself for a reader who knows what overwriting
   means.
+  *(2026-12-21, PR #762: that choice is replaced by one about the size
+  of the buffer. The explanation is unchanged.)*
 - The Trend Capacity Planner's scope note has no id, so that
   question's `learnMore` links the top of the page.
 
@@ -19135,6 +19205,9 @@ its text. What changed:
 - `prove-auto-before-walking-out` and the older
   `points-read-is-not-commissioned` have near-identical set-ups, and
   under random order each explanation points toward the other's key.
+  *(2026-12-21, PR #762: `points-read-is-not-commissioned`'s explanation
+  no longer says "or hand-off", and the bank's header note is brought up
+  to date. The other direction is unchanged (#408).)*
 - Its explanation calls a status that stays ON after an OFF command
   "the split that is Hand's signature". A relay coil fed from the
   hot leg or a welded contact gives the same split.
@@ -19142,11 +19215,15 @@ its text. What changed:
   (860 CFM) is under its maximum setpoint (900). The loop behaviour
   needs it; a sharp reader may ask why the box cannot make its
   maximum.
+  *(2026-12-21, PR #762: the explanation now says why, in the Duct
+  Static Control lesson's words: a box driven to its stops can ask for
+  more than the trunk offers.)*
 - The render script's ASCII check flags the middle dot and the
   superscript three in that question's snippet. Both are inside the
   bundled mono face's range and older snippets on `main` use both.
 - `practice/surviving-first-months.html`'s intro says no single
   education page covers all of this "yet", which reads as a promise.
+  *(2026-12-21, PR #762: "yet" is dropped.)*
 - Four smaller notes from the lane reads: the balancer prompt could
   say "modulating" (raised twice); that question is tagged
   `software` where the cause it names may be wiring; 120 CFM through
@@ -19155,6 +19232,7 @@ its text. What changed:
   "back in Auto" to the HOA switch, where the lesson's paragraph is
   about released overrides.
   *(The tag: `hardware` added 2026-12-20, PR #748.)*
+  *(2026-12-21, PR #762: the prompt now says "a modulating VAV box".)*
 - The balancer record is one valid path, not the only one. Its
   minimum hold ends wide open only if the box enters that hold above
   200 CFM. A box that a higher setpoint had already driven shut
@@ -20688,5 +20766,65 @@ these and changed none of them.
 - **A comment in `.eleventy.js` has lost an escape.** Above
   `scriptSafeStringify` it says every `<` is "escaped to `<`"; the code
   writes the six-character JSON escape.
+
+Open, each LOW.
+
+### 408. Notes from the build and the blind reviews of the ninth wave, collected *(noticed 2026-12-21 by the builder and the readers of PR #762; each LOW)*
+
+Collected from the builder's and the readers' notes on PR #762, a second
+pass over small wording advisories in the quiz banks. They saw these and
+changed none of them.
+
+- **Refrigerant Cycle Basics still leaks under Random order.**
+  `saturation-temp-gap`'s prompt and `sat-temp-not-line-temp`'s
+  explanation say where the refrigerant boils, which `where-it-boils`
+  asks. The explanations of `compressor-lift` and `saturation-temp-gap`
+  still say where the heat ends up, and `two-pressures` still says the
+  two pressures are coupled. Bank order guards all of them in the
+  default run. The builder and one reader noted it.
+- **Controller Swap, the other direction.**
+  `prove-auto-before-walking-out` comes before
+  `points-read-is-not-commissioned` in bank order, and its explanation
+  (command the fan off, watch the status follow, release the command)
+  leans toward that question's key in the default run too. The builder
+  and one reader noted it. One reader noted that the bank's header was
+  not reflowed after its edit and has one short line.
+- **Analog Sensing.** After the cut, `full-scale-error-ratio`'s own
+  subject, a wider band on the 0 to 10 unit, still bears on
+  `range-pick-mid-span`'s 0 to 10 choice under Random. The builder
+  noted it.
+- **Metering Devices.** `txv-off-target-first-move` still needs new
+  wrong choices designed (#364). The builder reported it.
+- **Wide snippets.** `temperature-sensors` / `wrong-curve-config`
+  still scrolls sideways at phone width, by the builder's render
+  (already in #348). The changed line of
+  `high-superheat-starved`'s snippet was past the guide before this wave
+  and is now longer; one reader reckons it scrolled before and scrolls
+  further now.
+- **`superheat-subcooling`, "design target".** The words now echo the
+  keyed choice of `no-universal-target`, which comes later in the
+  default run. One reader judged it no tell, because two of that
+  question's wrong choices echo the same snippet.
+- **`bacnet-mstp`, `duplicate-mac-flicker`.** The added sentence keeps
+  the lesson's "almost always" and drops its "at the very least". It
+  calls a lost terminator "felt trunk-wide" while the prompt itself
+  reports counts climbing trunk-wide, so a reader who picked the
+  terminator may take the reveal as half agreeing. One reader noted
+  each half.
+- **`controls-commissioning`, `blank-override-log-at-turnover`.** The
+  new wrong choice opens with words close to the explanation's last
+  line, so a reader who picked it may read the reveal as agreeing. The
+  explanation does answer the choice's reason. One reader noted it.
+- **`controller-wiring`, `shared-transformer-crossed-legs`.** With the
+  figure gone, "completes a short across the secondary" and the aside on
+  the 48 V figure still steer a reader of `crossed-commons-voltage`, the
+  next question in bank order. One reader noted it.
+- **`surviving-first-months`, `setpoint-vs-actual`.** Its "deadband"
+  uses the zone sense only. The confirming reader noted it.
+- **Two commit messages of PR #762 are loose.** One calls
+  "design target" the lesson's word, where the lesson's phrases are
+  "design superheat and subcooling" and "target numbers". One names one
+  of the two reasons the explanation gives against the jumper choice.
+  One reader noted the first and the confirming reader the second.
 
 Open, each LOW.
