@@ -1481,6 +1481,51 @@ test.describe('bus section isolation: reachable without a mouse or colour', () =
         expect(errors).toEqual([]);
     });
 
+    test('keyboard only: jobs 1 and 2 chosen, a stop that misses and the stop that finds, focus never lost', async ({ page }) => {
+        const { errors } = await open(page);
+        await tabTo(page, '[data-bsi-job="layout"]');
+        await page.keyboard.press('Enter');
+        await expect(jobBtn(page, 'layout')).toHaveAttribute('aria-pressed', 'true');
+        await expect(jobBtn(page, 'layout')).toBeFocused();
+        expect(await focusRing(page)).toEqual({ style: 'solid', width: 2, ringed: true });
+
+        // The other two jobs, New job, then the controllers in room order.
+        expect(await tabTo(page, '[data-bsi-room="201"]')).toBe(4);
+        expect(await tabTo(page, '[data-bsi-room="213"]')).toBe(12);
+        expect(await focusRing(page)).toEqual({ style: 'solid', width: 2, ringed: true });
+        await page.keyboard.press('Enter');
+        await expect(feedback(page)).toHaveText(/^Dead trunk on both sides of 213\. The break is not here\./);
+        await expect(count(page)).toHaveText('1');
+        expect(await focusedRoom(page), 'the plan is updated in place, so focus stays put').toBe('213');
+
+        expect(await tabTo(page, '[data-bsi-room="210"]', 'Shift+Tab')).toBe(3);
+        await page.keyboard.press('Space');
+        await expect(feedback(page)).toHaveText(/^Found it\. The break is between 209 and 210\. .* Found in 2 stops\./);
+        await expect(count(page)).toHaveText('2');
+        expect(await focusedRoom(page)).toBe('210');
+
+        // Job 2 from the keyboard: back up to its button.
+        expect(await tabTo(page, '[data-bsi-job="no-layout"]', 'Shift+Tab')).toBe(12);
+        await page.keyboard.press('Enter');
+        await expect(jobBtn(page, 'no-layout')).toHaveAttribute('aria-pressed', 'true');
+        await expect(jobBtn(page, 'no-layout')).toBeFocused();
+        await expect(count(page)).toHaveText('0');
+
+        expect(await tabTo(page, '[data-bsi-room="201"]')).toBe(3);
+        await page.keyboard.press('Space');
+        await expect(feedback(page)).toHaveText(/^201 is the end of the run: dead trunk toward 202, and nothing past it\./);
+        await expect(count(page)).toHaveText('1');
+        expect(await focusedRoom(page)).toBe('201');
+
+        expect(await tabTo(page, '[data-bsi-room="205"]')).toBe(4);
+        await page.keyboard.press('Enter');
+        await expect(feedback(page)).toHaveText(/^Found it\. The break is between 205 and 206\. .* Found in 2 stops\./);
+        await expect(count(page)).toHaveText('2');
+        expect(await focusedRoom(page)).toBe('205');
+        await expect(page.locator('#bsi-end'), 'found: the route is drawn').toBeVisible();
+        expect(errors).toEqual([]);
+    });
+
     // codebase-issues #345: the trunk line (.bsi-link, z-index 2) runs over
     // a room along its corridor side, and painted over that edge of the
     // focus ring: the ring sits 3 to 5px in from the border edge, and the
@@ -1737,9 +1782,17 @@ test.describe('bus section isolation: the floor plan', () => {
     // installGeometry). Rooms in room order, links in room order (link i
     // joins 201 + i and 202 + i), then the two ends of the trunk.
     async function geometry(page) {
-        return page.evaluate(() => {
+        return page.evaluate(async () => {
             const geo = window.__bsiGeo;
             const plan = document.getElementById('bsi-plan');
+            // The card's entrance animation moves the plan on load. Let
+            // every finite animation on the plan, on anything that holds
+            // it or on anything in it land before the plan is measured.
+            await Promise.all(document.getAnimations()
+                .filter((a) => a.effect && a.effect.target &&
+                    (a.effect.target.contains(plan) || plan.contains(a.effect.target)) &&
+                    a.effect.getComputedTiming().endTime !== Infinity)
+                .map((a) => a.finished.catch(() => null)));
             const q = (sel) => plan.querySelector(sel);
             const ends = (el) => geo.line(el).ends.map(geo.roomAt);
             return {
@@ -2625,11 +2678,12 @@ test.describe('bus section isolation: what the page keeps, and what it says', ()
         await page.evaluate(() => sessionStorage.setItem('bsi-probe', '1'));
         expect(await page.evaluate(() => window.__bsiWrites)).toEqual(['session.setItem(bsi-probe)']);
 
-        // And the source asks for none (comments aside).
+        // And the source asks for none, nor for a timer, other storage or
+        // the network (comments aside).
         const code = fs.readFileSync(SOURCE, 'utf8').split('{% block scripts %}')[1]
             .split('\n').filter((l) => !/^\s*\/\//.test(l)).join('\n');
         for (const banned of ['localStorage', 'sessionStorage', 'cookie', 'setTimeout', 'setInterval',
-            'requestAnimationFrame']) {
+            'requestAnimationFrame', 'fetch', 'XMLHttpRequest', 'indexedDB', 'sendBeacon']) {
             expect(code.includes(banned), 'the page script must not use ' + banned).toBe(false);
         }
     });
