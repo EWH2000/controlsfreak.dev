@@ -180,7 +180,7 @@ module.exports = [
         prompt: 'This controller has no loop-power terminal, so a tech adds a dedicated 24 VDC supply for a 2-wire 4&ndash;20 mA transmitter on UI3, set for current. Every landed conductor buzzes out continuous, yet UI3 reads 0 mA. What does the landing below still need?',
         snippet: '<pre class="quiz-snippet">24 VDC +  -> xmtr +\nxmtr -    -> UI3 (mA)\n24 VDC -  -> (nothing landed)\nUI3 reads 0 mA, flat</pre>',
         choices: [
-            { id: 'a', text: 'A jumper belongs from UI3 to COM, so the input\'s internal resistor has its bottom on the common.' },
+            { id: 'a', text: 'A jumper belongs from UI3 to COM: without one, the input\'s internal resistor has no path to the common.' },
             { id: 'b', text: 'The supply\'s − belongs on COM: the loop current leaves UI3 through COM and needs that path back home.', correct: true },
             { id: 'c', text: 'The supply\'s − belongs on the transmitter\'s −, so the full 24 VDC sits directly across the transmitter.' },
             { id: 'd', text: 'The transmitter\'s + belongs on 24V~ instead, so the controller\'s own transformer drives the loop.' }
