@@ -657,30 +657,47 @@ test.describe('quiz look — a snippet\'s bars and listeners end with its questi
     test.afterEach(async ({ page }) => { await cleanUp(page); });
 
     test('moving on drops the old scroller\'s listener and observer, and its bars', async ({ page }) => {
-        // Net scroll listeners and ResizeObserver observations per element,
-        // counted from here on.
+        // From here on: the scroll listeners each element holds, kept as
+        // the browser keeps them, by function and capture flag (adding a
+        // pair already held, or removing one not held, changes nothing),
+        // and the net ResizeObserver observations per element.
         await page.evaluate(() => {
             const nets = new Map();
-            const bump = (el, key, d) => {
-                const r = nets.get(el) || { scroll: 0, observed: 0 };
-                r[key] += d;
+            const listeners = new Map();
+            const bump = (el, d) => {
+                const r = nets.get(el) || { observed: 0 };
+                r.observed += d;
                 nets.set(el, r);
             };
+            const capture = (opts) => Boolean(typeof opts === 'object' && opts !== null ? opts.capture : opts);
+            const held = (el) => { if (!listeners.has(el)) listeners.set(el, []); return listeners.get(el); };
             const add = EventTarget.prototype.addEventListener;
             const remove = EventTarget.prototype.removeEventListener;
             EventTarget.prototype.addEventListener = function (type, fn, opts) {
-                if (type === 'scroll' && this instanceof Element) bump(this, 'scroll', 1);
+                if (type === 'scroll' && this instanceof Element && fn) {
+                    const list = held(this);
+                    const c = capture(opts);
+                    if (!list.some((l) => l.fn === fn && l.capture === c)) list.push({ fn, capture: c });
+                }
                 return add.call(this, type, fn, opts);
             };
             EventTarget.prototype.removeEventListener = function (type, fn, opts) {
-                if (type === 'scroll' && this instanceof Element) bump(this, 'scroll', -1);
+                if (type === 'scroll' && this instanceof Element) {
+                    const list = held(this);
+                    const c = capture(opts);
+                    const at = list.findIndex((l) => l.fn === fn && l.capture === c);
+                    if (at !== -1) list.splice(at, 1);
+                }
                 return remove.call(this, type, fn, opts);
             };
             const observe = ResizeObserver.prototype.observe;
             const unobserve = ResizeObserver.prototype.unobserve;
-            ResizeObserver.prototype.observe = function (el, opts) { bump(el, 'observed', 1); return observe.call(this, el, opts); };
-            ResizeObserver.prototype.unobserve = function (el) { bump(el, 'observed', -1); return unobserve.call(this, el); };
-            window.qlookNet = (el) => nets.get(el) || { scroll: 0, observed: 0 };
+            ResizeObserver.prototype.observe = function (el, opts) { bump(el, 1); return observe.call(this, el, opts); };
+            ResizeObserver.prototype.unobserve = function (el) { bump(el, -1); return unobserve.call(this, el); };
+            window.qlookNet = (el) => ({
+                scroll: listeners.has(el) ? listeners.get(el).length : 0,
+                observed: nets.has(el) ? nets.get(el).observed : 0,
+            });
         });
         expect(await mountFixture(page, [WIDE, NUMERIC, SHORT])).toBe(true);
         const slotSel = `${HOST} .quiz-snippet-slot`;
