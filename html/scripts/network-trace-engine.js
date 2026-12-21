@@ -383,10 +383,20 @@
 //                                  null on a lead-in, to is null
 //                                  otherwise). Codes: boss (counted) ·
 //                                  boss-same (nothing new, a repeat, or
-//                                  nowhere left: not counted). On a closed
-//                                  call: { code: 'done', counted: false,
-//                                  text, moves, solved: true }, with no
-//                                  `kind`. Throws on any other level.
+//                                  nowhere left: not counted). A free
+//                                  "nothing to add" answer (boss-same,
+//                                  kind 'wire') still carries `from`,
+//                                  `stretch` and `to`: the drawing he
+//                                  would have given, every hop of it
+//                                  already on the plan. The page reads
+//                                  none of the three from an answer (it
+//                                  draws from marks(view)); the engine
+//                                  spec holds them against the wire on
+//                                  that answer too, so they stay. On a
+//                                  closed call: { code: 'done', counted:
+//                                  false, kind: null, text, moves,
+//                                  solved: true }. Throws on any other
+//                                  level.
 //     settle(shift)              → { par, score, shift }. On an open call
 //                                  it works the par out, keeps it and
 //                                  returns nulls. On a closed call: the
@@ -1517,7 +1527,7 @@ const NetworkTrace = (function () {
         let r;
         let entry = null;           // a counted call: what the hidden call keeps of it
         if (call.solved) {
-            r = { code: 'done', counted: false, text: 'This call is closed. The break is ' + whereWords(call.deal) + '.' };
+            r = { code: 'done', counted: false, kind: null, text: 'This call is closed. The break is ' + whereWords(call.deal) + '.' };
         } else {
             const o = bossOffer(call, shift.index);
             r = o.r;

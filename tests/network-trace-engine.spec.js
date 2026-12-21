@@ -1467,7 +1467,8 @@ test.describe('network-trace engine', () => {
                 const done = NT.act(s, SPEC_IDS.find((id) => id !== T.L));
                 c.check(done.code === 'done' && done.counted === false && done.text === line, () => 'the closed-call line at seed ' + seed + ': ' + done.text);
                 const bd = NT.boss(s);
-                c.check(canon(bd) === canon({ code: 'done', counted: false, text: line, moves: 1, solved: true }), () => 'a call to the boss on a closed call at seed ' + seed + ': ' + canon(bd));
+                // kind: null, as every other answer of his carries a kind
+                c.check(canon(bd) === canon({ code: 'done', counted: false, kind: null, text: line, moves: 1, solved: true }), () => 'a call to the boss on a closed call at seed ' + seed + ': ' + canon(bd));
             });
         }
         expect(lines).toBe(200 * 6 * 23);
