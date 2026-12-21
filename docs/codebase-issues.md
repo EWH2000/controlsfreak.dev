@@ -16295,6 +16295,12 @@ numbers are as merged and will drift.
   opens "False." is published after an answer that already says False
   (house-wide, from how `buildAnswerText` in `.eleventy.js` builds the
   answer text).
+  *(2026-12-21, PR #769: `buildAnswerText` now publishes a true/false
+  explanation alone when it opens with its own verdict as a whole word,
+  so such an answer says the verdict once. The join test in
+  `tests/smoke.spec.js` checks it over every bank. No quiz bank and no
+  sentence a reader sees on a page changed. What the rule does not reach
+  is #411.)*
 - **`.claude/workflows/quiz-bank-growth.js`:** `reviewedFinalHead` stays
   true when a fixer fails; the header does not say a head with a cut
   question is reviewed once more; `<br>` is allowed in the schema text
@@ -17535,6 +17541,11 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   those, and
   `git grep -il -e Buffer_Size -e Stop_When_Full -- html/` lists this
   page alone.
+  *(2026-12-21, PR #769: the BACnet reference's property list now has
+  126 `Buffer_Size` and 144 `Stop_When_Full`, in id order
+  (`html/_data/bacnetEnums.js`), each described in words the planner's
+  scope note already uses. Both ids were checked against the two open
+  implementations the file's header names.)*
 - **Spec text and scans.** In `tests/trend-capacity-planner.spec.js`
   the comment `` selectOption() fires `change` `` does not match the
   page, which recalculates on
@@ -18912,6 +18923,11 @@ section 46):
   pills count lessons and tools; the Hydronics and Refrigeration
   hubs' say "+ Sim" (Forced Air's do not, though that hub links two
   simulators). True as they stand, and unguarded by any spec.
+  *(2026-12-21, PR #769: the tools pill on both cards now reads
+  "7 Tools + Sim", the form the Hydronics and Refrigeration cards use,
+  and README's paragraph on the hub names the Find a Fault game. The
+  cards' descriptions still do not mention the game, and Forced Air's
+  pills are unchanged (#411).)*
 - **The home page's "Featured" badge still points at the Coil Freeze
   Protection lesson**, his pick for the season. Pointing it at the
   game is an editorial call and his; the board says so.
@@ -21034,5 +21050,69 @@ of them.
 - **A MAC typed `+5`.** An MS/TP MAC is read from plain digits only, so
   `+5` in the MAC column is not recognised, while the instance column
   reads `+5` as 5. The builder noted it.
+
+Open, each LOW.
+
+### 411. Notes from the build and the blind reviews of the twelfth wave, collected *(noticed 2026-12-21 by the builder and the readers of PR #769; each LOW)*
+
+Collected from the builder's and the readers' notes on PR #769: quiz
+pages' FAQPage answers, two rows of the BACnet reference's property
+list, and the BACnet hub's cards. They saw these and changed none of
+them.
+
+- **A verdict word used as an adjective.** `buildAnswerText`
+  (`.eleventy.js`) takes a true/false explanation to open with its
+  verdict whenever its first word is that same word. An explanation that
+  opened "True RMS meters" for a True answer, or "False alarms" for a
+  False one, would be published with no verdict in front. No shipped
+  bank has one. The test in `tests/smoke.spec.js` repeats the build's
+  own pattern, so it cannot catch this. The code reader noted it; the
+  other reader noted the repeated pattern.
+- **Verdicts the rule does not recognise.** An explanation that opens
+  with its verdict in another case ("FALSE."), or with a dash before the
+  word, still gets the verdict in front and so says it twice. No shipped
+  bank has one. The code reader's scratch check reaches these edges; no
+  test does. The code reader noted it; the other reader noted that the
+  test cannot catch a lowercase verdict.
+- **A stale count in a comment.** The comment above the DefinedTermSet
+  block in `.eleventy.js` says a per-term `inDefinedTermSet`
+  "would bloat ~130 terms". The BACnet reference's three lists held more
+  entries than that before this wave. The builder noted it.
+- **The BACnet card's description.** On the home page and on Guides the
+  card's description still names only the lessons and the field tools,
+  while the Hydronics and Refrigeration cards' descriptions name their
+  simulators. The builder noted it.
+- **Forced Air's cards.** That hub links two simulators, and its pills
+  on the home page and on Guides count lessons and tools only; since
+  this wave it is the only one of the four hub cards without "+ Sim". A
+  pill reading "13 Tools + 2 Sims" wrapped the Guides card's pill row to
+  a second line at desktop widths, by the builder's measurement, so the
+  pills were left. README's paragraph on that hub does not mention the
+  simulators either. The builder and both readers noted it.
+- **A second pill line on Guides.** With "7 Tools + Sim" the BACnet
+  card's pills on the Guides page take two lines at desktop widths, as
+  the Hydronics and Refrigeration cards' pills beside it already did,
+  and the card is taller by that line. No pill is clipped or broken
+  across lines. On the home page, and on both pages at phone width, the
+  pills stay on one line. The builder measured it and noted it; the
+  assistant measured it again on the final head.
+- **The 2026-12-21 check is written twice.** `html/_data/bacnetEnums.js`
+  states the check of ids 126 and 144 in its header and again in the
+  property list's comment, and each of the two older sentences that
+  begin "Every id->name" now stands beside an exception instead of
+  holding it. Both readers called it a matter of taste.
+- **"Sim" for a game.** The pill says "+ Sim" of a page the hub lists
+  under the heading "The game". The page is in the Simulators section,
+  so the pill is not untrue. One reader noted it.
+- **A property description says a little less than its source.** The
+  reference's `Stop_When_Full` row reads "what a full log does", where
+  the planner's scope note says the property
+  "decides what a full log does". One reader noted it.
+- **One published answer starts lowercase.** In the `bacnet-networking`
+  bank the keyed choice of `mstp-mac-size` reads
+  "a single byte — the station address, 0 to 127", and the FAQPage
+  answer is built from it. It is older than this wave, and the
+  question's prompt ends with an ellipsis, so it looks deliberate. The
+  code reader noted it.
 
 Open, each LOW.
