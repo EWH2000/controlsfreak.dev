@@ -748,6 +748,85 @@ test.describe('quiz look — a snippet\'s bars and listeners end with its questi
     });
 });
 
+// The engine also repaints the bars when the scroller changes size (its
+// ResizeObserver) and when a web font finishes loading (`loadingdone` on
+// document.fonts), not only on a scroll and on each render (#350). Each
+// test below changes the overflow without scrolling: the first resizes
+// the scroller and counts scroll events, the second widens the text and
+// checks the scroller keeps its size.
+test.describe('quiz look — a snippet\'s bars follow a resize and a font load', () => {
+    test.use({ viewport: { width: 1280, height: 900 } });
+
+    test.beforeEach(async ({ page }) => { await openHost(page); });
+    test.afterEach(async ({ page }) => { await cleanUp(page); });
+
+    const slotSel = `${HOST} .quiz-snippet-slot`;
+    const overflow = (page) => page.evaluate((sel) => {
+        const pre = document.querySelector(sel + ' .quiz-snippet');
+        return pre.scrollWidth - pre.clientWidth;
+    }, slotSel);
+
+    test('the bars follow the scroller as the window narrows and widens (ResizeObserver)', async ({ page }) => {
+        // A resize can fire loadingdone on document.fonts as well, and the
+        // engine's font listener would repaint the bars on its own. A
+        // listener added before the mount stops it hearing that, so the
+        // repaint can only come from the observer.
+        await page.evaluate(() => document.fonts.addEventListener('loadingdone', (e) => e.stopImmediatePropagation()));
+        expect(await mountFixture(page, [WIDE])).toBe(true);
+        const slot = page.locator(slotSel);
+        await settleSnippet(page, slotSel);
+        expect(await overflow(page), 'the wide fixture fits a desktop window').toBe(0);
+        await expect(slot).not.toHaveClass(/quiz-snippet-slot--more-/);
+        // The scroll stays at 0 through both resizes, so no scroll event
+        // fires; counted, to show the repaint is not a scroll's.
+        await page.evaluate((sel) => {
+            window.qlookScrolls = 0;
+            document.querySelector(sel + ' .quiz-snippet').addEventListener('scroll', () => { window.qlookScrolls += 1; });
+        }, slotSel);
+
+        await page.setViewportSize({ width: 375, height: 900 });
+        await expect(slot).toHaveClass(/quiz-snippet-slot--more-right/);
+        await expect(slot).not.toHaveClass(/quiz-snippet-slot--more-left/);
+        expect(await overflow(page), 'the same snippet overflows a phone').toBeGreaterThan(0);
+
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await expect(slot).not.toHaveClass(/quiz-snippet-slot--more-/);
+        expect(await page.evaluate(() => window.qlookScrolls), 'no scroll event fired').toBe(0);
+    });
+
+    test('the bars follow when a font load leaves the text wider (loadingdone)', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 900 });
+        expect(await mountFixture(page, [SHORT])).toBe(true);
+        const slot = page.locator(slotSel);
+        await settleSnippet(page, slotSel);
+        expect(await overflow(page), 'the short fixture fits a phone').toBe(0);
+        await expect(slot).not.toHaveClass(/quiz-snippet-slot--more-/);
+
+        // Wider letter spacing stands in for a web font that draws wider
+        // than the face it replaces: the text now runs past the clip, while
+        // the scroller keeps its size (so its observer has nothing to
+        // report) and nothing scrolls. Two frames give the observer its
+        // chance to report; there is no event to wait for when it has none.
+        const sameBox = await page.evaluate(async (sel) => {
+            const pre = document.querySelector(sel + ' .quiz-snippet');
+            const box = () => pre.clientWidth + ' × ' + pre.clientHeight;
+            const was = box();
+            pre.style.letterSpacing = '1em';
+            const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+            await frame();
+            await frame();
+            return box() === was;
+        }, slotSel);
+        expect(sameBox, 'the scroller kept its size').toBe(true);
+        expect(await overflow(page), 'the text overflows now').toBeGreaterThan(0);
+        await expect(slot, 'nothing has repainted the bars yet').not.toHaveClass(/quiz-snippet-slot--more-/);
+
+        await page.evaluate(() => document.fonts.dispatchEvent(new FontFaceSetLoadEvent('loadingdone')));
+        await expect(slot).toHaveClass(/quiz-snippet-slot--more-right/);
+        await expect(slot).not.toHaveClass(/quiz-snippet-slot--more-left/);
+    });
+});
+
 test.describe('quiz look — the snippet bar colour', () => {
     test.beforeEach(async ({ page }) => { await openHost(page); });
 

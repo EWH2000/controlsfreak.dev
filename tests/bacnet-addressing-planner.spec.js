@@ -108,9 +108,12 @@ test.describe('bacnet addressing planner: listed', () => {
         // crawl-facing address has no .html (CLAUDE.md, Conventions).
         expect(all(/<link rel="canonical" href="([^"]*)">/g)).toEqual([CLEAN_URL]);
         expect(all(/<meta property="og:url" content="([^"]*)">/g)).toEqual([CLEAN_URL]);
-        expect(html).not.toContain('name="robots"');
+        // No robots meta and no keywords meta, matched on the attribute
+        // whatever its quotes or spacing, so a change in how head.njk writes
+        // a tag cannot let one through unseen (codebase-issues #291).
+        expect(html).not.toMatch(/name\s*=\s*["']?robots\b/i);
         // `keywords` feeds the search index only, never a meta tag.
-        expect(html).not.toContain('name="keywords"');
+        expect(html).not.toMatch(/name\s*=\s*["']?keywords\b/i);
 
         const blocks = all(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g).map((s) => JSON.parse(s));
         expect(blocks.map((b) => b['@type'])).toEqual(['BreadcrumbList', 'SoftwareApplication']);
@@ -384,7 +387,8 @@ test.describe('bacnet addressing planner: the page works', () => {
         const r = B.check(B.EXAMPLE);
         const summaries = r.findings.filter((f) => f.code === 'mstp-summary');
         expect(summaries.length, 'sanity: the example has MS/TP notes').toBeGreaterThan(0);
-        for (const f of summaries) expect(f.text).not.toMatch(/\bline \d/i);
+        // Any space between the word and the figure, a no-break one too.
+        for (const f of summaries) expect(f.text).not.toMatch(/\bline\s*\d/i);
         // The reading rules: a blank instance cell on the first line is a
         // device missing its instance, not a header.
         const rules = await say('.bap-input p.ref-note');
@@ -751,6 +755,34 @@ test.describe('bacnet addressing planner: export', () => {
         expect([...layout.order].sort((a, b) => a - b)).toEqual(layout.order);
         expect(layout.scope).not.toBe('none');
         expect(layout.pageRule).toBe(true);
+    });
+
+    // The date on paper is the day the page is printed, not the day it was
+    // opened: the page refreshes the header on `beforeprint`. The date is
+    // the reader's LOCAL day, so the context fixes the time zone and
+    // the clock is pinned to two instants that fall on different local
+    // days and on the same UTC day:
+    // the test depends on neither the machine's zone nor the day it runs.
+    test('Print: beforeprint puts the local day of printing in the header', async ({ browser, baseURL }) => {
+        // Auckland keeps UTC+13 in late November: 10:30 UTC on the 29th is
+        // 23:30 there, and 11:01 UTC is 00:01 on the 30th there while it is
+        // still the 29th in UTC.
+        const ctx = await browser.newContext({ baseURL, timezoneId: 'Pacific/Auckland' });
+        const page = await ctx.newPage();
+        await page.clock.install({ time: new Date('2026-11-29T10:30:00Z') });
+        await open(page);
+        await expect(page.locator('#bap-print-date')).toHaveText('2026-11-29');
+
+        // Past local midnight, with nothing typed, the header still shows
+        // the day the page was opened...
+        await page.clock.setSystemTime(new Date('2026-11-29T11:01:00Z'));
+        expect(await page.evaluate(() => new Date().toISOString().slice(0, 10)), 'sanity: still the 29th in UTC')
+            .toBe('2026-11-29');
+        await expect(page.locator('#bap-print-date')).toHaveText('2026-11-29');
+        // ...until the browser says it is about to print.
+        await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+        await expect(page.locator('#bap-print-date')).toHaveText('2026-11-30');
+        await ctx.close();
     });
 });
 

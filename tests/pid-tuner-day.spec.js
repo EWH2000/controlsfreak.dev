@@ -113,8 +113,11 @@ test('day off under reduced motion: paused at load with one chart width drawn', 
 // day on, in the same browser. Measured when this was written: it grows by
 // 342 px at 1280 × 800, and at 390 × 844 by 401 px, 433 px with touch
 // emulation (the touch floor makes the buttons and the fold's summary
-// taller), against the allowance of 360 and 440 px.
-for (const at of [{ w: 1280, h: 800, max: 360 }, { w: 390, h: 844, max: 440 }, { w: 390, h: 844, max: 440, touch: true }]) {
+// taller), against the allowance of 360 and 440 px. A narrow phone,
+// 360 × 800 with touch emulation, has an allowance of its own
+// (codebase-issues #384).
+for (const at of [{ w: 1280, h: 800, max: 360 }, { w: 390, h: 844, max: 440 }, { w: 390, h: 844, max: 440, touch: true },
+    { w: 360, h: 800, max: 520, touch: true }]) {
     test(`the day on adds at most ${at.max} px between the trend and the sliders at ${at.w} × ${at.h}${at.touch ? ', touch' : ''}`, async ({ browser, baseURL }) => {
         const ctx = await browser.newContext({
             baseURL, viewport: { width: at.w, height: at.h }, isMobile: !!at.touch, hasTouch: !!at.touch,

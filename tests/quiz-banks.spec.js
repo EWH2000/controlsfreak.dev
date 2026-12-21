@@ -49,9 +49,13 @@ const AFTER_BARE_A = /^(?:\s*$|\s*[.,;:!?)\]—–]|\s+(?:and|or|is|was|to|throu
 const OF_THE_ABOVE = /\b(?:all|none|both|neither)\s+of\s+(?:the\s+)?(?:above|below|these|others)\b|\bthe\s+above\b(?![\w-])/gi;
 
 function choiceLetterRefs(q) {
-    const ids = new Set((q.choices || []).map(c => String(c && c.id).toLowerCase()));
+    // A `choices` that is not an array is the shape check's to report, with
+    // the question's name (the bank test below); read here as no choices,
+    // so the lint does not throw a TypeError that names none (#342).
+    const list = Array.isArray(q.choices) ? q.choices : [];
+    const ids = new Set(list.map(c => String(c && c.id).toLowerCase()));
     const fields = [['prompt', q.prompt], ['explain', q.explain], ['snippet', q.snippet]];
-    for (const c of q.choices || []) fields.push([`choice ${c && c.id}`, c && c.text]);
+    for (const c of list) fields.push([`choice ${c && c.id}`, c && c.text]);
 
     const problems = new Set();
     for (const [where, raw] of fields) {
@@ -85,7 +89,12 @@ test('quiz bank directory is populated', () => {
 // The lint above passes vacuously the day its patterns stop matching —
 // every bank is clean, so the per-bank tests can't tell a working lint
 // from a broken one. Feed it the shapes it exists for, plus the
-// innocent look-alikes that live in the banks today.
+// innocent look-alikes that live in the banks today. The known edges
+// listed in codebase-issues #342 are pinned too, as the lint treats them
+// today: innocent strings it flags sit at the end of `bad`, and real
+// references it lets through sit at the end of `good`. A change to what
+// the lint catches shows up here; if it learns one of those gaps, move
+// the string to `bad`.
 test('choice-letter lint still bites (anti-vacuity, #335)', () => {
     const choices = [
         { id: 'a', text: 'One.' },
@@ -111,6 +120,13 @@ test('choice-letter lint still bites (anti-vacuity, #335)', () => {
         { choices: withLast('Both of the others.') },
         { choices: withLast('Neither of the above.') },
         { choices: withLast('The above, but only in winter.') },
+        // Tags come out before the scan, so a letter wrapped inside the
+        // parentheses still reads as "(c)".
+        { explain: 'Pick (<em>c</em>) here.' },
+        // Known edge (#342): innocent, and flagged all the same.
+        { explain: 'Land the pair on terminals (A) and (B).' },
+        { explain: 'See section 6.2.1(a) of the standard.' },
+        { choices: withLast('Both of these readings are plausible.') },
     ];
     const good = [
         { prompt: 'Landing A-to-A and B-to-B down the trunk is always safe.' },
@@ -121,6 +137,20 @@ test('choice-letter lint still bites (anti-vacuity, #335)', () => {
         { choices: withLast('There is no state 0 — the OCCUPIED write fails, and the other two land one state low.') },
         // "(d)" only counts when the question HAS a choice d.
         { choices: choices.slice(0, 3), explain: 'Part (d) of the standard applies.' },
+        // An open parenthesis after "answers" with no close is a
+        // parenthetical, not "(a)".
+        { explain: 'The controller answers (a direct read, not a broadcast).' },
+        // Known gaps (#342): each of these points at a choice, and the lint
+        // lets it through today. "All of the above" in an explanation also
+        // shows that check reads choice text only.
+        { explain: 'B is wrong because the fan is off.' },
+        { explain: 'Both A and C describe it.' },
+        { explain: 'so b is wrong' },
+        { explain: 'The answer is b.' },
+        { explain: 'Answer a describes a box.' },
+        { explain: 'Answer b\'s claim is wrong.' },
+        { explain: 'All of the above are true here.' },
+        { explain: 'The first three are symptoms.' },
     ];
     for (const fields of bad) {
         expect(choiceLetterRefs(make(fields)), `should flag ${JSON.stringify(fields)}`).not.toEqual([]);
@@ -128,6 +158,16 @@ test('choice-letter lint still bites (anti-vacuity, #335)', () => {
     for (const fields of good) {
         expect(choiceLetterRefs(make(fields)), `should pass ${JSON.stringify(fields)}`).toEqual([]);
     }
+});
+
+// #342: the lint runs before the choices-shape check in the bank test, so
+// on a `choices` that is not an array it must not throw, or the bank test
+// fails on a TypeError that names no question instead of on its own
+// "<file>/<id>: choices" message.
+test('choice-letter lint leaves a non-array choices to the shape check (#342)', () => {
+    const q = { id: 'scratch', type: 'mcq', prompt: 'P?', explain: 'E.', choices: { a: 'One.', b: 'Two.' } };
+    expect(() => choiceLetterRefs(q)).not.toThrow();
+    expect(choiceLetterRefs(q)).toEqual([]);
 });
 
 for (const file of bankFiles) {
