@@ -160,7 +160,7 @@ module.exports = [
             { id: 'c', text: 'The pump is undersized for the building and must be replaced with a larger one.' },
             { id: 'd', text: 'The far loads need three-way valves to keep a constant flow through them.' }
         ],
-        explain: 'A local DP sensor reads pump discharge minus suction — basically the head the pump is making — and says nothing about the far end of the loop. If loop friction rises (dirty strainer, valves throttling) the worst-case load starves while local DP looks perfect. A <em>remote</em> DP sensor wired across supply and return beyond the last big load measures the pressure the worst-case load actually has, which is the variable that matters.',
+        explain: 'A local DP sensor reads pump discharge minus suction — basically the head the pump is making — and says nothing about the far end of the loop. If loop friction rises (dirty strainer, valves throttling) the worst-case load starves while local DP looks perfect. A <em>remote</em> DP sensor wired across supply and return at the far end of the loop, usually beyond the last big load, measures the pressure the worst-case load actually has, which is the variable that matters.',
         learnMore: { href: '/education/pump-control.html#dp-control', label: 'Pump Control — DP-based control' },
         tags: ['pump', 'dp-control', 'troubleshooting']
     },
@@ -174,7 +174,7 @@ module.exports = [
             { id: 'c', text: 'At the boiler or chiller outlet, where supply water leaves the plant.' },
             { id: 'd', text: 'Anywhere convenient on the loop; placement doesn\'t affect control.' }
         ],
-        explain: 'The hydraulically most-remote point is across the supply and return mains at the far end of the loop, usually beyond the last big load. Remote DP makes the pump\'s job "give the worst-case load at least this much pressure," which is what the building actually cares about. Local (at-pump) DP is cheaper — no field wiring beyond the panel — but it can\'t see far-end starvation. Almost always worth the field-mounted remote sensor on a system of any size.',
+        explain: 'The hydraulically most-remote point is across the supply and return mains at the far end of the loop, usually beyond the last big load. Remote DP makes the pump\'s job "give the worst-case load at least this much pressure," which is what the building actually cares about. Local (at-pump) DP is cheaper — no field wiring beyond the panel — but it can\'t see far-end starvation. Almost always worth the field-mounted remote sensor on anything bigger than a small system.',
         learnMore: { href: '/education/pump-control.html#dp-control', label: 'Pump Control — DP sensor placement' },
         tags: ['pump', 'dp-control']
     },
