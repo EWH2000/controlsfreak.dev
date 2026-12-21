@@ -650,6 +650,93 @@ test('practice FAQPage answers join the explanation exactly once (#254)', () => 
     expect(terminalAnswers, 'some shipped answers should end in terminal punctuation').toBeGreaterThan(0);
 });
 
+// #406: the question, answer and term-description text in FAQPage and
+// DefinedTermSet blocks is run through .eleventy.js's stripHtml. Its
+// source is HTML-authored (quiz banks, `faqs:` answers, the BACnet enum
+// notes), save a `faqs:` question, which the page prints escaped.
+// stripHtml used to strip the tags and decode nothing, so a prompt
+// that writes `&gt;` published the four characters `&gt;` where the page
+// shows `>`. No visitor reads the structured data, so nothing on screen
+// shows the fault; this reads every built page the way a crawler does,
+// per document, no browser. The sweep checks every string in those two
+// block types, whichever builder wrote it.
+test('built JSON-LD parses, and FAQPage / DefinedTermSet text holds no entity or tag (#406)', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const REFERENCE = /&(?:[A-Za-z][A-Za-z0-9]*|#[0-9]+|#[xX][0-9a-fA-F]+);/;
+    const TAG = /<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?\/?>/;
+    // Both patterns have to bite, or the sweep below passes on anything;
+    // and decoded comparator text has to pass them.
+    for (const s of ['A &gt; B', 'A &#62; B', 'A &#x3E; B', 'A &amp;lt; B']) {
+        expect(REFERENCE.test(s), `the reference pattern should flag ${s}`).toBe(true);
+    }
+    for (const s of ['<strong>set</strong>', 'one<br>two', '<pre class="quiz-snippet">x']) {
+        expect(TAG.test(s), `the tag pattern should flag ${s}`).toBe(true);
+    }
+    for (const s of ['A > B', 'A < B', 'TEMP > SP + DB --> S', 'h_OA < h_RA', 'R&D']) {
+        expect(REFERENCE.test(s) || TAG.test(s), `decoded text should pass: ${s}`).toBe(false);
+    }
+
+    const site = path.join(__dirname, '..', '_site');
+    const pages = [];
+    (function walk(dir) {
+        for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+            const p = path.join(dir, e.name);
+            if (e.isDirectory()) walk(p);
+            else if (e.name.endsWith('.html')) pages.push(p);
+        }
+    })(site);
+
+    const unparsed = [];
+    const offenders = [];
+    const blocks = { FAQPage: 0, DefinedTermSet: 0 };
+    let strings = 0;
+    for (const file of pages) {
+        const url = '/' + path.relative(site, file).split(path.sep).join('/');
+        const html = fs.readFileSync(file, 'utf8');
+        for (const [, raw] of html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)) {
+            let node;
+            try {
+                node = JSON.parse(raw);
+            } catch (e) {
+                unparsed.push(`${url}: ${e.message}`);
+                continue;
+            }
+            if (!Object.prototype.hasOwnProperty.call(blocks, node['@type'])) continue;
+            blocks[node['@type']]++;
+            (function check(v, trail) {
+                if (typeof v === 'string') {
+                    strings++;
+                    const hit = v.match(REFERENCE) || v.match(TAG);
+                    if (hit) offenders.push(`${url} ${trail}: "${hit[0]}" in "…${v.slice(Math.max(0, hit.index - 40), hit.index + 40)}…"`);
+                } else if (Array.isArray(v)) {
+                    v.forEach((x, i) => check(x, `${trail}[${i}]`));
+                } else if (v && typeof v === 'object') {
+                    for (const k of Object.keys(v)) check(v[k], `${trail}.${k}`);
+                }
+            })(node, node['@type']);
+        }
+    }
+
+    expect(unparsed, 'every JSON-LD block on every built page should parse as JSON').toEqual([]);
+    // Anti-vacuity: the sweep has to reach both block types and their text.
+    expect(blocks.FAQPage, 'some built page should carry a FAQPage block').toBeGreaterThan(0);
+    expect(blocks.DefinedTermSet, 'some built page should carry a DefinedTermSet block').toBeGreaterThan(0);
+    expect(strings, 'the FAQPage / DefinedTermSet blocks should hold strings to check').toBeGreaterThan(0);
+    expect(offenders, 'FAQPage / DefinedTermSet text should hold no character reference and no tag (#406)').toEqual([]);
+
+    // One question pinned to its decoded text. Its prompt writes `&gt;`
+    // and wraps `reset` in <strong>; the published name reads as the page.
+    const bank = require('../html/_data/quizzes/wiresheet-traces.js');
+    const i = bank.findIndex(q => q.id === 'wst-crossed-edges');
+    expect(i, 'wiresheet-traces should still hold wst-crossed-edges').toBeGreaterThanOrEqual(0);
+    expect(bank[i].prompt, 'the pinned prompt should still write &gt;').toContain('&gt;');
+    const faq = builtJsonLd('/practice/wiresheet-traces.html').find(n => n['@type'] === 'FAQPage');
+    expect(faq, 'wiresheet-traces should publish a FAQPage node').toBeTruthy();
+    expect(faq.mainEntity[i].name, 'wst-crossed-edges should publish its prompt decoded')
+        .toContain('the reset comparator is A > B with the SUBTRACT output landed on its B pin');
+});
+
 // Built-page JSON-LD reader shared by the #320 / #321 guards below. Reads
 // _site the way a crawler would (per document), no browser.
 function builtJsonLd(sitePath) {

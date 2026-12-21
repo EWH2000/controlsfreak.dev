@@ -1282,7 +1282,8 @@ module.exports = function(eleventyConfig) {
     // replaced once and the replacement is never re-read, so `&amp;lt;`
     // publishes as `&lt;`, not `<`. A named entity missing from the list
     // below, or a numeric reference to no valid character, is left as
-    // written; add a missing name here. The printed JSON stays
+    // written, and smoke.spec.js's #406 test fails on one that reaches a
+    // built page; add a missing name here. The printed JSON stays
     // script-safe whatever this decodes: every filter that calls stripHtml
     // prints through scriptSafeStringify, which escapes every `<`.
     const NAMED_ENTITIES = new Map([
