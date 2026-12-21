@@ -80,7 +80,7 @@ module.exports = [
             { id: 'c', text: 'Fast — static answers a speed change in seconds, so it wants gentle gain.', correct: true },
             { id: 'd', text: 'Fast — so it needs high gain to keep up with thirty boxes moving at once.' }
         ],
-        explain: 'Zone loops think in minutes: a room warms slowly and the world catches up. Duct pressure answers the fan in seconds — touch the speed reference and the sensor feels it almost immediately — and loops that quick are tuned gently or they hunt. High gain on a fast loop is how you get a fan whose speed hunts up and down.',
+        explain: 'Zone loops think in minutes: a room warms slowly and the world catches up. Duct pressure answers the fan in seconds: touch the speed reference and the sensor feels it almost immediately. High gain on a fast loop is how you get a fan whose speed hunts up and down.',
         learnMore: { href: '/education/duct-static-control.html#the-loop', label: 'Duct Static Control — One Sensor, Two-Thirds Down the Duct' },
         tags: ['forced-air', 'duct-static']
     },
