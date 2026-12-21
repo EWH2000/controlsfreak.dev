@@ -42,7 +42,11 @@
 //     cut to the scroller's clip, against the box (inside its border) and
 //     the bars (from the pseudo-elements' computed position). No drawn
 //     character may come nearer the border than the box's side padding,
-//     and none may overlap a bar.
+//     and none may overlap a bar. Because each rect is cut to the clip
+//     first, those two character checks follow from the zone checks
+//     beside them (the width of each side padding, and each bar lying
+//     between the border and the clip): they cannot fail unless one of
+//     those fails too. The pixels are the independent guard.
 //   - pixels: the side padding on each side is screenshotted and decoded
 //     on a canvas. Every pixel there must be the box's background, except
 //     the bar's columns while it shows, which must be the bar's colour.
@@ -459,6 +463,10 @@ async function snippetAt(page, slotSel, where) {
             text: pre.textContent,
             whiteSpace: pcs.whiteSpace,
             fontSize: parseFloat(pcs.fontSize),
+            lineHeight: parseFloat(pcs.lineHeight),
+            // Where the scroller's first line starts: inside its top border
+            // and its top padding.
+            lineTop: pre.getBoundingClientRect().top + parseFloat(pcs.borderTopWidth) + parseFloat(pcs.paddingTop),
             rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
         };
     }, { sel: slotSel, where });
@@ -532,7 +540,9 @@ async function expectSnippetEdges(page, slotSel, where, want, label) {
     expect(g.runsRight > 0, `${at}: text runs past the right of the clip (${g.runsRight} characters)`).toBe(want.right);
 
     // (1) The gap: the box's 1rem side padding. No drawn character comes
-    // nearer the border than that, on either side.
+    // nearer the border than that, on either side. (The characters are cut
+    // to the clip, so this and the bar-overlap check below hold whenever
+    // the zone-width and bar-position checks do; see the header.)
     const gapLeft = Math.min(...g.chars.map((c) => c.left - g.box.left));
     const gapRight = Math.min(...g.chars.map((c) => g.box.right - c.right));
     expect(gapLeft, `${at}: nearest drawn character to the left border`).toBeGreaterThanOrEqual(g.rem - 0.5);
@@ -642,9 +652,17 @@ for (const width of [320, 412]) {
                 const g = await expectSnippetEdges(page, `${HOST} .quiz-snippet-slot`, 'rest', NO_BARS, `${width}px ${theme}, fits`);
                 expect(g.max, 'the short snippet fits').toBe(0);
                 // The look it had when the <pre> carried the padding: its
-                // text starts 1rem inside the left border.
+                // text starts 1rem inside the left border, and its line
+                // 0.85rem below the top one. A glyph's box is not its line's
+                // (the browser rounds where the glyph sits in the line), so
+                // the line's top is read from the scroller, and every drawn
+                // character is held inside that one line.
                 const first = Math.min(...g.chars.map((c) => c.left));
                 expect(first - g.box.left, 'text inset from the left border').toBeCloseTo(g.rem, 1);
+                expect(g.lineTop - g.box.top, 'the line\'s inset from the top border').toBeCloseTo(0.85 * g.rem, 1);
+                expect(g.lineHeight, 'sanity: the line height resolves to px').toBeGreaterThan(0);
+                expect(Math.min(...g.chars.map((c) => c.top)), 'the text is on that line').toBeGreaterThanOrEqual(g.lineTop - 0.01);
+                expect(Math.max(...g.chars.map((c) => c.bottom)), 'the text is on that line').toBeLessThanOrEqual(g.lineTop + g.lineHeight + 0.01);
             });
         }
     });
