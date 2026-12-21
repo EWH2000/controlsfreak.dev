@@ -6143,3 +6143,83 @@ neither holds anything: the six quiz explanations of section 69, and
 whether the Duct Static quiz's keyed choice should give his reasons for
 a gentle loop where it gives the loop's speed. The clean-up goes on
 under the standing go-ahead with the triage's remaining rows.
+
+## 73. The twelfth wave under the standing go-ahead *(2026-12-21)*
+
+No new word from the owner is recorded here. Section 66 holds his
+standing go-ahead for the clean-up and the limits the assistant reads
+into it; this section records one more wave that went in under it, and
+which calls were the assistant's.
+
+**The twelfth wave (PR #769, version 3.99.21).** Three small rows went
+to one builder, one each from codebase-issues #338, #350 and #365. It
+was to make the smallest change that answers each row, to add the two
+property ids the assistant had had checked and to recall no other, and
+to change Forced Air's pills only if a longer pill neither wrapped that
+card's pill row to more lines nor was clipped. All three rows were
+fixed.
+
+- Quiz pages' structured data: a true/false question whose explanation
+  already opens with its own verdict had its FAQPage answer open with
+  the verdict twice, as in "False. False —". `buildAnswerText` in
+  `.eleventy.js` now publishes such an explanation alone. Only the same
+  word, as a whole word, counts. Choice, gotcha and numeric answers are
+  built as before, and no quiz bank and no sentence a reader sees on a
+  page changed.
+- BACnet reference: the property list gains 126 `Buffer_Size` and 144
+  `Stop_When_Full`, the two Trend Log properties the Trend Capacity
+  Planner's scope note names. Each description uses words that scope
+  note already uses.
+- Hub cards: the BACnet card's tools pill reads "7 Tools + Sim" on the
+  home page and on Guides, and README's paragraph on the hub names the
+  Find a Fault game.
+
+**The two ids.** They were not taken from memory. Before the build the
+assistant had an agent read the public source of BACpypes3 and BACnet4J,
+the two open implementations the data file's header names. Both give 126
+for the buffer size and 144 for stop-when-full, and both give 141 and
+145 for the two Trend Log ids the reference already had, which served as
+a control. The builder was given those lines and told not to use the web
+and to recall no other id. Neither blind reader could check the ids,
+having no web access, and each said so.
+
+**Mine, not his.** No sentence of the owner's changed in this wave. The
+game's name is his (section 45); the wave only uses it in README. The
+words that changed where a visitor reads them are the assistant's: one
+pill on two cards and two rows of the reference's property table.
+README's paragraph on the hub gained a clause; the builder looked up the
+commits that first wrote that sentence and the old pill, and found
+nothing that says either wording is his. Four calls are the assistant's:
+counting the game as "+ Sim", the form the Hydronics and Refrigeration
+cards use, though the hub lists it under "The game"; accepting that the
+BACnet card's pills on Guides now take a second line at desktop widths,
+as those two cards' pills already did; leaving Forced Air's pills as
+they are, because a pill that counted its two simulators wrapped that
+card's pill row; and the rule for when an explanation already says its
+verdict, which is the same word, as a whole word, in the same case (what
+it does not reach is codebase-issues #411).
+
+**How it was read.** Two blind readers read the built head, one for the
+code and one as a reader. Neither asked for a change to a file. Both
+found the same untrue clause in the second commit's message, which said
+the troubleshooting quiz names both properties when it names only
+`Stop_When_Full`, and one found that the third commit's subject said the
+cards name the game when only README does. The three commits had not
+been pushed, so they were rebuilt with that reader's sentence and
+subject, word for word; a separate check confirmed that the rebuilt
+commits hold the same files as the head the readers read and that
+nothing else in their messages changed. The builder ran the quiz-bank,
+data, home, landing-chip, link, smoke and phone-width specs and two
+chunks of the contrast sweep, and ran the extended test with the fix
+taken out to see it fail. The code reader ran the quiz-bank, data and
+home specs and six smoke tests. The assistant ran the smoke, quiz-bank,
+data, home, link, phone-width and metric specs, both landing specs and
+the same two contrast chunks on the final head, and measured the hub
+cards' pills there at three widths. What the builder and the readers
+noticed and left is codebase-issues #411.
+
+**Where it stands.** The two questions on his board are unchanged and
+neither holds anything: the six quiz explanations of section 69, and
+whether the Duct Static quiz's keyed choice should give his reasons for
+a gentle loop where it gives the loop's speed. The clean-up goes on
+under the standing go-ahead with the triage's remaining rows.
