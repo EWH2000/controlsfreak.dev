@@ -22,9 +22,10 @@ PID Tuner to tune one yourself.
 
 The **BACnet reference hub** at `/bacnet/` is a topic pillar — one page
 that gathers the whole BACnet cluster (the lessons in a start-here
-reading order, plus the field tools) so the deepest
-BACnet content is reachable from a single entry point. Every BACnet page
-links back to it via the "Part of" slot in the related-links block.
+reading order, plus the field tools and the Find a Fault game) so the
+deepest BACnet content is reachable from a single entry point. Every
+BACnet page links back to it via the "Part of" slot in the related-links
+block.
 
 The **forced-air reference hub** at `/forced-air/` is the second topic
 pillar — one page that gathers the whole air side (the lessons run from the
