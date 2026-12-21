@@ -1890,6 +1890,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             let n = Math.floor(acc);
             if (n > MAX_STEPS) { n = MAX_STEPS; acc = 0; } else acc -= n;
             if (!n) return;
+            const wasOff = ahuOff;
             for (let i = 0; i < n; i++) { if (dayOn) dayStep(); else stepOnce(); }
             updateScene(real);
             paint();
@@ -1898,6 +1899,12 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 textCount = 0;
                 updateText();
                 paintDay();
+            } else if (ahuOff !== wasOff) {
+                // A sample in this frame started or stopped the air handler,
+                // and updateScene has just changed the picture's dots: the
+                // readouts follow in the same frame, not at the next 5 Hz
+                // update (codebase-issues #390).
+                updateText();
             }
         }
 

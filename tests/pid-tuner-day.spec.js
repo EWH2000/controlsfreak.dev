@@ -314,6 +314,50 @@ test('mid-run: an equipment change restarts at its landing; a units change repai
     expect(errors).toEqual([]);
 });
 
+// The picture's dots and the readouts change in the same frame at the
+// schedule's edges (codebase-issues #390): the readouts are otherwise
+// written at 5 Hz, so the dots could empty while the reading still showed
+// a number. A MutationObserver on the scene's flow path records the
+// readouts when the frame that wrote the density has finished.
+test('at 07:00 and at 18:00 the readouts change in the frame the dots do', async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await dayOn(page);
+    await page.evaluate(() => {
+        const path = document.querySelector('#pid-eq-scene-med [data-flow]');
+        const read = (id) => document.getElementById(id).textContent;
+        let last = path.getAttribute('data-flow-density');
+        window.__densLog = [];
+        new MutationObserver(() => {
+            const d = path.getAttribute('data-flow-density');
+            if (d === last) return;
+            last = d;
+            window.__densLog.push({
+                d, pv: read('pid-now-pv'), sp: read('pid-now-sp'), out: read('pid-now-out'),
+                face: read('pid-eq-sensor-v'), pct: read('pid-eq-out-pct'),
+            });
+        }).observe(path, { attributes: true, attributeFilter: ['data-flow-density'] });
+    });
+    const log = () => page.evaluate(() => window.__densLog.splice(0));
+    await expect(page.locator('#pid-now-pv')).toHaveText('off');
+    await page.clock.runFor(31000);                                // past 07:00 at loop pace
+    const start = await log();
+    expect(start.length, 'the dots start at 07:00').toBeGreaterThan(0);
+    expect(start[0].d).not.toBe('0.05');
+    expect(start[0].pv, 'a reading in the frame the dots start').not.toBe('off');
+    expect(start[0].face).not.toBe('----');
+    await ffToLanding(page, '17:48');
+    await page.clock.runFor(200);
+    await log();
+    await page.clock.runFor(31000);                                // past 18:00 at loop pace
+    const stop = (await log()).filter((r) => r.d === '0.05');
+    expect(stop.length, 'the dots empty at 18:00').toBe(1);
+    expect(stop[0], 'off in the frame the dots empty').toEqual(expect.objectContaining({
+        pv: 'off', sp: '—', out: '0.0 %', face: '----', pct: '0%',
+    }));
+    expect(errors).toEqual([]);
+});
+
 test('the air handler off: no reading, 0 %, and every control still works', async ({ page }) => {
     const errors = watchErrors(page);
     await open(page);
