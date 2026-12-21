@@ -132,21 +132,44 @@ for (const at of [{ w: 1280, h: 800, max: 360 }, { w: 390, h: 844, max: 440 }, {
         const on = await gap();
         expect(on - off).toBeGreaterThan(0);
         expect(on - off).toBeLessThanOrEqual(at.max);
-        // Fast-forward moves no box: the button keeps its width and the
-        // bar its rows when the label swaps.
-        const ffBox = () => page.locator('#pid-day-ff').boundingBox();
-        const before = await ffBox();
-        await page.locator('#pid-day').scrollIntoViewIfNeeded();
-        await page.click('#pid-day-ff');
-        await page.clock.runFor(100);
-        await expect(page.locator('#pid-day-ff')).toHaveAttribute('aria-pressed', 'true');
-        const during = await ffBox();
-        expect(during.width).toBe(before.width);
-        expect(during.height).toBe(before.height);
-        expect(await gap()).toBe(on);
+        await ffMovesNoBox(page, gap);
         await ctx.close();
     });
 }
+
+// Fast-forward moves no box: the button keeps its width and the bar its
+// rows when the label swaps, and the speed text beside Pause does not wrap,
+// so nothing between the live trend and the sliders moves. `gap` is read
+// with the day on, before the press.
+async function ffMovesNoBox(page, gap) {
+    const on = await gap();
+    const ffBox = () => page.locator('#pid-day-ff').boundingBox();
+    const before = await ffBox();
+    await page.locator('#pid-day').scrollIntoViewIfNeeded();
+    await page.click('#pid-day-ff');
+    await page.clock.runFor(100);
+    await expect(page.locator('#pid-day-ff')).toHaveAttribute('aria-pressed', 'true');
+    const during = await ffBox();
+    expect(during.width).toBe(before.width);
+    expect(during.height).toBe(before.height);
+    expect(await gap()).toBe(on);
+}
+
+// A narrower phone (codebase-issues #384), with the press made from a
+// running loop. The room the day takes is checked by the test above at its
+// own sizes; this one checks Fast-forward alone.
+test('Fast-forward moves no box at 360 × 800', async ({ browser, baseURL }) => {
+    const ctx = await browser.newContext({ baseURL, viewport: { width: 360, height: 800 } });
+    const page = await ctx.newPage();
+    await open(page);
+    const gap = () => page.evaluate(() => document.querySelector('.pid-controls').getBoundingClientRect().top
+        - document.getElementById('pid-canvas').getBoundingClientRect().bottom);
+    await dayOn(page, '20', false);
+    await page.clock.runFor(500);
+    await ffMovesNoBox(page, gap);
+    await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'running');
+    await ctx.close();
+});
 
 test('day on (valve): 06:48:00, held until the panel is seen, then the 07:00 start at loop pace', async ({ browser, baseURL }) => {
     // A phone, so the settings fold sits far below the day's panel.
@@ -211,7 +234,7 @@ test('fast-forward: a second press stops it and the loop carries on, same count 
     await page.click('#pid-day-ff');
     await expect(page.locator('#pid-day-ff')).toHaveAccessibleName('Stop fast-forward');
     await expect(page.locator('#pid-day-ff')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#pid-speed')).toHaveText('fast-forward: about a day a minute');
+    await expect(page.locator('#pid-speed')).toHaveText('about a day a minute');
     const s0 = await sample(page);
     await page.clock.runFor(5000);
     // The live trend holds, but its count still moves with the words.

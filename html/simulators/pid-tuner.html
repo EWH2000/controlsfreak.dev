@@ -1971,11 +1971,16 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             if (ffRaf) { cancelAnimationFrame(ffRaf); ffRaf = 0; }
             ffUi();
         }
+        // The speed text beside Pause. A fast-forward's is no longer than the
+        // "shown at N× real time" it replaces, so wherever that fits beside
+        // Pause on one row this does too, and the press does not wrap the
+        // run group (codebase-issues #384). The button and the Now line
+        // already say fast-forward.
         function ffUi() {
             const b = $('pid-day-ff');
             elText('pid-day-ff-label', ff ? 'Stop fast-forward' : 'Fast-forward');
             b.setAttribute('aria-pressed', ff ? 'true' : 'false');
-            elText('pid-speed', ff ? (ff.mode === 'chunk' ? 'fast-forward' : 'fast-forward: about a day a minute') : speedText);
+            elText('pid-speed', ff ? (ff.mode === 'chunk' ? 'fast-forward' : 'about a day a minute') : speedText);
         }
 
         function runNoteText() {
