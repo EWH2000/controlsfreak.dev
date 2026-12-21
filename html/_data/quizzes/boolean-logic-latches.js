@@ -65,7 +65,7 @@ module.exports = [
         id: 'bll-chained-two-input-and',
         prompt: 'A three-proof permissive chain built from two chained two-input <code>AND</code> blocks behaves the same as one built on a single three-input <code>AND</code>.',
         answer: true,
-        explain: 'True. Chain them: two proofs into one <code>AND</code>, then its output and the third proof into a second <code>AND</code>. An <code>AND</code> of <code>AND</code>s is still an <code>AND</code> — the final output is TRUE only while every proof in the chain is TRUE, and one FALSE anywhere drops the permit. Production palettes usually offer multi-input <code>AND</code> and <code>OR</code> blocks, but a two-input palette builds the same permit.',
+        explain: 'True. Chain them: two proofs into one <code>AND</code>, then its output and the third proof into a second <code>AND</code>. An <code>AND</code> of <code>AND</code> blocks is still an <code>AND</code> — the final output is TRUE only while every proof in the chain is TRUE, and one FALSE anywhere drops the permit. Production palettes usually offer multi-input <code>AND</code> and <code>OR</code> blocks, but a two-input palette builds the same permit.',
         learnMore: { href: '/education/boolean-logic-latches.html#permissives', label: 'Boolean Logic & Latches — The permissive chain' },
         tags: ['boolean-logic-latches', 'logic', 'permissives']
     },
