@@ -60,9 +60,9 @@ module.exports = [
             { id: 'a', text: 'High by several degrees: the Type III part puts more ohms on the input, and more ohms reads hotter.' },
             { id: 'b', text: 'Low by several degrees: on a Type II curve, those extra ohms belong to water colder than this.', correct: true },
             { id: 'c', text: 'High by several degrees, just as a Type III part on a Type II config reads high near freezing.' },
-            { id: 'd', text: 'Dead-on: the two 10K curves part ways only at the cold end, so hot water reads true on either.' }
+            { id: 'd', text: 'Dead-on: the input finds the part\'s own curve from the wire, so the config setting is moot.' }
         ],
-        explain: 'The input sees the Type III part\'s 1.26 kΩ and looks it up on the Type II curve it was given; a 10K thermistor\'s resistance rises as it cools, and on that curve 185 °F (85.0 °C) is 1.07 kΩ, so 1.26 kΩ belongs to colder water and the point reads <strong>low</strong>, plausibly, by several degrees. Near freezing the mismatch runs the other way: at 32 °F (0.0 °C) the Type III part reads about 29.5 kΩ against the Type II curve\'s 32.7 kΩ, fewer ohms, so there the point reads high. The two curves agree only at 77 °F (25.0 °C), so "Type III on a Type II config reads high" holds on a cold morning and is backwards on a hot pipe. And on an NTC, more ohms never means hotter.',
+        explain: 'The input sees the Type III part\'s 1.26 kΩ and, unable to tell a curve from the wire, looks it up on the Type II curve it was given; a 10K thermistor\'s resistance rises as it cools, and on that curve 185 °F (85.0 °C) is 1.07 kΩ, so 1.26 kΩ belongs to colder water and the point reads <strong>low</strong>, plausibly, by several degrees. Near freezing the mismatch runs the other way: at 32 °F (0.0 °C) the Type III part reads about 29.5 kΩ against the Type II curve\'s 32.7 kΩ, fewer ohms, so there the point reads high. The two curves agree only at 77 °F (25.0 °C), so "Type III on a Type II config reads high" holds on a cold morning and is backwards on a hot pipe. And on an NTC, more ohms never means hotter.',
         learnMore: { href: '/tools/thermistor-calculator.html', label: 'Thermistor / RTD Calculator' },
         tags: ['field-wiring-sensors', 'sensors', 'thermistors']
     },
@@ -103,7 +103,7 @@ module.exports = [
         type: 'gotcha',
         id: 'zero-twenty-ma-no-live-zero',
         prompt: 'A tech sets a 3-wire pressure transmitter for a 0&ndash;20 mA output and configures the input to match, sure that a current loop always shows a broken wire. Months later a field wire breaks. What does the point show?',
-        snippet: '<pre class="quiz-snippet">xmtr output: 0-20 mA\nUI2 set for: 0-20 mA\nscale:  0 mA ->   0 psi\n       20 mA -> 250 psi\nwire breaks: UI2 sees 0 mA</pre>',
+        snippet: '<pre class="quiz-snippet">xmtr output: 0-20 mA\nUI2 set for: 0-20 mA\nscale:       0-250 psi\nwire breaks: UI2 sees 0 mA</pre>',
         choices: [
             { id: 'a', text: 'A wire-break fault: a current loop that loses its wire always drops below its range.' },
             { id: 'b', text: 'The last good value: a current input holds its reading once the loop current stops.' },
@@ -180,12 +180,12 @@ module.exports = [
         prompt: 'This controller has no loop-power terminal, so a tech adds a dedicated 24 VDC supply for a 2-wire 4&ndash;20 mA transmitter on UI3, set for current. Every landed conductor buzzes out continuous, yet UI3 reads 0 mA. What does the landing below still need?',
         snippet: '<pre class="quiz-snippet">24 VDC +  -> xmtr +\nxmtr -    -> UI3 (mA)\n24 VDC -  -> (nothing landed)\nUI3 reads 0 mA, flat</pre>',
         choices: [
-            { id: 'a', text: 'Nothing more: both transmitter leads are landed, so the DC loop is already a complete circuit.' },
+            { id: 'a', text: 'A jumper belongs from UI3 to COM, so the input\'s internal resistor has its bottom on the common.' },
             { id: 'b', text: 'The supply\'s − belongs on COM: the loop current leaves UI3 through COM and needs that path back home.', correct: true },
             { id: 'c', text: 'The supply\'s − belongs on the transmitter\'s −, so the full 24 VDC sits directly across the transmitter.' },
             { id: 'd', text: 'The transmitter\'s + belongs on 24V~ instead, so the controller\'s own transformer drives the loop.' }
         ],
-        explain: 'Walk the loop the lesson draws: DC out to the transmitter\'s +, through the transmitter, into the input on the − side, and through a small internal resistor whose bottom sits on <strong>COM</strong>. LOOP+ is the controller\'s own supply, referenced to COM like everything else on it, so that path closes inside the controller; a dedicated supply has no such link, so its − has to land on COM for the current to get home, and left floating the loop is open and UI3 reads 0 mA, like a broken wire. Tie the − to the transmitter\'s − instead and the transmitter runs, but its current goes straight home around UI3, which still reads nothing. And 24V~ is the AC hot leg, with no DC for the transmitter to regulate.',
+        explain: 'Walk the loop the lesson describes: DC out to the transmitter\'s +, through the transmitter, into the input on the − side, and through a small internal resistor whose bottom sits on <strong>COM</strong>. LOOP+ is the controller\'s own supply, referenced to COM like everything else on it, so that path closes inside the controller; a dedicated supply has no such link, so its − has to land on COM for the current to get home, and left floating the loop is open and UI3 reads 0 mA, like a broken wire. Tie the − to the transmitter\'s − instead and the transmitter runs, but its current goes straight home around UI3, which still reads nothing. A jumper from UI3 to COM leaves the supply\'s − floating, so the loop stays open; the resistor\'s bottom already sits on COM inside the controller. And 24V~ is the AC hot leg, with no DC for the transmitter to regulate.',
         learnMore: { href: '/education/controller-wiring.html#inputs', label: 'Controller Wiring — inputs & loop power' },
         tags: ['field-wiring-sensors', 'wiring', 'loop-power']
     },
