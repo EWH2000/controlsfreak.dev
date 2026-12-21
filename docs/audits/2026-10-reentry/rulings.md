@@ -6346,3 +6346,81 @@ lesson is its home, and that a drawing for it would be a made-up panel
 door. The assistant offered to write the paragraph now; he had not
 answered when this was written, so it stays banked, as his own
 "for the idea bank" has it.
+
+## 76. The fourteenth wave under the standing go-ahead *(2026-12-21)*
+
+No ruling of the owner's is recorded in this section. Section 66 holds
+his standing go-ahead for the clean-up and the limits the assistant
+reads into it; this section records one more wave that went in under it,
+and which calls were the assistant's.
+
+**The fourteenth wave (PR #773, no version change).** Three rows went to
+one builder, from codebase-issues #376, #191 and #92. All three concern
+test files, so nothing a visitor sees changed and the site stays at
+3.99.21. The builder was to change tests only, to report a page defect a
+test showed and not fix it, and to see every new assertion fail under a
+temporary break. It was told that leaving a row alone, with the
+evidence, was an allowed answer. Two rows were fixed with a new spec
+each, the third was answered with no change to any test, and no page
+defect was reported.
+
+- Link text that names a page (#191): `tests/link-text-titles.spec.js`
+  reads every landing and topic hub as built. A run of two or more
+  Title-Case words in the text of an anchor inside `<main>` must appear,
+  word for word and in order, as one piece of the title of the page the
+  anchor points at. Nav cards are left out, and the spec fails if that
+  exemption stops matching an anchor or if the anchor #191 quotes is not
+  among those it checked.
+- A page's category in two places (#92):
+  `tests/landing-card-categories.spec.js` parses every `navCard()` call
+  on the Tools, Education and Practice landings and fails when a card's
+  category is not its page's `category` frontmatter. On Education, where
+  cards keep finer keys under one chip, it reads which keys that chip
+  gathers from the landing's own filter script.
+- The tuner's noisy-loop tests (#376): the builder read every test in
+  `tests/pid-tuner-live.spec.js` against the page and the engine,
+  measured the few whose reasons rest on the loop's values, and found
+  none whose verdict the noise path can change, other than the hunt
+  test. No test was changed.
+
+**Mine, not his.** No sentence of the owner's and no page changed in
+this wave. These calls are the assistant's: choosing the three rows;
+doing #92's tie as a spec where the entry suggests a build collection,
+so that the wave stayed in the tests; accepting the builder's rule for
+link text and its exemption for nav cards; marking #92, #191 and #376
+resolved, with what the builder, the readers and the second agent left
+carried to #413; taking one note of the reader's, a narrower test title,
+along with its three corrections; having the builder's finding on the
+tuner's tests attacked by a second agent before closing #376 on it; and
+adding one sentence to `CLAUDE.md` that names the new category spec,
+beside the sentence that tells its reader to keep the two in sync.
+
+**How it was read.** Two blind readers read the built head, one for the
+code and one as a reader. The code reader ran both specs three times,
+broke each guard itself (a page's frontmatter, a card's category, the
+parse of the catch-all, the call shape, a renamed title, a right name on
+a wrong link, the anchor #191 quotes, the exemption) and passed it
+clean. The other reader asked for three changes of wording: a commit
+sentence that said a rename would leave every spec green, when the home
+page's own guard goes red on it, and two header comments: one said the
+rule covers every internal anchor, when nav cards are skipped, and one
+said two neighbouring specs read no frontmatter, when one of them reads
+another key. All three went in as written, with the test title. The two
+commits had not been pushed, so they were rebuilt on the current `main`.
+A fresh check then confirmed that only those lines had moved and that
+the corrected sentences are true of the code, and the assistant ran the
+two new specs, three neighbouring specs and the tuner's spec once on the
+final head. A second agent was then given the builder's test-by-test
+reasons and told to refute them. It read every test in the tuner's spec
+against the page and the engine, replayed the engine over seeds of its
+own generator and of the page's own, and ran six groups of the tests
+repeatedly in a browser: the first screen across the seasons, the dots,
+Pause and Run, the metric read-outs, reduced motion and the replay. It
+could not break the finding. What the builder, the readers and the
+second agent noticed and left is codebase-issues #413.
+
+**Where it stands.** The two questions on his board are unchanged and
+neither holds anything: the six quiz explanations of section 69, and
+whether the Duct Static quiz's keyed choice should give his reasons for
+a gentle loop where it gives the loop's speed. The clean-up goes on
+under the standing go-ahead with the triage's remaining rows.
