@@ -298,7 +298,10 @@ keywords: rtu tcp baud rs485 master slave function code holding register poll
                 <li><strong><code>0x02</code> Illegal Data Address.</strong> The function
                     code is fine; the address is outside the device's documented range. A
                     vendor manual that documents holding registers 0–127 and a client asking
-                    for register 200 produces this.</li>
+                    for register 200 produces this. Usually the cause is an off-by-one (the
+                    5-digit <code>40001</code> of a manual against the zero-based 0 on the
+                    wire, which <a href="/education/modbus-decoding.html">Modbus Decoding</a>
+                    walks through) or a register the device doesn't have.</li>
                 <li><strong><code>0x03</code> Illegal Data Value.</strong> Address is fine,
                     the value being written is not. Writing 200 to a 0&ndash;100 % setpoint
                     register is the canonical example.</li>
