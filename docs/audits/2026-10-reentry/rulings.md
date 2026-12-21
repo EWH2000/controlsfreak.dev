@@ -6424,3 +6424,94 @@ neither holds anything: the six quiz explanations of section 69, and
 whether the Duct Static quiz's keyed choice should give his reasons for
 a gentle loop where it gives the loop's speed. The clean-up goes on
 under the standing go-ahead with the triage's remaining rows.
+
+## 77. His answers of Dec 21: the panel-notes paragraph, the six quiz answers and the Duct Static answer *(2026-12-21)*
+
+In the afternoon the owner answered the assistant's offer on the
+panel-notes idea of section 75 and both questions on his board. His
+words: "I think the unit identification lesson is a great place for that
+paragraph about panel hieroglyphics. As for PID parameter trust. You are
+correct this is the first formal test of parameters from the tuner." Two
+sentences are left out here. The message goes on: "I've also used the
+tuner a couple of times less formally just testing which direction my
+tuning needs to move in. I also agree with your leans for both board
+questions. Keep the 6 and state the reasons."
+
+**The two questions.** The board had asked whether any of six quiz
+explanations that state something no lesson states looked wrong to him,
+with the lean "all six stay. With your word behind them, each lesson can
+gain a sentence so the quiz has a source." It had also asked whether one
+Duct Static quiz answer should give his reasons for a gentle static loop
+in place of the loop's speed, with the lean
+"yes, reword the answer; the question stays right either way."
+
+**How the assistant reads it, which is not his ruling.** The first
+sentence is his yes to writing the paragraph. "Keep the 6" answers the
+first board question and "state the reasons" the second. On the tuner
+nothing changes: it is still one formal test, and no page says its
+presets are proven in the field.
+
+**What was built (PR #775, 3.99.22).**
+
+- The paragraph is the last one of "When the Paper Lies" in
+  `education/air-unit-identification.html`. Its facts are the five of
+  his words in section 75: the inside of the door is the first place to
+  look for an earlier technician's notes; formal information outranks
+  them when it exists; with nothing else to go on they earn a good deal
+  of trust; the main way they go wrong is an upgrade after which nobody
+  crossed out or changed the old note; and a note is judged by what the
+  reader already knows.
+- `ds-loop-speed` in the Duct Static quiz: the keyed choice now reads
+  "Fast — go gently: a brief dip rarely hurts, and hard gain may fight
+  the box loops." The explanation gives both reasons in the lesson's
+  words, with the case where the box loops are coupled or there are no
+  boxes. The prompt's second half now asks how the loop should be tuned.
+  The question's id, its choice ids, the key's place among them and the
+  other three choices are as they were.
+- Four lessons gained one or two sentences each, saying what the quiz
+  explanation says: Controller Wiring (a binary input is built sinking
+  or sourcing), VFDs (the drive's switching is the steady whine from a
+  motor on a drive, "typically 2–16 kHz"), Equipment Staging (many
+  chillers post their best kW/ton below full load) and Modbus Basics
+  (the usual cause of an Illegal Data Address, with a link to the
+  section of Modbus Decoding that teaches the off-by-one).
+- The air-bound coil and the condensing boiler gained no lesson
+  sentence. The builder found no lesson with a natural place for either,
+  so those two answers rest on his word. The condensing-boiler
+  explanation gained a metric twin for its range, "(52–55 °C)", which
+  content-audit #118 had listed as missing. None of the six questions
+  changed otherwise.
+
+**Mine, not his.** The clause in the paragraph that names kinds of note
+(an address, which network port or trunk serves which part of the
+building, a date), and making no drawing. The clause that ties the
+paragraph to the lesson's own question:
+"When the question is what this equipment is and what serves what". The
+word "outranks" for his "go for that first". Cutting the last sentence
+of `ds-loop-speed`'s old explanation ("High gain on a fast loop is how
+you get a fan whose speed hunts up and down."): the builder found no
+lesson sentence that carries it as written, and the sentence was the
+assistant's wording, not his. Leaving the direction of sinking and
+sourcing out of the Controller Wiring sentence. Leaving two of the six
+without a lesson sentence. Four search keywords on the Unit
+Identification page. And leaving two sentences of his message out of
+this file.
+
+**How it was read.** One builder made the change, and two readers who
+had not seen its brief read it blind, one on facts and one as a reader.
+The facts reader returned clean. The other asked for one change: the
+paragraph had made the panel door the first place to look for the
+lesson's own question, what the equipment is and what serves what, which
+is more than he said and reads against the lesson's opening advice. The
+sentence now makes the door the first place to look for an earlier
+technician's paper, in the reader's words. Notes of both readers were
+taken in their words: "network port or trunk", since the page uses trunk
+for ductwork elsewhere; "more gently" in the quiz explanation, as its
+lesson has it; "carrier-frequency setting"; and the Modbus sentence
+restated as that page states it further down, with its link landing on
+the section of Modbus Decoding that teaches the off-by-one. A third
+reader then read the final text whole and returned clean. What the
+builder and the readers noticed and left is content-audit #119.
+
+**Where it stands.** His board holds no question. The clean-up goes on
+under the standing go-ahead with the triage's remaining rows.

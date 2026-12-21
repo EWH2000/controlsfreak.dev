@@ -4067,6 +4067,9 @@ before the rework as after it.
   *(2026-12-21, PR #758: the link's label now says what that section
   carries, a binary input's return to COM. The explanation's sourcing
   and sinking are still on no page (#118).)*
+  *(2026-12-21, PR #775: the Controller Wiring lesson now says a binary
+  input is built sinking or sourcing, at the end of its paragraph on
+  binary inputs. It does not say which kind is which (#119).)*
 - `metering-devices-txv-eev`, `eev-out-of-authority`. The explanation
   puts a wide-open valve with high superheat down to "reasons upstream
   of the valve — undercharge, a restriction, a mis-measured load, or a
@@ -4085,6 +4088,9 @@ before the rework as after it.
   carry the off-by-one itself (`modbus-decoding.html`: "The off-by-one
   is real"); what no lesson carries is "most often". The ranking says
   more than the lessons.
+  *(2026-12-21, PR #775: `modbus-basics.html` now says of 0x02 that
+  "Usually the cause is an off-by-one", so the grep above now finds
+  it.)*
 - `modbus-decoding`, `exception-illegal-address` and
   `fc03-vs-fc04-poll`. The `exception-illegal-address` explanation
   says "The most common cause on a freshly-integrated device is
@@ -4097,6 +4103,8 @@ before the rework as after it.
   the lessons, and "above" points at another question by
   position, which the quiz's Random order (`['random', 'Random']` in
   `html/scripts/quiz-engine.js`) can put after this one.
+  *(2026-12-21, PR #775: `modbus-basics.html` now names the off-by-one
+  as the usual cause of 0x02, so the grep above now finds it.)*
 - `pump-control`, `local-dp-hides-starvation` and
   `remote-dp-placement`. The `local-dp-hides-starvation` explanation
   puts the remote "DP sensor wired across supply and return beyond the
@@ -4130,6 +4138,8 @@ before the rework as after it.
   *(2026-12-21, PR #758: the link's label is now scoped to what the page
   carries: how many to run, and which ones. The explanation is
   unchanged, and its part-load sentence is still on no page (#118).)*
+  *(2026-12-21, PR #775: the Equipment Staging lesson now carries the
+  part-load sentence.)*
 - `superheat-subcooling`, `metering-holds-superheat`. The explanation
   ends "Page 3 of the chapter opens up that mechanism."
   `superheat-subcooling.html` makes the same pointer as a link,
@@ -4150,6 +4160,8 @@ before the rework as after it.
   *(2026-12-21, PR #758: the link now goes to the lesson's section on
   what a VFD is, and is labelled for it. The explanation is unchanged;
   the whine and its range are still on no page (#118).)*
+  *(2026-12-21, PR #775: the VFDs lesson now names the whine and gives
+  the range, in the section the question links to.)*
 - `temperature-sensors`, `open-reading-localize`. The explanation adds
   that "loose terminations and damaged splices fail far more often
   than elements do". `temperature-sensors.html` gives the split
@@ -4169,6 +4181,10 @@ before the rework as after it.
   *(2026-12-21, PR #758: the link is dropped, since no lesson has a
   passage on air binding. The explanation is unchanged and still rests
   on no page (#118).)*
+  *(2026-12-21, PR #775: the builder looked for a lesson passage on a
+  coil that gets no flow and found none, so no sentence was added and
+  the question still has no link. The owner was shown the answer and
+  kept it, so it rests on his word.)*
 - `troubleshooting`, `high-subcooling-overcharge`. The explanation
   reads high subcooling with high head pressure as overcharge "or a
   restriction/airflow problem on the condenser that keeps it from
@@ -4583,6 +4599,8 @@ files only. They saw these and changed none of them.
   page carries, and the explanation still goes past it.
 - **`sequencing-scenarios`, `hw-reset-condensing-boiler`.** The
   explanation's temperature range has no metric twin.
+  *(2026-12-21, PR #775: the explanation's range now carries
+  "(52–55 °C)". The metric guard cannot see that parenthetical (#119).)*
 - **Six explanations rest on no page of the site:** sourcing and sinking
   inputs (`sourcing-sinking-input`); a drive's carrier whine and its
   range (`vfd-carrier-whine`); air binding at a high point and the
@@ -4592,5 +4610,84 @@ files only. They saw these and changed none of them.
   (`hw-reset-condensing-boiler`). Rulings §46 wants a drill's answer to
   rest on a page sentence or the owner's words. Put to the owner on the
   board, 2026-12-21: do any look wrong to him.
+  *(2026-12-21, PR #775: the owner answered: all six stay. Four now rest
+  on a lesson sentence as well: Controller Wiring for sourcing and
+  sinking, VFDs for the carrier whine, Equipment Staging for a chiller's
+  best efficiency below full load, and Modbus Basics for the usual cause
+  of exception 02. For the air-bound coil and the condensing boiler the
+  builder found no lesson with a natural place, and those two rest on
+  his word.)*
+
+Open, each LOW.
+
+### 119. Notes from the build and the blind reviews of PR #775, collected *(flagged 2026-12-21; each LOW)*
+
+Collected from the builder's and the readers' notes on PR #775, which
+built the owner's three answers of that day (rulings section 77). They
+saw these and changed none of them.
+
+- **`field-wiring-sensors`, `sourcing-sinking-input`: which kind is
+  which.** The explanation says a sinking input "expects the field
+  device to pull the terminal toward the common/0 V rail" and a sourcing
+  input expects it pulled toward the supply. The builder notes that this
+  is the reverse of one common convention, and for that reason left the
+  direction out of the new lesson sentence. The owner was shown the
+  keyed choice on his board, not these definitions. Nobody checked the
+  definitions against a standard in this change; that check comes before
+  any rewording.
+- **`coil-selection.html`:
+  "a 180/150 spread a condensing boiler is perfectly happy to run".**
+  The builder notes that a 150 °F return is above the range
+  `hw-reset-condensing-boiler` gives for condensing, so at that spread
+  the boiler would not condense, and "perfectly happy" reads as approval
+  of what that question warns against.
+- **`vfds.html`: the block diagram's footnote.** It reads
+  "the inverter's switching frequency is the part you control". The new
+  sentence beside it makes the switching the carrier that sets the
+  whine's pitch and does not follow motor speed, so a reader may take
+  the footnote to mean the carrier sets speed. What a controller chooses
+  is the output frequency. The builder and the first reader noted it; it
+  is text inside the drawing.
+- **`vfds.html`: "From a controls perspective none of that matters."**
+  That sentence now also takes in the new whine sentence, whose
+  carrier-frequency setting is itself a drive parameter. Two readers
+  noted it and left it, since the new sentence ends "and it's normal".
+- **`controller-wiring.html`: the binary-input paragraph.**
+  "Land one leg on the BI and the other on COM and you're done" reads a
+  little too sure beside the new sentence (the builder). The new
+  sentence does not say on which kind of contact a mismatch bites (the
+  first reader), and "it is built sinking or sourcing" sits in slight
+  tension with "Many inputs are jumper- or config-selectable" after it
+  (the last reader).
+- **`equipment-staging.html`: the chiller sentence.** It uses kW/ton,
+  which the lesson defines nowhere, and it is about how many machines to
+  run while sitting in the section on which ones; it says so itself.
+  "The widget below runs the plant forward" now follows a chiller
+  sentence, so "the plant" is unclear for a moment. The builder and two
+  readers noted these.
+- **The metric guard and "low-130s °F (52–55 °C)".** The parenthetical
+  pattern in `tests/metric-spans.js` needs a numeral directly before the
+  °F, so the new twin in `hw-reset-condensing-boiler` has no gate on it.
+  The builder and two readers each worked the conversion by hand and
+  agree with it and with the same question's "~130°F / ~54 °C".
+- **`duct-static-control`, `ds-loop-speed`: the shape of the keyed
+  choice.** It is the longest of its four by a little, and the only one
+  that gives two reasons and hedges them;
+  `tests/quiz-choice-length.spec.js` passes. The builder notes that the
+  conclusion of the wrong choice that begins "Slow"
+  ("it can carry aggressive gain") is true where the box loops are
+  coupled or there are no boxes; the choice stays wrong on "Slow". The
+  last reader notes that "more gently" has nothing inside the quiz to
+  compare with; the words are the lesson's.
+- **`air-unit-identification.html`: the new paragraph.** "an address"
+  has meant a physical location earlier on the page; "network port"
+  beside it probably settles the sense.
+  "at the panel hieroglyphics written there" reads a little stiffly.
+  "Formal information outranks them" sits in a section that has just
+  shown formal paper to be wrong. The readers noted each and proposed no
+  required change.
+- **`modbus-basics.html`.** The page now says twice that 40001 in a
+  manual is holding register 0 on the wire: in the exception list and in
+  its closing section. The last reader found that acceptable.
 
 Open, each LOW.

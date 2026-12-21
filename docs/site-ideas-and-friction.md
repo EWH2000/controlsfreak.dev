@@ -2605,7 +2605,7 @@ names optimal start in `education/timers-and-delays.html` and its quiz.
 
 [future: an optimal start lesson]
 
-### Panel hieroglyphics — a paragraph in a lesson *(idea, owner 2026-12-21; not built)*
+### Panel hieroglyphics — a paragraph in a lesson *(shipped 2026-12-21)*
 
 From a job, while a loop settled, he wrote: "While standing here waiting
 for the last few degrees. I noticed something else for the idea bank.
@@ -2633,7 +2633,19 @@ Commissioning and the Surviving Your First Months drill are the other
 candidates. Also the assistant's, not his: a drawing for it would be a
 made-up panel door.
 
-[future: a paragraph on a previous tech's panel notes]
+**Shipped 2026-12-21 (PR #775).** Later the same day he wrote: "I think
+the unit identification lesson is a great place for that paragraph about
+panel hieroglyphics." The paragraph is now the last one of
+"When the Paper Lies" in `education/air-unit-identification.html`. Its
+facts are the five listed above. The paragraph above this one describes
+the idea as it stood before that. Two clauses in the lesson's paragraph
+are the assistant's and not his: the one that ties it to the lesson's
+question
+("When the question is what this equipment is and what serves what"),
+and the kinds of note it names (an address, which network port or trunk
+serves which part of the building, a date). No drawing was made.
+
+[future: a paragraph on a previous tech's panel notes] *(shipped 2026-12-21)*
 
 ### PID tuner — live process visualization + tune-it-blind spoiler *(shipped 2026-06-08)*
 *The interactive home hero sells a live loop, then links to the tuner —
