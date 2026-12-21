@@ -2160,7 +2160,7 @@ async function hatchInk(page, svgSel, ids) {
                 const wash = paint(q('rect.nfi-wash'), 'fill', paint(box, 'fill', back));
                 const cls = box.getAttribute('class');
                 const kind = /^UH-/.test(id) ? 'a heater' : /^RTU-/.test(id) ? 'a rooftop unit' : /^AHU?-/.test(id) ? 'an air handler'
-                    : cls === 'nfi-room' ? 'a room' : 'equipment';
+                    : /^B-\d/.test(id) ? 'a basement panel' : cls === 'nfi-room' ? 'a room' : 'equipment';
                 const pr = q('rect.nfi-pat-off').getBoundingClientRect();
                 return {
                     id, kind,
@@ -6455,9 +6455,8 @@ test.describe('find a fault: the page, against its engine', () => {
         // The kinds: a room on a floor and in the depot, a rooftop unit
         // (the fill an air handler has too; an air handler is never
         // offline: the building's engine keeps the IP ring healthy, and
-        // Level 4's keeps the bank online) and a hall heater. A basement
-        // panel can be offline and is not measured here: its fill is the
-        // rooftop unit's, so the painted figure is the same.
+        // Level 4's keeps the bank online), a basement panel and a hall
+        // heater.
         const failures = [];
         let measured = 0;
         const hold = (where, rows) => {
@@ -6494,12 +6493,20 @@ test.describe('find a fault: the page, against its engine', () => {
                 hold(`${theme} ${width} the roof`, await hatchInk(page, '#nfi-lvl-svg', units)).forEach((k) => kinds.add(k));
                 await show(page, m, 'ALL');
                 hold(`${theme} ${width} All floors, the roof`, await hatchInk(page, '#nfi-all-svg', units)).forEach((k) => kinds.add(k));
+                // Level 2, a shift whose first call has both basement panels offline
+                await pressNew(page, m, 9);
+                const panels = offlineOf(NI.view(m.shift)).filter((id) => LEVEL_OF[id] === 'B');
+                expect([...panels].sort(), 'seed 9 opens with both basement panels offline').toEqual(['B-1', 'B-2']);
+                await show(page, m, 'B');
+                hold(`${theme} ${width} the basement`, await hatchInk(page, '#nfi-lvl-svg', panels)).forEach((k) => kinds.add(k));
+                await show(page, m, 'ALL');
+                hold(`${theme} ${width} All floors, the basement`, await hatchInk(page, '#nfi-all-svg', panels)).forEach((k) => kinds.add(k));
                 expect(errors).toEqual([]);
                 // Level 4's opening call: rooms and the three heaters
                 const d = await openDepot(page, { theme, width });
                 await expect(page.locator('#nfi-wait')).toBeHidden();
                 hold(`${theme} ${width} the depot`, await hatchInk(page, '#nfi-depot-svg', offlineOf(plain(NT.view(d.shift))))).forEach((k) => kinds.add(k));
-                expect([...kinds].sort(), `${theme} ${width}: every kind of box was measured`).toEqual(['a heater', 'a rooftop unit', 'a room']);
+                expect([...kinds].sort(), `${theme} ${width}: every kind of box was measured`).toEqual(['a basement panel', 'a heater', 'a rooftop unit', 'a room']);
                 expect(d.errors).toEqual([]);
             }
         }
