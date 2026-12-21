@@ -202,7 +202,7 @@ keywords: mstp ms/tp token ring max master max info frames baud termination eol 
                         <tr>
                             <td>One device never appears, everything else fine</td>
                             <td>Ring / addressing</td>
-                            <td>MAC above the trunk&rsquo;s <code>Max_Master</code>; wrong baud on that device.</td>
+                            <td>MAC above the trunk&rsquo;s <code>Max_Master</code>; wrong baud on that device; a comm card that has failed quietly — a controller can have power and still be offline on its own.</td>
                         </tr>
                         <tr>
                             <td>Two devices take turns flickering offline</td>
@@ -227,7 +227,7 @@ keywords: mstp ms/tp token ring max master max info frames baud termination eol 
                         <tr>
                             <td>Whole trunk dead or garbage</td>
                             <td>Electrical</td>
-                            <td>Polarity swap introduced mid-trunk; no termination at all; a dead short from a pinched jacket; missing bias leaving the pair floating.</td>
+                            <td>Polarity swap introduced mid-trunk, so every device past it sees the pair reversed; no termination at all; a dead short from a pinched jacket; missing bias leaving the pair floating.</td>
                         </tr>
                     </tbody>
                 </table>
