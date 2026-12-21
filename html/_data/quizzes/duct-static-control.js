@@ -73,14 +73,14 @@ module.exports = [
     {
         type: 'mcq',
         id: 'ds-loop-speed',
-        prompt: 'Compared with the zone temperature loops out at the VAV boxes, how quick is the duct-static loop — and what does that mean for its tuning?',
+        prompt: 'Compared with the zone temperature loops out at the VAV boxes, how quick is the duct-static loop — and how should it be tuned?',
         choices: [
             { id: 'a', text: 'Slow — duct pressure takes minutes to settle, so it can carry aggressive gain.' },
             { id: 'b', text: 'About as quick as a zone loop, so the same tuning carries straight over.' },
-            { id: 'c', text: 'Fast — static answers a speed change in seconds, so it wants gentle gain.', correct: true },
+            { id: 'c', text: 'Fast — go gently: a brief dip rarely hurts, and hard gain may fight the box loops.', correct: true },
             { id: 'd', text: 'Fast — so it needs high gain to keep up with thirty boxes moving at once.' }
         ],
-        explain: 'Zone loops think in minutes: a room warms slowly and the world catches up. Duct pressure answers the fan in seconds: touch the speed reference and the sensor feels it almost immediately. High gain on a fast loop is how you get a fan whose speed hunts up and down.',
+        explain: 'Zone loops think in minutes: a room warms slowly and the world catches up. Duct pressure answers the fan in seconds: touch the speed reference and the sensor feels it almost immediately. A static loop should be tuned gently, for reasons beyond the loop math. The first is what a miss costs: if duct static drops for a second it is not ideal, but it is not generally a problem. The second is the VAV boxes downstream, which may run loops of their own, decoupled from the fan\'s, that a static loop tuned hard can end up fighting. Where the box loops are coupled to the fan\'s, or there are no boxes, the static loop can be tuned as aggressively as the discharge-air valve loop on the same unit.',
         learnMore: { href: '/education/duct-static-control.html#the-loop', label: 'Duct Static Control — One Sensor, Two-Thirds Down the Duct' },
         tags: ['forced-air', 'duct-static']
     },
