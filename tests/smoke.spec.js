@@ -3834,6 +3834,36 @@ test('coil-freeze-risk — metric first paint rewrites inputs and the formula cl
     expect(errors, 'coil-freeze-risk metric behavioral should log no errors').toEqual([]);
 });
 
+// content-audit #105. The hint for a blank setpoint writes the field's
+// starting figure out in both units ("this tool starts at … °F (… °C)"),
+// and the field carries that figure as its value. Both are read from the
+// built page, in each unit system, so changing one without the other fails.
+test('coil-freeze-risk — the blank-setpoint hint gives the setpoint field\'s own starting figure (content-audit #105)', async ({ page }) => {
+    const errors = watchErrors(page);
+    const num = (t) => Number(t.replace('−', '-'));
+    const hint = async () => {
+        await page.fill('#cfr-sp', '');
+        await expect(page.locator('#cfr-callout')).toBeVisible();
+        const text = await page.locator('#cfr-callout').textContent();
+        const m = /starts at (\S+) °F \((\S+) °C\)/.exec(text);
+        expect(m, 'the hint gives the setpoint in °F and °C: ' + text).not.toBeNull();
+        return { f: num(m[1]), c: num(m[2]) };
+    };
+
+    await page.goto('/tools/coil-freeze-risk.html');
+    const us = num(await page.locator('#cfr-sp').inputValue());
+    expect(Number.isFinite(us), 'sanity: the field starts with a figure').toBe(true);
+    expect((await hint()).f, 'the hint\'s °F figure is the field\'s US value').toBe(us);
+
+    await page.addInitScript(() => localStorage.setItem('cf_units', 'metric'));
+    await page.goto('/tools/coil-freeze-risk.html');
+    const metric = num(await page.locator('#cfr-sp').inputValue());
+    expect(Number.isFinite(metric), 'sanity: the field starts with a figure').toBe(true);
+    expect((await hint()).c, 'the hint\'s °C figure is the field\'s metric value').toBe(metric);
+
+    expect(errors, 'coil-freeze-risk setpoint hint should log no errors').toEqual([]);
+});
+
 test('minimum-outdoor-air — presets seed rates, Ez divides, %OA verdicts, hand-edits flip to Custom', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/tools/minimum-outdoor-air.html');
