@@ -1187,7 +1187,6 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         let pausedAtStart = reduced;              // the reduced-motion note until Run is pressed
         let hiddenTab = document.hidden === true;
         let offScreen = 'IntersectionObserver' in window;   // held until the observer reports
-        let dayPanelVisible = false;              // #pid-day on screen (its own observer)
         let raf = 0, lastTs = null, acc = 0, textCount = 0;
         let fanAngle = 0, flowWritten = null;
 
@@ -1538,9 +1537,20 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 mode: day.mode, band: DAY_FIELD_BAND[key], dt: day.dt, K_OCC: day.K_OCC, K_UNOCC: day.K_UNOCC,
             });
             daySamples = 0; sinceK = 0; reportMinute = -1; dayTicks.length = 0;
-            daySeen = !('IntersectionObserver' in window) || dayPanelVisible;
+            daySeen = !('IntersectionObserver' in window) || dayPanelOnScreen();
             day.runUp(day.K_OCC - DAY_LAND, s => dayRecord(s, true));
             loop = day.current();
+        }
+        // #pid-day on screen now, measured at the call. The panel's observer
+        // reports after the next frame, so just after a scroll its last
+        // report can still hold the panel's old place (codebase-issues
+        // #385). A hidden panel (the day just turned on from Off) is not on
+        // screen.
+        function dayPanelOnScreen() {
+            const el = $('pid-day');
+            if (el.hidden) return false;
+            const r = el.getBoundingClientRect();
+            return r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
         }
         const daySwing = () => { const v = parseInt($('pid-day-select').value, 10); return DAY_SWINGS.indexOf(v) >= 0 ? v : DAY_SWINGS[0]; };
         // "The day starts at building time 06:48; the air handler starts at
@@ -2505,8 +2515,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             // The day's panel: the run holds at the landing until it has
             // been on screen once since the day was turned on.
             new IntersectionObserver(entries => {
-                dayPanelVisible = entries[entries.length - 1].isIntersecting;
-                if (dayPanelVisible && dayOn && !daySeen) {
+                if (entries[entries.length - 1].isIntersecting && dayOn && !daySeen) {
                     daySeen = true;
                     applyRunState();
                 }

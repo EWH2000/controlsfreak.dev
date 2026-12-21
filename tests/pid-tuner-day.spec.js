@@ -470,6 +470,42 @@ test('after an equipment change with the day on, the run holds at the landing un
     await ctx.close();
 });
 
+// Whether the panel has been seen is decided, when the day starts again,
+// from where the panel is at that moment and not from the observer's last
+// report, which comes a frame later (codebase-issues #385). So a change made
+// in the same task as the scroll that took the panel off screen holds at the
+// landing, as one made a frame later does.
+test('a day started again in the same task as the scroll that hid the panel holds at the landing (phone)', async ({ browser, baseURL }) => {
+    const ctx = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    await open(page);
+    await dayOn(page);
+    await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'running');
+    await panelReported(page);
+    const at = await page.evaluate(() => {
+        const panel = document.getElementById('pid-day');
+        window.scrollBy({ top: panel.getBoundingClientRect().bottom + 10, behavior: 'instant' });
+        const sel = document.getElementById('pid-proc');
+        sel.value = 'fast';
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        return {
+            run: document.getElementById('pid-sim').getAttribute('data-run'),
+            panelBottom: panel.getBoundingClientRect().bottom,
+            simBottom: document.getElementById('pid-sim').getBoundingClientRect().bottom,
+        };
+    });
+    expect(at.panelBottom, 'the panel is above the screen').toBeLessThan(0);
+    expect(at.simBottom, 'the simulator is still on screen').toBeGreaterThan(0);
+    expect(at.run, 'held at once').toBe('held');
+    await expect(page.locator('#pid-now-time')).toHaveText('Building time 06:58:00');
+    await page.clock.runFor(3000);
+    await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'held');
+    await expect(page.locator('#pid-now-time')).toHaveText('Building time 06:58:00');
+    await page.locator('#pid-day').scrollIntoViewIfNeeded();
+    await expect(page.locator('#pid-sim')).toHaveAttribute('data-run', 'running');
+    await ctx.close();
+});
+
 test('a season change that turns the day off while the run was held starts the loop again', async ({ browser, baseURL }) => {
     const ctx = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 } });
     const page = await ctx.newPage();
