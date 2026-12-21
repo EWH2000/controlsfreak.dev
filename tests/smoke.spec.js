@@ -595,7 +595,10 @@ test('bacnet vendor ids — FAQPage JSON-LD emits and every block parses', async
 // renders it (the quiz engine paints choices and explanation separately), so
 // this reads the built JSON-LD the way a crawler would. Node-side, no
 // browser — the same _site read the sitemap-drift test at the top does.
-test('practice FAQPage answers join the explanation exactly once (#254)', () => {
+// #338: the same function used to prepend a True/False verdict to a tf
+// explanation that already opens with it, publishing "False. False. …";
+// such an explanation is now published alone, and this checks it is.
+test('practice FAQPage answers join the explanation exactly once (#254, #338)', () => {
     const fs = require('fs');
     const path = require('path');
     const bankDir = path.join(__dirname, '..', 'html', '_data', 'quizzes');
@@ -619,6 +622,7 @@ test('practice FAQPage answers join the explanation exactly once (#254)', () => 
     expect(banks.length, 'there should be quiz banks to sweep').toBeGreaterThan(0);
 
     let terminalAnswers = 0;
+    let verdictOpened = 0;
     for (const file of banks) {
         const slug = file.replace(/\.js$/, '');
         const bank = require(path.join(bankDir, file));
@@ -634,6 +638,14 @@ test('practice FAQPage answers join the explanation exactly once (#254)', () => 
             else answer = strip(((q.choices || []).find((c) => c.correct) || {}).text);
             if (!answer || !strip(q.explain)) return;
             const text = faq.mainEntity[i].acceptedAnswer.text;
+            // #338: the explanation opens with its own verdict as a whole
+            // word ("False.", "False —", "True,"; not "Falsely"), so the
+            // published text is the explanation and nothing in front of it.
+            if (q.type === 'tf' && new RegExp('^' + answer + "(?![\\w'’-])").test(strip(q.explain))) {
+                verdictOpened++;
+                expect(text, `${slug}/${q.id}: the verdict should be said once (#338)`).toBe(strip(q.explain));
+                return;
+            }
             expect(text.startsWith(answer), `${slug}/${q.id}: answer should open the answer text`).toBe(true);
             // What follows the answer IS the contract: a bare space when the
             // answer brought its own terminal mark, ". " when it did not.
@@ -648,6 +660,7 @@ test('practice FAQPage answers join the explanation exactly once (#254)', () => 
     // Anti-vacuity: the branch the fix added has to be one shipped content
     // actually reaches, or this test passes without measuring anything.
     expect(terminalAnswers, 'some shipped answers should end in terminal punctuation').toBeGreaterThan(0);
+    expect(verdictOpened, 'some shipped tf explanations should open with their verdict (#338)').toBeGreaterThan(0);
 });
 
 // #406: the question, answer and term-description text in FAQPage and
