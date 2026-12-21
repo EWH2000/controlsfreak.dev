@@ -2024,7 +2024,11 @@ async function depotInk(page) {
         const stroke = (el, name, grounds) => grounds.forEach((gr) => marks.push({ what: name + ' on ' + gr[0], kind: name, ratio: ratio(paint(el, 'stroke', gr[1]), gr[1]) }));
         const both = [['the floor', floor], ['the bay', bay]];
         const first = (sel, name, grounds) => { const el = one(sel); if (el) stroke(el, name, grounds); };
-        // each stroke of the wire on the floor, the bay and its own border
+        // each stroke of the wire on the floor, the bay and its own border.
+        // Not measured: a stroke against a hatch line, or against a tinted
+        // box (an offline box's wash over its fill), where the wire runs
+        // over an offline box. The stroke's border lies between them;
+        // codebase-issues #362 records those pairs.
         const onBorder = (sel, name) => {
             const el = one(sel);
             if (el) stroke(el, name, both.concat([['its border', paint(el.previousElementSibling, 'stroke', floor)]]));
