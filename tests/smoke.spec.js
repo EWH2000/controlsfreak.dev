@@ -78,7 +78,7 @@ test('404 page noindexes, has no canonical, and lists key sections', async ({ pa
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
     expect(await page.locator('link[rel="canonical"]').count()).toBe(0);
     await expect(page.locator('main h1')).toContainText('Page not found');
-    // Sanity-check the four key recovery links are present and resolve.
+    // Sanity-check that these key recovery links are present.
     for (const href of ['/', '/tools/', '/simulators/', '/education/', '/contact.html']) {
         await expect(page.locator(`main a[href="${href}"]`)).toBeVisible();
     }
