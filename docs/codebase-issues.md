@@ -14261,7 +14261,7 @@ machinery it pins lives in `ddcw-session.js`, which has its own
 header — listing it here would re-create the drift this entry is
 about, one file over.
 
-### 293. The blown-fuse flash cancels itself — `refresh()` wipes the class the drift tick then never restores *(noticed 2026-08-11, the #289 lane — cosmetic, log-don't-fix)*
+### 293. The blown-fuse flash cancels itself — `refresh()` wipes the class the drift tick then never restores *(noticed 2026-08-11, the #289 lane — cosmetic, log-don't-fix)* *(resolved 2026-12-20 · PR #754)*
 
 `fireBlownFuse` (`controller-wiring.html:983`) adds `cw-fuse-flash`
 and removes it on a 1600 ms timer, driving a 1.5 s red-glow keyframe
@@ -14293,6 +14293,12 @@ frame of one. Fix shape, when it's worth it: swap `:919`'s
 stops clobbering unrelated state, or re-arm from the `blown` state
 rather than the edge. Left unfixed deliberately — noticed in passing
 during #289, and the house rule is log-don't-fix.
+
+**Resolved 2026-12-20 (PR #754).** `refresh()` now sets the fuse lamp's
+two states with `classList.toggle`, so a repaint leaves `cw-fuse-flash`
+for its own timer. `tests/controller-wiring.spec.js` is new: on
+Playwright's clock it lands one drift tick inside the flash and holds
+the flash to its own timer.
 
 ### 294. The fullscreen cockpit fades in over ~1s — a settle trap for every capture and computed-style measurement *(noticed 2026-08-11, the #266 lane — measurement trap, LOW)*
 
@@ -17719,6 +17725,12 @@ Open, LOW.
   engine's data tables sit off the 4-space grid. An error for a
   level passed as a string prints it without quotes.
   *(The data tables' indentation: fixed 2026-12-20, PR #748.)*
+  *(2026-12-20, PR #754. Focus: a band that loses the focus to nowhere
+  while it is not drawn is now held, and the layout change gives it
+  back. Two cases are left, where the control itself is hidden in the
+  other layout: a device button going under 1100px, and `#nfi-tab-all`
+  going to 1100px or wider. The string level: it is now named in
+  quotes.)*
 
 Open, LOW.
 
@@ -18044,6 +18056,13 @@ Addressed (2026-12-11, PR #713).
   calls the list the supervisor's report of every controller, online or
   offline; on the page the list holds the offline ones with a count of
   the rest, and every address is on the plan.
+  *(2026-12-20, PR #754. The second press: on Level 4 the second or
+  later click of a double click on the stop bar, or of a double tap
+  there on a touch-emulated phone, is now ignored, so the stop's own
+  line stays; two presses from the keyboard, or two single clicks, still
+  repeat. The keyboard press under the busy flag: not checked in another
+  browser, because only Chromium is installed on the build box; still
+  open.)*
 - **Small things in the engine and its spec.** Test 5's title still says
   the never-events never happen; its header says what it does, which is
   count them over the calls it deals and require zero. Test 3 holds the
@@ -18060,6 +18079,9 @@ Addressed (2026-12-11, PR #713).
   has started, so a runner slower than that can fail a page that is
   right; it cannot pass one that is wrong. The splice cross's checks run
   at 1440 wide for four rooms and at phone widths for room 101 only.
+  *(2026-12-20, PR #754: `newShift` and `nextShift` in the trace engine
+  refuse a level that is not a number with their own error, and the
+  page's name handler reads through `doneOf`.)*
 
 Open, LOW.
 
@@ -18261,12 +18283,17 @@ The level (PR #713). The engine and the design:
 - **A free "nothing to add" answer still returns `from`, `stretch`
   and `to`.** Every hop of that run is already on the plan, and the
   page does not read them (the final code review's sweep).
+  *(2026-12-20, PR #754: kept. `tests/network-trace-engine.spec.js`
+  holds the three fields against the wire on every wire answer, the free
+  ones included; the engine's API note now says what the free answer
+  carries and why.)*
 - **The rule's "nearer the break along the wire" counts a well-hidden
   splice as a place.** Counting only places where the trunk shows, the
   controller a boss names is not the nearest on 11 of 8,438 name calls
   (the same review).
 - **An answer on a closed call has no `kind`.** The page turns the
   button off there.
+  *(Fixed 2026-12-20, PR #754: it carries `kind: null`.)*
 - **The engine header and the page disagree on one word.** The header
   says the call in play's stops are `moves.stops`; the page's
   `stopsOf` adds `moves.total`, which takes in the boss's price. The
@@ -18330,6 +18357,14 @@ The page:
   pressed.** At 1440 the stop button rose 125 px after a stop and 162
   more after a call to the boss (scroll anchoring; the final play
   review). Focus stays on it.
+  *(2026-12-20, the build of PR #754: looked at, and not fixed. On a
+  settled page a press moves the button down by the line it adds to the
+  fold above, and the browser's scroll anchoring makes up for that at
+  some scroll positions only. Rises of the size given here appeared only
+  when the measurement was taken while the site's smooth scroll was
+  still running. No page-local style stopped the move; a fix would
+  correct the scroll from script in the stop and boss handlers, which
+  wants its own design and review. Open, LOW.)*
 - **After a visit to Level 4 its two mark layers stay in the page**,
   inside the hidden depot view, with no box and out of the
   accessibility tree.
@@ -19253,6 +19288,11 @@ later engine pass can drop both, with a grep for consumers first.
 
 Open, LOW.
 
+*(2026-12-20, PR #753: the `_pidGeom` stamp and its comment are removed
+from `pid-chart.js`, after a grep of `html/` and `tests/` found no
+reader. `simulatePid`'s `u` / `uEff` are kept: what the engine returns
+was not changed. Open for those two only.)*
+
 ### 373. In the minute after a deploy, a request under the new `?v=` can be answered with the old file *(noticed 2026-12-16 on production after PR #725 deployed; LOW)* *(resolved 2026-12-20 · PR #743)*
 
 What was measured, on one deploy. PR #725 merged at about 20:06 UTC on
@@ -19372,6 +19412,16 @@ a profile of the fan on Too Hot reports only the gutter's liveness.
 does not rebuild the pool; either is a look to judge on the running
 page. Open, LOW.
 
+*(2026-12-20, the build of PR #753: reproduced on the running page, and
+not fixed. A margin on the band edges was tried on engine runs and does
+not remove the rebuilds: on a hunt that swings the output across its
+range, every swing still crosses both edges whatever the margin. Holding
+each band for a minimum time would remove them, but on a hunt it would
+skip the middle band, so the dots would stop following the output there;
+that changes what the page shows. The other fix shape, a density change
+that does not rebuild the pool, is in `flow-engine.js`, which every page
+loads. Open, LOW.)*
+
 ### 376. The tuner's hunt test polled a read-out the fan's swing is locked to, and its file's header said the noise is the same on every run *(noticed 2026-12-16 in the fix rounds of the tuner's second pass; fixed the same day, in that pass)*
 
 `tests/pid-tuner-live.spec.js`, *an unstable tuning hunts at Typical*:
@@ -19454,7 +19504,7 @@ has.
   an existing page behaves. `pid-engine.js` is loaded without `?v=`, so
   no cache busting rides on the number.
 
-### 378. The profiler's paused-tuner row reads about 46 fps where its own note expects the control's 60 *(noticed 2026-12-16 while profiling the tuner's second pass; LOW, older than that pass)*
+### 378. The profiler's paused-tuner row reads about 46 fps where its own note expects the control's 60 *(noticed 2026-12-16 while profiling the tuner's second pass; LOW, older than that pass)* *(resolved 2026-12-20 · PR #753)*
 
 `tests/perf-profile.mjs`, row `pid-tuner-paused`: the row's note says a
 paused tuner "should read like the control row". Measured twice on the
@@ -19482,7 +19532,17 @@ its CPU figure can (311 against the running row's 377 ms/s on `main`).
 with the scene scrolled off screen, to find where the frames go; then
 fix that cost or correct the row's note. Open, LOW.
 
-### 379. A test comment still quotes the tuner's Step-from-rest note as "for part of the climb" *(noticed 2026-12-17 while building the tuner's Summer / Winter switch; LOW, comment-only)*
+**Resolved 2026-12-20 (PR #753) by correcting the row's note.** The
+builder profiled the paused page with parts of it hidden. Hiding the
+gutter, or the whole simulator, brought the frame rate up to the
+control's; hiding any one part of the simulator, or scrolling the page,
+did not; main-thread cost stayed level with the control's. So the frames
+are lost while the gutter moves beside the simulator, in a headless
+browser drawing without a graphics card. The gutter is site-wide chrome,
+so the page was left alone. The note now gives those findings without
+figures and says to read what Pause saves from the CPU column.
+
+### 379. A test comment still quotes the tuner's Step-from-rest note as "for part of the climb" *(noticed 2026-12-17 while building the tuner's Summer / Winter switch; LOW, comment-only)* *(resolved 2026-12-20 · PR #753)*
 
 `tests/pid-engine.spec.js:1053`, in the test "a small change can
 overshoot more than the step from rest": the comment paraphrases the
@@ -19499,7 +19559,10 @@ Left alone in the season change because that change was asked to leave
 `pid-engine.spec.js` as it was. **Fix shape:** change "climb" to "way"
 in the line-1053 comment the next time that file is edited. Open, LOW.
 
-### 380. After a history visit the PID tuner's form fields can show values the page is not running *(noticed 2026-12-18 by a blind reviewer of the tuner's Summer / Winter switch; LOW, older than that change)*
+**Resolved 2026-12-20 (PR #753).** The comment now says
+"for part of the way", as the page's note does. Comment only.
+
+### 380. After a history visit the PID tuner's form fields can show values the page is not running *(noticed 2026-12-18 by a blind reviewer of the tuner's Summer / Winter switch; LOW, older than that change)* *(resolved 2026-12-20 · PR #753)*
 
 `simulators/pid-tuner.html`. Going back to the page in Chromium (the
 navigation type is `back_forward` and the page's scripts run again)
@@ -19535,6 +19598,18 @@ fields `autocomplete="off"` as well, so they always load with the
 page's defaults, or, once the browser has restored them, read them
 again and start the scene from what they hold (when that moment comes
 was not measured). Open, LOW.
+
+**Resolved 2026-12-20 (PR #753).** Every form field on the page now
+carries `autocomplete="off"`: Equipment, Parameter Style, Sensor noise,
+the three sliders and all four bump-test inputs joined the Season and
+Day selects, which already did. That is more fields than this entry
+named: the init script reads all four bump-test inputs, where the entry
+named only the output step. The history-visit test changes every field
+but the Day select before leaving and checks all twelve on their
+defaults after going back. One thing a visitor can notice: after a
+reload, or a Back visit that runs the page again, every field starts on
+the page's default; a browser that restored form fields before the
+page's script ran used to keep some of them.
 
 ### 381. The shared step-error formatter prints a negative with an ASCII hyphen *(noticed 2026-12-18 by a blind reviewer of the tuner's Summer / Winter switch; LOW, older than that change)*
 
@@ -19603,7 +19678,7 @@ page's. The question for the owner: what valve position holds a
 radiator room set back to 62 °F on a 20 °F night, against what it needs
 at 72 °F on that cold morning? Open, MEDIUM.
 
-### 384. On a phone narrower than about 390 px, pressing Fast-forward moves the tuner's day panel 28 px down *(noticed 2026-12-18 by the reader of the day's final head; LOW, the day's own)*
+### 384. On a phone narrower than about 390 px, pressing Fast-forward moves the tuner's day panel 28 px down *(noticed 2026-12-18 by the reader of the day's final head; LOW, the day's own)* *(resolved 2026-12-20 · PR #753)*
 
 `simulators/pid-tuner.html`: while a fast-forward started from a running
 loop is under way, `#pid-speed` reads "fast-forward: about a day a
@@ -19628,7 +19703,17 @@ fast-forward speed text no longer than the one it replaces (the Now
 line and the button already say fast-forward), and 360 × 800 added to
 the spec's "Fast-forward moves no box" check. Open, LOW.
 
-### 385. The tuner's day reads the panel's position from the observer's last report *(noticed 2026-12-18 on the day's first test run on GitHub; LOW, the day's own)*
+**Resolved 2026-12-20 (PR #753).** During a live fast-forward the text
+beside Pause now reads "about a day a minute", which is no longer than
+the "shown at N× real time" it replaces on any equipment with a day; the
+button and the Now line already say fast-forward. From Paused or under
+reduced motion it still reads "fast-forward". The
+"Fast-forward moves no box" check is a helper now, run in each run of
+the room test and in a new test at 360 × 800, which fails on the page as
+it was. The two buttons under the day trend still wrap on the narrowest
+phones; that is carried to #403.
+
+### 385. The tuner's day reads the panel's position from the observer's last report *(noticed 2026-12-18 on the day's first test run on GitHub; LOW, the day's own)* *(resolved 2026-12-20 · PR #753)*
 
 `simulators/pid-tuner.html`: whenever the day starts or starts again
 (`startScene()` with the day on: an Equipment pick, a Season change, a
@@ -19651,7 +19736,14 @@ of reading the flag, and keep the observer for the release. When the day
 is turned on from Off the panel is still hidden at that point, so a
 hidden panel has to count as not seen. Open, LOW.
 
-### 386. The tuner's hunt test failed once on GitHub, on a return the test says never happens *(noticed 2026-12-18 on the first test run of the day's pull request; LOW, a test's claim)*
+**Resolved 2026-12-20 (PR #753).** `startDay()` measures the panel's
+rectangle against the window when the day starts again, and a hidden
+panel counts as not seen. The observer is kept and only releases the
+hold. A new test starts the day again in the same task as the scroll
+that hid the panel and fails on the page as it was. The tests' waits for
+a fresh observer report were left in place.
+
+### 386. The tuner's hunt test failed once on GitHub, on a return the test says never happens *(noticed 2026-12-18 on the first test run of the day's pull request; LOW, a test's claim)* *(resolved 2026-12-20 · PR #753)*
 
 `tests/pid-tuner-live.spec.js`, *an unstable tuning hunts at Typical*:
 after Too Hot is pressed on a loop holding setpoint, the test asserts at
@@ -19670,7 +19762,15 @@ how often the fan's reading comes back inside the band for long enough
 to be reported before the hunt takes hold, then either bound the claim
 or start the polls after the first swing. Open, LOW.
 
-### 387. In the tuner's day notes a figure can break from its unit at a line end *(noticed 2026-12-18 by a reader of the day's final text; LOW, the tuner page's)*
+**Resolved 2026-12-20 (PR #753).** Engine runs of the test's own steps,
+by the builder and again by both readers with their own seeds, found a
+"Back inside" return on a few runs, each before the output first touched
+a limit and none at or after it. The test now makes its per-poll check
+from the first poll whose history shows the output at a limit, and its
+comment says why the earlier polls are not checked. The assertion was
+kept. What is left in that test's comment is in #403.
+
+### 387. In the tuner's day notes a figure can break from its unit at a line end *(noticed 2026-12-18 by a reader of the day's final text; LOW, the tuner page's)* *(resolved 2026-12-20 · PR #753)*
 
 `simulators/pid-tuner.html`: the unit spans in the "About the day" fold
 hold a plain space between figure and unit (`data-us="±1 °F"
@@ -19687,7 +19787,16 @@ Open, LOW.
 reader of #734 saw "0" end a line and "%" start the next at 390 px; the
 new "10 % to 30 %" is written the same way.)*
 
-### 388. A test comment says the tuner's summer loop is reflected about 125 °F *(noticed 2026-12-18 by a reader of the record; LOW, a comment)*
+**Resolved 2026-12-20 (PR #753).** A non-breaking space now sits between
+figure and unit in every unit span on the page (both values the units
+walker paints, and the fallback text) and in the percent figures of
+About the day. `units.js` paints a span from the parsed attribute, so
+the entity reaches the page as the character. A new test checks the
+markup and the painted spans in both unit systems. Not covered, and
+carried to #403: notes the page writes from script, a unit of two words,
+and percent figures outside About the day.
+
+### 388. A test comment says the tuner's summer loop is reflected about 125 °F *(noticed 2026-12-18 by a reader of the record; LOW, a comment)* *(resolved 2026-12-20 · PR #753)*
 
 `tests/pid-tuner-live.spec.js`, the comment that opens the season's
 tests: "in summer it is the engine's loop shown reflected about 125 °F".
@@ -19697,6 +19806,10 @@ so the reflection is about 62.5 °F.
 
 **Fix shape:** "reflected about 62.5 °F", or "shown as 125 °F minus the
 engine's". Open, LOW.
+
+**Resolved 2026-12-20 (PR #753).** The comment now says the summer loop
+is reflected about 62.5 °F, which is what `pidShow` (125 minus the
+value) does. Comment only.
 
 ### 389. The `--heat-fill` comment in `styles.css` does not name the PID tuner's dots *(noticed 2026-12-18 by the builder of #734; LOW, a comment)* *(resolved 2026-12-20 · PR #748)*
 
@@ -19711,7 +19824,7 @@ too (`html/simulators/pid-tuner.html`, the rule on
 touches `styles.css` for another reason (a stylesheet change carries a
 version bump). Open, LOW. *(Fixed 2026-12-20, PR #748.)*
 
-### 390. At the tuner's 18:00 stop the picture's dots empty a moment before the reading says off *(noticed 2026-12-18 by the builder of #734; LOW, predates it)*
+### 390. At the tuner's 18:00 stop the picture's dots empty a moment before the reading says off *(noticed 2026-12-18 by the builder of #734; LOW, predates it)* *(resolved 2026-12-20 · PR #753)*
 
 `simulators/pid-tuner.html`, with the day on: when the air handler stops
 at 18:00 the picture's dots empty on that frame, while the Now reading
@@ -19722,7 +19835,15 @@ fraction of a second before "off" and "----". The timing predates #734.
 **Fix shape:** write the readouts once at the stop, in the same frame as
 the density. Open, LOW.
 
-### 391. The tuner's radiator line says "this picture" in a note about all four pictures *(noticed 2026-12-18 by the builder of #734, and again 2026-12-19 by its last reader; LOW, wording)*
+**Resolved 2026-12-20 (PR #753).** In the frame where the air handler
+starts or stops, the readouts are now written at once, so they change
+with the picture's dots; the readouts' own pace is otherwise unchanged.
+The same line covers the 07:00 start, which had the opposite lag (the
+dots ran while the reading still said off). A new test records the
+readouts in the frame the dots change, at both times, and fails on the
+page as it was.
+
+### 391. The tuner's radiator line says "this picture" in a note about all four pictures *(noticed 2026-12-18 by the builder of #734, and again 2026-12-19 by its last reader; LOW, wording)* *(resolved 2026-12-20 · PR #753)*
 
 `simulators/pid-tuner.html`, the season note in the Simulator settings
 fold: "From field experience, a modulating radiator valve is uncommon;
@@ -19736,6 +19857,10 @@ is meant.
 slow loop that controls straight off zone temperature, such as a unit
 ventilator's valve", in the page and in the test that pins the sentence
 (`tests/pid-tuner-live.spec.js`). Open, LOW.
+
+**Resolved 2026-12-20 (PR #753).** The note now reads "read the
+radiator's picture as any slow loop that controls straight off zone
+temperature". The test that pins the sentence follows.
 
 ### 392. The DDC Workbench calls a part-open heating valve with the fan off an error, the state the freeze lesson's night hold describes *(noticed 2026-12-19 by both readers of #736; the owner's call)* *(resolved 2026-12-19 · the cold-weather hold, PR #740)*
 
@@ -19990,8 +20115,8 @@ liquid-water root wherever one exists, so the wet-bulb it reports no
 longer falls as the humidity ratio rises. One step is left, where the
 answer passes from the ice root up to 32 °F. The engine the live site
 serves gives 33.1 °F for the mix above, through the Mixed Air page's own
-call (checked after the merge). `humRatioFromWetBulb` was not changed,
-so a typed wet-bulb under 32 °F is read as it was; that is #402.
+call (checked after the merge). `humRatioFromWetBulb` was not changed;
+what a typed wet-bulb under 32 °F reads back is #402.
 
 Noticed by the readers of that change and left:
 
@@ -20216,7 +20341,7 @@ noticed these and changed none of them:
   `h2.subhead` with no id; the row this wave fixed was one heading on
   one page.
 
-### 402. A wet-bulb typed just under 32 °F at a dry-bulb above freezing does not read back as typed *(noticed 2026-12-20 in the design of the #397 fix; older than that fix; LOW)*
+### 402. A wet-bulb typed just under 32 °F at a dry-bulb above freezing does not read back as typed *(noticed 2026-12-20 in the design of the #397 fix; made wider by that fix; LOW)*
 
 `humRatioFromWetBulb` in `html/scripts/psychro-engine.js` reads a typed
 wet-bulb below 32 °F with its ice form and one at or above 32 °F with
@@ -20240,3 +20365,120 @@ iced one, is a field question. It was put to the owner, who works
 from a dry-bulb and RH sensor and rarely slings, and said he could
 not answer it (rulings section 66). Nothing on a page says either.
 Open, LOW; take it only with a source for what a wick does there.
+
+### 403. Notes from the build and the blind reviews of the tuner's small-items wave, collected *(noticed 2026-12-20 by the builder and the readers of PR #753; each LOW)*
+
+PR #753 fixed eleven small entries around
+`html/simulators/pid-tuner.html`, #372 in part. These were noticed on
+the way and left; none is a fault a visitor is likely to meet.
+
+- **A line can still break between a figure and its unit, or inside a
+  unit, in three places** (#387 covered the unit spans and About the
+  day's percent figures). Text the page writes from script joins a
+  figure and its unit with a plain space (`deltaTrim`, `bandText` and
+  the readouts built with `pidUnit`). A unit of two words can break
+  inside itself: the tuner's spans write "in. w.c." with a plain space
+  between the two words, where other pages write `in.&nbsp;w.c.`. And
+  percent figures outside About the day are plain-spaced: the legend's
+  "±2 % band", the "Back inside the ±2 % band" label, the table cell
+  "Pinned at 0 % / 100 %".
+- **The hunt test's comment still carries an older measured figure** for
+  how soon the output reaches both limits
+  (`tests/pid-tuner-live.spec.js`,
+  "an unstable tuning hunts at Typical"). On the builder's engine runs a
+  few fan runs did not reach both limits inside the test's window, so
+  the test's last assertion can, rarely, fail on a noise path. Outside
+  #386's claim, so left.
+- **Two page comments leave out the new write at 07:00 and 18:00.**
+  "the text faces ride the 5 Hz readout pass" and
+  "rewritten at the readouts' update (5 Hz)" in `pid-tuner.html` are
+  still true of the pace and say nothing of the one extra write #390
+  added.
+- **The two buttons under the day trend still wrap to two rows on the
+  narrowest phones** (carried from #384), which makes the panel taller
+  there than the room the spec measures.
+- **`tests/pid-tuner-day.spec.js`, the 360 × 800 test's comment** says
+  the press is made from a running loop; the day is turned on there
+  without its panel in view, which leaves the run held, not running. The
+  mode it tests is the live one, as it claims.
+- **The comment above the history-visit test** lists the page's
+  defaults and leaves out the day being off, which the test now checks.
+- **#385's measurement and the observer can disagree on an edge.** The
+  measurement uses strict edges and the window's inner size; the
+  observer counts a panel that touches an edge as on screen. They can
+  differ only when the panel lies exactly on a window edge or under a
+  scrollbar.
+- **The profiler's layouts-per-frame column** moves from run to run on
+  this machine, the control row's included, so a single three-repetition
+  run cannot show a change in that column for the tuner's rows.
+- **The profiler's paused-tuner note still says "WIDE ONLY" after
+  "1280"**, beside a default window of 1920 × 1080; it seems to mean
+  1240 px and wider. Left as it was.
+- **Three commit subjects in the pull request** are a few characters
+  over the 72-column convention.
+
+Open, each LOW.
+
+### 404. Notes from the build and the blind reviews of the Find a Fault robustness wave, collected *(noticed 2026-12-20 by the builder and the readers of PR #754; each LOW)*
+
+PR #754 fixed six small robustness leftovers in Find a Fault and its
+two engines, kept and documented a seventh, and fixed the Controller
+Wiring fuse lamp's flash (#293). Its builder and readers noticed these
+and changed none of them:
+
+- **A held band can go stale.** A band that loses the focus to nowhere
+  while it is not drawn is held with no time limit until a `focusin`
+  anywhere. If a band is hidden by something other than a resize, the
+  next crossing of 1100px moves the focus onto that band, where the
+  page before this change left it on the body. A reader reached it in
+  Chromium only with a click made from script, which does not focus
+  its target. Only where the focus lands differs.
+- **The drop the focus change guards against was not seen by the reader
+  who played the page.** In a headless Chromium no band lost the focus
+  before the page's layout handler ran, on the new page or the old; the
+  builder saw it in some tries. Test 71 plays the drop itself. Not
+  checked in another browser.
+- **A double click whose first click is dropped.** Whether a double
+  click made in the moment the busy guard drops its first click now
+  does nothing, where the page before made one stop, was reasoned
+  about and not measured.
+- **A tap on a box and then on the stop bar.** In the assistant's own
+  probe on a touch-emulated phone each tap carried a click count of 1
+  and made its one stop. A real phone was not tried.
+- **Levels 1 to 3 and a double click.** Whether the building levels
+  replace a stop's line on a double click, as Level 4 did, was not
+  checked; the change is Level 4's alone.
+- **`buildingLevel` in `network-isolation-engine.js`** still prints its
+  level id with `String()`, so its error does not tell a string from a
+  number. Outside this wave's rows.
+- **The comment above `levelRow`** says the quotes let the error tell
+  '2' from 2. The number 2 is a level and never reaches that error; a
+  level that no game has would be the truer example.
+- **`newShift(4n, 1)` and `newShift(new Number(4), 1)`** in the trace
+  engine throw an error that reads "no level 4 in this game", as if
+  the number 4 were refused. No caller on the page passes either.
+- **Two sentences in the trace engine's header now lean on
+  "a level is a number".** The file's opening note says the facade
+  passes every other level straight through, and the API note says any
+  other level is NetworkIsolation's. Both are true only if a value that
+  is not a number is not a level, which is how the new code and its test
+  read it.
+- **The comment on the new wiring spec's init script** says it notes
+  when the drift tick was set up and counts its ticks. It now also
+  records when the last tick fired. The comment says less than the
+  code, and nothing untrue.
+- **The trace engine's API note names a check in its spec** (the three
+  fields of a free wire answer held against the wire). It is true
+  today and needs updating if that check moves.
+- **The fuse lamp, two side effects.** A second broken-fuse load inside
+  the flash no longer restarts the glow. Clear inside the flash leaves
+  `cw-fuse-flash` on the lamp until its timer; nothing animates then,
+  because the rule needs `.cw-fuse--blown`.
+- **A trap for a spec that scrolls and then measures.** `styles.css`
+  sets `scroll-behavior: smooth` on `html`, so `window.scrollTo` in a
+  spec animates. A measurement taken before the scroll settles reads
+  the page mid-move; pass `behavior: 'instant'` and wait.
+- **One commit subject in the pull request** is two characters over
+  the 72-column convention.
+
+Open, each LOW.
