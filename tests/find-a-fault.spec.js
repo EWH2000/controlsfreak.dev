@@ -2024,7 +2024,11 @@ async function depotInk(page) {
         const stroke = (el, name, grounds) => grounds.forEach((gr) => marks.push({ what: name + ' on ' + gr[0], kind: name, ratio: ratio(paint(el, 'stroke', gr[1]), gr[1]) }));
         const both = [['the floor', floor], ['the bay', bay]];
         const first = (sel, name, grounds) => { const el = one(sel); if (el) stroke(el, name, grounds); };
-        // each stroke of the wire on the floor, the bay and its own border
+        // each stroke of the wire on the floor, the bay and its own border.
+        // Not measured: a stroke against a hatch line, or against a tinted
+        // box (an offline box's wash over its fill), where the wire runs
+        // over an offline box. The stroke's border lies between them;
+        // codebase-issues #362 records those pairs.
         const onBorder = (sel, name) => {
             const el = one(sel);
             if (el) stroke(el, name, both.concat([['its border', paint(el.previousElementSibling, 'stroke', floor)]]));
@@ -2160,7 +2164,7 @@ async function hatchInk(page, svgSel, ids) {
                 const wash = paint(q('rect.nfi-wash'), 'fill', paint(box, 'fill', back));
                 const cls = box.getAttribute('class');
                 const kind = /^UH-/.test(id) ? 'a heater' : /^RTU-/.test(id) ? 'a rooftop unit' : /^AHU?-/.test(id) ? 'an air handler'
-                    : cls === 'nfi-room' ? 'a room' : 'equipment';
+                    : /^B-\d/.test(id) ? 'a basement panel' : cls === 'nfi-room' ? 'a room' : 'equipment';
                 const pr = q('rect.nfi-pat-off').getBoundingClientRect();
                 return {
                     id, kind,
@@ -2552,6 +2556,32 @@ test.describe('find a fault: the page, against its engine', () => {
         await expect(page.locator('#nfi-name-break')).not.toHaveClass(/nfi-wrong/);
         await expect(page.locator('#nfi-names button.nfi-wrong')).toHaveCount(NI.view(m.shift).moves.wrongNames);
         await expect(page.locator('#nfi-moves')).toHaveText('Moves on this call: 1. This shift: 3.');
+
+        // A break before Trunk A's first controller, with a break named
+        // first: a maybe, then the whole-trunk name. The stop that finds
+        // the break turns the maybe to "Yes. ", so the closed call shows
+        // two names marked "Yes. " (codebase-issues #360). Seed 16's first
+        // call is that break (test 19).
+        const start16 = await pressNew(page, m, 16);
+        expect(NI.view(m.shift).seed).toBe(16);
+        expect(plain(NI.truth(m.shift))).toEqual([{ kind: 'trunk-dark', net: 'A', at: 0 }]);
+        await expectPageShows(page, m, start16, 'seed 16 dealt');
+        r = await pressName(page, m, 'break');
+        expect([r.code, r.counted]).toEqual(['name-maybe', false]);
+        await expectPageShows(page, m, r.text, 'seed 16: a maybe');
+        await expect(page.locator('#nfi-name-break')).toHaveText('Maybe. A break in the cable');
+        r = await pressName(page, m, 'whole');
+        expect([r.code, r.counted]).toEqual(['name-right', false]);
+        await expectPageShows(page, m, r.text, 'seed 16: the whole-trunk name');
+        r = await stopAt(page, m, 'ROUTER');
+        expect(r.code).toBe('found');
+        await expectPageShows(page, m, r.text, 'seed 16: the break found at the router');
+        for (const [id, words] of [['break', 'Yes. A break in the cable'], ['whole', 'Yes. One whole trunk offline: its port or its cable']]) {
+            await expect(page.locator('#nfi-name-' + id)).toHaveText(words);
+            await expect(page.locator('#nfi-name-' + id)).toHaveAttribute('aria-pressed', 'true');
+        }
+        await expect(page.locator('#nfi-names button.nfi-right')).toHaveCount(2);
+        await expect(page.locator('#nfi-names button.nfi-wrong')).toHaveCount(0);
     });
 
     test('10 a talker call', async ({ page }) => {
@@ -6429,9 +6459,8 @@ test.describe('find a fault: the page, against its engine', () => {
         // The kinds: a room on a floor and in the depot, a rooftop unit
         // (the fill an air handler has too; an air handler is never
         // offline: the building's engine keeps the IP ring healthy, and
-        // Level 4's keeps the bank online) and a hall heater. A basement
-        // panel can be offline and is not measured here: its fill is the
-        // rooftop unit's, so the painted figure is the same.
+        // Level 4's keeps the bank online), a basement panel and a hall
+        // heater.
         const failures = [];
         let measured = 0;
         const hold = (where, rows) => {
@@ -6468,12 +6497,20 @@ test.describe('find a fault: the page, against its engine', () => {
                 hold(`${theme} ${width} the roof`, await hatchInk(page, '#nfi-lvl-svg', units)).forEach((k) => kinds.add(k));
                 await show(page, m, 'ALL');
                 hold(`${theme} ${width} All floors, the roof`, await hatchInk(page, '#nfi-all-svg', units)).forEach((k) => kinds.add(k));
+                // Level 2, a shift whose first call has both basement panels offline
+                await pressNew(page, m, 9);
+                const panels = offlineOf(NI.view(m.shift)).filter((id) => LEVEL_OF[id] === 'B');
+                expect([...panels].sort(), 'seed 9 opens with both basement panels offline').toEqual(['B-1', 'B-2']);
+                await show(page, m, 'B');
+                hold(`${theme} ${width} the basement`, await hatchInk(page, '#nfi-lvl-svg', panels)).forEach((k) => kinds.add(k));
+                await show(page, m, 'ALL');
+                hold(`${theme} ${width} All floors, the basement`, await hatchInk(page, '#nfi-all-svg', panels)).forEach((k) => kinds.add(k));
                 expect(errors).toEqual([]);
                 // Level 4's opening call: rooms and the three heaters
                 const d = await openDepot(page, { theme, width });
                 await expect(page.locator('#nfi-wait')).toBeHidden();
                 hold(`${theme} ${width} the depot`, await hatchInk(page, '#nfi-depot-svg', offlineOf(plain(NT.view(d.shift))))).forEach((k) => kinds.add(k));
-                expect([...kinds].sort(), `${theme} ${width}: every kind of box was measured`).toEqual(['a heater', 'a rooftop unit', 'a room']);
+                expect([...kinds].sort(), `${theme} ${width}: every kind of box was measured`).toEqual(['a basement panel', 'a heater', 'a rooftop unit', 'a room']);
                 expect(d.errors).toEqual([]);
             }
         }

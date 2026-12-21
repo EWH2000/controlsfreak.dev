@@ -236,6 +236,8 @@ test.describe('workbench session: the unit selector is lossless both ways', () =
         expect(fcuAfter.offprog).toBe(fcuBefore.offprog);
         expect(fcuAfter.program).toBe(fcuBefore.program);
         expect(fcuAfter.forcedValue).toBe(fcuBefore.forcedValue);
+        expect(fcuAfter.oaSlider, 'the OA knob handle came back').toBe(fcuBefore.oaSlider);
+        expect(fcuAfter.speedSlider, 'the sim clock came back').toBe(fcuBefore.speedSlider);
 
         await page.click('.ddcw-unit-sel a[href="' + AHU + '"]');
         await page.waitForURL(/ddc-workbench\.html/);
