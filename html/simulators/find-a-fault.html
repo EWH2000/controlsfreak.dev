@@ -4325,6 +4325,13 @@ applicationCategory: GameApplication
 
         $('nfi-act').addEventListener('click', (e) => {
             if (dropped(e) || isDisabled($('nfi-act')) || !state.sel) return;
+            // The depot: a click the browser counts as the second (or later)
+            // of a double click or a double tap, by its detail, is ignored.
+            // Where the click before it made a stop, this one would press
+            // again at the box still selected, and its answer would take the
+            // place of the stop's own line. A press on its own, from the
+            // mouse, a tap or the keyboard, is a press as before.
+            if (isDepot() && e.detail > 1) return;
             const wasDone = doneOf(NI.view(state.shift));
             const r = NI.act(state.shift, state.sel);
             const v = settle(wasDone);

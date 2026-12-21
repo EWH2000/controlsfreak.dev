@@ -6699,6 +6699,58 @@ test.describe('find a fault: the page, against its engine', () => {
         expect(await off(), 'the depot: nothing took the focus').toEqual([]);
         expect(errors).toEqual([]);
     });
+
+    test('72 Level 4: a double click on the stop bar after a miss leaves the miss\'s line, and a press later still repeats', async ({ page }) => {
+        // Spec-side only: the detail of each click that reaches the stop bar.
+        await page.addInitScript(() => {
+            window.__nfiActClicks = [];
+            document.addEventListener('click', (e) => {
+                if (e.target && e.target.id === 'nfi-act') window.__nfiActClicks.push(e.detail);
+            }, true);
+        });
+        const { errors, shift } = await openDepot(page, { width: 1440 });
+        const clicks = () => page.evaluate(() => window.__nfiActClicks.splice(0));
+        const settled = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0)))));
+        const moves = page.locator('#nfi-moves');
+        // On the opening call a stop at 114 misses.
+        await page.locator(boxSel('114')).click();
+        await page.locator('#nfi-act').dblclick();
+        const miss = plain(NT.act(shift, '114'));
+        expect(miss.code, 'sanity: a miss').toBe('dead');
+        await settled();
+        expect(await clicks(), 'sanity: both clicks of the double click reached the stop bar').toEqual([1, 2]);
+        await expect(page.locator('#nfi-result')).toHaveText(miss.text);
+        await expect(moves).toHaveText('Stops on this call: 1. This shift: 1.');
+        expect(await page.locator('#nfi-log-list > li').count(), 'one stop in the log').toBe(1);
+        // A press made on its own afterwards is a repeat, as it always was:
+        // the mouse, then the keyboard.
+        const repeat = plain(NT.act(shift, '114'));
+        expect(repeat.code, 'sanity: a repeat').toBe('repeat');
+        await page.locator('#nfi-act').click();
+        await settled();
+        expect(await clicks()).toEqual([1]);
+        await expect(page.locator('#nfi-result')).toHaveText(repeat.text);
+        await page.locator('#nfi-result').evaluate((el) => { el.textContent = ''; });
+        await page.locator('#nfi-act').focus();
+        await page.keyboard.press('Enter');
+        await settled();
+        expect(await clicks(), 'a press from the keyboard has no click count').toEqual([0]);
+        await expect(page.locator('#nfi-result')).toHaveText(plain(NT.act(shift, '114')).text);
+        await expect(moves).toHaveText('Stops on this call: 1. This shift: 1.');
+        // A double click at another box where a stop does not find makes
+        // that one stop, and its line stays.
+        const T = NT.truth(shift);
+        const other = BOX_IDS.find((id, i) => id !== '114' && i !== T.lNode && i !== T.fNode && i !== T.at);
+        await page.locator(boxSel(other)).click();
+        await page.locator('#nfi-act').dblclick();
+        const second = plain(NT.act(shift, other));
+        expect(second.code, 'sanity: ' + other + ' does not find').not.toBe('found');
+        await settled();
+        expect(await clicks()).toEqual([1, 2]);
+        await expect(page.locator('#nfi-result')).toHaveText(second.text);
+        await expect(moves).toHaveText('Stops on this call: 2. This shift: 2.');
+        expect(errors).toEqual([]);
+    });
 });
 
 // A player who follows the lines, with nothing but the engine's view()
