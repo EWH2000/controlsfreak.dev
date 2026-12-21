@@ -9751,6 +9751,11 @@ economizer-ratio, read `#er-h-pct`, then type the same OA/RA + that
 percentage into air-mixing's fraction tab and assert air-mixing's MA
 dry-bulb equals the setpoint. That fails today by 0.1 °F, for the right
 reason.
+*(2026-12-21, PR #756: this spec is not being written. The idea is
+superseded: the design note (`docs/engine-standardization.md`) keeps
+`economizer-ratio.html` on the linear form and the air-mixing tool's
+fraction tab on the exact one, so the two are not meant to return each
+other's figure. The rest of this entry is unchanged.)*
 
 **Priority:** MEDIUM. Nothing here is user-visibly wrong today — the two
 mixing forms differ by about a tenth of a degree, and the "% OA" basis
@@ -16256,6 +16261,9 @@ numbers are as merged and will drift.
   along the OA–RA chord; the engine's fog branch moves the point off
   it), and `smoke.spec.js` does not pin the MA readout, so a wrong
   figure there would pass.
+  *(2026-12-21, PR #756: a smoke test now compares the chart's mixed-air
+  dry-bulb readout with the engine's own mix of the page's inputs. The
+  drag in fog is unchanged.)*
 - **`mixFraction` (#651).** The test for its pressure default cannot
   fail — a mutation that breaks the default leaves it green; an empty
   string coerces through `Number('')` to 0; an explicit bad `P` is not
@@ -16270,6 +16278,8 @@ numbers are as merged and will drift.
   the `<p>` and the regex still finds it. Mask comments before
   collecting ids — the `gloss` transform already does this for its own
   scan.
+  *(2026-12-21, PR #756: both id scans in the spec now read with HTML
+  comments masked. The href and chip scans still read inside comments.)*
 - **Stale comments:** `vav-systems.html`'s airflow-band comment and its
   `<300` flag disagree with the thresholds the script uses (OK ≥ 400,
   thin ≥ 350, starving below); `ddc-workbench.html` has one stale
@@ -16446,6 +16456,10 @@ you push"; with reset off at gain 20 all three ring under setpoint (9,
 loops), with zero overshoot. The test titled *pure P cannot ring on the
 Sim 1 loops but rings on the dead-time loop (#154)* asserts the zero
 overshoot on those three, not the absence of ringing.
+*(2026-12-21, PR #756: nothing to change. Since PR #745 that test is
+titled for what it checks, that pure P never passes setpoint on those
+loops, and its comment says the loops swing about their own resting
+value.)*
 
 **Correction to PR #663's own record.** Its first commit message says
 the model never crosses setpoint "across the whole slider range", from a
@@ -17236,6 +17250,8 @@ points are here; the lesson-side ones are content-audit #106.
   entries and not #343.
   *(The `CLAUDE.md` sentence: fixed 2026-12-20, PR #748. It now says
   #343 added the quiz answer box to the block.)*
+  *(2026-12-21, PR #756: the answer box's font is now held to its 1rem
+  rule as well as the 16px floor.)*
 - **The workflow script, left from its review:** a drafter's reported
   branch name is never compared with the one the lane pushes fixes to;
   for a field drill, a comma-separated `lesson` list gets the `html`
@@ -17398,6 +17414,9 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   `bump(this, 'scroll', -1)` whatever function is passed, so a removal
   handed a different function would net to zero and pass. The engine is
   right today: it adds and removes the same `paintSnippetEdges`.
+  *(2026-12-21, PR #756: the test now keeps each element's scroll
+  listeners by function and capture flag, so a removal handed another
+  function leaves the old one counted.)*
 - **The character checks follow from the zone checks.** Each
   character's rect is cut to the scroller's clip first
   (`left: Math.max(cr.left, clip.left),`), so the "nearest drawn
@@ -17408,6 +17427,10 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   left inset, not the 0.85rem top inset that `html/styles.css` also
   claims ("A snippet that fits has its text 1rem from the left border
   and 0.85rem from the top").
+  *(2026-12-21, PR #756: the test for a snippet that fits now pins the
+  0.85rem inset from the top border and holds each drawn character to
+  that line. The spec's header says the character checks follow from the
+  zone checks.)*
 - **Comments a little broader than the code.** In
   `html/scripts/quiz-engine.js` the listener and the observation move
   "so nothing outlives its" question. That holds from one question to
@@ -17489,6 +17512,10 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   no-preset scan allows `'15'` wherever it appears, for
   `toPrecision(15)`, and "literals are stripped first", so a preset
   written as a quoted string would pass it.
+  *(2026-12-21, PR #756: the comment is corrected; the walk also
+  measures placeholders and speaking pseudo-elements; the no-preset scan
+  fails on a quoted string that is only a number and no longer allows a
+  bare 15.)*
 - **The capacity label and hint change length (since PR #691).** The
   label and the hint of the capacity field now follow the select
   above them. At 360px and at 390px wide "Records in the shared
@@ -17543,6 +17570,9 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   a warning now, and the not-recognised message says the 12-hex-digit
   form is not read here. Names that differ only in case, and the same IP
   and port on two network numbers, are unchanged.)*
+  *(2026-12-21, PR #756: the oracle test now checks
+  `got('name-duplicate')` too, exact case, with a count of seeds that
+  deal a case-only pair.)*
 - **Exports.** The CSV and the copied table now open with a Line column
   (`['Line', 'Name', 'Device instance'`), so pasting a copied table
   back into the box reads the line numbers as names and the names as
@@ -17598,11 +17628,15 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   self-check still passes, and one bank test fails
   (`temperature-sensors.js`), which is the data's doing, not the
   test's.
+  *(2026-12-21, PR #756: the self-check now has gotcha fixtures, and
+  fails with `gotcha` taken out of the filter.)*
 - **The ratio limits are pinned only loosely.** The self-check's two
   ratio fixtures sit at 0.67 and 1.18, so `const RATIO_MIN = 0.85;`
   changed to 0.7, or `const RATIO_MAX = 1.15;` changed to 1.17, leaves
   every test in the file green. The header's "never widen a target"
   rests on someone reading the diff.
+  *(2026-12-21, PR #756: four fixtures now sit a thousandth inside and
+  outside each limit, written as literal lengths.)*
 - **Two edges of the length measure.** `.replace(/&nbsp;/g, ' ')` runs
   before whitespace is collapsed, so an `&nbsp;` beside a space counts
   as nothing; no choice has one today. And the header says to write
@@ -17610,10 +17644,17 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   `comparators-and-deadband` / `cdb-which-comparator` ("A < B — TRUE
   below the line.") and `reading-a-wiresheet` / `raw-gotcha-low-limit`.
   Neither has a `>` after it, so both are measured correctly.
+  *(2026-12-21, PR #756: `&nbsp;` now counts as one character. The two
+  bare `<` choices are left as they are: the engine sets choice text as
+  HTML, where `<` before a space reads as the character, and the FAQPage
+  JSON-LD decodes no entity, so `&lt;` there would publish those four
+  characters.)*
 - **Two ways of finding the keyed choice.** This spec takes the first
   truthy `correct` (`choices.findIndex(c => c && c.correct)`), and
   `tests/quiz-banks.spec.js` wants `c.correct === true`. Harmless while
   the second holds.
+  *(2026-12-21, PR #756: this spec now takes `c.correct === true` as
+  well.)*
 
 Open.
 
@@ -17645,6 +17686,8 @@ Open.
   protocol tool is added. Another test
   in the file reads its number from the chip
   (`chip.locator('.filter-chip-count')`), which does not drift.
+  *(2026-12-21, PR #756: the test reads the count from the Protocols
+  chip now.)*
 - **The BACnet hub's intro still describes its tools as decoders
   only.** `html/bacnet/index.html` says "Jump to the tools: paste the
   number a controller reported and get its meaning." The hub now
@@ -18082,6 +18125,8 @@ Addressed (2026-12-11, PR #713).
   *(2026-12-20, PR #754: `newShift` and `nextShift` in the trace engine
   refuse a level that is not a number with their own error, and the
   page's name handler reads through `doneOf`.)*
+  *(2026-12-21, PR #756: the test, which is test 6 in the file, is
+  retitled to say it counts them over the calls dealt here.)*
 
 Open, LOW.
 
@@ -18238,6 +18283,8 @@ The trunk's new start (PR #709):
   sentence outside the five known shapes already counts as untrue.
   One sentence on the list is in no merged engine: the first build of
   this change said it, and a review sent that back.
+  *(2026-12-21, PR #756: the list is removed; a sentence of no known
+  shape still counts as untrue.)*
 - **The "People on site" rule names what a tech says and not what
   the owner says about a later job.** The paragraph before this
   change had the same gap.
@@ -18394,6 +18441,9 @@ What the review of the last commit (the cut) noted:
   name that is not a box**, in five places. No test is hollow for it:
   a hop from the panel would now throw on the page and fail the
   error check.
+  *(2026-12-21, PR #756: the four branches found are removed, and on an
+  open call `expectMarks` now fails on a hop end or a name that is not
+  one of the plan's boxes.)*
 - **The second ring's style rests on an engine rule**: only a dead
   stop at the wire's last box has one. A live end, if one ever
   appeared, would paint as a bare disc with no stroke.
@@ -20482,3 +20532,62 @@ and changed none of them:
   the 72-column convention.
 
 Open, each LOW.
+
+### 405. Notes from the build and the blind reviews of the tests wave, collected *(noticed 2026-12-20 by the builder and the readers of PR #756; each LOW)*
+
+PR #756 strengthened or corrected seventeen small test items and changed
+no page, engine or quiz data file. Its builder and readers noticed these
+and changed none of them:
+
+- **A literal no-break space still collapses in the length measure.**
+  `visibleLength` in `tests/quiz-choice-length.spec.js` now counts
+  `&nbsp;` as one character, but a literal U+00A0 is still folded by its
+  whitespace collapse. The builder found no bank with one.
+- **The leak test counts `ResizeObserver` observations net** for each
+  element, not for each observer, in `tests/quiz-look.spec.js`.
+- **A comment in the pure-P test says more than its check.** In
+  `tests/pid-engine.spec.js` the comment says the dead-time loop
+  "does overshoot/ring"; the line under it checks overshoot only.
+- **`tests/link-integrity.spec.js`'s href and chip scans still read
+  inside HTML comments.** The spec's new comment says so.
+- **The snippet's top inset is read from the scroller, not from the
+  glyphs.** The new check in `tests/quiz-look.spec.js` takes the line's
+  top from the scroller's computed border and padding; where the glyphs
+  are drawn is held by the on-the-line checks. Its comment gives
+  rounding as the reason a glyph's rect is not the line box; a reader
+  noted that half-leading offsets it whatever the rounding.
+- **The planner walk's floor is easier to reach.**
+  `expect(measured).toBeGreaterThan(150)` in
+  `tests/trend-capacity-planner.spec.js` is unchanged, and `measured`
+  now also counts placeholder and pseudo-element rows. The per-id checks
+  are the guard a reader relied on. The pseudo-element arm has no
+  anti-vacuity check of its own; a reader's mutation showed it fails
+  when it should. Like `tests/contrast-sweep.spec.js`, it reads
+  `content` without checking that the pseudo-element is displayed.
+- **#362 said the mirror modelled the panel "in five places".** Four
+  branches were found and removed, and a reader's grep found no other.
+- **One commit message in the pull request writes "NET-"** with a hyphen
+  where the page and the test use the minus sign.
+
+Open, each LOW.
+
+### 406. An entity in a quiz prompt reaches the FAQPage JSON-LD as its characters *(noticed 2026-12-20 by the builder of PR #756, then checked on the built pages; LOW)*
+
+`.eleventy.js` builds each quiz page's FAQPage JSON-LD through
+`stripHtml`, which removes tags and decodes no entity. A prompt or
+snippet that writes `&lt;` or `&gt;`, as the comparator questions do, is
+published with those four characters in the question's `name`: on the
+built `practice/wiresheet-traces.html` one reads
+`comparator A &gt; B: TRUE`. The built pages for `wiresheet-traces`,
+`comparators-and-deadband` and `reading-a-wiresheet` each carry at least
+one. A visitor never sees it; a parser of the structured data does.
+
+`tests/quiz-choice-length.spec.js`'s header tells authors to write
+`&lt;` in choice text, which sends a keyed choice the same way. That is
+why PR #756 left two choices with a bare `<` as they are.
+
+A fix would decode a short, fixed list of entities after the tags are
+stripped. The printed JSON already escapes `<` (`scriptSafeStringify` in
+`.eleventy.js`).
+
+Open.

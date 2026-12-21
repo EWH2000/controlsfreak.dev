@@ -5695,3 +5695,69 @@ only. What the readers noticed and left is codebase-issues #404.
 under the standing go-ahead with the triage's remaining small rows; the
 items about look and layout, and the large code tidy-ups, stay logged
 as he picked.
+
+## 68. The sixth wave under the standing go-ahead *(2026-12-21)*
+
+No new word from the owner is recorded here. Section 66 holds his
+standing go-ahead for the clean-up and the limits the assistant reads
+into it; this section records one more wave that went in under it, and
+which calls were the assistant's.
+
+**The sixth wave (PR #756; tests only, so no new version).** Nineteen
+small rows about tests went to one builder, who was to change tests only
+and make no check weaker. One exception was allowed, an entity in two
+quiz choices, and it was not used (see the last item below). Seventeen
+rows were fixed. Two were found already fixed on `main`: the test for
+`mixFraction`'s pressure default (PR #747) and the title of the pure-P
+test (PR #745).
+
+- New checks of what no test read: the psychrometric chart's mixed-air
+  readout against the engine's own mix of the page's inputs; the
+  Controller Wiring simulator's greyed-out Network terminals; the Coil
+  Freeze Risk Checker's hint against its setpoint field.
+- Checks added or tightened: `link-integrity` reads ids with HTML
+  comments masked; the quiz snippet's leak test tracks listeners by
+  function; the choice-length self-check gains gotcha fixtures and
+  fixtures a thousandth either side of each ratio limit, counts `&nbsp;`
+  as one character and takes only `correct === true` as a key; the trend
+  planner's contrast walk measures placeholders and speaking
+  pseudo-elements, and its no-preset scan no longer skips quoted
+  numbers; the BACnet list oracle checks duplicate names; the quiz
+  answer box's font is held to its 1rem rule and the snippet's top inset
+  to 0.85rem.
+- Tidied: the Tools landing test reads the Protocols count from its
+  chip; network-trace's test 6 is retitled to what it counts, and its
+  list of sentences nobody says is removed; Find a Fault's mirror of the
+  marks no longer allows for a hop from the panel or a name that is not
+  a box.
+- Left as they are: two quiz choices that carry a bare `<`. The builder
+  found that the page reads them as written, and that `&lt;` there would
+  reach the page's structured data as those four characters, which is
+  codebase-issues #406.
+
+**Mine, not his.** Leaving those two choices. Taking the stronger of the
+two fixes the readers offered for the same fault: a new check, where the
+other reader offered a truer comment. Marking the cross-page agreement
+test in codebase-issues #228 as superseded and not writing it, on the
+triage's reading of the design note. Logging #406 and not fixing it in a
+tests-only wave. The pull request changes files under `tests/` only.
+
+**How it was read.** Two blind readers read the built head: one broke
+the page or an engine on purpose and ran the tests, the other read. Each
+returned one must, on the same place. The last commit removed the
+mirror's branches for a hop from the panel and for a name that is not a
+box, and said in a comment and in its message that such a mark would now
+fail the comparison with the page. It would not: the page looks a label
+up the same way the mirror now did, and the test on `main` had caught a
+case the new one let through. The first reader's fix was applied in its
+words: a check in `expectMarks` that holds every hop end and every name
+to the plan's boxes, with the comment and the message to match. A
+confirming reader then passed the code and asked for one sentence of
+that commit message to be corrected, because the page throws on such a
+mark before it writes any words. The sentence was cut, which the reader
+had offered, with no file changed, and a fresh reader passed the final
+head. That second round was wording only. What the builder and the
+readers noticed and left is codebase-issues #405.
+
+**Where it stands.** Nothing is waiting on him. The clean-up goes on
+under the standing go-ahead with the triage's remaining small rows.

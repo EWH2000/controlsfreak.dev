@@ -3780,9 +3780,14 @@ brief; none made a merged sentence false. One needs the owner.
   - `bacnet-mstp.html` now states another page's UI ("its NET terminals
     are greyed out"), which no spec pins; on screen the group reads
     "Network" with rows NET+ / NET− / REF.
+    *(2026-12-21, PR #756: `tests/controller-wiring.spec.js` now pins
+    the Network group's three terminals as disabled, drawn at reduced
+    opacity and without a pin.)*
   - The Coil Freeze Risk Checker's hint hard-codes 38 / 3.3: 38 lives
     in the input's `value`, and 3.3 is its converted form on a metric
     load. No spec reads the hint.
+    *(2026-12-21, PR #756: a smoke test now compares the hint's two
+    figures with the field's value in US units and in metric.)*
   - `smoke.spec.js`'s anchor loop for the Building Pressure lesson
     does not list the new id (`link-integrity` covers it).
   - PR #665 put an in-prose link from the freeze lesson to Commanding
