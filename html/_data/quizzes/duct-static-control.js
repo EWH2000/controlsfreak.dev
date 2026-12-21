@@ -80,7 +80,7 @@ module.exports = [
             { id: 'c', text: 'Fast — static answers a speed change in seconds, so it wants gentle gain.', correct: true },
             { id: 'd', text: 'Fast — so it needs high gain to keep up with thirty boxes moving at once.' }
         ],
-        explain: 'Zone loops think in minutes: a room warms slowly and the world catches up. Duct pressure answers the fan in seconds — touch the speed reference and the sensor feels it almost immediately — and loops that quick are tuned gently or they hunt. High gain on a fast loop is how you get a fan surging up and down the trunk.',
+        explain: 'Zone loops think in minutes: a room warms slowly and the world catches up. Duct pressure answers the fan in seconds — touch the speed reference and the sensor feels it almost immediately — and loops that quick are tuned gently or they hunt. High gain on a fast loop is how you get a fan whose speed hunts up and down.',
         learnMore: { href: '/education/duct-static-control.html#the-loop', label: 'Duct Static Control — One Sensor, Two-Thirds Down the Duct' },
         tags: ['forced-air', 'duct-static']
     },
@@ -201,7 +201,7 @@ module.exports = [
             { id: 'c', text: 'The setpoint is too low for the longest run — raise it to 2.0 in. w.c. (500 Pa) and the far end recovers.' },
             { id: 'd', text: 'The far run is out of balance and needs a rebalance — static is above setpoint, so the fan is doing its part.' }
         ],
-        explain: 'Read the fan, not the static: on the hottest afternoon of the month the fan is at its minimum, which no real building load explains — the loop is answering a number that says the duct is over-pressurized. A sensing tube pinched, plugged or kinked so it reads high is the quiet twin of the dangerous stuck-low tube: the fan idles and the far zones starve first. The far boxes are behaving exactly right, wide open and asking for more — and raising the setpoint above a reading that won\'t move sends the fan chasing it toward full speed while the real static climbs toward the cutout. Put a manometer on the tap before you touch anything else: the sensing side is the commoner failure and the cheapest to check. If the manometer reads well below the transducer, the tube or transducer is lying. If the two agree, the sensor is honest and the restriction is somewhere downstream of the tap.',
+        explain: 'Read the fan, not the static: on the hottest afternoon of the month the fan is at its minimum, which no real building load explains — the loop is answering a number that says the duct is over-pressurized. A sensing tube pinched, plugged or kinked so it reads high is the quiet twin of the dangerous stuck-low tube: the fan idles and the far zones starve first. The far boxes are behaving exactly right, wide open and asking for more — and raising the setpoint above a reading that won\'t move sends the fan chasing it toward full speed while the real static climbs toward the cutout. Put a manometer on the duct\'s static tap before you touch anything else: the sensing side is the commoner failure and the cheapest to check. If the manometer reads well below the transducer, the tube or transducer is lying. If the two agree, the sensor is honest and the restriction is somewhere downstream of that tap.',
         learnMore: { href: '/education/duct-static-control.html#safeties', label: 'Duct Static Control — When the Loop Can\'t Save You' },
         tags: ['forced-air', 'duct-static', 'safeties']
     },
