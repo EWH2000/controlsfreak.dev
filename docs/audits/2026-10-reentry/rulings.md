@@ -6515,3 +6515,121 @@ builder and the readers noticed and left is content-audit #119.
 
 **Where it stands.** His board holds no question. The clean-up goes on
 under the standing go-ahead with the triage's remaining rows.
+
+## 78. His word on naming sinking and sourcing inputs, and the fifteenth wave *(2026-12-21)*
+
+Later the same afternoon the assistant told the owner, in the session
+and not on his board, that one of the six quiz explanations he had kept
+that day (section 77) defined the two kinds of binary input flatly, and
+that makers do not agree on the names. The explanation, in the Field
+Wiring & Sensors drill, said a sinking input "expects the field device
+to pull the terminal toward the common/0 V rail" and a sourcing input
+expects it pulled toward the supply. The builder of PR #775 had noted
+that this ran against one common convention (content-audit #119). An
+agent then read the published contents list of IEC 61131-2 and makers'
+own published documents: the contents list, and makers that follow the
+standard, attach the two names the other way round, and other makers
+label the two kinds as the quiz did. The standard's own definitions were
+not opened. A second agent read one page from each side again and found
+the same split. The assistant's lean was to say less. His answer: "I
+agree we should say less. Giving details that are correct for one brand
+and bad for another without showing both like PID style is generally not
+a good idea."
+
+**How the assistant reads it, which is not his ruling.** It is his yes
+to rewording that one explanation so that it no longer says which kind
+is which. "like PID style" is read as the site's PID pages, which show
+more than one family's parameter style side by side. His second sentence
+is kept as a rule for later pages: where makers differ on a name or a
+convention, a page shows both or says less.
+
+**What was built (PR #777, version 3.99.23).** In
+`html/_data/quizzes/field-wiring-sensors.js`, question
+`sourcing-sinking-input`, two sentences of the explanation replace one.
+The explanation now says that inputs come in two kinds, "on one the
+field device switches the terminal to the supply, on the other to
+common/0 V", and that "manufacturers do not all attach the two names to
+the same kind, so the name alone does not tell you which". It still ends
+at the controller's input-wiring diagram. The prompt, the four choices,
+the key and the link are unchanged; the keyed choice names a mismatch
+and holds under either labelling. No lesson changed.
+
+**Mine, not his.** Asking him in the session, so that the question never
+stood on his board. The wording of the two sentences. Not turning the
+definitions round to the standard's sense, since some makers label the
+kinds as the quiz did. Taking one reader's reordering, and leaving a
+note that both readers made (content-audit #119 has it). The reading of
+"like PID style", and keeping his second sentence as a rule.
+
+**How it was read.** A blind reader read the change against the lesson
+the question links and the evidence on the labelling, and passed it
+clean. It suggested putting the two names after the definition, so that
+their order could not be read as "respectively"; that was taken in its
+words and the two commits were rebuilt before any push. A second fresh
+reader then passed the final text clean. The quiz, metric and link specs
+passed locally on the final head.
+
+**The fifteenth wave (PR #778, no version change).** No ruling of the
+owner's is in this part; section 66 holds his standing go-ahead for the
+clean-up. Two rows went to one builder, from codebase-issues #345 and
+#352, both about the tests of the two network games. The builder was to
+change tests only, to report a page defect a test showed and not fix it,
+and to see every new assertion fail under a temporary break.
+
+- The marks on Bus Section Isolation's plan (#345):
+  `tests/bus-section-isolation.spec.js` now measures the marks a player
+  reads (the trunk and its end, the break's cross, the split square, the
+  status glyphs, the room borders, the found box, the corner tiles, the
+  key's marks and the pressed job button) against what lies under them,
+  in both themes, and holds them to 3:1 where they lie on a floor. Where
+  the trunk line, the break's cross or the split mark's edge crosses a
+  partition it is under 3:1; the test names those three kinds and does
+  not hold them. #345 had the first two.
+- The gaps in Find a Fault's two specs (#352): three new tests in
+  `tests/find-a-fault.spec.js` compare the wiring each building drawing
+  shows with the engine's run, measure the device buttons and the floor
+  bands at phone width, and run the contrast check at phone width in
+  both themes; the contrast check now also reads the drawings' other
+  words. In `tests/network-isolation-engine.spec.js` the bare-global
+  check finds a top-level `const`, `let` or `class`, and stop lines of
+  the kinds the spec did not spell out whole are pinned word for word.
+  Two of the gaps #352 lists had been closed by earlier commits, and the
+  touch width is left. The check of the drawings' words found two
+  headings under the text floor in the light theme at desktop width;
+  test 25 names them and does not hold them.
+
+No page changed in the wave. The two things the tests found on the pages
+are in codebase-issues #414.
+
+**How the wave was read.** Two blind reviewers read the built head, one
+for the code and one as a reader. Between them they asked for a truer
+title on the new mark tests, two truer comments and a corrected credit
+to #345 in a commit message, and the code reviewer showed two holes: the
+new checks did not read an opacity set on a pseudo-element that draws a
+mark, nor one set on a group above the drawings' words. An agent closed
+both holes in code and made the title and comment changes in the
+reviewers' words; the assistant rebuilt the two commits, taking the
+reader's text for the first commit's message. A fresh blind reviewer
+then read the rebuilt head, ran the three spec files in full and tried
+to break each new check. It asked for three more changes, each with code
+or text it had tried: the border check read only a border's top side;
+the bare-global check missed a name that shadows a built-in; and a
+commit message credited the change with two gaps that earlier commits
+had closed. Those were made in its code and words. A last check, scoped
+to that change alone, ran the two changed spec files in full, saw both
+new refusals fire under a temporary edit of the page and of the engine,
+and passed it clean. Notes that the builder, the fixer and the reviewers
+left are collected in codebase-issues #414.
+
+**Mine, not his, in the wave.** Choosing the two rows. Closing the two
+opacity holes in code, where the reviewer also offered a shorter
+comment. Taking the fresh reviewer's three changes as a second round of
+fixes under his rule for one: they are test code and turn on no field
+question. Limiting the last check to what had just changed, with
+anything else it saw going to the ledger, so that the review could end.
+And logging the two page findings without fixing them or putting them to
+him: a colour pair on a signed-off page is a matter of its look, which
+by his pick of Dec 20 is left for a new look.
+
+**Where it stands.** His board holds no question. The triage's remaining
+rows stay under the standing go-ahead.
