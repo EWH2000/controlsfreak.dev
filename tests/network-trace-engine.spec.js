@@ -1117,6 +1117,12 @@ test.describe('network-trace engine', () => {
         expect(canon(NT.nextShift(2, 36, four))).toBe(canon(NI.newShift(2, 36)));
         // A bad level is still the old engine's error.
         expect(() => NT.newShift(5, 1)).toThrow('NetworkIsolation: no level 5 in this game');
+        // A level that is not a number is this engine's own error, and never
+        // reaches the old engine: '4' is not Level 4, nor any other level.
+        expect(() => NT.newShift('4', 1)).toThrow('NetworkTrace: no level "4" in this game');
+        expect(() => NT.newShift('1', 9)).toThrow('NetworkTrace: no level "1" in this game');
+        expect(() => NT.newShift(undefined, 1)).toThrow('NetworkTrace: no level undefined in this game');
+        expect(() => NT.nextShift('4', 1, null)).toThrow('NetworkTrace: no level "4" in this game');
     });
 
     // ── 2 ──────────────────────────────────────────────────────────────
