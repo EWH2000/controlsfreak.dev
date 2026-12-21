@@ -24,8 +24,8 @@
 // File order matters here: the page's default order is sequential, and
 // a sampled run in that order keeps the order below. Each of these
 // sits ahead of existing questions whose explanation or choice text
-// would answer it: heat-moved-not-made before condenser-high-side, and
-// pressures-move-together before compressor-lift and two-pressures.
+// would answer it: heat-moved-not-made before compressor-lift and
+// saturation-temp-gap, and pressures-move-together before two-pressures.
 // Keep them there.
 
 module.exports = [
@@ -61,14 +61,14 @@ module.exports = [
     {
         type: 'mcq',
         id: 'heat-moved-not-made',
-        prompt: 'In cooling mode the refrigerant picks up heat from the indoor air at the evaporator. What becomes of that heat?',
+        prompt: 'In cooling mode the refrigerant picks up heat from the indoor air. What becomes of that heat?',
         choices: [
             { id: 'a', text: 'It\'s used up as the liquid boils, so the vapor leaving the coil carries none of it.' },
             { id: 'b', text: 'It\'s turned into pressure by the compressor, which is why the discharge reads high.' },
             { id: 'c', text: 'It\'s carried to the condenser and given up to outdoor air as the vapor condenses.', correct: true },
             { id: 'd', text: 'It\'s soaked up by the metering device, the one spot where the refrigerant turns cold.' }
         ],
-        explain: 'A refrigerant doesn\'t make cold; it moves heat, from inside the building to outside in cooling mode. The liquid takes heat in as it boils in the evaporator, the compressor pushes that vapor on to the condenser, and there the vapor gives the heat up to outdoor air as it condenses back to liquid. Boiling is the pickup, not the disposal; the compressor raises the pressure but the heat still leaves at the condenser; and the metering device is not a place the heat goes.',
+        explain: 'A refrigerant doesn\'t make cold; it moves heat, from inside the building to outside in cooling mode. The liquid takes heat in as it boils, the compressor pushes that vapor on to the condenser, and there the vapor gives the heat up to outdoor air as it condenses back to liquid. Boiling is the pickup, not the disposal; the compressor raises the pressure but the heat still leaves at the condenser; and the metering device is not a place the heat goes.',
         learnMore: { href: '/education/refrigerant-cycle-basics.html#components', label: 'Refrigerant Cycle Basics — The four components' },
         tags: ['refrigeration', 'cycle']
     },
@@ -77,7 +77,7 @@ module.exports = [
         id: 'condenser-high-side',
         prompt: 'The condenser sits on the high side: the refrigerant stays at the high (discharge) pressure all the way from the compressor outlet to the inlet of the metering device.',
         answer: true,
-        explain: 'True. From the compressor discharge, through the condenser, down to the metering device inlet is all high side — one pressure zone at discharge pressure. The refrigerant changes state there (vapor → liquid as it sheds heat to outdoor air), but the pressure stays high until it reaches the metering device.',
+        explain: 'True. From the compressor discharge, through the condenser, down to the metering device inlet is all high side — one pressure zone at discharge pressure. The refrigerant changes state there (vapor → liquid), but the pressure stays high until it reaches the metering device.',
         learnMore: { href: '/education/refrigerant-cycle-basics.html#high-low-side', label: 'Refrigerant Cycle Basics — High side vs. low side' },
         tags: ['refrigeration', 'cycle']
     },
@@ -192,7 +192,7 @@ module.exports = [
         answer: 222,
         tolerance: 1,
         unit: 'psi',
-        explain: 'High side minus low side: 340 − 118 = 222 psi. That\'s the pressure rise the compressor produces — low side to high side — and it\'s the work the system spends to move heat from a cold indoor coil to a hot outdoor coil. Both pressures move together as outdoor temperature, indoor load, and charge change; the gap between them is the compressor\'s job.',
+        explain: 'High side minus low side: 340 − 118 = 222 psi. That\'s the pressure rise the compressor produces — low side to high side — and it\'s the work the system spends to move heat from a cold indoor coil to a hot outdoor coil.',
         learnMore: { href: '/education/refrigerant-cycle-basics.html#cycle', label: 'Refrigerant Cycle Basics — The cycle, end to end' },
         tags: ['refrigeration', 'cycle']
     },
