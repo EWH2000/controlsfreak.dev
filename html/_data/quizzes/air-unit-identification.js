@@ -141,7 +141,7 @@ module.exports = [
     {
         type: 'mcq',
         id: 'aid-nameplate-mismatch',
-        prompt: 'The cabinet is stenciled RTU-3, but the model number in the schedule\'s RTU-3 row is not the one on the unit\'s nameplate. What is the most valuable thing that tells you?',
+        prompt: 'The cabinet is stenciled RTU-3, but the model number in the schedule\'s RTU-3 row is not the one on the unit\'s nameplate, and no other row lists the nameplate\'s model either. What is the most valuable thing that tells you?',
         choices: [
             { id: 'a', text: 'Someone replaced the unit and the drawings do not know yet.', correct: true },
             { id: 'b', text: 'The nameplate is sun-bleached and has been misread.' },
