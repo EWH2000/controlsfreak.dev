@@ -916,7 +916,12 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             const blown = res.power.blownFuse;
             fuse.classList.toggle('cw-fuse--blown', blown);
             fuse.querySelector('.tag').textContent = blown ? 'FUSE BLOWN' : 'FUSE OK';
-            fuse.querySelector('.led').className = 'led ' + (blown ? 'cw-fuse-led--blown' : 'led--run');
+            // the lamp's two states by toggle, not by a whole className, so
+            // a repaint inside the blown-fuse flash leaves cw-fuse-flash for
+            // its own timer to take off (codebase-issues #293)
+            const fuseLed = fuse.querySelector('.led');
+            fuseLed.classList.toggle('cw-fuse-led--blown', blown);
+            fuseLed.classList.toggle('led--run', !blown);
 
             // faults
             paintFaults(res.faults);
