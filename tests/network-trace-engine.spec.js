@@ -1559,7 +1559,7 @@ test.describe('network-trace engine', () => {
     // view; what a stop at a box prints is test 4's, which holds that a
     // stop finds exactly at the break's two places and shows nothing
     // exactly at a well-hidden replaced room.
-    test('6: each call\'s stated odds hold on its dealt wire, and the never-events never happen', () => {
+    test('6: each call\'s stated odds hold on its dealt wire, and each never-event counts zero over the calls dealt here', () => {
         test.setTimeout(120_000);
         const SEEDS = 4000;
         const tally = {};
