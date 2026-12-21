@@ -94,7 +94,7 @@ module.exports = [
             { id: 'c', text: 'FREEZE-TRIP is trip-sense (TRUE = tripped); it needed a NOT to flip it to OK-sense before the AND.', correct: true },
             { id: 'd', text: 'PROOF OK should read FALSE until the fan is running, so the proof input is the one at fault.' }
         ],
-        explain: 'The AND wants OK-sense inputs — TRUE when healthy. FREEZE-TRIP arrives in the opposite polarity (TRUE = tripped), so on a perfectly healthy day it feeds the AND a FALSE and the permit can never rise. One NOT between the trip signal and the AND fixes it. Swapping the AND for an OR would "fix" the symptom while wrecking the logic — the fan would then run on proof alone, freeze trip or not. Signal sense is a classic day-one commissioning bug: everything healthy, nothing runs.',
+        explain: 'The AND wants OK-sense inputs — TRUE when healthy. FREEZE-TRIP arrives in the opposite polarity (TRUE = tripped), so on a perfectly healthy day it feeds the AND a FALSE and the permit can never rise. One NOT between the trip signal and the AND fixes it. PROOF OK is already right: it is one of the chain\'s safety proofs, in OK-sense, so on a healthy unit it reads TRUE. Swapping the AND for an OR would "fix" the symptom while wrecking the logic — the fan would then run on proof alone, freeze trip or not. Signal sense is a classic day-one commissioning bug: everything healthy, nothing runs.',
         learnMore: { href: '/education/boolean-logic-latches.html#permissives', label: 'Boolean Logic & Latches — The permissive chain' },
         tags: ['boolean-logic-latches', 'logic', 'fail-safe', 'gotcha']
     },

@@ -128,7 +128,7 @@ module.exports = [
             { id: 'd', text: 'Static charge buildup in the line filter.' }
         ],
         explain: 'VFDs build their output sine wave by switching DC fast — typically 2-16 kHz. That switching frequency leaks into the motor windings as an audible tone (humans hear up to ~20 kHz). It\'s perfectly normal, and the pitch tracks the carrier-frequency parameter on the drive, NOT the output frequency — that\'s the giveaway. Many drives let you raise the carrier to quiet the motor at the cost of more heat in the drive. A bearing fault sounds rougher, less pure-tone, and tracks motor speed instead.',
-        learnMore: { href: '/education/vfds.html', label: 'VFDs' },
+        learnMore: { href: '/education/vfds.html#what', label: 'VFDs — What a VFD Is' },
         tags: ['vfd', 'equipment']
     },
 

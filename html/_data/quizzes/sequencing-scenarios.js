@@ -31,7 +31,7 @@ module.exports = [
             { id: 'd', text: 'It makes no difference: the plant draws the same total kW however the 250 tons is split between machines.' }
         ],
         explain: 'A common surprise: many chillers post their best kW/ton <em>below</em> full load, not at it, because condenser-water relief and reduced compressor lift help at part load. Splitting 250 tons as 125+125 can land both machines in a sweeter efficiency band than one at 200 and one at 50 — and you gain redundancy and gentler wear. That\'s the trade staging logic manages: the energy cost of an extra running machine vs. the efficiency and reliability of not pinning one unit at its limit. The optimum is plant-specific (read the kW/ton curves), but "fewest machines at full load" is not automatically best.',
-        learnMore: { href: '/education/equipment-staging.html', label: 'Equipment Staging' },
+        learnMore: { href: '/education/equipment-staging.html', label: 'Equipment Staging — how many to run, and which ones' },
         tags: ['sequencing-scenarios', 'staging', 'chiller-plant']
     },
 
@@ -150,7 +150,7 @@ module.exports = [
             { id: 'd', text: 'It has no effect: boiler efficiency depends only on the supply temperature that the outdoor-air reset schedule sets.' }
         ],
         explain: 'A condensing boiler earns its name (and its efficiency premium) by cooling the flue gas enough to condense the water vapor in it and capture that latent heat — but that only happens when the <strong>return</strong> water is below the flue-gas dew point, roughly the mid-120s to low-130s °F. Run the return hot and the boiler never condenses; you\'ve bought a condensing boiler and operate it like a conventional one. So the sequence pairs outdoor-air-reset (lowest supply temp that still meets load) with system design that keeps return water low — wide ΔT, no needless bypass — to stay in the condensing band as much of the season as possible.',
-        learnMore: { href: '/education/setpoint-math-reset.html#reset', label: 'Setpoint Math — The Linear Reset' },
+        learnMore: { href: '/education/setpoint-math-reset.html#reset', label: 'Setpoint Math — the reset schedule on the sheet' },
         tags: ['sequencing-scenarios', 'boiler-plant', 'reset']
     },
 

@@ -184,7 +184,7 @@ module.exports = [
             { id: 'a', text: 'They are the same temperature — one is quoted for ethylene glycol, the other for propylene.' },
             { id: 'b', text: 'Burst point is the warmer of the two: the tube splits as soon as slush starts to form.' },
             { id: 'c', text: 'Freeze point is where slush first forms; burst point sits far below, because slush still flows.', correct: true },
-            { id: 'd', text: 'Freeze point applies to a coil in service; burst point applies only to a coil that has been drained.' }
+            { id: 'd', text: 'Burst point is set by the tube, not the fluid, so it sits at 32 °F (0.0 °C) whatever the glycol mix.' }
         ],
         explain: 'Freeze point is where slush first forms. Burst point sits far below it, because slush still flows and absorbs expansion — a 30 % mix can sit in 0 °F (−17.8 °C) air all winter without splitting, which is burst protection, not an operating condition. Two field facts travel with the chart. Glycol protects tubes, not trips: the stat reads air, so a glycol loop trips exactly as often as a water one. And loops drift lean as they get topped off with water, so a refractometer reading of the actual loop outranks the number on the fill tag.',
         learnMore: { href: '/education/coil-freeze-protection.html#protection-stack', label: 'Coil Freeze Protection — The Protection Stack' },
@@ -207,7 +207,7 @@ module.exports = [
     {
         type: 'mcq',
         id: 'cfp-winter-minimum-margin',
-        prompt: 'A minimum outdoor-air position was proven on a mild afternoon and left at that commanded percentage. Why might the design morning see a different outdoor-air fraction?',
+        prompt: 'A minimum outdoor-air position was proven on a mild afternoon and left at that commanded percentage. Might the design morning see a different outdoor-air fraction, and why?',
         choices: [
             { id: 'a', text: 'Return air comes back colder on a cold morning, so the same blade position pulls in a bigger outdoor share.' },
             { id: 'b', text: 'The command is a blade angle, not a flow fraction, and a fixed angle\'s flow moves with pressure.', correct: true },

@@ -190,7 +190,7 @@ module.exports = [
             { id: 'c', text: 'They behave identically — both are just restrictions feeding the evaporator.' },
             { id: 'd', text: 'A TXV/EEV modulates to hold a target subcooling, not a superheat.' }
         ],
-        explain: 'A TXV and an EEV are feedback elements — they modulate their opening to keep evaporator-outlet superheat at a target as the cycle moves. So a chronically high superheat on a TXV system usually means the valve isn\'t getting what it needs (loose or lost-charge bulb) or can\'t keep up. A fixed orifice or cap tube has no such feedback; its superheat just floats with outdoor temperature, indoor load, and design assumptions. Page 3 of the chapter opens up that mechanism.',
+        explain: 'A TXV and an EEV are feedback elements — they modulate their opening to keep evaporator-outlet superheat at a target as the cycle moves. So a chronically high superheat on a TXV system usually means the valve isn\'t getting what it needs (loose or lost-charge bulb) or can\'t keep up. A fixed orifice or cap tube has no such feedback; its superheat just floats with outdoor temperature, indoor load, and design assumptions. The TXVs vs. EEVs lesson opens up that mechanism.',
         learnMore: { href: '/education/superheat-subcooling.html#abnormal', label: 'Superheat & Subcooling — What abnormal readings tell you' },
         tags: ['refrigeration', 'superheat', 'metering']
     },
