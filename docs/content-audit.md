@@ -4320,6 +4320,12 @@ dead-or-garbage row, and "an EOL switch on mid-trunk" stays in the
 unstable-or-slow row. The polarity note in brackets and the unexplained
 distractor are as they were.
 
+**2026-12-21 (PR #762).** The distractor is explained.
+`duplicate-mac-flicker`'s explanation now says that an EOL terminator
+lost with the old controller almost always shows as an unstable or slow
+bus, felt trunk-wide, and that two devices taking turns offline is the
+duplicate MAC's pattern. The polarity note in brackets is as it was.
+
 ### 113. Two older sentences read differently beside the PID tuner's per-equipment tunings *(flagged 2026-12-16, by a blind reviewer of the tuner's second pass; each LOW, neither changed by that pass)*
 
 - `education/duct-static-control.html`: "Loops that quick are tuned
