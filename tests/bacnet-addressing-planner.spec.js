@@ -260,11 +260,17 @@ test.describe('bacnet addressing planner: the page works', () => {
             await expect(page.locator('#bap-table-wrap')).toBeHidden();
             await expect(page.locator('#bap-rows tr')).toHaveCount(0);
             await expect(page.locator('#bap-table-empty')).toBeVisible();
+            // Nothing to save or copy: the two export buttons are disabled,
+            // so a keyboard and a screen reader meet them as unavailable.
+            await expect(page.locator('#bap-csv')).toBeDisabled();
+            await expect(page.locator('#bap-copy')).toBeDisabled();
         };
         await expect(page.locator('#bap-list')).toHaveValue('');
         await muted();
 
         await page.fill('#bap-list', 'AHU-1\t1001\t1\t10.0.5.20');
+        await expect(page.locator('#bap-csv')).toBeEnabled();
+        await expect(page.locator('#bap-copy')).toBeEnabled();
         await expect(page.locator('#bap-count')).toHaveText('1');
         await expect(page.locator('#bap-count')).toHaveClass('ps-value live');
         await expect(page.locator('#bap-delim')).toHaveText('Tab');
@@ -554,8 +560,21 @@ test.describe('bacnet addressing planner: keyboard and labels', () => {
 
     const CONTROLS = ['bap-list', 'bap-example', 'bap-job', 'bap-building', 'bap-by', 'bap-print', 'bap-csv', 'bap-copy'];
 
+    // Download CSV and Copy table are disabled while the box is empty, and
+    // a disabled button takes no focus, so a device row goes in first, set
+    // without moving the focus from the top of the page.
+    async function oneRow(page) {
+        await page.evaluate(() => {
+            const list = document.getElementById('bap-list');
+            list.value = 'AHU-1,1001,1,5';
+            list.dispatchEvent(new Event('input'));
+        });
+        await expect(page.locator('#bap-copy')).toBeEnabled();
+    }
+
     test('every control in the tool is reachable with Tab, in reading order', async ({ page }) => {
         await open(page);
+        await oneRow(page);
         const inMain = await page.evaluate(() => Array.from(document.querySelectorAll(
             'main input, main textarea, main select, main button')).map((el) => el.id));
         // The list is exact, so a control added later has to be added here
@@ -573,6 +592,7 @@ test.describe('bacnet addressing planner: keyboard and labels', () => {
 
     test('every control has a name: a label for= on each field, words on each button', async ({ page }) => {
         await open(page);
+        await oneRow(page);
         const fields = await page.evaluate(() => Array.from(document.querySelectorAll('main input, main textarea'))
             .map((el) => ({
                 id: el.id,
@@ -622,8 +642,10 @@ test.describe('bacnet addressing planner: export', () => {
         });
         await open(page);
 
-        // Nothing to save while the box is empty.
-        await page.locator('#bap-csv').click();
+        // Nothing to save while the box is empty: the button is disabled,
+        // and a click forced onto it makes no file.
+        await expect(page.locator('#bap-csv')).toBeDisabled();
+        await page.locator('#bap-csv').click({ force: true });
         expect(await page.evaluate(() => window.__made.length)).toBe(0);
 
         await loadExample(page);
@@ -650,7 +672,8 @@ test.describe('bacnet addressing planner: export', () => {
             navigator.clipboard.writeText = (t) => { window.__clip.push(t); return Promise.resolve(); };
         });
         await open(page);
-        await page.locator('#bap-copy').click();
+        await expect(page.locator('#bap-copy')).toBeDisabled();
+        await page.locator('#bap-copy').click({ force: true });
         expect(await page.evaluate(() => window.__clip.length)).toBe(0);
         await loadExample(page);
         await page.locator('#bap-copy').click();

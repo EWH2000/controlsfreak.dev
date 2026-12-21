@@ -228,7 +228,8 @@ test.describe('bacnet-addressing-engine: reading a pasted list', () => {
         const r = B.check('Name,Device instance,Network,MAC\nAHU-1,1001,1,5');
         expect(plain(find(r, 'header-skipped'))).toEqual([{
             severity: 'note', code: 'header-skipped', lines: [1],
-            text: 'Line 1 was read as a header row and skipped: its device instance cell, \u201cDevice instance\u201d, is not a number.',
+            text: 'Line 1 was read as a header row and skipped: its device instance cell, \u201cDevice instance\u201d, ' +
+                'is not written as a whole number in plain digits.',
         }]);
     });
 
@@ -463,7 +464,7 @@ test.describe('bacnet-addressing-engine: the checks, against hand-worked lists',
         const r = B.check('I1,30x5,1,1\nI2,2,1,2');
         expect(r.devices.map((d) => d.line)).toEqual([2]);
         expect(find(r, 'header-skipped')[0].text).toBe('Line 1 was read as a header row and skipped: its device ' +
-            'instance cell, \u201c30x5\u201d, is not a number.');
+            'instance cell, \u201c30x5\u201d, is not written as a whole number in plain digits.');
     });
 
     test('missing and extra cells are warnings, grouped per column', () => {
@@ -736,6 +737,36 @@ test.describe('bacnet-addressing-engine: generated lists against an oracle', () 
         // differ only in case.
         expect(named, 'seeds with a repeated name').toBeGreaterThan(0);
         expect(caseOnly, 'seeds with two names that differ only in case').toBeGreaterThan(0);
+    });
+
+    // An export pasted back into the box reads as the same devices
+    // (codebase-issues #350). The CSV and the copied table open with a
+    // Line column and close with a Status column, which the reader leaves
+    // out, and the formula guard's quote comes off. Checked on the
+    // example, on a list of guarded and quoted cells, and on every
+    // generated list, against the cells the first check read.
+    test('an exported list pasted back reads as the same devices', () => {
+        const guarded = [
+            'Name;ID;Net;MAC',
+            '"=HYPERLINK(""x"")";1;1;1', '+SUM;+5;1;2', '-3dB;-5;1;3', '@cmd;4;1;4',
+            '"Say ""hi""";5;1;5', '"Fan, roof";6;2;10.0.0.9', 'Fan;7;2;10.0.0.9:47809;spare', ';8;2;', '',
+            "'kept;9;3;6",
+        ].join('\r\n');
+        let checked = 0;
+        for (const text of [B.EXAMPLE, guarded].concat(SEEDS.map((seed) => makeList(seed)))) {
+            const r = B.check(text);
+            if (r.empty) continue;
+            const cells = plain(r.devices.map((d) => d.cells));
+            for (const [kind, out, delimiter] of [['copied table', B.toTsv(r), 'tab'], ['CSV', B.toCsv(r), 'comma']]) {
+                const back = B.check(out);
+                expect(plain(back.devices.map((d) => d.cells)), kind).toEqual(cells);
+                expect(back.delimiter, kind).toBe(delimiter);
+                expect(plain(back.header), kind).toEqual({ line: 1, cell: 'Device instance' });
+                expect(codesOf(back), kind).not.toContain('extra-cells');
+                checked += 1;
+            }
+        }
+        expect(checked, 'sanity: the sweep reached the generated lists').toBeGreaterThan(700);
     });
 });
 
