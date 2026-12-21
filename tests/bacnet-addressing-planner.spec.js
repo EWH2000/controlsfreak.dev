@@ -752,6 +752,34 @@ test.describe('bacnet addressing planner: export', () => {
         expect(layout.scope).not.toBe('none');
         expect(layout.pageRule).toBe(true);
     });
+
+    // The date on paper is the day the page is printed, not the day it was
+    // opened: the page refreshes the header on `beforeprint`. The date is
+    // the reader's LOCAL day, so the context fixes the time zone and
+    // the clock is pinned to two instants that fall on different local
+    // days and on the same UTC day:
+    // the test depends on neither the machine's zone nor the day it runs.
+    test('Print: beforeprint puts the local day of printing in the header', async ({ browser, baseURL }) => {
+        // Auckland keeps UTC+13 in late November: 10:30 UTC on the 29th is
+        // 23:30 there, and 11:01 UTC is 00:01 on the 30th there while it is
+        // still the 29th in UTC.
+        const ctx = await browser.newContext({ baseURL, timezoneId: 'Pacific/Auckland' });
+        const page = await ctx.newPage();
+        await page.clock.install({ time: new Date('2026-11-29T10:30:00Z') });
+        await open(page);
+        await expect(page.locator('#bap-print-date')).toHaveText('2026-11-29');
+
+        // Past local midnight, with nothing typed, the header still shows
+        // the day the page was opened...
+        await page.clock.setSystemTime(new Date('2026-11-29T11:01:00Z'));
+        expect(await page.evaluate(() => new Date().toISOString().slice(0, 10)), 'sanity: still the 29th in UTC')
+            .toBe('2026-11-29');
+        await expect(page.locator('#bap-print-date')).toHaveText('2026-11-29');
+        // ...until the browser says it is about to print.
+        await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+        await expect(page.locator('#bap-print-date')).toHaveText('2026-11-30');
+        await ctx.close();
+    });
 });
 
 // ══════════════════════════════════════════════════════════════════════
