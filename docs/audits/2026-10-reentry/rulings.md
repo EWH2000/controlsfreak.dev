@@ -5761,3 +5761,80 @@ readers noticed and left is codebase-issues #405.
 
 **Where it stands.** Nothing is waiting on him. The clean-up goes on
 under the standing go-ahead with the triage's remaining small rows.
+
+## 69. The seventh and eighth waves under the standing go-ahead *(2026-12-21)*
+
+No new word from the owner is recorded here. Section 66 holds his
+standing go-ahead for the clean-up and the limits the assistant reads
+into it; this section records two more waves that went in under it,
+which calls were the assistant's, and one question put to him.
+
+**The eighth wave (PR #758, version 3.99.15), merged first.** Seventeen
+small advisories from content-audit #105 and #107 went to one builder,
+who was to edit quiz bank files only and add no fact. All seventeen were
+answered, in thirteen banks. No question was added or removed and no
+keyed choice changed.
+
+- Three explanations now answer a wrong choice they had skipped, each
+  resting on a sentence its lesson carries.
+- Four link labels now say what their page carries; one link moves to
+  the lesson that has the passage; one is dropped because no lesson has
+  one.
+- The Pump Control lesson's two hedges are back in its quiz; a lesson
+  named by its position is named by its title; two Hydronic Loops
+  questions swap places; three phrases are reworded.
+- In the freeze quiz, one question's wording no longer rules out one of
+  its own wrong answers, and a wrong choice that was half true is
+  replaced by one the lesson contradicts.
+
+**The seventh wave, in two pull requests.** PR #759 (tests only, so no
+new version) took the last ten small rows about tests. Eight were
+tightened or added. One was found already held since PR #713. For one,
+the stronger check failed on the site as it is: Level 4's contrast test,
+widened to hatch lines and tinted boxes, fails for strokes against a
+hatch line in both themes and for one tone against a heater's tinted box
+in the light theme (codebase-issues #362), so the test keeps its sweep
+and gains a comment, and Find a Fault is unchanged. PR #760 (version
+3.99.16) resolved codebase-issues #406: the build now decodes character
+references in the text it publishes as FAQPage and DefinedTermSet
+JSON-LD, with a test over every built page. It also fixed a fault its
+builder and one reader found on the way: one Function Blocks question
+showed its snippet cut off, because a bare `<` before a letter opened a
+tag in the browser.
+
+**Mine, not his.** Putting back three sentences the builder had cut from
+`ds-tube-stuck-high` as unsourced. Their reason, that the sensing side
+is the commoner failure and the cheapest to check, is his ruling
+(section 20, item 10); only "the tap" was reworded, which is what the
+advisory asked. The cut was the assistant's fault: the builder's brief
+named the lesson pages as the only source and left out this file. Fixing
+the cut-off snippet without asking, as a plain defect, and folding it
+into PR #760. Not keeping the stronger contrast check, and changing
+nothing on his signed-off page for it. Swapping the two Hydronic Loops
+questions. Replacing the half-true wrong choice in the freeze quiz.
+Relabelling or dropping links where a page lacks the passage, and adding
+no sentence to a lesson.
+
+**Asked of him.** Six quiz explanations state things no lesson of the
+site carries (content-audit #118, last item). Section 46 wants a drill's
+answer to rest on a page sentence or his words, so the board asks him
+whether any of the six looks wrong. It holds nothing.
+
+**How it was read.** Each pull request had one builder and two blind
+readers. PR #758: both readers passed the builder's head; neither could
+know that the cut sentences rest on his ruling, and the assistant caught
+it against this file before any push. One unpushed commit was rebuilt,
+with one reader's smoother wording for `ds-loop-speed`, and a fresh
+reader passed the final head. PR #759: both readers passed the head as
+built, one by breaking the pages and engines on purpose and running the
+tests, and it was pushed unchanged. PR #760: one reader rebuilt the site
+before and after and passed it; the other asked for one correction, to
+two comments and a commit message that called every source of the text
+HTML-authored, when a `faqs:` question is printed escaped. It was
+applied in that reader's words. A fresh reader then passed the final
+head, the snippet fix included. What the builders and the readers
+noticed and left is codebase-issues #407 and content-audit #118.
+
+**Where it stands.** One question is on his board and holds nothing. The
+clean-up goes on under the standing go-ahead with the triage's remaining
+small rows.

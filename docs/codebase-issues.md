@@ -13867,6 +13867,8 @@ hits too. Related asymmetry: `tests/ddc-workbench-session.spec.js`'s
 FCU → AHU → FCU round-trip asserts only `offprog` / `program` /
 `forcedValue` while the AHU side asserts more; partly covered by the
 lane's new snapshot row.
+*(2026-12-21, PR #759: the FCU side of that round trip now also holds
+its two slider handles, the outdoor-air knob and the sim clock.)*
 
 ### 285. The older details idioms' closed ink is measured only through a Chromium UA implementation detail *(noticed 2026-08-10, the collapse pilot's guard work — LOW)* *(ruled 2026-10-05 — closes with #316's widening to bare `details`; fix pending)* *(addressed 2026-10-05 · PR #614)*
 
@@ -16926,6 +16928,12 @@ a must-fix):
   rare flake, not seen); keyboard-only play is tested on the third job
   only; the page-source scan bans storage and timers but not `fetch`,
   `XMLHttpRequest`, `indexedDB` or `sendBeacon`.
+  *(2026-12-21, PR #759: `geometry()` now waits for the finite
+  animations on the plan and on whatever holds it. The builder found its
+  readings equal during the entrance and after it, so the wait guards
+  against a later animation. A second keyboard-only test plays jobs 1
+  and 2. The page-source scan also bans `fetch`, `XMLHttpRequest`,
+  `indexedDB` and `sendBeacon`.)*
 - `aria-labelledby` on the report's `<dl>` may not be exposed by every
   screen reader, and a repeated identical result sentence may not be
   re-announced by the live region.
@@ -18184,11 +18192,16 @@ arguments and is older than this entry.
   "Yes."** That happens on a break before the first controller when "A
   break in the cable" was tried first. The engine spec pins the two
   states; the page maps any state the same way; no page test renders it.
+  *(2026-12-21, PR #759: test 9 of the page spec now plays that call to
+  its end and holds both name buttons to "Yes.".)*
 - **Naming the new name on a level with no names answers where it used
   to throw.** Levels 1, 2 and 4 have no names. `name(shift, 'whole')`
   there now returns the `no-names` answer, where an unknown name threw.
   The page cannot reach it. The engine spec pins it on Level 2; the
   trace spec has no pin for Level 4.
+  *(2026-12-21, PR #759: test 13 of the trace spec now pins every name's
+  answer on Level 4, the whole-trunk name among them, to the `no-names`
+  answer.)*
 - **Comments describe one score sentence in its older words.** In the
   engine and its spec, the comments on the sentence shown after one stop
   and more than one move still describe the rest as wrong names. They
@@ -18251,6 +18264,10 @@ unless said:
 - **Test 51 cannot catch the page dropping the 0.01 allowance.** It
   reads the opening shift only, where the fixer found nothing the
   allowance changes. Only a measurement over many seeds holds it.
+  *(2026-12-21, PR #759: nothing to change. Since PR #713 test 51 also
+  runs the sixth call of seed 27's shift, and the builder showed the
+  test failing there with the allowance set to zero. The test's comment
+  does not say that this call is what holds the allowance (#407).)*
 - **The hover tint washes the stretches and the cross under the hovered
   room, and half of a mark.** The styling is older than the sketch.
 - **Three comments.** In the page spec, the comment in the cross
@@ -18307,6 +18324,11 @@ figures:
 - **The page's contrast test (41) does not measure hatch lines or
   tinted boxes.** Hatch lines were under 3:1 against every sketch
   colour before that change too.
+  *(2026-12-21, PR #759: a trial that added hatch lines and tinted boxes
+  to the test's sweep failed for strokes against a hatch line in both
+  themes, and for one tone against a heater's tinted box in the light
+  theme, so it was not kept. The test's comment now says which pairs it
+  leaves out. The page is unchanged.)*
 
 The level (PR #713). The engine and the design:
 
@@ -18450,6 +18472,11 @@ What the review of the last commit (the cut) noted:
 - **Test 57's "counted once a call" runs on the opening shift
   only.** The reviewer's own sweep saw at most one counted call to a
   boss who names on each of 3,000 calls.
+  *(2026-12-21, PR #759: test 7 of the engine spec now reads it off the
+  boss's answers alone, on every call of the seeds it plays: a boss who
+  names is never counted twice on one call, and a floor on how many of
+  his answers came after a counted one keeps the check from passing
+  empty.)*
 
 Open, each LOW.
 
@@ -18746,6 +18773,9 @@ On the page as merged in PR #718, while it was still hidden:
   test's comment says so. The test's list of kinds would have to
   grow before one could be measured: its helper names a panel
   "equipment".
+  *(2026-12-21, PR #759: test 68 now deals a Level 2 call with both
+  basement panels offline and measures their hatch on the basement
+  drawing and on All floors, in both themes and at both widths.)*
 - **Test 68 holds the hatch's width through its rendered arm only.**
   Its painted arm does not read the stroke's width. Its rendered arm
   (the 95th percentile of the strip) does: in the builder's runs at
@@ -20571,7 +20601,7 @@ and changed none of them:
 
 Open, each LOW.
 
-### 406. An entity in a quiz prompt reaches the FAQPage JSON-LD as its characters *(noticed 2026-12-20 by the builder of PR #756, then checked on the built pages; LOW)*
+### 406. An entity in a quiz prompt reaches the FAQPage JSON-LD as its characters *(noticed 2026-12-20 by the builder of PR #756, then checked on the built pages; LOW)* *(resolved 2026-12-21 · PR #760)*
 
 `.eleventy.js` builds each quiz page's FAQPage JSON-LD through
 `stripHtml`, which removes tags and decodes no entity. A prompt or
@@ -20590,4 +20620,73 @@ A fix would decode a short, fixed list of entities after the tags are
 stripped. The printed JSON already escapes `<` (`scriptSafeStringify` in
 `.eleventy.js`).
 
-Open.
+**Resolved 2026-12-21 (PR #760).** `stripHtml` now decodes character
+references after it strips the tags: a fixed list of named entities plus
+decimal and hex numeric references, in one pass. The builder found eight
+different entities in the sources, not only `&lt;` and `&gt;`, and six
+built practice pages changed from the decode, inside their JSON-LD
+blocks only. A test in `tests/smoke.spec.js` reads every built page's
+FAQPage and DefinedTermSet text and fails on a reference or a tag left
+in it. The same pull request fixed a visible fault its builder and one
+reader found on the way: `fb-economizer-and`'s snippet in the Function
+Blocks quiz wrote "OAT<SP", and a browser reads "<S" as the start of a
+tag, so the quiz showed the snippet only as far as "comparator OAT". The
+snippet now writes `&lt;`. The two keyed choices PR #756 left with a
+bare `<` are unchanged: a space follows each, and the browser reads them
+as written. What was noticed and left is #407.
+
+### 407. Notes from the builds and the blind reviews of the seventh wave, collected *(noticed 2026-12-21 by the builders and the readers of PRs #759 and #760; each LOW)*
+
+Collected from the builders' and the readers' notes on the last small
+test items (PR #759) and on the structured-data fix (PR #760). They saw
+these and changed none of them.
+
+- **The new keyboard test's first press cannot fail.** In
+  `tests/bus-section-isolation.spec.js` the test presses Enter on job 1,
+  which is already the current job when the page opens, so the check
+  after that press does not depend on it. Choosing job 2 by keyboard is
+  held. Both readers noted it.
+- **Test 9's title is narrower than the test.** In
+  `tests/find-a-fault.spec.js`, "9 Level 3 opens on a name" now also
+  plays a closed call to its end.
+- **Test 51 does not say which of its runs holds the 0.01 allowance.**
+  It is the run on the sixth call of seed 27's shift. A later trim of
+  that run would drop the only guard without a word.
+- **`readPlan` in the bus-section spec waits only on animations inside
+  `#bsi-game`,** not on the card's entrance. The builder left it as
+  harmless for the same reason as `geometry()`: its reads are relative
+  to the plan.
+- **The two Workbench round trips are no longer mirrors.** In
+  `tests/ddc-workbench-session.spec.js` the FCU-first test now holds
+  both slider handles; the AHU-first one holds the outdoor-air handle
+  only.
+- **"The page uses none of them"** in a commit message of PR #759 is
+  true of the page's own script, which is what the scan reads. The
+  site-wide `search.js` fetches the search index when the palette opens.
+- **The #254 test keeps its own copy of the build's entity list** in
+  `tests/smoke.spec.js`. A name added to `.eleventy.js` and used in a
+  keyed choice fails #254 until the copy has it; the test's comment says
+  so, and the comment in `.eleventy.js` does not point at the copy.
+- **The #406 test would flag a source that teaches escaping.**
+  `&amp;lt;` published as `&lt;`, or `&lt;b&gt;` published as `<b>`, is
+  what a visitor reads, and the test's two patterns would call each an
+  offender. No source does this.
+- **The #406 test finds blocks by the exact
+  `<script type="application/ld+json">` form,** and reads FAQPage and
+  DefinedTermSet text only. Titles and descriptions in the other JSON-LD
+  types do not pass through `stripHtml`; a reader found no reference in
+  them, and no test checks.
+- **Nothing guards a bank string against a bare `<` before a letter.**
+  That is what cut `fb-economizer-and`'s snippet. A reader's scan of
+  every bank found no other. The header of
+  `tests/quiz-choice-length.spec.js` gives a `>` later in the same
+  choice as the condition; a browser reads `<` and a letter as the start
+  of a tag without one.
+- **A `faqs:` question with a bare `<` and a later `>`** would be cut
+  from the JSON-LD by the tag strip and shown whole on the page. A
+  reader found no `faqs:` question with a `<` or an `&`.
+- **A comment in `.eleventy.js` has lost an escape.** Above
+  `scriptSafeStringify` it says every `<` is "escaped to `<`"; the code
+  writes the six-character JSON escape.
+
+Open, each LOW.
