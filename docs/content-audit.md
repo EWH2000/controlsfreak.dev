@@ -3682,6 +3682,10 @@ brief; none made a merged sentence false. One needs the owner.
   shows 19.3 / 9.3 for the same point (rounding path). Practice-card
   pills count a run, not a bank (#97's ruling), which reads oddly beside
   the larger banks.
+  *(2026-12-21, PR #758: `hydronic-loops`: the two questions have
+  swapped places, with no text changed. `load-piping`: the phrase now
+  reads "the drive in the lesson's widget". The other items in this
+  bullet are unchanged.)*
 - **Duct Static bank (final review of PR #648).** Pre-existing:
   `ds-masked-restriction`'s explain says a drifting sensor "changes the
   static story, not the Hz-at-flow story" — inside a closed loop the
@@ -3697,6 +3701,10 @@ brief; none made a merged sentence false. One needs the owner.
   air handler, not a packaged DX unit.
   *(`ds-cube-law`: fixed 2026-12-20, PR #750. A rounded 20 is now
   accepted; the prompt, the answer and the explanation are unchanged.)*
+  *(2026-12-21, PR #758: `ds-loop-speed` now says a fan whose speed
+  hunts up and down, and `ds-tube-stuck-high` puts its manometer on
+  "the duct's static tap". The manometer check stays: checking the
+  sensing side first is the owner's ruling, rulings §20.10.)*
 - **BACnet Networking, one more.** "A Wireshark or Yabe walkthrough"
   pairs a capture tool with a BACnet explorer. **Done 2026-11-27 (PR
   #665):** "A Wireshark walkthrough".
@@ -3746,6 +3754,12 @@ brief; none made a merged sentence false. One needs the owner.
   quizzes in `relatedLinks` but not this quiz; the freeze-season
   loose-ends run pays both. **Paid 2026-11-27 (PR #665)**, with
   Start/Stop Commands and Status & Proof linking back to the lesson.
+  *(2026-12-21, PR #758: `cfp-winter-minimum-margin`'s stem now asks
+  whether the design morning might see a different outdoor-air fraction,
+  and why, so its "It won't" choice is no longer ruled out. The
+  half-true glycol distractor is replaced by one the lesson contradicts.
+  No keyed choice changed. The other items in this bullet are
+  unchanged.)*
 - **Loose-ends run (PR #665 and #666, three blind reviews, nothing
   blocking).** Left as built:
   - `cfp-trip-reads-as-fan-failure`'s keyed choice is now the longest of
@@ -3942,6 +3956,9 @@ before the rework as after it.
   commandable". The explanation is about state numbering and leaves
   that choice unanswered, so a reader who picks it is not told why it
   is wrong.
+  *(2026-12-21, PR #758: the explanation now takes up that choice in the
+  lesson's words: a Multi-state Value can be commandable too, when it is
+  configured commandable.)*
 - `bacnet-networking`, `asymmetric-bdt`. The prompt says "Discovery
   from subnet A finds subnet B's devices". `bacnet-networking.html`
   says of the same misconfiguration "Discovery from A reaches B, but
@@ -3955,6 +3972,10 @@ before the rework as after it.
   it." The explanation itself names a system refill as a cause, so air
   is a fair suspect after the prompt's boiler swap and the choice is
   wrong on its last clause, which the explanation does not take up.
+  *(2026-12-21, PR #758: the explanation now says air in the loop can
+  move a balancing valve's flow, and that clearing it would not undo the
+  swap's change to the system curve. It does not say whether air clears
+  by itself: no page of the site does.)*
 - `boolean-logic-latches`, `bll-missing-not`. A wrong choice says
   "PROOF OK should read FALSE until the fan is running". The lesson
   calls the AND's inputs "Three safety proofs", but elsewhere in
@@ -3962,6 +3983,9 @@ before the rework as after it.
   "commanded on with no proof (a broken belt, a tripped overload)".
   The choice's premise holds for a fan-status proof, and the
   explanation does not say why it is wrong here.
+  *(2026-12-21, PR #758: the explanation now says why that choice is
+  wrong on this sheet: PROOF OK is one of the chain's safety proofs, in
+  OK-sense, so on a healthy unit it reads TRUE.)*
 - `controller-swap`, `points-read-is-not-commissioned`. The
   explanation says "any operator override or hand-off that was holding
   a point before the swap is gone". The field story in
@@ -4001,6 +4025,9 @@ before the rework as after it.
   equipment does." Sourcing and sinking are not carried by the
   lesson: `grep -niE 'sinking|sourcing'` on
   `html/education/controller-wiring.html` returns nothing.
+  *(2026-12-21, PR #758: the link's label now says what that section
+  carries, a binary input's return to COM. The explanation's sourcing
+  and sinking are still on no page (#118).)*
 - `metering-devices-txv-eev`, `eev-out-of-authority`. The explanation
   puts a wide-open valve with high superheat down to "reasons upstream
   of the valve — undercharge, a restriction, a mis-measured load, or a
@@ -4040,6 +4067,7 @@ before the rework as after it.
   loop — usually beyond the last big load" and "Almost always the
   better choice on anything bigger than a small system." Each
   explanation drops a hedge the lesson carries.
+  *(2026-12-21, PR #758: both hedges are back, in the lesson's words.)*
 - `sequencing-scenarios`, `hw-reset-condensing-boiler`. The keyed
   answer rests on the explanation's account of a condensing boiler
   "cooling the flue gas enough to condense the water vapor in it and
@@ -4049,6 +4077,9 @@ before the rework as after it.
   mention condensing: `grep -ni 'condens'` on
   `html/education/setpoint-math-reset.html` returns nothing. The link
   lands on a page without the passage.
+  *(2026-12-21, PR #758: the link's label now names what the page
+  carries, the reset schedule on the sheet. The explanation is
+  unchanged, and no lesson says when a condensing boiler condenses.)*
 - `sequencing-scenarios`, `why-stage-plant`. The explanation says
   "many chillers post their best kW/ton" below full load. The linked
   `equipment-staging.html` works its example on pumps and extends it
@@ -4057,12 +4088,17 @@ before the rework as after it.
   efficiency is not carried by the lesson:
   `grep -niE 'kw/ton|part load|part-load'` on
   `html/education/equipment-staging.html` returns nothing.
+  *(2026-12-21, PR #758: the link's label is now scoped to what the page
+  carries: how many to run, and which ones. The explanation is
+  unchanged, and its part-load sentence is still on no page (#118).)*
 - `superheat-subcooling`, `metering-holds-superheat`. The explanation
   ends "Page 3 of the chapter opens up that mechanism."
   `superheat-subcooling.html` makes the same pointer as a link,
   "Page 3 of this chapter". The explanation names the metering lesson
   by position, which an inserted lesson would shift, as the
   `economizers` item above shows.
+  *(2026-12-21, PR #758: the explanation now names the lesson by its
+  title. The lesson page's own link text is unchanged.)*
 - `surviving-first-months`, `vfd-carrier-whine`. The explanation
   carries the facts the keyed answer needs: switching "typically 2-16
   kHz", and a tone whose pitch "tracks the carrier-frequency parameter
@@ -4072,6 +4108,9 @@ before the rework as after it.
   frequency range are not carried by the lesson:
   `grep -niE 'kHz|whine'` on `html/education/vfds.html` returns
   nothing.
+  *(2026-12-21, PR #758: the link now goes to the lesson's section on
+  what a VFD is, and is labelled for it. The explanation is unchanged;
+  the whine and its range are still on no page (#118).)*
 - `temperature-sensors`, `open-reading-localize`. The explanation adds
   that "loose terminations and damaged splices fail far more often
   than elements do". `temperature-sensors.html` gives the split
@@ -4088,6 +4127,9 @@ before the rework as after it.
   `grep -niE 'air.bound|high point|trapped air|air vent|air pocket'`
   on `html/education/balancing.html` returns nothing. The link lands
   on a page without the passage.
+  *(2026-12-21, PR #758: the link is dropped, since no lesson has a
+  passage on air binding. The explanation is unchanged and still rests
+  on no page (#118).)*
 - `troubleshooting`, `high-subcooling-overcharge`. The explanation
   reads high subcooling with high head pressure as overcharge "or a
   restriction/airflow problem on the condenser that keeps it from
@@ -4107,6 +4149,8 @@ before the rework as after it.
   `html/education/modbus-decoding.html` returns nothing. The link
   lands on a page without the passage; `modbus-basics.html#exceptions`
   holds it.
+  *(2026-12-21, PR #758: the link now goes to the Modbus Basics lesson's
+  section on exception responses. The explanation is unchanged.)*
 - `wiresheet-traces`, `wst-forced-reset-leg`. The explanation says
   "Every trip since has been reset within one scan of being set".
   `boolean-logic-latches.html` describes the set-dominant latch of the
@@ -4440,3 +4484,48 @@ the FAQ lines in the last item below.)*
   17.67 °F. These lines also feed the page's FAQPage structured data.
 
 Open, LOW.
+
+### 118. Notes from the build and the blind reviews of the quiz-wording wave, collected *(flagged 2026-12-21; each LOW)*
+
+Collected from the builder's and the readers' notes on PR #758, which
+answered seventeen small advisories in #105 and #107 by editing bank
+files only. They saw these and changed none of them.
+
+- **`hydronic-loops`, the swap.** `loads-see-mixed-temp` now comes
+  first, and its explanation gives the next question's flows and
+  temperatures and names the flow-weighted average, one question before
+  `twin-t-mixed-supply-temp` asks for the result. One reader judged it
+  smaller than the handover it replaced.
+- **`coil-freeze-protection`, `cfp-glycol-burst-point`.** With the new
+  wrong choice, three wrong choices place the burst point at or above
+  the freeze point and the keyed choice alone places it below. Two wrong
+  choices now open with the same words. The explanation answers the new
+  choice only by implication.
+- **`bacnet-basics`, `multistate-one-based`.** The added sentence sits
+  after the explanation's closing line and reads as an afterthought.
+- **Three wrong choices still get no answer in their explanations:** the
+  undersized far coils in `diagnose-after-maintenance`, and in
+  `cfp-winter-minimum-margin` the colder return air and the low-limit
+  override.
+- **`duct-static-control`, `ds-tube-stuck-high`.**
+  "the restriction is somewhere downstream of that tap" speaks of a
+  restriction the explanation has not named.
+- **Two bank headers say more than their links now do.** The headers of
+  `field-wiring-sensors.js` and `sequencing-scenarios.js` say each link
+  points at a page that covers the concept. For
+  `sourcing-sinking-input`, `why-stage-plant` and
+  `hw-reset-condensing-boiler` the label is now honest about what its
+  page carries, and the explanation still goes past it.
+- **`sequencing-scenarios`, `hw-reset-condensing-boiler`.** The
+  explanation's temperature range has no metric twin.
+- **Six explanations rest on no page of the site:** sourcing and sinking
+  inputs (`sourcing-sinking-input`); a drive's carrier whine and its
+  range (`vfd-carrier-whine`); air binding at a high point and the
+  coil's vent (`airbound-coil`); a chiller's best efficiency below full
+  load (`why-stage-plant`); the usual cause of Modbus exception 02
+  (`modbus-exception-02`); and when a condensing boiler condenses
+  (`hw-reset-condensing-boiler`). Rulings §46 wants a drill's answer to
+  rest on a page sentence or the owner's words. Put to the owner on the
+  board, 2026-12-21: do any look wrong to him.
+
+Open, each LOW.
