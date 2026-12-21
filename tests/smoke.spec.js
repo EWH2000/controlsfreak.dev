@@ -1526,9 +1526,15 @@ test('tools landing — URL hash deep-links to a category on initial load', asyn
     const errors = watchErrors(page);
     await page.goto('/tools/#protocols');
 
-    // Page boots with Protocols active.
-    await expect(page.locator('.filter-chip[data-category="protocols"]')).toHaveClass(/active/);
-    expect(await page.locator('.nav-card:not([hidden])').count()).toBe(10);
+    // Page boots with Protocols active, showing as many cards as its chip
+    // counts (read from the chip, as the education test below does, so a
+    // new protocol tool needs no edit here).
+    const chip = page.locator('.filter-chip[data-category="protocols"]');
+    await expect(chip).toHaveClass(/active/);
+    const n = parseInt((await chip.locator('.filter-chip-count').textContent()).trim(), 10);
+    expect(n, 'the Protocols chip counts some tools').toBeGreaterThan(0);
+    await expect(page.locator('.nav-card:not([hidden])')).toHaveCount(n);
+    await expect(page.locator('.nav-card[data-category="protocols"]:not([hidden])')).toHaveCount(n);
 
     // Unknown hash falls back to [All].
     await page.goto('/tools/#nonsense');
