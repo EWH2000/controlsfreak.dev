@@ -4553,12 +4553,23 @@ applicationCategory: GameApplication
                 if (log.parentNode !== $('nfi-panel')) $('nfi-panel').appendChild(log);
             }
         }
+        // A band that has focus keeps it across the move. Narrowing the
+        // window hides the navigator the drawing sits in, and the browser
+        // can take the focus off a band there before onMode is called: a
+        // focusout with nowhere to go, from a band no longer drawn. That
+        // band is held here until onMode, or until focus lands anywhere.
+        let lostBand = null;
+        $('nfi-view-all').addEventListener('focusout', (e) => {
+            lostBand = !e.relatedTarget && !e.target.getClientRects().length ? e.target : null;
+        });
+        document.addEventListener('focusin', () => { lostBand = null; });
         function onMode() {
             const va = $('nfi-view-all');
             const f = document.activeElement;
-            const keep = va.contains(f) ? f : null;
+            const keep = va.contains(f) ? f : (!f || f === document.body) ? lostBand : null;
             place();
             render();
+            lostBand = null;
             if (keep && !va.hidden) keep.focus({ preventScroll: true });
         }
         mqDesk.addEventListener('change', onMode);

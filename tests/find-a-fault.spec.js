@@ -6632,6 +6632,73 @@ test.describe('find a fault: the page, against its engine', () => {
         await expect(price).toHaveText('');
         expect(errors).toEqual([]);
     });
+
+    test('71 focus stays on its control when the window crosses 1100px, also when the browser takes it off first', async ({ page }) => {
+        test.setTimeout(120_000);
+        // Narrowing the window hides the navigator, where the All floors
+        // drawing and its bands sit, and the browser can take the focus off
+        // a band there before the page is told of the change. Spec-side
+        // only: a second MediaQueryList on the page's own query, made
+        // before the page's, so its change listener is called first. Where
+        // the focused element is no longer drawn, it takes the focus off,
+        // as the browser can. Either way it notes, while the page has not
+        // yet been told, the element focus last left and where the drawing
+        // then was.
+        await page.addInitScript(() => {
+            window.__nfiOff = [];
+            let last = null;
+            document.addEventListener('focusout', (e) => { last = e.target; }, true);
+            window.matchMedia('(min-width: 1100px)').addEventListener('change', () => {
+                const a = document.activeElement;
+                if (a && a !== document.body && !a.getClientRects().length) a.blur();
+                if (document.activeElement === document.body && last) {
+                    window.__nfiOff.push([last.id, document.getElementById('nfi-view-all').parentNode.id]);
+                }
+            });
+        });
+        const { m, errors } = await open(page, { width: 1440 });
+        const active = () => page.evaluate(() => document.activeElement.id);
+        const holder = () => page.evaluate(() => document.getElementById('nfi-view-all').parentNode.id);
+        const off = () => page.evaluate(() => window.__nfiOff.splice(0));
+        const shown = (id) => page.evaluate((i) => document.getElementById(i).getClientRects().length > 0, id);
+        for (const level of [1, 2, 3]) {
+            if (level !== 1) await pressLevel(page, m, level);
+            for (const L of LEVEL_IDS) {
+                const band = 'nfi-band-' + lower(L);
+                const at = 'Level ' + level + ', ' + band;
+                await page.focus('#' + band);
+                expect(await active(), at).toBe(band);
+                // under 1100px: the drawing moves into the stage, and the
+                // band has the focus again there
+                await page.setViewportSize({ width: 1000, height: 900 });
+                await expect.poll(holder, at + ': the drawing moved into the stage').toBe('nfi-plan');
+                expect(await off(), at + ': the focus was off the band before the page was told').toEqual([[band, 'nfi-ov-frame']]);
+                expect(await shown(band), at + ': the band is drawn under 1100px').toBe(true);
+                expect(await active(), at + ': focus is back on the band under 1100px').toBe(band);
+                // and back: the band is drawn all the way, and keeps the focus
+                await page.setViewportSize({ width: 1440, height: 900 });
+                await expect.poll(holder, at + ': the drawing moved back into the navigator').toBe('nfi-ov-frame');
+                expect(await off(), at + ': nothing took the focus on the way back').toEqual([]);
+                expect(await active(), at + ': focus stays on the band from 1100px').toBe(band);
+            }
+        }
+        // The depot level moves its log, which holds no control: focus on a
+        // control in the game stays where it was, both ways.
+        await page.locator('#nfi-level-' + DEPOT).click();
+        await expect(page.locator('#nfi-view-depot')).toBeVisible();
+        await expect(page.locator('#nfi-level-' + DEPOT)).not.toHaveAttribute('aria-busy', 'true');
+        for (const id of ['nfi-box-101', 'nfi-boss', 'nfi-new']) {
+            await page.focus('#' + id);
+            await page.setViewportSize({ width: 1000, height: 900 });
+            await expect.poll(() => page.evaluate(() => document.getElementById('nfi-log').parentNode.id), id + ': the log moved').toBe('nfi-panel');
+            expect(await active(), id + ', under 1100px').toBe(id);
+            await page.setViewportSize({ width: 1440, height: 900 });
+            await expect.poll(() => page.evaluate(() => document.getElementById('nfi-log').parentNode.id), id + ': the log moved back').toBe('nfi-pane-nav');
+            expect(await active(), id + ', from 1100px').toBe(id);
+        }
+        expect(await off(), 'the depot: nothing took the focus').toEqual([]);
+        expect(errors).toEqual([]);
+    });
 });
 
 // A player who follows the lines, with nothing but the engine's view()
