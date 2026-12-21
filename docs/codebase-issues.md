@@ -20984,6 +20984,11 @@ and changed none of them.
   loop. The confirming reader found nothing in the question untrue and
   called what is left a field question. It is on the owner's board. The
   builder noted the key as well.
+  *(2026-12-21, PR #775: the owner agreed that the answer should give
+  his reasons. The keyed choice now gives them, the explanation gives
+  both in the lesson's words with the case where the loop may be tuned
+  as hard as the valve loop, and the explanation's old last sentence is
+  cut. The question is off his board.)*
 - **`bacnet-mstp`, `max-master-ceiling`.** Its wrong choice
   "Its transceiver failed in shipping" now sits beside the table's
   quietly failed comm card for the same symptom. The explanation's
