@@ -6049,3 +6049,97 @@ Static quiz's keyed choice should give his reasons for a gentle loop
 where it gives the loop's speed. Content-audit #104, #108, #112 and #113
 are closed by this wave. The clean-up goes on under the standing
 go-ahead with the triage's remaining rows.
+
+## 72. The eleventh wave under the standing go-ahead *(2026-12-21)*
+
+No new word from the owner is recorded here. Section 66 holds his
+standing go-ahead for the clean-up and the limits the assistant reads
+into it; this section records one more wave that went in under it, and
+which calls were the assistant's.
+
+**The eleventh wave (PR #767, version 3.99.20).** Ten small rows went to
+one builder: five from codebase-issues #350 about the Trend Capacity
+Planner and the BACnet Addressing Planner, two from #387 about the PID
+tuner, and three from #409. It was to make the smallest change that
+answers each row, checking each proposed fix against the code before
+using it, to start refusing no list the addressing planner reads today,
+and to check whose sentence a visible sentence is before rewording it.
+Seven rows were fixed. One was left as it is, on purpose. Two, the PID
+tuner's, had been fixed already in PR #753; the assistant's rows were
+out of date, and nothing on the tuner changed.
+
+- Trend Capacity Planner: days and hours are rounded down to as many
+  decimal places as the target is written with, at least one and up to
+  three, so a log that holds a target typed in hundredths is no longer
+  shown below it, unless it is short of it by no more than the verdict's
+  float-noise tolerance, or its days figure is so large that float noise
+  itself is more than a thousandth of its last place, as the engine's
+  header says. A shortest interval worked out under one second reads
+  "is under 1 s, rounded up to 1 s" in the formula. The per-log note
+  opens "In this tool,".
+- BACnet Addressing Planner: a copied table or a CSV that the tool
+  exported, pasted back into the box, reads as the same devices. The
+  header-row finding says the cell
+  "is not written as a whole number in plain digits." Download CSV and
+  Copy table are disabled while the list is empty.
+- One quiz explanation: `mstp-mac-size` in the BACnet Networking bank
+  gives the 0–127 range "for a master (a device that passes the token)",
+  the lesson's words. No question, id, choice or key changed.
+- The 404 page's description names the guides, and a test comment no
+  longer gives a count.
+
+**The builder against the triage.** The builder did not take four of the
+rows' proposed fixes. For the 1-second floor it found the row's evidence
+wrong (`ceilWhole`, not `Math.max`, makes a need under a second 1 s,
+unless the need is so small that `snap` reads it as zero) and wrote what
+the code does. For the header row it brought the finding to the value
+checks' plain-digits wording and changed neither that wording nor what
+the parser accepts for a leading `+`. For the export it did not skip a
+leading Line column, which would have changed how a list with a numbered
+first column is read today; it reads a list as the tool's own export
+only when the first non-blank line is the export's exact header row. And
+it left the Sequencing Scenarios explanation's "ask which end", because
+that sentence answers the question's own keyed choice.
+
+**Mine, not his.** No sentence of the owner's changed in this wave; the
+PID tuner's two rows, about the spaces in notes that hold his field
+answers, had been fixed already. The visible words that changed are the
+assistant's own: the formula's step for a need under a second, the
+opening of the per-log note, the header-row finding, the 404 page's
+description, and one quiz explanation brought to its lesson's words. One
+reader looked up the commit that first wrote each reworded sentence;
+none was written from his observation. Three calls are the assistant's:
+showing days to the target's own places, which makes the hours beside
+them take those places too; disabling the two export buttons on an empty
+list with no words that say why; and leaving the addressing planner's
+page rule at "is not a number" while the finding now says more
+(codebase-issues #410).
+
+**How it was read.** Two blind readers read the built head. One passed
+it. The other found that a days figure large enough reads "∞ days"
+beside a target written to two or three places, where `main` shows a
+figure, and that a test's title and comment said "never" of something
+true only across the test's grid. Both were fixed with that reader's
+code and wording, and one word of the first commit's message that both
+readers had noted was corrected, before any push. A fresh reviewer of
+the fixed head passed the code and asked for three wording corrections,
+in comments and in one line of the assistant's commit message. That was
+a second round, on code comments and not on a field question, so it went
+ahead under his rule of section 52; the corrections went in word for
+word, with one clause of the assistant's added to the commit message's
+list of files, and a separate check confirmed that the delta changes
+comment lines only and that the added clause is true. The builder ran
+the two tools' engine and page specs, the metric, link and quiz specs,
+the tuner's specs, the smoke and phone-width sweeps and one chunk of the
+contrast sweep; the code reader ran the tools' four specs and the three
+pages' smoke and phone-width tests; and the assistant ran the tools'
+specs, the metric, link, quiz, data, home, smoke and phone-width specs
+and the same contrast chunk on the fixed head, and the Trend Capacity
+Planner's two specs again after the last delta. What the builder and the
+readers noticed and left is codebase-issues #410.
+
+**Where it stands.** The two questions on his board are unchanged and
+neither holds anything: the six quiz explanations of section 69, and
+whether the Duct Static quiz's keyed choice should give his reasons for
+a gentle loop where it gives the loop's speed. The clean-up goes on
+under the standing go-ahead with the triage's remaining rows.

@@ -17503,17 +17503,32 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   2,876 records and a 29.95-day target shows 29.9 days beside "Holds the
   target of" 29.95 days. The page does say "Days and hours are rounded
   down; the capacity and interval needed are rounded up."
+  *(2026-12-21, PR #767: days and hours are now rounded down to as many
+  decimal places as the target is written with, at least one and up to
+  three, so this case reads "29.95 days";
+  `tests/trend-capacity-engine.spec.js` pins it. A target in whole days
+  or in tenths reads as before. A target written to more places than
+  three can still sit above the figure shown, as the engine's header
+  says.)*
 - **The 1-second floor.** The shortest interval goes through
   `Math.max(1, ceilWhole(`, so one point, 1,000,000 records and a 1-day
   target join 1 × 86,400 ÷ 1,000,000 (0.0864 s) to 1 s with `≈`. The
   interval field takes fractions of a second
   (`id="tcp-interval" min="0" step="any"`).
+  *(2026-12-21, PR #767: the formula now says such a need
+  "is under 1 s, rounded up to 1 s" where it had `≈`. The figure shown
+  is unchanged, and a need of exactly one second still reads "= 1 s". As
+  the builder found, `ceilWhole` is what makes a need under a second 1
+  s; only a need so small that `snap` reads it as zero is left to
+  `Math.max(1,`.)*
 - **The per-log note reads wider than the model.**
   `html/tools/trend-capacity-planner.html` says "No logging interval
   changes a change-of-value log", which can read as a statement about
   controllers. It is true of the tool's model, where a change-of-value
   log's rate is `input.covRate * HOURS_PER_DAY` and has no interval
   term.
+  *(2026-12-21, PR #767: the note now opens
+  "In this tool, no logging interval changes a change-of-value log".)*
 - **The scope note's property names.** The page names `Buffer_Size` and
   `Stop_When_Full`. The BACnet reference it links lists `Record_Count`
   and `Total_Record_Count` (`html/_data/bacnetEnums.js`) but neither of
@@ -17575,6 +17590,14 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   box"; the `<textarea class="ps-input" id="bap-list" rows="12"` has no
   line numbers, and a row that wraps on screen still counts as one
   line.
+  *(2026-12-21, PR #767: the header-row note now says the cell
+  "is not written as a whole number in plain digits.", the value checks'
+  wording. The page's rule and the engine header's reading rule still
+  say "is not a number" (#410). The `+5` point is left as it is: the
+  builder found the plain-digits wording is said only of cells that fail
+  `WHOLE`, so it is true where it appears. The header comment on line
+  numbers no longer says they match what the reader sees in the box; it
+  says a line the box wraps on screen is still one line.)*
 - **What it does not flag.** Names that match except for letter case
   raise no finding, as the header says ("differ only in case are not
   matched"). The generated-list test "duplicates match a nested-loop
@@ -17611,6 +17634,13 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   throws where the clipboard API is missing or `writeText` throws at
   once, and the button unlatches; `tests/copy-button.spec.js` holds
   both. The rest of this bullet is unchanged.)*
+  *(2026-12-21, PR #767: a list whose first non-blank line is the
+  export's own header row is now read in the export's columns, so a
+  copied table or a CSV pasted back into the box reads as the same
+  devices. Any other list is read as before. The limits are in the
+  engine header's reading rules. Download CSV and Copy table are
+  disabled while the list is empty
+  (`csvBtn.disabled = report.empty;`).)*
 - **On each keystroke.** `listEl.addEventListener('input', render);`
   re-runs the check, rebuilds the table
   (`rowsEl.replaceChildren(...rows);`) and rewrites the
@@ -20885,6 +20915,14 @@ and changed none of them.
   `economizer-lockout-which-end` still ends "ask which end". The second
   reads correctly through its prompt, and the third does not contradict
   its lesson. The builder noted the first two and one reader the third.
+  *(2026-12-21, PR #767: `bacnet-networking` / `mstp-mac-size`: the
+  explanation now gives the range
+  "for a master (a device that passes the token)", the lesson's words.
+  Its keyed choice still reads "0 to 127"; one reader judged that
+  acceptable, since the byte count is what is keyed.
+  `sequencing-scenarios` / `economizer-lockout-which-end` is left as it
+  is: the builder found its "ask which end" answers the question's own
+  keyed choice. `duct-detector-unseen` was not in this wave.)*
 - **A vendor's product name on the BACnet hub.** The Networking card
   says "reading the EBO hex-blob device address". Older than this wave.
   One reader noted it. The assistant checked afterwards: the Networking
@@ -20926,8 +20964,75 @@ and changed none of them.
   comment in `tests/smoke.spec.js` calls its own list of five links
   "the four key recovery links" when the list is longer and has no
   Guides link. The builder noted it.
+  *(2026-12-21, PR #767: the description now names the guides, and the
+  test comment reads
+  "Sanity-check that these key recovery links are present.")*
 - **Smaller.** The VFDs lesson's "Tying It Back to Load Piping" heading
   has no id. Two glossary definitions have an uneven line in the source
   after their edits. The builder noted both.
+
+Open, each LOW.
+
+### 410. Notes from the build and the blind reviews of the eleventh wave, collected *(noticed 2026-12-21 by the builder and the readers of PR #767; each LOW)*
+
+Collected from the builder's and the readers' notes on PR #767, small
+fixes in the Trend Capacity Planner and the BACnet Addressing Planner,
+one quiz explanation and the 404 page. They saw these and changed none
+of them.
+
+- **Two wordings for one rule on the addressing planner.** The finding
+  for a skipped header row now says its cell
+  "is not written as a whole number in plain digits." The page's own
+  rule (`html/tools/bacnet-addressing-planner.html`, pinned in
+  `tests/bacnet-addressing-planner.spec.js`) still says "A first line
+  whose device-instance cell is not a number is read as a header row",
+  and so does the reading rule in the engine's header. The new phrase is
+  true of every cell the rule skips, but it is not the rule: a
+  first-line `1.5` is not skipped; it is read as a device and gets an
+  error in the same words. One reader offered "is not read as a number."
+  for the finding. The builder and both readers noted it.
+- **An export pasted back.** Findings on the re-read list give the box's
+  own line numbers, not the numbers in the pasted Line column. A fifth
+  cell is never exported, so the re-read list loses its extra-cells
+  warning. Rows typed in the plain four-column shape under a pasted
+  export header are read one column to the right; the engine's header
+  says so, and nothing on the page does. The page does not say an export
+  can be pasted back at all. The builder and both readers noted parts of
+  this.
+- **The disabled export buttons.** No visible words say why Download CSV
+  and Copy table are dimmed on an empty list, and nothing gives a screen
+  reader the reason either. Print / Save as PDF stays enabled on an
+  empty list. `tests/contrast-sweep.spec.js` skips disabled controls, so
+  the dimmed buttons' contrast is not measured. A comment in
+  `tests/bacnet-addressing-planner.spec.js` says
+  "a keyboard and a screen reader meet them as unavailable", though Tab
+  never lands on a disabled button. Both readers noted parts of these;
+  one reader and the builder noted the Print button.
+- **Hours take the target's places.** Beside a target written to two or
+  three places, the hours in brackets are shown to two or three places
+  as well. That is true and rounded down, and heavier to read than
+  tenths. One reader noted it.
+- **Very large days figures.** Once the days figure times ten itself
+  overflows, the days row and the formula read "∞ days"; `main` did the
+  same before this wave, because the too-large guard checks that the
+  figure is finite and not the product the formatter scales it to. At
+  very large sizes a figure shown can also sit one last-place step above
+  the exact one, inside the engine's own tolerance, so the header's
+  "the figure shown is at most d" holds there only within that
+  tolerance. Both are older than this wave. The code reader noted the
+  first, and the reviewer of the fixed head noted both.
+- **`placesFor`'s own comment**
+  (`html/scripts/trend-capacity-engine.js`) says the places are as many
+  as the target is written with, at least one and at most `MAX_PLACES`.
+  It does not say that a figure too large for those places takes fewer;
+  the line inside the function does. The check of the last delta noted
+  it.
+- **The overflow test also passes on the engine as it was before this
+  wave,** which had no target places. It pins the fix against this
+  wave's own first build, which is the change it is meant to pin. The
+  reviewer of the fixed head noted it.
+- **A MAC typed `+5`.** An MS/TP MAC is read from plain digits only, so
+  `+5` in the MAC column is not recognised, while the instance column
+  reads `+5` as 5. The builder noted it.
 
 Open, each LOW.
