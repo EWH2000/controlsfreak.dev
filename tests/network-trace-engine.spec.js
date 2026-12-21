@@ -1769,7 +1769,8 @@ test.describe('network-trace engine', () => {
     // to the boss (the call's own kind), his answer rebuilt here from the
     // wire and the log; a second call at once; a further stop and a third.
     // Then, on every call where he names, the nowhere-left case built by
-    // hand.
+    // hand; and on each call played, a boss who names is counted at most
+    // once.
     test('7: the boss: his answer is the wire\'s, he costs his price, and a free call is free', () => {
         test.setTimeout(90_000);
         const c = checker();
@@ -1818,12 +1819,28 @@ test.describe('network-trace engine', () => {
                 if (!want.lead && (want.from === AHS[0] || want.from === AHS[3])) n.bank++;
             }
         };
+        // A boss who names is counted at most once a call, read off his
+        // answers alone, not off the call's own record of them that
+        // specBoss reads. `twice` lists where a second naming answer was
+        // counted on one call; `afterNamed` counts his answers given after
+        // a counted one, so the check is not empty.
+        const namedPaid = new Map();
+        const twice = [];
+        let afterNamed = 0;
         const callBoss = (s, c0, where) => {
             const call = callOf(s);
             const before = { paid: call.paid, stops: call.stops, log: call.log.length };
             const want = specBoss(truthOf(call.deal), plain(call), c0, NT.marks(NT.view(s)));
             const r = NT.boss(s);
             compare(r, want, s, before, where);
+            if (r.kind === 'name') {
+                const paid = namedPaid.get(s) || 0;
+                if (paid) afterNamed++;
+                if (r.counted) {
+                    namedPaid.set(s, paid + 1);
+                    if (paid) twice.push(where);
+                }
+            }
             return r;
         };
         for (let seed = 1; seed <= 80; seed++) {
@@ -1877,6 +1894,8 @@ test.describe('network-trace engine', () => {
             // both kinds in every shift, by the call's own number
             c.check(canon(knows) === canon(SPEC_BOSS_KNOWS), () => 'seed ' + seed + ': who knows the depot ' + canon(knows));
         }
+        expect(twice.slice(0, 25), 'a boss who names, counted a second time on one call').toEqual([]);
+        expect(afterNamed, 'calls to a boss who names, made after one was counted').toBeGreaterThan(2000);
         finish(c);
         // Every answer came up, and a drawing never shows more than three places.
         expect(n.name).toBeGreaterThan(1000);
