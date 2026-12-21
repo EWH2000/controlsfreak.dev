@@ -6223,3 +6223,126 @@ neither holds anything: the six quiz explanations of section 69, and
 whether the Duct Static quiz's keyed choice should give his reasons for
 a gentle loop where it gives the loop's speed. The clean-up goes on
 under the standing go-ahead with the triage's remaining rows.
+
+## 74. The thirteenth wave under the standing go-ahead *(2026-12-21)*
+
+No ruling of the owner's is recorded in this section; what he wrote the
+same day is section 75. Section 66 holds his standing go-ahead for the
+clean-up and the limits the assistant reads into it; this section
+records one more wave that went in under it, and which calls were the
+assistant's.
+
+**The thirteenth wave (PR #771, no version change).** Six small rows
+went to one builder, from codebase-issues #384 (carried in #403), #350
+(two rows), #342, #291 and #345. All six are in test files, so nothing a
+visitor sees changed and the site stays at 3.99.21. The builder was to
+change tests only, to report a page defect a test showed and not fix it,
+to loosen no assertion without saying so, and to see every new or
+changed assertion fail under a temporary break. All six rows were fixed,
+and no page defect was reported.
+
+- The tuner's day: the test that bounds the room the day adds between
+  the live trend and the sliders now has a narrow phone, 360 × 800 with
+  touch emulation, with an allowance of its own.
+- The BACnet Addressing Planner: a test fires `beforeprint` and checks
+  the print header's date, with the time zone fixed and the clock pinned
+  either side of local midnight.
+- The quiz banks' choice-letter lint: it no longer throws on a non-array
+  `choices`, and its anti-vacuity test pins the edges codebase-issues
+  #342 lists as the lint treats them today.
+- Negative assertions: every `not.toContain(` and `not.toMatch(` under
+  `tests/` was read, and those keyed on a quote character, the space
+  between a figure and its unit or word, a template comment's spacing, a
+  trailing full stop or a variable's name were re-anchored, in six spec
+  files.
+- The bus-isolation engine's reason sweep: the checks that compared the
+  test's own floor model with itself, and so could not fail, are gone.
+- The quiz snippet bar: a test each for its repaint from the scroller's
+  ResizeObserver and from `loadingdone` on `document.fonts`.
+
+**Mine, not his.** No sentence of the owner's and no page changed in
+this wave. These calls are the assistant's: choosing the six rows;
+accepting the builder's allowance for the narrow phone, which the
+builder chose from its own measurement; having the lint's known edges
+pinned as they behave where the row's suggested fix would also have
+widened its patterns, so the real references it lets through still pass
+(the note under #342 says so); closing #291 on the sweep, with what one
+reader still found carried to #412; and deleting one clause from a
+commit message that a reviewer's fix had made untrue, with nothing
+written in its place.
+
+**How it was read.** Two blind readers read the built head, one for the
+code and one as a reader. The code reader found the one fault in a test:
+the new ResizeObserver test could not fail, because resizing the window
+also fires a font-load event and the engine repaints the bars on that.
+It took the observer out and the test still passed. Its fix, a listener
+that keeps the engine's font listener from hearing the event, went in as
+written. The other reader asked for six changes of wording: comments in
+two spec files and one commit sentence that said more than any test
+checks, a comment that was untrue of one of two instants, and two commit
+messages that called an earlier commit "the previous commit". Where both
+readers gave text for the same sentence, the one that says less was
+used. The eight commits had not been pushed, so they were rebuilt on the
+current `main` with the readers' text. A fresh check then confirmed each
+fix word for word, that nothing else in the test files had moved, that
+the four commit messages no fix named were unchanged, that the deleted
+clause leaves its message true, and that the repaired test fails with
+the observer taken out and passes with the engine intact. The builder
+ran each changed spec three times and the code reader ran all ten three
+times; the assistant ran the ten once on the final head. The rows as
+briefed understated two of them: "a few" self-comparing checks were
+eight, and the one named negative assertion was one of twelve lines.
+What the builder and the readers noticed and left is codebase-issues
+#412. Two looser sentences the reader noted in commit messages without
+asking for a change stay as written, and so does one issue reference
+that the assistant's rewrap of a rebuilt message split across two lines.
+
+**Where it stands.** The two questions on his board are unchanged and
+neither holds anything: the six quiz explanations of section 69, and
+whether the Duct Static quiz's keyed choice should give his reasons for
+a gentle loop where it gives the loop's speed. The clean-up goes on
+under the standing go-ahead with the triage's remaining rows.
+
+## 75. From a job: the tuner on a real loop, and an idea for the bank *(2026-12-21)*
+
+The owner wrote several times during the day from a job. Two things from
+those messages are recorded here. One further message is not reproduced
+in this file.
+
+**The tuner on a real loop.** His words: "Just wanted to give you the
+heads up from a mechanical room on a job that I was having a little
+trouble dialing in a PID for a heating valve running off ERV DaT and the
+sites tuner was incrediblely helpful. I ended up using almost the exact
+decent PI parameters so if I do see any places they can be improved but
+so far so good just waiting for it to settle a bit more." And later:
+"Also the PID is working beautifully, and your assumption about which I
+selected in the tuner was correct." The assumption was the assistant's:
+that he had the 2-way valve picked on the tuner.
+
+How the assistant reads it, which is not his ruling: this is one loop on
+one job. No page says, or will say on the strength of it, that the
+tuner's presets are proven in the field, and nothing on the tuner
+changes. The values he used stay out of this file.
+
+**An idea for the bank.** His words: "While standing here waiting for
+the last few degrees. I noticed something else for the idea bank. I'll
+call it panel hieroglyphics. It may not be a whole lesson but knowing to
+look out for previous techs info is a super useful thing to know and at
+least worth a paragraph in a lesson if nothing else." The message's last
+sentence is left out here. Asked where he looks and how far he trusts
+what he finds, he wrote: "The inside of the door is always the first
+place I look. If I have formal info I'm always going to go for that
+first. However if there's nothing else to go off of I do put quite a bit
+of trust in those markings. Really the biggest time they aren't
+trustworthy is when there's been an upgrade and info wasn't crossed out
+or changed. I'll also use what I do know to deduce accuracy of panel
+notes." That message ends with the sentence about the tuner quoted
+above.
+
+Nothing is built. The idea is in `docs/site-ideas-and-friction.md` with
+these words, and the facts of a paragraph on it would be his. The rest
+is the assistant's and not his: the lean that the Unit Identification
+lesson is its home, and that a drawing for it would be a made-up panel
+door. The assistant offered to write the paragraph now; he had not
+answered when this was written, so it stays banked, as his own
+"for the idea bank" has it.

@@ -14228,7 +14228,7 @@ before this pass ran. Its size is still 0.72rem, and it was held out
 of this pass deliberately as that lane's surface — so read it as one
 lever paid, not as resolved.
 
-### 291. Negative assertions keyed on incidental punctuation go vacuous silently *(noticed 2026-08-11, the #283 T-A lane — test-pattern class, LOW)*
+### 291. Negative assertions keyed on incidental punctuation go vacuous silently *(noticed 2026-08-11, the #283 T-A lane — test-pattern class, LOW)* *(resolved 2026-12-21 · PR #771)*
 
 `tests/ddc-workbench-fcu-safeties.spec.js` asserted
 `not.toContain('Clg Stg 1 —')` to prove a stage was NOT listed
@@ -14246,6 +14246,15 @@ re-anchor each on the name or a structural locator. Same defect
 family as the anti-vacuity probes the build guards carry
 (`flowGeometryLive`'s exempt-path check, the contrast `ALLOWLIST`
 self-test) — negatives need a way to prove they still bite.
+
+**Resolved 2026-12-21 (PR #771).** The sweep this entry asks for was
+done. Every `not.toContain(` and `not.toMatch(` under `tests/` was read,
+and those keyed on a quote character, the space between a figure and its
+unit or word, a template comment's spacing, a trailing full stop or a
+variable's name were re-anchored, in six spec files. Each re-anchored
+check was seen to fail with the forbidden thing put back in a
+reformatted shape. What one reader still found keyed on formatting
+afterwards, none of it in those categories, is carried to #412.
 
 ### 292. ddcw-shell.js's header `Tests:` list has drifted *(noticed 2026-08-11, the #283 T-A lane — docs drift, MINOR; **RESOLVED 2026-08-12** — both specs added)*
 
@@ -16659,6 +16668,12 @@ and took the two items marked below; #341 moved to the six-bank run.)*
   the choice-text-only scope of the "of the above" check. And the lint
   runs before the choices-shape check, so a truthy non-array `choices`
   throws a bare `TypeError` that names no question.
+  *(2026-12-21, PR #771: the lint no longer throws on a non-array
+  `choices`, and the anti-vacuity test now pins each string listed here
+  as the lint treats it today, with the tag strip, the open-parenthesis
+  carve-out and the choice-text-only scope of the "of the above" check.
+  No pattern changed, so the innocent strings are still flagged and the
+  real references still pass; they are pinned, not fixed.)*
 - **No test pins the re-draw on a re-render.** *(Pinned 2026-11-27,
   PR #672: a restart inside one mount, under a second stub.)* Every test in
   `tests/quiz-choice-shuffle.spec.js` reads the first render of a fresh
@@ -16971,6 +16986,13 @@ a must-fix):
   `tests/bus-isolation-engine.spec.js` a few assertions in the reason
   sweep compare the test's own floor model with itself, so they cannot
   fail.
+  *(2026-12-21, PR #771: the reason sweep in
+  `tests/bus-isolation-engine.spec.js` loses the checks that read only
+  the test's own floor model, eight `check()` calls where this bullet
+  says a few. The engine's side of each claim is still checked, by the
+  assertion beside it or, for the rooms' statuses, by the test
+  "a break darkens every room past it and no other". The plan-position
+  helper is unchanged.)*
 
 - From the floor plan (PR #678), the copy: the second step takes his
   "not a coin toss", said of the second job, as a statement of the
@@ -17436,6 +17458,13 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   `document.fonts.ready`, and
   `git grep -l -e setViewportSize -e loadingdone -- tests/` lists no
   quiz spec, so a break in either path would pass.
+  *(2026-12-21, PR #771: `tests/quiz-look.spec.js` now has a test for
+  each path. One silences the engine's font listener, resizes the window
+  and counts scroll events; the other widens the text while the scroller
+  keeps its size and fires `loadingdone`. As first built the resize test
+  could not fail, because a font load fires on the resize and repaints
+  the bars by itself; the code reader found that by taking the observer
+  out, and the fix is its own.)*
 - **The leak test counts calls.** "moving on drops the old scroller"
   wraps `EventTarget.prototype.removeEventListener` and runs
   `bump(this, 'scroll', -1)` whatever function is passed, so a removal
@@ -17671,6 +17700,13 @@ merge of #687; the last against `2b0a1b1`, the merge of #688.
   `await page.emulateMedia({ media: 'print' });`
   (`grep -c beforeprint tests/bacnet-addressing-planner.spec.js` prints
   0).
+  *(2026-12-21, PR #771: the page spec now fires `beforeprint` and
+  checks the print header's date. It fixes the time zone and pins the
+  clock either side of local midnight: the header keeps the old day
+  until the event and shows the new local day after it. What
+  `window.print()` does inside an app's web view still needs a device
+  and is not tested, and download and copy were not tried anywhere
+  new.)*
 - **Spec text.** In `tests/bacnet-addressing-engine.spec.js` the block
   "every BACnet fact is one the site already carries" and the header
   line "The engine's header names the page that carries each BACnet"
@@ -20624,6 +20660,11 @@ the way and left; none is a fault a visitor is likely to meet.
 - **The two buttons under the day trend still wrap to two rows on the
   narrowest phones** (carried from #384), which makes the panel taller
   there than the room the spec measures.
+  *(2026-12-21, PR #771: the loop in `tests/pid-tuner-day.spec.js` that
+  bounds the room the day adds now has a 360 × 800 case with touch
+  emulation and an allowance of its own, so the panel's height on a
+  narrow phone is held by a test. The page is unchanged; no test asserts
+  the wrap itself or the width it starts at.)*
 - **`tests/pid-tuner-day.spec.js`, the 360 × 800 test's comment** says
   the press is made from a running loop; the day is turned on there
   without its panel in view, which leaves the run held, not running. The
@@ -21114,5 +21155,69 @@ them.
   answer is built from it. It is older than this wave, and the
   question's prompt ends with an ellipsis, so it looks deliberate. The
   code reader noted it.
+
+Open, each LOW.
+
+### 412. Notes from the build and the blind reviews of the thirteenth wave, collected *(noticed 2026-12-21 by the builder and the readers of PR #771; each LOW)*
+
+Collected from the builder's and the readers' notes on PR #771, which
+changed test files only. They saw these and changed none of them.
+
+- **What the sweep of negative assertions left** (carried from #291).
+  One reader lists checks that still turn on formatting, none in a
+  category the sweep re-anchored: `not.toContain('!important')` in
+  `tests/find-a-fault.spec.js`, which a space after the `!` or capitals
+  would pass; `/^noindex:/m` and `/^eleventyExcludeFromCollections:/m`
+  in `tests/bacnet-addressing-planner.spec.js`,
+  `tests/trend-capacity-planner.spec.js` and
+  `tests/bus-section-isolation.spec.js`, which a quoted key or a space
+  before the colon would pass; `low limit` in
+  `tests/ddcw-ahu-unit.spec.js`, which a hyphen would pass;
+  `/\bdocument\./` and `/\bwindow\./` in `tests/psychro-mixair.spec.js`,
+  which bracket access would pass; `'Clg Stg 1'` in
+  `tests/ddc-workbench-fcu-safeties.spec.js`, which a no-break space
+  would pass; and two of this wave's re-anchored checks, in
+  `tests/find-a-fault.spec.js` and `tests/pid-engine.spec.js`, still
+  need the parenthesis straight after the name.
+- **Entailed checks in the reason sweep.** In
+  `tests/bus-isolation-engine.spec.js` several checks that read the room
+  picked can fail only together with a check above them in the same
+  branch, the one that pins the room's place on the route; and the check
+  labelled "the reason names the room beside the break" reads no reason.
+  They read the pick, so they were outside what this wave removed. The
+  builder and one reader noted the entailed checks, and that reader the
+  label.
+- **One check in the reason sweep is implied by the next.** The check
+  that `[liveSide, deadSide]` contains `last` is implied by
+  `check(last, text).toBe(deadSide)` on the line after it. It reads the
+  engine's sentence, so it was kept. The builder noted it.
+- **A comment in the find-a-fault spec says more than its pattern.**
+  Above the re-anchored check the comment reads
+  "Any device's id, whatever the variable is called", and the pattern
+  matches only `Number(` of a single identifier's `.id`. The page has no
+  `Number(` call today, so the check's verdict did not change. One
+  reader noted the comment and the builder the verdict.
+- **The lint's guard, by question type.** With the guard, a true/false
+  or numeric question carrying a truthy non-array `choices` no longer
+  fails its bank test: the choices-shape check runs for `mcq` and
+  `gotcha` only, and the engine ignores `choices` on the other two
+  types. The new test's title says such a value is left
+  "to the shape check", and the test checks only that the lint does not
+  throw and returns nothing. No shipped bank has a non-array `choices`.
+  The code reader noted the first half and the other reader the title.
+- **A sentence in the anti-vacuity test's comment.**
+  "A change to what the lint catches shows up here" holds only for a
+  change that touches one of the listed strings. One reader noted it.
+- **The `Elev` and `Elec` re-anchor, for a space's own label.** In
+  `tests/bus-section-isolation.spec.js` a space's label spelt out in
+  full would fail the exact label list a few lines above before the
+  re-anchored tree check is reached. Other text in the plan is another
+  case: the builder put an `Elevator` span into the plan and saw the
+  tree check fail on it. The code reader noted the first.
+- **Older figures in the tuner's room-loop comment.** The comment above
+  the loop in `tests/pid-tuner-day.spec.js` gives figures
+  "Measured when this was written", and the builder measured one of them
+  a little lower. The sentence says when it was measured, so it was
+  left.
 
 Open, each LOW.

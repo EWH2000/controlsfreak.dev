@@ -2605,6 +2605,36 @@ names optimal start in `education/timers-and-delays.html` and its quiz.
 
 [future: an optimal start lesson]
 
+### Panel hieroglyphics — a paragraph in a lesson *(idea, owner 2026-12-21; not built)*
+
+From a job, while a loop settled, he wrote: "While standing here waiting
+for the last few degrees. I noticed something else for the idea bank.
+I'll call it panel hieroglyphics. It may not be a whole lesson but
+knowing to look out for previous techs info is a super useful thing to
+know and at least worth a paragraph in a lesson if nothing else." The
+message's last sentence is left out here. Asked where he looks and how
+far he trusts what he finds, he wrote: "The inside of the door is always
+the first place I look. If I have formal info I'm always going to go for
+that first. However if there's nothing else to go off of I do put quite
+a bit of trust in those markings. Really the biggest time they aren't
+trustworthy is when there's been an upgrade and info wasn't crossed out
+or changed. I'll also use what I do know to deduce accuracy of panel
+notes." That message goes on to another subject.
+
+So the facts of such a paragraph would be his: the inside of the door
+first; formal information ahead of the markings when they exist; with
+nothing else to go on, a good deal of trust in the markings; an upgrade
+after which nobody crossed out or changed a note as the main way they go
+wrong; and checking a note against what he already knows. Not scoped,
+scheduled or drafted, and no page promises it. The assistant's lean for
+its home is `education/air-unit-identification.html`, which already
+teaches reading a nameplate and when the paper lies; Controls
+Commissioning and the Surviving Your First Months drill are the other
+candidates. Also the assistant's, not his: a drawing for it would be a
+made-up panel door.
+
+[future: a paragraph on a previous tech's panel notes]
+
 ### PID tuner — live process visualization + tune-it-blind spoiler *(shipped 2026-06-08)*
 *The interactive home hero sells a live loop, then links to the tuner —
 which by contrast drew a **static** step-response chart and showed none
