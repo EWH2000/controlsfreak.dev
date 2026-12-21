@@ -124,7 +124,7 @@ module.exports = [
         type: 'gotcha',
         id: 'high-superheat-starved',
         prompt: 'A running unit shows a superheat of 50 °F (27.8 °C) — far above any normal target. The subcooling is also low. Which direction does this point?',
-        snippet: '<pre class="quiz-snippet">superheat:   50 °F / 27.8 °C   (target ~ 10 °F / 5.6 °C)\nsubcooling:  low\nsymptom:     unit underperforming</pre>',
+        snippet: '<pre class="quiz-snippet">superheat:   50 °F / 27.8 °C   (design target ~ 10 °F / 5.6 °C)\nsubcooling:  low\nsymptom:     unit underperforming</pre>',
         choices: [
             { id: 'a', text: 'Overcharge — the condenser holding more liquid than it should be.' },
             { id: 'b', text: 'A starved evaporator — not enough refrigerant reaching the coil.', correct: true },

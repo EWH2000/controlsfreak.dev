@@ -27,8 +27,10 @@
 // and releasing that command proves it is back under the controller
 // (Start/Stop Commands' HOA section, against Controls Commissioning's
 // rule that a swap ends with everything back in Auto). It sits ahead of
-// points-read-is-not-commissioned, whose explanation would point at
-// its answer. The morning after a VAV box's controller is swapped, the
+// points-read-is-not-commissioned, whose explanation (command outputs,
+// watch the equipment respond) would point at its answer; that order
+// holds in the default Sequential run, not under Random. The morning
+// after a VAV box's controller is swapped, the
 // air balancer takes a hood reading with the box held at its minimum
 // and then its maximum by its override points (Air Balancing's three
 // setpoints); the hood agrees with the box while the flow runs against
@@ -208,7 +210,7 @@ module.exports = [
             { id: 'c', text: 'Re-calibrating every sensor on the new controller against a reference.' },
             { id: 'd', text: 'Replacing the field wiring that was landed on the old controller.' }
         ],
-        explain: 'Points reading values only proves the inputs are wired and scaled — it says nothing about whether the control logic does the right thing. You have to exercise the sequence: command outputs, watch the equipment respond, confirm interlocks and setpoints. And commandable outputs may come up with their priority arrays reset — an operator override or hand-off that was holding a point before the swap may be gone or may have ridden through it, and any slot you leave written will quietly fight the sequence. "It reads" is the start of commissioning, not the end.',
+        explain: 'Points reading values only proves the inputs are wired and scaled — it says nothing about whether the control logic does the right thing. You have to exercise the sequence: command outputs, watch the equipment respond, confirm interlocks and setpoints. And commandable outputs may come up with their priority arrays reset — an operator override that was holding a point before the swap may be gone or may have ridden through it, and any slot you leave written will quietly fight the sequence. "It reads" is the start of commissioning, not the end.',
         learnMore: { href: '/education/bacnet-basics.html#priority-array', label: 'BACnet Basics — The priority array' },
         tags: ['controller-swap', 'software', 'commissioning']
     },
@@ -217,7 +219,7 @@ module.exports = [
     {
         type: 'gotcha',
         id: 'balancer-holds-damper-runs-backwards',
-        prompt: 'The morning after a VAV box\'s controller was swapped, the air balancer is on site to re-check the box. You hold it at its minimum with its program\'s minimum-flow override point, then at its maximum by overriding the flow setpoint itself, and the balancer takes a hood reading at each hold. What does the record below say is wrong?',
+        prompt: 'The morning after a modulating VAV box\'s controller was swapped, the air balancer is on site to re-check the box. You hold it at its minimum with its program\'s minimum-flow override point, then at its maximum by overriding the flow setpoint itself, and the balancer takes a hood reading at each hold. What does the record below say is wrong?',
         snippet: '<pre class="quiz-snippet">VAV-12 · CFM (m³/h)\nMIN HOLD  flow SP 200 (340)\n  damper  0 % command\n  box     860 (1,460)\n  hood    850 (1,440)\nMAX HOLD  flow SP 900 (1,530)\n  damper  100 % command\n  box     75 (130)\n  hood    75 (130)</pre>',
         choices: [
             { id: 'a', text: 'The new controller\'s K is off: its flow number is misleading the loop.' },
@@ -225,7 +227,7 @@ module.exports = [
             { id: 'c', text: 'The damper is stroking backwards: its 0 % command drives it wide open.', correct: true },
             { id: 'd', text: 'The actuator\'s power was never re-landed: its 100 % command moves nothing.' }
         ],
-        explain: 'At both holds the hood agrees with the box, so its flow number is honest: a K that needed trimming would leave the box sitting on its setpoint while the hood disagreed. The setpoints did go to 200 and 900 CFM (340 and 1,530 m³/h), so the overrides took, and the flow changed between holds, so the damper moves; it moves the wrong way, standing wide open on the 0 % command the loop sends when it wants less air and nearly shut on the 100 % it sends when it wants more. That is an actuator wired or configured for the wrong sense, the reversed action that commanding 0, 50 and 100 % and watching the damper is there to catch at checkout.',
+        explain: 'At both holds the hood agrees with the box, so its flow number is honest: a K that needed trimming would leave the box sitting on its setpoint while the hood disagreed. The setpoints did go to 200 and 900 CFM (340 and 1,530 m³/h), so the overrides took, and the flow changed between holds, so the damper moves; it moves the wrong way, standing wide open on the 0 % command the loop sends when it wants less air and nearly shut on the 100 % it sends when it wants more. That is an actuator wired or configured for the wrong sense, the reversed action that commanding 0, 50 and 100 % and watching the damper is there to catch at checkout. Wide open, the box passes only 860 CFM (1,460 m³/h), under its 900 maximum: a box driven to its stops can ask for more than the trunk offers.',
         learnMore: { href: '/education/controls-commissioning.html#ccx-method', label: 'Controls Commissioning — The method, per point type' },
         tags: ['controller-swap', 'hardware', 'software', 'commissioning', 'balancing']
     }

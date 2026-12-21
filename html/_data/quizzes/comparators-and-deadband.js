@@ -185,7 +185,7 @@ module.exports = [
             { id: 'c', text: 'Run one comparator at setpoint behind an anti-short-cycle timer.' },
             { id: 'd', text: 'Close a PID loop on the space temperature around its setpoint.', correct: true }
         ],
-        explain: 'When the equipment can modulate, the cleanest answer is to stop drawing lines altogether and close a PID loop around the setpoint. A set/reset band ends in a latch whether it is built from two comparators or bundled into one deadband or hysteresis comparator — that block is the same two lines and a memory in one box — and a latch only answers TRUE or FALSE: run or don\'t. One comparator behind an anti-short-cycle timer leans on the safety timer to clean up its own chatter, and a sequence that does that has a bug in it.',
+        explain: 'When the equipment can modulate, the cleanest answer is to stop drawing lines altogether and close a PID loop around the setpoint. A set/reset band ends in a latch whether it is built from two comparators or bundled into one deadband or hysteresis comparator — that block is the same two lines and a memory in one box — and a latch only answers TRUE or FALSE: run or don\'t. One comparator behind an anti-short-cycle timer is still a single threshold that chatters, and the timer is meant as a last line of defense against exactly that.',
         learnMore: { href: '/education/comparators-and-deadband.html#deadband', label: 'Comparators & Deadband — Building the deadband' },
         tags: ['comparators-and-deadband', 'logic', 'deadband', 'pid']
     },

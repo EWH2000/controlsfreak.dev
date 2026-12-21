@@ -191,7 +191,7 @@ module.exports = [
         type: 'gotcha',
         id: 'economizer-non-integrated-read',
         prompt: 'Commissioning an air handler with DX cooling on a mild day, you trend the economizer as the cooling load climbs past what 100 % outdoor air can carry. What does the trend say about the unit?',
-        snippet: '<pre class="quiz-snippet">changeover    ECONOMIZE\nOA dmpr cmd   100 %\nDX stage 1    OFF -> ON\nOA dmpr cmd   100 % -> minimum\nchangeover    ECONOMIZE (unchanged)</pre>',
+        snippet: '<pre class="quiz-snippet">changeover    ECONOMIZE\nOA dmpr cmd   100 %\nDX stage 1    OFF -> ON\nOA dmpr cmd   100 % -> minimum\nchangeover    ECONOMIZE\n              (unchanged)</pre>',
         choices: [
             { id: 'a', text: 'It runs non-integrated; worth asking whether that is its configuration or its vintage.', correct: true },
             { id: 'b', text: 'It runs integrated: the dampers step back so the compressor can carry its share of the load.' },

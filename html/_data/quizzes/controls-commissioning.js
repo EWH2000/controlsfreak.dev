@@ -246,12 +246,12 @@ module.exports = [
         prompt: 'A year after turnover you take over this air handler and open its turnover record. The checklist shows every point passed, and the override log is blank: not one entry. What does that blank log tell you about the outputs?',
         snippet: '<pre class="quiz-snippet">TURNOVER RECORD   AHU-2\nchecklist     all points PASS\nissues log    2 open items\noverride log  (no entries)</pre>',
         choices: [
-            { id: 'a', text: 'That none was ever forced: each output passed its test under automatic control.' },
+            { id: 'a', text: 'That it says nothing about them: the override log lists only defeated safeties.' },
             { id: 'b', text: 'That their release is unproven: checkout forced them, and none is listed as cleared.', correct: true },
             { id: 'c', text: 'That every one was released: the list was walked back to zero before turnover.' },
             { id: 'd', text: 'That none is still forced: the front end would flag any force that was left in place.' }
         ],
-        explain: 'Checkout runs on overrides: there is no way to test an output without commanding it away from what the sequence wants, so a checklist of passed outputs means forces were set, and this log never recorded one. Walking the list back to zero is meant to end with the overrides cleared <em>and listed as cleared</em>, and a log with no entries cannot show that any output was released to automatic. The front end will not settle it either, because a force can ride along without ever showing as overridden on the graphics. The record exists so the next tech can read what was proven, and on the overrides this one proves nothing.',
+        explain: 'Checkout runs on overrides: there is no way to test an output without commanding it away from what the sequence wants, so a checklist of passed outputs means forces were set, and this log, meant to list every override as it is set, never recorded one. Walking the list back to zero is meant to end with the overrides cleared <em>and listed as cleared</em>, and a log with no entries cannot show that any output was released to automatic. The front end will not settle it either, because a force can ride along without ever showing as overridden on the graphics. The record exists so the next tech can read what was proven, and on the overrides this one proves nothing.',
         learnMore: { href: '/education/controls-commissioning.html#ccx-turnover', label: 'Controls Commissioning — Documentation and turnover' },
         tags: ['commissioning', 'overrides', 'turnover', 'documentation']
     }

@@ -241,7 +241,7 @@ module.exports = [
         answer: 4,
         tolerance: 0.1,
         unit: 'times',
-        explain: 'A percent of full scale is a fixed band sized by the range max, not by the reading: the same percent of 10 is <code>10 / 2.5 = <strong>4</strong></code> times the band it makes of 2.5, wherever the duct sits. Both units read the same 1.5 in. w.c. (375 Pa), so the 0–10 unit\'s band is four times as large a share of that reading too. An answer of 1 takes "same spec" to mean "same accuracy", which would hold only for a spec written as a percent of the reading. That is the cost of the too-generous range: normal operation sits in the bottom sixth of the 0–10 scale, where a full-scale band becomes a large fraction of the reading.',
+        explain: 'A percent of full scale is a fixed band sized by the range max, not by the reading: the same percent of 10 is <code>10 / 2.5 = <strong>4</strong></code> times the band it makes of 2.5, wherever the duct sits. Both units read the same 1.5 in. w.c. (375 Pa), so the 0–10 unit\'s band is four times as large a share of that reading too. An answer of 1 takes "same spec" to mean "same accuracy", which would hold only for a spec written as a percent of the reading.',
         learnMore: { href: '/education/analog-sensing.html#railed', label: 'Analog Sensing — railed signals' },
         tags: ['analog-sensing', 'signals', 'railed', 'range-selection']
     }

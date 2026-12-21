@@ -103,7 +103,7 @@ module.exports = [
         type: 'gotcha',
         id: 'wst-select-pins-swapped',
         prompt: 'A zone runs cool all through the occupied day, and its trend shows it holding warmer overnight, in setback hours, than it does at noon. A colleague has seen this shape before: "Symptoms that flip with conditions. The heating comparison is backwards." The sheet reads as below at 10:00 on an occupied weekday. Which block is lying?',
-        snippet: '<pre class="quiz-snippet">10:00, occupied weekday\nOCC (sched bit):    TRUE\nOCC SP (const):     70\nUNOCC SP (const):   65\nSELECT out:         65\nSPACE TEMP (AI):    66\nHEAT  TEMP &lt; SP:    FALSE\nHEAT CALL (BO):     OFF</pre>',
+        snippet: '<pre class="quiz-snippet">10:00, occupied weekday\nOCC (sched bit):    TRUE\nOCC SP (const):     70\nUNOCC SP (const):   65\nSELECT out:         65\nSPACE TEMP (AI):    66\nHEAT TEMP &lt; SP:     FALSE\nHEAT CALL (BO):     OFF</pre>',
         choices: [
             { id: 'a', text: 'The heating comparison: a reversed test flips the symptoms, so the call runs backwards.' },
             { id: 'b', text: 'The schedule bit: it is inverted, so the zone sits in setback by day and occupied at night.' },

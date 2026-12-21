@@ -137,7 +137,7 @@ module.exports = [
             { id: 'd', text: 'A clogged liquid-line filter-drier restricting the feed to the evaporator.' }
         ],
         explain: 'Superheat is how many degrees the suction gas is above its saturation temperature — it\'s the safety margin proving the refrigerant fully boiled to vapor before reaching the compressor. <strong>Low/near-zero superheat</strong> means liquid is making it to the evaporator outlet (and toward the compressor): the metering device is overfeeding, or the system is overcharged. That\'s a <em>flooding</em> condition, and liquid slugging is how compressors die. Contrast with <em>high</em> superheat (starved evaporator — undercharge or a restriction). The reasoning: superheat reads the evaporator\'s feed, so low = too much liquid, high = too little.',
-        learnMore: { href: '/education/superheat-subcooling.html', label: 'Superheat & Subcooling' },
+        learnMore: { href: '/education/superheat-subcooling.html#abnormal', label: 'Superheat & Subcooling — What abnormal readings tell you' },
         tags: ['troubleshooting', 'refrigerant', 'superheat']
     },
 
@@ -153,7 +153,7 @@ module.exports = [
             { id: 'd', text: 'Low indoor airflow, dropping the evaporator load faster than the metering device can throttle.' }
         ],
         explain: 'Subcooling measures how far the liquid leaving the condenser is below its saturation temperature — it tells you how much of the condenser is backed up with liquid. <strong>High subcooling + high head pressure</strong> says too much liquid is stacking in the condenser. Overcharge is the obvious cause; a restriction in the liquid line downstream is the less obvious one, since it backs liquid up into the condenser and raises head pressure too. <em>Low</em> subcooling points the other way: undercharge, or a condenser not rejecting enough heat. Reading superheat and subcooling together localizes the fault: superheat watches the evaporator feed, subcooling watches the condenser — one undercharge symptom shows on both (high superheat, low subcooling), and the two numbers cross-check each other.',
-        learnMore: { href: '/education/superheat-subcooling.html', label: 'Superheat & Subcooling' },
+        learnMore: { href: '/education/superheat-subcooling.html#abnormal', label: 'Superheat & Subcooling — What abnormal readings tell you' },
         tags: ['troubleshooting', 'refrigerant', 'subcooling']
     },
 
@@ -231,7 +231,7 @@ module.exports = [
         snippet: '<pre class="quiz-snippet">HW PUMP DRIVE (new)\nspeed ref:    100 %\noutput:       45.0 Hz\nindex DP:     below setpoint\nnear floors:  comfortable\nfar floors:   cold</pre>',
         choices: [
             { id: 'a', text: 'Flow distribution: the near floors take more than design and starve the far ones.' },
-            { id: 'b', text: 'The new drive\'s setup: at a 100 % command it stops at 45 Hz, short of full speed.', correct: true },
+            { id: 'b', text: 'The new drive\'s setup: given a full command, it still stops short of full speed.', correct: true },
             { id: 'c', text: 'The system curve: the work last month moved it, so the old balance is now void.' },
             { id: 'd', text: 'Air at the high point: the top-floor coils are air-bound and pass little water.' }
         ],
@@ -264,7 +264,7 @@ module.exports = [
         prompt: 'Day 14 of functional testing. The commissioning agent sits down with you to review the air handler\'s BACnet trend logs and finds every one reads like the readout below. What decided that the logs kept the start of the test rather than its latest days?',
         snippet: '<pre class="quiz-snippet">TODAY         day 14\nEVERY AHU-1 TREND LOG:\n  interval    5 min\n  records     1000 of 1000\n  oldest      day 1  08:00\n  newest      day 4  19:15\nCONTROLLER    no restarts</pre>',
         choices: [
-            { id: 'a', text: 'The logs overwrite when full: the early days are the records they kept.' },
+            { id: 'a', text: 'The 1000-record buffer: a log that size holds on to its oldest records.' },
             { id: 'b', text: 'The logs are set to stop when full: each recorded from empty, then quit.', correct: true },
             { id: 'c', text: 'The 5-minute interval: it ran every log through its whole buffer by day 4.' },
             { id: 'd', text: 'A controller restart on day 4: it came back with every log disabled.' }
