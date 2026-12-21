@@ -314,9 +314,14 @@ test('an unstable tuning hunts at Typical', async ({ page }) => {
     // Too Hot pressed on a loop holding setpoint on Decent PI at the
     // starting load, on the reheat coil and on the fan: the output reaches
     // both limits within two chart widths (the fan showed both within 1.29
-    // widths on 800 engine runs), and Back inside never reports a return.
-    // Not "never left": the tile truthfully says that for a moment after
-    // the press on some seeds. And not after an Add load, where "after ..."
+    // widths on 800 engine runs), and the test checks that Back inside
+    // reports no return from the first poll that finds the output at a
+    // limit. Not before then: on some noise paths the process leaves the
+    // band soon after the press and then stays inside it for the tile's
+    // hold (the scene's time constant plus its dead time) before the swing
+    // grows, and the tile reads "after ..." (codebase-issues #386). Not
+    // "never left": the tile truthfully says that for a moment after the
+    // press on some seeds. And not after an Add load, where "after ..."
     // can appear between swings.
     // The limits are read from every sample the trend holds, through the
     // history the page hands to drawPidStrip, and not from the output
@@ -364,7 +369,9 @@ test('an unstable tuning hunts at Typical', async ({ page }) => {
             const [a, b] = await outRange();
             lo = Math.min(lo, a);
             hi = Math.max(hi, b);
-            expect(await page.locator('#pid-back').textContent(), `${key}, poll ${i}`).not.toMatch(/^after/);
+            if (lo <= 0 || hi >= 100) {
+                expect(await page.locator('#pid-back').textContent(), `${key}, poll ${i}`).not.toMatch(/^after/);
+            }
         }
         expect(lo <= 0 && hi >= 100, `${key} output ran ${lo.toFixed(1)} to ${hi.toFixed(1)} %`).toBe(true);
     }
