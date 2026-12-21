@@ -2495,8 +2495,27 @@ test.describe('bus section isolation: the ink is readable in both themes', () =>
     // out to the first opaque background. The shared contrast-sweep.spec.js
     // walks this page too, but only as it loads; this sweep measures the
     // game in the states a reader's clicks put it in.
-    async function sweep(page) {
-        return page.evaluate(async () => {
+    //
+    // With { marks: true } it also measures the drawn marks a player reads
+    // (WCAG 1.4.11, 3:1 for a graphic needed to understand the content):
+    // each mark's paint, opacity composited the same way, against what lies
+    // beneath it. For a mark inside what it is drawn on (a status glyph, a
+    // corner badge, a room's border, the found box, the key's marks, the
+    // pressed job button) that is the same walk out to the first opaque
+    // background: from the mark's parent for a fill, from the mark itself
+    // for a border or an inset shadow, which paint over its own background.
+    // The trunk's marks are not inside what they cross: each link is a
+    // sibling of the rooms, laid over them by the grid, so the walk from a
+    // link reaches only the plan's own fill (the walls). For those, every
+    // point sampled along the mark is resolved against the plan's other
+    // children that hold it: all are positioned siblings in one stacking
+    // context, so the one painted last over a point is the one with the
+    // highest z-index (auto counts as 0), then the later in the document. A
+    // point under something stacked above the link is not seen and is
+    // skipped; a point on that child's border, or on the plan's own fill,
+    // is on a WALL; any other point is on that child's FLOOR.
+    async function sweep(page, opts) {
+        return page.evaluate(async (withMarks) => {
             await Promise.all(document.getAnimations()
                 .filter((a) => a.effect && a.effect.getComputedTiming().endTime !== Infinity)
                 .map((a) => a.finished.catch(() => null)));
@@ -2527,18 +2546,24 @@ test.describe('bus section isolation: the ink is readable in both themes', () =>
             const hex = (c) => '#' + [c.r, c.g, c.b]
                 .map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 
-            const measure = (el) => {
-                const chain = [];
-                for (let n = el; n; n = n.parentElement) chain.push(n);
+            const opacityOf = (el) => {
                 let opacity = 1;
-                for (const n of chain) opacity *= parseFloat(getComputedStyle(n).opacity);
+                for (let n = el; n; n = n.parentElement) opacity *= parseFloat(getComputedStyle(n).opacity);
+                return opacity;
+            };
+            const backdropOf = (el) => {
                 const layers = [];
-                for (const n of chain) {
+                for (let n = el; n; n = n.parentElement) {
                     const bg = parse(getComputedStyle(n).backgroundColor);
                     if (bg && bg.a > 0) { layers.push(bg); if (bg.a >= 1) break; }
                 }
                 let backdrop = { r: 255, g: 255, b: 255, a: 1 };
                 for (let i = layers.length - 1; i >= 0; i--) backdrop = over(layers[i], backdrop);
+                return backdrop;
+            };
+            const measure = (el) => {
+                const opacity = opacityOf(el);
+                const backdrop = backdropOf(el);
                 const raw = parse(getComputedStyle(el).color);
                 const ink = over(Object.assign({}, raw, { a: raw.a * opacity }), backdrop);
                 return {
@@ -2553,13 +2578,191 @@ test.describe('bus section isolation: the ink is readable in both themes', () =>
             const owners = Array.from(g.querySelectorAll('*')).filter((el) =>
                 el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden' &&
                 Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.textContent.trim() !== ''));
+
+            const marks = [];
+            if (withMarks) {
+                const plan = document.getElementById('bsi-plan');
+                const cs = (el, pseudo) => getComputedStyle(el, pseudo);
+                const px = (v) => parseFloat(v) || 0;
+                const shown = (el) => el.getClientRects().length > 0 && cs(el).visibility !== 'hidden';
+                const take = (kind, el, paint, under, on, pseudo) => {
+                    if (!paint || !(paint.a > 0)) throw new Error(kind + ': nothing painted to measure');
+                    const own = pseudo ? parseFloat(cs(el, pseudo).opacity) : 1;
+                    const ink = over(Object.assign({}, paint, { a: paint.a * own * opacityOf(el) }), under);
+                    marks.push({ kind, on, ratio: Math.round(ratio(ink, under) * 100) / 100, paint: hex(ink), backdrop: hex(under) });
+                };
+                // A border's colour, refused where no border is drawn, and
+                // refused where its four sides are not drawn alike.
+                const edgeOf = (s, kind) => {
+                    if (s.borderTopStyle === 'none' || !(px(s.borderTopWidth) > 0)) throw new Error(kind + ': no border drawn');
+                    for (const side of ['Right', 'Bottom', 'Left']) {
+                        for (const what of ['Style', 'Width', 'Color']) {
+                            if (s['border' + side + what] !== s['borderTop' + what]) {
+                                throw new Error(kind + ': the ' + side.toLowerCase() + ' side is not drawn like the top');
+                            }
+                        }
+                    }
+                    return parse(s.borderTopColor);
+                };
+                // The break's cross is two gradient stripes: its paint is
+                // their one colour, refused if the stops ever hold two.
+                const stripeOf = (image, kind) => {
+                    const inks = (image.match(/rgba?\([^)]*\)/g) || []).map(parse).filter((c) => c && c.a > 0);
+                    const keys = new Set(inks.map((c) => [c.r, c.g, c.b, c.a].join()));
+                    if (keys.size !== 1) throw new Error(kind + ': the stripes are not one colour: ' + image);
+                    return inks[0];
+                };
+
+                // The trunk's marks, sampled point by point (see above).
+                const kids = Array.from(plan.children).map((el, i) => ({ el, i, s: cs(el) }))
+                    .filter((k) => !k.el.classList.contains('bsi-link') && k.s.display !== 'none' && k.s.visibility !== 'hidden')
+                    .map((k) => Object.assign(k, { z: parseInt(k.s.zIndex, 10) || 0, r: k.el.getBoundingClientRect() }));
+                const onEdge = (p, k) => {
+                    const w = (side) => (k.s['border' + side + 'Style'] === 'none' ? 0 : px(k.s['border' + side + 'Width']));
+                    return p[0] < k.r.left + w('Left') || p[0] > k.r.right - w('Right') ||
+                        p[1] < k.r.top + w('Top') || p[1] > k.r.bottom - w('Bottom');
+                };
+                const beneath = (p, z) => {
+                    const under = kids.filter((k) => p[0] >= k.r.left && p[0] <= k.r.right && p[1] >= k.r.top && p[1] <= k.r.bottom)
+                        .sort((a, b) => b.z - a.z || b.i - a.i);
+                    if (under.length && under[0].z > z) return null;
+                    for (const k of under) {
+                        if (onEdge(p, k)) return { on: 'wall', colour: over(parse(k.s.borderTopColor), backdropOf(k.el)) };
+                        const bg = parse(k.s.backgroundColor);
+                        if (bg && bg.a >= 1) return { on: 'floor', colour: backdropOf(k.el) };
+                    }
+                    return { on: 'wall', colour: backdropOf(plan) };
+                };
+                const boxOf = (el, pseudo) => {
+                    const b = el.getBoundingClientRect();
+                    const s = cs(el, pseudo);
+                    return { l: b.left + px(s.left) + px(s.marginLeft), t: b.top + px(s.top) + px(s.marginTop), w: px(s.width), h: px(s.height) };
+                };
+                // Every whole pixel along a box's long axis, on its centre line.
+                const along = (r) => {
+                    const pts = [];
+                    if (r.w >= r.h) for (let x = r.l + 0.5; x < r.l + r.w; x += 1) pts.push([x, r.t + r.h / 2]);
+                    else for (let y = r.t + 0.5; y < r.t + r.h; y += 1) pts.push([r.l + r.w / 2, y]);
+                    return pts;
+                };
+                // The two diagonals of a box, where the cross's stripes run.
+                const diagonals = (r) => {
+                    const pts = [];
+                    for (let i = 1; i < 10; i++) pts.push([r.l + i / 10 * r.w, r.t + i / 10 * r.h], [r.l + i / 10 * r.w, r.t + (1 - i / 10) * r.h]);
+                    return pts;
+                };
+                // Half a pixel outside a box, all the way round.
+                const around = (r) => {
+                    const pts = [];
+                    for (let x = r.l + 0.5; x < r.l + r.w; x += 1) pts.push([x, r.t - 0.5], [x, r.t + r.h + 0.5]);
+                    for (let y = r.t + 0.5; y < r.t + r.h; y += 1) pts.push([r.l - 0.5, y], [r.l + r.w + 0.5, y]);
+                    return pts;
+                };
+                for (const el of plan.querySelectorAll('.bsi-link')) {
+                    if (!shown(el)) continue;                      // the route is not drawn on job 2
+                    const z = parseInt(cs(el).zIndex, 10) || 0;
+                    const each = (kind, pts, paint, pseudo) => pts.forEach((p) => {
+                        const u = beneath(p, z);
+                        if (u) take(kind, el, paint, u.colour, u.on, pseudo);
+                    });
+                    const line = parse(cs(el, '::before').backgroundColor);
+                    if (line && line.a > 0) each('trunk line', along(boxOf(el, '::before')), line, '::before');
+                    const after = cs(el, '::after');
+                    if (after.content === 'none' || after.content === 'normal') continue;
+                    const box = boxOf(el, '::after');
+                    if (el.classList.contains('is-break')) {
+                        each('break cross', diagonals(box), stripeOf(after.backgroundImage, 'break cross'), '::after');
+                    } else if (el.classList.contains('is-split')) {
+                        const edge = edgeOf(after, 'split mark');
+                        each('split mark', around(box), edge, '::after');
+                        const mid = beneath([box.l + box.w / 2, box.t + box.h / 2], z);
+                        take('split mark on its own fill', el, edge, over(parse(after.backgroundColor), mid.colour), 'floor', '::after');
+                    } else if (el.classList.contains('is-tail')) {
+                        each('end of trunk', along(box), parse(after.backgroundColor), '::after');
+                    } else {
+                        throw new Error('a link draws an ::after this sweep does not know: ' + el.className);
+                    }
+                }
+
+                // Marks inside what they are drawn on.
+                for (const room of plan.querySelectorAll('.bsi-room')) {
+                    const s = cs(room);
+                    take('room border', room, edgeOf(s, 'room border'), backdropOf(room), 'floor');
+                    if (room.matches('.is-found, .is-beside')) take('found box', room, parse(s.boxShadow), backdropOf(room), 'floor');
+                    const glyph = room.querySelector('.bsi-glyph');
+                    if (!shown(glyph)) continue;
+                    const status = ['online', 'offline', 'flaky'].filter((w) => room.classList.contains('is-' + w));
+                    if (status.length !== 1) throw new Error('room ' + room.getAttribute('data-bsi-room') + ': status ' + status);
+                    const gs = cs(glyph);
+                    const fill = parse(gs.backgroundColor);
+                    if (fill && fill.a > 0) take('status glyph, ' + status[0], glyph, fill, backdropOf(glyph.parentElement), 'floor');
+                    else take('status glyph, ' + status[0], glyph, edgeOf(gs, 'status glyph'), backdropOf(glyph), 'floor');
+                }
+                for (const badge of g.querySelectorAll('.bsi-badge')) {
+                    if (!shown(badge)) continue;
+                    const s = cs(badge);
+                    const where = badge.closest('.bsi-key') ? 'key: ' : '';
+                    if (badge.matches('.is-suspect, .is-suspect .bsi-badge')) {
+                        take(where + 'suspect tile', badge, parse(s.backgroundColor), backdropOf(badge.parentElement), 'floor');
+                    } else {
+                        take(where + 'mark tile', badge, edgeOf(s, 'mark tile'), backdropOf(badge.parentElement), 'floor');
+                        take(where + 'mark tile on its own fill', badge, edgeOf(s, 'mark tile'), backdropOf(badge), 'floor');
+                    }
+                }
+                const key = g.querySelector('ul.bsi-key');
+                for (const el of key.querySelectorAll('.bsi-key-line')) {
+                    take('key: trunk line', el, parse(cs(el).backgroundColor), backdropOf(el.parentElement), 'floor');
+                }
+                for (const el of key.querySelectorAll('.bsi-key-mark.is-break')) {
+                    take('key: break cross', el, stripeOf(cs(el).backgroundImage, 'key: break cross'), backdropOf(el.parentElement), 'floor');
+                }
+                for (const el of key.querySelectorAll('.bsi-key-mark.is-split')) {
+                    take('key: split mark', el, edgeOf(cs(el), 'key: split mark'), backdropOf(el.parentElement), 'floor');
+                    take('key: split mark on its own fill', el, edgeOf(cs(el), 'key: split mark'), backdropOf(el), 'floor');
+                }
+                for (const btn of g.querySelectorAll('.bsi-job-btn[aria-pressed="true"]')) {
+                    const s = cs(btn);
+                    take('pressed job: frame', btn, edgeOf(s, 'pressed job'), backdropOf(btn.parentElement), 'floor');
+                    take('pressed job: frame on its own fill', btn, edgeOf(s, 'pressed job'), backdropOf(btn), 'floor');
+                    take('pressed job: underline', btn, parse(s.boxShadow), backdropOf(btn), 'floor');
+                }
+            }
             return {
                 theme: document.documentElement.getAttribute('data-theme'),
                 sanity: ratio({ r: 255, g: 255, b: 255, a: 1 }, { r: 0, g: 0, b: 0, a: 1 }),
                 widget: hex(parse(getComputedStyle(g).backgroundColor)),
                 rows: owners.map(measure),
+                marks,
             };
-        });
+        }, !!(opts && opts.marks));
+    }
+
+    // The states both ink tests measure, in this order: each job's opening,
+    // two misses and a find, a split and a find on the flaky job, and the
+    // three hovers. take(state) is called in each.
+    async function walkInkStates(page, take) {
+        await take('job 1 opening');
+        await room(page, 213).click();                 // × on a dead controller
+        await room(page, 204).click();                 // × on a live one
+        await take('job 1 after two misses');
+        await room(page, 210).click();
+        await take('job 1 found');
+        await selectJob(page, 'no-layout');
+        await take('job 2 opening');
+        await selectJob(page, 'flaky');
+        await take('job 3 opening');                   // flaky words
+        await room(page, 208).click();
+        await take('job 3 after a split');             // ? marks, cut-off words
+        await room(page, 212).click();
+        await room(page, 210).click();
+        await room(page, 211).click();
+        await take('job 3 found');                     // ! mark
+        await jobBtn(page, 'flaky').hover();
+        await take('job button hovered');
+        await page.locator('#bsi-new').hover();
+        await take('New job hovered');
+        await room(page, 205).hover();
+        await take('controller hovered');
     }
 
     for (const theme of ['dark', 'light']) {
@@ -2590,28 +2793,7 @@ test.describe('bus section isolation: the ink is readable in both themes', () =>
                 }
             };
 
-            await take('job 1 opening');
-            await room(page, 213).click();                 // × on a dead controller
-            await room(page, 204).click();                 // × on a live one
-            await take('job 1 after two misses');
-            await room(page, 210).click();
-            await take('job 1 found');
-            await selectJob(page, 'no-layout');
-            await take('job 2 opening');
-            await selectJob(page, 'flaky');
-            await take('job 3 opening');                   // flaky words
-            await room(page, 208).click();
-            await take('job 3 after a split');             // ? marks, cut-off words
-            await room(page, 212).click();
-            await room(page, 210).click();
-            await room(page, 211).click();
-            await take('job 3 found');                     // ! mark
-            await jobBtn(page, 'flaky').hover();
-            await take('job button hovered');
-            await page.locator('#bsi-new').hover();
-            await take('New job hovered');
-            await room(page, 205).hover();
-            await take('controller hovered');
+            await walkInkStates(page, take);
 
             expect(failures).toEqual([]);
             // Anti-vacuity: the sweep saw the things it exists to measure.
@@ -2630,6 +2812,53 @@ test.describe('bus section isolation: the ink is readable in both themes', () =>
                 expect([...seenTexts], 'the sweep should have measured "' + text + '"').toContain(text);
             }
             expect(smallest).toBeGreaterThanOrEqual(4.5);
+        });
+    }
+
+    // Every kind of mark the sweep measures, each of which must be measured
+    // at least once in the walk: the trunk, its end and the two marks on it,
+    // each room's border, the found box and the three status glyphs, the
+    // corner tiles, the key's marks, and the pressed job button. Not
+    // measured, among others: the stair and lift symbols, the doors, the
+    // outlines of the spaces and of the supervisor or router's box, and the
+    // frames a hover or a focus draws.
+    const MARK_KINDS = ['trunk line', 'end of trunk', 'break cross', 'split mark', 'split mark on its own fill',
+        'room border', 'found box', 'status glyph, online', 'status glyph, offline', 'status glyph, flaky',
+        'mark tile', 'mark tile on its own fill', 'suspect tile',
+        'key: trunk line', 'key: break cross', 'key: split mark', 'key: split mark on its own fill',
+        'key: mark tile', 'key: mark tile on its own fill', 'key: suspect tile',
+        'pressed job: frame', 'pressed job: frame on its own fill', 'pressed job: underline'];
+
+    for (const theme of ['dark', 'light']) {
+        test(`${theme}: the marks a player reads clear 3:1 where they lie on a floor`, async ({ page }) => {
+            await open(page, { theme });
+            const held = {};
+            const walls = {};
+            const failures = [];
+            await walkInkStates(page, async (state) => {
+                const s = await sweep(page, { marks: true });
+                expect(s.theme, state).toBe(theme);
+                expect(s.sanity).toBeCloseTo(21, 5);
+                for (const row of s.marks) {
+                    if (!MARK_KINDS.includes(row.kind)) failures.push(`${state}: a kind this test does not list: ${row.kind}`);
+                    if (row.on === 'wall') {
+                        if (!(row.ratio >= 3)) walls[row.kind] = (walls[row.kind] || 0) + 1;
+                        continue;
+                    }
+                    held[row.kind] = (held[row.kind] || 0) + 1;
+                    if (!(row.ratio >= 3)) failures.push(`${state}: ${row.kind} ${row.ratio}:1 (${row.paint} on ${row.backdrop})`);
+                }
+            });
+            expect(failures).toEqual([]);
+            for (const kind of MARK_KINDS) expect(held[kind] || 0, 'measured on a floor: ' + kind).toBeGreaterThan(0);
+            // Not held here: where the trunk line, the break's cross or the split
+            // mark's edge runs over a partition, it is drawn on the wall's own ink
+            // and is under 3:1 today (codebase-issues #345 records the first two).
+            // This names exactly those three kinds, so another kind newly under 3:1
+            // on a wall fails here, and so does a fix that lifts every crossing of
+            // one of them: hold it then.
+            expect(Object.keys(walls).sort(), 'marks under 3:1 where they cross a wall')
+                .toEqual(['break cross', 'split mark', 'trunk line']);
         });
     }
 
