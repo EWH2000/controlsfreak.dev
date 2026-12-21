@@ -553,14 +553,14 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                             At 07:00 the fan and the 2-way valve start from rest, the way Step from rest
                             starts, with the morning's load already on them. The report under the readouts
                             says how long the reading took to get inside the band. While the air handler is
-                            off the output reads 0 % because the loop is not running; what a real heating valve
+                            off the output reads 0&nbsp;% because the loop is not running; what a real heating valve
                             does on a freezing night with the unit off is the freeze-protection sequence's call,
                             not this loop's (see
                             <a href="/education/coil-freeze-protection.html">Coil Freeze Protection</a>).
                         </p>
                         <p class="pid-note">
                             From field experience, not a standard: most air handlers that take in outside air
-                            keep the heating valve anywhere from 10 % to 30 % open, depending on the unit's
+                            keep the heating valve anywhere from 10&nbsp;% to 30&nbsp;% open, depending on the unit's
                             design, for freeze protection while the unit is off on a cold night. A fully
                             closed valve is a greater hazard than a part-open one: it makes the coil more
                             likely to freeze. It does isolate the coil, but only until the valve opens at the
@@ -581,27 +581,27 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         </p>
                         <p class="pid-note">
                             When the day and your load presses ask for more than the output can give, it sits
-                            at 100 % (or 0 %) and the reading stays off setpoint until the load eases.
+                            at 100&nbsp;% (or 0&nbsp;%) and the reading stays off setpoint until the load eases.
                         </p>
                         <p class="pid-note">
                             The band is from field experience, not a standard. On a healthy system duct static
-                            stays within <span data-us="±0.1 in. w.c." data-metric="±25 Pa">±0.1 in. w.c.</span> of setpoint.
+                            stays within <span data-us="±0.1&nbsp;in. w.c." data-metric="±25&nbsp;Pa">±0.1&nbsp;in. w.c.</span> of setpoint.
                             On discharge air from a modulating valve,
-                            <span data-us="±1 °F" data-metric="±0.6 °C">±1 °F</span> at the most is what a
+                            <span data-us="±1&nbsp;°F" data-metric="±0.6&nbsp;°C">±1&nbsp;°F</span> at the most is what a
                             controls technician likes to see, though that can depend on the application; in a
                             zone on a slow loop, no more than
-                            <span data-us="±1 °F" data-metric="±0.6 °C">±1 °F</span>.
+                            <span data-us="±1&nbsp;°F" data-metric="±0.6&nbsp;°C">±1&nbsp;°F</span>.
                             Inside the band is not the same as well tuned: on the radiator, Too Hot keeps the
-                            room within about <span data-us="±1 °F" data-metric="±0.6 °C">±1 °F</span> while the
+                            room within about <span data-us="±1&nbsp;°F" data-metric="±0.6&nbsp;°C">±1&nbsp;°F</span> while the
                             valve swings from shut to wide open. Watch the output too.
                         </p>
                         <p class="pid-note">
                             The day is the simulator's own: its hours, outdoor curve and load sizes are chosen
                             to teach, not measured from one building; the larger swings are there to put a
                             tuning through its paces. From field experience, not a standard: real jobs mostly
-                            set back somewhere from <span data-us="5 °F" data-metric="2.8 °C">5 °F</span> to
-                            <span data-us="10 °F" data-metric="5.6 °C">10 °F</span>; this one uses
-                            <span data-us="10 °F" data-metric="5.6 °C">10 °F</span> so the setback is easy to
+                            set back somewhere from <span data-us="5&nbsp;°F" data-metric="2.8&nbsp;°C">5&nbsp;°F</span> to
+                            <span data-us="10&nbsp;°F" data-metric="5.6&nbsp;°C">10&nbsp;°F</span>; this one uses
+                            <span data-us="10&nbsp;°F" data-metric="5.6&nbsp;°C">10&nbsp;°F</span> so the setback is easy to
                             see. <span id="pid-day-oss">Some jobs start the equipment ahead of the occupied
                             time, by an amount worked out each day from how far the space is from its setpoint
                             and from the outdoor temperature (optimal start), so the space is at setpoint when
@@ -820,21 +820,21 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         The noise sizes are judgement anchored on published sensor and controller data — no
                         source measures this noise directly — and held to what a healthy loop shows in the
                         field. At Typical the noise alone keeps duct static within
-                        <span data-us="±0.1 in. w.c." data-metric="±25 Pa">±0.1 in. w.c.</span>, and a
+                        <span data-us="±0.1&nbsp;in. w.c." data-metric="±25&nbsp;Pa">±0.1&nbsp;in. w.c.</span>, and a
                         well-tuned discharge-air loop at steady state reads within
-                        <span data-us="±0.1 °F" data-metric="±0.06 °C">±0.1 °F</span> most of the time. Past
+                        <span data-us="±0.1&nbsp;°F" data-metric="±0.06&nbsp;°C">±0.1&nbsp;°F</span> most of the time. Past
                         Typical the duct-static reading swings beyond
-                        <span data-us="±0.1 in. w.c." data-metric="±25 Pa">±0.1 in. w.c.</span> with the fan
+                        <span data-us="±0.1&nbsp;in. w.c." data-metric="±25&nbsp;Pa">±0.1&nbsp;in. w.c.</span> with the fan
                         speed held, which in the field is the mark of a very noisy sensor. No noise setting on
-                        its own reaches <span data-us="±0.5 in. w.c." data-metric="±124 Pa">±0.5 in. w.c.</span>
-                        or <span data-us="±3 °F" data-metric="±1.7 °C">±3 °F</span>. The controller here has no
+                        its own reaches <span data-us="±0.5&nbsp;in. w.c." data-metric="±124&nbsp;Pa">±0.5&nbsp;in. w.c.</span>
+                        or <span data-us="±3&nbsp;°F" data-metric="±1.7&nbsp;°C">±3&nbsp;°F</span>. The controller here has no
                         input filter: it acts on the reading exactly as the trend draws it. The two figures
                         under <em>Since the last change</em> measure the real process, which only a simulator
                         can see.
                     </p>
                     <p class="pid-note" id="pid-season-note">
                         In summer the 2-way valve holds the discharge air at
-                        <span data-us="55 °F" data-metric="12.8 °C">55 °F</span> with chilled water, so its
+                        <span data-us="55&nbsp;°F" data-metric="12.8&nbsp;°C">55&nbsp;°F</span> with chilled water, so its
                         controller is direct-acting: the output rises as the reading climbs above setpoint.
                         The fan, the radiator and the reheat coil keep their winter loops. A fan holding duct
                         static is reverse-acting in any season, and a radiator or a reheat coil only heats; the
@@ -851,7 +851,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         radiator's room, so it needs less heat while they are there. At night the air handler
                         is off, so the fan and the 2-way valve stop at 18:00 and start again from rest at
                         07:00. In winter, the radiator runs all night with its setpoint set back
-                        <span data-us="10 °F" data-metric="5.6 °C">10 °F</span>.
+                        <span data-us="10&nbsp;°F" data-metric="5.6&nbsp;°C">10&nbsp;°F</span>.
                         <span id="pid-day-go" hidden><a href="#pid-day">See the day's trend</a>.</span>
                     </p>
                 </div>
@@ -883,7 +883,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 <h2 class="ps-section-label" style="margin-top:1.75rem;">Loop Speed Reference</h2>
 
                 <p style="margin-bottom:1.1rem;font-size:0.9rem;line-height:1.75;color:var(--text);">
-                    "Fast loop / slow loop" is loose shorthand for the dominant time constant — roughly how long the process takes to get most of the way to a new value after the output changes. Loops with longer time constants and more dead time need a slower reset. Speed is not a license to tune hot, though. Each Equipment here has its own four tunings, worked out from its model by a rule and not taken from a job. Decent PI is what the bump-test rule further down this page gives for that model's time constant, dead time and process gain. Sluggish is a quarter of that answer's gain and reset, Aggressive is twice both, and Too Hot is four times the gain with eight times the reset. Each is rounded to the slider's steps after the multiplying, so the sliders do not always show exact multiples of one another. Too Hot is past the stability limit on every Equipment here: with the sensor noise at Typical it starts to hunt on its own, and at Perfect it can sit still on setpoint until something disturbs it, then hunts; a leftover error too small to see is enough to start it. On the duct-static scene at Typical that hunt carries the reading more than <span data-us="0.1 in. w.c." data-metric="25 Pa">0.1 in. w.c.</span> from setpoint. From the load the scene starts at, the reading dips about <span data-us="0.25 in. w.c." data-metric="62 Pa">0.25 in. w.c.</span> below setpoint and rises about <span data-us="0.15 in. w.c." data-metric="37 Pa">0.15 in. w.c.</span> above it; that is the toy's figure, it moves with the load and the noise setting, and it is not a measure of a real loop. From field experience, not a standard: most poorly tuned static loops that got through commissioning swing around <span data-us="±0.25 in. w.c." data-metric="±62 Pa">±0.25 in. w.c.</span>, and <span data-us="±0.5 in. w.c." data-metric="±124 Pa">±0.5 in. w.c.</span> is about the most seen from bad tuning, and a swing that size is almost placeholder-level bad. The rule treats every loop alike, and the field does not: a real static loop should be tuned more gently. Part of the reason is what a miss costs. If duct static sags for a second it is not ideal, but it is not generally a problem. Compare the differential pressure on a water-source heat-pump loop, where the heat pumps trip if it drops too low — that loop is tuned more aggressively. The other part is downstream: the VAV boxes may run loops of their own, decoupled from the fan's, and a static loop tuned hard can end up fighting them. Where those loops are coupled to the fan's, or there are no boxes, a static loop can be tuned as aggressively as the discharge-air valve, by the same rule. In this model the boxes are only the load: they run no loops of their own to fight the fan's, so its fan tunings come from the same rule as the valve's; on a job whose boxes run their own decoupled loops, the static loop should be tuned more gently than that. The Equipment selector picks one of the buckets below:
+                    "Fast loop / slow loop" is loose shorthand for the dominant time constant — roughly how long the process takes to get most of the way to a new value after the output changes. Loops with longer time constants and more dead time need a slower reset. Speed is not a license to tune hot, though. Each Equipment here has its own four tunings, worked out from its model by a rule and not taken from a job. Decent PI is what the bump-test rule further down this page gives for that model's time constant, dead time and process gain. Sluggish is a quarter of that answer's gain and reset, Aggressive is twice both, and Too Hot is four times the gain with eight times the reset. Each is rounded to the slider's steps after the multiplying, so the sliders do not always show exact multiples of one another. Too Hot is past the stability limit on every Equipment here: with the sensor noise at Typical it starts to hunt on its own, and at Perfect it can sit still on setpoint until something disturbs it, then hunts; a leftover error too small to see is enough to start it. On the duct-static scene at Typical that hunt carries the reading more than <span data-us="0.1&nbsp;in. w.c." data-metric="25&nbsp;Pa">0.1&nbsp;in. w.c.</span> from setpoint. From the load the scene starts at, the reading dips about <span data-us="0.25&nbsp;in. w.c." data-metric="62&nbsp;Pa">0.25&nbsp;in. w.c.</span> below setpoint and rises about <span data-us="0.15&nbsp;in. w.c." data-metric="37&nbsp;Pa">0.15&nbsp;in. w.c.</span> above it; that is the toy's figure, it moves with the load and the noise setting, and it is not a measure of a real loop. From field experience, not a standard: most poorly tuned static loops that got through commissioning swing around <span data-us="±0.25&nbsp;in. w.c." data-metric="±62&nbsp;Pa">±0.25&nbsp;in. w.c.</span>, and <span data-us="±0.5&nbsp;in. w.c." data-metric="±124&nbsp;Pa">±0.5&nbsp;in. w.c.</span> is about the most seen from bad tuning, and a swing that size is almost placeholder-level bad. The rule treats every loop alike, and the field does not: a real static loop should be tuned more gently. Part of the reason is what a miss costs. If duct static sags for a second it is not ideal, but it is not generally a problem. Compare the differential pressure on a water-source heat-pump loop, where the heat pumps trip if it drops too low — that loop is tuned more aggressively. The other part is downstream: the VAV boxes may run loops of their own, decoupled from the fan's, and a static loop tuned hard can end up fighting them. Where those loops are coupled to the fan's, or there are no boxes, a static loop can be tuned as aggressively as the discharge-air valve, by the same rule. In this model the boxes are only the load: they run no loops of their own to fight the fan's, so its fan tunings come from the same rule as the valve's; on a job whose boxes run their own decoupled loops, the static loop should be tuned more gently than that. The Equipment selector picks one of the buckets below:
                 </p>
 
                 <div class="table-scroll">
@@ -958,7 +958,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 how long before the PV clearly starts to move — and <strong>time constant (τ)</strong> — from
                 that first movement to about 63&nbsp;% of the total change (let the PV settle fully so the
                 total is real). Enter the PV change as a percentage of the loop's span:
-                <span data-us="an 8 °F rise on a 0–100 °F span" data-metric="a 4 °C rise on a 0–50 °C span">an
+                <span data-us="an 8&nbsp;°F rise on a 0–100&nbsp;°F span" data-metric="a 4&nbsp;°C rise on a 0–50&nbsp;°C span">an
                 8&nbsp;°F rise on a 0–100&nbsp;°F span</span> is 8&nbsp;%. Signs follow the trend — a downward
                 output step or a falling PV go in as negatives. Every real loop has some dead time — if the
                 trend shows none, use the controller's sample interval.

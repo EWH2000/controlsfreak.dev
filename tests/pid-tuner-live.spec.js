@@ -498,6 +498,45 @@ test('the noise note says what the readouts measure', async ({ page }) => {
     await expect(note.locator('[data-us][data-metric]')).toHaveCount(5);
 });
 
+// A figure and its unit do not part at a line end (codebase-issues #387):
+// every unit span on the page holds a non-breaking space between them, in
+// the markup's fallback and in both values the units walker paints, and so
+// do the plain percent figures in About the day.
+test('a figure and its unit are joined by a non-breaking space, in both unit systems', async ({ browser, baseURL }) => {
+    const src = fs.readFileSync(path.join(__dirname, '..', 'html', 'simulators', 'pid-tuner.html'), 'utf8');
+    const spans = [...src.matchAll(/<span data-us="([^"]*)" data-metric="([^"]*)">([\s\S]*?)<\/span>/g)];
+    expect(spans.length, 'the page has unit spans').toBeGreaterThan(0);
+    for (const [, us, metric, fallback] of spans) {
+        for (const t of [us, metric, fallback]) {
+            expect(t, 'figure and unit apart in the markup').not.toMatch(/\d\s+(?:°F|°C|Pa|in\.)/);
+            expect(t, 'figure and unit joined in the markup').toMatch(/\d&nbsp;(?:°F|°C|Pa|in\.)/);
+        }
+    }
+    for (const units of ['us', 'metric']) {
+        const context = await browser.newContext({ baseURL });
+        await context.addInitScript((u) => localStorage.setItem('cf_units', u), units);
+        const page = await context.newPage();
+        const errors = watchErrors(page);
+        await page.goto(URL);
+        await expect(page.locator('html')).toHaveAttribute('data-units', units);
+        const painted = await page.evaluate(() => ({
+            spans: [...document.querySelectorAll('#main [data-us][data-metric]')].map((el) => el.textContent),
+            about: [...document.getElementById('pid-day-about').querySelectorAll('p')].map((el) => el.textContent),
+        }));
+        expect(painted.spans.length, units).toBe(spans.length);
+        for (const t of painted.spans) {
+            expect(t, `${units}: the walker paints a non-breaking space`).toMatch(/\d\u00a0(?:°F|°C|Pa|in\.)/);
+            expect(t, `${units}: and no ordinary one`).not.toMatch(/\d[ \t\n]+(?:°F|°C|Pa|in\.)/);
+            expect(t, `${units}: not the entity's six characters`).not.toContain('&nbsp;');
+        }
+        const about = painted.about.join(' ');
+        expect(about, `${units}: About the day's percent figures`).toMatch(/\d\u00a0%/);
+        expect(about, `${units}: no percent figure apart from its sign`).not.toMatch(/\d[ \t\n]+%/);
+        expect(errors).toEqual([]);
+        await context.close();
+    }
+});
+
 // The sensor LCD beside the PV readout, read in one go: the LCD's markup,
 // and the readout's number and unit ("21.1 °C" → 21.1, °C).
 const lcdAndPv = (page) => page.evaluate(() => {
