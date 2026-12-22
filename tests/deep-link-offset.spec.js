@@ -48,6 +48,7 @@ test('The nav height follows the bar when its links wrap', async ({ page }) => {
 test('The mobile sheet keeps the closed bar height when opened and closed', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(LESSON);
+    await page.evaluate(() => document.fonts.ready);
     const closed = await navHeight(page);
     const root = page.locator('html');
     await expect(root).toHaveCSS('--nav-h', closed);
@@ -63,6 +64,19 @@ test('The mobile sheet keeps the closed bar height when opened and closed', asyn
 });
 
 test('Find a Fault reserves its own space for the nav', async ({ page }) => {
-    await page.goto('/simulators/find-a-fault.html');
-    await expect(page.locator('html')).toHaveCSS('scroll-padding-top', '0px');
+    await page.goto('/simulators/find-a-fault.html#main');
+    await expect(page.locator('main')).toHaveCSS('scroll-margin-top', '0px');
+});
+
+test('Focusing a control in the bar does not scroll the page', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(LESSON);
+    await page.evaluate(() => {
+        document.documentElement.style.scrollBehavior = 'auto';
+        window.scrollTo(0, 2000);
+    });
+    const before = await page.evaluate(() => window.scrollY);
+    expect(before).toBeGreaterThan(0);
+    await page.evaluate(() => document.getElementById('nav-search-btn').focus());
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
 });

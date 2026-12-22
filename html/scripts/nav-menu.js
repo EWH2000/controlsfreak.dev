@@ -29,9 +29,9 @@
 // bubble-phase document listener, so search.js's capture-phase Escape
 // (which stops propagation while the palette is open) still wins.
 //
-// Publish the sticky bar's height as --nav-h for scroll padding on load
-// and whenever the bar resizes. Keep the closed height while the mobile
-// sheet is open.
+// Publish the sticky bar's height as --nav-h for the :target scroll
+// margin on load and whenever the bar resizes. Keep the closed height
+// while the mobile sheet is open.
 //
 // Public API (window.NavMenu): closeAll(), setNavOpen(open).
 // ──────────────────────────────────────────────────────────────────────
