@@ -4720,6 +4720,11 @@ high-end BAS uses enthalpy only as the changeover criterion (not the
 modulating variable). The tool reflects that: %OA on both tabs is a
 DB mass balance; enthalpy buys you the full mixed-state readouts plus
 the changeover comparison.
+*(2026-12-22, PR #790: both tabs now label the figure "% by volume",
+and a note on the page says it is the hand formula, read as a share of
+the airflow, with the way it leans. The enthalpy tab's mixed state
+comes from `Psychro.mixAir`'s linear form, where the review below has
+it built with `Psychro.buildState`.)*
 
 **Engine API review — `psychro-engine.js` flat primitives.** First
 second-consumer landed; the API survived as-is:

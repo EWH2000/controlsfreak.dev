@@ -4651,6 +4651,8 @@ saw these and changed none of them.
   `hw-reset-condensing-boiler` gives for condensing, so at that spread
   the boiler would not condense, and "perfectly happy" reads as approval
   of what that question warns against.
+  *(Fixed 2026-12-22, PR #790: the clause is gone. The sentence now
+  introduces "a 180/150 schedule" and says nothing of the boiler.)*
 - **`vfds.html`: the block diagram's footnote.** It reads
   "the inverter's switching frequency is the part you control". The new
   sentence beside it makes the switching the carrier that sets the
@@ -4658,6 +4660,8 @@ saw these and changed none of them.
   the footnote to mean the carrier sets speed. What a controller chooses
   is the output frequency. The builder and the first reader noted it; it
   is text inside the drawing.
+  *(Fixed 2026-12-22, PR #790: the footnote now reads "the inverter's
+  output frequency is the part you control".)*
 - **`vfds.html`: "From a controls perspective none of that matters."**
   That sentence now also takes in the new whine sentence, whose
   carrier-frequency setting is itself a drive parameter. Two readers

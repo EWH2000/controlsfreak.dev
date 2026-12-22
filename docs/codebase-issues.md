@@ -9512,7 +9512,7 @@ prohibited) are itemised in
 `textContent` rewritten unguarded at 10 Hz (item 18) — shipped with (a)
 above; see there for why it could not wait.
 
-### 228. Engineering math is re-implemented per page — air mixing carries three disagreeing forms and no shared helper exists *(noticed 2026-07-27, owner direction — scheduled separately, not this arc)* *(ruled 2026-10-06 — the design note's §6 defaults accepted; execution lane pending, `docs/engine-standardization.md` §4)* *(partially addressed 2026-10-06 · PR #651 step 0, PR #652 step 1, both merged 2026-11-26; PR #747 step 2, merged 2026-12-20; PR #748 the naming comments of steps 4 and 5; PRs #783, #784 and #786, merged 2026-12-21, the free wins and the utility layer; steps 3 and 6 pending)*
+### 228. Engineering math is re-implemented per page — air mixing carries three disagreeing forms and no shared helper exists *(noticed 2026-07-27, owner direction — scheduled separately, not this arc)* *(ruled 2026-10-06 — the design note's §6 defaults accepted; `docs/engine-standardization.md` §4)* *(built in steps from 2026-10-06 · PR #651 step 0, PR #652 step 1, both merged 2026-11-26; PR #747 step 2, merged 2026-12-20; PR #748 the naming comments of steps 4 and 5; PRs #783, #784 and #786, merged 2026-12-21, the free wins and the utility layer; PR #790 step 3)* *(resolved 2026-12-22 · PR #790: the mixing work is done the way the design note decided it)*
 
 Owner direction, 2026-07-27: *"The air mixing disagreeing seems like an
 issue I'd like to fix, with all these things using it, it may be good to
@@ -9786,18 +9786,35 @@ closing the mixing hold:
   copy under `ALLOWED_CLAMP`; `Util.f2c` / `Util.c2f` in PR #786, with
   `units.js` and `thermistor-data.js` keeping theirs under
   `ALLOWED_F2C`. #65 is closed on that footing.)*
-- [ ] **Then the real one:** a `Psychro.mixStreams(states, weights, opts)`
+- [x] **Then the real one:** a `Psychro.mixStreams(states, weights, opts)`
   helper — exact form, explicit `basis: 'mass' | 'volumetric'` (define
   what volumetric MEANS before pinning any number against it), plus the
   inverse economizer-ratio needs — with the four call sites migrated and
   a vm spec in `tests/psychro-engine.spec.js` pinning that all four agree
   to the displayed precision.
-- [ ] **Decide the "% OA" basis question.** A copy fix on three pages
+  *(Done the way `docs/engine-standardization.md` decided it. The
+  engine has `Psychro.mixAir` and `Psychro.mixFraction`, with
+  `tests/psychro-mixair.spec.js`. The psychrometric chart (PR #652) and
+  `air-mixing.html` (PR #747) mix through `mixAir`, and the enthalpy
+  tab of `economizer-ratio.html` takes both (PR #790).
+  `coil-freeze-risk.html`, the air-handlers lesson widget and
+  the dry-bulb tab of `economizer-ratio.html` keep their inline line,
+  each under a comment that says why. The cross-page spec was not
+  written; the note under this list, of PR #756, says why.)*
+- [x] **Decide the "% OA" basis question.** A copy fix on three pages
   regardless of whether the helper lands, and the larger of the two
   divergences.
-- [ ] **Owner call, separately:** whether `FAN_HEAT` should agree across
+  *(Done. Each page says its basis. The psychrometric chart already
+  read "Outdoor air (% by mass)" and `air-mixing.html` "Mass fraction
+  (%)". PR #790 labels both tabs of `economizer-ratio.html` "Required
+  outdoor air (% by volume)" and `coil-freeze-risk.html` "Outdoor air
+  share (% by volume)". The air-handlers lesson already calls its
+  figure a flow fraction in its prose and was not changed.)*
+- [x] **Owner call, separately:** whether `FAN_HEAT` should agree across
   the FCU unit module and the air-handlers lesson widget, or whether the
   lesson's round `1 °F` is a teaching choice worth keeping.
+  *(Ruled 2026-08-12: the two differ on purpose. The comment beside
+  each constant says so and names the other file.)*
 
 A cross-page agreement spec is the natural gate for the mixing work, but
 write it in the direction the tools actually run: `economizer-ratio.html`
@@ -9899,6 +9916,27 @@ steps after it are not started.
 `coil-freeze-risk.html` and the air-handlers lesson widget each say in
 a comment that their blend does not call `Psychro.mixAir`, and why.
 Steps 3 and 6 of the design note stand.
+
+*(2026-12-22, PR #790, v3.99.28: step 3 of the design note is built,
+and this entry is closed.)* The enthalpy tab of
+`tools/economizer-ratio.html` takes its percentage from
+`Psychro.mixFraction` and its mixed state from `Psychro.mixAir`, both
+on the linear form. That change is the work of OpenAI's Codex from a
+brief, and its commit credits it. The dry-bulb tab keeps its one inline
+line, because it has dry-bulbs only and so no air state to hand the
+engine; that is the assistant's call, where the design note's step 3
+named both lines. Driven in a browser beside the page as it was, the
+tab's read-outs came out the same on every input tried but two kinds,
+both of which were wrong before. A setpoint that overflows when it is
+converted to °F now empties the tab's outputs, where the formula line
+used to print "Infinity". Equal outdoor and return dry-bulbs now clear
+the mixed-air read-outs, which used to keep the previous input's
+values. The blind review of the "(% by volume)" label asked for a
+note, and the page now carries it in the reviewer's words: the figure
+is the hand formula, which treats both streams as equally dense, and
+read as a share by volume it leans. Step 6 of the design note, a
+mass-basis figure on the Workbench, stays at that note's own default
+of "not now". What the readers left is in #418.
 
 ### 229. `#fcu-ovr-state` is a live region rewritten on every 10 Hz host tick *(noticed 2026-07-27; the AHU's twin shipped guarded 2026-07-30 — **RESOLVED 2026-08-09 · PR #493**, COV announcer per the owner-decision note; closing record at the end)*
 
@@ -17182,6 +17220,22 @@ takes every device offline. The rest of the step's wording is unchanged.
 How a reader with no layout tells which edge of the dead section is the
 trunk's end was not put to him and is not added.
 
+**2026-12-22, four wording rows put to the owner (PR #790; rulings
+section 81).** Two are changed and two are closed as they stand, each
+on his answer. Changed: the result sentences now say "the end of the
+trunk" and "The trunk ends at", where the job briefs keep "a run of
+rooms" for the offline rooms and the plan's tag keeps "End of trunk";
+and in the third job a split past the last controller now adds "It
+still counts as a split." Closed as they stand: the first job's reason
+on a find reads the same from either room beside the break, and he
+keeps it so, because the teaching should carry to a real building and
+not hang on the given room numbers; and Step 2's "No layout?"
+paragraph gains no sentence on telling the dead section's two edges
+apart, which he finds plain enough that a sentence would either hold
+the reader's hand or set a correct reader doubting. The second job's
+"at the section's other edge, at" beside its misses' "next to" was not
+put to him and is unchanged. The rest of this list stands as written.
+
 ### 346. Lesson-card titles are cut short on the Education landing at the wide four-column width *(measured 2026-11-28 by the launch builder, PR #679; LOW)* *(deferred 2026-12-20 — left as it is until the redesign, at the owner's word)*
 
 `CLAUDE.md` asks for a `titleShort` that fits one line at the
@@ -17449,6 +17503,22 @@ list are fixed: the Start/Stop explanation's "many sequences have one"
 is now the lesson's "some", and the Commanding Actuators explanation
 sends loop action to Comparators & Deadband, where the lesson sends it.
 The rest stand as written above.
+
+**2026-12-22, the workflow script (PR #790).** The item "The workflow
+script, left from its review" is done. A drafter that reports a branch
+other than the lane's ends the lane. Each path of a comma-separated
+`lesson` list gets the `html` prefix. In the first round any change to
+an existing question is a must-fix, and in every round an edited
+existing question needs an evidence row. A question a fixer said it
+cut, and the next review still finds, ends the lane. The fixer's brief
+no longer reads as leave to change an id. The tracked `.gitignore` now
+ignores a worktree's `node_modules` link and the throwaway Playwright
+config. Two things are written into the header and not checked by the
+script: after a failed fixer the reported head may not be the branch
+tip, and the script takes a fixer's word for the commit it pushed. The
+header's definition of `clean` now says that a lane with no question
+left is never clean. The other items of this list stand as written.
+What this change's reader left is in #418.
 
 ### 349. A quiz snippet that scrolls has no gap between its text and the box's edge, and the scroll marker sits under the letters there *(reported 2026-11-28 by the owner, from the before-and-after page of PR #680 on his phone; measured the same day; cosmetic, on every snippet wide enough to scroll)* *(fixed 2026-11-29 · v3.94.2)*
 
@@ -21747,5 +21817,83 @@ on in those PRs. What that reader found untrue is corrected in PR #788.
   either untrue.
 - **Not looked at.** A browser other than Chromium, for the deep-link
   change and for the "never" rule's arithmetic.
+
+Open, each LOW.
+
+### 418. Notes from the reviews of the clean-up's last rows, collected *(noticed 2026-12-22 by the reviewers of PR #790 and the assistant; each LOW)*
+
+Four blind reads went over PR #790, which moved the Economizer Ratio
+tool's enthalpy tab onto the shared engine, changed two Bus Section
+Isolation sentences, corrected two lesson sentences and tightened the
+quiz-bank growth workflow. Their must-fix items were fixed before the
+merge. These are their notes, and the assistant's, that changed
+nothing.
+
+- **Older text on the Economizer Ratio page reads as if the figure
+  lands the setpoint exactly.** The labels, the description, both
+  "Feasible" pills ("a … %OA mix lands on it") and the dry-bulb worked
+  example ("that's the damper command") predate the new note, which
+  says the share by volume that lands the setpoint is, as a rule, lower
+  than the figure. The note's first sentence reconciles them; a literal
+  reader may still see the page pull two ways.
+- **Two lessons name the hand formula's basis as mass.**
+  `psychrometrics-basics.html` puts the straight-line mix "at the
+  mass-weighted fraction", and `economizers.html` says the tool inverts
+  that rule; the tool and the freeze lesson read the hand figure as a
+  share by volume. With the tool's new note the pages can be
+  reconciled. No lesson was changed.
+- **"The damper or CFM share".** The new note uses the freeze lesson's
+  phrase, which treats a damper percentage as a volume fraction. The
+  same lesson says elsewhere that a commanded percentage is a blade
+  angle, not a flow fraction.
+- **When the mix fogs.** The tool's humidity read-outs are then the
+  blend's dry-bulb with its moisture capped at saturation, not the
+  plain blend. The note's "not the exact mix" still holds. Fog is also
+  where the note's "as a rule" earns its place: there the exact mix can
+  come out warmer than the setpoint.
+- **The overflowing setpoint.** The enthalpy tab now answers it with
+  "Enter values to see feasibility." and "Need both OA and RA states to
+  compare.", the wording for an empty field. A reader noted that this
+  wording reads as if a field were empty.
+- **Thin places in `tests/economizer-ratio.spec.js`.** The basis test
+  pins a name: the linear figure is the same on either basis. The
+  engine comparison builds its expectation from the same engine calls,
+  so an engine regression would move both sides, and that loop passes
+  on the old page too; only its overflow block fails there. The
+  equal-dry-bulb test checks the dash, not the muted class. The Coil
+  Freeze Risk label has no test.
+- **Already so before this change, on the same page.** The dry-bulb
+  tab's formula line ends "NaN %" when the outdoor and return values
+  round to the same one-decimal figure with the setpoint between them.
+  The enthalpy tab's formula line ends on the unrounded percentage,
+  not on the arithmetic of the operands it prints. A wet-bulb read-out
+  of "—" carries the live class. `tests/smoke.spec.js` cites a line
+  number of this page that has moved.
+- **The engine's exact mix runs unused.** Since this change, each
+  recalculation of the enthalpy tab calls `Psychro.mixAir`, which also
+  works out the exact mix; the tab reads only the linear one.
+- **The equal-dry-bulb fix repeats five ids.** Its loop lists five
+  read-out ids that `clearEnthalpyOutputs` already lists, a second copy
+  to keep in step.
+- **Find a Fault still says "the end of the run".**
+  `html/scripts/network-isolation-engine.js` prints it in three result
+  sentences. Those levels' words are signed off by the owner, so the
+  Bus Section Isolation change was not carried over.
+- **Bus Section Isolation, tests.** The page spec pins the Splits count
+  after the first pick on the last controller, not after the second.
+- **The workflow script.** The branch check is an exact match, so a
+  drafter that reports the right branch with an `origin/` prefix ends
+  its lane. A later fixer that reuses an id an earlier fixer cut ends
+  the lane as a cut that was not made, and the fixer's brief does not
+  list the cut ids. Most banks end their last question without a
+  comma, so adding a question changes that question's closing line; a
+  reviewer that lists it as edited, with no evidence row, ends the lane
+  unclean. A `lesson` that is not a string now throws at start-up.
+- **The workflow script, from round 2 on.** The reviewer's
+  confined-edit rule also covers a drafter's edit to an existing
+  question that the first review missed, so such an edit can pass a
+  later round as a confined one. This was so before this change.
+- **Not looked at.** A browser other than Chromium. Air pressures
+  other than the two a reader tried, for the note's lean.
 
 Open, each LOW.

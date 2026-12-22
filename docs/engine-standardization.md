@@ -223,6 +223,14 @@ load-bearing).
    preserved by construction; optionally an `exact` aside in the formula
    line, which also collapses the `:365` / `:512` duplication #228
    named.
+   *Built 2026-12-22 (PR #790), with one departure, and without the
+   optional aside.* The enthalpy
+   tab calls `mixFraction` and `mixAir` as above, and one
+   `formulaText()` serves both tabs. The dry-bulb tab's `:328` line
+   stays inline under a naming comment: that tab has dry-bulbs only,
+   so there is no air state to hand the engine. No `exact` aside was
+   added; a note on the page says in words that the figure is the hand
+   formula and which way it leans.
 4. **coil-freeze-risk** — naming comment on `:452-458`. The engine
    `<script src>` and the `mixAir({ basis: 'volume' })` call arrive with
    the ruled row, which the queued content lane owns; this step is the

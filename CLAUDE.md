@@ -1462,16 +1462,18 @@ under *Git conventions*). Stage specific file lists, not
      body or the fix brief — and returns clean, with each factual claim
      as claim · file:line · quote. Grep every quote; one that matches
      only a comment does not count. A head that changes is reviewed
-     again. One exception (owner ruling 2026-12-21): a fix that is
-     wording only, made in the reviewer's own text with nothing
-     added, is confirmed by the orchestrator's own diff of the two
-     heads and needs no second agent. Three limits on it are the
-     orchestrator's (rulings §80): the first read of any change is
-     still an agent's; a fix that carries a word or a line of the
-     orchestrator's own gets a fresh read; and "wording" means a
-     comment, a commit message or a record. A sentence a visitor
-     reads, a line of code or a test check gets a fresh read even
-     in the reviewer's exact words, which can themselves be untrue.
+     again. One exception (owner rulings 2026-12-21 and 2026-12-22,
+     rulings §80 and §81): a fix made in the reviewer's own text
+     with nothing added is confirmed by the orchestrator's own diff
+     of the two heads and needs no second agent, when it is a
+     comment, a commit message, a record, or one line of mechanical
+     code that is not super critical. A test check or a sentence a
+     visitor reads gets a fresh read even in the reviewer's exact
+     words, which can themselves be untrue. Mechanical lines that
+     leave the orchestrator uneasy are read together in one batch.
+     Two limits are the orchestrator's: the first read of any change
+     is still an agent's, and a fix that carries a word or a line of
+     the orchestrator's own gets a fresh read.
   3. **Scope.** The diff is what the PR says. A change to `styles.css`
      or a `?v=`-versioned shared script carries a version bump and the
      full suite. ⚠️ Shared code is the trap: a script "for one page" may
