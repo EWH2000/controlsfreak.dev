@@ -1265,8 +1265,11 @@ from now will still run it.
     (`data-us`/`data-metric` spans + `Units.display` helpers) and
     the small shared UI helpers (tab switching, copy buttons).
   - `util.js` — small pure number helpers (`window.Util`): `tidy`,
-    `snap`, `clamp`; tool pages take `tidy` / `snap` from it;
-    Controller Wiring and the Hydronic Loop Builder take `clamp`.
+    `snap`, `clamp`, and the plain °F ↔ °C pair `f2c` / `c2f`; tool
+    pages take `tidy` / `snap` from it; Controller Wiring and the
+    Hydronic Loop Builder take `clamp`; the Thermistor / RTD
+    Calculator takes the °F ↔ °C pair, and the Coil Freeze Risk
+    Checker takes `f2c`.
   - `thermistor-data.js` / `refrigerant-data.js` — sensor R/T curves
     and refrigerant P-T saturation tables, the data files behind the
     Thermistor Calculator and Refrigerant P-T tools (the voltage-drop

@@ -386,7 +386,7 @@ keywords: freezestat freeze-stat freeze stat trip low limit mixed air mat glycol
             pg40:  { label: '40 % propylene glycol',  fUs: -6,  bUs: null },
             pg50:  { label: '50 % propylene glycol',  fUs: -28, bUs: null }
         };
-        const f2c = f => snap((f - 32) / 1.8, 1);
+        const f2c = f => snap(Util.f2c(f), 1);
 
         const el = {};
         for (const id of ['cfr-service', 'cfr-mat-mode', 'cfr-oat', 'cfr-rat', 'cfr-oa',

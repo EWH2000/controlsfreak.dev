@@ -1115,13 +1115,16 @@ section headers).
 - **Shared number helpers:** `tidy(n, dp)` and `snap(n, dp)` (n
   rounded to dp decimals, as a string or as a number) and
   `clamp(x, lo, hi)` live in `/scripts/util.js` as `Util.tidy`,
-  `Util.snap` and `Util.clamp`. A page loads the script in
+  `Util.snap` and `Util.clamp`, beside `Util.f2c(f)` and
+  `Util.c2f(c)`, which always convert °F ↔ °C (`units.js` is for the
+  visitor's chosen units). A page loads the script in
   `{% block scripts %}` before its inline `<script>` and takes a
   helper by name (`const tidy = Util.tidy;`). `tests/util.spec.js`
   fails on a page-local `tidy`, on the old `snap` body, and on a page
   that uses `Util.` without that script tag before it; a copy of
   `clamp` fails too, outside the files the spec's `ALLOWED_CLAMP` list
-  names with a reason.
+  names with a reason, and so does a file's own `F2C` / `C2F`,
+  outside its `ALLOWED_F2C` list.
 - **UI vocabulary:** **AI / AO** = analog input/output. Don't use
   "EU" — ambiguous; say "Eng. Units" / "Engineering Value" instead.
 
