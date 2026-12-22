@@ -6633,3 +6633,171 @@ by his pick of Dec 20 is left for a new look.
 
 **Where it stands.** His board holds no question. The triage's remaining
 rows stay under the standing go-ahead.
+
+## 79. The sixteenth wave, and his word on a second agent and on crediting it *(2026-12-21)*
+
+**The sixteenth wave (PR #780, no version change).** No ruling of the
+owner's is in this part; section 66 holds his standing go-ahead for the
+clean-up. Two rows went to one builder, from codebase-issues #358 and
+#362: weak spots that reviewers had once reported in the tests of Find a
+Fault's fourth level. The builder was to change tests only, to report a
+page defect a test showed and not fix it, and to see every new assertion
+fail under a temporary break.
+
+- From #358: the engine spec's test 3 now holds the hiding by value,
+  playing each call that replaced a room beside a twin with every hidden
+  flag turned over; a new page test, test 76, deals a twin page the same
+  calls with the hidden wire in another order and requires the two pages
+  to match; test 42's second tap no longer has to beat the deal on time;
+  test 40 checks the splice cross at each phone width for every room
+  that is checked at 1440 wide.
+- From #362: test 58 holds the second status region as rendered while
+  empty after its note is taken away; test 42's header says how its
+  other branch is reached; test 57 holds the boss's label on calls 3 to
+  6 by written-out labels; test 31 reads every way the script sets
+  `hidden`; test 36's bound on runs of the wire no longer rises when two
+  lists are joined; test 48's comments match its code.
+
+No page changed in the wave, and no test showed a defect of a page.
+
+**How the wave was read.** Two blind reviewers read the built head, one
+for the code and one as a reader. The reader asked for six changes: four
+comments or assertion messages that said more than the code did, and two
+bullets of the commit messages. The code reviewer asked for two: nothing
+showed that test 76's twin page had really been dealt the twin wire, so
+the comparison could pass with two pages dealt the same; and test 31's
+comment claimed the building's levels where the test visits Level 3. An
+agent added the check the code reviewer described, saw it fail with the
+twin's wire made to miss, and made the wording changes in the reviewers'
+words; where both reviewers gave text for test 31's comment, the code
+reviewer's was used. The two commits were rebuilt before any push. A
+last check, scoped to that change alone, passed it clean. Notes that the
+builder, the fixer and the reviewers left are collected in
+codebase-issues #415.
+
+**Mine, not his, in the wave.** Choosing the two rows. Using the code
+reviewer's text where the two reviewers' texts met. Limiting the last
+check to what had just changed, with anything else it saw going to the
+ledger.
+
+**A second agent.** The same day the owner raised bringing in OpenAI's
+Codex as a second agent on the project, under the assistant. From a
+longer message of his: "My biggest concern based on what I've read is
+infinite work verification/fix loops."
+
+The shape put to him was this. Codex runs walled off: it sees one copy
+of the repository and holds no GitHub credentials, so it cannot push,
+open a pull request or merge. The assistant starts it on one exact task
+at a time with a written brief, fetches what it committed, and puts that
+through the same gate as any other change before opening and merging the
+pull request itself. His answer: "That's perfect, and it plays into the
+online discourse that started me down this path. I've heard Codex can
+work better with specific well defined tasks, while you do much better
+with large tasks that require planning. That lets me get way more done
+while letting us focus on what we're good at. So yes I think that's our
+path."
+
+On which model Codex runs and at what effort, he wrote: "I was about to
+say, you've done excellent picking model and effort for your own
+subagents, so I'm happy to give you authority there" (the rest of that
+sentence is left out). The assistant then asked whether a commit that
+holds Codex's work should name it, as the assistant's commits name
+Claude, or carry no mention, and leaned to naming it. His answer: "For
+the crediting question, let it credit when it does work as you suggest.
+This project holds intellectual honestly in high value and I think that
+falls in line with that. After all, without it a single BMS programmer
+could never do this on the side, so it doesn't make anything less
+credible on my end."
+
+**How the assistant reads it, which is not his ruling.** A commit that
+holds Codex's work carries a `Co-Authored-By:` line for it, and where a
+record says who did a piece of work it says so of Codex too. The line's
+form is the assistant's: `Codex (<model>) <codex@codexbox.invalid>`,
+with the model named as the assistant's own line names its model, and an
+address under the reserved `.invalid` name, which can match no account.
+`CLAUDE.md`'s rule on commit footers now says this. The choice of model
+and effort is made per task and each report to him names it.
+
+**How the assistant works with it, which is the assistant's.** Codex
+gets exact code and test tasks, and once so far a research task whose
+result does not merge. It gets no reader-facing words, records or quiz
+questions. A brief to it holds none of his words and nothing private.
+One task is one run. What it commits is read by a blind reviewer like
+any other change; if that review asks for fixes, the assistant makes one
+round in the reviewer's words and has that round checked on its own.
+Codex and a reviewer never pass work back and forth, which is the answer
+to the loops he named. The result is read from its report and its diff,
+since its exit code does not say whether the task succeeded.
+
+**The first change (PR #781, version 3.99.24).** The deferred half of
+codebase-issues #138: the function-block editor's inspector gives a
+number field the `min`, `max` and `step` its block definition declares,
+as the Hydronic Loop Builder's inspector does, and the two timer presets
+and the PID block's Ti and Td declare a floor of zero. Codex wrote the
+change to the two scripts and the two tests, on `gpt-6.3-astra` at
+medium effort. The floor is a hint: on the built page the stepper on a
+timer's Preset stopped at zero, a typed fraction stayed valid, and a
+typed negative stayed in the field, as before the change.
+
+**How it was read.** The assistant fetched the branch into its own clone
+and ran the function-block specs and two Workbench specs on it. A blind
+reviewer then read the diff and the source, without the brief or Codex's
+report. It asked for one change: the catalog test's title promised a
+check on every default, and only a default beside a bound was checked.
+The assistant added the reviewer's line and saw it fail with one default
+made a string. The assistant then rebuilt Codex's commit under the
+project's commit rules with the credit line and had the rebuilt commits
+checked on their own; that check found the first commit's files the same
+as the ones Codex left, and passed them clean. Notes from the review are
+in codebase-issues #416.
+
+**Mine, not his, in the first change.** Picking this task as the first.
+The model and the effort. The sentence in `CLAUDE.md`. A version bump
+that caching did not need, since the two scripts load without a version.
+And an error in the brief: it told Codex to see the catalog test fail
+with the change undone, which the test as described could not do; Codex
+added a pin on the four floors that made it possible and did not report
+the contradiction (#416).
+
+**A Codex area on the board, and a harder task.** With the first change
+up, he wrote, in a longer message: "Can we add a new area to the board
+for Codex tasks. I'd like to see what you're giving to it and how it's
+doing/how you think it's doing. Mostly out of curiosity but I'd like to
+make sure it's worth it too. Also, when you say you've tested it, do you
+mean just basic functionality, or a challenge? If you haven't given it a
+real task or test yet, maybe you could hand it something we tabled
+because we couldn't find a good answer, or something that stumped you
+for a while. I'd like the test to be productive for the repo as well but
+that isn't a hard requirement if you decide something you've already
+found a solution to."
+
+The board has a new section, *Codex*: a tally, the assistant's read of
+how it is doing, and a line for each task with what it was given, the
+model and effort, how long it ran, what the review found and how the
+assistant thinks it did. `CLAUDE.md`'s paragraph on the board names the
+section. The answer to his question about testing was that Codex had had
+tests of its walls and one easy task, and no hard one. The assistant
+then gave it one, as research: a rule that says "never" for the PID
+tuner's Settling Time on a loop that hunts and that can be proven never
+wrong for the page's own simulation, or a showing that no such rule
+exists. Section 66 records how the assistant's own rule for that failed
+and what he picked in its place. His word on the choice: "That's a good
+pick, I couldn't come up with a good answer either even with my field
+experience."
+
+**Mine, not his, in this.** The shape of the board's section, and
+keeping token counts out of it because the board is a public file. The
+choice of task, which he then called a good pick. Running it on the
+default model at high effort. The task changes no existing file and
+nothing merges from it. It ran for about ten minutes and came back with
+a rule and a written argument that the rule is never wrong. The
+assistant's own attack found no counter-example: the rule calls none of
+the late-settling loops the assistant had held back "never", and every
+position it marked in a wider search was still outside the band at some
+time in the last quarter of a long run. A long run cannot prove "never",
+so that shows only that the attack failed. As this is written, a blind
+reader's check of the argument is still running; how it stands up is for
+a later record.
+
+**Where it stands.** His board holds no question. The triage's remaining
+rows stay under the standing go-ahead.

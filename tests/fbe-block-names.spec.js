@@ -58,6 +58,7 @@
 // The matchers differ and both hold the same rule: fbe-wires.spec.js
 // compares `textContent === label` and this file uses `:text-is()` (both
 // exact), smoke.spec.js uses `{ hasText: … }` (substring).
+// fbe-number-inputs.spec.js matches palette buttons with `:text-is()` too.
 //
 // ── How "the head did not grow" is asserted, and why not with clipY ──
 // A head is auto-height. If `white-space: nowrap` ever stopped applying,
