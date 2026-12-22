@@ -499,7 +499,7 @@ keywords: cfm gpm delta t mbh btu tons sensible latent shr capacity
             }
             setLive('cs-cap-dh', signed(U.display.deltaEnthalpy(res.dH), 1) + ' ' + hU());
 
-            const mDot = cfm * 60 / entState.v;          // canonical lb dry air/h
+            const mDot = res.mDot;                       // canonical lb dry air/h
             // Airflow → per-hour basis differs by unit: CFM is per-minute
             // (× 60), m³/h is already per-hour (no factor); ÷ v then yields
             // the dry-air mass flow in the display unit.

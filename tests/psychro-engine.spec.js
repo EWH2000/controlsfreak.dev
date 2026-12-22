@@ -113,6 +113,7 @@ test.describe('psychro-engine: computeProcess / invertProcess (#125)', () => {
         const inlet  = Psychro.solveState('rh', 80, 50, P_STD);   // warm, humid
         const outlet = Psychro.solveState('rh', 55, 90, P_STD);   // cooled + dehumidified
         const cp = Psychro.computeProcess({ inlet, outlet, type: 'cool' }, cfm);
+        expect(Object.is(cp.mDot, cfm * 60 / inlet.v)).toBe(true);
         const inv = Psychro.invertProcess(inlet, {
             type: 'cool', cfm, qSens: -cp.qSens, qLat: -cp.qLat,
         });
@@ -127,6 +128,7 @@ test.describe('psychro-engine: computeProcess / invertProcess (#125)', () => {
         const inlet  = Psychro.solveState('rh', 60, 40, P_STD);
         const outlet = Psychro.buildState(95, inlet.W, P_STD);    // heated, W unchanged
         const cp = Psychro.computeProcess({ inlet, outlet, type: 'heat' }, cfm);
+        expect(Object.is(cp.mDot, cfm * 60 / inlet.v)).toBe(true);
         const inv = Psychro.invertProcess(inlet, { type: 'heat', cfm, qSens: cp.qSens });
         expect(inv.ok).toBe(true);
         expect(inv.tdb).toBeCloseTo(outlet.tdb, 6);
@@ -137,8 +139,9 @@ test.describe('psychro-engine: computeProcess / invertProcess (#125)', () => {
         const { Psychro, P_STD } = loadEngine();
         const inlet = Psychro.solveState('rh', 80, 50, P_STD);
         // Mixed (sensible + latent) cooling.
-        const wet = Psychro.computeProcess(
-            { inlet, outlet: Psychro.solveState('rh', 55, 90, P_STD), type: 'cool' }, 400);
+        const stage = { inlet, outlet: Psychro.solveState('rh', 55, 90, P_STD), type: 'cool' };
+        expect(Psychro.computeProcess(stage).mDot).toBeNull();
+        const wet = Psychro.computeProcess(stage, 400);
         expect(wet.shr).toBeGreaterThan(0);
         expect(wet.shr).toBeLessThan(1);
         // Pure-sensible cooling (W held) → SHR ≈ 1.

@@ -303,16 +303,17 @@ const Psychro = (function () {
 
     // Process-delta math for a single coil / humidifier segment. Pure —
     // takes a stage object { inlet, outlet, type } and optional CFM, returns
-    // the deltas plus heat-flow rates (when CFM is supplied) and the
-    // sensible-heat ratio (cooling stages only; CFM-independent).
+    // the deltas plus dry-air mass flow (mDot) and heat-flow rates when
+    // CFM is supplied, and the sensible-heat ratio (cooling stages only;
+    // CFM-independent).
     function computeProcess(stage, cfm) {
         const { inlet, outlet, type } = stage;
         const dDb = outlet.tdb - inlet.tdb;
         const dW  = outlet.W - inlet.W;
         const dH  = outlet.h - inlet.h;
-        let qTotal = null, qSens = null, qLat = null;
+        let mDot = null, qTotal = null, qSens = null, qLat = null;
         if (cfm && inlet.v > 0) {
-            const mDot = cfm * 60 / inlet.v;            // lb_da / h
+            mDot = cfm * 60 / inlet.v;                  // lb_da / h
             qTotal = mDot * dH;                         // Btu/h
             const cpIn = cp(inlet.W);                   // Btu/(lb_da·°F)
             qSens = mDot * cpIn * dDb;
@@ -325,7 +326,7 @@ const Psychro = (function () {
             const dhSens = cpIn * dDb;
             if (Math.abs(dH) > 1e-9) shr = dhSens / dH;
         }
-        return { dDb, dW, dH, qTotal, qSens, qLat, shr };
+        return { dDb, dW, dH, mDot, qTotal, qSens, qLat, shr };
     }
 
     // Inverse of computeProcess for a single coil: given the entering-air
