@@ -6556,7 +6556,7 @@ to backfill it would buy nothing. Filed because the audit caught it,
 documented so a future "should the cadence become a hard rule?"
 conversation has a referent.
 
-### 65. `clamp()` is defined twice — once in `fbe-engine.js`, once in the editor page IIFE *(deferred 2026-05-22)*
+### 65. `clamp()` is defined twice — once in `fbe-engine.js`, once in the editor page IIFE *(deferred 2026-05-22)* *(resolved 2026-12-21 · PR #784: both copies stay, each listed with its reason in a test)*
 
 `html/scripts/fbe-engine.js:54` defines a closure-scoped
 `clamp(x, lo, hi)`; `html/tools/function-block-editor.html:897`
@@ -6580,6 +6580,16 @@ of helper per caller is acceptable when both callers already exist
 side-by-side and stay in step. Trigger for revisit: a third call
 site, at which point promote to `FBE.util.clamp(...)` or a tiny
 shared `html/scripts/util.js`.
+
+**Resolved 2026-12-21 (PR #784).** The trigger arrived:
+`html/scripts/util.js` now exports `Util.clamp`, and two simulator pages
+take it. The two copies this entry names stay. `fbe-engine.js` is
+evaluated by its spec in a vm where `Util` does not exist, and
+`fbe-editor.js` (where the editor's IIFE now lives) is a shared script
+whose three pages would each have to load `util.js` first.
+`tests/util.spec.js` lists both in `ALLOWED_CLAMP` with those reasons,
+fails on a copy in any file it does not list, and fails on a listed file
+that no longer has one.
 
 ### 66. Function-block editor drop-grid wraps after 20 blocks; comment overstates *(addressed 2026-05-22)*
 
@@ -9502,7 +9512,7 @@ prohibited) are itemised in
 `textContent` rewritten unguarded at 10 Hz (item 18) — shipped with (a)
 above; see there for why it could not wait.
 
-### 228. Engineering math is re-implemented per page — air mixing carries three disagreeing forms and no shared helper exists *(noticed 2026-07-27, owner direction — scheduled separately, not this arc)* *(ruled 2026-10-06 — the design note's §6 defaults accepted; execution lane pending, `docs/engine-standardization.md` §4)* *(partially addressed 2026-10-06 · PR #651 step 0, PR #652 step 1, both merged 2026-11-26; PR #747 step 2, merged 2026-12-20; PR #748 the naming comments of steps 4 and 5; steps 3 and 6 pending)*
+### 228. Engineering math is re-implemented per page — air mixing carries three disagreeing forms and no shared helper exists *(noticed 2026-07-27, owner direction — scheduled separately, not this arc)* *(ruled 2026-10-06 — the design note's §6 defaults accepted; execution lane pending, `docs/engine-standardization.md` §4)* *(partially addressed 2026-10-06 · PR #651 step 0, PR #652 step 1, both merged 2026-11-26; PR #747 step 2, merged 2026-12-20; PR #748 the naming comments of steps 4 and 5; PRs #783, #784 and #786, merged 2026-12-21, the free wins and the utility layer; steps 3 and 6 pending)*
 
 Owner direction, 2026-07-27: *"The air mixing disagreeing seems like an
 issue I'd like to fix, with all these things using it, it may be good to
@@ -9759,15 +9769,23 @@ four independently-shippable workstreams, so it is a checklist rather
 than a paragraph — the free wins can land and be marked without falsely
 closing the mixing hold:
 
-- [ ] **Free wins, no numbers move:** `ductArea` in airflow +
+- [x] **Free wins, no numbers move:** `ductArea` in airflow +
   duct-traverse (load `duct-engine.js`), `mDot` in coil-sizing, the
   three internal `cp` repeats in `psychro-engine.js`. The rect-area twin
   rides along but is NOT free — `duct-engine.js` has no rectangular
   function yet.
-- [ ] **Then the utility layer:** `clamp` (all seven sites) + `tidy` +
+  *(Done: the `cp` repeats in PR #651; both duct areas, with a new
+  `ductRectArea`, in PR #784; `mDot` in PR #786, which has
+  `computeProcess` return it.)*
+- [x] **Then the utility layer:** `clamp` (all seven sites) + `tidy` +
   `snap` + an unconditional `F2C`/`C2F` into a new
   `html/scripts/util.js` (or onto `Units` for the temperature pair),
   **closing #65**.
+  *(Done with exceptions that a test lists: `tidy` / `snap` in PR #783;
+  `clamp` on two pages in PR #784, with five files keeping their own
+  copy under `ALLOWED_CLAMP`; `Util.f2c` / `Util.c2f` in PR #786, with
+  `units.js` and `thermistor-data.js` keeping theirs under
+  `ALLOWED_F2C`. #65 is closed on that footing.)*
 - [ ] **Then the real one:** a `Psychro.mixStreams(states, weights, opts)`
   helper — exact form, explicit `basis: 'mass' | 'volumetric'` (define
   what volumetric MEANS before pinning any number against it), plus the
@@ -9796,6 +9814,23 @@ superseded: the design note (`docs/engine-standardization.md`) keeps
 `economizer-ratio.html` on the linear form and the air-mixing tool's
 fraction tab on the exact one, so the two are not meant to return each
 other's figure. The rest of this entry is unchanged.)*
+
+*Added 2026-12-21.* The first two boxes above are ticked. The moves of
+PRs #783, #784 and #786 went to Codex as exact tasks, and each was read
+blind before it merged (rulings §80); for #784 and #786 the pages'
+output was recorded before and after. Three things in this entry's
+survey the assistant leaves as they stand, as not work: the trade
+constants `500` (water-side load), `1.08` (air-side load) and `4005`
+(velocity from velocity pressure) stay written where they are used,
+since loading an engine script for one constant costs more than the
+copy; `invertProcess` keeps its own mass-flow line inside the engine;
+and the delta conversions (× 5/9 with no offset) are not the °F ↔ °C
+pair. The survey's line cites above are as they were when it was written
+and several have moved. What is left of this entry is the mixing work,
+`economizer-ratio.html` onto the engine's linear branch, which carries a
+label change with it; the design note's last step, the Workbench's
+display path; and the two boxes below it, the "% OA" basis and
+`FAN_HEAT`.
 
 **Priority:** MEDIUM. Nothing here is user-visibly wrong today — the two
 mixing forms differ by about a tenth of a degree, and the "% OA" basis
@@ -16373,7 +16408,7 @@ numbers are as merged and will drift.
 
 Open.
 
-### 339. No `scroll-margin` under the sticky nav, so every deep link lands with its first lines hidden *(noticed 2026-11-27, PR #641 blind review; site-wide, pre-existing)*
+### 339. No `scroll-margin` under the sticky nav, so every deep link lands with its first lines hidden *(noticed 2026-11-27, PR #641 blind review; site-wide, pre-existing)* *(resolved 2026-12-21 · PR #787)*
 
 `html/styles.css` has no `scroll-margin-top` or `scroll-padding-top`
 anywhere (grep: 0), and `.site-nav` is `position: sticky`. A link to
@@ -16400,6 +16435,23 @@ about 1425 px, where brand and links share one row. One fixed
 read the nav's height. That page now carries a page-local
 `scroll-margin-top: 6rem` on the day's panel, which clears the nav only
 where the nav is shorter than 96 px.
+
+**Resolved 2026-12-21 (PR #787).** The link's target now carries the
+room: `:target { scroll-margin-top }` in `styles.css`, made of
+`--nav-h`, which `nav-menu.js` keeps at the bar's measured height, plus
+`--fade-rise` and a small gap. Two things this entry did not know.
+First, the bar's height was only one cause: cards enter with `fadeUp`,
+which holds a card low until it rises, and the browser picks the landing
+spot while the card is still down, so the margin has to add that rise;
+the keyframe and the margin read one variable. Second, the fix shape
+written above, a `scroll-padding-top` on `html`, is wrong: a blind
+review reasoned, and a browser run confirmed, that with a root padding a
+focus landing on a control in the sticky bar scrolls a scrolled page.
+The tuner's own `scroll-margin-top: 6rem`, which the paragraph above
+describes as present, is removed. `simulators/find-a-fault.html`
+switches the margin off page-locally and keeps its own.
+`tests/deep-link-offset.spec.js` holds the landing, the property
+following the bar, a focus in the bar, and that opt-out.
 
 ### 340. The PID tuner's duct-static scene does not hunt on gain or reset, and its presets do not behave as named *(measured 2026-11-27 while checking the duct-static ruling — rulings §21.2)*
 
@@ -21607,5 +21659,93 @@ bullet was acted on in that PR.
   brief contradicted itself. The error was the brief's. The assistant
   noted it.
 - **Not looked at.** A browser other than Chromium.
+
+Open, each LOW.
+
+### 417. Notes from the reviews of Codex's refactors, the "never" read-out and the deep-link fix, collected *(noticed 2026-12-21 by the reviewers of PRs #783 to #787 and the assistant; each LOW)*
+
+Collected from the notes of the reviewers of PRs #783, #784, #785, #786
+and #787, and of the reader who went over the fixes of #785 and #786
+after they merged. None is a wrong number on a page. No bullet was acted
+on in those PRs. What that reader found untrue is corrected in PR #788.
+
+- **The "never" rule's functions are not in the lists that name the
+  engine's exports.** `pid-engine.js`'s header list and
+  `pid-tuner.html`'s list of globals do not name `pidNeverByCycle`,
+  `pidNeverByProof` or `pidNeverSettles`. A reviewer of PR #785 noted
+  it.
+- **Thin pins on the "never" rule.** The row check of the proof arm is
+  pinned for one field of the row; the no-dead-time line pins the answer
+  and not the guard; the search's own bookkeeping is thinly pinned; and
+  no test pins a position whose repeat is found between the search's old
+  limit and its new one, so the suite would not notice the limit going
+  back to the old one. The reader of the argument and the reader of the
+  limit noted them.
+- **The search runs where its answer is never shown.** On the PID Basics
+  lesson's second mini-sim the read-out reaches the cycle search at some
+  slider stops, and nothing that mini-sim shows turns on the search's
+  answer. It is wasted work on a slider move and it predates the limit
+  change. The reader of the limit noted it.
+- **The search's cost was measured in Node only.** What a search that
+  runs to its limit costs on a slider move has not been measured in a
+  browser. A reviewer of PR #785 raised the cost; the smaller limit was
+  the answer, and the assistant noted what was not measured.
+- **Style in the new functions.** Shadowed names, a parameter
+  `excludesLast` does not use, and a `probe` argument on
+  `pidNeverByCycle` that exists for the side-by-side test and ships. Two
+  wording nits in `docs/pid-never-settles.md`: one sentence names
+  `createPidLoop.step`, and one says "allowed by the lesson". A reviewer
+  of PR #785 noted them.
+- **The guards for copied helpers match names, not arithmetic.**
+  `tests/util.spec.js` finds a `clamp`, an `F2C` or a `C2F` by its
+  declared name. A copy under another name, as an object property, as a
+  second declarator, or (for the temperature pair) in a body that also
+  calls `Util.f2c`, passes. No such copy exists today. The reviewers of
+  PRs #784 and #786 noted it.
+- **Two duct tests are narrower than they read.** The area test compares
+  the two functions at a handful of sample sizes, and the page-source
+  test looks for the two old literal strings and does not check that the
+  pages call the engine. `duct-sizer.html` works out a rectangular area
+  inline with other arithmetic and was rightly left. A reviewer of PR
+  #784 noted them.
+- **A page that takes a helper from `util.js` throws if the script does
+  not load.** The thermistor calculator now throws before its own load
+  guards can show their message. Every page that takes a helper from
+  `util.js` has the same exposure (#139 is the entry on load guards).
+  The reviewers of PRs #783 and #786 noted it; the dependency itself was
+  accepted (rulings §80).
+- **Comments that say `units.js` is not loaded.**
+  `tools/affinity-laws.html`, `tools/valve-authority.html` and
+  `tools/valve-cv.html` each still have one; `units.js` has been
+  site-wide since the audit of June 2026. The reviewer of PR #783 found
+  all three, already stale before that change.
+- **A phone turned on its side with the menu sheet open.** The bar
+  re-lays out while the sheet is open and `nav-menu.js` skips publishing
+  `--nav-h` then; closing the sheet at the wider width changes no size,
+  so the property keeps the narrow bar's height until the next resize,
+  and a deep link in that state can land with its target partly under
+  the bar. The fix is to publish from `setNavOpen(false)`. A reviewer of
+  PR #787 noted it.
+- **The rise's share of the deep-link margin is pinned only by timing.**
+  If a landing happened after a card had risen, a margin without the
+  rise would still pass the landing tests. A reviewer of PR #787 noted
+  it, with two smaller things: the comment on `--fade-rise` says it
+  lifts a card, and `fadeUp` also lifts the home page's hero; and two
+  older specs cite `styles.css` by line numbers, on three lines, that
+  had already moved.
+- **Two edges of the deep-link rule.** A link to a piece of text
+  (`#:~:text=`) never makes a `:target`, so it lands as it did before PR
+  #787. And the new test that a focus in the bar leaves the page where
+  it was does not wait for the fonts first, so a late font swap could
+  fail it by mistake. The reader of the fix noted both.
+- **Two sentences of `docs/pid-never-settles.md`.** One says the
+  rounding allowances "were measured", and the paragraph that reports a
+  measurement covers only the three lines epsilon bounds. And the list
+  under the exact repeat says the first sample is outside the band on
+  each process step, without the search's handling of a first sample
+  inside it. The reader of the review fixes noted both and did not call
+  either untrue.
+- **Not looked at.** A browser other than Chromium, for the deep-link
+  change and for the "never" rule's arithmetic.
 
 Open, each LOW.
