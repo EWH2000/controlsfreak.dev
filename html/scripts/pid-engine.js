@@ -119,7 +119,7 @@ function pidNeverByCycle(proc, Kc, rep, rate, probe) {
     const q = new Float64Array(delay);
     const saved = new Float64Array(delay);
     let head = 0, pv = bias, prev = bias, iOut = 0;
-    let start = 0, x = pv, y = prev, z = iOut, lastOut = 0;
+    let start = 0, x = pv, y = prev, z = iOut, lastOut = Math.abs(pv - sp) > band ? 0 : -1;
     for (let n = 1; n <= limit; n++) {
         const e = (sp - pv) / range * 100;
         const P = Kc * e;
@@ -289,11 +289,11 @@ function pidNeverSettles(proc, Kc, rep, rate) {
 //            first window after simulatePid's.
 //   err    — SP − PV at the end of the run, the error the step rests at
 //            when atRest.
-// This reads only what it runs. With Rate above zero a swing inside the
-// band through the run can grow afterwards: a 'time' or a 'later' can leave
-// the band after it, and a step read atRest can go on to swing inside the
-// band. A 'much' may never settle. The engine spec pins a tuning on each
-// side of these edges.
+// Apart from a 'never' from pidNeverSettles, this reads only what it runs.
+// With Rate above zero a swing inside the band through the run can grow
+// afterwards: a 'time' or a 'later' can leave the band after it, and a step
+// read atRest can go on to swing inside the band. A 'much' may never settle.
+// The engine spec pins a tuning on each side of these edges.
 function pidStepRead(sim, proc, Kc, rep, rate) {
     const L = createPidLoop(proc);
     L.Kc = Kc; L.rep = rep; L.rate = rate;

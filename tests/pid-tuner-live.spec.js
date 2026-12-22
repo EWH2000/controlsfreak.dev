@@ -445,6 +445,13 @@ test('Step from rest: closed, summarised, and still the live three figures', asy
     await expect(page.locator('#pid-err')).toHaveText('≈ 0 °C');
     await expect(page.locator('#pid-step-state')).toHaveText(await composed());
     await expect(page.locator('#pid-step-said')).toHaveText(/, steady-state error about 0 °C$/);
+    // A response the rule cannot mark, still outside the band at the end
+    // of the run, reads ">>"; the twin says the sign in words.
+    await page.locator('#pid-kc').evaluate((el) => { el.value = '16.1'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.locator('#pid-ki').evaluate((el) => { el.value = '12.4'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.locator('#pid-kd').evaluate((el) => { el.value = '0.09'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await expect(page.locator('#pid-settle')).toHaveText('>> 8 min');
+    await expect(page.locator('#pid-step-said')).toHaveText(/, settling time much more than 8 min, steady-state error not applicable$/);
     expect(errors).toEqual([]);
 });
 

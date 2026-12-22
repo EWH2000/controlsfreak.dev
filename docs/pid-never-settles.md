@@ -61,7 +61,8 @@ model or a live loop after controller changes.
 coefficients, `pidNeverByProof` requires an exact match on `tau`, `dead`,
 `win`, `sp`, `bias`, `range` and `kproc` with one frozen row in
 `PID_PROOF_ROWS`. These are the fast, med, slow and vhigh rows on which
-the offsets, rail coordinates and rounding bounds below were checked.
+the offsets and rail coordinates below were recomputed and the rounding
+allowances below were measured.
 Display precision plays no role. A different row can still use recurrence.
 
 The proof requires positive Gain and Reset. An output of exactly 0 or 100
@@ -111,6 +112,11 @@ Here raw is the double just before clamping. E is X on integration and
 zero on a pause. With zero Rate the derivative is signed zero and braking
 is false. A pause occurs only on a rail pushed by the error. The queue
 shifts exactly and appends U. Off the rails U equals raw minus 62.5.
+
+Epsilon and the other rounding allowances in this document are stated, not
+derived line by line; the sentences that bound them are sketches. Computed
+exactly on the four rows, the error in each of the three lines was more
+than a thousand times smaller than epsilon at every sample checked.
 
 The following bounds justify using these equations indefinitely.
 

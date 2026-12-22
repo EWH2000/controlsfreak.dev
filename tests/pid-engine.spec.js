@@ -783,6 +783,9 @@ test('simulatePid, PID_PROC and PID_DMAX are what main has', () => {
 // it, and the only positions the rule withholds that simulatePid alone
 // would have shown are these on the Slow chip.
 test('PID Basics Sim 3 withholds the slow loop\'s late settling times the loop does not keep', () => {
+    // The rule runs its cycle search on the slow chip's unsettled
+    // positions in a vm context, so it is given more than the default time.
+    test.setTimeout(120_000);
     const WITHHELD = {
         fast: [],
         med: [],
@@ -973,6 +976,7 @@ test('the proof arm answers only for the rows and ranges it was checked on', () 
     expect(lastOut).toBeLessThan(1000);
     expect(pidNeverByProof(PID_PROC.slow, 2, 4)).toBe(false);
     expect(pidNeverByCycle({ ...PID_PROC.med, dead: 0 }, 5, 5, 0)).toBe(false);
+    expect(pidNeverByCycle({ ...PID_PROC.med, sp: 55 }, 2, 1, 0)).toBe(false);
 });
 
 test('the named tunings: a time and a figure on Decent PI and Aggressive, ">" on Sluggish and "never" on Too Hot beside N/A', () => {
@@ -1018,8 +1022,9 @@ test('the step read-out pins: the settling and error words at named positions, i
     }
 });
 
-// The read sees only its own run, as its comment says. For each form, a
-// tuning on either side of what the comment says a longer run can show.
+// Apart from a 'never' from pidNeverSettles, the read sees only its own
+// run, as its comment says. For each form, a tuning on either side of what
+// the comment says a longer run can show.
 test('the step read-out\'s bounds: a longer run on either side of each form', () => {
     test.setTimeout(120_000);
     const REF = 200;                              // windows in each reference run
@@ -1055,6 +1060,12 @@ test('the step read-out\'s bounds: a longer run on either side of each form', ()
     expect(r.settle).toBe('much');
     expect(x.lastOut, 'med 16.1 / 12.4 / 0.09: back after the run').toBeGreaterThan(11 * WIDTH);
     expect(x.lastOut, 'med 16.1 / 12.4 / 0.09: soon after').toBeLessThan(20 * WIDTH);
+    // '>>' still unsettled: the reheat coil at 3 / 7 / 0.25 is not marked by
+    // the rule and is still outside the band in the reference's last window.
+    r = stepRead('vhigh', 3, 7, 0.25);
+    x = reference('vhigh', 3, 7, 0.25, REF);
+    expect(r.settle).toBe('much');
+    expect(x.lastOut, 'vhigh 3 / 7 / 0.25: outside in the reference\'s last window').toBeGreaterThanOrEqual(END[0]);
     // '>' that leaves: the reheat coil at 3.1 / 9.5 / 0.44 is inside the band
     // through the read's last window and outside it again after the run.
     r = stepRead('vhigh', 3.1, 9.5, 0.44);
