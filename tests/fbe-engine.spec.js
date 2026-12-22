@@ -50,6 +50,7 @@ test.describe('fbe-engine: catalog + helpers', () => {
             for (const p of def.params || []) {
                 if (p.kind !== 'number') continue;
                 const key = type + '.' + p.name;
+                expect.soft(Number.isFinite(p.default), key + ' default').toBe(true);
                 for (const attr of ['min', 'max', 'step']) {
                     if (attr in p) expect.soft(Number.isFinite(p[attr]), key + ' ' + attr).toBe(true);
                 }
