@@ -3,8 +3,8 @@
 //
 // Loaded as a *classic* script (same convention as ui.js and
 // units.js). It adds one global, `Util`, and touches no DOM, so a spec
-// can evaluate it in a bare vm context. Include it before any inline
-// <script> that uses it:
+// can evaluate it in a vm context that supplies only an empty `window`
+// object. Include it before any inline <script> that uses it:
 //
 //     <script src="/scripts/util.js"></script>
 //     <script>
@@ -22,8 +22,11 @@
 //                           '1.5' and tidy(2, 2) is '2'.
 //   Util.snap(n, dp)        the same rounding, as a number.
 //
-// A page takes a helper by name (`const tidy = Util.tidy;`) and does
-// not define its own copy; tests/util.spec.js holds pages to that.
+// A page takes tidy or snap by name (`const tidy = Util.tidy;`) instead
+// of keeping its own copy. tests/util.spec.js flags, in any .html, .njk
+// or .js file under html/ but this one, a `const`/`let`/`var tidy =`
+// that is not `Util.tidy;`, a `function tidy`, and any line carrying
+// `parseFloat(tidy(n, dp))`. It does not look for copies of clamp.
 // ──────────────────────────────────────────────────────────────────────
 
 (function () {
