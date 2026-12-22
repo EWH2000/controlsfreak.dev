@@ -4475,7 +4475,7 @@ set before the pipe filter, and add a spec case.
 before the `ids` set + pipe filter), with regression cases — imported JSON can
 no longer alias component branch keys.
 
-### 138. Number-input idiom: function-block-editor could take the same min/max/step *(guard addressed 2026-07-12; catalog parity deferred)*
+### 138. Number-input idiom: function-block-editor could take the same min/max/step *(resolved 2026-12-21 · PR #781; guard addressed 2026-07-12)*
 
 The Hydronic Loop Builder inspector now applies catalog `min/max/step` to its
 number inputs and skips zeroing the model on a momentarily-empty box (#14).
@@ -4491,6 +4491,20 @@ value, matching HLB). The **catalog `min/max/step` parity** half stays
 deferred (pure UX polish, and fbe's `fbe-engine.js` param defs carry no
 `min/max/step` today — a two-file change). Revisit trigger: a general
 min/max/step sweep, or adding validation-worthy ranges to fbe blocks.
+
+**Resolved 2026-12-21** (PR #781): the deferred half shipped. In
+`fbe-editor.js` an inspector number field takes `min` and `max` when its
+param declares them, and `step` from the param or else `any`. In
+`fbe-engine.js` the two timer presets and the PID block's Ti and Td
+declare a floor of zero; no other param declares a bound. The floor is a
+hint for the stepper and for the browser's validity state: the input
+handler is unchanged, so a typed value below it still reaches the model.
+`tests/fbe-engine.spec.js` holds the catalog's bounds and defaults, and
+`tests/fbe-number-inputs.spec.js` holds the attributes on the page. The
+source change and those two tests were written by OpenAI's Codex from a
+brief, all but one line of the catalog test, which a reviewer gave; the
+first commit credits Codex (rulings section 79). Notes from its review
+are in #416.
 
 ### 139. Engine-missing degradation is non-uniform across tool pages *(addressed 2026-07-14)*
 
@@ -8826,6 +8840,11 @@ already hard-floored by the plant; every other absurd-const path flows
 through stateless comparators or boolean latches. Same disposition as
 the negative-`sep` measurement above: legible exploration, no clamp
 warranted, entry CLOSED.
+
+*(2026-12-21, PR #781: the inspector's number fields are no longer all
+bare. A field now takes `min`, `max` and `step` where its param declares
+them (#138). A constant's value declares none, so the fields this entry
+measured take any finite number as they did.)*
 
 ### 216. Nine rules request a mono weight the site does not ship *(addressed 2026-07-26)*
 
@@ -18291,6 +18310,19 @@ Addressed (2026-12-11, PR #713).
   page's name handler reads through `doneOf`.)*
   *(2026-12-21, PR #756: the test, which is test 6 in the file, is
   retitled to say it counts them over the calls dealt here.)*
+  *(2026-12-21, PR #780: four of these are closed in the tests. Test 3
+  of the engine spec now plays the calls that replaced a room beside a
+  twin with every hidden flag turned over and requires the same line,
+  boss's drawing and view from both (the view without `boss.nowhere`
+  after a stop, where he names). A new page test, test 76, deals a twin
+  page the same calls with the hidden wire in another order and requires
+  the two pages to match. Test 42 holds the frame the deal waits on
+  until the second tap has reached the page. Test 40 checks the splice
+  cross at each phone width for every room that is checked at 1440 wide.
+  The builder found this bullet out of date in two places before it
+  began: test 42's taps were already sent together, and the phone widths
+  already checked more than room 101. What the new tests leave open is
+  in #415.)*
 
 Open, LOW.
 
@@ -18604,6 +18636,16 @@ The page:
   page's own rule. Test 31's display check is looser than it reads,
   test 36's wire-run bound was loosened for the marks' words, and
   test 48's commentary is stale.
+  *(2026-12-21, PR #780: each of these is closed in the tests. Test 58
+  holds the empty region as rendered after the note is taken away; test
+  42's header says its other branch is reached with a synthetic click;
+  test 57 plays calls 3 to 6 with each label written out from the
+  engine's stated rule; test 31 reads every way the script sets
+  `hidden`, with a guard on the shapes it reads; test 36's bound no
+  longer rises when two lists are joined end to end; test 48's comments
+  match its code. The builder found that test 36's bound had been raised
+  by that joining and not by the marks' words. What the changed tests
+  leave open is in #415.)*
 - **In a picture taken with print styles the site's top nav still
   shows.** A real print was not checked, and it is not this change.
   *(Fixed 2026-12-20, PR #750: `.site-nav` does not print. Checked under
@@ -21449,5 +21491,121 @@ limits of the new tests.
   geometry while the card's fade-in still runs; within one read both of
   its measures follow the same transform, so a reviewer judged it
   deterministic.
+
+Open, each LOW.
+
+### 415. Notes from the build and the blind reviews of the sixteenth wave, collected *(noticed 2026-12-21 by the builder, the fixer and the reviewers of PR #780; each LOW)*
+
+Collected from the notes of the builder, the fixer and the reviewers of
+PR #780, which changed two spec files and no page. None is a defect of a
+page. No bullet was acted on in that PR.
+
+- **The rest of the deal has no twin test.** Test 12 bans `truth(` and
+  limits the engine members the page script may use, but the page holds
+  the shift object and could read the deal off it. Test 76 catches a
+  read of the wire's order at the states it compares. A page read of the
+  rest of the deal (the break's ends, the hidden flags, what a box says)
+  has no test that compares two deals. The builder noted it.
+- **Test 76's twin is a deal no shift can have.** The twin's wire is in
+  another order while the rest of the deal is kept. What is compared is
+  read through the engine's view and marks, which the test requires to
+  be equal, so the comparison is sound. A page change that showed
+  something worked out from the wire's order on an open call would
+  differ between the two pages on a deal no real shift can have, and the
+  test's header does not say so. A reviewer noted it.
+- **Three smaller things in test 76.** Its opening-call twin keeps in
+  place the boxes next to stops, next to the break and the named box, so
+  a leak about one of those after a stop would show only through test 36
+  or the marks check. It clicks one page's box a second time and the
+  twin's once; the pages still match. Its new check that the twin page
+  was dealt each twin wire rests on that page dealing the depot once,
+  and the test's header does not mention the check. The builder, a
+  reviewer, the last check and the fixer noted these.
+- **The 'No charge' label is left out of the twin comparison, by rule.**
+  `view.boss.nowhere`, and so the page's 'No charge' label, reads the
+  hidden flags by the boss's stated rule: once every trunk place has
+  been stopped on a naming call, the label shows before the press
+  whether the replaced rooms still left are hidden, and the free press
+  then says the same. Test 3 leaves it out of what it compares after a
+  stop on a naming call. This is the stated rule and not a leak. The
+  builder noted it.
+- **Test 3's comment says less than its code.** It says `boss.nowhere`
+  is left out, but the view as a call opens is compared whole. That is
+  safe today, because as a call opens there are always trunk boxes
+  outside the break. An engine rule that let it be true as a call opens
+  would fail the test though nothing leaked. The five-stops note is the
+  same case: which note is shown reads the hidden flags, and the note is
+  compared inside the line. And "up to the find" is empty on the calls
+  whose break is at a splice in view, where the find is a replaced room
+  and is skipped. A reviewer noted all three.
+- **Test 31's guard has edges.** It counts every
+  `ul.parentNode.hidden =` as the box of the marks in words, so a second
+  one on another list would pass unread.
+  `Object.assign(el, { hidden })`, `el.hidden ||=` and hidden markup in
+  an `innerHTML` string would be missed; none occurs in the script. It
+  counts ids over the script with its comments and the assignments over
+  the code alone, so a comment that quotes an assignment would fail it.
+  It now skips a toggled element that is missing on a level where it
+  once threw; a floor keeps each element checked on at least one level.
+  Neither the test nor its comment covers building Levels 1 and 2. Both
+  reviewers and the fixer noted these.
+- **Test 58 says "as test 33 holds it" of a different set of
+  properties.** The two tests read different margins, borders and
+  paddings; either set shows the `:empty` rule applies. Test 58's
+  comment also says what is written into the region next is announced,
+  which no test can check. Both reviewers noted it.
+- **Test 40.** It skips the rooms of three seeds in the light theme
+  because the sketch is placed the same in either theme, and nothing
+  checks that. It no longer requires call 4 to have a break at a splice,
+  so nothing ties the label of a splice that came apart to call 4; the
+  list of rooms holds their order and not which call gave which. Its run
+  time grew against a timeout that did not change. The reviewers and the
+  builder noted these.
+- **The boss's label elsewhere.** `expectDepotShows` still holds the
+  boss's label through the copy of the page's rule at every state it is
+  called. Test 57 now also holds calls 3 to 6 by written-out labels. The
+  builder noted it.
+- **Test 48's last lines.** They now check only that the clause on the
+  boxes is in force on seed 5's first call; the bite is held on the
+  opening shift's second call. A comment about call 5 that no assertion
+  held was taken out, and the rendered sketch on that call was not
+  looked at again. The builder and the fixer noted it.
+- **Test 3's drawing comparison runs only where the boss knows the
+  depot.** The commit message says the test requires the same boss's
+  drawing from both; he draws only there. The fixer read that as true
+  and noted it.
+
+Open, each LOW.
+
+### 416. Notes from the review of the function-block editor's number-field bounds, collected *(noticed 2026-12-21 by the reviewers of PR #781 and the assistant; each LOW)*
+
+Collected from the blind review of the change in PR #781 (#138), from
+the check of its rebuilt commits, and from the assistant's own notes. No
+bullet was acted on in that PR.
+
+- **The page spec's title promises a fraction.**
+  `tests/fbe-number-inputs.spec.js` is titled "inspector number inputs
+  reflect catalog bounds and allow fractional values". It checks
+  `step="any"`; it does not type a fraction. A reviewer noted it.
+- **The catalog test takes any finite `step`.** A step of zero or below
+  would pass. A reviewer noted it.
+- **The new spec's shape.** It has no header comment and no URL
+  constant, and reads each attribute once. A reviewer noted it.
+- **The engine's header says nothing of bounds.** `fbe-engine.js`'s
+  header does not describe `min`, `max` and `step`. A typed negative
+  derivative time still reaches the PID block as it did before the
+  change. A reviewer noted it.
+- **Three pages load the two scripts and the page spec drives one.** The
+  Function Block Editor and the two DDC Workbench sheets load
+  `fbe-editor.js` and `fbe-engine.js`; the new page spec opens the
+  first. Two Workbench specs were run locally on the branch. A reviewer
+  noted the consumers.
+- **The brief asked for a failure the test could not show.** The brief
+  told Codex to see the catalog test fail with the change undone, which
+  the test as the brief described it could not do. Codex added a pin on
+  the four floors, which made it possible, and did not report that the
+  brief contradicted itself. The error was the brief's. The assistant
+  noted it.
+- **Not looked at.** A browser other than Chromium.
 
 Open, each LOW.

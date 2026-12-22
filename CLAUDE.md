@@ -1561,7 +1561,9 @@ parent has merged.
   never goes stale in the file — is in
   `.github/scripts/build-board.mjs`'s header. Keep `docs/board.md` to
   about 40 visible lines: the week's five, *Your turn* (three at most),
-  *Shipped* in plain language, newest first.
+  *Codex* (a tally, the assistant's read, and a line per task given to
+  Codex with how it did; owner's ask 2026-12-21), and *Shipped* in
+  plain language, newest first.
 - **Tests:** `npm test` (Chromium only). `playwright.config.js` has
   a `webServer` block that builds and serves `_site/`, so a fresh
   checkout needs no second terminal; a running `npm run dev` on
