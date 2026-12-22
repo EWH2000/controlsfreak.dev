@@ -43,6 +43,28 @@ test.describe('fbe-engine: catalog + helpers', () => {
         }
     });
 
+    test('number params have valid ranges and defaults', () => {
+        const FBE = loadEngine();
+        const minima = {};
+        for (const [type, def] of Object.entries(FBE.BLOCKS)) {
+            for (const p of def.params || []) {
+                if (p.kind !== 'number') continue;
+                const key = type + '.' + p.name;
+                expect.soft(Number.isFinite(p.default), key + ' default').toBe(true);
+                for (const attr of ['min', 'max', 'step']) {
+                    if (attr in p) expect.soft(Number.isFinite(p[attr]), key + ' ' + attr).toBe(true);
+                }
+                if ('min' in p && 'max' in p) expect.soft(p.min, key).toBeLessThan(p.max);
+                if ('min' in p) {
+                    minima[key] = p.min;
+                    expect.soft(p.default, key).toBeGreaterThanOrEqual(p.min);
+                }
+                if ('max' in p) expect.soft(p.default, key).toBeLessThanOrEqual(p.max);
+            }
+        }
+        expect(minima).toMatchObject({ 'ton.pt': 0, 'tof.pt': 0, 'pid.ti': 0, 'pid.td': 0 });
+    });
+
     test('createBlock fills default params', () => {
         const FBE = loadEngine();
         const pid = FBE.createBlock('pid', 'p1', 10, 20);
