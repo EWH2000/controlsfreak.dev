@@ -48,7 +48,7 @@
 // headEnd 'low' puts it before room 201, 'high' puts it after room 216.
 // Positions along the trunk are CHAIN INDEXES, 0..15, counted from the
 // supervisor or router: index 0 is the controller wired straight to it
-// and index 15 is the end of the run. roomAt() / indexOf() convert.
+// and index 15 is the end of the trunk. roomAt() / indexOf() convert.
 // SEGMENT s is the length of trunk arriving at index s from the
 // supervisor or router's side: segment 0 joins the supervisor or router
 // to index 0, segment s joins index s−1 to index s.
@@ -89,7 +89,7 @@
 //   trunk on both sides of the controller, as far as the next
 //   controller each way, and reports each side as 'live' (still tied to
 //   the supervisor or router), 'dead' (whole, but past the break),
-//   'break' (the open segment itself) or 'none' (the end of the run has
+//   'break' (the open segment itself) or 'none' (the end of the trunk has
 //   no far side). The stop FINDS the break if the break is on either
 //   side — that is, at index b or at index b−1.
 //
@@ -122,15 +122,15 @@
 //              it finds the break.
 //   no-layout  BEST 1, METHOD_MAX 2 — his method starts at the highest
 //              or the lowest offline room. One of those two is always
-//              the end of the run and the other always finds the break,
+//              the end of the trunk and the other always finds the break,
 //              so it is two stops at most. Reading which edge of the
-//              dead group is the end of the run gets it in one: a break
-//              cuts off everything out to the end of the run, and the
-//              run ends at 201 or at 216, so that edge is the one
+//              dead group is the end of the trunk gets it in one: a break
+//              cuts off everything out to the end of the trunk, and the
+//              trunk ends at 201 or at 216, so that edge is the one
 //              of those two that is offline, and the break is at the
 //              other edge. (Reading for the edge with a live room next to
 //              it works along the trunk only. On the plan both edges have
-//              one: the end of the run is 201 or 216, wall to wall with
+//              one: the end of the trunk is 201 or 216, wall to wall with
 //              the other.) The find's reason argues it this way.
 //   flaky      BEST 4, METHOD_MAX 4 — splitting the suspects at their
 //              midpoint takes exactly ceil(log2(16)) = 4 splits wherever
@@ -261,7 +261,7 @@ const BusIsolation = (function () {
     // A break's first dead controller. Three rooms stay online and three
     // go dark at the least, so the wrong picks the page teaches against —
     // a live room well short of the break, the middle of the dead group,
-    // the end of the run — exist on every job.
+    // the end of the trunk — exist on every job.
     const BREAK_MIN = 3;
     const BREAK_MAX = ROOM_COUNT - 3;
 
@@ -472,20 +472,20 @@ const BusIsolation = (function () {
     //              offline rooms as ONE SECTION, which they always are
     //              here because this made-up floor runs its trunk in room
     //              order. A break cuts off every controller past it, out
-    //              to the end of the run, and the run ends at 201 or at
-    //              216, so the end of the run is the one of those two
+    //              to the end of the trunk, and the trunk ends at 201 or at
+    //              216, so the end of the trunk is the one of those two
     //              that is offline, one edge of the section, and the break
     //              is at the other edge. The find says exactly that, names
     //              both rooms, and uses no "next to": on the plan both
     //              edges have an online room next to them, since the end
-    //              of the run is wall to wall with the other end of the
+    //              of the trunk is wall to wall with the other end of the
     //              numbering, the first controller on the trunk, which is
     //              online. "The edge with an online room next to it" was
     //              true only along the trunk. Nor does it say the trunk
     //              ends "inside" the section, which is what the dead-both
     //              result calls a room strictly between its edges. Two
     //              reasons also argue from what the stop shows: at the
-    //              end of the run (dead trunk
+    //              end of the trunk (dead trunk
     //              one way, nothing past it) and at the first controller
     //              on the trunk (the supervisor or router on one side).
     //              Both of those stops are at 201 or 216, the pair the
@@ -523,28 +523,28 @@ const BusIsolation = (function () {
             // made-up floor (one trunk, one break), not a claim about
             // every trunk there is.
             return 'Follow the drawn route from ' + HEAD_NAME + ': every controller as far as ' +
-                live + ' is online, and every one from ' + dead + ' to the end of the run is ' +
+                live + ' is online, and every one from ' + dead + ' to the end of the trunk is ' +
                 'offline. On this floor a break cuts off everything past it on the trunk and ' +
                 'nothing before it, so it had to be in the span between those two.';
         }
         // No "next to" here. On the plan BOTH edges of the section have an
-        // online room next to them (the end of the run is 201 or 216, wall
+        // online room next to them (the end of the trunk is 201 or 216, wall
         // to wall with the other end, which is online), so "the edge with
         // an online room next to it" was true only along the trunk. The
         // reason argues from where the trunk ENDS instead: everything out
-        // to the end of the run is cut off, and the run ends at
+        // to the end of the trunk is cut off, and the trunk ends at
         // FIRST_ROOM or at LAST_ROOM (named in that order, whichever one the
-        // supervisor or router feeds), so the end of the run, chain index
+        // supervisor or router feeds), so the end of the trunk, chain index
         // LAST_INDEX, is the one of those two that is offline and one edge
         // of the section; the break is at the other edge, the offline room
         // beside it. It does not say the trunk ends "inside" the section:
         // the dead-both result uses "inside the offline section" to mean
-        // strictly between its edges, and the end of the run is an edge.
+        // strictly between its edges, and the end of the trunk is an edge.
         const end = roomAt(job, LAST_INDEX);
         return 'On this made-up floor the trunk runs in room order, so the offline rooms, ' +
             rangeText(offlineBlock(job)) + ', are one section, and a break cuts off every ' +
-            'controller past it, out to the end of the run. The run ends at ' +
-            FIRST_ROOM + ' or at ' + LAST_ROOM + ', so the end of the run is the offline one, ' +
+            'controller past it, out to the end of the trunk. The trunk ends at ' +
+            FIRST_ROOM + ' or at ' + LAST_ROOM + ', so the end of the trunk is the offline one, ' +
             end + ', and the break is at the section\'s other edge, at ' + dead + '.';
     }
 
@@ -565,7 +565,7 @@ const BusIsolation = (function () {
         // The offline room beside the break: the section's edge that the
         // trunk reaches first.
         const edge = roomAt(job, job.fault.index);
-        // The first controller on the trunk and the end of the run are
+        // The first controller on the trunk and the end of the trunk are
         // always 201 and 216 here, one each. The plan draws the two wall
         // to wall (see THE PLAN in the header), so both reasons name the
         // other one and say the trunk does not join them.
@@ -585,7 +585,7 @@ const BusIsolation = (function () {
         }
         if (code === 'end-of-run') {
             // The line before it has already said this room is the end of
-            // the run, with dead trunk on its one side. So the reason opens
+            // the trunk, with dead trunk on its one side. So the reason opens
             // on the plan neighbour that stop did NOT find trunk toward,
             // then says where the break is.
             return besideOnPlan() + ' The trunk reaches ' + room + ' through the offline section, ' +
@@ -615,7 +615,7 @@ const BusIsolation = (function () {
     }
 
     // The code for a stop that does NOT find the break. BREAK_MIN keeps
-    // index 0 clear of the break and BREAK_MAX keeps the end of the run
+    // index 0 clear of the break and BREAK_MAX keeps the end of the trunk
     // clear of it, so those two are never the finding stop.
     function missCode(job, index) {
         if (index < job.fault.index) return index === 0 ? 'first-on-trunk' : 'live-both';
@@ -635,7 +635,7 @@ const BusIsolation = (function () {
         } else if (code === 'live-both') {
             shows = 'Live trunk on both sides of ' + room + '. The break is not here.';
         } else if (code === 'end-of-run') {
-            shows = room + ' is the end of the run: dead trunk toward ' +
+            shows = room + ' is the end of the trunk: dead trunk toward ' +
                 roomAt(job, LAST_INDEX - 1) + ', and nothing past it.';
         } else {
             shows = 'Dead trunk on both sides of ' + room + '. The break is not here.';
@@ -709,7 +709,7 @@ const BusIsolation = (function () {
         job.stops += 1;
         job.lastPick = index;
         if (index === LAST_INDEX) {
-            // Nothing lies past the end of the run, so this pick only
+            // Nothing lies past the end of the trunk, so this pick only
             // rejoins the trunk: it is whole, and the talker is on it.
             job.split = null;
             return {
@@ -721,8 +721,8 @@ const BusIsolation = (function () {
                 cutOff: null,
                 suspects: suspectRange(job),
                 text: room + ' is the last controller on the trunk, so a split past it cuts ' +
-                    'nothing off. All ' + ROOM_COUNT + ' controllers are connected and ' +
-                    'flaky.' + holding(),
+                    'nothing off. It still counts as a split. All ' + ROOM_COUNT +
+                    ' controllers are connected and flaky.' + holding(),
             };
         }
         job.split = index;
