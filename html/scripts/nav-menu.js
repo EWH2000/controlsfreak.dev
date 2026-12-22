@@ -29,11 +29,28 @@
 // bubble-phase document listener, so search.js's capture-phase Escape
 // (which stops propagation while the palette is open) still wins.
 //
+// Publish the sticky bar's height as --nav-h for the :target scroll
+// margin on load and whenever the bar resizes. Keep the closed height
+// while the mobile sheet is open.
+//
 // Public API (window.NavMenu): closeAll(), setNavOpen(open).
 // ──────────────────────────────────────────────────────────────────────
 
 (function () {
     'use strict';
+
+    const nav = document.querySelector('.site-nav');
+    if (nav) {
+        function publishHeight() {
+            if (nav.classList.contains('nav-open')) return;
+            const height = Math.ceil(nav.getBoundingClientRect().height);
+            document.documentElement.style.setProperty('--nav-h', height + 'px');
+        }
+        publishHeight();
+        if (typeof ResizeObserver !== 'undefined') {
+            new ResizeObserver(publishHeight).observe(nav);
+        }
+    }
 
     const items = Array.prototype.slice.call(
         document.querySelectorAll('.nav-item--has-menu'));
@@ -188,7 +205,6 @@
     // ── Mobile hamburger: collapses the whole link bar behind one button
     // so the header isn't half the screen on a phone. Desktop never shows
     // the button (CSS), so this is inert there.
-    const nav = document.querySelector('.site-nav');
     const burger = document.getElementById('nav-hamburger');
     function setNavOpen(open) {
         if (!nav || !burger) return;

@@ -784,6 +784,26 @@ page disagree on the Tools, Education or Practice landing.
   and the body is scroll-locked while open, because `.site-nav` is
   `position: sticky` — a sheet taller than the viewport otherwise lets
   the page scroll behind the pinned bar (jumpy, unresponsive menu).
+- **Deep links stop below the sticky bar: one rule, two inputs.**
+  `:target` carries `scroll-margin-top: calc(var(--nav-h) +
+  var(--fade-rise) + 0.5rem)` (`styles.css`, after the `.site-nav`
+  rule). Not a `scroll-padding-top` on `html`: Chromium narrows every
+  scroll into view, focus included, by the root's padding and tests a
+  stuck sticky box where it is stuck, so a control in the bar taking
+  focus on a scrolled page scrolls the page. `nav-menu.js` publishes
+  `--nav-h` from the bar's measured height through a `ResizeObserver`,
+  and keeps the closed height while the mobile sheet is open.
+  `--fade-rise` is the variable `@keyframes fadeUp` rises by: the
+  browser picks a deep link's landing spot while a card is still held
+  that far down, so a margin without it leaves the target under the
+  bar. Don't give an element its own `scroll-margin-top` to clear the
+  nav, and don't write the rise into the keyframe as a number. A page
+  that reserves its own room for the bar switches the margin off
+  page-locally (`simulators/find-a-fault.html`).
+  `tests/deep-link-offset.spec.js` holds the landing at three widths
+  and with reduced motion, the property following the bar, the open
+  sheet, a focus in the bar that leaves the page where it was, and
+  Find a Fault's opt-out.
 - **`input[type="range"]` is `width: 100%` globally** (`styles.css`).
   A page that wants a narrower slider must out-specify it — e.g. the
   home hero uses `.hseam-controls .hseam-sp { width: clamp(…) }`, not
