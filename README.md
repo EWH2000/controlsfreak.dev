@@ -1189,9 +1189,11 @@ from now will still run it.
     friction-factor fit at galvanized roughness, the closed-form
     approximation ASHRAE offers in place of Colebrook) plus
     Huebscher rect↔round equivalent-diameter conversion, behind the
-    Duct Sizer. Both solve-backwards helpers bisect a bracket and
-    return NaN when the target isn't reachable, so a caller can
-    refuse an impossible ask instead of pinning at a bound. Exposes
+    Duct Sizer; its two duct-area helpers also serve Airflow &
+    Velocity Pressure and Duct Traverse. Both solve-backwards helpers
+    bisect a bracket and return NaN when the target isn't reachable,
+    so a caller can refuse an impossible ask instead of pinning at a
+    bound. Exposes
     flat top-level globals (`ductFriction`, `ductDiaForFriction`,
     `huebscherDe`, …) rather than a namespace object.
   - `refrigerant-loop-engine.js` — the directional vapor-compression
