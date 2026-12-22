@@ -429,6 +429,7 @@ keywords: ohms law watts volts amps three phase kva kvar power factor motor fla 
 
 {% block scripts %}
 <script src="/scripts/ui.js"></script>
+<script src="/scripts/util.js"></script>
 <script>
     // switchTab(name, btn) and copyReadouts(btn, sep, ...ids) come from
     // /scripts/ui.js. Four independent calculators share one IIFE:
@@ -446,7 +447,7 @@ keywords: ohms law watts volts amps three phase kva kvar power factor motor fla 
 
         const el   = (id) => document.getElementById(id);
         const num  = (id) => parseFloat(el(id).value);
-        const tidy = (n, dp) => parseFloat(n.toFixed(dp)).toString();
+        const tidy = Util.tidy;
 
         const live = (id, text) => { const e = el(id); e.className = 'ps-value live'; e.textContent = text; };
         const dim  = (id) => { const e = el(id); e.className = 'ps-value muted'; e.textContent = '—'; };

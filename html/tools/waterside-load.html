@@ -131,6 +131,7 @@ keywords: gpm delta t mbh tons btuh water flow 500 chilled hot water coil
 
 {% block scripts %}
 <script src="/scripts/ui.js"></script>
+<script src="/scripts/util.js"></script>
 <script>
     // copyReadouts(btn, sep, ...ids) comes from /scripts/ui.js.
     //
@@ -154,7 +155,7 @@ keywords: gpm delta t mbh tons btuh water flow 500 chilled hot water coil
         const KW_PER_TON = 3.517;   // 1 ton refrigeration = 12 MBH = 3.517 kW
 
         // Trim trailing zeros so 120.00 reads 120 but 120.01 stays put.
-        const tidy = (n, dp) => parseFloat(n.toFixed(dp)).toString();
+        const tidy = Util.tidy;
 
         const solveEl   = document.getElementById('wl-solve');
         const flowEl    = document.getElementById('wl-flow');

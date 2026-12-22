@@ -297,6 +297,7 @@ keywords: cfm per ton 400 450 dx icing carryover coil freeze temperature rise wi
 
 {% block scripts %}
 <script src="/scripts/ui.js"></script>
+<script src="/scripts/util.js"></script>
 <script>
     // switchTab(name, btn) and copyReadouts(btn, sep, ...ids) come from
     // /scripts/ui.js.
@@ -325,7 +326,7 @@ keywords: cfm per ton 400 450 dx icing carryover coil freeze temperature rise wi
         'use strict';
 
         // Trim trailing zeros so 5.00 reads 5 but 3.33 stays put.
-        const tidy = (n, dp) => parseFloat(n.toFixed(dp)).toString();
+        const tidy = Util.tidy;
 
         const el = {};
         for (const id of ['ea-dx-cap-units', 'ea-dx-cap', 'ea-dx-cap-lbl', 'ea-dx-stage-mode',

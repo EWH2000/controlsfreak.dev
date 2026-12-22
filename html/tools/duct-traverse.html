@@ -252,6 +252,7 @@ keywords: pitot traverse tab air balancing equal area grid log tchebycheff ak fa
 
 {% block scripts %}
 <script src="/scripts/ui.js"></script>
+<script src="/scripts/util.js"></script>
 <script>
     // switchTab(name, btn) and copyReadouts(btn, sep, ...ids) come from
     // /scripts/ui.js. US-native (in. w.c., FPM, CFM) with an m/s
@@ -265,7 +266,7 @@ keywords: pitot traverse tab air balancing equal area grid log tchebycheff ak fa
 
         const FPM_TO_MS = 0.00508;   // 1 ft/min = 0.00508 m/s exactly
 
-        const tidy = (n, dp) => parseFloat(n.toFixed(dp)).toString();
+        const tidy = Util.tidy;
 
         // ── Traverse average ──────────────────────────────────────────
         const tTypeEl     = document.getElementById('tr-t-type');

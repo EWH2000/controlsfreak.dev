@@ -241,6 +241,7 @@ keywords: ductulator duct sizer friction rate friction loss in wg per 100 ft rou
 {% block scripts %}
 <script src="/scripts/ui.js"></script>
 <script src="/scripts/duct-engine.js"></script>
+<script src="/scripts/util.js"></script>
 <script>
     // switchTab(name, btn) and copyReadouts(btn, sep, ...ids) come from
     // /scripts/ui.js; the friction and equivalence math (ductArea,
@@ -263,8 +264,8 @@ keywords: ductulator duct sizer friction rate friction loss in wg per 100 ft rou
 
         const FPM_TO_MS = 0.00508;   // 1 ft/min = 0.00508 m/s exactly
 
-        const tidy = (n, dp) => parseFloat(n.toFixed(dp)).toString();
-        const snap = (n, dp) => parseFloat(tidy(n, dp));
+        const tidy = Util.tidy;
+        const snap = Util.snap;
 
         const el = {};
         for (const id of ['dz-solve', 'dz-cfm', 'dz-dia', 'dz-fr', 'dz-vel',

@@ -212,6 +212,7 @@ keywords: cfm k factor velocity pressure vp 4005 fpm duct traverse pitot flow ho
 
 {% block scripts %}
 <script src="/scripts/ui.js"></script>
+<script src="/scripts/util.js"></script>
 <script>
     // switchTab(name, btn) and copyReadouts(btn, sep, ...ids) come from
     // /scripts/ui.js. This tool is US-native (CFM, in. w.c., FPM) — US
@@ -225,7 +226,7 @@ keywords: cfm k factor velocity pressure vp 4005 fpm duct traverse pitot flow ho
 
         const FPM_TO_MS = 0.00508;   // 1 ft/min = 0.00508 m/s exactly
 
-        const tidy = (n, dp) => parseFloat(n.toFixed(dp)).toString();
+        const tidy = Util.tidy;
 
         // ── K-factor flow ─────────────────────────────────────────────
         const kSolveEl   = document.getElementById('vp-k-solve');
