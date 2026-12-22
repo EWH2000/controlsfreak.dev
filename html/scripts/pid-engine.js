@@ -109,8 +109,12 @@ function pidPresets(key) {
 
 // True when an exact cycle of the step from rest includes a sample
 // outside the band. False for an in-band cycle or an inconclusive search.
+// The limit is a cost dial: both pages run pidStepRead on every move of a
+// tuning slider, and it asks here wherever a step would otherwise read
+// 'much' and the PI proof has not marked it first. A smaller limit can only
+// answer false where a larger one answers true.
 function pidNeverByCycle(proc, Kc, rep, rate, probe) {
-    const limit = 196608;
+    const limit = 49152;
     const { win, tau, dead, sp, bias, range, kproc } = proc;
     const dt = win / 600;
     const delay = Math.max(0, Math.round(dead / dt));
