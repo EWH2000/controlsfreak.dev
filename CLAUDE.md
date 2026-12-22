@@ -612,8 +612,9 @@ page disagree on the Tools, Education or Practice landing.
   `A>B`…) alongside its full **`label`**. The `label` is the type's
   name and still drives the palette buttons and the inspector caption —
   **specs match palette buttons by `label` text**, exactly in
-  `tests/fbe-wires.spec.js` (`textContent === label`) and
-  `tests/fbe-block-names.spec.js` (`:text-is()`), by SUBSTRING in
+  `tests/fbe-wires.spec.js` (`textContent === label`),
+  `tests/fbe-block-names.spec.js` and
+  `tests/fbe-number-inputs.spec.js` (`:text-is()`), by SUBSTRING in
   `tests/smoke.spec.js` (`{ hasText: … }`). The derived rule is the same
   under either matcher: a tag is added *beside* a label, never in place
   of one. The `tag` is what the block HEAD renders, because it is the
@@ -1363,7 +1364,10 @@ Every non-trivial commit has a body covering two things:
    where to focus before opening the diff.
 
 Body wraps at 72 columns. Footer carries `Co-Authored-By:` when
-Claude collaborated, and an optional
+Claude collaborated, a
+`Co-Authored-By: Codex (<model>) <codex@codexbox.invalid>` line when
+the commit holds work by OpenAI's Codex (owner ruling 2026-12-21: its
+work is credited), and an optional
 `Refs: codebase-issues#NN` / `Closes codebase-issues#NN` line.
 
 Trivial commits (typo, punctuation, single-line CSS tweak) can ship
