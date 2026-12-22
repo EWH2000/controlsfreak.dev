@@ -1,4 +1,5 @@
-// Engine-direct tests for /scripts/duct-engine.js. Lives under
+// Engine-direct tests for /scripts/duct-engine.js, plus one source
+// check of the two tool pages that take its area helpers. Lives under
 // tests/*.spec.js so the same `npm test` (Playwright) runner picks it
 // up — Playwright workers are Node processes, the `page` fixture is
 // just unused here. Same vm-loader trick as psychro-engine.spec.js:
