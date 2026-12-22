@@ -7046,3 +7046,156 @@ to the quiz workflow's script, and two lesson sentences a reviewer
 questioned. Four wording rows sit on Bus Section Isolation, whose words
 are his. The rest of the triage's open rows wait for a new look, by his
 pick of 2026-12-20, or stay deferred for the reasons their entries give.
+
+## 81. The clean-up is finished on his word, and the self-check rule as he set it *(2026-12-22)*
+
+**His reply.** Section 80 left two lines on his board: whether to finish
+what was left of the clean-up, and the two fixes that had merged without
+a second reader, with the assistant's narrower rule for him to loosen.
+He answered both in one message: "Good run. I agree we should finish the
+cleanup, I know at least in my world leaving a program or job 90%
+complete never ends well. I am overall in agreement with the more narrow
+rule. For tests and user facing text, I agree. For one like of
+mechanical code, a reviewer isn't worth it unless it's super critical.
+If you get a bad feeling about that, then our compromise should be to do
+that reviewing in batch to save time. As for codex, it is doing the two
+main things I wanted it to. It increases time efficiency for well
+defined tasks and does them well, and it helps us bring in a new
+perspective whenever it's needed."
+
+**The rule as it now stands.** This is the assistant's reading of that
+message, and it replaces the three limits of section 80. The first read
+of any change is still an agent's. After it, a fix made in the
+reviewer's exact words is confirmed by the assistant's own diff of the
+two heads when it is a comment, a commit message, a record, or one line
+of mechanical code that is not super critical. A test check, or a
+sentence a visitor reads, gets a second reader even in the reviewer's
+exact words. Where a mechanical line leaves the assistant uneasy, such
+lines are read together in one batch. A fix that carries a word or a
+line of the assistant's own still gets a fresh read. `CLAUDE.md` carries
+the rule in that form.
+
+**Four picks on Bus Section Isolation.** Four wording rows of
+codebase-issues #345 sit on a page whose words are his, so each went to
+him by dialog.
+
+1. "Finishing the clean-up, four small wording rows are on Bus Section
+   Isolation, where the words are yours. First: in the flaky-trunk job,
+   picking the last controller answers "216 is the last controller on
+   the trunk, so a split past it cuts nothing off. All 16 controllers
+   are connected and flaky." That pick still adds one to the Splits
+   count, and no sentence says so. Add it?" His pick: "Add a short
+   sentence (Recommended)". The option read: "That result gains one
+   sentence: "It still counts as a split.""
+2. "Bus Section Isolation, the job with a layout: the break is found
+   from either of the two rooms beside it, and the explanation reads the
+   same from both, for example "Follow the drawn route … every
+   controller as far as 207 is online, and every one from 208 to the end
+   of the run is offline." Should the explanation name the room you
+   stopped at?" His answer, typed: "Leave it, and the reason is because
+   teaching should be as generic as they can be with this kind of thing
+   so it can easily be applied to a real building, and the user isn't
+   just thinking in terms or given room numbers."
+3. "Bus Section Isolation uses "run" two ways: the job briefs say "a run
+   of rooms has dropped offline" (the offline rooms), the result
+   sentences say "the end of the run" (the trunk), and the tag on the
+   plan says "End of trunk". Should the result sentences match the tag?"
+   His pick: "Results say trunk (Recommended)". The option read: "In the
+   result sentences "the end of the run" becomes "the end of the trunk"
+   and "The run ends at" becomes "The trunk ends at". The briefs and the
+   plan's tag stay as they are."
+4. "Bus Section Isolation, Step 2's "No layout?" paragraph (built on
+   your answer of Nov 28) says one end of the trunk is fully offline and
+   "the break is at the other edge of the dead section". It does not say
+   how to tell the two edges apart with no layout. Add a sentence? If
+   you would word it differently, type yours." His answer, typed: "Leave
+   it, I feel that it's intuitive enough for even an industry beginer
+   where the sentice is either too hand holding or will just cause
+   someone to second guess themselves even though it is correct."
+
+**What was built (PR #790, v3.99.28).** One pull request holds the run.
+
+- Bus Section Isolation, on picks 1 and 3: the result sentences say "the
+  end of the trunk" and "The trunk ends at", and a split past the last
+  controller adds "It still counts as a split." The job briefs and the
+  plan's tag are unchanged. Picks 2 and 4 change nothing;
+  codebase-issues #345 records his reasons.
+- The Economizer Ratio tool (codebase-issues #228). The enthalpy tab
+  takes its percentage and its mixed state from the shared psychrometric
+  engine. That change is the work of OpenAI's Codex from a written
+  brief, committed unchanged and credited in its commit (section 79).
+  Its first run stopped and reported that the brief could not be met as
+  written: a setpoint that overflows when converted to °F is refused by
+  the engine, which the brief had said could not happen. The brief was
+  corrected and the second run did it. Both tabs now label the figure
+  "Required outdoor air (% by volume)", and Coil Freeze Risk labels its
+  input "Outdoor air share (% by volume)".
+- A note on the same tool, asked for by the blind review of that label
+  and written in the reviewer's words: the figure is the hand formula,
+  which treats both streams as equally dense; read as a share by volume
+  with colder outdoor air it is, as a rule, higher than the share that
+  lands the setpoint; and the lesson section that works the lean out is
+  linked. The page's scope note still comes last.
+- A defect the measurement turned up on the live page, fixed in the same
+  pull request: with the outdoor and return dry-bulbs equal, the
+  enthalpy tab kept the previous input's mixed-air read-outs on screen.
+  It now clears them.
+- Two lesson sentences questioned in the builder's and readers' notes on
+  PR #775 (content-audit). The VFD lesson's diagram footnote says the
+  inverter's output frequency is the part you control, where it said
+  switching frequency. The Coil Selection lesson's 180/150 schedule no
+  longer says a condensing boiler is happy to run it, since a 150 °F
+  return is above the range in which one condenses.
+- The quiz-bank growth workflow script (codebase-issues #348): nine
+  small guard and wording fixes, and two lines in `.gitignore`. Nothing
+  a visitor sees.
+
+**How it was checked.** The full test suite passed on GitHub on the
+final head, and a selection of the specs passed locally on the head
+before its last one-sentence fix. The assistant drove the live
+Economizer Ratio page and the new build over the same grid of inputs in
+a browser and compared every read-out: with each case starting from
+cleared outputs, the two differ only for the overflowing setpoint. Two
+blind readers read the first head, one the Economizer Ratio change and
+one the rest. Their three must-fix items were fixed in their words. A
+third reader then read everything changed since, and found the new
+note's "as a rule" covering one clause where it needed to cover two.
+That sentence is one a visitor reads, so under the rule above its fix
+went to a fourth reader, who passed it. The comment fixes were confirmed
+by the assistant's own diff.
+
+**Calls the assistant made.** These are the assistant's and not his, and
+his board lists them.
+
+1. One pull request for all four pieces, to save test runs.
+2. The dry-bulb tab of the Economizer Ratio tool keeps its one inline
+   line, under a comment that says why. It has dry-bulbs only, so there
+   is no air state to hand the engine. The design note's step 3 had
+   named both tabs.
+3. The label's wording, "(% by volume)". It follows the design note's
+   table and the Coil Freeze Protection lesson, which reads the hand
+   figure as the damper or CFM share. The note beside it is the
+   reviewer's text; adding it puts new sentences on a tool that carries
+   a scope note. They state arithmetic the engine reproduces, not field
+   practice.
+4. For a setpoint that overflows, the enthalpy tab now empties its
+   outputs, as the dry-bulb tab already did.
+5. Fixing the stale mixed-air read-outs in this pull request, where the
+   usual course is to log a defect found in passing and leave it.
+6. The board had said the label would change on the tool "and on two
+   other pages". It changed on one, Coil Freeze Risk. The Air Handlers
+   lesson already calls its figure a flow fraction and was left alone.
+7. In the Coil Selection lesson, removing the boiler clause instead of
+   rewording it.
+8. Left as they are: Find a Fault's result sentences, which still say
+   "the end of the run" and whose words he has signed off; and the two
+   larger items the last board named, a corner of a build guard that no
+   page is near and Workbench wires at a large browser font.
+
+**Where it stands.** The clean-up he opened on 2026-12-19 is finished on
+the footing he agreed: the three pieces the last board named are built,
+and the four rows on Bus Section Isolation are settled by his answers.
+What is still open in the ledgers waits for a new look, by his pick of
+2026-12-20, or stays deferred or logged for the reasons its entry gives;
+the reviewers' notes from this run are codebase-issues #418. His board
+holds no question. What comes next is his to choose.
