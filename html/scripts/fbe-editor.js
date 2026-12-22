@@ -630,6 +630,9 @@ const FBEEditor = (function () {
                     } else {
                         field = document.createElement('input');
                         field.type = 'number';
+                        if (p.min !== undefined) field.min = p.min;
+                        if (p.max !== undefined) field.max = p.max;
+                        field.step = (p.step !== undefined) ? p.step : 'any';
                         field.value = b.params[p.name];
                         field.addEventListener('input', () => {
                             // Don't zero the model while the box is momentarily

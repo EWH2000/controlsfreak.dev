@@ -242,7 +242,7 @@ const FBE = (function () {
             label: 'TON', tag: 'TON', category: 'Timer', stateful: true,
             inputs: [{ name: 'IN', kind: 'bool' }],
             outputs: [{ name: 'Q', kind: 'bool' }, { name: 'ET', kind: 'number' }],
-            params: [{ name: 'pt', label: 'Preset (s)', kind: 'number', default: 5 }],
+            params: [{ name: 'pt', label: 'Preset (s)', kind: 'number', default: 5, min: 0 }],
             evaluate: (i, p, s, dt) => {
                 const pt = Math.max(0, asNum(p.pt));
                 let et = s.et || 0;
@@ -257,7 +257,7 @@ const FBE = (function () {
             label: 'TOF', tag: 'TOF', category: 'Timer', stateful: true,
             inputs: [{ name: 'IN', kind: 'bool' }],
             outputs: [{ name: 'Q', kind: 'bool' }, { name: 'ET', kind: 'number' }],
-            params: [{ name: 'pt', label: 'Preset (s)', kind: 'number', default: 5 }],
+            params: [{ name: 'pt', label: 'Preset (s)', kind: 'number', default: 5, min: 0 }],
             evaluate: (i, p, s, dt) => {
                 const pt = Math.max(0, asNum(p.pt));
                 let q = s.q || false;
@@ -352,8 +352,8 @@ const FBE = (function () {
             outputs: [{ name: 'OUT', kind: 'number' }],
             params: [
                 { name: 'kc', label: 'Gain (Kc)', kind: 'number', default: 4 },
-                { name: 'ti', label: 'Integral Ti (s)', kind: 'number', default: 60 },
-                { name: 'td', label: 'Derivative Td (s)', kind: 'number', default: 0 },
+                { name: 'ti', label: 'Integral Ti (s)', kind: 'number', default: 60, min: 0 },
+                { name: 'td', label: 'Derivative Td (s)', kind: 'number', default: 0, min: 0 },
                 {
                     name: 'action', label: 'Action', kind: 'enum',
                     options: ['reverse', 'direct'], default: 'reverse',
