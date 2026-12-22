@@ -244,6 +244,8 @@
     --mono:         'IBM Plex Mono', monospace;
     --sans:         'Overpass', sans-serif;
     --rail:         0px;       /* AX-sharp: square corners site-wide (both themes) */
+    --nav-h:        3.5rem;    /* nav-menu.js replaces this with the bar's measured height. */
+    --fade-rise:    14px;      /* How far fadeUp lifts a card. Scroll padding adds this rise. */
 }
 
 /* LIGHT THEME — ≈ the pre-redesign look. Flips the software register
@@ -619,9 +621,14 @@ main { flex: 1; }
     justify-content: space-between;
     gap: 0.4rem 1.75rem;
 }
+/* Deep links and focus scrolling stop below the sticky bar.
+   nav-menu.js keeps --nav-h at the bar's height. The browser
+   picks a deep link's landing spot while fadeUp still holds
+   the card --fade-rise low, so the padding adds that rise. */
+html { scroll-padding-top: calc(var(--nav-h) + var(--fade-rise) + 0.5rem); }
 /* The top nav is for working the site, not for paper, and it is
    sticky: printed, it landed over the content wherever the page had
-   been scrolled to (codebase-issues #352, #362). After the rule above,
+   been scrolled to (codebase-issues #352, #362). After the base .site-nav rule,
    so it wins the cascade at equal specificity. */
 @media print {
     .site-nav { display: none; }
@@ -1959,7 +1966,7 @@ footer {
 
 /* ── ANIMATIONS ── */
 @keyframes fadeUp {
-    from { opacity: 0; transform: translateY(14px); }
+    from { opacity: 0; transform: translateY(var(--fade-rise)); }
     to   { opacity: 1; transform: translateY(0); }
 }
 /* v2.0.0 — `heartbeat` powers the footer dot and the About-card status

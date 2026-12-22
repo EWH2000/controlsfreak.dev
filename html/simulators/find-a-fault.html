@@ -122,6 +122,9 @@ applicationCategory: GameApplication
         }
 
         /* ── The game ── */
+        /* This page reserves room for the bar itself (--nfi-top), so
+           the site-wide scroll padding is switched off here. */
+        html { scroll-padding-top: 0; }
         #nfi-game {
             --nfi-top: 64px;
             position: relative;

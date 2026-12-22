@@ -211,12 +211,7 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         /* The day in the building: the panel between the run note and the
            sliders (hidden with the day off, so it takes no room), the
            report under the readouts, and the Day field's reason line. */
-        /* The scroll margin (6rem, 96 px at the default root size) lifts
-           the day line clear of the sticky nav when "See the day's
-           trend" jumps here, wherever the nav is shorter than that.
-           Where the nav is taller it still covers the top of the panel
-           (codebase-issues #339 has the nav's heights by width). */
-        .pid-day { margin: -0.6rem 0 1.25rem; scroll-margin-top: 6rem; }
+        .pid-day { margin: -0.6rem 0 1.25rem; }
         p.pid-last#pid-day-line { margin-bottom: 0.4rem; }
         /* The day's wrap is slimmer than the live trend's, and the legend's
            lines closer, so the panel stays inside the room the first screen
