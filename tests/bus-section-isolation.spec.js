@@ -1364,7 +1364,7 @@ test.describe('bus section isolation: a wrong pick says what it found, truthfull
         // The last controller with a split open: the pick rejoins the
         // trunk. A moment ago 201 to 203 read Online and 204 to 216 were cut
         // off; now all sixteen are connected and flaky, and the sentence
-        // says so without a "still" about any of them.
+        // says so without a "still" about their connection or status.
         await room(page, 216).click();
         await expect(feedback(page)).toHaveText('216 is the last controller on the trunk, so a split past it ' +
             'cuts nothing off. It still counts as a split. All 16 controllers are connected and flaky. ' +

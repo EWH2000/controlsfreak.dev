@@ -26,7 +26,7 @@
 // changes; a lane with no question left is never clean, and a verdict
 // that disagrees with itself ends the lane unclean. `status` says how a
 // lane ended: 'reviewed' (read `clean`), 'nothing-added',
-// 'draft-failed', 'branch-mismatch' (the drafter pushed a branch other
+// 'draft-failed', 'branch-mismatch' (the drafter reported a branch other
 // than the lane's), 'review-failed', 'review-sha-mismatch',
 // 'review-inconsistent', 'review-incomplete', 'cut-not-made' (a review
 // still finds a question a fixer said it cut), 'fix-failed',
