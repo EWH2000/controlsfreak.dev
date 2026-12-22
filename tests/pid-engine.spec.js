@@ -22,12 +22,14 @@ function loadEngine() {
     return vm.runInNewContext(
         src + '\n; ({ PID_PROC, PID_DMAX, simulatePid, fmtDur, PID_NOISE, PID_NOISE_STOPS,'
             + ' pidNoiseSpec, pidRandom, createPidLoop, createPidSince,'
+            + ' pidNeverSettles, pidNeverByCycle, pidNeverByProof,'
             + ' PID_RESET, pidStartRule, PID_PRESET_MULT, PID_GAIN_STEP, pidPresets, pidStepRead, pidSettleText })', {});
 }
 
 const {
     PID_PROC, PID_DMAX, simulatePid, fmtDur, PID_NOISE, PID_NOISE_STOPS,
     pidNoiseSpec, pidRandom, createPidLoop, createPidSince,
+    pidNeverSettles, pidNeverByCycle, pidNeverByProof,
     PID_RESET, pidStartRule, PID_PRESET_MULT, PID_GAIN_STEP, pidPresets, pidStepRead, pidSettleText,
 } = loadEngine();
 
@@ -886,7 +888,94 @@ test('pidSettleText: a time, "> " or ">> " before the window, or never; spelled 
     expect(pidSettleText({ settle: 'time', sec: 25 }, 80)).toBe('25 s');
 });
 
-test('the named tunings: a time and a figure on Decent PI and Aggressive, ">" on Sluggish and ">>" on Too Hot beside N/A', () => {
+test("the cycle search steps the engine's own arithmetic", () => {
+    test.setTimeout(60_000);
+    const random = pidRandom(1729);
+    for (const [key, proc] of Object.entries(PID_PROC)) {
+        const { max, step } = PID_RESET[key];
+        const tunings = Object.values(pidPresets(key));
+        for (const kc of [0, 20]) {
+            for (const rep of [0, max]) {
+                for (const rate of [0, PID_DMAX[key]]) tunings.push({ kc, rep, rate });
+            }
+        }
+        for (let i = 0; i < 8; i++) {
+            tunings.push({
+                kc: Math.floor(random() * 201) / 10,
+                rep: Number((Math.floor(random() * (Math.round(max / step) + 1)) * step).toFixed(2)),
+                rate: (1 + Math.floor(random() * Math.round(PID_DMAX[key] * 100))) / 100,
+            });
+        }
+        for (const { kc, rep, rate } of tunings) {
+            const L = createPidLoop(proc);
+            L.Kc = kc; L.rep = rep; L.rate = rate;
+            let samples = 0, mismatches = 0;
+            pidNeverByCycle(proc, kc, rep, rate, (n, pv, u) => {
+                L.step();
+                samples++;
+                if (!(Object.is(L.pv, pv) && Object.is(L.u, u))) mismatches++;
+            });
+            const at = `${key} ${kc} / ${rep} / ${rate}`;
+            expect(samples, at).toBeGreaterThan(0);
+            expect(mismatches, at).toBe(0);
+        }
+    }
+});
+
+test('what settles late is not marked', () => {
+    for (const [key, kc, rep, rate] of [
+        ['fast', 2.1, 0.5, 0.13],
+        ['med', 16.1, 12.4, 0.09],
+        ['med', 16.3, 14.15, 0.09],
+        ['med', 16.3, 14.25, 0.09],
+        ['med', 6.9, 5.4, 0.22],
+        ['med', 16.4, 14.9, 0.09],
+        ['slow', 12.8, 2.33, 0.53],
+        ['slow', 11.9, 2.04, 0.57],
+        ['slow', 10.4, 2.24, 0.67],
+        ['slow', 12.2, 1.84, 0.55],
+        ['slow', 13.4, 2.19, 0.5],
+        ['slow', 12.9, 2.11, 0.52],
+        ['slow', 12.2, 2.26, 0.56],
+        ['slow', 12.0, 1.85, 0.56],
+        ['slow', 9.1, 1.31, 0.75],
+        ['slow', 10.9, 1.53, 0.62],
+        ['slow', 10.6, 2.27, 0.66],
+        ['slow', 10.6, 2.32, 0.66],
+        ['slow', 10.9, 2.0, 0.63],
+        ['vhigh', 1.7, 8.8, 0.38],
+        ['med', 3.8, 15.0, 0.09],
+        ['fast', 15.8, 33.5, 0.0],
+        ['fast', 6.6, 58.0, 0.0],
+        ['med', 11.8, 12.8, 0.13],
+    ]) {
+        expect(pidNeverSettles(PID_PROC[key], kc, rep, rate), `${key} ${kc} / ${rep} / ${rate}`).toBe(false);
+    }
+});
+
+test('the proof arm answers only for the rows and ranges it was checked on', () => {
+    for (const key of Object.keys(PID_PROC)) {
+        const { hot } = pidPresets(key);
+        expect(pidNeverByProof(PID_PROC[key], hot.kc, hot.rep), key).toBe(true);
+    }
+
+    const p = { ...PID_PROC.med, kproc: (70 - 55) / 97 };
+    expect(pidNeverByProof(p, 4.3, 14.5)).toBe(false);
+    expect(pidNeverSettles(p, 4.3, 14.5, 0)).toBe(false);
+    const L = createPidLoop(p);
+    L.Kc = 4.3; L.rep = 14.5; L.rate = 0;
+    const band = 0.02 * Math.abs(p.sp - p.bias);
+    let lastOut = 0;
+    for (let i = 1; i <= 40000; i++) {
+        L.step();
+        if (Math.abs(L.pv - p.sp) > band) lastOut = i;
+    }
+    expect(lastOut).toBeLessThan(1000);
+    expect(pidNeverByProof(PID_PROC.slow, 2, 4)).toBe(false);
+    expect(pidNeverByCycle({ ...PID_PROC.med, dead: 0 }, 5, 5, 0)).toBe(false);
+});
+
+test('the named tunings: a time and a figure on Decent PI and Aggressive, ">" on Sluggish and "never" on Too Hot beside N/A', () => {
     const TIME = {
         fast:  { decent: '25 s',      aggr: '12 s' },
         med:   { decent: '2:17 min',  aggr: '66 s' },
@@ -899,7 +988,7 @@ test('the named tunings: a time and a figure on Decent PI and Aggressive, ">" on
             const at = `${key} ${name}`;
             const x = tiles(key, t.kc, t.rep, t.rate);
             const kept = name === 'decent' || name === 'aggr';
-            const want = kept ? TIME[key][name] : (name === 'sluggish' ? '> ' : '>> ') + WINDOW_WORDS[key];
+            const want = kept ? TIME[key][name] : name === 'sluggish' ? '> ' + WINDOW_WORDS[key] : 'never';
             expect(x.settle, at).toBe(want);
             expect(x.read.atRest, `${at}: at rest exactly where a time is kept`).toBe(kept);
             expect(x.err, at).toBe(kept ? ZERO[key] : 'N/A');
@@ -913,9 +1002,9 @@ test('the step read-out pins: the settling and error words at named positions, i
         ['med',   5,    0.5,  0,    '7:16 min',  '≈ 0 °F',        '≈ 0 °C'],
         ['med',   2,    0,    0,    'never',     '+7.7 °F',       '+4.3 °C'],
         ['med',   0,    4,    0,    'never',     '+15.0 °F',      '+8.3 °C'],
-        ['med',   20,   15,   0.5,  '>> 8 min',  'N/A',           'N/A'],
+        ['med',   20,   15,   0.5,  'never',     'N/A',           'N/A'],
         ['med',   20,   0,    0.5,  'never',     'N/A',           'N/A'],
-        ['vhigh', 20,   6,    0,    '>> 10 min', 'N/A',           'N/A'],
+        ['vhigh', 20,   6,    0,    'never',     'N/A',           'N/A'],
         ['med',   16.1, 12.4, 0.09, '>> 8 min',  'N/A',           'N/A'],
         ['vhigh', 3.1,  9.5,  0.44, '> 10 min',  'N/A',           'N/A'],
         ['vhigh', 2.8,  8.6,  0.44, '5:31 min',  '≈ 0 °F',        '≈ 0 °C'],
@@ -943,11 +1032,11 @@ test('the step read-out\'s bounds: a longer run on either side of each form', ()
         let x = reference(key, P.sluggish.kc, P.sluggish.rep, P.sluggish.rate, REF);
         expect(r.settle, `${key} Sluggish`).toBe('later');
         expect(x.lastOut, `${key} Sluggish: back before the read's last window, and stays to the reference's end`).toBeLessThan(10 * WIDTH);
-        // '>>' still unsettled: Too Hot is outside the band in the
-        // reference's last window.
+        // The rule marks Too Hot, and the reference is still outside
+        // the band in its last window.
         r = stepRead(key, P.hot.kc, P.hot.rep, P.hot.rate);
         x = reference(key, P.hot.kc, P.hot.rep, P.hot.rate, REF);
-        expect(r.settle, `${key} Too Hot`).toBe('much');
+        expect(r.settle, `${key} Too Hot`).toBe('never');
         expect(x.lastOut, `${key} Too Hot: outside in the reference's last window`).toBeGreaterThanOrEqual(END[0]);
         // A kept time read at rest that stays so: Decent PI stays inside the
         // band and moves by no more than a quarter of it in the reference's
