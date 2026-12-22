@@ -213,6 +213,7 @@ keywords: cfm k factor velocity pressure vp 4005 fpm duct traverse pitot flow ho
 {% block scripts %}
 <script src="/scripts/ui.js"></script>
 <script src="/scripts/util.js"></script>
+<script src="/scripts/duct-engine.js"></script>
 <script>
     // switchTab(name, btn) and copyReadouts(btn, sep, ...ids) come from
     // /scripts/ui.js. This tool is US-native (CFM, in. w.c., FPM) — US
@@ -321,14 +322,14 @@ keywords: cfm k factor velocity pressure vp 4005 fpm duct traverse pitot flow ho
                 const dia = parseFloat(dDiaEl.value);
                 if (!isFinite(dia)) { muteD('Enter the duct diameter.'); return; }
                 if (dia <= 0) { muteD('Diameter must be greater than 0.'); return; }
-                area = Math.PI * Math.pow(dia / 24, 2);   // (dia/12)/2 squared × π, in ft²
+                area = ductArea(dia);
                 areaFormula = `A = π × (${tidy(dia, 4)} ÷ 24)² = ${tidy(area, 2)} ft²`;
             } else {
                 const w = parseFloat(dWEl.value);
                 const h = parseFloat(dHEl.value);
                 if (!isFinite(w) || !isFinite(h)) { muteD('Enter the duct width and height.'); return; }
                 if (w <= 0 || h <= 0) { muteD('Duct dimensions must be greater than 0.'); return; }
-                area = (w / 12) * (h / 12);
+                area = ductRectArea(w, h);
                 areaFormula = `A = (${tidy(w, 4)} ÷ 12) × (${tidy(h, 4)} ÷ 12) = ${tidy(area, 2)} ft²`;
             }
 

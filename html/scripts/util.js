@@ -26,7 +26,10 @@
 // of keeping its own copy. tests/util.spec.js flags, in any .html, .njk
 // or .js file under html/ but this one, a `const`/`let`/`var tidy =`
 // that is not `Util.tidy;`, a `function tidy`, and any line carrying
-// `parseFloat(tidy(n, dp))`. It does not look for copies of clamp.
+// `parseFloat(tidy(n, dp))`.
+// It also flags a `const`/`let`/`var clamp =` that is not
+// `Util.clamp;` and a `function clamp`, except in the files its
+// ALLOWED_CLAMP list names, each with a reason.
 // ──────────────────────────────────────────────────────────────────────
 
 (function () {

@@ -1119,8 +1119,9 @@ section headers).
   `{% block scripts %}` before its inline `<script>` and takes a
   helper by name (`const tidy = Util.tidy;`). `tests/util.spec.js`
   fails on a page-local `tidy`, on the old `snap` body, and on a page
-  that uses `Util.` without that script tag before it; it does not
-  look for copies of `clamp`.
+  that uses `Util.` without that script tag before it; a copy of
+  `clamp` fails too, outside the files the spec's `ALLOWED_CLAMP` list
+  names with a reason.
 - **UI vocabulary:** **AI / AO** = analog input/output. Don't use
   "EU" — ambiguous; say "Eng. Units" / "Engineering Value" instead.
 

@@ -312,8 +312,8 @@ test('hydronic loop builder — a chip clicked before the engine lands still loa
     const errors = watchErrors(page);
 
     // Hold /scripts/hydronic-engine.js at the network until this test
-    // releases it. That script is parser-blocking and sits directly above the
-    // page's inline IIFE, so holding it holds the loader too — while the chip
+    // releases it. That script is parser-blocking and sits above the page's
+    // inline IIFE (only util.js between them), so holding it holds the loader too — while the chip
     // row, parsed partway up <main>, is already painted and clickable. That
     // IS the window #297 is about, reproduced deterministically instead of
     // raced for. Nothing is stubbed: the real head listener queues, the real

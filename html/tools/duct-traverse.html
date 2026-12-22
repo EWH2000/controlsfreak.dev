@@ -253,6 +253,7 @@ keywords: pitot traverse tab air balancing equal area grid log tchebycheff ak fa
 {% block scripts %}
 <script src="/scripts/ui.js"></script>
 <script src="/scripts/util.js"></script>
+<script src="/scripts/duct-engine.js"></script>
 <script>
     // switchTab(name, btn) and copyReadouts(btn, sep, ...ids) come from
     // /scripts/ui.js. US-native (in. w.c., FPM, CFM) with an m/s
@@ -343,14 +344,14 @@ keywords: pitot traverse tab air balancing equal area grid log tchebycheff ak fa
                 const dia = parseFloat(tDiaEl.value);
                 if (!isFinite(dia)) { muteT('Enter the duct diameter.'); return; }
                 if (dia <= 0) { muteT('Diameter must be greater than 0.'); return; }
-                area = Math.PI * Math.pow(dia / 24, 2);   // (dia/12)/2 squared × π, in ft²
+                area = ductArea(dia);
                 areaFormula = `A = π × (${tidy(dia, 4)} ÷ 24)² = ${tidy(area, 2)} ft²`;
             } else {
                 const w = parseFloat(tWEl.value);
                 const h = parseFloat(tHEl.value);
                 if (!isFinite(w) || !isFinite(h)) { muteT('Enter the duct width and height.'); return; }
                 if (w <= 0 || h <= 0) { muteT('Duct dimensions must be greater than 0.'); return; }
-                area = (w / 12) * (h / 12);
+                area = ductRectArea(w, h);
                 areaFormula = `A = (${tidy(w, 4)} ÷ 12) × (${tidy(h, 4)} ÷ 12) = ${tidy(area, 2)} ft²`;
             }
 

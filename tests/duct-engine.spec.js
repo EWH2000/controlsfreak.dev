@@ -1,4 +1,5 @@
-// Engine-direct tests for /scripts/duct-engine.js. Lives under
+// Engine-direct tests for /scripts/duct-engine.js, plus one source
+// check of the two tool pages that take its area helpers. Lives under
 // tests/*.spec.js so the same `npm test` (Playwright) runner picks it
 // up — Playwright workers are Node processes, the `page` fixture is
 // just unused here. Same vm-loader trick as psychro-engine.spec.js:
@@ -22,12 +23,33 @@ function loadEngine() {
             DUCT_EPS_GALV,
             DUCT_DIA_MIN, DUCT_DIA_MAX, DUCT_VEL_MIN, DUCT_VEL_MAX,
             DUCT_SIDE_MIN, DUCT_SIDE_MAX,
-            ductArea, ductFriction, ductDiaForFriction, ductVelForFriction,
+            ductArea, ductRectArea, ductFriction, ductDiaForFriction, ductVelForFriction,
             huebscherDe, huebscherSide,
         });
     `;
     return vm.runInNewContext(src + trailer, {});
 }
+
+test('duct areas preserve the exact page arithmetic', () => {
+    const { ductArea, ductRectArea } = loadEngine();
+    for (const [w, h] of [[10, 6], [24, 12], [31.25, 14.5], [7, 11], [18, 18], [45, 9.5]]) {
+        expect.soft(Object.is(ductRectArea(w, h), (w / 12) * (h / 12))).toBe(true);
+    }
+    for (const d of [3, 8, 16, 21.5, 36, 120]) {
+        expect.soft(Object.is(ductArea(d), Math.PI * Math.pow(d / 24, 2))).toBe(true);
+    }
+});
+
+test('airflow and duct traverse load the engine before their inline script and omit local areas', () => {
+    const tag = '<script src="/scripts/duct-engine.js"></script>';
+    for (const file of ['airflow.html', 'duct-traverse.html']) {
+        const src = fs.readFileSync(path.join(__dirname, '..', 'html', 'tools', file), 'utf8');
+        expect.soft(src.includes('Math.pow(dia / 24, 2)'), file).toBe(false);
+        expect.soft(src.includes('(w / 12) * (h / 12)'), file).toBe(false);
+        const inline = src.indexOf('<script>');
+        expect.soft(inline > 0 && src.slice(0, inline).includes(tag), file).toBe(true);
+    }
+});
 
 test.describe('duct-engine: friction chart anchors', () => {
 

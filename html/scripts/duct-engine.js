@@ -1,6 +1,6 @@
 // ──────────────────────────────────────────────────────────────────────
 // duct-engine.js — shared round-duct friction + rect↔round
-// equivalent-diameter math for /tools/duct-sizer.html
+// equivalent-diameter math and duct areas for the pages that load it
 //
 // Loaded as a *classic* script (no type="module") on purpose: each page's
 // logic lives in an IIFE-wrapped inline <script>, and an IIFE's bindings
@@ -21,6 +21,7 @@
 //   DUCT_VEL_MIN / DUCT_VEL_MAX      solver velocity bracket, FPM (1–20000)
 //   DUCT_SIDE_MIN / DUCT_SIDE_MAX    solver rect-side bracket, in. (1–300)
 //   ductArea(diaIn)                  → round cross-section area, ft²
+//   ductRectArea(wIn, hIn)           → rectangular cross-section area, ft²
 //   ductFriction(diaIn, velFpm)      → { re, f, dp100 }
 //   ductDiaForFriction(cfm, dp100)   → diameter, in. — NaN when no
 //                                      diameter inside the bracket lands
@@ -81,6 +82,10 @@ const DUCT_SIDE_MAX = 300;      // in.
 
 function ductArea(diaIn) {
     return Math.PI * Math.pow(diaIn / 24, 2);
+}
+
+function ductRectArea(wIn, hIn) {
+    return (wIn / 12) * (hIn / 12);
 }
 
 function ductFriction(diaIn, velFpm) {
