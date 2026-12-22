@@ -511,6 +511,13 @@ keywords: oa oat percent outdoor air free cooling changeover mixed air damper
                 pctEl.textContent = '—';
                 formulaEl.textContent = 'OA and RA have identical dry-bulb — no unique %OA.';
                 setFeas(feasEl, 'OA and RA dry-bulbs are identical; mix temperature is fixed.', 'warn');
+                // No unique share means no mixed state to show: clear the
+                // one an earlier input left on screen.
+                for (const id of ['er-h-ma-db', 'er-h-ma-wb', 'er-h-ma-w', 'er-h-ma-rh', 'er-h-ma-h']) {
+                    const el = document.getElementById(id);
+                    el.className = 'ps-value muted';
+                    el.textContent = '—';
+                }
                 return;
             }
 

@@ -73,3 +73,19 @@ test("the enthalpy tab shows the engine's linear mix", async ({ page }) => {
     await expect(page.locator('#er-h-pct')).toHaveText('—');
     await expect(page.locator('#er-h-feas')).toHaveText('Enter values to see feasibility.');
 });
+
+test('equal dry-bulbs clear the mixed state an earlier input left', async ({ page }) => {
+    await page.goto(URL_PATH);
+    await page.click('[data-tab="h"]');
+    await page.fill('#er-h-oa-tdb', '60');
+    await page.fill('#er-h-oa-second', '55');
+    await page.fill('#er-h-ma', '65');
+    await expect(page.locator('#er-h-ma-db')).toHaveText('65.0 °F');
+
+    // Return air loads at 75, so this makes the two dry-bulbs equal.
+    await page.fill('#er-h-oa-tdb', '75');
+    await expect(page.locator('#er-h-formula')).toHaveText('OA and RA have identical dry-bulb — no unique %OA.');
+    for (const id of ['er-h-ma-db', 'er-h-ma-wb', 'er-h-ma-w', 'er-h-ma-rh', 'er-h-ma-h']) {
+        await expect(page.locator('#' + id)).toHaveText('—');
+    }
+});
