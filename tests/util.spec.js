@@ -25,7 +25,7 @@ function* sources(pattern) {
 }
 
 test('tidy formats strings, snap rounds numbers and clamp bounds values', () => {
-    const { tidy, snap, clamp } = loadUtil();
+    const { tidy, snap, clamp, f2c, c2f } = loadUtil();
 
     expect(tidy(1.5, 2)).toBe('1.5');
     expect(tidy(2, 2)).toBe('2');
@@ -43,6 +43,11 @@ test('tidy formats strings, snap rounds numbers and clamp bounds values', () => 
     expect(clamp(5, 0, 3)).toBe(3);
     expect(clamp(-1, 0, 3)).toBe(0);
     expect(clamp(2, 0, 3)).toBe(2);
+
+    for (const x of [32, 212, -40, 68.3]) {
+        expect.soft(Object.is(f2c(x), (x - 32) * 5 / 9)).toBe(true);
+        expect.soft(Object.is(c2f(x), x * 9 / 5 + 32)).toBe(true);
+    }
 });
 
 test('no page keeps its own copy of tidy or snap', () => {
@@ -84,6 +89,37 @@ test('no file keeps its own copy of clamp, except the ones listed with a reason'
     }
     for (const [file, reason] of Object.entries(ALLOWED_CLAMP)) {
         if (!found.has(file)) failures.push(`${file}: no clamp copy`);
+        if (typeof reason !== 'string' || !reason.trim()) {
+            failures.push(`${file}: missing reason`);
+        }
+    }
+    expect(failures).toEqual([]);
+});
+
+const ALLOWED_F2C = {
+    [path.join('scripts', 'units.js')]: 'the site layout loads units.js before any page loads util.js',
+    [path.join('scripts', 'thermistor-data.js')]: 'the data integrity spec evaluates the curves in a vm without Util',
+};
+
+test('no file keeps its own °F ↔ °C function, except the ones listed with a reason', () => {
+    const failures = [];
+    const found = new Set();
+    const declaration = /\b(?:function|const|let|var)\s+(?:F2C|C2F|f2c|c2f)(?![\w$])/g;
+    for (const [file, src] of sources(/\.(html|njk|js)$/)) {
+        src.split(/\r?\n/).forEach((line, index) => {
+            for (const match of line.matchAll(declaration)) {
+                const body = line.slice(match.index + match[0].length);
+                if (/^\s*=\s*Util\.(?:f2c|c2f);/.test(body)) continue;
+                if (/^[^;]*\bUtil\.(?:f2c|c2f)\s*\(/.test(body)) continue;
+                found.add(file);
+                if (!Object.hasOwn(ALLOWED_F2C, file)) {
+                    failures.push(`${file}:${index + 1} ${line.trim()}`);
+                }
+            }
+        });
+    }
+    for (const [file, reason] of Object.entries(ALLOWED_F2C)) {
+        if (!found.has(file)) failures.push(`${file}: no °F ↔ °C copy`);
         if (typeof reason !== 'string' || !reason.trim()) {
             failures.push(`${file}: missing reason`);
         }

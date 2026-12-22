@@ -350,6 +350,7 @@ keywords: NTC RTD resistance ohms 10k 20k 3k balco pt100 pt1000 sensor temperatu
      /scripts/pid-engine.js. -->
 <script src="/scripts/thermistor-data.js"></script>
 <script src="/scripts/ui.js"></script>
+<script src="/scripts/util.js"></script>
 <script>
     // ─────────────────────────────────────────────────────────────────────
     // Thermistor / RTD Calculator — page glue around THERMISTOR_TYPES.
@@ -370,8 +371,8 @@ keywords: NTC RTD resistance ohms 10k 20k 3k balco pt100 pt1000 sensor temperatu
         let thRendered = { typeId: null, unit: null }; // what the Reference table currently shows
         let thLastRaw  = '';                           // bare result string for the Copy button
 
-        const F2C = f => (f - 32) * 5 / 9;
-        const C2F = c => c * 9 / 5 + 32;
+        const F2C = Util.f2c;
+        const C2F = Util.c2f;
         const thUnit = () => window.Units.current() === 'metric' ? 'C' : 'F';
 
         function thType() { return THERMISTOR_TYPES[document.getElementById('th-type').value]; }
