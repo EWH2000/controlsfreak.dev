@@ -208,7 +208,7 @@ keywords: oa oat percent outdoor air free cooling changeover mixed air damper
                         negative number — OA is hotter than RA, so even on
                         <button type="button" data-gloss="dry-bulb">dry-bulb</button> alone the <button type="button" data-gloss="economizer">economizer</button> can't help. Minimum-OA
                         position.</li>
-                    <li>The mixed-state readouts show what the coil would see
+                    <li>The mixed-state readouts show the hand formula&rsquo;s blend
                         at the calc's %OA — useful when the answer lands
                         between 0 and 100.</li>
                     <li>The <button type="button" data-gloss="enthalpy">enthalpy</button> comparison is the real reason a high-end
@@ -228,6 +228,19 @@ keywords: oa oat percent outdoor air free cooling changeover mixed air damper
         </div>
 
         <section class="tool-body-row">
+            <p class="ref-note">
+                The %OA is the hand formula, read as a share of the airflow by
+                volume — the damper or CFM share — and the formula treats both
+                streams as equally dense. Outdoor air colder than the return is
+                usually the denser stream; then the share by volume that lands
+                the setpoint is, as a rule, lower than this figure, and a damper
+                set to the figure mixes colder than the setpoint. The enthalpy
+                tab&rsquo;s mixed-air read-outs are the same hand blend, not the
+                exact mix. The
+                <a href="/education/coil-freeze-protection.html#mass-basis">Coil
+                Freeze Protection lesson</a> works out how far the hand math
+                leans on a cold morning.
+            </p>
             <p class="ref-note">
                 <strong>A %OA answer is a setpoint theory, not a safe
                 command.</strong> Use it to check whether a sequence&rsquo;s
@@ -542,9 +555,9 @@ keywords: oa oat percent outdoor air free cooling changeover mixed air damper
 
             // Resulting mixed state — clamp ratio to [0, 1] before building so
             // negative-pct or above-100 cases don't render a physically
-            // impossible MA state. Show the clamped result + a note in the
-            // formula line. The rebuild uses the engine's linear form on
-            // the stated volume basis.
+            // impossible MA state: out of range, the read-outs show the
+            // nearer stream's own state. The rebuild is the engine's linear
+            // form, which comes out the same on either basis.
             const ratio = Math.max(0, Math.min(1, pct / 100));
             const mix = Psychro.mixAir({
                 streams: [{ state: oa, share: ratio }, { state: ra, share: 1 - ratio }],
