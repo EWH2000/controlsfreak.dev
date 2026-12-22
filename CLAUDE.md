@@ -1462,7 +1462,16 @@ under *Git conventions*). Stage specific file lists, not
      body or the fix brief — and returns clean, with each factual claim
      as claim · file:line · quote. Grep every quote; one that matches
      only a comment does not count. A head that changes is reviewed
-     again.
+     again. One exception (owner ruling 2026-12-21): a fix that is
+     wording only, made in the reviewer's own text with nothing
+     added, is confirmed by the orchestrator's own diff of the two
+     heads and needs no second agent. Three limits on it are the
+     orchestrator's (rulings §80): the first read of any change is
+     still an agent's; a fix that carries a word or a line of the
+     orchestrator's own gets a fresh read; and "wording" means a
+     comment, a commit message or a record. A sentence a visitor
+     reads, a line of code or a test check gets a fresh read even
+     in the reviewer's exact words, which can themselves be untrue.
   3. **Scope.** The diff is what the PR says. A change to `styles.css`
      or a `?v=`-versioned shared script carries a version bump and the
      full suite. ⚠️ Shared code is the trap: a script "for one page" may
@@ -1530,7 +1539,39 @@ under *Git conventions*). Stage specific file lists, not
   loosened the rule on 2026-11-30 ("you can actually go a bit
   looser"), for a lane where judgement is most of the work. A
   Workflow `agent()` call inherits the session's model unless
-  `model:` is written, so write it on every call.
+  `model:` is written, so write it on every call. A task of a line
+  or so that is quicker to do than to brief, the orchestrator does
+  itself (owner, 2026-12-21: "any one line task that's faster for
+  you to do yourself rather than spin up an agent, go ahead"); where
+  briefing an agent and carrying on is quicker, it still delegates,
+  and menial work still never goes to a top-model agent.
+- **Codex takes exact tasks, and its work is checked by kind.**
+  OpenAI's Codex is a second worker that holds no GitHub credentials:
+  the orchestrator starts it on one written brief at a time, fetches
+  its commit, and gates, opens and merges the pull request itself
+  (rulings §79, §80). The refactors parked until after the redesign
+  go to it one at a time (owner pick 2026-12-21). How hard a result
+  is checked depends on what the task can change; the owner asked
+  that "we shouldn't merge it's work blind" and that the gain not be
+  "eaten up by recheck after recheck", and the tiers are the
+  orchestrator's answer:
+  - *Nothing a visitor sees* (a refactor, test rows): Codex's own
+    report of its test runs, CI, and one blind read. No local re-run
+    unless its report shows a failure other than a test that cannot
+    run where Codex works.
+  - *Research, where nothing merges:* checked only if the answer is
+    used.
+  - *What a page computes or says:* the full gate, with the
+    orchestrator's own measurement on the built site.
+
+  One real defect in Codex's code puts that kind of task back on the
+  full gate until three in a row are clean. Green CI and one blind read
+  of the final head stay under every kind that merges. Small tasks share
+  one pull request. A brief holds no private text; it asks for the runs
+  Codex made and what each showed, for a proof where no number may move
+  (the page's output recorded before and after), and for a look at the
+  sentences its change makes untrue. Read its report, never its exit
+  code: a run can exit 0 when the task failed.
 
 CI on every PR runs `npm test` (`.github/workflows/test.yml`);
 Cloudflare Workers Build deploys `_site/` ~60s after merge. A separate
