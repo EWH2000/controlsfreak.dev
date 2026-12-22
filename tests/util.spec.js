@@ -44,7 +44,7 @@ test('tidy formats strings, snap rounds numbers and clamp bounds values', () => 
     expect(clamp(-1, 0, 3)).toBe(0);
     expect(clamp(2, 0, 3)).toBe(2);
 
-    for (const x of [32, 212, -40, 68.3]) {
+    for (const x of [32, 212, -40, 68.3, 37.7]) {
         expect.soft(Object.is(f2c(x), (x - 32) * 5 / 9)).toBe(true);
         expect.soft(Object.is(c2f(x), x * 9 / 5 + 32)).toBe(true);
     }
