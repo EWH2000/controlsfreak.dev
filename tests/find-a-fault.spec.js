@@ -4071,31 +4071,66 @@ test.describe('find a fault: the page, against its engine', () => {
         expect(new Set(ids).size, 'no id twice').toBe(ids.length);
 
         // Every element the page toggles with `hidden`: its class gives a
-        // display only alongside a [hidden] rule, and hidden really hides it.
+        // display only alongside a [hidden] rule, and hidden really hides it,
+        // at 1440 wide and at a phone's width, on Level 3 and on the depot
+        // level (the box of the marks in words, made when the depot level
+        // opens, on the depot level alone).
         const content = SOURCE_TEXT.split('{% block content %}')[1].split('{% endblock %}')[0];
         const toggled = new Set();
         for (const mm of content.matchAll(/<[a-z0-9]+\s[^>]*\bhidden(?=[\s>])[^>]*>/g)) {
             const id = /\bid="([^"]+)"/.exec(mm[0]);
             if (id) toggled.add(id[1]);
         }
-        for (const mm of INLINE_SCRIPT.matchAll(/\$\('(nfi-[a-z0-9-]+)'\)\.hidden\s*=/g)) toggled.add(mm[1]);
+        const byId = [...INLINE_SCRIPT.matchAll(/\$\('(nfi-[a-z0-9-]+)'\)\.hidden\s*=(?!=)/g)];
+        byId.forEach((mm) => toggled.add(mm[1]));
         if (/\$\('nfi-devs-' \+ lower\(\w+\)\)\.hidden\s*=/.test(INLINE_SCRIPT)) LEVEL_IDS.forEach((L) => toggled.add('nfi-devs-' + lower(L)));
+        // the box of this call's marks in words, hidden through its list's parent
+        if (/const ul = \$\('nfi-plan-marks'\);[^}]*\bul\.parentNode\.hidden\s*=/.test(INLINE_SCRIPT)) toggled.add('nfi-plan-marks-box');
+        // and those are all: each `.hidden =` in the script's code is one of
+        // the three shapes read above, and no hidden attribute is set by name
+        const code = codeOnly(INLINE_SCRIPT);
+        const sets = (re) => (code.match(re) || []).length;
+        expect(byId.length, 'each $(id).hidden the code sets is read for its id').toBe(sets(/\$\(\s*""\s*\)\.hidden\s*=(?!=)/g));
+        expect(sets(/\$\(\s*""\s*\)\.hidden\s*=(?!=)/g) + sets(/\$\(\s*""\s*\+\s*lower\(\w+\)\s*\)\.hidden\s*=(?!=)/g) + sets(/\bul\.parentNode\.hidden\s*=(?!=)/g),
+            'every hidden the script sets is on an element read above').toBe(sets(/\.hidden\s*=(?!=)/g));
+        expect(INLINE_SCRIPT).not.toMatch(/(?:set|remove|toggle)Attribute\(\s*['"]hidden['"]/);
         expect([...toggled].sort()).toEqual(['nfi-again', 'nfi-again-text', 'nfi-boss-row', 'nfi-call-card', 'nfi-depot-hd', 'nfi-devs-b', 'nfi-devs-f1', 'nfi-devs-f2', 'nfi-devs-f3', 'nfi-devs-r',
             'nfi-flak', 'nfi-flak-hd', 'nfi-level-text', 'nfi-log', 'nfi-log-none', 'nfi-marks-cap', 'nfi-names', 'nfi-offl', 'nfi-ov', 'nfi-page-intro',
-            'nfi-rule-groups', 'nfi-rules', 'nfi-says', 'nfi-sketch-cap', 'nfi-tabs', 'nfi-view-all', 'nfi-view-depot',
+            'nfi-plan-marks-box', 'nfi-rule-groups', 'nfi-rules', 'nfi-says', 'nfi-sketch-cap', 'nfi-tabs', 'nfi-view-all', 'nfi-view-depot',
             'nfi-view-lvl', 'nfi-wait']);
-        const hides = await page.evaluate((list) => list.map((id) => {
+        // each one's display with hidden set, and its classes (null: not on the page now)
+        const hiddenDisplay = () => page.evaluate((list) => list.map((id) => {
             const el = document.getElementById(id);
+            if (!el) return [id, null, []];
             const was = el.hidden;
             el.hidden = true;
             const display = getComputedStyle(el).display;
             el.hidden = was;
             return [id, display, Array.from(el.classList)];
         }), [...toggled]);
-        for (const [id, display] of hides) expect(display, '#' + id + ' hidden').toBe('none');
-        // And in the source: a class that sets display carries its [hidden] rule.
+        const hides = [];
+        const expectHides = async (where) => {
+            for (const width of [1440, 390]) {
+                await page.setViewportSize({ width, height: 900 });
+                const now = await hiddenDisplay();
+                for (const [id, display] of now) if (display !== null) expect(display, '#' + id + ' hidden, ' + where + ', ' + width + ' wide').toBe('none');
+                hides.push(...now.filter((h) => h[1] !== null));
+            }
+            await page.setViewportSize({ width: 1440, height: 900 });
+        };
+        await expectHides('Level 3');
+        // the box of the marks in words is made when the depot level opens
+        await page.locator('#nfi-level-' + DEPOT).click();
+        await expect(page.locator('#nfi-view-depot')).toBeVisible();
+        await expectHides('the depot level');
+        expect(new Set(hides.map((h) => h[0])).size, 'each toggled element was looked at').toBe(toggled.size);
+        await page.locator('#nfi-level-3').click();
+        await expect(page.locator('#nfi-view-depot')).toBeHidden();
+        // And in the source: a class that sets display carries its [hidden]
+        // rule (read with the style block's comments taken out, so a comment
+        // before a declaration or a selector hides neither).
         const rules = [];
-        for (const mm of STYLE_BLOCK.matchAll(/([^{}]+)\{([^{}]*)\}/g)) rules.push({ sel: mm[1].trim(), body: mm[2] });
+        for (const mm of STYLE_BLOCK.replace(/\/\*[\s\S]*?\*\//g, ' ').matchAll(/([^{}]+)\{([^{}]*)\}/g)) rules.push({ sel: mm[1].trim(), body: mm[2] });
         const classes = new Set(hides.flatMap((h) => h[2]).filter((c) => c.startsWith('nfi-')));
         const giveDisplay = [...classes].filter((c) => rules.some((r) => /(^|;)\s*display\s*:\s*(?!none)/.test(r.body) &&
             r.sel.split(',').some((s) => new RegExp('\\.' + c + '(?![\\w-])(?!\\[hidden\\])[^\\s>+~]*$').test(s.trim()))));
@@ -4745,21 +4780,27 @@ test.describe('find a fault: the page, against its engine', () => {
                 (v.devices.some((d) => d.stopped) ? 1 : 0) + p.picked;
             expect(descents(p.layers), where + ': the plan is drawn in the plan\'s order').toBeLessThanOrEqual(layers - 1);
             // And the wire is nowhere in the card: no run of boxes in any
-            // attribute or text is longer than the runs the wire shares
-            // with the plan's own order and with the lists in view.
-            // What the engine has handed over is all the card may hold of
-            // it: the boss's words in view(), and marks(view), whose stops,
-            // hops, named boxes and drawings the page draws and says in
-            // words. So the bound takes those in as well, each in the order
-            // the engine gives it, and the marks on the page are held to
-            // marks(view) exactly.
+            // attribute or text is longer than the longest run the wire
+            // shares with one thing in view, taken on its own: the plan's
+            // order (its layers drawn one after another, so that order
+            // twice over), the offline list, the log's stops, and each
+            // thing the engine has handed over, in the order it gives it:
+            // each of the boss's answers in view(), and from marks(view),
+            // which the page draws and says in words, each stop with the
+            // boxes its line fits, each hop, the boxes named and each
+            // drawing. Taken one at a time, no two of them make a longer
+            // run by being joined end to end. The marks on the page are
+            // held to marks(view) exactly. Test 76 looks for what runs
+            // cannot see, a single box given away, on the opening call as
+            // played here and as two other shifts' first calls open.
             const m = await expectMarks(page, v, where);
             const { stream, run } = await wireRun(page, wire);
             expect(stream.length, where).toBeGreaterThan(100);
-            const lists = BOX_IDS.concat(v.lists.offline.items.map((it) => it.short), v.log.map((row) => row.device));
-            const told = idsIn(JSON.stringify([v.boss.calls, m.stops.map((st) => [st.id, st.fits]), m.hops.map((h) => [h.from, h.to]), m.named, m.drawn]));
+            const sources = [BOX_IDS.concat(BOX_IDS), v.lists.offline.items.map((it) => it.short), v.log.map((row) => row.device),
+                ...v.boss.calls.map((b) => idsIn(JSON.stringify(b))), ...m.stops.map((st) => [st.id].concat(st.fits)),
+                ...m.hops.map((h) => [h.from, h.to]), m.named, ...m.drawn.map((d) => d.run)];
             expect(run, where + ': the longest run of the dealt wire in the card')
-                .toBeLessThanOrEqual(longestRun(lists.concat(lists, told, told), wire));
+                .toBeLessThanOrEqual(Math.max(...sources.map((src) => longestRun(src, wire))));
             expect(run, where).toBeLessThan(wire.length);
             // and the engine has handed over no find, no reveal and no score
             expect([m.found, v.marks, v.score, v.par == null], where).toEqual([null, [], null, true]);
@@ -5177,24 +5218,43 @@ test.describe('find a fault: the page, against its engine', () => {
             await check('every rules group open, the plan in words too');
             await nextDepot(page, shift);
             await check('the next call');
-            // A call that ends in a splice that came apart, at this width.
+            // The calls that end in a splice that came apart, at this width:
+            // each room test 37 draws one in at 1440 wide, measured the same way.
+            const cameApart = [];
             await stopBox(page, shift, findStop(shift));
             await nextDepot(page, shift);
-            await stopBox(page, shift, findStop(shift));
-            await nextDepot(page, shift);
-            await stopBox(page, shift, findStop(shift));
-            expect(plain(NT.view(shift)).reveal.break.at).not.toBeNull();
-            await check('a splice that came apart');
-            await expectSketch(page, shift, at + ', call 4');
+            for (let call = 3; call <= 6; call++) {
+                await stopBox(page, shift, findStop(shift));
+                const apart = plain(NT.view(shift)).reveal.break.at;
+                if (call === 4) await check('a splice that came apart');
+                if (apart) {
+                    cameApart.push(apart);
+                    await expectSketch(page, shift, at + ', call ' + call);
+                }
+                if (call < 6) await nextDepot(page, shift);
+            }
             // Another shift, whose third depot has replaced rooms on the
             // narrow west and east sides: the longer addresses fit there too.
-            const other = await depotCall(page, shift, 133, 3);
+            let other = await depotCall(page, shift, 133, 3);
             expect(plain(NT.view(other)).devices.filter((d) => d.ip).map((d) => d.id + ' ' + d.address))
                 .toEqual(['104 IP 10.0.4.4', '108 IP 10.0.4.8', '114 IP 10.0.4.14']);
             await check('replaced rooms on the west and east sides');
             await stopBox(page, other, findStop(other));
             await check('their sketch');
+            cameApart.push(plain(NT.view(other)).reveal.break.at);
             await expectSketch(page, other, at + ', another shift');
+            // and, once at each width (the sketch is placed the same in
+            // either theme), the third calls of the other shifts test 37
+            // picks for a splice come apart beside a heater or beside UH-2's name
+            const more = theme === 'dark' ? [75, 6, 1] : [];
+            for (const seed of more) {
+                other = await depotCall(page, other, seed, 3);
+                await stopBox(page, other, findStop(other));
+                cameApart.push(plain(NT.view(other)).reveal.break.at);
+                await expectSketch(page, other, at + ', seed ' + seed + ', call 3');
+            }
+            expect(cameApart, at + ': the rooms whose splice came apart')
+                .toEqual(['110', '101', '105', '108'].concat(more.length ? ['113', '104', '109'] : []));
             expect(problems).toEqual([]);
             expect(errors).toEqual([]);
         }
@@ -5304,14 +5364,18 @@ test.describe('find a fault: the page, against its engine', () => {
 
     test('42 Level 4: a second press on New shift made while the call opens is dropped', async ({ browser, baseURL }) => {
         test.setTimeout(180_000);
-        // A phone, its CPU slowed six times through CDP, and real taps. A
-        // press on New shift shows itself taken, and deals one frame and
-        // one task later. A second tap sent straight after the first lands
-        // in that gap, while the call is opening. The page must drop it,
-        // not deal a second shift after the first. (The deal itself is
-        // quick now: the figure a call is set against is worked out
-        // afterwards, in an idle moment, so no tap waits behind it here.
-        // The seeds are the ones whose figure took longest to work out.)
+        // A phone, its CPU slowed six times through CDP. A press on New
+        // shift shows itself taken, and deals one frame and one task later.
+        // A second real tap, sent once the first press has been taken and
+        // while the frame its deal waits on is held back by the test, lands
+        // in that gap, while the call is opening, however fast or slow the
+        // machine. The page must drop it, not deal a second shift after the
+        // first. (The deal itself is quick now: the figure a call is set
+        // against is worked out afterwards, in an idle moment, so no tap
+        // waits behind it here. The seeds are the ones whose figure took
+        // longest to work out.) The guard's other branch, a press made
+        // while the call opened that reaches the page only after the guard
+        // is down, is reached below with a synthetic click, not a tap.
         const SLOW = [18975, 11417, 3729, 12045, 2469, 17580];
         const context = await browser.newContext({ baseURL, isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 }, colorScheme: 'dark' });
         const page = await context.newPage();
@@ -5319,11 +5383,35 @@ test.describe('find a fault: the page, against its engine', () => {
         page.on('console', (msg) => { if (msg.type() === 'error') errors.push('console: ' + msg.text()); });
         page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
         // Spec-side only: note when each of New shift's deals starts and
-        // returns, and when each press on New shift was made.
+        // returns, and when each press on New shift was made; and a hold on
+        // frames: while it is on, a frame callback asked for waits, and the
+        // release hands each one to the browser as asked.
         await page.addInitScript(() => {
             let wrapped;
             window.__nfiDeals = [];
             window.__nfiPresses = [];
+            const raf = window.requestAnimationFrame.bind(window);
+            const caf = window.cancelAnimationFrame.bind(window);
+            let held = null;
+            let fake = 0;
+            const real = new Map();
+            window.requestAnimationFrame = (cb) => {
+                if (!held) return raf(cb);
+                fake -= 1;
+                held.set(fake, cb);
+                return fake;
+            };
+            window.cancelAnimationFrame = (id) => {
+                if (held && held.has(id)) held.delete(id);
+                else caf(real.has(id) ? real.get(id) : id);
+            };
+            window.__nfiHold = () => { held = new Map(); };
+            window.__nfiHeld = () => (held ? held.size : 0);
+            window.__nfiRelease = () => {
+                const list = held;
+                held = null;
+                list.forEach((cb, id) => real.set(id, raf(cb)));
+            };
             Object.defineProperty(window, 'NetworkTrace', {
                 configurable: true,
                 get() { return wrapped; },
@@ -5380,20 +5468,32 @@ test.describe('find a fault: the page, against its engine', () => {
         const dealt = [];
         let during = 0;
         for (let i = 0; i < 5; i++) {
+            const at = 'try ' + (i + 1);
             await seedNext(SLOW[i]);
             const before = await counts();
-            await Promise.all([tap(), tap()]);
+            // Frames held, the first tap: its press is taken (the button
+            // busy) and its deal waits on a held frame. Then the second tap,
+            // and once its press has reached the page, the release.
+            await page.evaluate(() => window.__nfiHold());
+            await tap();
+            await expect.poll(() => page.evaluate((n) => [window.__nfiPresses.length - n, window.__nfiDeals.length,
+                document.getElementById('nfi-new').getAttribute('aria-busy'), window.__nfiHeld() > 0], before.presses.length), at + ': the first press taken, its deal held')
+                .toEqual([1, before.deals.length, 'true', true]);
+            await tap();
+            await expect.poll(() => page.evaluate(() => window.__nfiPresses.length), at + ': the second press reached the page').toBe(before.presses.length + 2);
+            expect((await counts()).deals.length, at + ': no deal while the frames are held').toBe(before.deals.length);
+            await page.evaluate(() => window.__nfiRelease());
             await settled();
             const after = await counts();
             const deals = after.deals.slice(before.deals.length);
             const presses = after.presses.slice(before.presses.length);
             dealt.push(deals.length);
-            expect(deals.length, 'try ' + (i + 1) + ': shifts dealt by two presses, one straight after the other').toBe(1);
+            expect(deals.length, 'try ' + (i + 1) + ': shifts dealt by two presses, the second while the first one\'s deal waits').toBe(1);
             expect(presses, 'try ' + (i + 1) + ': both presses reached the page').toHaveLength(2);
             // not vacuous: the second press reached the page before the first one's deal was made
             if (deals.length && presses[1] >= presses[0] && presses[1] < deals[0][0]) during += 1;
         }
-        expect(dealt, 'two presses, one straight after the other, deal one shift, five times').toEqual([1, 1, 1, 1, 1]);
+        expect(dealt, 'two presses, the second while the first one\'s deal waits, deal one shift, five times').toEqual([1, 1, 1, 1, 1]);
         expect(during, 'each second press was made while the call was opening').toBe(5);
         const moved = Math.abs((await page.locator('#nfi-new').boundingBox()).y - box.y);
         expect(moved, 'the button stayed under the point tapped').toBeLessThan(1);
@@ -5577,10 +5677,10 @@ test.describe('find a fault: the page, against its engine', () => {
     });
 
     // The strokes of the sketch, read back from the page on every call of
-    // the opening shift (45 to 48). The strokes are worked out in the
-    // plan's own units, the same at every width, so 45 to 47 look at 1440
-    // wide alone; 48 looks at both, as the words the cross keeps off are
-    // laid out for each width.
+    // the opening shift (45 to 48; 48 reads calls of other shifts too). The
+    // strokes are worked out in the plan's own units, the same at every
+    // width, so 45 to 47 look at 1440 wide alone; 48 looks at both, as the
+    // words the cross keeps off are laid out for each width.
     test('45 Level 4: one stroke for each of the engine\'s hops', async ({ page }) => {
         test.setTimeout(180_000);
         await eachOpeningSketch(page, (s, rv, where) => {
@@ -5628,9 +5728,9 @@ test.describe('find a fault: the page, against its engine', () => {
         let wholeRoom = 0;
         const WORD_AIR = 3.25;
         // The cross on a closed call with a break in a cable. Hands back
-        // whether some point of the broken hop left room for a whole cross
-        // off the heaters' and air handlers' boxes too, so the clause on the
-        // boxes was in force.
+        // whether some point of the broken hop left room for a cross of the
+        // size drawn off the heaters' and air handlers' boxes too, so the
+        // clause on the boxes was in force.
         const check = (s, rv, where) => {
             cables += 1;
             expect(s.cross.length, where + ': one cross').toBe(1);
@@ -5645,11 +5745,11 @@ test.describe('find a fault: the page, against its engine', () => {
             expect(off, where + ': the cross\'s centre is on the broken hop').toBeLessThanOrEqual(0.05);
             // clear: the ink of a cross `half` out from p each way (its box
             // and half its stroke past the arms' ends) off every mark's ink
-            // (with its outline), every number and every word, each grown by
-            // `air`; and off the heaters' and air handlers' boxes wherever a
-            // point of the broken hop's line leaves room for a whole cross off
-            // them too (where a heater hangs right under a hop along the
-            // wall, no point does)
+            // (with its outline), and off every number and every word, those
+            // two grown by `air`; and off the heaters' and air handlers' boxes
+            // wherever a point of the broken hop's line leaves room for a
+            // cross of the size drawn off them too (where a heater hangs right
+            // under a hop along the wall, no point does)
             const inkAt = (p, half) => { const h = half + c.sw * 0.3536; return [p[0] - h, p[1] - h, 2 * h, 2 * h]; };
             const covers = (ink, list, air) => [].concat(
                 s.marks.filter((m) => overlaps(ink, m.ink)).map((m) => 'mark ' + m.seq),
@@ -5661,16 +5761,14 @@ test.describe('find a fault: the page, against its engine', () => {
             const own = (i) => [s.marks[i]].concat(i ? [s.marks[i - 1]] : []);
             const onBroken = (fits) => s.wires.some((wr, i) => i > iu && i <= idn &&
                 wr.pts.some((p) => !own(i).some((m) => inSketchMark(p, m)) && fits(p)));
-            // whole, 6 out from its centre each way (the size the key draws),
+            // whole, 6 out from its centre each way (the page's X_HALF),
             // wherever a point of the broken hop leaves room for one; where
             // none does, drawn to fit but never under 4.5 (the page's floor).
             // The page measures that room against each box's words as the
             // full height of their line with half a unit round them, and each
             // number with a quarter unit round it, which reach as much as 3.2
             // past their ink, so room here is room with WORD_AIR round every
-            // word and number. (Call 5's broken hop has room by the ink alone, at
-            // the west wall between UH-1's name and mark 12, and none by the
-            // page's measure.)
+            // word and number.
             const whole = onBroken((p) => !covers(inkAt(p, 6), [], WORD_AIR).length);
             if (whole) wholeRoom += 1;
             expect(c.box[2] / 2, where + ': the cross\'s half-size' + (whole ? '' : ', where no point has room for a whole one'))
@@ -5686,9 +5784,7 @@ test.describe('find a fault: the page, against its engine', () => {
         expect(cables, 'sanity: calls with a break in a cable').toBeGreaterThanOrEqual(8);
         expect(inForce, 'sanity: calls on which the clause on the boxes was in force').toBeGreaterThan(0);
         expect(wholeRoom, 'sanity: calls on which the cross had to be whole').toBeGreaterThanOrEqual(cables - 2);
-        // Seed 5's first call: a cross that took no account of the boxes
-        // would stand on UH-1's, though the broken hop has room off it, so
-        // the clause on the boxes is in force there and bites.
+        // Seed 5's first call: the clause on the boxes is in force there.
         const { errors, shift } = await openDepot(page, { width: 1440, height: 900 });
         const other = await newDepotShift(page, shift, 5);
         const r = await stopBox(page, other, findStop(other));
@@ -6111,6 +6207,26 @@ test.describe('find a fault: the page, against its engine', () => {
         expect(await page.locator('#nfi-result > span').evaluateAll((els) => els.map((el) => el.textContent)), '"nothing to add" from a boss who draws').toEqual(['No charge.']);
         expect([free2.moves, free2.log, free2.marks, free2.scores], 'a free answer changes no counter, no log and no mark').toEqual([st.moves, st.log, st.marks, st.scores]);
         await expectDepotShows(page, shift, 'after "nothing to add"');
+        // Calls 3 to 6, written out from the engine's stated rule (he names
+        // on calls 3 and 5 and draws on 4 and 6; a counted call costs one
+        // stop), not from the page's: the label before and after a call to
+        // him, and what the engine says those calls cost, the first and a
+        // second straight after it, on the page's counter too.
+        for (let call = 3; call <= 6; call++) {
+            const where = 'call ' + call;
+            const draws = call % 2 === 0;
+            await nextDepotAfterFind(page, shift);
+            v = plain(NT.view(shift));
+            expect([v.call, v.boss.knows, v.moves.total], where).toEqual([call, draws, 0]);
+            await label(draws ? 'Costs 1 stop, nothing if he has nothing new' : 'Costs 1 stop', where + ', not yet called');
+            const first = await callBoss(page, shift);
+            expect([first.kind, first.counted, first.moves], where + ', his first answer').toEqual([draws ? 'wire' : 'name', true, 1]);
+            await expect(page.locator('#nfi-moves'), where).toContainText('Stops on this call: 0. Calls to the boss: 1. In all: 1.');
+            await label(draws ? 'Costs 1 stop, nothing if he has nothing new' : 'Already called: no charge to hear it again', where + ', called');
+            const second = await callBoss(page, shift);
+            expect([second.code, second.counted, plain(NT.view(shift)).moves.total], where + ', the same question again').toEqual(['boss-same', false, 1]);
+            await expect(page.locator('#nfi-moves'), where).toContainText('Stops on this call: 0. Calls to the boss: 1. In all: 1.');
+        }
         // Levels 1 to 3 have no boss; and the key to the open plan's marks
         // (his drawing is on it) goes with the switch.
         expect(await page.locator('#nfi-marks-cap').evaluate((el) => [el.hidden, el.getClientRects().length > 0]), 'before the switch: the key to the marks shows').toEqual([false, true]);
@@ -6145,6 +6261,29 @@ test.describe('find a fault: the page, against its engine', () => {
             const el = document.getElementById('nfi-more');
             return [el.textContent, el.previousElementSibling.id, el.getAttribute('role'), el.getAttribute('aria-live'), el.getBoundingClientRect().height > 0];
         });
+        // Empty again after the line is taken away, the region is still
+        // rendered, as test 33 holds it when the call opens: not hidden, not
+        // display: none, laid out with its box collapsed by the page's
+        // :empty rule, and a status in Chromium's accessibility tree, so
+        // what is written into it next is announced. A height of 0 alone
+        // would pass a region that had been hidden.
+        const rendered = async (where) => {
+            expect(await page.locator('#nfi-more').evaluate((el) => {
+                const cs = getComputedStyle(el);
+                return [el.hidden, cs.display, cs.visibility, el.getClientRects().length, el.getBoundingClientRect().height,
+                    cs.marginTop, cs.borderLeftWidth, cs.paddingLeft];
+            }), where + ': the empty second status line, rendered with its box collapsed').toEqual([false, 'block', 'visible', 1, 0, '0px', '0px', '0px']);
+            expect(await page.locator('main').getByRole('status').evaluateAll((els) => els.map((el) => el.id)), where + ': both status lines in the tree')
+                .toEqual(['nfi-result', 'nfi-more']);
+            const cdp = await page.context().newCDPSession(page);
+            const doc = await cdp.send('DOM.getDocument', { depth: 0 });
+            const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: '#nfi-more' });
+            const { node } = await cdp.send('DOM.describeNode', { nodeId });
+            const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+            const ax = nodes.find((n) => n.backendDOMNodeId === node.backendNodeId);
+            expect(ax && [ax.ignored, ax.role && ax.role.value], where + ': the empty second status line in Chromium\'s accessibility tree').toEqual([false, 'status']);
+            await cdp.detach();
+        };
         // five stops with no find: the engine hands the line over with the fifth, and with no other
         const notes = [];
         for (const id of ['101', '102', '103', '104', '105']) {
@@ -6165,6 +6304,7 @@ test.describe('find a fault: the page, against its engine', () => {
         expect(sixth.note).toBeUndefined();
         expect((await more())[0]).toBe('');
         expect((await more())[4]).toBe(false);
+        await rendered('after the sixth stop');
         await stopBox(page, shift, '107');
         expect((await more())[0]).toBe('');
         // and a call to the boss takes it away as a stop does
@@ -6173,6 +6313,7 @@ test.describe('find a fault: the page, against its engine', () => {
         expect((await more())[0]).toBe('Five stops and no find. A call to the boss costs one stop.');
         await callBoss(page, shift);
         expect((await more())[0]).toBe('');
+        await rendered('after a call to the boss');
         expect(errors).toEqual([]);
     });
 
@@ -7063,6 +7204,153 @@ test.describe('find a fault: the page, against its engine', () => {
             }
             expect(errors).toEqual([]);
         }
+    });
+
+    // Test 36 looks for runs of the wire's order in the card, and so cannot
+    // see one box of it given away: a box's place on the wire, or which box
+    // comes next. This test holds the whole page to what the engine hands
+    // over instead. A twin page is dealt the same calls with the order of
+    // the hidden wire changed (the test, not the page, changes the shift the
+    // engine hands back), and wherever the engine's view and marks of the
+    // two are the same, so must the two pages be, every element, attribute
+    // and word in main. On the first call of other shifts, compared as it
+    // opens, no box keeps its place and no two boxes stay next to each
+    // other. On the opening shift's first call, played as test 36 plays it,
+    // the boxes keep their places where a stop, the boss's answer or the
+    // break could tell them, and every other box moves.
+    test('76 Level 4: an open call\'s page is the same for a wire dealt in another order', async ({ page }) => {
+        test.setTimeout(120_000);
+        const OTHER = [5, 150];
+        const STOPS = ['105', '116', '110'];
+        // the opening call's twin: the stops played on a copy find the
+        // boss's answer, and the places pinned are each told box's and the
+        // break's ends, with their neighbours on the wire
+        const opening = NT.newShift(DEPOT, NT.OPENING[DEPOT]);
+        const deal = plain(NT.truth(opening));
+        const probe = plain(opening);
+        STOPS.forEach((id) => NT.act(probe, id));
+        const named = plain(NT.boss(probe)).name;
+        expect(typeof named, 'sanity: the boss names a box on the opening call').toBe('string');
+        const pinned = new Set();
+        STOPS.concat([named, BOX_IDS[deal.lNode], BOX_IDS[deal.fNode]]).forEach((id) => {
+            const i = deal.W.indexOf(BOX_IDS.indexOf(id));
+            [i - 1, i, i + 1].forEach((j) => { if (j >= 0 && j < deal.W.length) pinned.add(j); });
+        });
+        const free = deal.W.map((n, i) => i).filter((i) => !pinned.has(i));
+        const twinW = deal.W.slice();
+        free.forEach((i, k) => { twinW[i] = deal.W[free[(k + 1) % free.length]]; });
+        expect(twinW.filter((n, i) => n !== deal.W[i]).length, 'sanity: the opening call\'s twin moves every box not pinned').toBe(free.length);
+        expect(free.length, 'sanity: most of the wire is free to move').toBeGreaterThan(deal.W.length / 3);
+        // the other shifts' first calls: the places taken a third at a time,
+        // so no place is kept and no two neighbours stay neighbours
+        const n = deal.W.length;
+        const third = (r) => [...Array(n).keys()].filter((k) => k % 3 === r);
+        const ORDER = third(1).reverse().concat(third(0).reverse(), third(2));
+        expect(ORDER.slice().sort((a, b) => a - b)).toEqual([...Array(n).keys()]);
+        expect(ORDER.filter((k, j) => k === j || (j > 0 && Math.abs(k - ORDER[j - 1]) === 1)), 'no place kept and no neighbours kept').toEqual([]);
+        const twins = { [NT.OPENING[DEPOT]]: twinW };
+        let prev = opening;
+        for (const seed of OTHER) {
+            prev = NT.nextShift(DEPOT, seed, prev);
+            const W = plain(NT.truth(prev)).W;
+            twins[prev.seed] = ORDER.map((k) => W[k]);
+        }
+        // the engine's own reading of the twins: the same view and marks
+        // wherever the pages are compared, and a different wire
+        const twinOf = (shift) => {
+            const t = plain(shift);
+            t.calls[0].deal.W = twins[t.seed].slice();
+            return t;
+        };
+        const sameReading = (a, b, where) => {
+            expect(JSON.stringify(NT.view(b)) === JSON.stringify(NT.view(a)), where + ': the twin\'s view is the same').toBe(true);
+            expect(JSON.stringify(NT.marks(NT.view(b))) === JSON.stringify(NT.marks(NT.view(a))), where + ': the twin\'s marks are the same').toBe(true);
+            expect(plain(NT.truth(b)).W, where + ': sanity, the twin\'s wire differs').not.toEqual(plain(NT.truth(a)).W);
+        };
+        const twinPage = await page.context().newPage();
+        await twinPage.addInitScript(([depot, byseed]) => {
+            let wrapped;
+            window.__nfiTwinned = [];
+            const twin = (s) => {
+                if (s && s.level === depot && byseed[s.seed]) {
+                    s.calls[0].deal.W = byseed[s.seed].slice();
+                    window.__nfiTwinned.push(s.seed);
+                }
+                return s;
+            };
+            Object.defineProperty(window, 'NetworkTrace', {
+                configurable: true,
+                get() { return wrapped; },
+                set(v) {
+                    wrapped = Object.assign({}, v, {
+                        newShift() { return twin(v.newShift.apply(v, arguments)); },
+                        nextShift() { return twin(v.nextShift.apply(v, arguments)); },
+                    });
+                },
+            });
+        }, [DEPOT, twins]);
+        const { errors, shift } = await openDepot(page, { width: 1440 });
+        const t = await openDepot(twinPage, { width: 1440 });
+        let real = shift;
+        let mirror = twinOf(shift);
+        // every element in main, in document order: its tag, its attributes, its words
+        const dom = (pg) => pg.evaluate(() => {
+            const out = [];
+            const walk = (el) => {
+                out.push('<' + el.tagName + ' ' + Array.from(el.attributes).map((a) => a.name + '=' + a.value).sort().join(' ') + '>');
+                for (const c of el.childNodes) {
+                    if (c.nodeType === 1) walk(c);
+                    else if (c.nodeType === 3) out.push('#' + c.textContent);
+                }
+            };
+            walk(document.querySelector('main'));
+            return out;
+        });
+        let compared = 0;
+        const same = async (where) => {
+            sameReading(real, mirror, where);
+            await expect(twinPage.locator('#nfi-result')).toHaveText(await page.locator('#nfi-result').textContent());
+            const [a, b] = [await dom(page), await dom(twinPage)];
+            const at = a.findIndex((x, i) => x !== b[i]);
+            expect(at === -1 ? null : [at, a[at], b[at]], where + ': the first difference between the two pages').toBeNull();
+            expect(b.length, where).toBe(a.length);
+            compared += 1;
+        };
+        const both = async (fn) => { await fn(page); await fn(twinPage); };
+        await same('the opening call');
+        for (const id of STOPS) {
+            await stopBox(page, shift, id);
+            NT.act(mirror, id);
+            await both((pg) => pg.locator(boxSel(id)).click());
+            await twinPage.locator('#nfi-act').click();
+            await same('after a stop at ' + id);
+            if (id === '116') {
+                await both((pg) => pg.locator(boxSel('AH-3')).click());
+                await same('after a pick');
+            }
+        }
+        expect((await callBoss(page, shift)).name).toBe(named);
+        NT.boss(mirror);
+        await twinPage.locator('#nfi-boss').click();
+        await same('after a call to the boss');
+        await both((pg) => pg.locator('#nfi-chip-off').click());
+        await same('with the chip off');
+        await both((pg) => pg.locator('#nfi-chip-off').click());
+        // other shifts, each compared as its first call opens
+        for (const seed of OTHER) {
+            real = await newDepotShift(page, real, seed);
+            await twinPage.evaluate((x) => { Math.random = () => x; }, (seed + 0.5) / 4294967296);
+            await twinPage.locator('#nfi-new').click();
+            await expect(twinPage.locator('#nfi-job-text')).toHaveText(NT.view(real).jobText);
+            await expect(twinPage.locator('#nfi-new')).not.toHaveAttribute('aria-busy', 'true');
+            mirror = twinOf(real);
+            await same('seed ' + seed + ', as its first call opens');
+        }
+        expect(compared, 'sanity: the pages were compared at each step').toBe(STOPS.length + 4 + OTHER.length);
+        expect(await twinPage.evaluate(() => window.__nfiTwinned), 'sanity: the twin page was dealt each twin wire')
+            .toEqual([NT.OPENING[DEPOT]].concat(OTHER));
+        expect(errors).toEqual([]);
+        expect(t.errors).toEqual([]);
     });
 });
 
