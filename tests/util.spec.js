@@ -59,6 +59,38 @@ test('no page keeps its own copy of tidy or snap', () => {
     expect(failures).toEqual([]);
 });
 
+// Files that keep their own clamp, each with the reason.
+const ALLOWED_CLAMP = {
+    [path.join('index.html')]: 'the home page: one helper is not worth another script request there',
+    [path.join('scripts', 'fbe-editor.js')]: 'a shared script three pages load: taking Util.clamp would make each of them load util.js first',
+    [path.join('scripts', 'fbe-engine.js')]: 'an engine script: its spec evaluates it in a vm, where Util does not exist',
+    [path.join('scripts', 'hydronic-engine.js')]: 'an engine script: its spec evaluates it in a vm, where Util does not exist',
+    [path.join('scripts', 'refrigerant-loop-engine.js')]: 'an engine script: its spec evaluates it in a vm, where Util does not exist',
+};
+
+test('no file keeps its own copy of clamp, except the ones listed with a reason', () => {
+    const failures = [];
+    const found = new Set();
+    for (const [file, src] of sources(/\.(html|njk|js)$/)) {
+        src.split(/\r?\n/).forEach((line, index) => {
+            if (/\b(?:const|let|var)\s+clamp\s*=(?!\s*Util\.clamp;)/.test(line)
+                || /\bfunction\s+clamp(?![\w$])/.test(line)) {
+                found.add(file);
+                if (!Object.hasOwn(ALLOWED_CLAMP, file)) {
+                    failures.push(`${file}:${index + 1} ${line.trim()}`);
+                }
+            }
+        });
+    }
+    for (const [file, reason] of Object.entries(ALLOWED_CLAMP)) {
+        if (!found.has(file)) failures.push(`${file}: no clamp copy`);
+        if (typeof reason !== 'string' || !reason.trim()) {
+            failures.push(`${file}: missing reason`);
+        }
+    }
+    expect(failures).toEqual([]);
+});
+
 test('pages load util.js before using Util', () => {
     const users = [];
     const tag = '<script src="/scripts/util.js"></script>';

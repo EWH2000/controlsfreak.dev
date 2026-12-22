@@ -526,6 +526,7 @@ keywords: hydronic loop pump coil valve cv balancing delta-t static head primary
 
 {% block scripts %}
 <script src="/scripts/hydronic-engine.js"></script>
+<script src="/scripts/util.js"></script>
 <script>
     // Hydronic Loop Builder — the page owns all DOM, drag/pipe interaction, the
     // 10 Hz tick loop, the inspector, and the flow visualization. The physics
@@ -567,7 +568,7 @@ keywords: hydronic loop pump coil valve cv balancing delta-t static head primary
         let compSeq = 0, pipeSeq = 0;
         let maximized = null;           // null | 'n' | 'e' — which pane is maximized
 
-        const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+        const clamp = Util.clamp;
 
         // ── views: north (width × height) + east (depth × height) ──
         // axis = which pos axis maps to screen-horizontal. hOff = a horizontal

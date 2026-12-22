@@ -466,6 +466,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
 
 {% block scripts %}
 <script src="/scripts/wiring-engine.js"></script>
+<script src="/scripts/util.js"></script>
 <script>
     // ─────────────────────────────────────────────────────────────────
     // Controller Wiring Simulator
@@ -480,6 +481,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
     // ─────────────────────────────────────────────────────────────────
     (function () {
         'use strict';
+        const clamp = Util.clamp;
 
         const W = window.Wiring;
         const reduceMotion = window.matchMedia &&
@@ -1128,7 +1130,6 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
 
         // ── page wiring ─────────────────────────────────────────────
         function cssEsc(s) { return window.CSS && CSS.escape ? CSS.escape(s) : s; }
-        function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
 
         buildController();
 
