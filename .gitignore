@@ -25,7 +25,13 @@ Thumbs.db
 !.claude/workflows/
 
 # Node / npm
-node_modules/
+# No trailing slash: a worktree links the primary checkout's
+# node_modules, and a link is not a directory.
+node_modules
+
+# The throwaway Playwright config a local run writes for a free port
+# (see .claude/workflows/quiz-bank-growth.js).
+playwright.local.config.js
 npm-debug.log*
 
 # Local secrets — wrangler dev --local convention (.dev.vars) and any

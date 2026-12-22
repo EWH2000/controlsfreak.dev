@@ -64,7 +64,7 @@ keywords: oa oat percent outdoor air free cooling changeover mixed air damper
                     <h2 class="ps-section-label">Output</h2>
                     <div class="status-pill" id="er-db-feas">Enter values to see feasibility.</div>
                     <div class="ps-row primary">
-                        <span class="ps-label">Required outdoor air</span>
+                        <span class="ps-label">Required outdoor air (% by volume)</span>
                         <span class="ps-value muted" id="er-db-pct">—</span>
                     </div>
                     <div class="btn-row">
@@ -171,7 +171,7 @@ keywords: oa oat percent outdoor air free cooling changeover mixed air damper
                     <h2 class="ps-section-label">Output</h2>
                     <div class="status-pill" id="er-h-feas">Enter values to see feasibility.</div>
                     <div class="ps-row primary">
-                        <span class="ps-label">Required outdoor air</span>
+                        <span class="ps-label">Required outdoor air (% by volume)</span>
                         <span class="ps-value muted" id="er-h-pct">—</span>
                     </div>
                     <div class="btn-row">
@@ -208,7 +208,7 @@ keywords: oa oat percent outdoor air free cooling changeover mixed air damper
                         negative number — OA is hotter than RA, so even on
                         <button type="button" data-gloss="dry-bulb">dry-bulb</button> alone the <button type="button" data-gloss="economizer">economizer</button> can't help. Minimum-OA
                         position.</li>
-                    <li>The mixed-state readouts show what the coil would see
+                    <li>The mixed-state readouts show the hand formula&rsquo;s blend
                         at the calc's %OA — useful when the answer lands
                         between 0 and 100.</li>
                     <li>The <button type="button" data-gloss="enthalpy">enthalpy</button> comparison is the real reason a high-end
@@ -228,6 +228,19 @@ keywords: oa oat percent outdoor air free cooling changeover mixed air damper
         </div>
 
         <section class="tool-body-row">
+            <p class="ref-note">
+                The %OA is the hand formula, read as a share of the airflow by
+                volume — the damper or CFM share — and the formula treats both
+                streams as equally dense. Outdoor air colder than the return is
+                usually the denser stream; then, as a rule, the share by volume
+                that lands the setpoint is lower than this figure, and a damper
+                set to the figure mixes colder than the setpoint. The enthalpy
+                tab&rsquo;s mixed-air read-outs are the same hand blend, not the
+                exact mix. The
+                <a href="/education/coil-freeze-protection.html#mass-basis">Coil
+                Freeze Protection lesson</a> works out how far the hand math
+                leans on a cold morning.
+            </p>
             <p class="ref-note">
                 <strong>A %OA answer is a setpoint theory, not a safe
                 command.</strong> Use it to check whether a sequence&rsquo;s
@@ -273,7 +286,7 @@ keywords: oa oat percent outdoor air free cooling changeover mixed air damper
 <script>
     // switchTab(name, btn) and copyReadouts(btn, sep, ...ids) come from
     // /scripts/ui.js — see that file for documentation.
-    // Psychro.solveState / buildState + flat ASHRAE primitives come from
+    // Psychro.solveState / mixFraction / mixAir and P_STD come from
     // /scripts/psychro-engine.js. P_STD = 14.696 psia (sea level).
     // The Define-by catalog + display→canonical conversion come from
     // /scripts/psy-widget.js.
@@ -303,6 +316,14 @@ keywords: oa oat percent outdoor air free cooling changeover mixed air damper
             el.className = 'status-pill' + (kind ? ' ' + kind : '');
         }
 
+        // The formula line both tabs print. `shown` is the figure the line
+        // ends on, or null when the headline is muted.
+        function formulaText(maD, raD, oaD, shown) {
+            return `% OA = (MA − RA) ÷ (OA − RA) × 100 ` +
+                `= (${maD} − ${raD}) ÷ (${oaD} − ${raD}) × 100` +
+                (shown === null ? '' : ` = ${shown.toFixed(1)} %`);
+        }
+
         function calcDryBulb() {
             const oa = tCanon(parseFloat(document.getElementById('er-db-oa').value));
             const ra = tCanon(parseFloat(document.getElementById('er-db-ra').value));
@@ -326,6 +347,11 @@ keywords: oa oat percent outdoor air free cooling changeover mixed air damper
                 return;
             }
 
+            // Not Psychro.mixFraction: this tab has dry-bulbs only, so there is
+            // no air state to hand the engine. The enthalpy tab, which has
+            // states, takes the same linear inverse from it. Either way the
+            // figure is read as a share of the airflow by volume, the
+            // hand-arithmetic convention the label names.
             const pct = (ma - ra) / (oa - ra) * 100;
             const within = (ma >= Math.min(oa, ra)) && (ma <= Math.max(oa, ra));
 
@@ -362,10 +388,7 @@ keywords: oa oat percent outdoor air free cooling changeover mixed air damper
             // assert that exact impossible result one line down (T-014). Show
             // the substituted operands and stop at × 100; the feasibility
             // callout carries the why.
-            formulaEl.textContent =
-                `% OA = (MA − RA) ÷ (OA − RA) × 100 ` +
-                `= (${maD} − ${raD}) ÷ (${oaD} − ${raD}) × 100` +
-                (within ? ` = ${pctShown.toFixed(1)} %` : '');
+            formulaEl.textContent = formulaText(maD, raD, oaD, within ? pctShown : null);
 
             // Three feasibility regimes (within computed above).
             if (within) {
@@ -457,7 +480,7 @@ keywords: oa oat percent outdoor air free cooling changeover mixed air damper
             const ra = raR.state;
             const maTarget = U.toCanonical.temp(maD);
 
-            // Always surface OA / RA enthalpies — independent of MA feasibility.
+            // For a finite target, show OA / RA enthalpies even when the mix is infeasible.
             setLive('er-h-oa-h', dispH(oa.h) + ' ' + hU());
             setLive('er-h-ra-h', dispH(ra.h) + ' ' + hU());
 
@@ -488,11 +511,22 @@ keywords: oa oat percent outdoor air free cooling changeover mixed air damper
                 pctEl.textContent = '—';
                 formulaEl.textContent = 'OA and RA have identical dry-bulb — no unique %OA.';
                 setFeas(feasEl, 'OA and RA dry-bulbs are identical; mix temperature is fixed.', 'warn');
+                // No unique share means no mixed state to show: clear the
+                // one an earlier input left on screen.
+                for (const id of ['er-h-ma-db', 'er-h-ma-wb', 'er-h-ma-w', 'er-h-ma-rh', 'er-h-ma-h']) {
+                    const el = document.getElementById(id);
+                    el.className = 'ps-value muted';
+                    el.textContent = '—';
+                }
                 return;
             }
 
-            const pct = (maTarget - ra.tdb) / (oa.tdb - ra.tdb) * 100;
-            const within = (maTarget >= Math.min(oa.tdb, ra.tdb)) && (maTarget <= Math.max(oa.tdb, ra.tdb));
+            const inverse = Psychro.mixFraction({
+                oa, ra, targetTdb: maTarget, basis: 'volume', recovery: 'linear', P: P_STD,
+            });
+            if (!inverse.ok) { clearEnthalpyOutputs('Enter values to see feasibility.'); return; }
+            const pct = inverse.fraction * 100;
+            const within = inverse.within;
 
             // Headline %OA only when the mix is physically in range (0–100 %);
             // otherwise mute to — and let the feasibility callout carry the why
@@ -509,10 +543,7 @@ keywords: oa oat percent outdoor air free cooling changeover mixed air damper
             const maDD = U.display.temp(maTarget).toFixed(1);
             // See the dry-bulb tab: suppress the trailing result out of range
             // so the formula can't contradict the muted headline (T-014).
-            formulaEl.textContent =
-                `% OA = (MA − RA) ÷ (OA − RA) × 100 ` +
-                `= (${maDD} − ${raD}) ÷ (${oaD} − ${raD}) × 100` +
-                (within ? ` = ${pct.toFixed(1)} %` : '');
+            formulaEl.textContent = formulaText(maDD, raD, oaD, within ? pct : null);
 
             // Feasibility — same regimes as the dry-bulb tab (within above).
             if (within) {
@@ -531,12 +562,15 @@ keywords: oa oat percent outdoor air free cooling changeover mixed air damper
 
             // Resulting mixed state — clamp ratio to [0, 1] before building so
             // negative-pct or above-100 cases don't render a physically
-            // impossible MA state. Show the clamped result + a note in the
-            // formula line.
+            // impossible MA state: out of range, the read-outs show the
+            // nearer stream's own state. The rebuild is the engine's linear
+            // form, which comes out the same on either basis.
             const ratio = Math.max(0, Math.min(1, pct / 100));
-            const maW    = ratio * oa.W   + (1 - ratio) * ra.W;
-            const maTdb  = ratio * oa.tdb + (1 - ratio) * ra.tdb;
-            const maState = Psychro.buildState(maTdb, maW, P_STD);
+            const mix = Psychro.mixAir({
+                streams: [{ state: oa, share: ratio }, { state: ra, share: 1 - ratio }],
+                basis: 'volume', P: P_STD,
+            });
+            const maState = mix.ok ? mix.linear.state : null;
             if (!maState || !isFinite(maState.h)) {
                 clearEnthalpyOutputs('Mixed state out of range — check inputs.');
                 return;
