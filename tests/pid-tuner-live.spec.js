@@ -407,28 +407,25 @@ test('Step from rest: closed, summarised, and still the live three figures', asy
         await expect(page.locator(id)).toBeVisible();
     }
 
-    // A response still hunting when the read's run ends reads ">>" and no
-    // error: fan + Too Hot is inside the band only for its last three
-    // samples (simulatePid's own figure is 79.73 s of an 80 s window) and is
-    // outside it in the run's last window. The words are not red on the
-    // error tile; the summary's visible line is hidden from a screen reader,
-    // and its twin says the signs and N/A in words.
+    // A response the rule marks reads "never" and no error. The words
+    // are not red on the error tile. The summary's visible line is hidden
+    // from a screen reader, and its twin says the signs and N/A in words.
     await page.selectOption('#pid-proc', 'fast');
     await page.click('#pid-preset-hot');
-    await expect(page.locator('#pid-settle')).toHaveText('>> 80 s');
+    await expect(page.locator('#pid-settle')).toHaveText('never');
     await expect(page.locator('#pid-settle')).toHaveClass(/warn/);
     await expect(page.locator('#pid-over')).toHaveText('7.3%');
     await expect(page.locator('#pid-err')).toHaveText('N/A');
     await expect(page.locator('#pid-err')).not.toHaveClass(/warn/);
-    await expect(page.locator('#pid-step-state')).toHaveText('overshoot 7.3% · settling >> 80 s · error N/A');
+    await expect(page.locator('#pid-step-state')).toHaveText('overshoot 7.3% · settling never · error N/A');
     await expect(page.locator('#pid-step-state')).toHaveAttribute('aria-hidden', 'true');
     await expect(page.locator('#pid-step-said'))
-        .toHaveText('overshoot 7.3%, settling time much more than 80 s, steady-state error not applicable');
+        .toHaveText('overshoot 7.3%, settling time never, steady-state error not applicable');
     await expect(page.locator('#pid-step-said')).toHaveClass('sr-only');
     // The live region says the same, once the tuning has been at rest for
     // a beat.
     await expect(page.locator('#pid-sr-status'))
-        .toHaveText('Step from rest. Overshoot 7.3%, settling time much more than 80 s, steady-state error not applicable.');
+        .toHaveText('Step from rest. Overshoot 7.3%, settling time never, steady-state error not applicable.');
     // A response that settles late in the window and stays settled keeps
     // its time: the 2-way valve at Gain 5, Reset 0.5 enters the band at
     // 7:16 of its 8 minutes and does not leave it. It moves by more than a
@@ -448,6 +445,13 @@ test('Step from rest: closed, summarised, and still the live three figures', asy
     await expect(page.locator('#pid-err')).toHaveText('≈ 0 °C');
     await expect(page.locator('#pid-step-state')).toHaveText(await composed());
     await expect(page.locator('#pid-step-said')).toHaveText(/, steady-state error about 0 °C$/);
+    // A response the rule cannot mark, still outside the band at the end
+    // of the run, reads ">>"; the twin says the sign in words.
+    await page.locator('#pid-kc').evaluate((el) => { el.value = '16.1'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.locator('#pid-ki').evaluate((el) => { el.value = '12.4'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await page.locator('#pid-kd').evaluate((el) => { el.value = '0.09'; el.dispatchEvent(new Event('input', { bubbles: true })); });
+    await expect(page.locator('#pid-settle')).toHaveText('>> 8 min');
+    await expect(page.locator('#pid-step-said')).toHaveText(/, settling time much more than 8 min, steady-state error not applicable$/);
     expect(errors).toEqual([]);
 });
 

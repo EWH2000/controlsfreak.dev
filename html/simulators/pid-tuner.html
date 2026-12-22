@@ -758,10 +758,12 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                         reset waits while it is there. A word or a sign in place of a figure describes
                         this tuning; it is not a fault in the simulator. Settling Time shows a time only
                         if the process then stays inside the ±2% band for ten more windows as long as the
-                        one these figures are measured over. Failing that, it reads “never” with Gain or
-                        Reset at 0, where the loop can only come to rest short of setpoint; “&gt;” (more
-                        than the window) if the process is inside the band through the last of those ten
-                        windows; and “&gt;&gt;” (much more than it, if it settles at all) if it is not.
+                        one these figures are measured over. Failing that, it reads “never” in two
+                        cases: with Gain or Reset at 0, where the loop can only come to rest short of
+                        setpoint, and where the step can be shown never to stay inside the band,
+                        however long it runs. Otherwise it reads “&gt;” (more than the window) if the
+                        process is inside the band through the last of those ten windows, and “&gt;&gt;”
+                        (much more than it, if it settles at all) if it is not.
                         Steady-State Error shows the error at the end of that run only where, over
                         those ten windows, the process moves by no more than a quarter of the band and
                         gets no further from setpoint in the last of them than in the first; otherwise

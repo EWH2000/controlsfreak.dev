@@ -107,6 +107,162 @@ function pidPresets(key) {
     return out;
 }
 
+// True when an exact cycle of the step from rest includes a sample
+// outside the band. False for an in-band cycle or an inconclusive search.
+// The limit is a cost dial: both pages run pidStepRead on every move of a
+// tuning slider, and it asks here wherever a step would otherwise read
+// 'much' and the PI proof has not marked it first. A smaller limit can only
+// answer false where a larger one answers true.
+function pidNeverByCycle(proc, Kc, rep, rate, probe) {
+    const limit = 49152;
+    const { win, tau, dead, sp, bias, range, kproc } = proc;
+    const dt = win / 600;
+    const delay = Math.max(0, Math.round(dead / dt));
+    if (delay < 1 || !Number.isFinite(bias)) return false;
+    const band = 0.02 * Math.abs(sp - bias);
+    const q = new Float64Array(delay);
+    const saved = new Float64Array(delay);
+    let head = 0, pv = bias, prev = bias, iOut = 0;
+    let start = 0, x = pv, y = prev, z = iOut, lastOut = Math.abs(pv - sp) > band ? 0 : -1;
+    for (let n = 1; n <= limit; n++) {
+        const e = (sp - pv) / range * 100;
+        const P = Kc * e;
+        const D = -Kc * (rate * 60) * (pv - prev) / dt / range * 100;
+        const u = Math.max(0, Math.min(100, P + iOut + D));
+        const intoRail = (u >= 100 && e > 0) || (u <= 0 && e < 0);
+        const braking = D * e < 0 && Math.abs(D) > 2;
+        if (!intoRail && !braking) iOut += Kc * (rep / 60) * e * dt;
+        const uEff = q[head];
+        q[head] = u;
+        if (++head === delay) head = 0;
+        prev = pv;
+        pv = pv + dt * (-(pv - bias) + kproc * (uEff - 0)) / tau;
+        if (typeof probe === 'function') probe(n, pv, u);
+        if (!Number.isFinite(pv)) return false;
+        if (Math.abs(pv - sp) > band) lastOut = n;
+        if (Object.is(pv, x) && Object.is(prev, y) && Object.is(iOut, z)) {
+            let j = 0;
+            while (j < delay && Object.is(q[(head + j) % delay], saved[j])) j++;
+            if (j === delay) return lastOut >= start;
+        }
+        if ((n & (n - 1)) === 0) {
+            start = n;
+            x = pv;
+            y = prev;
+            z = iOut;
+            for (let j = 0; j < delay; j++) saved[j] = q[(head + j) % delay];
+        }
+    }
+    return false;
+}
+
+// These are the rows the argument was checked on, not a second source
+// for PID_PROC. A row that differs gets no proof.
+const PID_PROOF_ROWS = Object.freeze([
+    Object.freeze({ tau: 8,   dead: 1,  win: 80,   sp: 1.5, bias: 0,  range: 5,  kproc: 1.6 * 1.5 / 100 }),
+    Object.freeze({ tau: 45,  dead: 6,  win: 480,  sp: 70,  bias: 55, range: 50, kproc: 1.6 * 15  / 100 }),
+    Object.freeze({ tau: 240, dead: 30, win: 2400, sp: 72,  bias: 65, range: 20, kproc: 1.6 * 7   / 100 }),
+    Object.freeze({ tau: 40,  dead: 20, win: 600,  sp: 70,  bias: 55, range: 50, kproc: 1.6 * 15  / 100 }),
+]);
+
+// True when the PI proof rules out staying inside the band from some
+// sample on. False when the proof does not apply or is inconclusive.
+function pidNeverByProof(proc, Kc, rep) {
+    if (!PID_PROOF_ROWS.some(row => Object.keys(row).every(field => row[field] === proc[field]))) return false;
+    const p = proc;
+    const dt = p.win / 600, d = Math.round(p.dead / dt);
+    const b = dt / p.tau, a = 1 - b;
+    const g = Kc * p.kproc * 100 / p.range, h = g * (rep / 60) * dt;
+    if (!(0.016 < b && b < 0.026 && 0 < g && g < 12 && 0 < h && h < 2.5
+        && h < 0.26 * g && d >= 1 && d <= 20)) return false;
+
+    // Sum the commands preceding an in-band rail hit, accounting for
+    // the same error in the proportional term and the integral update.
+    function excludesRails(b, g, h) {
+        let cost = 0;
+        for (let j = 1; j <= 16; j++) {
+            cost += Math.abs(j * h - g);
+            const change = b * ((j + 1) * (37.5 - 1.251) - 1.251 * (j * g + cost));
+            if (change > 2.51) return true;
+        }
+        return false;
+    }
+
+    // Newton iteration only proposes weights. Check every coefficient of
+    // W(next) - (x + iy) W(current) independently below.
+    function weights(a, b, g, h, d) {
+        const r = new Float64Array(d + 1);
+        const s = new Float64Array(d + 1);
+        r[0] = b;
+        function equation(x, y) {
+            const den = x * x + y * y;
+            for (let j = 1; j <= d; j++) {
+                r[j] = (r[j - 1] * x + s[j - 1] * y) / den;
+                s[j] = (s[j - 1] * x - r[j - 1] * y) / den;
+            }
+            const t = x - 1;
+            const m = (r[d] * t + s[d] * y) / (t * t + y * y);
+            const n = (s[d] * t - r[d] * y) / (t * t + y * y);
+            return [x - a + g * r[d] + h * m, y + g * s[d] + h * n, m, n];
+        }
+        let x = 1, y = 1.3 / d;
+        for (let j = 0; j < 12; j++) {
+            const [u, v] = equation(x, y);
+            const [p, q] = equation(x + 1e-7, y);
+            const l = (p - u) * 1e7, k = (q - v) * 1e7;
+            x -= (u * l + v * k) / (l * l + k * k);
+            y -= (v * l - u * k) / (l * l + k * k);
+        }
+        const [u, v, m, n] = equation(x, y);
+        const small = value => Math.abs(value) < 1e-10;
+        if (!(Math.abs(x) <= 2 && Math.abs(y) <= 2 && x * x + y * y > 1.001
+            && Math.abs(m) <= 1 && Math.abs(n) <= 1 && small(u) && small(v)
+            && small((x - 1) * m - y * n - r[d])
+            && small((x - 1) * n + y * m - s[d]))) return null;
+        for (let j = 1; j <= d; j++) {
+            if (!(Math.abs(r[j]) <= 1 && Math.abs(s[j]) <= 1
+                && small(x * r[j] - y * s[j] - r[j - 1])
+                && small(x * s[j] + y * r[j] - s[j - 1]))) return null;
+        }
+        return { r, s, m, n };
+    }
+
+    // Bound Z(next) - g X(current) after a hypothetical last rail hit.
+    // The newest command in the next queue is exactly the specified rail.
+    function excludesLast(a, b, g, d, { r, s, m, n }, rail) {
+        const sign = Math.sign(rail);
+        const C = g / a;
+        for (let j = 0; j <= 20; j++) {
+            const k = j / 20;
+            const F = (C * m + 1 - k) / n;
+            if (!(C <= 12 && Math.abs(F) <= 100
+                && Math.abs(C * a - g) < 1e-10
+                && Math.abs(k - C * m + F * n - 1) < 1e-10)) continue;
+            let bound = k * Math.abs(rail);
+            for (let i = 0; i <= d; i++) {
+                const c = sign * (C * r[i] - F * s[i]);
+                bound += i === d ? c * rail : Math.max(c * 37.5, -c * 62.5);
+            }
+            if (bound < Math.abs(rail) - 0.2) return true;
+        }
+        return false;
+    }
+
+    if (!(Kc > 0 && rep > 0 && excludesRails(b, g, h))) return false;
+    const w = weights(a, b, g, h, d);
+    if (!w) return false;
+    let initial = 1 + w.m;
+    for (let j = 1; j <= d; j++) initial += w.r[j];
+    return Math.abs(initial) > 0.01 && excludesLast(a, b, g, d, w, 37.5) && excludesLast(a, b, g, d, w, -62.5);
+}
+
+// True means samples outside the band without end. False means neither
+// argument established that result (docs/pid-never-settles.md).
+function pidNeverSettles(proc, Kc, rep, rate) {
+    return (rate === 0 && pidNeverByProof(proc, Kc, rep)) ||
+        pidNeverByCycle(proc, Kc, rep, rate);
+}
+
 // The Step-from-rest read-out both PID pages show (the page's rule): the
 // settling time in one of four forms, whether the step has come to rest,
 // and the error it rests at. One run from rest with no noise and no load
@@ -116,27 +272,32 @@ function pidPresets(key) {
 //   settle 'time'  — simulatePid's `settled`, kept: inside the ±2 % band at
 //                    every sample after the window. sec is that time in
 //                    seconds; null for every other form.
-//          'never' — Gain or Reset is 0. Without reset the loop can only
-//                    come to rest short of setpoint, by step ÷ (1 + gain ×
-//                    process gain), outside the band at every gain the
-//                    slider reaches; it may instead keep swinging (the
-//                    reheat coil does), and no position searched settles.
-//                    At Gain 0 the output never moves.
+//          'never' — one of two things. Gain or Reset is 0: without
+//                    reset the loop can only come to rest short of
+//                    setpoint, by step ÷ (1 + gain × process gain),
+//                    outside the band at every gain the slider reaches;
+//                    it may instead keep swinging (the reheat coil
+//                    does), and no position searched settles. At Gain 0
+//                    the output never moves. Or the read would be
+//                    'much' and pidNeverSettles returns true: the step
+//                    has samples outside the band without end
+//                    (docs/pid-never-settles.md).
 //          'later' — back inside the band before the run's last window
 //                    begins, and inside to the run's end.
-//          'much'  — otherwise: outside the band when the run's last window
-//                    begins, or in it.
+//          'much'  — otherwise: outside the band when the run's last
+//                    window begins, or in it, and pidNeverSettles
+//                    cannot say.
 //   atRest — PV moves by no more than a quarter of the band from the end of
 //            simulatePid's window to the end of the run, and gets no
 //            further from setpoint in the run's last window than in the
 //            first window after simulatePid's.
 //   err    — SP − PV at the end of the run, the error the step rests at
 //            when atRest.
-// This reads only what it runs. With Rate above zero a swing inside the
-// band through the run can grow afterwards: a 'time' or a 'later' can leave
-// the band after it, and a step read atRest can go on to swing inside the
-// band. A 'much' may never settle. The engine spec pins a tuning on each
-// side of these edges.
+// Apart from a 'never' from pidNeverSettles, this reads only what it runs.
+// With Rate above zero a swing inside the band through the run can grow
+// afterwards: a 'time' or a 'later' can leave the band after it, and a step
+// read atRest can go on to swing inside the band. A 'much' may never settle.
+// The engine spec pins a tuning on each side of these edges.
 function pidStepRead(sim, proc, Kc, rep, rate) {
     const L = createPidLoop(proc);
     L.Kc = Kc; L.rep = rep; L.rate = rate;
@@ -156,7 +317,7 @@ function pidStepRead(sim, proc, Kc, rep, rate) {
     if (sim.settled !== null && lastOut <= W) settle = 'time';
     else if (Kc === 0 || rep === 0) settle = 'never';
     else if (lastOut < 10 * W) settle = 'later';
-    else settle = 'much';
+    else settle = pidNeverSettles(proc, Kc, rep, rate) ? 'never' : 'much';
     return {
         settle,
         sec: settle === 'time' ? sim.settled : null,
