@@ -31,7 +31,11 @@
 // `parseFloat(tidy(n, dp))`.
 // It also flags a `const`/`let`/`var clamp =` that is not
 // `Util.clamp;` and a `function clamp`, except in the files its
-// ALLOWED_CLAMP list names, each with a reason.
+// ALLOWED_CLAMP list names, each with a reason. And it flags a
+// function or a `const`/`let`/`var` named F2C, C2F, f2c or c2f that
+// neither is `Util.f2c;` / `Util.c2f;` nor calls one of them before
+// the first semicolon after the name, except in the files its
+// ALLOWED_F2C list names.
 // ──────────────────────────────────────────────────────────────────────
 
 (function () {
