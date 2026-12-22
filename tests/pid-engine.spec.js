@@ -1022,9 +1022,9 @@ test('the step read-out pins: the settling and error words at named positions, i
     }
 });
 
-// Apart from a 'never' from pidNeverSettles, the read sees only its own
-// run, as its comment says. For each form, a tuning on either side of what
-// the comment says a longer run can show.
+// Apart from a 'never', the read sees only its own run, as its comment
+// says. For each form, a tuning on either side of what the comment says a
+// longer run can show.
 test('the step read-out\'s bounds: a longer run on either side of each form', () => {
     test.setTimeout(120_000);
     const REF = 200;                              // windows in each reference run

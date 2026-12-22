@@ -293,7 +293,7 @@ function pidNeverSettles(proc, Kc, rep, rate) {
 //            first window after simulatePid's.
 //   err    — SP − PV at the end of the run, the error the step rests at
 //            when atRest.
-// Apart from a 'never' from pidNeverSettles, this reads only what it runs.
+// Apart from a 'never', this reads only what it runs.
 // With Rate above zero a swing inside the band through the run can grow
 // afterwards: a 'time' or a 'later' can leave the band after it, and a step
 // read atRest can go on to swing inside the band. A 'much' may never settle.
