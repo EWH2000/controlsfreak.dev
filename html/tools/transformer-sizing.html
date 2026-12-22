@@ -193,6 +193,7 @@ faqs:
 
 {% block scripts %}
 <script src="/scripts/ui.js"></script>
+<script src="/scripts/util.js"></script>
 <script>
     // copyReadouts(btn, sep, ...ids) comes from /scripts/ui.js. VA, volts,
     // and amps are unit-system-agnostic, so this tool doesn't touch the
@@ -207,7 +208,7 @@ faqs:
         // AHJ wins over the suggestion where they differ.
         const FUSE_LADDER = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 7, 8, 10];
 
-        const tidy = (n, dp) => parseFloat(n.toFixed(dp)).toString();
+        const tidy = Util.tidy;
 
         const sizeEl    = document.getElementById('xf-size');
         const customRowEl = document.getElementById('xf-row-custom');

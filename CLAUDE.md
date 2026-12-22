@@ -1112,6 +1112,15 @@ section headers).
   scoped to the clicked button's nearest `.tool-card`, so multiple
   tabbed tools on a page don't clear each other. See
   `tools/signal-scaling.html` for canonical wiring.
+- **Shared number helpers:** `tidy(n, dp)` and `snap(n, dp)` (n
+  rounded to dp decimals, as a string or as a number) and
+  `clamp(x, lo, hi)` live in `/scripts/util.js` as `Util.tidy`,
+  `Util.snap` and `Util.clamp`. A page loads the script in
+  `{% block scripts %}` before its inline `<script>` and takes a
+  helper by name (`const tidy = Util.tidy;`). `tests/util.spec.js`
+  fails on a page-local `tidy`, on the old `snap` body, and on a page
+  that uses `Util.` without that script tag before it; it does not
+  look for copies of `clamp`.
 - **UI vocabulary:** **AI / AO** = analog input/output. Don't use
   "EU" — ambiguous; say "Eng. Units" / "Engineering Value" instead.
 

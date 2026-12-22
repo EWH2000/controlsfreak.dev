@@ -275,6 +275,7 @@ keywords: cfm delta t sensible latent total heat grains enthalpy btuh mbh tons 1
 
 {% block scripts %}
 <script src="/scripts/ui.js"></script>
+<script src="/scripts/util.js"></script>
 <script>
     // switchTab(name, btn) and copyReadouts(btn, sep, ...ids) come from
     // /scripts/ui.js.
@@ -300,7 +301,7 @@ keywords: cfm delta t sensible latent total heat grains enthalpy btuh mbh tons 1
         const KW_PER_TON = 3.517;   // 1 ton refrigeration = 12 MBH = 3.517 kW
 
         // Trim trailing zeros so 43.20 reads 43.2 but 43.21 stays put.
-        const tidy = (n, dp) => parseFloat(n.toFixed(dp)).toString();
+        const tidy = Util.tidy;
 
         // One entry per tab; calc(m) reads everything it needs from here
         // so the three solves share a single code path.

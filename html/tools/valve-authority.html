@@ -197,6 +197,7 @@ faqs:
 {% endblock %}
 
 {% block scripts %}
+<script src="/scripts/util.js"></script>
 <script>
     // Valve authority β = ΔP_valve,open / (ΔP_valve,open + ΔP_rest), plus the
     // installed characteristic it produces. This tool is dimensionless (β is
@@ -241,7 +242,7 @@ faqs:
         document.getElementById('va-inherent-path').setAttribute('points', curve(inherent));
 
         // Trim trailing zeros so 7.00 reads 7 but 7.01 stays put.
-        const tidy = (n, dp) => parseFloat(n.toFixed(dp)).toString();
+        const tidy = Util.tidy;
 
         function setVerdict(text, kind) {
             verdictEl.textContent = text;

@@ -248,6 +248,7 @@ faqs:
 
 {% block scripts %}
 <script src="/scripts/ui.js"></script>
+<script src="/scripts/util.js"></script>
 <script>
     // switchTab(name, btn) and copyReadouts(btn, sep, ...ids) come from
     // /scripts/ui.js. Affinity laws are pure ratios, so the tool is
@@ -257,7 +258,7 @@ faqs:
     (function () {
         'use strict';
 
-        const tidy = (n, dp) => parseFloat(n.toFixed(dp)).toString();
+        const tidy = Util.tidy;
 
         // Build a calc for one tab from its id prefix + the ratio's label.
         function makeCalc(prefix, ratioLabel) {

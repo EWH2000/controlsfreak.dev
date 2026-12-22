@@ -1262,6 +1262,8 @@ from now will still run it.
   - `units.js` + `ui.js` — the site-wide US/metric display toggle
     (`data-us`/`data-metric` spans + `Units.display` helpers) and
     the small shared UI helpers (tab switching, copy buttons).
+  - `util.js` — small pure number helpers (`window.Util`): `tidy`,
+    `snap`, `clamp`; tool pages take `tidy` / `snap` from it.
   - `thermistor-data.js` / `refrigerant-data.js` — sensor R/T curves
     and refrigerant P-T saturation tables, the data files behind the
     Thermistor Calculator and Refrigerant P-T tools (the voltage-drop

@@ -219,6 +219,7 @@ faqs:
 
 {% block scripts %}
 <script src="/scripts/ui.js"></script>
+<script src="/scripts/util.js"></script>
 <script>
     // switchTab(name, btn) and copyReadouts(btn, sep, ...ids) come from
     // /scripts/ui.js. This tool is US-native (Cv, GPM, psi) — Cv is
@@ -230,7 +231,7 @@ faqs:
         const KV_PER_CV = 0.865;   // Kv [m³/h·bar^-½] ≈ 0.865 · Cv
 
         // Trim trailing zeros so 11.00 reads 11 but 11.01 stays put.
-        const tidy = (n, dp) => parseFloat(n.toFixed(dp)).toString();
+        const tidy = Util.tidy;
 
         // ── Cv / flow / ΔP solver ─────────────────────────────────────
         const solveEl   = document.getElementById('cv-solve');
