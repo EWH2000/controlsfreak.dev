@@ -4705,3 +4705,18 @@ saw these and changed none of them.
   its closing section. The last reader found that acceptable.
 
 Open, each LOW.
+
+### 120. The BACnet guide's intro says "Jump to the tools" and gives nothing to jump with *(flagged 2026-12-22 by Codex's outside read of the site; LOW)*
+
+`html/bacnet/index.html`, the intro paragraph: "Already have a device on
+the bench? Jump to the tools: paste the number a controller reported and
+get its meaning, or check the addressing of a whole device list." The
+words read as a link and are plain text. Codex's review (rulings section
+82) reported them as a link that does not work; nothing is broken. By
+its measurement, not re-measured, the first tool card starts about 1,375
+px down the page at a 1366 px window. A fix is either an in-page link to
+the tools or wording that does not promise a jump. It is a sentence a
+visitor reads, so it is not a Codex task, and its fix gets a fresh
+reader.
+
+Open, LOW.

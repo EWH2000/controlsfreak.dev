@@ -1500,11 +1500,20 @@ under *Git conventions*). Stage specific file lists, not
     board (`docs/board.md`, *Local preview & tests*), never as a review
     queue; a question for him is a *Your turn* line there, three at
     most, and never holds a merge.
-- **Log caught issues.** Code-quality issues noticed in passing —
-  *even if unrelated to the current task* — get appended to
-  `codebase-issues.md` under *Open*. Don't silently fix inline
-  (scope creep) or drop on the floor; mention the appended entry
-  to the user.
+- **Fix a caught issue when it is found; log only what has to wait**
+  (owner ruling 2026-12-22, rulings §82; before it, a caught issue was
+  logged for a later clean-up wave unless it was urgent). A code-quality
+  issue noticed in passing, *even if unrelated to the current task*, is
+  not folded silently into the task in hand (scope creep) and not
+  dropped. Where its fix is exact and changes nothing a visitor reads,
+  it goes to Codex at once on a written brief, or the orchestrator makes
+  it where that is a line or so; the run's maintenance fixes land
+  together in one pull request. It is appended to `codebase-issues.md`
+  (or `content-audit.md` for wording) under *Open* only when it cannot
+  be fixed in the run: it needs a decision that is the owner's, a field
+  fact or visible wording; it is a look item left for the redesign; or
+  it sits in a file a live lane is changing. Either way, tell the user
+  what was found and where it went.
 - **Sweep on convention shifts.** When a convention changes (new
   CLAUDE.md bullet, new shared rule in `styles.css`, new `:root`
   token, renamed id pattern, frontmatter-shape adjustment, new
@@ -1574,6 +1583,17 @@ under *Git conventions*). Stage specific file lists, not
   (the page's output recorded before and after), and for a look at the
   sentences its change makes untrue. Read its report, never its exit
   code: a run can exit 0 when the task failed.
+
+  What it is given (owner, 2026-12-21 and 2026-12-22, rulings §80, §82):
+  the parked refactors, one at a time; a fast, exact fix that is bigger
+  than a line; and code-maintenance issues as they are found (*Fix a
+  caught issue when it is found*, above). Two limits are the
+  orchestrator's, agreed by the owner: its maintenance fixes land
+  together, one pull request per run, and it stays out of files a live
+  lane is changing. One is the owner's own, for the redesign: Codex
+  makes no design choice there; the orchestrator's agents design, and
+  Codex reviews and may "clean up style code as long as it doesn't make
+  design choices of it's own".
 
 CI on every PR runs `npm test` (`.github/workflows/test.yml`);
 Cloudflare Workers Build deploys `_site/` ~60s after merge. A separate

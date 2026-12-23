@@ -7199,3 +7199,111 @@ What is still open in the ledgers waits for a new look, by his pick of
 2026-12-20, or stays deferred or logged for the reasons its entry gives;
 the reviewers' notes from this run are codebase-issues #418. His board
 holds no question. What comes next is his to choose.
+
+## 82. What comes next, Codex's outside read of the site, and maintenance fixed when it is found *(2026-12-22)*
+
+**What comes next.** Section 81 left the next piece of work to him. He
+chose it the same day: "So I really want to move to a redesign next."
+One sentence is left out here. The message goes on: "If there's any
+redesign scouting or review to do that would be perfect." The message's
+last sentence is left out too. Until he opens that work, scouting and
+review are all that was asked for. The assistant measured where the
+site's look lives in its code and whether a left navigation tree fits
+beside the page, took a set of before-pictures and had an agent gather
+reference sites. That is working material on his hub and in the
+assistant's notes. None of it is in the repository, and no page changed.
+
+**Who designs.** His word, soon after: "By the way, research has told me
+you outperform Codex for graphical design work and it's not close. So
+when we get into it I'll expect your agents to handle the actual design.
+Codex can be great review of it and help build any supporting code that
+doesn't dictate the visual look, meaning it could clean up style code as
+long as it doesn't make design choices of it's own. Make sense?" The
+assistant's reading: in the redesign the assistant's own agents design;
+Codex reviews, or builds supporting code whose look is already decided;
+and a brief to Codex never carries his design direction.
+
+**An outside read of the site (Codex's ninth task; research, nothing
+merged).** The idea was his: "You know what, just for the different
+perspective, maybe send out a codex agent focused on site experience."
+The first half of the next sentence is left out here. The message goes
+on: "a completely new perspective may provide some great bits of info
+for us. I know the site is large, so I know figuring out the right brief
+so it can do a site review without getting bogged down for hours in page
+content nitpicks. Thoughts? If you really like the idea too go ahead and
+spin it up."
+
+The brief was the assistant's. It gave a fixed route of nine visitor
+tasks on about fifteen pages, at a 1366 px laptop window and a 390 px
+phone. It ruled out judging whether a technical statement is right,
+judging wording, and reviewing code. It capped the report at fifteen
+findings, each marked as seen in a screenshot, measured, or read in
+code, and it said nothing of where the redesign is heading. Codex ran on
+its default model at high effort and reported in about nine minutes.
+
+What it reported, in its own order of harm: a lesson's first two screens
+do not show how long the lesson is, what comes next, or that a quiz
+exists; on a phone a calculator's answer sits below the first screen
+while its inputs are edited; on a laptop a quiz's Submit button starts
+below the screen and Next question is cut by its bottom edge; keyboard
+focus inside the Tools menu shows as one line between two rows; a
+lesson's lines run long; finding a lesson by category means guessing the
+category; related links on a phone are much smaller than the menu's
+rows; the phone's first screen favours a visitor who already knows a
+tool's name; on the DDC Workbench a setpoint in the status strip looks
+editable and is not; and the BACnet guide's intro says "Jump to the
+tools" without a link. What it would keep exactly as it is: the search
+palette, calculators that open filled in with a live answer, and the
+quiz feedback.
+
+How it was checked: research is checked only where it is used (section
+80). The assistant checked two findings. The focus mark is confirmed
+from Codex's own screenshot and is logged as codebase-issues #419. "Jump
+to the tools" was reported as a link that does not work; it is plain
+text in `html/bacnet/index.html`, so nothing is broken, and the
+invitation without a link is logged as content-audit #120. The other
+figures are Codex's own and are not re-measured; they are kept as inputs
+for the redesign and are not ledger entries. Codex said it looked at its
+screenshots as pictures, and its run log shows it opening them.
+
+**Maintenance is fixed when it is found.** His two notes on Codex: "A
+couple of notes on Codex workflow based on my observations while we
+wait. It seems to be fast, so when a fast fix is needed, that's a great
+use case if you're not planning to do that already in those situations.
+Also, previously as we would encounter codebase issues we would document
+for cleanup waves unless they were urgent. Now I'd like to dispatch a
+Codex agent when we come across code maintenance issues, so we can stay
+on the forefront of new work without having a list of issues pile up.
+Thoughts?"
+
+The assistant agreed and answered with three limits. Codex takes a
+code-maintenance issue when it is found, and its fixes land together,
+one pull request per run. The reply called that his own earlier rule
+that small tasks share a pull request; it is not his. That line came
+with the assistant's proposal of 2026-12-21 for checking Codex's work,
+which he did not rule on part by part (section 80). Codex stays out of
+files a live lane is changing, which in the redesign means the
+stylesheet and the page templates. And the ledger keeps only what Codex
+cannot take: a decision that is his, a field fact, visible wording, and
+the look items left for the redesign. The assistant added that Codex
+writes fast but a fix does not land fast, since the test run and one
+blind read stand under every change; that a fix of a line or so the
+assistant still makes itself (his word of 2026-12-21); and that a red
+`main` is still reverted first. His reply opens with a sentence left out
+here. It goes on: "But first to finish up on Codex discussion: I agree
+with your takes on these. I figured you'd refine them once I gave
+direction so perfectly. Reword everything needed."
+
+**The rule as it now stands.** `CLAUDE.md` carries it in two places.
+*Fix a caught issue when it is found; log only what has to wait*
+replaces *Log caught issues*, and the Codex rule gains what Codex is
+given and its limits. In the same message he asked for research on how
+best to set Codex's model and effort: "no rush on that". A research
+agent was sent to read OpenAI's own documentation, and this record
+changes nothing in Codex's settings.
+
+**What this record changes.** `CLAUDE.md`, the two rules above. The
+board: its title, the Run line, one Your turn line, the Codex section's
+read, tally, a line on what Codex is given and its ninth task, and the
+assistant's calls of the day. Codebase-issues #419 and content-audit
+#120. No page, test or script changed.
