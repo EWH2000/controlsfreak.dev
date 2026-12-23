@@ -21897,3 +21897,23 @@ nothing.
   other than the two a reader tried, for the note's lean.
 
 Open, each LOW.
+
+### 419. Keyboard focus in the Tools menu's open category shows as one line between two rows *(noticed 2026-12-22 by Codex's outside read of the site; LOW; seen in a screenshot, cause not traced)*
+
+Codex's review of the site in use (rulings section 82) walked the top
+menu by keyboard at a 1366 px window in the dark theme. With the Tools
+menu open and its Signals category open, the focused row (Signal Scaling
+Calculator) carried no ring around it. The only mark was a green line
+along its top edge, which reads as an underline of the row above (PID
+Parameter Translator). The assistant confirmed that from Codex's
+screenshot. `.nav-menu-item:focus-visible` is in the shared `FOCUS
+INDICATORS` block of `styles.css`, so a rule exists; why only one edge
+shows is not traced. Not checked: the other sections' menus, the light
+theme, and the phone sheet.
+
+Left open on purpose. How focus looks in the menu is a choice about the
+look, which is not Codex's to make, and the desktop menu is expected to
+be redrawn in the redesign; the phone sheet is expected to keep this
+markup, so check it there when that work is done.
+
+Open, LOW.
