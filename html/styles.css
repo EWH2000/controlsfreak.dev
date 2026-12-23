@@ -3309,6 +3309,10 @@ p.chip-row-preamble {
     flex-direction: column;
     gap: 0.35rem;
     margin-bottom: 1.4rem;
+    /* The engine scrolls to this row itself when a later question does
+       not fit the window (quiz-engine.js, showQuestionTop), so the row
+       stops below the sticky bar. --nav-h is the bar's measured height. */
+    scroll-margin-top: calc(var(--nav-h) + 0.5rem);
 }
 /* Element-qualified, like every quiz paragraph rule below (and the prose
    utilities, p.ref-note): each quiz mounts inside .tool-card .tool-body,

@@ -841,6 +841,7 @@
         }
 
         function showQuestion() {
+            const firstOnMount = state.phase === 'idle';
             state.phase = 'asking';
             const qi = state.queue[state.cursor];
             const q = questions[qi];
@@ -945,13 +946,13 @@
             submitBtn.disabled = true;
             skipBtn.disabled = false;
 
-            // Focus management
-            if (q.type === 'numeric') {
-                setTimeout(function () { numericInput.focus(); }, 0);
-            } else {
-                const first = choicesEl.querySelector('.quiz-choice');
-                if (first) setTimeout(function () { first.focus(); }, 0);
-            }
+            // Focus management. Only the initial mount leaves the page
+            // where it opened. A restart also shows a new question.
+            const first = q.type === 'numeric' ? numericInput : choicesEl.querySelector('.quiz-choice');
+            setTimeout(function () {
+                if (first) first.focus({ preventScroll: true });
+                if (!firstOnMount) showQuestionTop();
+            }, 0);
         }
 
         function renderChoices(items) {
@@ -984,6 +985,20 @@
                 b.tabIndex = on ? 0 : -1;
             });
             submitBtn.disabled = false;
+        }
+
+        // Measured boxes are in window pixels and margins in layout pixels.
+        function margin(node, side, zoom) {
+            return (parseFloat(window.getComputedStyle(node)['scrollMargin' + side]) || 0) * zoom;
+        }
+
+        function showQuestionTop() {
+            if (typeof progress.scrollIntoView !== 'function') return;
+            const last = choicesEl.querySelector('.quiz-choice:last-child') || numericInput;
+            const top = margin(progress, 'Top', progress.currentCSSZoom || 1);
+            const bottom = window.innerHeight - margin(last, 'Bottom', last.currentCSSZoom || 1);
+            if (progress.getBoundingClientRect().top >= top && last.getBoundingClientRect().bottom <= bottom) return;
+            progress.scrollIntoView({ block: 'start' });
         }
 
         function focusChoiceByOffset(currentBtn, delta) {
