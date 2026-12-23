@@ -1006,8 +1006,9 @@
 
         // Bring the answer on screen, in one scroll. Giving the key focus
         // scrolls nothing when the pressed key already holds it (a click
-        // on Submit), so a reveal under a long question could start below
-        // the window. Three cases, and each makes one call:
+        // on Submit), so a reveal that opened low in the window could run
+        // off its bottom edge, taking the key with it. Three cases, and
+        // each makes one call:
         //   - the reveal starts above the usable part of the window, or
         //     is taller than it: the reveal goes to the top, verdict first;
         //   - the keys follow the reveal in the page and both fit: the key

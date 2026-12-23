@@ -6,16 +6,18 @@
 // key to the middle of the window, and the verdict line above it went
 // under the sticky bar or off the top of a phone. For a reader who
 // clicked Submit the key already held focus, so the call scrolled
-// nothing, and a reveal under a long question could start below the
-// window. quiz-engine.js's showReveal() now makes the one scroll
+// nothing: the reveal opened where the keys had been, and one that
+// opened low in the window could run off its bottom edge with the key
+// below it. quiz-engine.js's showReveal() now makes the one scroll
 // itself, between the scroll margins the stylesheet gives .quiz-reveal
 // and the key, which is how a page with something pinned over its edges
 // says how much each one covers.
 //
 // What is asserted, for every question a run deals, at two laptop sizes
 // and a phone size, answering by mouse and by keyboard only: after
-// Submit, the centre of the verdict line (p.quiz-reveal-status) is
-// inside the window AND the element painted at that point belongs to
+// Submit, the verdict line's mid-height (p.quiz-reveal-status) is
+// inside the window AND the element painted on that line, 40px in
+// from its left edge (or at its middle if it is narrower), belongs to
 // the reveal. The second half is what catches a verdict that is "in
 // the window" but under the sticky bar.
 //

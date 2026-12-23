@@ -5535,6 +5535,7 @@ p.ddcw-sheet-mobile-note { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
     .widget-fan-blades { transform: none !important; }
+    html { scroll-behavior: auto; }   /* the smooth scroll set on html near the top of this file */
     *, *::before, *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
