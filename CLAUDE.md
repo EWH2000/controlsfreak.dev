@@ -797,13 +797,15 @@ page disagree on the Tools, Education or Practice landing.
   browser picks a deep link's landing spot while a card is still held
   that far down, so a margin without it leaves the target under the
   bar. Don't give an element its own `scroll-margin-top` to clear the
-  nav, and don't write the rise into the keyframe as a number. The one
-  shared exception is the quiz's `.quiz-progress` row: the engine
-  scrolls to it itself (`showQuestionTop()` in `quiz-engine.js`) when
-  part of a later question is off screen, so the row carries
-  `calc(var(--nav-h) + 0.5rem)`;
+  nav, and don't write the rise into the keyframe as a number. The
+  shared exceptions are the quiz's: the engine scrolls to the
+  `.quiz-progress` row, the `.quiz-reveal` panel and the action key
+  itself (`showQuestionTop()` and `showReveal()` in `quiz-engine.js`),
+  so each carries a top margin of `calc(var(--nav-h) + 0.5rem)`.
   `tests/quiz-question-in-view.spec.js` holds a quiz opening at the
-  top of its page and each later question starting in view. A page
+  top of its page and each later question starting in view;
+  `tests/quiz-reveal-in-view.spec.js` holds the verdict on screen
+  after every answer, by mouse and by keyboard. A page
   that reserves its own room for the bar switches the margin off
   page-locally (`simulators/find-a-fault.html`).
   `tests/deep-link-offset.spec.js` holds the landing at three widths

@@ -3590,6 +3590,9 @@ p.quiz-numeric-hint {
     border-radius: 0;
     cursor: pointer;
     transition: color 0.18s, background 0.18s, border-color 0.18s;
+    /* showReveal (quiz-engine.js) brings the key in under the verdict;
+       the same margins as the reveal's keep it clear of the sticky bar. */
+    scroll-margin: calc(var(--nav-h) + 0.5rem) 0 0.5rem;
 }
 .quiz-action-primary {
     color: var(--surface);
@@ -3627,6 +3630,11 @@ p.quiz-numeric-hint {
     margin-top: 1.2rem;
     padding: 0 0 0 1rem;
     border-left: 2px solid transparent;
+    /* The engine brings the verdict on screen itself after an answer
+       (quiz-engine.js, showReveal). These margins are where that
+       scroll stops: below the sticky bar, and a little above the
+       window's bottom edge. */
+    scroll-margin: calc(var(--nav-h) + 0.5rem) 0 0.5rem;
     /* The panel exists in the DOM at all times so aria-live announces
        on content change, not on insertion. Empty state has no visible
        chrome — only the .--correct / .--incorrect modifiers paint a
