@@ -841,6 +841,7 @@
         }
 
         function showQuestion() {
+            const firstOnMount = state.phase === 'idle';
             state.phase = 'asking';
             const qi = state.queue[state.cursor];
             const q = questions[qi];
@@ -945,13 +946,16 @@
             submitBtn.disabled = true;
             skipBtn.disabled = false;
 
-            // Focus management
-            if (q.type === 'numeric') {
-                setTimeout(function () { numericInput.focus(); }, 0);
-            } else {
-                const first = choicesEl.querySelector('.quiz-choice');
-                if (first) setTimeout(function () { first.focus(); }, 0);
-            }
+            // Focus management. The focus itself never scrolls. The first
+            // question of a mount leaves the page where it opened; every
+            // later one (a restart's first question included) calls
+            // showQuestionTop(), which scrolls only when part of the
+            // question's block is off screen or under the sticky bar.
+            const first = q.type === 'numeric' ? numericInput : choicesEl.querySelector('.quiz-choice');
+            setTimeout(function () {
+                if (first) first.focus({ preventScroll: true });
+                if (!firstOnMount) showQuestionTop();
+            }, 0);
         }
 
         function renderChoices(items) {
@@ -984,6 +988,48 @@
                 b.tabIndex = on ? 0 : -1;
             });
             submitBtn.disabled = false;
+        }
+
+        // Measured boxes are in window pixels and margins in layout pixels.
+        function margin(node, side, zoom) {
+            return (parseFloat(window.getComputedStyle(node)['scrollMargin' + side]) || 0) * zoom;
+        }
+
+        function showQuestionTop() {
+            if (typeof progress.scrollIntoView !== 'function') return;
+            const last = choicesEl.querySelector('.quiz-choice:last-child') || numericInput;
+            const top = margin(progress, 'Top', progress.currentCSSZoom || 1);
+            const bottom = window.innerHeight - margin(last, 'Bottom', last.currentCSSZoom || 1);
+            if (progress.getBoundingClientRect().top >= top && last.getBoundingClientRect().bottom <= bottom) return;
+            progress.scrollIntoView({ block: 'start' });
+        }
+
+        // Bring the answer on screen, in one scroll. Giving the key focus
+        // scrolls nothing when the pressed key already holds it (a click
+        // on Submit), so a reveal that opened low in the window could run
+        // off its bottom edge, taking the key with it. Three cases, and
+        // each makes one call:
+        //   - the reveal starts above the usable part of the window, or
+        //     is taller than it: the reveal goes to the top, verdict first;
+        //   - the keys follow the reveal in the page and both fit: the key
+        //     is brought in, which brings the reveal in above it;
+        //   - otherwise the reveal is brought in whole.
+        // The usable part is what the stylesheet's scroll margins leave
+        // (on .quiz-reveal and on the key), so a page with strips pinned
+        // over its edges says there how much each one covers.
+        function showReveal() {
+            if (typeof revealEl.scrollIntoView !== 'function') return;
+            const zoom = revealEl.currentCSSZoom || 1;
+            const box = revealEl.getBoundingClientRect();
+            const top = margin(revealEl, 'Top', zoom);
+            if (box.top < top || box.height > window.innerHeight - margin(revealEl, 'Bottom', zoom) - top) {
+                revealEl.scrollIntoView({ block: 'start' });
+                return;
+            }
+            const keysFollow = window.getComputedStyle(actionsEl).position === 'static';
+            const last = keysFollow ? submitBtn : revealEl;
+            const fits = last.getBoundingClientRect().bottom - box.top <= window.innerHeight - margin(last, 'Bottom', zoom) - top;
+            (fits ? last : revealEl).scrollIntoView({ block: 'nearest' });
         }
 
         function focusChoiceByOffset(currentBtn, delta) {
@@ -1205,7 +1251,10 @@
                 : 'Next question →';
             skipBtn.disabled = true;
             // Focus the action button so screen-readers announce reveal then button.
-            setTimeout(function () { submitBtn.focus(); }, 0);
+            setTimeout(function () {
+                submitBtn.focus({ preventScroll: true });
+                showReveal();
+            }, 0);
 
             // Update progress bar to include the just-answered question.
             const completePct = ((state.cursor + 1) / state.queue.length) * 100;

@@ -345,9 +345,11 @@ const BARS_AT = {
 };
 const NO_BARS = { left: false, right: false };
 
-// Everything that can still move a snippet settles first: the mount's
-// setTimeout(0) focus (it scrolls), a font face the new text is the first
-// to use (it reflows, and changes the scroll width), and the host card's
+// Everything that can still move a snippet settles first: the engine's
+// setTimeout(0) after a question appears (it gives the first control focus
+// and, past a mount's first question, may scroll the page), a font face
+// the new text is the first to use (it reflows, and changes the scroll
+// width), and the host card's
 // fade-up (styles.css, fadeUp), which repaints every pixel under it while
 // opacity moves. Then the box is scrolled into view instantly (<html>
 // scrolls smoothly site-wide; a shot taken mid-glide would clip the wrong
