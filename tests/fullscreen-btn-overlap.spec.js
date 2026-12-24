@@ -1,7 +1,7 @@
 'use strict';
 // The fullscreen button's phone-width clearance (codebase-issues #272).
 //
-// The workbench button shares the pane line with the unit selector.
+// The workbench button shares the pane line with the tabs and selectors.
 // Check the text itself for collisions, which need not cause overflow.
 // Cards with a desktop-only button should reserve no space for it.
 
@@ -66,6 +66,8 @@ test.describe('fullscreen button clearance from the view title and unit selector
                     hdr: box(hdrEl),
                     line: box(line),
                     units: box(units),
+                    controls: ['[data-tab="unit"]', '[data-tab="wiresheet"]', '#ddcw-program']
+                        .map(selector => ({ selector, rect: box(line.querySelector(selector)) })),
                     headerPadRight: getComputedStyle(hdrEl).paddingRight,
                 };
             });
@@ -83,6 +85,12 @@ test.describe('fullscreen button clearance from the view title and unit selector
             expect(m.units.w).toBeGreaterThan(0);
             expect(m.units.h).toBeGreaterThan(0);
             expect(intersects(m.btn, m.units), 'the button clears the unit selector').toBe(false);
+
+            for (const { selector, rect } of m.controls) {
+                expect(rect.w, selector).toBeGreaterThan(0);
+                expect(rect.h, selector).toBeGreaterThan(0);
+                expect(intersects(m.btn, rect), `the button clears ${selector}`).toBe(false);
+            }
 
             for (const { text, rects } of m.labels) {
                 expect(text.length, 'the label has text').toBeGreaterThan(0);

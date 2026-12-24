@@ -793,6 +793,8 @@ test.describe('AHU workbench page: the mirror diet', () => {
     //
     // The frame caps the drawing by height. Check the space it actually
     // gets in each tree state, including when the parameter panel moves.
+    // Codebase issues #267 measured the live drawing in its two-column
+    // layout. The mockup gave the drawing the full width without the rail.
     const MIN_DRAWING = 748;
     const FOLDED_POINTS = 900;
     const OPEN_POINTS = 1038;

@@ -254,31 +254,16 @@ test('Tab enters the phone sheet and Escape closes it and restores menu focus', 
 });
 
 test('the phone sheet draws the focus ring whole, inside the sheet, on each kind of row, and readable on the Tools rows and the current page', async ({ page }) => {
-    // The sheet scrolls, so it clips whatever is drawn outside its edges, and
-    // its rows run edge to edge: a ring drawn outside a row would be cut to
-    // two hairlines. The ring sits inside the row (its outer edge on the
-    // row's), and on a row in the selection blue it takes the row's text
-    // colour. Light theme, where the plain ring on the blue was 1.40:1.
+    // The sheet clips outside rings. Selected rows use the selection text
+    // colour for the ring, including the single-link Home and Contact rows.
     await page.addInitScript(() => localStorage.setItem('cf_theme', 'light'));
     await page.setViewportSize({ width: 412, height: 883 });
-    await page.goto('/tools/signal-scaling.html');
-    const menu = page.locator('#wk-menu');
-    await menu.focus();
-    await page.keyboard.press('Enter');
-    const sheet = page.locator('#wk-sheet');
-    await expect(sheet).toBeVisible();
-    const kids = page.locator('#sh-tools');
-    if (await kids.isHidden()) await page.locator('#wk-sheet .wk-sh-fold[aria-controls="sh-tools"]').click();
-    await expect(kids).toBeVisible();
-    const targets = [
-        ['Home', '#wk-sheet .wk-sh-list > li > a.wk-sh-row[href="/"]', false],
-        ['the Tools row', '#wk-sheet .wk-sh-row.is-here > a[href="/tools/"]', true],
-        ['the Tools arrow', '#wk-sheet .wk-sh-row.is-here > .wk-sh-fold', true],
-        ['a category', '#sh-tools details > summary', false],
-        ['the page you are on', '#sh-tools a.wk-sh-page[aria-current="page"]', true],
-    ];
-    await page.keyboard.press('Tab');   // the last input is the keyboard, so a focus below shows its ring
-    for (const [name, sel, blue] of targets) {
+    const open = async url => {
+        await page.goto(url, { waitUntil: url === '/contact.html' ? 'domcontentloaded' : 'load' });
+        await page.locator('#wk-menu').press('Enter');
+        await expect(page.locator('#wk-sheet')).toBeVisible();
+    };
+    const checkRing = async (name, sel, blue) => {
         const el = page.locator(sel).first();
         await el.evaluate((node) => { node.scrollIntoView({ block: 'center' }); node.focus(); });
         const r = await el.evaluate((node) => {
@@ -288,7 +273,25 @@ test('the phone sheet draws the focus ring whole, inside the sheet, on each kind
             const sb = sh.getBoundingClientRect();
             const reach = parseFloat(cs.outlineOffset) + parseFloat(cs.outlineWidth);
             const row = node.closest('.wk-sh-row') || node;
+            // Composite the ring over the first painted surface behind it.
+            const rgb = value => value.match(/[\d.]+/g).map(Number);
+            let surface = node;
+            while (getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)') surface = surface.parentElement;
+            const bg = rgb(getComputedStyle(surface).backgroundColor);
+            const [red, green, blue, alpha = 1] = rgb(cs.outlineColor);
+            const fg = [red, green, blue].map((v, i) => v * alpha + bg[i] * (1 - alpha));
+            const luminance = channels => {
+                const [r, g, b] = channels.map(v => {
+                    const s = v / 255;
+                    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+                });
+                return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+            };
+            const a = luminance(fg), b = luminance(bg);
             return {
+                contrast: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05),
+                top: box.top - reach, bottom: box.bottom + reach,
+                clipTop: sb.top + sh.clientTop, clipBottom: sb.top + sh.clientTop + sh.clientHeight,
                 visible: node.matches(':focus-visible'),
                 style: cs.outlineStyle,
                 left: box.left - reach, right: box.right + reach,
@@ -300,7 +303,30 @@ test('the phone sheet draws the focus ring whole, inside the sheet, on each kind
         expect(r.style, `${name}'s ring`).toBe('solid');
         expect(r.left, `${name}'s ring starts inside the sheet`).toBeGreaterThanOrEqual(r.clipLeft - 0.01);
         expect(r.right, `${name}'s ring ends inside the sheet`).toBeLessThanOrEqual(r.clipRight + 0.01);
+        expect(r.top, `${name}'s ring top`).toBeGreaterThanOrEqual(r.clipTop - 0.01);
+        expect(r.bottom, `${name}'s ring bottom`).toBeLessThanOrEqual(r.clipBottom + 0.01);
         if (blue) expect(r.ring, `${name}'s ring is the blue row's text colour`).toBe(r.ink);
+        expect(r.contrast, `${name}'s ring against its background`).toBeGreaterThanOrEqual(3);
+    };
+
+    await open('/tools/signal-scaling.html');
+    const kids = page.locator('#sh-tools');
+    if (await kids.isHidden()) await page.locator('#wk-sheet .wk-sh-fold[aria-controls="sh-tools"]').click();
+    await expect(kids).toBeVisible();
+    const targets = [
+        ['Home', '#wk-sheet .wk-sh-list > li > a.wk-sh-row[href="/"]', false],
+        ['the Tools row', '#wk-sheet .wk-sh-row.is-here > a[href="/tools/"]', true],
+        ['the Tools arrow', '#wk-sheet .wk-sh-row.is-here > .wk-sh-fold', true],
+        ['a category', '#sh-tools details > summary', false],
+        ['the page you are on', '#sh-tools a.wk-sh-page[aria-current="page"]', true],
+    ];
+    await page.keyboard.press('Tab');   // the last input is the keyboard, so a focus below shows its ring
+    for (const target of targets) await checkRing(...target);
+
+    for (const url of ['/', '/contact.html']) {
+        await open(url);
+        await page.keyboard.press('Tab');
+        await checkRing(url, `#wk-sheet a.wk-sh-row.is-here[href="${url}"]`, true);
     }
 });
 
@@ -315,7 +341,7 @@ test('on Home, Contact and a landing the phone sheet and the rail mark the page 
         ['/tools/', '.wk-sh-split > a[href="/tools/"]', null],
     ]) {
         await page.setViewportSize({ width: 412, height: 883 });
-        await page.goto(url);
+        await page.goto(url, { waitUntil: url === '/contact.html' ? 'domcontentloaded' : 'load' });
         await page.click('#wk-menu');
         const sheet = page.locator('#wk-sheet');
         await expect(sheet).toBeVisible();

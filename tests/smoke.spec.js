@@ -3293,11 +3293,30 @@ test.describe('practice — modbus decoding quiz', () => {
         expect(errors, 'first-zero run should log no errors').toEqual([]);
     });
 
+    async function restartFiveQuestions(page) {
+        await page.selectOption('#quiz-modbus-decoding-count', '5');
+        const restart = page.locator('.quiz-restart-now');
+        await restart.scrollIntoViewIfNeeded();
+        await restart.evaluate(async button => {
+            await document.fonts.ready;
+            let last = '';
+            let quiet = 0;
+            while (quiet < 3) {
+                await new Promise(resolve => requestAnimationFrame(resolve));
+                const { x, y, width, height } = button.getBoundingClientRect();
+                const now = [scrollX, scrollY, x, y, width, height].join(',');
+                quiet = now === last ? quiet + 1 : 0;
+                last = now;
+            }
+        });
+        await restart.click();
+        await expect(page.locator('.quiz-progress-text')).toHaveText('Question 1 of 5');
+    }
+
     test('Skip reveals "Skipped." and the question lands in the miss-list (#124)', async ({ page }) => {
         const errors = watchErrors(page);
         await page.goto('/practice/modbus-decoding.html');
-        await page.selectOption('#quiz-modbus-decoding-count', '5');
-        await page.locator('.quiz-restart-now').click();
+        await restartFiveQuestions(page);
         // Skip Q1 → "Skipped." reveal.
         await page.locator('.quiz-action-secondary').click();
         await expect(page.locator('.quiz-reveal-status')).toHaveText('Skipped.');
@@ -3319,9 +3338,7 @@ test.describe('practice — modbus decoding quiz', () => {
         const errors = watchErrors(page);
         await page.goto('/practice/modbus-decoding.html');
         await page.selectOption('#quiz-modbus-decoding-order', 'random');
-        await page.selectOption('#quiz-modbus-decoding-count', '5');
-        await page.locator('.quiz-restart-now').click();            // applies the new order + count
-        await expect(page.locator('.quiz-progress-text')).toHaveText('Question 1 of 5');
+        await restartFiveQuestions(page);
         for (let i = 1; i <= 5; i++) {
             await page.locator('.quiz-action-secondary').click();    // Skip to advance fast
             await page.locator('.quiz-action-primary').click();

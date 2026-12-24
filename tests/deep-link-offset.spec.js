@@ -72,40 +72,47 @@ test('Focusing a control in the frame does not scroll the page', async ({ page }
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
 });
 
-for (const path of [LESSON, '/tools/signal-scaling.html']) {
-    test('Tab never leaves a focused control\'s middle under a frame strip on ' + path, async ({ page }) => {
+for (const path of [LESSON, '/tools/signal-scaling.html', '/']) {
+    test('Tab never leaves a focused control under a frame strip on ' + path, async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 720 });
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.goto(path);
         await page.evaluate(() => document.fonts.ready);
         await expect(page.locator('#wk-status')).toBeVisible();
         await expect(page.locator('main .tool-card').first()).toHaveCSS('opacity', '1');
-        await page.locator('.skip-link').press('Enter');
-        const seen = new Set();
-        const controls = page.locator('main :is(a[href], button, input, select, textarea, summary, [tabindex])');
-        const count = await controls.count();
-        for (let i = 0; i < count; i++) {
-            await page.keyboard.press('Tab');
-            const focus = await controls.evaluateAll(nodes => {
+        const regions = 'body > :is(.hero, main, .lesson-seq, footer)';
+        const seen = await page.evaluateHandle(() => new Set());
+        const top = await frameBottom(page);
+        // The skip link bypasses Home's hero. Start there on Home.
+        if (path === '/') await page.locator('#hero-jump a').first().focus();
+        else await page.locator('.skip-link').press('Enter');
+        for (let i = 0; ; i++) {
+            if (path !== '/' || i > 0) await page.keyboard.press('Tab');
+            const focus = await page.evaluate(({ seen, regions, top }) => {
                 const el = document.activeElement;
-                if (!el.closest('main')) return null;
-                // A wrapped inline link can have empty space at the
-                // centre of its union box. Hit-test its text lines.
+                if (!el.closest(regions) || seen.has(el)) return null;
+                seen.add(el);
+                // A wrapped link's union box can have empty space in the middle.
                 const floor = document.querySelector('#wk-status').getBoundingClientRect().top;
-                const visible = [...el.getClientRects()].some(r => {
+                const rects = [...el.getClientRects()].filter(r => r.width && r.height);
+                const visible = rects.some(r => {
                     const y = r.top + r.height / 2;
                     return y < floor && el.contains(document.elementFromPoint(r.left + r.width / 2, y));
                 });
                 return {
-                    index: nodes.indexOf(el),
                     name: el.id || el.textContent.trim(),
                     covered: !visible,
+                    clear: rects.every(r => r.top >= top && r.bottom <= floor),
                 };
-            });
-            if (!focus || seen.has(focus.index)) break;
-            seen.add(focus.index);
+            }, { seen, regions, top });
+            if (!focus) break;
+            expect(focus.clear, focus.name).toBe(true);
             expect(focus.covered, focus.name).toBe(false);
         }
-        expect(seen.size).toBeGreaterThan(0);
+        expect(await seen.evaluate(set => set.size)).toBeGreaterThan(0);
+        for (const region of await page.locator(regions).all()) {
+            const last = region.locator(':is(a[href], button, input, select, textarea, summary, [tabindex]):visible:not(:disabled, [tabindex="-1"])').last();
+            expect(await last.evaluate((el, seen) => seen.has(el), seen), `reached ${await last.textContent()}`).toBe(true);
+        }
     });
 }

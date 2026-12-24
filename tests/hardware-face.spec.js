@@ -135,7 +135,8 @@ test('the print block carries the light face, and paper renders it from the dark
 
 // The face and key gradients each have two stops. Composite their
 // translucent layers and the ink in sRGB before linearising for WCAG,
-// as in contrast-sweep. SVG dials paint an opaque face circle.
+// as in contrast-sweep. The side words sit above the opaque dial circles
+// on the device face and its sheen.
 function contrast({ ink, background, gradient, opacity, size, weight, symbol }) {
     const parse = rgb => rgb.match(/[\d.]+/g).map(Number);
     const over = ([r, g, b, a = 1], bg, alpha = 1) =>
@@ -166,23 +167,26 @@ async function checkInk(page, selector, state) {
         }
     });
     const samples = await page.locator(selector).evaluateAll((nodes, state) => nodes.map(el => {
-        const face = el.closest('.device-inner, .rl-gauge');
+        const face = el.closest('.device-inner');
         // Read transient status words synchronously, before the simulator
         // can repaint its live state.
         const device = el.closest('.ahu-lls, .cw-fuse');
         if (state) device.classList.add(state);
         const dial = el.closest('.rl-gauge');
         const cap = el.closest('.vfdm-key, .ahu-lls-btn, .ahu-lls-jumper, .cw-mode, .cw-bo-toggle');
-        const surface = getComputedStyle(dial ? dial.querySelector('.rl-gauge-face') : cap || face);
+        const onDial = dial && !el.matches('.rl-gauge-side');
+        const surface = getComputedStyle(onDial ? dial.querySelector('.rl-gauge-face') : cap || face);
+        const matrix = dial && el.getScreenCTM();
+        const scale = matrix ? Math.hypot(matrix.c, matrix.d) : 1;
         const cs = getComputedStyle(el);
         const tick = el.matches('.rl-gauge-ttick-minor');
         let opacity = 1;
         for (let n = el; n; n = n.parentElement) opacity *= Number(getComputedStyle(n).opacity);
         const sample = {
             ink: dial ? (tick ? cs.stroke : cs.fill) : cs.color,
-            background: dial ? surface.fill : surface.backgroundColor,
+            background: onDial ? surface.fill : surface.backgroundColor,
             gradient: surface.backgroundImage,
-            opacity, size: parseFloat(cs.fontSize), weight: Number(cs.fontWeight),
+            opacity, size: parseFloat(cs.fontSize) * scale, weight: Number(cs.fontWeight),
             symbol: tick || el.matches('.glyph'),
         };
         if (state) device.classList.remove(state);
