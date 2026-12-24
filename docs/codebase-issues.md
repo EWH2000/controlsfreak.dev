@@ -22553,10 +22553,10 @@ branch changed because of it.
   dragged through every number of columns, with no reload; the tree
   folded and opened". CI runs one engine, so none of them fails there.
   `tests/frame-lesson.spec.js` "A long opening note moves into the
-  column while a short note stays in the margin" also failed there, for
-  a reason of its own: it runs at a 1280 x 720 window, where the scale
-  is 1 in either engine, and in that engine the short note measured too
-  tall to stay in the margin.
+  column while a short note stays in the margin" also failed in the
+  second engine, for a reason of its own: it runs at a 1280 x 720
+  window, where the scale is 1 in either engine, and in that engine the
+  short note measured too tall to stay in the margin.
 - **The quiz restart tests can press while the page moves.** In
   `tests/smoke.spec.js`, "Skip reveals "Skipped." and the question
   lands in the miss-list (#124)" and "Random order runs to a results
@@ -22577,12 +22577,34 @@ branch changed because of it.
   pressed while a quiz page glides* above. Seen once; not reproduced
   by hand.
 
+**From the first run on `main` after the merge (2026-12-24).** The pull
+request's own run passed with no test retried. The run on `main` after
+the merge passed with five tests that failed their first try and
+passed on a retry (CI retries a failed test twice). None was traced.
+
+- `tests/bus-section-isolation.spec.js` "neither plan's per-layout
+  attribute rules change the other plan": at 701 px, the plan as drawn
+  and the plan measured with the narrow plan's rules stripped had
+  different grid columns.
+- `tests/gloss.spec.js` "a scroll inside the panel does not dismiss
+  it": after the page's scroll event, the panel was still open when
+  the test's 5 s wait ran out.
+- `tests/nav-menu.spec.js` "leaving the phone layout moves sheet or
+  menu focus to the pane fold key": 5 s after the window widened, focus
+  had not reached the fold key.
+- `tests/responsive.spec.js` "/tools/modbus-register-viewer.html fits
+  at 320": "div.tool-card clips 295px into 290px". The same page as
+  *The Modbus Register Viewer clipped once* above.
+- `tests/trend-capacity-planner.spec.js` "dark: nothing scrolls
+  sideways at 360px, in any state": at its large-figures step,
+  "div.tool-card.tcp-card clips 379px into 330px".
+
 **Not checked by anyone.** A real phone or touch tablet, a screen
 reader, printing the print block, and any browser other than Chromium
-apart from two runs of a second engine and traced repeats of two quiz
-tests: one run at phone and tablet sizes before the review's fixes,
+apart from traced repeats of two quiz tests and two runs of a second
+engine: one run at phone and tablet sizes before the review's fixes,
 whose seven failing checks were read (one real fault, fixed; the rest
 were about that engine's test build), and the run on the final code in
-the group above.
+the second-engine group above.
 
 Open, LOW.

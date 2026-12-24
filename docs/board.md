@@ -8,7 +8,7 @@
      the assistant's read, and a line per task given to Codex, newest first. -->
 
 **Week:** Dec 19 – Dec 26
-**Run:** done — Dec 24, 12:35 PM: version 4.0, the redesign, is live (#794). Every page sits in the workstation frame: on a desktop the site tree runs down the left, and on a phone the top bar and its menu button stay. Its tests passed on GitHub before the merge (2,309 passed, none failed, one skipped as on the old code), and after it I loaded 17 pages of the live site at a desktop and a phone size: each answered at version 4.0.0, drew the frame and logged no error. Nothing is open: no pull request, and nothing waiting to merge.
+**Run:** done — Dec 24, 12:35 PM: version 4.0, the redesign, is live (#794). Every page sits in the workstation frame: on a desktop the site tree runs down the left, and on a phone the top bar and its menu button stay. Its tests passed on GitHub before the merge (2,309 passed, none failed, one skipped as on the old code), and after it I loaded 17 pages of the live site at a desktop and a phone size: each answered at version 4.0.0, drew the frame and logged no error. The test run on main after the merge passed too, with five tests that failed their first try and passed on a retry; they are logged in the ledger (#420). Nothing is open: no pull request, and nothing waiting to merge.
 
 ## The five
 
@@ -174,7 +174,7 @@ Below, apart from the two paragraphs at the top, is each call I made without you
 - The home page keeps 20 px at its sides above phone width, so the trunk's end marks clear the tree.
 - Lesson figures carry a caption strip and lessons a "Before this page" note; the quiz's look.
 - In the Workbench's low-limit stat on the light face: the deep amber of JUMPERED, and a dark terminal block under the jumper's screws.
-- Above phone width the Workbench's Program pick list is as wide as its longest program; on a tab line under 820 px the Unit and Program pickers take a line of their own above the tabs.
+- Above phone width the Workbench's Program pick list is at least as wide as its longest program; on a tab line under 820 px the Unit and Program pickers take a line of their own above the tabs.
 - The browser's own bar takes the top strip's colour.
 
 
