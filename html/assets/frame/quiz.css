@@ -1,0 +1,328 @@
+/* THE FRAME (v4): quizzes and field drills. Loaded after frame.css, on those pages only.
+   Every selector in this sheet starts with .wk-quiz. Its lane owns it.
+
+   A practice page is one pane (the page's .tool-card) holding an intro paragraph and the quiz engine's own DOM.
+   scripts/quiz-engine.js builds that DOM and styles.css draws it; this sheet redraws it in the frame's idiom and
+   changes neither the engine nor a bank. The parts, top to bottom:
+     - .quiz-settings        the pane's tool strip (how many questions, their order, the best run, its reset key)
+     - .quiz-dirty-notice    a note strip under it, while a changed setting waits for a restart
+     - .quiz-card            the question: a head strip (.quiz-progress), the prompt, an optional figure or snippet,
+                             the choices as raised keys (or the answer box), the reveal pane, a foot strip of keys
+     - .quiz-results         the score as a read-out, the review table under a group strip, a foot strip of keys
+   The intro (.page-intro) is the pane's side note at laptop width and its opening text below that.
+
+   Three things here are there for a spec, not for looks, so keep them when the look moves:
+     - the answer box's hint and the reveal's read line keep the pane's own surface behind them (no fill of
+       their own, none on the reveal's body): tests/quiz-numeric-input.spec.js measures both against --surface;
+     - .quiz-snippet-slot and .quiz-snippet are not redrawn: tests/quiz-look.spec.js reads their box and its edge
+       bars pixel by pixel (the snippet's scroll margin, in 2 below, moves no pixel of either);
+     - no rule here sets min-height on a key or a field outside a media block, because the 44 px touch floor in
+       styles.css is a min-height at lower specificity and would lose to it. */
+
+/* SHARED-CANDIDATE ─────────────────────────────────────────────────────
+   Two rules that belong to frame.css; they are held to this kind until the integrator promotes them.
+   1. frame.css turns a dense table's row selection-blue under the pointer, but a link in that row keeps the link
+      colour, which does not read on the bar. On the bar a link takes the bar's text colour. */
+.wk-quiz .ref-table-dense tbody tr:hover a { color: var(--sel-text); }
+/* 2. A control that takes focus is scrolled into view by the browser, flush with the window's edge, which is
+      under the status strip at the bottom and under the top strips. Every control gets room to clear both, and
+      so does a code snippet too wide for its box, which the browser makes a stop in the tab order because it scrolls.
+      (--keys-clear is this kind's own addition: the pinned foot strip, further down.) */
+.wk-quiz .quiz button, .wk-quiz .quiz select, .wk-quiz .quiz input, .wk-quiz .quiz a, .wk-quiz .quiz .quiz-snippet {
+    scroll-margin: calc(var(--nav-h) + 12px) 0 calc(var(--status-h) + var(--keys-clear) + 12px);
+}
+
+/* ── where the page stands when a question appears ──
+   The engine leaves the page where it opens. For later questions showQuestionTop() in quiz-engine.js
+   checks whether the whole question is on screen between the top margin on the progress row and the
+   bottom margin on the last answer control. If any part is outside, it brings the progress row to the top. */
+.wk-quiz { --keys-clear: 46px; }   /* the pinned foot strip: its key, its padding and its edge */
+.wk-quiz .quiz .quiz-progress { scroll-margin-top: calc(var(--nav-h) + 12px); }
+
+/* ── the page ── */
+.wk-quiz main > .section-header { display: none; }   /* the path field and the view strip say it now */
+.wk-quiz .tool-body { padding: 0; }
+.wk-quiz .tool-body > .page-intro {
+    margin: 0; padding: 12px 16px; font-size: 0.92rem; line-height: 1.6; color: var(--text);
+    border-bottom: 1px solid var(--border);
+}
+/* From laptop width the intro is the pane's side note: beside the quiz, on the reference ground, so the question
+   and its keys start right under the pane's title. Below 1280 px it stays the pane's opening text. */
+@media (min-width: 1280px) {
+    .wk-quiz .tool-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 18.5rem); }
+    .wk-quiz .tool-body > * { grid-column: 1; }
+    .wk-quiz .tool-body > .page-intro {
+        grid-column: 2; grid-row: 1; padding: 14px 16px 16px; font-size: 0.875rem;
+        background: var(--surface-3); border-bottom: 0; border-left: 1px solid var(--border);
+    }
+    /* the results can be shorter than the note beside them: they fill the pane's height and their foot strip
+       sits on the pane's bottom edge, so no blank band shows under the keys. :not([hidden]) because the engine
+       swaps the card and the results by that attribute, and a display here would otherwise defeat it. */
+    .wk-quiz .tool-body > .quiz { display: flex; flex-direction: column; }
+    .wk-quiz .quiz-card:not([hidden]), .wk-quiz .quiz-results:not([hidden]) { flex: 1 0 auto; display: flex; flex-direction: column; }
+    .wk-quiz .quiz-card > .quiz-actions, .wk-quiz .quiz-results > .quiz-actions { margin-top: auto; }
+    /* except a question: its card ends where its content ends. Stretched, a short question sat a long band of
+       empty card between its last choice (or its answer box) and the keys that take the answer; the blank now
+       falls under the card instead. A filler after the card takes that blank, and its top edge is a rule that
+       draws the card's end. A question as tall as the note, or taller, leaves no blank: the filler is 0 px high
+       and draws nothing, so the pane's own bottom edge is the only line there. The results fill the pane
+       themselves, so while they show there is no filler. The foot strip is raised (z-index 1, below), so the
+       filler is raised too and is drawn after it: the rule lies over the strip's bottom edge, not under it. */
+    .wk-quiz .quiz-card:not([hidden]) { flex-grow: 0; }
+    .wk-quiz .tool-body > .quiz::after {
+        content: ''; flex: 1 1 0; min-height: 0; position: relative; z-index: 1;
+        background: linear-gradient(var(--border), var(--border)) top / 100% 1px no-repeat;
+    }
+    .wk-quiz .tool-body > .quiz:has(> .quiz-results:not([hidden]))::after { content: none; }
+}
+
+/* ── the tool strip ── */
+.wk-quiz .quiz-settings {
+    margin: 0; padding: 5px 12px; gap: 6px 14px; min-height: 37px;
+    background: var(--bg-2); border-bottom: 1px solid var(--border);
+    font: 400 0.8rem/1 var(--sans); color: var(--text-dim);
+}
+.wk-quiz .quiz-settings-label { gap: 6px; font: inherit; text-transform: none; letter-spacing: 0; color: var(--text-dim); }
+/* a pick from a list: the frame's field, with the arrow the site's reset takes off a select */
+.wk-quiz .quiz-settings-select {
+    width: auto; height: 26px; padding: 0 30px 0 8px; font: 500 0.8rem/1 var(--mono); color: var(--text-bright);
+    background-color: var(--field); border: 1px solid var(--field-edge); border-radius: var(--r); box-shadow: var(--sink);
+    background-image: linear-gradient(45deg, transparent 50%, var(--text) 50%), linear-gradient(135deg, var(--text) 50%, transparent 50%), linear-gradient(var(--field-edge), var(--field-edge));
+    background-position: calc(100% - 12px) 55%, calc(100% - 7px) 55%, calc(100% - 22px) 50%;
+    background-size: 5px 5px, 5px 5px, 1px 100%; background-repeat: no-repeat;
+    transition: none; cursor: pointer;
+}
+.wk-quiz .quiz-settings-select:focus { border-color: var(--field-edge); box-shadow: var(--sink); }
+.wk-quiz .quiz-settings-select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+/* the best run is a read-out, not a field */
+.wk-quiz .quiz-best-readout { font: 500 0.78rem/1 var(--mono); letter-spacing: 0; color: var(--text); }
+/* the small raised keys: the reset key, and the restart key in the note strip */
+.wk-quiz .quiz-reset-best, .wk-quiz .quiz-restart-now {
+    height: 24px; padding: 0 9px; font: 600 0.74rem/1 var(--sans); text-transform: none; letter-spacing: 0;
+    color: var(--chrome-text); background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r);
+    box-shadow: var(--raise); transition: none;
+}
+.wk-quiz .quiz-reset-best:hover, .wk-quiz .quiz-restart-now:hover { color: var(--chrome-text); background: var(--chrome-hi); border-color: var(--chrome-lo); }
+.wk-quiz .quiz-reset-best:active, .wk-quiz .quiz-restart-now:active { box-shadow: var(--sink); }
+/* a changed setting waits for a restart: a note strip, with the amber edge a note carries */
+.wk-quiz .quiz-dirty-notice {
+    margin: 0; padding: 5px 12px 5px 9px; gap: 10px; background: var(--surface-3); color: var(--text);
+    border: 0; border-bottom: 1px solid var(--border); border-left: 3px solid var(--amber-fill);
+    font: 400 var(--fs-note)/1.3 var(--sans);
+}
+
+/* ── the question: a head strip, the prompt, the keys, a foot strip ── */
+.wk-quiz .quiz-progress {
+    flex-direction: row; align-items: center; gap: 12px; margin: 0; min-height: var(--pane-h); padding: 0 12px;
+    background: var(--surface-2); border-bottom: 1px solid var(--border); box-shadow: inset 0 1px 0 var(--chrome-hi);
+}
+/* where you are in the run: a counter, set the way a lesson's part strip sets its own */
+.wk-quiz p.quiz-progress-text { flex: none; font: 500 0.72rem/1 var(--mono); text-transform: none; letter-spacing: 0; }
+.wk-quiz .quiz-progress-bar {
+    flex: 1; height: 10px; background: var(--field-ro); border: 1px solid var(--border); border-radius: var(--r);
+    box-shadow: var(--sink-soft);
+}
+.wk-quiz .quiz-progress-fill { background: var(--sel-bg); }
+.wk-quiz .quiz-question-pane { gap: 12px; padding: 14px 16px; }
+.wk-quiz .quiz-prompt { line-height: 1.55; color: var(--text-bright); }
+/* a figure the question points at sits in the figure well */
+.wk-quiz .quiz-figure { padding: 10px 8px; background: var(--well); border: 1px solid var(--field-edge); box-shadow: var(--sink); }
+
+/* ── the choices: raised keys. Each carries a mark at its left, and the mark's SHAPE changes with the state, so
+      no state is colour alone: an empty ring (not picked), a filled ring (picked), a disc with a tick (the right
+      answer), a square with a cross (a wrong pick), a faint ring (the others, once the answer is shown).
+      The order of the rules below is the order the states win in. --pad is the key's top and bottom padding;
+      the mark is placed from it, so the two cannot drift apart. ── */
+.wk-quiz .quiz-choices { gap: 6px; }
+.wk-quiz .quiz-choice {
+    --pad: 8px;
+    position: relative; padding: var(--pad) 12px var(--pad) 38px; font: 400 0.95rem/1.45 var(--sans); color: var(--chrome-text);
+    background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r); box-shadow: var(--raise);
+    transition: none;
+}
+.wk-quiz .quiz-choice::before {
+    content: ""; position: absolute; left: 12px; top: calc(var(--pad) + 4px); width: 14px; height: 14px; box-sizing: border-box;
+    border-radius: 50%; background: var(--field); border: 1px solid var(--field-edge); box-shadow: var(--sink-soft);
+}
+.wk-quiz .quiz-choice code { background: var(--field-ro); }
+.wk-quiz .quiz-choice:hover { background: var(--chrome-hi); border-color: var(--chrome-lo); }
+.wk-quiz .quiz-choice:active { box-shadow: var(--sink); }
+/* picked: the key stays pressed, on the selection bar */
+.wk-quiz .quiz-choice[aria-checked="true"] {
+    color: var(--sel-text); background: var(--sel-bg); border-color: var(--chrome-lo); box-shadow: var(--sink);
+}
+.wk-quiz .quiz-choice[aria-checked="true"]::before {
+    background: var(--sel-text); border: 2px solid var(--sel-text); box-shadow: inset 0 0 0 2.5px var(--sel-bg);
+}
+.wk-quiz .quiz-choice[aria-checked="true"] code { background: transparent; }
+/* the answer is shown: no key can be pressed, so none is raised */
+.wk-quiz .quiz-choice:disabled {
+    opacity: 1; color: var(--text-dim); background: transparent; border-color: var(--border-faint); box-shadow: none;
+}
+.wk-quiz .quiz-choice:disabled::before { background: transparent; border: 1px solid var(--border); box-shadow: none; }
+.wk-quiz .quiz-choice:disabled code { background: var(--surface-3); }
+.wk-quiz .quiz-choice.correct {
+    color: var(--text-bright); background: var(--accent-dim); border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent);
+}
+.wk-quiz .quiz-choice.wrong {
+    color: var(--text-bright); background: var(--red-dim); border-color: var(--red); box-shadow: inset 3px 0 0 var(--red);
+}
+.wk-quiz .quiz-choice.correct::before, .wk-quiz .quiz-choice.wrong::before {
+    left: 11px; top: calc(var(--pad) + 3px); width: 16px; height: 16px; border: 0; box-shadow: none; background: var(--accent);
+}
+.wk-quiz .quiz-choice.wrong::before { border-radius: 1px; background: var(--red); }
+.wk-quiz .quiz-choice.correct::after {   /* the tick */
+    content: ""; position: absolute; left: 16.5px; top: calc(var(--pad) + 5.5px); width: 5px; height: 9px; box-sizing: border-box;
+    border: solid var(--on-accent); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.wk-quiz .quiz-choice.wrong::after {     /* the cross */
+    content: ""; position: absolute; left: 14px; top: calc(var(--pad) + 6px); width: 10px; height: 10px; transform: rotate(45deg);
+    background: linear-gradient(var(--surface), var(--surface)) center / 100% 2px no-repeat,
+                linear-gradient(var(--surface), var(--surface)) center / 2px 100% no-repeat;
+}
+
+/* ── the answer box: the frame's field. After the answer is shown, a tick or a cross follows the unit. ── */
+.wk-quiz .quiz-numeric-row { align-items: center; gap: 8px; }
+.wk-quiz input.quiz-numeric-input {
+    padding: 6px 10px; background: var(--field); border: 1px solid var(--field-edge); border-radius: var(--r);
+    box-shadow: var(--sink); transition: none;
+}
+.wk-quiz .quiz-numeric-input:focus { border-color: var(--field-edge); box-shadow: var(--sink); outline: 2px solid var(--focus); outline-offset: 1px; }
+.wk-quiz .quiz-numeric.correct .quiz-numeric-input { border-color: var(--accent); background: var(--accent-dim); box-shadow: inset 3px 0 0 var(--accent); }
+.wk-quiz .quiz-numeric.wrong .quiz-numeric-input { border-color: var(--red); background: var(--red-dim); box-shadow: inset 3px 0 0 var(--red); }
+.wk-quiz .quiz-numeric.correct .quiz-numeric-row::after {
+    content: ""; flex: none; width: 7px; height: 13px; margin: 0 6px 4px; box-sizing: border-box;
+    border: solid var(--accent); border-width: 0 3px 3px 0; transform: rotate(45deg);
+}
+.wk-quiz .quiz-numeric.wrong .quiz-numeric-row::after {
+    content: ""; flex: none; width: 14px; height: 14px; margin: 0 4px; transform: rotate(45deg);
+    background: linear-gradient(var(--red), var(--red)) center / 100% 3px no-repeat,
+                linear-gradient(var(--red), var(--red)) center / 3px 100% no-repeat;
+}
+
+/* ── the reveal: a pane. Its head strip is the verdict, with a lamp (a disc when right, a square when not);
+      its body keeps the surface; its foot is the way back to the lesson. Empty, it draws nothing, and it stays
+      in the page so the engine's live region announces a change and not an arrival. ── */
+.wk-quiz .quiz-reveal { margin: 0; padding: 0; border: 0; }
+.wk-quiz .quiz-reveal:not(:empty) {
+    margin: 0 16px 14px; border: 1px solid var(--border); border-left: 3px solid var(--ico-2); border-radius: var(--r);
+}
+.wk-quiz .quiz-reveal--correct:not(:empty) { border-left-color: var(--accent); }
+.wk-quiz .quiz-reveal--incorrect:not(:empty) { border-left-color: var(--red); }
+.wk-quiz p.quiz-reveal-status {
+    display: flex; align-items: center; gap: 8px; margin: 0; min-height: var(--pane-h); padding: 0 10px;
+    background: var(--surface-2); border-bottom: 1px solid var(--border);
+    font: 700 0.78rem/1 var(--sans); text-transform: none; letter-spacing: 0; color: var(--chrome-text);
+}
+.wk-quiz p.quiz-reveal-status::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--ico-2); }
+/* the verdict keeps its hue. On the strip's fill the plain red reads under 4.5:1, so "wrong" takes red's ink
+   step; the plain green clears the floor there and stays. */
+.wk-quiz .quiz-reveal--correct p.quiz-reveal-status { color: var(--accent); }
+.wk-quiz .quiz-reveal--correct p.quiz-reveal-status::before { background: var(--accent); }
+.wk-quiz .quiz-reveal--incorrect p.quiz-reveal-status { color: var(--red-text); }
+.wk-quiz .quiz-reveal--incorrect p.quiz-reveal-status::before { background: var(--red); border-radius: 0; }
+.wk-quiz p.quiz-reveal-right { margin: 10px 12px 0; }
+.wk-quiz .quiz-reveal-explain { margin: 10px 12px; line-height: 1.6; }
+.wk-quiz p.quiz-reveal-learn-more {
+    margin: 0; padding: 6px 12px; font-family: var(--sans); line-height: 1.4;
+    background: var(--surface-3); border-top: 1px solid var(--border-faint);
+}
+
+/* ── the foot strip and its keys: Skip is a raised key, the step forward is the green one ── */
+.wk-quiz .quiz-actions {
+    margin: 0; padding: 8px 16px; gap: 8px; background: var(--surface-2); border-top: 1px solid var(--border);
+}
+/* While a question waits for its answer its foot strip is pinned over the status strip, so the key that takes
+   the answer is in reach however long the question runs. The pane clips without becoming a scroll box
+   (overflow: clip), or the strip would pin to the pane and never to the window; a browser without that value
+   keeps the pane as it was and the strip simply stays in the flow. */
+.wk-quiz .tool-card { overflow: clip; }
+.wk-quiz .quiz-card > .quiz-actions { position: sticky; bottom: var(--status-h); z-index: 1; }
+/* a pinned key is on screen already: it asks for the status strip's height under it and no more, or focusing it
+   would nudge the page down each time */
+.wk-quiz .quiz .quiz-card > .quiz-actions .quiz-action { scroll-margin-bottom: var(--status-h); }
+/* Once the answer is shown the reveal is what the reader came for, and the engine scrolls it into view
+   (showReveal in quiz-engine.js) between the margins below: the top strips above it, and below it the status
+   strip, with the foot strip of keys where that is still pinned. After the answer the foot strip stays pinned
+   only at laptop width on a question without a figure. Anywhere else it goes back into the flow under the
+   reveal, where it was before the frame, and the way to the next question runs through the explanation. (The
+   figure rules stand alone so that a browser without :has() drops them and nothing else.) */
+.wk-quiz .quiz-reveal { scroll-margin: calc(var(--nav-h) + 12px) 0 calc(var(--status-h) + var(--keys-clear) + 12px); }
+@media (max-width: 1279.98px) {
+    .wk-quiz .quiz-reveal { scroll-margin-bottom: calc(var(--status-h) + 12px); }
+    .wk-quiz .quiz-reveal:not(:empty) + .quiz-actions { position: static; }
+    .wk-quiz .quiz .quiz-reveal:not(:empty) + .quiz-actions .quiz-action { scroll-margin-bottom: calc(var(--status-h) + 12px); }
+}
+.wk-quiz .quiz-card:has(.quiz-figure:not([hidden])) > .quiz-reveal:not(:empty) + .quiz-actions { position: static; }
+.wk-quiz .quiz-card:has(.quiz-figure:not([hidden])) > .quiz-reveal { scroll-margin-bottom: calc(var(--status-h) + 12px); }
+.wk-quiz .quiz .quiz-card:has(.quiz-figure:not([hidden])) > .quiz-reveal:not(:empty) + .quiz-actions .quiz-action {
+    scroll-margin-bottom: calc(var(--status-h) + 12px);
+}
+.wk-quiz .quiz-action {
+    padding: 7px 14px; font: 600 0.8rem/1 var(--sans); letter-spacing: 0; color: var(--chrome-text);
+    background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r); box-shadow: var(--raise);
+    transition: none;
+}
+.wk-quiz .quiz-action:hover { color: var(--chrome-text); background: var(--chrome-hi); border-color: var(--chrome-lo); }
+.wk-quiz .quiz-action:active { box-shadow: var(--sink); }
+/* the green key's edges are lit and shaded with plain white and black, as the home page's green key is, so
+   they read on the green in both themes */
+.wk-quiz .quiz-action-primary, .wk-quiz .quiz-action-primary:hover {
+    color: var(--on-accent); background: var(--accent); border-color: var(--chrome-lo);
+    box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.35), inset -1px -1px 0 rgba(0, 0, 0, 0.35);
+}
+.wk-quiz .quiz-action-primary:hover { background: var(--accent-bright); }
+.wk-quiz .quiz-action-primary:active { box-shadow: var(--sink); }
+/* a key that cannot be pressed yet is drawn flat and stays readable: no face, no bevel, no green, the quiet ink.
+   (Fading the whole key instead took its label under 3:1.) */
+.wk-quiz .quiz-action:disabled, .wk-quiz .quiz-action:disabled:hover {
+    opacity: 1; color: var(--text-dim); background: transparent; border-color: var(--border); box-shadow: none; cursor: not-allowed;
+}
+/* the way to the next quiz is a link drawn as a key; its arrow says it goes somewhere */
+.wk-quiz .tool-body a.quiz-next-link, .wk-quiz .tool-body a.quiz-next-link:visited { color: var(--chrome-text); text-decoration: none; }
+
+/* ── the results: the score as a read-out, the misses under a group strip, a foot strip of keys ── */
+.wk-quiz .quiz-results { padding: 0; text-align: left; }
+.wk-quiz .quiz-results-headline { margin: 0; padding: 16px 16px 4px; line-height: 1.15; letter-spacing: -0.01em; color: var(--blue-ink); }
+.wk-quiz p.quiz-results-sub { margin: 0; padding: 0 16px 16px; line-height: 1.4; }
+.wk-quiz .quiz-results-misses-heading {
+    display: flex; align-items: center; margin: 0; min-height: var(--pane-h); padding: 0 12px;
+    background: var(--surface-2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 var(--chrome-hi);
+    font: 700 0.72rem/1 var(--sans); text-transform: none; letter-spacing: 0.02em; color: var(--chrome-text);
+}
+.wk-quiz .quiz-results-misses { width: calc(100% - 32px); margin: 12px 16px 14px; }
+.wk-quiz .quiz-results-misses td { font-family: var(--sans); line-height: 1.45; padding-top: 6px; padding-bottom: 6px; }
+.wk-quiz .quiz-results-actions { justify-content: flex-end; }
+
+/* ── a touch screen of any width: the keys the site's own touch floor does not name ── */
+@media (hover: none) {
+    .wk-quiz { --keys-clear: 61px; }
+    .wk-quiz .quiz-choice { --pad: 10px; min-height: 44px; }
+    .wk-quiz .quiz-restart-now { min-height: 44px; }
+}
+
+/* ── the phone: one column, every key 44 px tall ── */
+@media (max-width: 620px) {
+    .wk-quiz .tool-body > .page-intro { padding: 12px 14px; font-size: 0.95rem; }
+    .wk-quiz .quiz-settings { padding: 8px 12px; gap: 8px 12px; }
+    .wk-quiz .quiz-settings-select { min-height: 44px; font-size: 16px; }   /* 16 px: a smaller field zooms the page on focus */
+    .wk-quiz .quiz-reset-best, .wk-quiz .quiz-restart-now { min-height: 44px; padding: 0 12px; font-size: 0.8rem; }
+    .wk-quiz .quiz-dirty-notice { padding: 6px 12px 6px 9px; }
+    .wk-quiz .quiz-progress { min-height: 30px; }
+    .wk-quiz .quiz-question-pane { padding: 12px; }
+    .wk-quiz .quiz-choice { --pad: 10px; min-height: 44px; }
+    .wk-quiz .quiz-reveal:not(:empty) { margin: 0 12px 12px; }
+    .wk-quiz .quiz-actions { padding: 10px 12px; }
+    .wk-quiz .quiz-action { min-height: 44px; font-size: 0.86rem; }
+    /* the status strip is not drawn here, so the foot strip pins to the screen's own edge; its two keys share
+       one row so the pinned strip costs the question one row and not two */
+    .wk-quiz { --keys-clear: calc(65px - var(--status-h)); }
+    .wk-quiz .quiz-card > .quiz-actions { bottom: 0; flex-direction: row; flex-wrap: nowrap; }
+    .wk-quiz .quiz .quiz-card > .quiz-actions .quiz-action { flex: 1 1 0; width: auto; scroll-margin-bottom: 0; }
+    .wk-quiz .quiz .quiz-reveal:not(:empty) + .quiz-actions .quiz-action { scroll-margin-bottom: 12px; }
+    .wk-quiz .tool-body a.quiz-next-link { justify-content: center; text-align: center; }
+    .wk-quiz .quiz-results-headline { padding: 14px 12px 4px; }
+    .wk-quiz p.quiz-results-sub { padding: 0 12px 14px; }
+    .wk-quiz .quiz-results-misses { width: calc(100% - 24px); margin: 12px; }
+}

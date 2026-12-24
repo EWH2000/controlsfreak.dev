@@ -227,7 +227,11 @@ keywords: FCU fan coil DX cooling DDC graphic wiresheet supervisory
            and is folded in here, since one declaration covering both
            regimes cannot drift from itself. Same shape and same ~1.6px
            per-track cost as the AHU page, which is the reference and carries
-           the full derivation. */
+           the full derivation.
+           In the v4 frame, sims.css section 2 sets the button's margin and
+           this grid's padding-right to 0 on both workbench pages, so this
+           rule never applies there; the 44px touch floor is held by the
+           (hover: none) min-height below. */
         .fcu-points {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
@@ -308,9 +312,7 @@ keywords: FCU fan coil DX cooling DDC graphic wiresheet supervisory
            PLAIN cells stop taking space. The three BUTTONS stay at every
            width — same #227(b) reasoning as the buttons themselves: nothing
            inside the SVG is focusable, so they are the only keyboard path
-           to the chip pulse. Same shape and same cutoff as the AHU page's
-           .ahu-point rule; the ruling was one change across both pages,
-           exactly like the affordance above it.
+           to the chip pulse.
 
            ⚠ VISUALLY HIDDEN, NOT display:none. role="img" prunes the
            drawing's subtree, so this list is the only text rendering of
@@ -319,14 +321,11 @@ keywords: FCU fan coil DX cooling DDC graphic wiresheet supervisory
            (styles.css), applied by WIDTH instead of by class: the cell
            leaves the grid flow and keeps announcing.
 
-           ⚠ THE 900 IS THE AHU's MEASUREMENT, AND IT IS CONSERVATIVE HERE.
-           The line is where a drawing stops rendering at the scale its
-           legibility was measured at: this one holds its full 660px down to
-           a 774px viewport, the AHU's holds 780px only to 896px, so the AHU
-           binds and one shared number has to clear 896. Between 774 and 900
-           this page keeps its plain cells with the drawing still at cap —
-           the safe direction to err. Full derivation lives in the AHU
-           page's copy of this block. */
+           The two units share the cutoff below with the tree folded.
+           With the tree open, sims.css section 2 keeps the plain cells
+           in flow until this drawing has room. The unit spec checks its
+           width both here and when the parameters move beside it.
+           Fullscreen and print use the rule below directly. */
         @media (min-width: 900px) {
             .fcu-point:not(.fcu-point-btn) {
                 position: absolute;
@@ -1230,7 +1229,8 @@ keywords: FCU fan coil DX cooling DDC graphic wiresheet supervisory
             </div>
 
             <!-- Point readouts (the legible mirror), the register key and the
-                 verdict. Above 900px the PLAIN cells go visually hidden —
+                 verdict. Above the cutoff (a 900px window with the site tree
+                 folded, 948px with it open) the PLAIN cells go visually hidden —
                  still in the DOM, still painted by renderUnit, still
                  announced — while the buttons stay at every width. The
                  selector is :not(.fcu-point-btn), so a cell promoted to a

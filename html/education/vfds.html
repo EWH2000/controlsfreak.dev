@@ -134,6 +134,14 @@ keywords: fla amps hz drive inverter speed torque carrier motor run
         }
         .vfd-w-di button + button { border-left: 1px solid var(--border); }
         .vfd-w-di button.on { background: var(--blue); color: var(--surface); }
+        /* Touch-target floor on a touch tablet, page-local: widget
+           internals with no shared class (the source-select
+           precedent above). Above 620 px only: the phone layout is
+           left as it is. */
+        @media (hover: none) and (min-width: 620.02px) {
+            .vfd-w-btn,
+            .vfd-w-di button { min-height: 44px; }
+        }
 
         .vfd-w-status {
             margin-top: 1rem;
@@ -725,7 +733,7 @@ keywords: fla amps hz drive inverter speed torque carrier motor run
             </p>
 
             <!-- ───────────────── Closing · Tie back to load piping ───────────────── -->
-            <h2 class="subhead">Tying It Back to Load Piping</h2>
+            <h2 class="subhead" id="tying-it-back-to-load-piping">Tying It Back to Load Piping</h2>
 
             <p>
                 On the <a href="/education/load-piping.html">load-piping</a> lesson we set up the variable-flow picture from the load side: every coil is throttled by a two-way valve; the system pump should slow down as the loads close in. The VFD is the answer to the pump side of that picture. The system pump's BMS-facing surface is a run command and a speed reference — exactly the two parameters we just walked through — and the BMS modulates the speed reference to hold whatever variable the sequence cares about (usually a <button type="button" data-gloss="differential-pressure">differential pressure</button> across the loop, sometimes a return-temperature setpoint, occasionally a valve-position reset on the most-open valve).

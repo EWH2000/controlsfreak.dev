@@ -3,12 +3,17 @@ title: Education — controlsfreak.dev
 description: Practical explainers for HVAC building-automation techs — for anyone new to the industry or who wants a quick refresher on a controls concept.
 canonical: https://controlsfreak.dev/education/
 nav: education
+trunk: true
 ---
 {% extends "layouts/page.njk" %}
 {% from "nav-card.njk" import navCard %}
 
 {% block content %}
 <main id="main">
+
+    {# The bus through the cards: the element scripts/frame-bus.js draws
+       into. Written only when this page's front matter says `trunk: true`. #}
+    {% include "frame-trunk.njk" %}
 
     <div class="section-header">
         <h1 class="section-label">Education</h1>

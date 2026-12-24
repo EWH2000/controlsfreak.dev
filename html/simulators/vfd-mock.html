@@ -26,8 +26,11 @@ keywords: fla amps hz drive keypad fault overload accel speed reference
            with dead space between. Capping main here re-centers the whole
            tool (grid + parameter-reference table) at the narrower width that
            matches the "drive front panel" design. Same pattern as
-           psychrometric-chart's custom cap. */
-        main, footer { max-width: 880px; }
+           psychrometric-chart's custom cap.
+           Inside the v4 frame the cap is set on the frame's own column
+           width: 816px of content is the old 880px main less its two 32px
+           margins, and the frame's rules for main and footer both read it. */
+        body { --content-w: 816px; }
 
         .vfdm-grid {
             display: grid;
@@ -46,8 +49,8 @@ keywords: fla amps hz drive keypad fault overload accel speed reference
         /* LCD — fixed 20-char × 4-line positive-mode olive dot-matrix:
            the equipment-register look (lit backlight, dark ink, 3px
            pixel mesh), since this IS a real drive's character LCD. The
-           --lcd-* tokens are theme-constant — a device is a device in
-           either theme. `ch` units lock the inner width to exactly 20
+           --lcd-* tokens are theme-constant: the LCD looks the same on
+           either face. `ch` units lock the inner width to exactly 20
            mono-character widths so a row laid out as 20 chars wide fits. */
         .vfdm-lcd {
             position: relative;
@@ -97,9 +100,12 @@ keywords: fla amps hz drive keypad fault overload accel speed reference
         }
 
         /* Keypad — embossed plastic keycaps on the device face (the
-           equipment-register .key look: warm gradient cap, inset top
+           equipment-register .key look: gradient cap, inset top
            highlight, square). RUN is the green "go" key, STOP carries a
-           red legend. Key colours are device constants (plastic, unthemed). */
+           red legend. The caps, edges and legends are --dev-* tokens from
+           styles.css, so they follow the face: near-black on the dark
+           face, grey on the light one. The green RUN cap keeps its accent
+           gradient and edge on both. */
         /* 1fr tracks resolve below the LCD's max-content width in the
            shrink-wrapped device, so the keypad block stretches flush to
            the LCD — display and keys share one width like a real face. */
@@ -112,9 +118,9 @@ keywords: fla amps hz drive keypad fault overload accel speed reference
             font-family: var(--mono);
             font-size: 0.78rem;
             padding: 0.55rem 0.4rem;
-            color: #cfc8ad;
-            background: linear-gradient(180deg, #2a281e, #1b1913);
-            border: 1px solid #000;
+            color: var(--dev-key-ink);
+            background: linear-gradient(180deg, var(--dev-key-top), var(--dev-key-bottom));
+            border: 1px solid var(--dev-key-edge);
             box-shadow: inset 0 1px 0 var(--dev-hi);
             cursor: pointer;
             border-radius: var(--rail);
@@ -122,15 +128,15 @@ keywords: fla amps hz drive keypad fault overload accel speed reference
             transition: border-color 0.12s, color 0.12s, background 0.12s;
             user-select: none;
         }
-        .vfdm-key:hover { border-color: var(--accent); color: #eef2e0; }
-        .vfdm-key:active { background: #17150f; box-shadow: inset 0 1px 3px #000; }
-        .vfdm-key.run    { color: #0a1305; background: linear-gradient(180deg, var(--accent-bright), var(--accent)); border-color: #3f6e1d; }
-        .vfdm-key.run .sub { color: #0a1305; }
-        .vfdm-key.run:hover { border-color: var(--accent-bright); color: #0a1305; }
-        .vfdm-key.stop   { color: #e9b3ab; }
-        .vfdm-key.stop:hover { border-color: var(--red); color: #f4ccc6; }
+        .vfdm-key:hover { border-color: var(--accent); color: var(--dev-key-ink-hover); }
+        .vfdm-key:active { background: var(--dev-key-pressed); box-shadow: inset 0 1px 3px var(--dev-key-press-shade); }
+        .vfdm-key.run    { color: var(--dev-go-ink); background: linear-gradient(180deg, var(--accent-bright), var(--accent)); border-color: #3f6e1d; }
+        .vfdm-key.run .sub { color: var(--dev-go-ink); }
+        .vfdm-key.run:hover { border-color: var(--accent-bright); color: var(--dev-go-ink); }
+        .vfdm-key.stop   { color: var(--dev-key-stop); }
+        .vfdm-key.stop:hover { border-color: var(--red); color: var(--dev-key-stop-hover); }
         .vfdm-key .glyph { display: block; font-size: 0.95rem; line-height: 1; margin-bottom: 0.15rem; }
-        .vfdm-key .sub   { display: block; font-size: 0.6rem; color: #8a8369; letter-spacing: 0.05em; }
+        .vfdm-key .sub   { display: block; font-size: 0.6rem; color: var(--dev-key-sub); letter-spacing: 0.05em; }
 
         /* Mode note — software-register caption below the bezel. The LOC
            LED in .dev-leds carries the on-device indication; this sentence
@@ -236,6 +242,11 @@ keywords: fla amps hz drive keypad fault overload accel speed reference
             border-radius: 3px;
         }
         .vfdm-net-btn:hover { border-color: var(--accent); color: var(--text-bright); }
+
+        /* Touch floor for the drive's external run controls. */
+        @media (hover: none) {
+            .vfdm-di-toggle button, .vfdm-net-btn { min-height: 44px; }
+        }
 
         /* "Try this" presets — same idiom as the d3 widget on hydronic-
            loops and the run/speed widget on the VFDs education page. */

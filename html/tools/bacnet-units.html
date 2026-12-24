@@ -20,6 +20,7 @@ faqs:
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
 {% from "faq.njk" import faqBlock %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block head %}
     <style>
@@ -33,11 +34,10 @@ faqs:
         }
         .bunit-search-label {
             display: block;
-            font-family: var(--mono);
-            font-size: 0.7rem;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: var(--text-dim);
+            font: 400 var(--fs-label)/1.3 var(--sans);
+            text-transform: none;
+            letter-spacing: 0;
+            color: var(--text);
             margin-bottom: 0.35rem;
         }
         #bunit-search { width: 100%; }
@@ -94,8 +94,6 @@ faqs:
                 Type a value in the decode box, or filter the full 0–{{ bacnetUnits.maxStd }} standard enumeration by number, name, or symbol.
             </div>
         </details>
-        <p class="ps-seed-note">The input is seeded with an example — edit it to your number.</p>
-
         <div class="tool-body-2col">
 
             <section>
@@ -105,6 +103,7 @@ faqs:
                     <input class="ps-input" type="number" id="bunit-id" min="0" max="65535" step="1" placeholder="62" value="62">
                 </div>
                 <p class="bit-hint" style="margin-top:0.85rem;">The number a property sheet, a trend export, or a Wireshark decode shows for the point's <code>Units</code> property.</p>
+                {{ seedNote("The input is seeded with an example — edit it to your number.") }}
             </section>
 
             <section role="status" aria-atomic="false">

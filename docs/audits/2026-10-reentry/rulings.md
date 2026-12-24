@@ -7307,3 +7307,755 @@ board: its title, the Run line, one Your turn line, the Codex section's
 read, tally, a line on what Codex is given and its ninth task, and the
 assistant's calls of the day. Codebase-issues #419 and content-audit
 #120. No page, test or script changed.
+
+## 83. Why a redesign, and his direction for it *(2026-12-19 to 2026-12-22)*
+
+**Why.** Section 66 notes that the owner first named a redesign on
+2026-12-19, and that the record left that message out; section 82 has
+him choosing it as what comes next. The message of 2026-12-19 opens:
+"Just FYI after this cleanup, I think I may want to do a major
+aesthetic redesign of the site for version 4.0. While I like to think
+this site holds standards, with how easy it is to make something with
+AI, a site that was evidently made with heavy AI use may draw suspicion
+of accuracy. While I don't want to hide my use, I want the visual of the
+site to match the quality of the content, and while it did at time of
+creation, I feel it has fallen behind, especially in the uniqueness
+aspect." Its last sentence is left out here.
+
+**What it should convey.** On 2026-12-20 he wrote: "So I've done some
+looking at sites and the issue I'm hitting is how similar it feels like
+every site looks which is not what I'm looking for. The new internet is
+very nice looking but very generic. I want something truly unique." Of
+the next sentence two parts are quoted: "I'm debating on leaning really
+hard into the DDC workbench theme …" and "… but with our own spin on it
+and as a site obviously." The message goes on: "Maybe take some
+inspiration from the older internet." One sentence is left out here.
+Then: "The one modern touch I will not give up is dark mode. I'm not
+done looking for sites that match my vision, but that's where I'm at.
+Really what I want to convey with it is that the site is made by someone
+who really knows it, not just claims that, and really took the time to
+make a unique site, as so many people are making the same looking site
+right now about every topic you can think of without proper care. Our
+theme is already beyond that, but I think it can be pushed further to
+truly match our content".
+
+The assistant read the theme he named as the look of building-controls
+workstation software, borrowed in kind and made the site's own. Its
+answer set three limits, which are the assistant's: long reading and
+phones come first, so the frame may be a workstation while the reading
+column stays a page; the look evokes the kind of software and never one
+product, with the site's own colours, icons and names; and a newcomer
+who has never opened such software must still find a lesson. It added
+that the sense of someone who really knows the trade comes more from the
+trade's conventions used correctly than from a skin.
+
+**Both themes, and a feel of its own.** Later that day: "The light theme
+should stay too, I'd say that's the more classic look. There's no
+particular site that comes to mind, but what does is slightly more
+aggressive colors, a bit less concern about how neat the layout looks in
+exchange for personality and a feel unique to it's purpose. For example,
+if you went on a music site the theming makes you feel like you're in a
+sound studio, meanwhile a food website may try to make the whole thing
+feel like a kitchen, now these two hypothetical sites would look almost
+identical with different content. Maybe that's all a bit exaggerated,
+but it gets the point across. As we've said, all of this is just
+discussion for now to help build design direction."
+
+The assistant put five readings back to him: both themes are designed
+in full, the light one as much as the dark; there is no reference site
+to wait for; the feel comes from the place where the trade is practised,
+for this site the controls workstation, the panel and the mechanical
+room; less concern for neatness means freedom from an even grid, not
+text that is harder to read; and the two near-identical sites are his
+complaint about today's web. His reply: "Your reads were correct, and
+the mobile site can stay more how it is if there's any friction. Plus a
+mobile user will expect a more standard modern experience."
+
+**The rules that may give way.** Of the site's standing rules he wrote
+on 2026-12-19, after a first sentence left out here: "I do expect that
+may happen during redesign, and I don't want us to be held back by
+them." In that message "that" is one of those rules being broken. The
+assistant's reading, told to him and not objected to: what may give way
+is design convention (where the equipment look may appear, the gutter's
+cutoff, the dimmer form labels, how much monospace type, the card frame,
+the square-cornered look). The contrast and touch-target floors, the
+privacy and public-repository rules, the merge gate and his say on
+launching stay, and a proposal that needs one of them moved is a
+question to him.
+
+**The older web, and why sites look alike.** On 2026-12-22, in the
+message that answers the icon questions of section 84, after a sentence
+left out here, he wrote: "I think that's really tying into what I wanted
+even with the old internet theme, websites were more keep to use more
+colors and make jokes like that with icons, do you see what I'm getting
+at? I assume so but I like to check in when my statements are light on
+facts and heavy on claims/ideas". The assistant's reading, put back to
+him: a joke earns its place when it marks a spot the eye looks for, and
+the older web he means is a site visibly made by a person, free with
+colour and with a small joke, where today's sites share one template.
+His reply opens: "That's exactly it. And I don't even think it's the
+fault of AI that everything looks the same. I think it evolved from
+early templates on website makes that resulted in training data. Also,
+most sites try to so heavily optimize to get the most people to buy a
+product or use a service that it all ends up looking the same because
+that's the "meta" to draw users. Meanwhile our product is the site and
+we have a very select user base who has unique needs and tastes." Its
+last two sentences are left out here.
+
+The assistant then gave its own take on what the new look must not
+lose: the search key, calculators that open filled in with a live
+answer, and a phone layout close to today's. His reply opens: "I agree
+the search key should stay, I use it almost every time I use the site
+since I know all the content. I also agree with your take on calculators
+and phone layout."
+
+**Who designs.** Section 82 holds his words on it. Under the assistant's
+reading recorded there, the design was done by the assistant's own
+agents. Codex read one mock-up blind, audited the wide-screen rule of
+section 85 for each kind of page, looked over pages of the build, and
+took exact code and test tasks in it.
+
+## 84. The navigation tree *(2026-12-20 and 2026-12-22)*
+
+**His first element.** On 2026-12-20: "The nav tree, at least for
+desktop, is my #1 thought to add. We have gutter room already, that's
+super common, and a great way to navigate the site for someone like
+myself. I'll keep thinking about the rest, but I wanted to get that out
+there early."
+
+**Locked for desktop, with lines and arrows.** On 2026-12-22 the
+assistant showed him pictures of a plain tree beside today's pages, made
+to measure the room it needs. In his reply (its first two sentences are
+in section 83, and one more is left out here) he wrote "… a lock for the
+desktop design …", which the assistant read as said of the tree, and
+wrote of the pictures: "I really like the mockups, but I'd like more
+symbols to show not only the content, but also the thin lines and arrows
+to help you see what level you're at in the tree and what's open. I know
+what wasn't the final design anyway, but figured I'd mention that, we'll
+have to strike a balance to make sure it doesn't look too busy, but
+busier than the mockups isn't a bad thing." In the build each folder has
+a fold arrow, and thin guide lines drop from it to the rows inside.
+
+**Icons that show their purpose.** Earlier that day the assistant had
+said that no artwork would be taken from any product. From his reply,
+the rest of which is left out here: "… I really like is how icons show
+their purpose." "Agreed to not steal artwork …" "It ties back in to the
+whole "personality" desire." The assistant's reading: icons are a
+first-class part of the look, drawn fresh, one for each kind of thing.
+Asked, among other things, which things in the tree get a picture (1),
+whether a joke or two is welcome (2) and whether icons wear one ink or
+several (3), he answered, after a first sentence left out here: "I'll
+need some time to think about 1, but for 2 and 3 I think I would like
+several inks and a joke or two is definitely welcome."
+
+**The tree study.** A design agent of the assistant's drew three live
+trees of the real menu, every icon fresh: A, quiet, with icons on the
+sections and folders and no lines; B, with a page-kind icon on every row
+and guide lines; C, busy, which is B with trade pictures on the folders
+in several inks, page counts, and a strip at the head and the foot of
+the pane. His reaction: "I really gravitate towards C. It may need to be
+toned down just a bit but I for sure see the final product ending up
+somewhere between B and C."
+
+Two questions followed. Which parts of C feel like too much: he ticked
+"An icon on every page" and "Too many colours at once", and typed: "Not
+by alot though, I feel some icons could be simpler but I don't want them
+to be more generic. It's overall just a lot of detail and makes my eyes
+jump just a tiny bit too much. However I'd rather be on the side of too
+busy vs too bland". What the small icon in front of each page should be:
+"Kind of page, in colour". He did not tick the strips or the page
+counts, which the assistant read as their staying. Soon after he wrote:
+"I probably shouldn't have checked the icon on every page box. Every
+type of object in the tree should have it's own icon, but every icon was
+very busy." Of his next sentence only this is quoted: "… some icons have
+a ton of detail, while others are a more simple geometric shape …". The
+assistant read the message as: every kind of thing keeps an icon of its
+own, and the set should mix a few detailed icons with many plain ones.
+
+**Two tiers.** A second round drew most icons as plain marks, one ink
+and a few strokes each, and a few as small detailed pictures; its trees
+differed in where the pictures sit. His pick: "C3 is what I'm after,
+that's really good balance, I really like it". C3 put pictures on eight
+landmark rows. Asked whether those were the right rows, he picked "Add
+the other sections", so every top-level row has one. Asked whether an
+icon takes its colour from its section or from its medium, he picked "By
+medium": a trade mark wears the colour of what runs through it (blue for
+pipes, teal for air, amber for wire, green for data, plum for logic,
+orange for heat), and a section's own row wears the section's colour.
+That table of inks is the designer's.
+
+In the build, the rows with a picture are the seven top-level rows
+(Home, Guides, Tools, Simulators, Education, Practice and Contact), the
+Protocols folder under Tools and under Education, three jokes under
+Practice (a bus on Modbus, a net on BACnet and a drill on Field Drills),
+and the BACnet guide, which wears the net. Every other row has a plain
+mark.
+
+**The marks he picked.** Four icons read weakly at their small size and
+were redrawn with choices. His picks: for Airflow "A: two curling
+streams (Recommended)", for Psychrometrics "A: the chart's outline", for
+the mark on every tool page "B: the divide sign (Recommended)", and for
+the Protocols picture "A: bits on a wire". For the guide rows, the
+designer's pick was that each guide wears its topic's mark and the
+BACnet guide the net. He wrote: "I agree with your pick for question 2
+picture 4." That this sentence means the guide rows is the assistant's
+reading. All five are built.
+
+**Its width, and long labels.** Of the tree's width, shown at 272 px and
+at 246 px, he wrote: "… I'm going to say 242, if the text on the bar
+gets too wide, we could always implement a horizontal scroll …". The
+assistant read "242" as the narrower setting; the tree is 246 px wide.
+The next mock-up offered long labels a sideways scroll or a wrap, on a
+switch. His word: "The long labels should wrap actually, that's a better
+idea I like that." In the build a long label wraps onto a second line.
+
+## 85. The frame around every page *(2026-12-22)*
+
+**The design starts.** Asked whether a page mock-up should be built now
+or wait for more direction, with three points on the tree still open,
+the last of them whether the light theme is warm or cool, he answered:
+"Yes, … I'll need to see more to decide on the first two smaller issues,
+but for the third I definitely want a warmer look …". The assistant read
+"Yes" as: build it now. The light theme is warm; the assistant's gloss
+is the classic look of workstation software, in place of today's cool
+green-grey.
+
+**The first page study.** A design agent of the assistant's put the tree
+beside the real home page and one tool, in both themes. Two strips run
+across the top: a title strip, and a tool strip with Home, Up and Print
+keys, a path field, the search box and the Units and Theme switches. A
+view strip under them names the page and the kind of view; a status
+strip runs along the bottom; the tree is a pane on the left with its own
+title strip. In light the frame is a warm paper-beige with near-white
+wells, and the home page's cards are drawn as logic blocks, with a trunk
+down the margin. His reply, its first sentence partly quoted in section
+84: "I agree with your pick for question 2 picture 4. I do think the
+dark theme needs a nudge, I'd say just calm it for now and I can look
+again, because I do like green but not that shade. #4 is for sure the
+right kind of personality. I can't think of anything else that looks off
+for now. I really like what I'm seeing." In the assistant's reading,
+"that shade" is the dark theme's olive view strip and "#4" the home
+page's logic-block cards and trunk. All of these parts are in the build.
+
+**The dark view strip.** The second study offered three calmer shades on
+a switch. His word: "Let's go with #2 for the bar color on the dark
+theme." The second is a slate pine; the designer had picked the first.
+It is the dark theme's view strip in the build.
+
+**Eight answers.** He asked: "Anything else I can answer now to help
+stay productive?" He then answered eight questions; the labels are the
+assistant's and the picks his.
+
+1. What the next round adds: "A simulator", and which one: "DDC
+   Workbench (Recommended)" (section 87).
+2. The gutters' animated schematic drawings: "Drop them
+   (Recommended)". They are gone from the build.
+3. Type: "Dense frame, roomier content (Recommended)". The strips, the
+   tree and the status strip stay small, form labels, tables and tool
+   notes are a step larger than before, and lesson text is set at a
+   reading size.
+4. A phone: "New look, today's layout (Recommended)". A phone gets the
+   new colours, a top bar with a search key and a Menu key that opens a
+   sheet, and no tree.
+5. Touches of the older web: he ticked "Purple visited links" and
+   "Footer plates". The third on offer, a "Best viewed at" line in the
+   status strip, is cut. In the build a visited link turns purple in
+   both themes, and four small plates sit above the footer.
+6. The top strips: "Two strips, as it is".
+7. Roll-out: "All at once, previewed first (Recommended)" (section 88).
+
+**Wide screens fill out.** Of a wide window he wrote: "… I don't want it
+to look different on a smaller screen if we make everything bigger, I
+just want it to fill out on a larger screen …". The assistant's reading:
+at about 1524 px wide and narrower nothing changes, and above that the
+whole frame, type included, grows in proportion up to a cap. In the
+message that picked the strip's colour he wrote: "You interpreted the
+widescreen issue correctly." In the build every kind of page scales from
+1 at 1524 px to 1.25 at 1905 px and wider. The simulators' wiresheet
+canvases stay out of the scale, so a block's size and the editor's maths
+do not change; that is the designer's. A browser that cannot report its
+zoom gets the unscaled page; that is the assistant's.
+
+**The lesson pane, and a pane on the right.** The second study gave a
+lesson a pane of its own: how long the lesson is, how far down it the
+reader is, an outline of its parts, its quiz and the next lesson. At a
+1366 px window it sat under the tree; on a window 1600 px or wider the
+designer docked it on the right, with the related links under it. His
+words, after a first sentence quoted in section 84: "… pretty impartial
+to #4 but I'd say under the tree at laptop width but if it causes
+problems then feel free to reverse that decision. Keep the idea for the
+right handed pane." Here "#4" is the pane's place, in the assistant's
+reading. In the build the pane sits under the tree, and on a window wide
+enough to leave the page column alone it docks on the right with the
+related links.
+
+## 86. The home page *(2026-12-22 and 2026-12-23)*
+
+**The controller looked out of place.** Of the first study's home page
+he wrote: "One thing I will say looks off on the home page mockup, that
+realistic looking dark field controller looks out of place now. Not to
+say other places on the site can't feature it like the mock VFD
+interface, but it feels jarring on the home page now, especially on the
+light theme. I'm not sure if it needs to be toned down, or a new home
+page demo is in order."
+
+**The live wiresheet.** The assistant had three live demos of the same
+loop drawn: A, the controller redrawn flat in the theme's colours; B, a
+live wiresheet of the loop; C, a station summary with a points table and
+a trend. His pick: "For the home demo let's go with B, we can advertise
+the PID tuner and wiresheet that way, and it looks the best". The
+assistant read "wiresheet" there as a second link, to the Function-Block
+Editor, beside the demo's link to the PID Tuner. In the build the home
+page's demo is a live wiresheet of a supply-air loop (an analog input, a
+setpoint the visitor can type or step, the loop, the valve output and a
+trend), with "Open the full PID Tuner" and "Open the Function-Block
+Editor" under it, and the controller is gone from the home page. The
+demo's own words, such as its block captions, its hint and its status
+line, are the builder's.
+
+**A real loop.** On 2026-12-23 the assistant pointed out that the demo's
+loop is not closed: the supply air follows the setpoint by itself, and
+the valve output is computed from the setpoint and the error without
+moving the supply air. Asked what he wanted, he picked "Make it a real
+loop (Recommended)". The option, in the assistant's words: the valve
+drives the supply air through a small coil model; inside the coil's
+range the demo behaves as it does now, and asked for more than the coil
+can give, the valve pins at a limit and the supply air stops short of
+the setpoint. Told the assistant's figures for the coil, he asked for a
+change: "Can we modify that PID so valve at min puts the air anywhere
+from 60 to 62 degrees instead." The assistant told him what follows from
+it: every setpoint the page allows is then inside the coil's range, so
+the valve rests at a limit only part-way through a step. Asked whether
+the setpoint range should reach past the coil, he wrote: "I think not
+hitting setpoint may appear as a bug to a newbie while an experienced
+user would just see this as a well engineered set point limitation. Your
+numbers around it look good." The assistant read that as: the range
+stays as it is. The coil's figures are the assistant's. That is decided,
+and section 90 records that it is built.
+
+## 87. Simulators and drawn hardware *(2026-12-22 and 2026-12-23)*
+
+**The DDC Workbench in the frame.** On his pick in section 85, the next
+study put the DDC Workbench in the frame. How a simulator gets its room
+was the designer's answer: the tree folds to a 40 px rail of section
+pictures, the tool strip gains a key for the page's own fullscreen, and
+the drawing follows the window's height. All three are in the build.
+
+**Its function blocks.** The study offered the home page's block look, a
+pale blue head and a pale yellow foot, for the DDC Workbench's blocks
+too. His word: "Let's go with new colors only for the function blocks".
+The assistant read that as: the blocks take the theme's new colours and
+nothing more, and the blue-headed look stays on the home page's demo,
+which leaves the green and grey that tell TRUE from FALSE in a block's
+value strip as they were.
+
+**A selected block.** The study marked a selected block in the page's
+green, where the frame marks a selected row in blue. His word: "Let's
+match the frame". In the build a selected block takes the frame's
+selection blue, by colour alone, so no block changes size.
+
+**A light face for drawn hardware.** On 2026-12-23 he wrote: "I was
+looking at the simulators again, and even on the right page that dark
+controller is jaring. What if in light mode we made or a sort of tan you
+see alot on VFDs and other equipment." One sentence is left out here.
+The assistant drew two faces, A a putty face with dark keys and B a
+cream face with light keys, and asked which, and whether the dark theme
+holds on to its dark face. To the first he wrote: "Can the keys go a
+shade or two darker on the cream with light keys, the black buttons
+still don't fit but the cream doesn't stand out quite enough." One
+sentence is left out here; the answer ends: "How about grey keys". To
+the second he picked "Dark face in dark theme (Recommended)". The
+assistant then drew C, the cream with grey keys, and D, a deeper cream
+with darker grey keys, and leaned to D. His reply opens "I agree with
+D." and its other sentence is left out here.
+
+In the build, the drawn hardware in the light theme, and on paper, has
+D's face and grey keys; in the dark theme its face stays near-black. The
+face's colours are now theme tokens like the rest of the site's, where
+before the equipment look was the same in both themes.
+
+**Find a Fault and the quiz.** On 2026-12-23 the assistant asked, with
+pictures of the first cut, whether Find a Fault holds to the colours he
+signed off, inside the new frame, or takes the frame's palette; and
+whether the quiz's new look stands. His reply: "First off, that's
+beautiful and exactly what I'm after. So good actually I have to
+restrict myself from pushing it before it's fully clean. Find a faults
+colors are good to keep as signed off on. The quiz is also good as is.
+This doesn't mean I won't find things to tweak as we go, I always do as
+I discover friction while actually using it, but nothing is wrong with
+either of those things as I see it now. For today's run you have my
+clearance to work on the rough list." In the build the game's card sets
+every colour token back to the value it had before the frame, its drawn
+devices included, while the card's title strip and all around it take
+the frame's palette. The quiz's look in the first cut stands.
+
+## 88. How it reaches the site *(2026-12-22 and 2026-12-23)*
+
+**All at once, previewed first.** His roll-out pick in section 85 was
+"All at once, previewed first (Recommended)". The option, in the
+assistant's words: the redesign is built on a branch that does not reach
+the live site until he says go, he clicks through the whole site on a
+preview, and it all launches together.
+
+**The real build.** Asked what the build should do next, he picked
+"Start the real build (Recommended)". The option, in the assistant's
+words: the frame goes into the site's shared templates and stylesheet
+on a branch that is never merged, has no pull request and is not pushed
+to GitHub, so the live site cannot change, and the whole real site
+comes out in the new frame as a first cut, with a list of what is still
+broken by kind of page. He sees the branch's build on a preview that is
+not public.
+
+**The first cut.** The first cut was ready on 2026-12-23. In it every
+page sits in the frame: the two strips across the top, the tree, the
+view strip and the status strip. The old top bar, its dropdown menus and
+the gutter drawings are gone, and the tests were changed to match. His
+reply is quoted in section 87. Of the launch it says: "So good actually
+I have to restrict myself from pushing it before it's fully clean." And
+it gave the day its go: "For today's run you have my clearance to work
+on the rough list."
+
+**The rough list.** The run on it built these: the simulators now fill
+a wide window like every other kind of page; between 621 and 1279 px
+wide the tree starts folded to its rail; a touch screen wider than a
+phone has the desktop frame with 44 px keys and rows; a quiz brings its
+verdict on screen after an answer; and the light hardware face of
+section 87.
+
+**A fault found on the branch, fixed on the live site.** The assistant
+found that the Wiresheet Traces drill on the live site could open
+scrolled past its question, which the branch had already fixed. Asked
+what to do about the live site, he picked "Fix live now (Recommended)".
+It went out on its own pull request (#793, v3.99.29), which the branch
+has since taken in. How that pull request was built and checked is not
+recorded in this section.
+
+**As soon as it is clean.** Asked when the redesign should go live if
+his own look and the checks came back clean, he picked "As soon as it is
+clean"; the option, in the assistant's words, still waited for his go.
+His next message opens with a sentence left out here, and goes on: "… I
+still don't want to push a premature build live by any means".
+
+**The history.** Asked how the branch should go onto GitHub when he says
+go, he picked "Rebuild as about ten commits (Recommended)". The option,
+in the assistant's words: the same final code regrouped by area, each
+message written fresh and checked for truth and for private text, Codex
+credited on the commits that hold what it wrote, and the branch's
+original commits left unpublished. That is decided and not done.
+
+**Where it stands.** As this is written the branch has not been pushed,
+and no pull request exists for it. Since it was cut, `main` has changed
+only by #793. Launching it is his.
+
+## 89. What in the redesign was the assistant's, not his *(2026-12-19 to 2026-12-23)*
+
+Each of these is the assistant's reading or call. Where he agreed to
+one, the section that records it says so in his words; the wording and
+the choice are still the assistant's.
+
+**Readings of his words.**
+
+1. "the DDC workbench theme" as the look of building-controls
+   workstation software, made the site's own (section 83).
+2. The five readings of his message of 2026-12-20 on the light theme,
+   which he called correct, and the reading of the older web, which he
+   confirmed (section 83).
+3. Which standing rules may give way: design conventions only, not the
+   floors, the privacy rules, the merge gate or his say on launching
+   (section 83).
+4. That leaving the tree's strips and page counts unticked meant they
+   stay; that "242" is the narrower of the two widths shown; that "a
+   lock for the desktop design" is said of the tree; that his second
+   message on tree C asks for a mix of detailed and plain icons; and
+   that "question 2 picture 4" is the guide rows (section 84).
+5. "that shade" as the olive view strip; "Yes" as a go to build the
+   first page study; and "#4" as the home page's logic-block cards in
+   one message and as the lesson pane's place in another (section 85).
+6. The wide-screen reading, which he confirmed (section 85).
+7. "wiresheet" in his home-demo pick as a second link, to the
+   Function-Block Editor (section 86); and his reply on the home loop's
+   setpoint range as leaving the range as it is (section 86).
+8. "new colors only for the function blocks" as leaving the blue-headed
+   look to the home page's demo blocks alone (section 87).
+
+**Design, by the assistant's agents.** He approved the parts his words
+above name, not each detail.
+
+9. The frame's parts: the title strip and the tool strip with their
+   keys, the path field, the view strip and the facts at its right, the
+   status strip and its live cell, the tree's head and foot strips, its
+   page counts and its rail.
+10. Every icon, drawn fresh; the marks he was not asked about; the three
+    jokes; and the table of inks for each medium.
+11. The warm light palette and the dark palette, and the three dark
+    view-strip shades he chose from.
+12. The sizes behind the type step he picked.
+13. The four footer plates and their words, and the "Best viewed at"
+    line that he cut.
+14. The lesson pane and what it holds, and docking it on the right on a
+    wide window.
+15. The three home demos, and the words on the one he picked.
+16. How a simulator gets its room, and the wiresheet canvases left out
+    of the wide-screen scale.
+17. The four hardware faces he chose between.
+18. On lessons: the opening note headed "Before this page", the numbered
+    part strips, and each figure's title shown as a caption.
+19. A selected part on the Hydronic Loop Builder takes the same blue as
+    a selected block.
+20. Which points of Codex's blind read of the first page study went
+    into the next round.
+
+**Calls in the build.** Each can be reversed.
+
+21. Building on a local branch with no upstream, within "Start the real
+    build".
+22. Holding Find a Fault to its signed-off colours inside the frame
+    before he was asked, and opening it with the tree folded to its
+    rail, so the game has its three panes; the other simulators open
+    with the tree open, as other pages do.
+23. Between 621 and 1279 px wide the tree starts folded to its rail, so
+    a page has room for its own layout; a lesson's pane folds away with
+    it there.
+24. A touch screen wider than a phone has the desktop frame, with 44 px
+    keys and rows, and related links one to a line.
+25. The home page holds a 20 px margin at each side above phone width.
+26. The home loop's coil figures.
+27. On a phone the browser's own bar takes the top bar's colour.
+28. A browser that cannot report its zoom gets the unscaled page.
+29. On the light hardware face each lamp sits in a dark socket ring, and
+    paper takes the light face; the DDC Workbench's low-limit stat was
+    redrawn for it.
+30. The order of the rough list for the day's run.
+31. Giving Codex, under his word of section 82, a blind read of a
+    mock-up, an audit of the wide-screen rule, a look over pages of the
+    build, and exact code and test tasks.
+32. The questions put to him, their options, and the one marked
+    "(Recommended)" where one was.
+
+## 90. The review before launch, and the changes he asked for *(2026-12-23)*
+
+**What he cleared.** Asked what might run before his look at the branch,
+he picked "Review, fix plain defects (Recommended)". The option, in the
+assistant's words: agents that did not write the work read the branch
+area by area, Codex reads the tests and the stylesheets, and the
+assistant fixes what is broken, as against a matter of taste, which the
+option named as three things: pick lists that cut their chosen text,
+the empty space in two quizzes' number questions, and one test the top
+strip trips. Asked which other browsers the redesign should be checked
+in before launch, he picked one of those offered. When the review was
+back, the assistant had started on more than those three. He was asked
+what the rest of the run might cover, and picked "Everything to clean
+(Recommended)". The option, in the assistant's words: all the review's
+must-fixes (defects, weakened tests, untrue comments), a fresh read of
+the fixes, the full test suite, then the preparation for launch: the
+docs brought up to date, the version number raised and this record.
+Nothing is pushed.
+
+**What the review was.** Agents that had not written the work read the
+branch from the code, one area each, and Codex read the tests and the
+stylesheets on a brief that held no design direction. Each finding came
+back with the line it quoted, and the assistant checked the quoted lines
+against the code before acting on any of them. The second browser was
+checked in a test build of its engine, not on a device. That check found
+one fault of its own: on the four topic hubs the row of numbered lesson
+links did not wrap in that engine, so the page scrolled sideways at
+phone width.
+
+**Who fixed what.** Where a fix needed a choice about how something
+looks, the choice was the assistant's or its agents'; the larger of
+those are listed below as the assistant's calls. Codex took the fixes
+that could be written out exactly, each on a brief with no design choice
+left in it: the home page's loop, built to the figures of section 86;
+the checks the rebuilt tests had let slip, each shown to fail when its
+guard is broken; the rules in the shared stylesheet that the old top bar
+and the gutter drawings had left with nothing to match; the PID Tuner's
+and the PID lesson's charts, which kept their old size when the tree was
+folded; the hubs' row of links; and smaller fixes from the reviewers'
+notes. Its work is credited on the commits that hold it, as section 79
+rules.
+
+**The footer.** After a look at the preview he wrote: "I have a small
+change request for the bottom of a site. Get rid of the 120 ohm both
+ends badge, not the writing, as well as the OK status that feels out of
+place." The message's last sentence is left out here. The assistant
+read "the writing" as the line "120 ohm, both ends" where the home
+page's trunk ends, which stays. The fourth footer plate and the footer's
+OK pill are gone, so the four plates of section 85 are three.
+
+**The Jump-to row on a phone.** Of the home page's row of keys he wrote:
+"Also, the first bar on the mobile home page has a cut off icon, instead
+of having half an icon, an arrow icon inviting scroll would be a better
+use of that space." His closing question is left out here. The row now
+ends in an arrow key at phone width, and
+at rest no key is drawn cut off. How the arrow key behaves is the
+assistant's, and is in the list below. He has not seen it as this is
+written.
+
+**What in this was the assistant's.** Each is a call made in the run.
+That the cut pick lists and the quizzes' empty space would be fixed was
+in the option he picked; how they were fixed, and each of the rest, was
+not asked of him first:
+
+1. A pick list too narrow for its chosen text takes the whole row under
+   its label, on the tool pages that had one; on the DDC Workbench the
+   Unit and Program pickers take a line of their own above the tabs where
+   the tab line is too short for them.
+2. A control that takes keyboard focus stops at least 8 px clear of the
+   strips that stay at the top and the foot of the window.
+3. From 1280 px wide a quiz question's card ends where its content
+   ends, and a thin rule closes the blank under it.
+4. A folded group on a tool page prints open.
+5. With the tree open, the air handler's drawing on the DDC Workbench
+   has its 748 px wherever the short point list or the two-column
+   console is on: the two widths at which the page changes layout moved
+   to 1038 and 1288 px.
+6. Three small inks on the drawn hardware face were lifted to the
+   small-text contrast floor: the device badge and the small word on a
+   key in the dark theme, and the small word on a key in the light
+   theme and on paper.
+7. On the Balancing lesson the three boxed valve drawings count as
+   figures, each under a figure strip like the lesson's riser diagram.
+8. Names and marks a screen reader hears and a sighted reader does not
+   see: the search box is named by the words it shows; the phone menu
+   and the rail mark the page you are on; the home loop's setpoint
+   field is labelled by the point name its block shows.
+9. The arrow key of the Jump-to row: it is as wide as the room left
+   after the last key wholly in view and says "More" when there is room
+   for the word; a tap brings on the keys that were out of view; with
+   the last key in view it points back, says "Back" where there is
+   room, and a tap returns to the start; the row stops only where a
+   key, or the row's label, starts at its left edge.
+10. The home loop's automatic demonstration keeps its 57 °F step, which
+    the coil of section 86 can reach.
+11. On the style guide page, "flip `Theme` in the nav to compare" lost
+    "in the nav", since the frame has no nav bar.
+12. On the PID Tuner the Equipment list stacks over the Try a Tuning
+    keys where the row is too narrow for both.
+13. In the phone menu a row's focus ring is drawn inside the row, in
+    the row's text colour on a selected row.
+14. With the tree open, Find a Fault's three panes stack between 700
+    and 930 px wide and the Mock VFD Interface's two columns between
+    821 and 956 px; Codex wrote both from the assistant's brief.
+15. On the style guide page, "the lamp colours stay the same" became
+    "the lit lamp colours stay the same".
+16. The questions put to him, their options, and the one marked
+    "(Recommended)" where one was.
+
+**The labels on the tool pages.** On the tool pages the new look draws a
+field's label in the ink of body text: brighter than the dim ink his
+ruling of 2026-07-20 keeps for labels, and still a step quieter than its
+value. Asked whether he wanted the dimmer labels back, he answered:
+"Keep the brighter labels for the tools". The question had called the
+new labels as bright as their values, which overstated it. The frame's
+rule is the one on a property sheet's label; the site's shared label
+rule keeps the dim ink.
+
+**Where the lesson's pane docks on the right.** He asked that a lesson's
+right-hand pane show in a narrower window than it did. His message is
+left out here. On a page with the wide-screen scale of section 85 the
+pane now docks on the right from an 1880 px window, where it had waited
+for 2000 px. The rest is the assistant's: the figure 1880; and that in
+the windows between the two the page column gives up width to make room,
+since the scaled layout there cannot hold the tree, the full column and
+the pane side by side. A lesson's sheet keeps its text column at full
+measure and a narrower margin column there, and a margin note that no
+longer fits its margin moves into the text. From a 2000 px window the
+column has its full width with the pane open.
+
+**The default theme stays as it is.** He asked which theme a new visitor
+gets, and wrote that he would like it to be light, "Now that light is
+the stronger theme". Told that a new visitor gets dark unless their
+device asks for light, and asked whether a device set to dark should
+still open in dark, he wrote: "For default theme, keep with what we have
+today in that case, go with device theme. It may be stronger but it's
+still subjective to a degree." Nothing was changed.
+
+**His pass.** He made a pass at phone size and then one at desktop size.
+During the second he wrote: "I can't see any more objective issues,
+anything I see I end up going back and forth on and is purely
+subjective, which is stuff I'm fine going live with since user feedback
+becomes the biggest signal." And when it was done: "Desktop site pass
+complete on my end. Nothing additional on the design." With the first of
+those he asked for one more change, a mark for simulator pages; that,
+and the two additions he asked for the same evening, follow in section
+91. An idea he added to the pool with the second of those messages, for
+the Controller Wiring Simulator, is in
+`docs/site-ideas-and-friction.md`.
+
+## 91. Additions he asked for on his pass *(2026-12-23)*
+
+**A divider between two panes.** He asked: "When two items are sharing a
+side column … I would like to be able to click and drag up and down on
+the dividing area to change how much is shown of each." A few words of
+the sentence are left out here. On a lesson page a line can now be
+dragged, or moved with the arrow keys, between the navigation tree and
+the lesson's pane where the two share the left column, and between the
+lesson's outline and its Related list where the pane is docked on the
+right. Enter or a double-click puts the default back. Where the line was
+left is kept until the tab is closed, in two values the privacy page now
+lists. There is no divider on a phone, on a touch-only screen, in print,
+or while either pane of its pair is folded.
+
+Past "click and drag up and down on the dividing area", the choices
+are the assistant's or its agents': which two seams get a divider; the
+keys; the floors (a pane keeps at least 96 px, and the lesson's pane
+under the tree keeps its head, its reading bar and its links plus
+96 px for its outline and its top border, where the column has room
+for that and the tree's own 96 px; a blind read had found those links
+pushed under the status strip at the first floor); that nothing is
+drawn at rest and a small grip shows on hover, on keyboard focus and
+during a drag; that the place is kept for the tab and not between
+visits; and the words on the privacy page.
+
+**The simulator pages' mark.** He wrote: "The only other change I'd like
+to make is a more advanced simulator icon. Those are headliner pages so
+the icon should reflect that. Maybe a gear similar to the logo to show
+said headliner nature, but if you favor another idea, I'd like to hear
+it too." Four were drawn and shown to him beside the flat triangle those
+pages wore: the logo's gear; that gear with its hub cut as the triangle;
+a pump on its pipe; and a game controller. The assistant leaned to the
+second, and he wrote: "I agree with your lean, says headline without
+being copy paste which is what I wanted. Perfect". It is the mark of
+every simulator page in the tree, in the view strip and in a lesson's
+Related list. The gear was his suggestion; the other three ideas, the
+four drawings and the lean were the assistant's or its agents'.
+
+**The bus on the section landings.** He wrote: "I really like the little
+bus along the sections of the home screen, and I'd like to extend it to
+top level pages as well." Asked whether that meant the five section
+landings (Guides, Tools, Simulators, Education, Practice) and not
+Contact or the topic hubs, he answered: "Your read is correct". The
+first build copied the home page: a line down the left margin with a
+drop to each section's heading. Shown it, he wrote: "The bus is not
+quite what I was thinking, but it's on me for not clarifying better. I
+was envisioning it connecting all the lesson cards, not just vertically
+on the left side so they look sort of like a bus topology map." Two ways
+to wire a grid of cards were put to him in the assistant's words, a
+daisy chain from card to card and a trunk with a run across each row and
+a drop to each card, and he picked "Daisy chain, card to card". Asked
+what the bus should do when a filter key hides cards, he picked "Re-run
+through what is left". Asked whether, if the daisy chain came out as
+picked and passed its blind read, it might be switched on for all five
+on the branch and its preview, he picked "Yes, all five (Recommended)".
+The option, in the assistant's words: he judges it on the preview, and
+anything he dislikes is changed or switched off before launch.
+
+So each of the five landings now draws one wire: an end mark beside the
+head pane, a run down the left margin into the first card showing, then
+every card showing, a row at a time, in by one side and out by the
+other, and a second end mark after the last card. A key that hides
+cards, or a window that changes the number of columns, has it drawn
+again through what is left. It is decoration: a screen reader and the
+keyboard pass it by, it takes no click, it is not printed, and with
+scripts off there is none. He has not seen it as this is written.
+
+Past his sentence and his three picks, the choices are the assistant's
+or its agents': that alternate rows run the other way, not in reading
+order as the option he picked had worded it, so the wire turns down in
+the page's side margin and comes back; that the wire does not touch the
+head pane, so the upper end mark stands in the margin beside the pane
+and not at the first card, as the option he picked had worded it; the
+half dot where the wire meets a card; the wider side margins a landing
+keeps for the turns; and that it carries no caption and does not
+animate. That it was switched on for all five with those departures from
+the option's wording is the assistant's call too.

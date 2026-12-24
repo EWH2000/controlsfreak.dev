@@ -22,7 +22,7 @@ canonical: https://controlsfreak.dev/privacy.html
         </div>
         <div class="tool-body">
 
-            <p class="tool-preamble">Last updated: 2026-11-27</p>
+            <p class="tool-preamble">Last updated: 2026-12-23</p>
 
             <p>
                 controlsfreak.dev is run by one person. There are no
@@ -159,21 +159,34 @@ canonical: https://controlsfreak.dev/privacy.html
                     last played it.
                 </p>
                 <p>
-                    The two DDC Workbench simulators keep one more
-                    value each, in
+                    Eight more values are kept in
                     <code>sessionStorage</code> rather than
-                    <code>localStorage</code>: the keys
-                    <code>cf_ddcw_ahu</code> and
+                    <code>localStorage</code>. Session storage is per
+                    tab: each of these is gone when you close the tab.
+                    Six belong to the frame around every page, so
+                    that it looks the same on the next page you open:
+                    <code>cf_tree_folds</code>, which branches of the
+                    site tree you have open;
+                    <code>cf_tree_scroll</code>, how far down the tree
+                    you have scrolled; <code>cf_tree</code>, whether
+                    the tree is folded away to its narrow rail;
+                    <code>cf_lesson_pane</code>, whether a lesson's
+                    side pane is folded; and
+                    <code>cf_split_side</code> and
+                    <code>cf_split_dock</code>, where you have moved
+                    the line between two of a lesson's side panes,
+                    each kept only until you close the tab. The two
+                    DDC Workbench simulators keep one value each: the
+                    keys <code>cf_ddcw_ahu</code> and
                     <code>cf_ddcw_fcu</code> hold the simulation you
                     have set up on that unit — the commands you have
                     written by hand, the sensors you have forced, the
                     control sheet you have loaded, and the conditions
                     you have dialled in — so that clicking a component
                     to open the simulator behind it does not throw
-                    your work away on the way back. Session storage is
-                    per tab: it is gone when you close the tab, and
-                    the workbench's own Start fresh button clears it
-                    on the spot.
+                    your work away on the way back. The workbench's
+                    own Start fresh button clears its value on the
+                    spot.
                 </p>
                 <p>
                     All of that stays on your device. It is never sent

@@ -1,0 +1,52 @@
+{# THE FRAME: the phone's menu sheet (included by frame-top.njk).
+
+   Below 620 px the tree pane is not drawn; the top bar's Menu key opens this
+   sheet instead. It lists Home, the five sections and Contact; a section's
+   arrow unfolds its pages, and a section with categories lists each category
+   as a <details>. Same collections, same labels and same hrefs as the tree
+   (frame-tree.njk). Under the list sit a second Units switch and a second
+   Theme switch: units.js and theme.js wire every .units-btn / .theme-btn on
+   the page, so this pair needs no code of its own. scripts/frame.js opens and
+   shuts the sheet and its sections. #}
+{% macro sheetPage(p, here) %}
+{% set href = p.data.canonical | canonicalPath %}
+<li><a class="wk-sh-page" href="{{ href }}"{% if href == here %} aria-current="page"{% endif %}><span>{{ p.data.navLabel or (p.data.title | cleanTitle) }}</span></a></li>
+{% endmacro %}
+
+{% macro sheetSection(section, label, here, inSection, category, groups, flat, icons) %}
+<li><div class="wk-sh-row wk-sh-split{% if inSection %} is-here{% endif %}"><a href="/{{ section }}/"{% if here == "/" + section + "/" %} aria-current="page"{% endif %}>{{ icons.section[section] | frameIcon | safe }}<span>{{ label }}</span></a><button type="button" class="wk-sh-fold" aria-expanded="false" aria-controls="sh-{{ section }}" aria-label="{{ label }}: show or hide its pages">{{ "arrow" | frameIcon | safe }}</button></div>
+    <ul class="wk-sh-kids" id="sh-{{ section }}" hidden>
+{% if groups %}
+{% for g in groups %}
+        <li><details class="wk-sh-fld"{% if inSection and category == g.key %} open{% endif %}><summary>{{ "arrow" | frameIcon | safe }}<span>{{ g.label }}</span><i>{{ g.pages | length }}</i></summary><ul>
+{% for p in g.pages %}
+            {{ sheetPage(p, here) }}
+{% endfor %}
+        </ul></details></li>
+{% endfor %}
+{% else %}
+{% for p in flat %}
+        {{ sheetPage(p, here) }}
+{% endfor %}
+{% endif %}
+    </ul>
+</li>
+{% endmacro %}
+
+<div class="wk-sheet" id="wk-sheet" hidden>
+    <nav aria-label="Sections">
+        <ul class="wk-sh-list">
+            <li><a class="wk-sh-row{% if page.url == "/" %} is-here{% endif %}" href="/"{% if page.url == "/" %} aria-current="page"{% endif %}>{{ frameIcons.section.home | frameIcon | safe }}<span>Home</span></a></li>
+            {{ sheetSection("guides", "Guides", page.url, nav == "guides", category, null, collections.navGuides, frameIcons) }}
+            {{ sheetSection("tools", "Tools", page.url, nav == "tools", category, collections.navTools | navGroups("tools"), null, frameIcons) }}
+            {{ sheetSection("simulators", "Simulators", page.url, nav == "simulators", category, null, collections.navSimulators, frameIcons) }}
+            {{ sheetSection("education", "Education", page.url, nav == "education", category, collections.navEducation | navGroups("education"), null, frameIcons) }}
+            {{ sheetSection("practice", "Practice", page.url, nav == "practice", category, collections.navPractice | navGroups("practice"), null, frameIcons) }}
+            <li><a class="wk-sh-row{% if page.url == "/contact.html" %} is-here{% endif %}" href="/contact.html"{% if page.url == "/contact.html" %} aria-current="page"{% endif %}>{{ frameIcons.section.contact | frameIcon | safe }}<span>Contact</span></a></li>
+        </ul>
+    </nav>
+    <div class="wk-sh-switches">
+        <span class="units-toggle wk-switch"><span class="wk-switch-l" id="wk-shu-l">Units</span><span class="wk-seg" role="group" aria-labelledby="wk-shu-l"><button type="button" class="units-btn" data-units="us" aria-pressed="true">US</button><button type="button" class="units-btn" data-units="metric" aria-pressed="false">Metric</button></span></span>
+        <span class="theme-toggle wk-switch"><span class="wk-switch-l" id="wk-sht-l">Theme</span><span class="wk-seg" role="group" aria-labelledby="wk-sht-l"><button type="button" class="theme-btn" data-theme-set="dark" aria-pressed="true">Dark</button><button type="button" class="theme-btn" data-theme-set="light" aria-pressed="false">Light</button></span></span>
+    </div>
+</div>

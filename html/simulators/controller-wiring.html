@@ -86,7 +86,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.1em;
-            color: #b8b29a;
+            color: var(--dev-title);
         }
         .cw-fuse {
             margin-left: auto;
@@ -96,10 +96,10 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             font-family: var(--mono);
             font-size: 0.56rem;
             letter-spacing: 0.08em;
-            color: #8a8369;
+            color: var(--dev-label);
         }
-        .cw-fuse .tag { color: var(--accent); }
-        .cw-fuse.cw-fuse--blown .tag { color: var(--red); }
+        .cw-fuse .tag { color: var(--dev-ok-ink); }
+        .cw-fuse.cw-fuse--blown .tag { color: var(--dev-alarm-ink); }
         /* The blown lamp is this panel's fault ANNUNCIATOR, so it goes red
            rather than dark — the ten terminal LEDs already carry the
            dark/unpowered story (wiring-engine returns led:'off' for every
@@ -117,7 +117,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.12em;
-            color: rgba(184,178,154,0.7);
+            color: var(--dev-caption);
             margin: 0.5rem 0 0.18rem;
         }
         .cw-group-label:first-child { margin-top: 0; }
@@ -135,7 +135,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             font-family: var(--mono);
             font-size: 0.74rem;
             font-weight: 600;
-            color: #cfc8ad;
+            color: var(--dev-ink);
             width: 3.2em;
             flex: none;
         }
@@ -160,14 +160,14 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         .cw-mode, .cw-bo-toggle {
             font-family: var(--mono);
             font-size: 0.64rem;
-            color: #cfc8ad;
-            background: #1b1913;
-            border: 1px solid #000;
+            color: var(--dev-key-ink);
+            background: var(--dev-key-bottom);
+            border: 1px solid var(--dev-key-edge);
             border-radius: 2px;
             padding: 0.1rem 0.2rem;
             cursor: pointer;
         }
-        .cw-bo-toggle.cw-on { color: #0a1305; background: linear-gradient(180deg, var(--accent-bright), var(--accent)); border-color: #3f6e1d; }
+        .cw-bo-toggle.cw-on { color: var(--dev-go-ink); background: linear-gradient(180deg, var(--accent-bright), var(--accent)); border-color: #3f6e1d; }
         /* width selector is element-qualified to outrank the global
            input[type="range"] { width: 100% } reset in styles.css. */
         input[type="range"].cw-ao-slider { width: 84px; flex: none; }
@@ -736,8 +736,9 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             const ch = el.offsetHeight;
             el.setPointerCapture(e.pointerId);
             function move(ev) {
-                d.x = clamp(ox + (ev.clientX - startX), 0, NUM.width - 146);
-                d.y = clamp(oy + (ev.clientY - startY), 0, NUM.height - ch);
+                const zoom = inner.currentCSSZoom || 1;
+                d.x = clamp(ox + (ev.clientX - startX) / zoom, 0, NUM.width - 146);
+                d.y = clamp(oy + (ev.clientY - startY) / zoom, 0, NUM.height - ch);
                 el.style.left = d.x + 'px';
                 el.style.top = d.y + 'px';
                 drawWires();
@@ -799,7 +800,11 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             if (!dot) return null;
             const r = dot.getBoundingClientRect();
             const base = inner.getBoundingClientRect();
-            return { x: r.left + r.width / 2 - base.left, y: r.top + r.height / 2 - base.top };
+            const zoom = inner.currentCSSZoom || 1;
+            return {
+                x: (r.left + r.width / 2 - base.left) / zoom,
+                y: (r.top + r.height / 2 - base.top) / zoom
+            };
         }
 
         // Orthogonal (Manhattan) route: horizontal stub out of pin a, a

@@ -8,6 +8,7 @@ keywords: ductulator duct sizer friction rate friction loss in wg per 100 ft rou
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block content %}
 <main id="main">
@@ -31,7 +32,7 @@ keywords: ductulator duct sizer friction rate friction loss in wg per 100 ft rou
                 <em>Round duct friction</em> is the cardboard-wheel math as a solver: from any workable pair of airflow, diameter, friction rate, and velocity, it finds the rest — including the diagnostic direction the wheel is clumsy at: <em>here&rsquo;s the duct, here&rsquo;s the measured CFM — how hard is it working?</em> <em>Rectangular ↔ round</em> converts through the equivalent diameter the sizing tables actually use — equal <em>friction</em>, which is deliberately not equal area and not equal velocity.
             </div>
         </details>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
+        {% set seedText = "Inputs are seeded with an example — edit them to your numbers." %}
 
         <div class="tabs tabs-flush">
             <button class="tab-btn active" data-tab="round">Round duct friction</button>
@@ -72,6 +73,7 @@ keywords: ductulator duct sizer friction rate friction loss in wg per 100 ft rou
                     <p class="ref-note">
                         The default direction is the diagnostic one: the duct already exists, a <a href="/tools/duct-traverse.html">traverse</a> or a BAS trend says what it&rsquo;s moving, and the question is how hard it&rsquo;s working. The other three are the classic ductulator spins — size to a friction rate, size to a velocity, or read off what a size you&rsquo;re stuck with can honestly carry.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -155,6 +157,7 @@ keywords: ductulator duct sizer friction rate friction loss in wg per 100 ft rou
                     <p class="ref-note">
                         The conversion is Huebscher&rsquo;s equivalent diameter — the same <em>friction per foot</em> at the same airflow, which is what a friction chart needs. It is deliberately <em>not</em> an area match: corners rub, so the rectangle carries more cross-section than the round it stands in for. Add the airflow and the output shows what that does to velocity.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">

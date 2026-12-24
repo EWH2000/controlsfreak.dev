@@ -1,0 +1,379 @@
+/* THE FRAME (v4): lessons. Loaded after frame.css, on a lesson only. The lessons lane owns this sheet.
+   Selectors start with the lesson's body class, .wk-lesson, with two exceptions: the lesson's own pane
+   (.wk-dock, .wk-read, .wk-outline, .wk-ol-*, and the dividers .wk-sash) and the html[data-has-dock] / html[data-dock] /
+   html[data-dockside] / html[data-split-side] / html[data-split-dock] states that place and size it, which sit
+   in the frame outside the page's main; and the figure caption strip .wk-fig-head, which the build writes only
+   into a lesson's main.
+   The pane's markup is _includes/frame-dock.njk. The build fills in its outline and gives the lesson's body
+   three things these rules read: the part count as a counter on <main>, a caption strip (.wk-fig-head) before
+   every figure, and the class .wk-fig on every figure (eleventy/frame-facts.js). */
+
+/* SHARED-CANDIDATE
+   Dress for components that other kinds of page also carry. Each rule is held to a lesson by its .wk-lesson
+   prefix, so nothing here reaches another kind; they sit together so the integrator can see what a lesson
+   needed and lift into the frame's own sheet whatever every kind should share.
+     .ref-table          the plain reference table has no dress in the frame (.ref-table-dense has one): a chrome
+                         head, ruled cells and banded rows, to match it
+     a table row's hover the frame paints a hovered .ref-table-dense row in the selection colours, which hides a
+                         link in the row; a lesson's tables are read, not picked from, so the row is tinted and
+                         its text and links keep their own colours
+     a.cta-button        the call to act as a raised key */
+.wk-lesson .tool-body .ref-table { border: 1px solid var(--border); background: var(--surface); }
+.wk-lesson .tool-body .ref-table thead th {
+    padding: 5px 10px; font: 700 var(--fs-th)/1.3 var(--sans); letter-spacing: 0; text-transform: none; color: var(--chrome-text);
+    background: var(--chrome); border-bottom: 1px solid var(--chrome-lo); border-right: 1px solid var(--chrome-lo); box-shadow: inset 1px 1px 0 var(--chrome-hi);
+}
+.wk-lesson .tool-body .ref-table td { padding: 7px 10px; border-bottom-color: var(--border-faint); border-right: 1px solid var(--border-faint); }
+.wk-lesson .tool-body .ref-table tbody tr:nth-child(even) { background: var(--surface-3); }
+/* a lesson's table is read, not picked from: a row under the pointer is tinted, and its text and links keep their own colours */
+.wk-lesson .tool-body .ref-table tbody tr:hover { background: var(--hover-bg); }
+.wk-lesson .tool-body .ref-table-dense tbody tr:hover td { background: var(--hover-bg); color: var(--text); }
+.wk-lesson a.cta-button, .wk-lesson a.cta-button:visited {
+    display: inline-flex; align-items: center; justify-self: start; min-height: 34px; padding: 6px 14px; font: 600 0.86rem/1.2 var(--sans); letter-spacing: 0;
+    color: var(--chrome-text); background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r); box-shadow: var(--raise); text-decoration: none; transition: none;
+}
+.wk-lesson a.cta-button:hover { background: var(--chrome-hi); color: var(--chrome-text); }
+.wk-lesson a.cta-button:active { box-shadow: var(--sink); }
+
+/* ── THE LESSON'S PANE: how long, where you are, what comes next, the quiz. Below the tree on a laptop; docked on the right when the window is wide enough to leave the page column alone. ── */
+.wk-dock { flex: none; display: flex; flex-direction: column; max-height: 54%; min-height: 0; border-top: 1px solid var(--chrome-lo); background: var(--tree-bg); }
+.wk-dock .wk-pane-head { border-top: 1px solid var(--chrome-hi); box-shadow: none; }
+.wk-dock-body { display: flex; flex-direction: column; min-height: 0; }
+html[data-dock="shut"] .wk-dock-body { display: none; }
+html[data-dock="shut"] .wk-dock .wk-pane-head { border-bottom: 0; }
+html[data-dock="shut"] #wk-dock-fold .wk-i { transform: none; }
+html[data-tree="shut"] .wk-dock { display: none; }
+.wk-read { flex: none; display: flex; align-items: center; gap: 8px; padding: 7px 8px 5px 10px; }
+.wk-read-bar { flex: 1; height: 10px; background: var(--field-ro); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--sink-soft); overflow: hidden; }
+.wk-read-bar i { display: block; height: 100%; width: 0; background: var(--sel-bg); }
+.wk-read-pct { flex: none; min-width: 3.2em; text-align: right; font: 500 10.5px/1 var(--mono); color: var(--text-dim); }
+.wk-outline { flex: 1 1 auto; padding: 0 0 4px; overflow-x: hidden; }
+.wk-outline .nt-row { padding-left: 8px; }
+.wk-ol-n {
+    flex: none; width: 16px; height: 16px; margin-top: calc((var(--rh) - 16px) / 2); display: inline-flex; align-items: center; justify-content: center;
+    font: 600 10px/1 var(--mono); color: var(--text-dim); border: 1px solid var(--guide); border-radius: var(--r);
+}
+.wk-ol-fig { border: 0; }
+.wk-ol-fig .wk-i { width: 14px; height: 14px; --i1: var(--teal); }
+.wk-outline .wk-ol-sub { padding-left: 30px; }
+.wk-outline .wk-ol-sub .nt-lbl { color: var(--text-dim); }
+.wk-outline .nt-row.is-done .wk-ol-n { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.wk-outline .nt-row.is-here { background: var(--sel-bg); color: var(--sel-text); --cut: var(--sel-bg); }
+.wk-outline .nt-row.is-here .nt-lbl { color: var(--sel-text); font-weight: 600; }
+.wk-outline .nt-row.is-here .wk-ol-n { background: var(--sel-text); border-color: var(--sel-text); color: var(--sel-bg); }
+.wk-outline .nt-row.is-here .wk-i { --i1: var(--sel-text); }
+.wk .wk-outline .nt-row.is-here:focus-visible { outline-color: var(--sel-text); }
+.wk-dock-links { flex: none; border-top: 1px solid var(--border-faint); padding: 3px 0 5px; }
+.wk-dock-link { display: flex; align-items: center; gap: 8px; min-height: 30px; padding: 2px 8px; color: var(--text); text-decoration: none; }
+.wk-dock-link:hover { background: var(--hover-bg); color: var(--text-bright); }
+.wk-dock-link .wk-i { width: 16px; height: 16px; --i1: var(--ico-2); }
+.wk-dock-link .wk-i.ink-amber { --i1: initial; }
+.wk-dock-link > span { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wk-dock-link i { font: 400 10.5px/1 var(--sans); font-style: normal; color: var(--text-dim); }
+.wk-dock-link b { font: 600 12.5px/1.15 var(--sans); color: var(--link); text-decoration: underline; text-underline-offset: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk .wk-dock-link:focus-visible { outline-offset: -2px; }
+.wk-dock-rel { display: none; }
+
+/* ══ THE LESSON'S SHEET ════════════════════════════════════════════════
+   A lesson's .tool-body is a sheet of two columns: a reading column of about 75 characters, and beside it a
+   margin. Every direct child has a place given here on purpose. The default is the reading column; the kinds
+   that were drawn wide go across the whole sheet, which at laptop width is the width they had before the frame.
+
+     READING COLUMN   p, .page-intro, ul, ol, p.ref-note, h3.subhead, a single .callout (a field story, a
+                      worked example, a pointer), a.cta-button, a figure drawn for the column (.bac-svg,
+                      .mb-svg, .fb-svg), .bal-valve-fig, and anything this list does not name
+     WHOLE SHEET      h2.subhead (the part strip), .edu-svg figures with their strips, .edu-legend, .widget,
+                      .table-scroll and a bare table, .callout-grid (two cards across), .slider-field,
+                      .sim-canvas-wrap, .sim-legend, .related-links
+     ITS OWN WIDTH    a figure or table whose page gave it a width cap: across the sheet, held to that cap,
+                      flush with the text's left edge (FIGURES and TABLES below)
+     THE MARGIN       .callout.wk-before only: the opening note on what the page assumes
+
+   A .tool-body that holds a small simulator (.sim-canvas-wrap) is one column, not two: see MINI SIMULATORS. */
+/* The page's first block was its eyebrow; the path field and the view strip say that now. A section header
+   further down would be a real heading between two cards, and would stay, as a plate on the canvas. No lesson
+   has one: a heading between two cards is written as a part (an h2.subhead inside a .tool-body), which is
+   what puts it in the count and the outline. */
+.wk-lesson main > .section-header:first-child { display: none; }
+.wk-lesson main > .section-header { margin-bottom: 12px; }
+.wk-lesson main > .section-header > h2.section-label {
+    padding: 7px 12px 6px; font: 700 0.92rem/1.2 var(--sans); letter-spacing: 0; text-transform: none; white-space: normal;
+    color: var(--chrome-text); background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r); box-shadow: var(--raise);
+}
+.wk-lesson .tool-body {
+    display: grid; grid-template-columns: minmax(0, 40rem) minmax(0, 1fr); column-gap: 36px; padding: 22px 26px 26px;
+}
+/* a block is as tall as what it holds, never stretched to the height of the margin note beside it: the note's
+   script (scripts/frame-lesson.js) measures the block to decide whether the note fits */
+.wk-lesson .tool-body > * { grid-column: 1; min-width: 0; align-self: start; }
+.wk-lesson .tool-body > :is(h2.subhead, .edu-legend, .widget, .table-scroll, table, .callout-grid, .slider-field, .sim-canvas-wrap, .sim-legend, .related-links) { grid-column: 1 / -1; }
+
+/* ── reading text: the sheet's own paragraphs and lists. A paragraph inside a widget, a callout or a table
+      cell is that block's business and keeps the size its block gives it. ── */
+.wk-lesson .tool-body > p, .wk-lesson .tool-body > ul, .wk-lesson .tool-body > ol { font-size: 1.125rem; line-height: 1.62; }
+.wk-lesson .tool-body .page-intro { font-size: 1.1875rem; line-height: 1.58; color: var(--text-bright); margin-bottom: 0; }
+.wk-lesson .tool-body strong { color: var(--text-bright); }
+/* a list hangs its marks inside the column and keeps a gap above; a list that sets its own margin keeps it */
+.wk-lesson .tool-body > ul:not([style]) { margin-top: 0.9rem; padding-left: 1.3em; }
+.wk-lesson .tool-body > ul > li + li { margin-top: 0.45rem; }
+.wk-lesson ol.cfp-stack li::marker { color: var(--text-dim); font-weight: 600; }
+/* The site's rhythm rule spaces a paragraph that follows a paragraph. A paragraph that follows a block gets
+   the same gap here, unless the block already carries one below it. An inline margin still wins. */
+.wk-lesson .tool-body > :is(ul:not([style]), ol, .callout, .callout-grid, .widget, .table-scroll, table, .edu-legend) + p:not([class]) { margin-top: 1.25rem; }
+.wk-lesson .tool-body > h3.subhead { margin: 1.7rem 0 0.55rem; font: 700 1.04rem/1.3 var(--sans); letter-spacing: 0; text-transform: none; color: var(--text-bright); }
+.wk-lesson .tool-body > p.ref-note { font-size: 0.9rem; line-height: 1.55; margin-top: 1.6rem; padding: 10px 12px; background: var(--surface-3); border: 1px solid var(--border-faint); border-left: 3px solid var(--amber-fill); border-radius: var(--r); }
+.wk-lesson .tool-body > p.ref-note.compact { margin-top: 0.8rem; }
+
+/* ── a part's heading is a strip across the whole sheet: its number, its name, and where it sits in the count ── */
+.wk-lesson .tool-body > h2.subhead {
+    counter-increment: wkpart; display: flex; align-items: center; gap: 10px; margin: 30px -26px 18px; padding: 0 26px 0 12px; min-height: 32px;
+    font: 700 1.02rem/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: var(--text-bright);
+    background: var(--surface-2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); box-shadow: inset 0 1px 0 var(--chrome-hi);
+}
+/* a part strip that opens its sheet sits flush at the sheet's top, where a pane's head would be */
+.wk-lesson .tool-body > h2.subhead:first-child { margin-top: -22px; border-top: 0; }
+.wk-lesson .tool-body > h2.subhead::before {
+    content: counter(wkpart); flex: none; width: 22px; height: 20px; display: inline-flex; align-items: center; justify-content: center;
+    font: 700 0.74rem/1 var(--mono); color: var(--block-head-text); background: var(--block-head); border: 1px solid var(--border); border-radius: var(--r);
+}
+/* "part N of M": M is the lesson's part count, which the build writes on the page's main twice, as the counter
+   wktotal and as data-parts. A lesson with one part keeps its numbered strip and drops the line */
+.wk-lesson .tool-body > h2.subhead::after { content: "part " counter(wkpart) " of " counter(wktotal); flex: none; margin-left: auto; font: 500 0.66rem/1 var(--mono); color: var(--text-dim); }
+.wk-lesson main[data-parts="1"] .tool-body > h2.subhead::after { content: none; }
+
+/* ── CALLOUTS ──
+   Three kinds, told apart by where the page put them and by one class.
+   1. The opening note on what the page assumes (.callout.wk-before) sits in the margin beside the opening,
+      under a fixed heading, while it fits there; a note that does not fit goes into the text above part 1
+      (scripts/frame-lesson.js decides, per page; see the end of this sheet). The class is given by hand, only
+      to a callout that heading is true of.
+   2. Any other single callout (a field story, a worked example, a pointer to a sibling page) stays in the
+      reading column where the page put it, as a note panel.
+   3. The cards of a .callout-grid are definitions that sit side by side: logic-block cards, two across. */
+.wk-lesson .tool-body > .callout, .wk-lesson .tool-body > .callout-grid { margin-top: 1.4rem; }   /* a page's own inline margin still wins */
+.wk-lesson .tool-body > .callout { padding: 12px 16px 14px; background: var(--surface-3); border: 1px solid var(--border-faint); border-left: 3px solid var(--sel-bg); border-radius: var(--r); }
+.wk-lesson .tool-body .callout p { font-size: 1rem; line-height: 1.6; }
+.wk-lesson .tool-body .callout h3 { margin: 0 0 6px; font: 700 0.95rem/1.3 var(--sans); letter-spacing: 0; color: var(--text-bright); }
+.wk-lesson .tool-body .callout h3 span { font-weight: 400; color: var(--text-dim); }
+.wk-lesson .tool-body > .callout.wk-before {
+    grid-column: 2; grid-row: 1; align-self: start; margin-top: 0; padding: 0; background: var(--surface-3);
+    border: 1px solid var(--border); border-left: 3px solid var(--sel-bg); border-radius: var(--r);
+}
+.wk-lesson .tool-body > .callout.wk-before::before {
+    content: "Before this page"; display: flex; align-items: center; height: var(--pane-h); padding: 0 10px;
+    font: 700 0.72rem/1 var(--sans); color: var(--chrome-text); background: var(--surface-2); border-bottom: 1px solid var(--border);
+}
+.wk-lesson .tool-body > .callout.wk-before p { font-size: 0.86rem; line-height: 1.55 !important; padding: 9px 11px 11px; }
+/* in the margin the note is compact, so that it fits beside more openings: a shorter head strip, less padding, a
+   closer line and slightly smaller type (never under 0.8rem). Back in the text it keeps the size above. */
+@media (min-width: 1240px) {
+    .wk-lesson .tool-body > .callout.wk-before:not(.is-in-column)::before { height: 22px; }
+    .wk-lesson .tool-body > .callout.wk-before:not(.is-in-column) p { font-size: 0.82rem; line-height: 1.45 !important; padding: 7px 10px 8px; }
+}
+.wk-lesson .tool-body > .callout-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 14px; }
+.wk-lesson .tool-body .callout-grid > .callout { padding: 0 14px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r); box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.16); }
+.wk-lesson .tool-body .callout-grid > .callout > h3 { margin: 0 -14px 10px; padding: 7px 14px 6px; color: var(--block-head-text); background: var(--block-head); border-bottom: 1px solid var(--border); }
+.wk-lesson .tool-body .callout-grid > .callout > h3 span { color: inherit; }
+.wk-lesson .tool-body .callout-grid > .callout p { font-size: 0.95rem; line-height: 1.58; }
+
+/* ── FIGURES: a caption strip, then a sunken well ──
+   Every figure gets both, whatever class the page gave it: the build marks each one .wk-fig and writes its
+   strip (.wk-fig-head) just before it. The strip and the well are always the same width, so both read one
+   length, --fig-w, and a figure's own width cap and centring are set aside in favour of it.
+     .edu-svg                  drawn wide: the whole sheet, strip and all
+     any other figure          the reading column (the block-and-byte diagrams were drawn for about its width)
+     a page's own width cap    kept: the figure goes across the sheet but no wider than the page drew it. The
+                               lengths below are each page's cap plus the well's padding and edge (18 px). */
+.wk-fig-head {
+    display: flex; align-items: center; gap: 8px; margin: 22px 0 0; min-height: var(--pane-h); padding: 4px 10px;
+    font: 400 0.76rem/1.25 var(--sans); color: var(--chrome-dim); background: var(--chrome); border: 1px solid var(--chrome-lo); border-bottom: 0; box-shadow: inset 0 1px 0 var(--chrome-hi);
+}
+.wk-fig-head b { flex: none; font-weight: 700; color: var(--chrome-text); }
+.wk-fig-head .wk-i { width: 14px; height: 14px; --i1: var(--chrome-dim); }
+/* a boxed figure (the balancing lesson's valve drawings, each in a .bal-valve-fig with its caption line): the
+   build writes the strip before the box, and the box sits on it as a well does */
+.wk-lesson .tool-body > .wk-fig-head + .bal-valve-fig { margin-top: 0; }
+/* a figure whose name spells out units in one system (data-wk-caption="number") shows its number only:
+   scripts/frame-lesson.js removes the name from the strip, and this hides it until the script has run */
+.wk-lesson .tool-body > .wk-fig-head:has(+ svg[data-wk-caption="number"]) > span { display: none; }
+.wk-lesson .tool-body > svg.wk-fig { display: block; width: 100%; height: auto; margin: 0 0 1.4rem; padding: 10px 8px; background: var(--well); border: 1px solid var(--field-edge); box-shadow: var(--sink); }
+.wk-lesson .tool-body > .wk-fig-head, .wk-lesson .tool-body > svg.wk-fig { max-width: var(--fig-w, none); }
+.wk-lesson .tool-body > .wk-fig-head:has(+ .edu-svg), .wk-lesson .tool-body > svg.wk-fig.edu-svg { grid-column: 1 / -1; }
+.wk-lesson .tool-body > .wk-fig-head:has(+ .fb-svg), .wk-lesson .tool-body > svg.wk-fig.fb-svg { --fig-w: 558px; }
+.wk-lesson .tool-body > .wk-fig-head:has(+ .smr-svg), .wk-lesson .tool-body > svg.wk-fig.smr-svg { --fig-w: 698px; }
+.wk-lesson .tool-body > .wk-fig-head:has(+ .vfd-svg), .wk-lesson .tool-body > svg.wk-fig.vfd-svg { grid-column: 1 / -1; --fig-w: 738px; }
+.wk-lesson .tool-body > .wk-fig-head:has(+ :is(.bll-svg, .cdb-svg, .tdl-svg)), .wk-lesson .tool-body > svg.wk-fig:is(.bll-svg, .cdb-svg, .tdl-svg) { --fig-w: 758px; }
+.wk-lesson .tool-body > .wk-fig-head:has(+ .wide), .wk-lesson .tool-body > svg.wk-fig.wide { grid-column: 1 / -1; --fig-w: 778px; }
+.wk-lesson .tool-body > .wk-fig-head:has(+ .fb-svg.wide), .wk-lesson .tool-body > svg.wk-fig.fb-svg.wide { --fig-w: 758px; }
+.wk-lesson .tool-body > .wk-fig-head:has(+ .smr-svg.wide), .wk-lesson .tool-body > svg.wk-fig.smr-svg.wide { --fig-w: 838px; }
+.wk-lesson .tool-body > .wk-fig-head:has(+ .raw-svg), .wk-lesson .tool-body > svg.wk-fig.raw-svg { --fig-w: 898px; }
+.wk-lesson .tool-body > .edu-legend { margin: 8px 0 0; font: 400 0.76rem/1.3 var(--sans); }
+.wk-lesson .tool-body > svg.wk-fig + .edu-legend { margin-top: calc(8px - 1.4rem); }   /* the legend sits close under its figure */
+
+/* ── TABLES: across the sheet, in the frame's table dress; a table its page capped keeps the cap, flush left, except
+      the two quick-references below that are as wide as their text ── */
+.wk-lesson .tool-body > .table-scroll, .wk-lesson .tool-body > table { margin-top: 1.1rem; }
+.wk-lesson .tool-body > :is(.bll-truth, .cdb-table, .tdl-table) { grid-column: 1 / -1; margin-left: 0; margin-right: 0; }
+.wk-lesson .tool-body .ref-table, .wk-lesson .tool-body .ref-table-dense { font-size: 0.9rem; }
+/* The comparator and timer quick-references were capped for the site's smaller table type; at a lesson's 0.9rem
+   that cap wrapped every cell, and split an expression such as A ≥ B across two lines. They are as wide as their
+   text needs instead, and never wider than the sheet. */
+.wk-lesson .tool-body > :is(.cdb-table, .tdl-table) { width: fit-content; max-width: 100%; }
+/* a row's key term in the first column (DB + RH) is one unit: it does not break, so the column is never a sliver
+   beside a long second column */
+.wk-lesson .tool-body .ref-table-dense td:first-child > strong:only-child { white-space: nowrap; }
+.wk-lesson .tool-body .ref-table-dense td.use { font-size: 0.9rem; }
+
+/* ── KEYS and LINKS at the foot of a sheet (the key's own dress is under SHARED-CANDIDATE, at the top) ── */
+.wk-lesson .tool-body > a.cta-button { margin-top: 1.4rem; }
+/* four lessons keep their related links and the way back inside the sheet */
+.wk-lesson .tool-body > .related-links { margin-top: 2rem; }
+.wk-lesson .tool-body > a.back-link, .wk-lesson .tool-body > a.back-link:visited { justify-self: start; margin-top: 14px; color: var(--chrome-text); text-decoration: none; }
+
+/* ── MINI SIMULATORS: a .tool-body that holds a chart to play with is one column, so its keys, slider, chart
+      and read-outs line up at one width; its text keeps the reading measure ── */
+.wk-lesson .tool-body:has(> .sim-canvas-wrap) { grid-template-columns: minmax(0, 1fr); padding: 16px 20px 18px; }
+.wk-lesson .tool-body:has(> .sim-canvas-wrap) > p { max-width: 40rem; }
+.wk-lesson .tool-body > .btn-row { margin-left: 0; margin-right: 0; }   /* the frame insets a tool's key row; a lesson's sits flush with its text */
+/* reading text that a page left outside any card gets a sheet of its own, so it is never set on the dot grid */
+.wk-lesson main > p:not(:has(> a.cta-button)) { padding: 14px 26px 16px; font-size: 1.125rem; line-height: 1.62; color: var(--text); background: var(--surface); border: 1px solid var(--border); box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.16); }
+.wk-lesson main > p a:not(.cta-button) { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
+.wk-lesson main > p a:not(.cta-button):visited { color: var(--link-visited); }
+
+/* ── THE RIGHT-HAND PANE: in a wide window the lesson's pane leaves the left column and docks on the right, and
+      the tree gets its full height back. The before-paint script in head.njk and scripts/frame-lesson.js set
+      html[data-dockside="right"] (a script, because the width it starts at depends on html[data-scale]):
+        - from a 1600 px window on a page without the wide-screen scale. The layout is 1600 px wide there, so the
+          pane stands on canvas that was empty and the page column keeps its width;
+        - from an 1880 px window on a page with it, as a lesson is: a 1920 px screen and wider. The layout there is
+          still 1524 px wide (frame.css, WIDE SCREENS), which the tree, the page column and the pane do not all
+          fit. --page-pad counts the pane (frame.css), so the column's side margins go to 12 px first and the
+          column gives up the rest; from a 2000 px window it has its width back. ── */
+html[data-dockside="right"] { --dock-w: 264px; }
+html[data-dockside="right"] .wk-rail-dock, html[data-dockside="right"] .wk-rail-dock:has(+ *), html[data-dockside="right"] .wk-rail-sep:has(+ .wk-rail-dock) { display: none; }
+html[data-dockside="right"] body.wk { padding-right: var(--dock-w); }
+html[data-dockside="right"] .wk-dock {
+    position: fixed; right: 0; top: var(--top-h); bottom: var(--status-h); width: var(--dock-w); max-height: none; z-index: 150;
+    border-top: 0; border-left: 1px solid var(--chrome-lo);
+}
+html[data-dockside="right"] .wk-dock .wk-pane-head { border-top: 0; box-shadow: inset 0 1px 0 var(--chrome-hi); }
+html[data-dockside="right"] .wk-dock-body { flex: 1; }
+html[data-dockside="right"] .wk-outline { flex: 0 1 auto; }
+/* and the room under the outline holds the page's related pages, as a second pane */
+html[data-dockside="right"] .wk-dock-rel { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; margin-top: 8px; border-top: 1px solid var(--chrome-lo); }
+html[data-dockside="right"] .wk-dock-rel .wk-pane-head { flex: none; }
+html[data-dockside="right"] .wk-dock-rel-body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--field-edge) var(--chrome-2); padding: 4px 0 10px; }
+html[data-dockside="right"] .wk-dock-rel-h { margin: 8px 10px 2px; font: 400 10.5px/1.2 var(--sans); color: var(--text-dim); }
+html[data-dockside="right"] .wk-dock-rel a { display: flex; align-items: center; gap: 7px; min-height: var(--pane-h); padding: 2px 10px; font: 400 13px/1.2 var(--sans); color: var(--text); text-decoration: none; }
+html[data-dockside="right"] .wk-dock-rel a:hover { background: var(--hover-bg); color: var(--text-bright); }
+html[data-dockside="right"] .wk-dock-rel a .wk-i { width: 16px; height: 16px; }
+html[data-dockside="right"] .wk .wk-dock-rel a:focus-visible { outline-offset: -2px; }
+html[data-dockside="right"][data-tree="shut"] .wk-dock { display: flex; }
+html[data-dockside="right"][data-dock="shut"] { --dock-w: 28px; }
+html[data-dockside="right"][data-dock="shut"] .wk-dock .wk-pane-head > :not(.wk-pane-fold) { display: none; }
+html[data-dockside="right"][data-dock="shut"] .wk-dock .wk-pane-head { height: 100%; align-items: flex-start; padding: 3px 3px 0; }
+
+/* ── THE DIVIDERS: where two of the lesson's panes share a column, the line between them can be dragged up or down,
+      or moved with the arrow keys, to give one pane more of the column and the other less. In the left column that
+      is the tree above and this pane below (#wk-sash-side, written by frame-dock.njk); docked on the right, the
+      outline above and the Related pane below (#wk-sash-dock, written with that pane by eleventy/frame-facts.js).
+        - A divider lies ON its seam and takes no room: a strip 9 px tall, from 4 px above the line to 5 px below
+          it, whose margins give its height back. On the right the line is the Related pane's top edge, which its
+          own 8 px margin keeps under the links, so that divider starts 4 px into that margin. At rest nothing of
+          it is drawn; under the pointer, while it is dragged and on the keyboard's focus it shows a grip (a small
+          raised plate across the line, with five dots), and the pointer is the row-resize arrow.
+        - The split is the upper pane's share of the height the two panes have between them, from 0 to 1.
+          scripts/frame-lesson.js keeps it for the tab; head.njk puts it back before the first paint as
+          html[data-split-side] / html[data-split-dock] (a split is set) and --split-side / --split-dock (the
+          number). With a split set the two panes share that height in the ratio f : (1 - f), and neither is
+          under 96 px here, a backstop for the first paint: frame-lesson.js clamps the split so that under the
+          tree the lesson pane keeps its head, reading bar and links plus 96 px for its outline and its top
+          border, where the column has room for that and the tree's 96 px; where it has not, the tree's floor
+          wins. The pane's own max-height under the tree gives way. With none set the column is laid out as it
+          always was.
+        - A divider is drawn, and a split is used, only where both panes of its pair are drawn and the main
+          pointer can hover: not on a phone, not with either pane folded (the tree to its rail, or this pane to
+          its head), not on paper, not on a touch screen. There the column keeps its own layout and a stored
+          number is ignored. A divider stays [hidden] until frame-lesson.js has wired it. ── */
+.wk-sash { display: none; }
+@media screen and (hover: hover) and (min-width: 620.02px) {
+    html[data-has-dock]:not([data-dockside="right"]):not([data-tree="shut"]):not([data-dock="shut"]) #wk-sash-side:not([hidden]),
+    html[data-has-dock][data-dockside="right"]:not([data-dock="shut"]) #wk-sash-dock:not([hidden]) {
+        display: block; position: relative; z-index: 2; flex: none; height: 9px; cursor: row-resize; touch-action: none; user-select: none;
+    }
+    #wk-sash-side { margin: -4px 0 -5px; }
+    #wk-sash-dock { margin: 4px 0 -13px; }
+    .wk-sash::before {
+        content: ""; position: absolute; top: 1px; left: calc(50% - 15px); width: 30px; height: 7px; padding: 0 5px; display: none;
+        background: linear-gradient(90deg, var(--chrome-text) 2px, transparent 2px) 0 2px / 4px 2px repeat-x content-box, var(--chrome);
+        border: 1px solid var(--chrome-lo); border-radius: var(--r); box-shadow: inset 1px 1px 0 var(--chrome-hi);
+    }
+    .wk-sash:hover::before, .wk-sash:focus-visible::before, .wk-sash.is-dragging::before { display: block; }
+    .wk .wk-sash[tabindex]:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }   /* inside the strip, as the tree's rows draw it */
+    /* The site's reduced-motion rule gives every property a 0.01 ms transition (styles.css). On these panes that
+       would start each new split from the old flex share and the new zero basis, which collapses a pane for a frame
+       (and, on the right, lost a drag's pointer capture), so their sizes never transition. */
+    html[data-has-dock] :is(.wk-tree, .wk-dock, .wk-outline, .wk-dock-rel) { transition-property: none; }
+    html[data-has-dock][data-split-side]:not([data-dockside="right"]):not([data-tree="shut"]):not([data-dock="shut"]) .wk-tree { flex: var(--split-side) 1 0; min-height: 96px; }
+    html[data-has-dock][data-split-side]:not([data-dockside="right"]):not([data-tree="shut"]):not([data-dock="shut"]) .wk-dock { flex: calc(1 - var(--split-side)) 1 0; max-height: none; min-height: 96px; }
+    html[data-has-dock][data-split-dock][data-dockside="right"]:not([data-dock="shut"]) .wk-dock-body:has(> #wk-sash-dock) > .wk-outline { flex: var(--split-dock) 1 0; min-height: 96px; }
+    html[data-has-dock][data-split-dock][data-dockside="right"]:not([data-dock="shut"]) .wk-dock-body:has(> #wk-sash-dock) > .wk-dock-rel { flex: calc(1 - var(--split-dock)) 1 0; min-height: 96px; }
+}
+@media print {
+    html[data-dockside="right"] body.wk { padding-right: 0; }   /* the pane is not printed, so the page gets its room back */
+    html[data-dockside], html[data-dockside][data-dock] { --dock-w: 0px !important; }   /* and the page's side margins stop counting it, open or folded */
+    .wk-lesson .tool-body { display: block; }                    /* paper has no margin column: one column, as the lesson printed before */
+    .wk-lesson .tool-body > .wk-fig-head, .wk-lesson .tool-body > svg.wk-fig { break-inside: avoid; }
+    .wk-lesson .tool-body > .wk-fig-head { break-after: avoid; }
+}
+/* A note too tall for the margin beside the opening goes back into the text, above the first part: decided per page
+   from measurement by scripts/frame-lesson.js, which gives the note .is-in-column. While the script measures it sets
+   .is-measuring, which holds off every transition on the note (the site's reduced-motion rule gives every property
+   a short one, and a size still on its way would be read instead of the margin's). */
+.wk-lesson .tool-body > .callout.wk-before.is-in-column { grid-column: 1; grid-row: auto; margin-top: 1.4rem; }
+.wk-lesson .tool-body > .callout.wk-before.is-measuring, .wk-lesson .tool-body > .callout.wk-before.is-measuring *,
+.wk-lesson .tool-body > .callout.wk-before.is-measuring::before { transition: none !important; }
+/* A window too narrow for a margin worth reading: every margin note goes back into the text, above the first part. */
+@media (max-width: 1239px) {
+    .wk-lesson .tool-body > .callout.wk-before { grid-column: 1; grid-row: auto; margin-top: 1.4rem; }
+}
+/* Narrower still, the sheet is one column and every block takes it. */
+@media (max-width: 1000px) {
+    .wk-lesson .tool-body { grid-template-columns: minmax(0, 1fr); }
+    .wk-lesson .tool-body > * { grid-column: 1; }
+}
+@media (max-width: 620px) {
+    html[data-dockside], html[data-has-dock] { --dock-w: 0px; }
+    html[data-dockside="right"] body.wk { padding: 0; background-size: 12px 12px; }
+    html[data-dockside="right"] .wk-dock { display: none; }
+    .wk-lesson .wk-view-right { display: flex; flex-basis: 100%; margin: 2px 0 0; flex-wrap: wrap; row-gap: 4px; }
+    .wk-lesson .wk-view-right span:first-child { margin-left: 0; padding-left: 0; border-left: 0; }
+    /* the lesson: one column; the margin note goes back into the text */
+    .wk-lesson .tool-body, .wk-lesson .tool-body:has(> .sim-canvas-wrap) { display: block; padding: 16px 14px 20px; }
+    .wk-lesson .tool-body > p, .wk-lesson .tool-body > ul, .wk-lesson .tool-body > ol { font-size: 1.0625rem; line-height: 1.6; }
+    .wk-lesson .tool-body .page-intro { font-size: 1.0625rem; }
+    .wk-lesson .tool-body > .callout.wk-before { margin: 16px 0 0; }
+    /* a long part title wraps beside its number, not under it; the count line is the live line's on a phone */
+    .wk-lesson .tool-body > h2.subhead { margin: 26px -14px 16px; padding: 6px 14px 6px 10px; align-items: flex-start; }
+    .wk-lesson .tool-body > h2.subhead:first-child { margin-top: -16px; }
+    .wk-lesson .tool-body > h2.subhead::after { display: none; }
+    .wk-lesson .tool-body > .wk-fig-head, .wk-lesson .tool-body > svg.wk-fig { max-width: none; }
+    .wk-lesson .tool-body > svg.wk-fig { padding: 6px 2px; }
+    .wk-fig-head { padding: 5px 10px; flex-wrap: wrap; }
+    .wk-lesson a.cta-button { min-height: 44px; padding: 0 16px; font-size: 0.92rem; }
+    .wk-lesson main > p:not(:has(> a.cta-button)) { padding: 12px 14px 14px; font-size: 1.0625rem; line-height: 1.6; }
+}
+
+/* A touch tablet (frame.css, A TOUCH TABLET): the lesson's own keys and links reach 44 px each way, at their own type
+   size. The pane's rows and its fold key take the frame's rule. */
+@media (hover: none) and (min-width: 620.02px) {
+    .wk-lesson a.cta-button { min-height: 44px; }
+    .wk-dock-link { min-height: 44px; }
+    /* A preset in a widget's "Try:" row is a word with a dashed line under it (styles.css). At 44 px tall a border
+       would sit at the foot of the box, well under the word, so the line is drawn as the word's own underline. */
+    .wk-lesson .widget-try button { min-height: 44px; border-bottom-color: transparent; text-decoration: underline dashed var(--accent-dim); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    .wk-lesson .widget-try button:hover { border-bottom-color: transparent; text-decoration-color: var(--accent); }
+    /* docked on the right and folded: the strip is as wide as its 44 px key, beside the pane's 1 px edge */
+    html[data-dockside="right"][data-dock="shut"] { --dock-w: 45px; }
+    html[data-dockside="right"][data-dock="shut"] .wk-dock .wk-pane-head { padding: 0; }
+}

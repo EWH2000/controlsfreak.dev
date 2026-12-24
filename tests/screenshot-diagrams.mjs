@@ -11,8 +11,8 @@
 // the playwright-config webServer both work). Set CF_BASE_URL to override.
 //
 // Targets the diagram-class set in DIAGRAM_SELECTOR — currently the chart-
-// scale SVGs across education, tools, simulators. Tiny icons (sbg-motif,
-// fs-icon-*) are excluded by class, not by size. Add a class here when a
+// scale SVGs across education, tools, simulators. The class list excludes
+// frame icons (.wk-i) regardless of their size. Add a class here when a
 // new diagram family lands.
 
 import { chromium } from '@playwright/test';

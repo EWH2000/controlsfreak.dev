@@ -1,3 +1,4 @@
+'use strict';
 // Regression tests for /scripts/details-print.js — every <details> on
 // the site prints OPEN (owner ruling 2026-08-10).
 //
@@ -7,7 +8,7 @@
 // is missing. Nothing else in the suite would notice — and nothing did,
 // for as long as the three idioms existed.
 //
-// The site runs three of them, and how widely they are used is the reason
+// Page content uses three kinds of disclosures, and how widely they are used is the reason
 // the shim is site-wide rather than per-page:
 //   * details.tool-preamble — the tool pages
 //   * .pid-spoiler          — simulators/pid-tuner.html
@@ -17,7 +18,7 @@
 // them, and the next page to add a <details> would print closed with
 // nothing failing. So this file also
 // pins the WIRING (the layout loads it) alongside the behaviour — a
-// page with no <details> is the case that proves it is not per-page.
+// page with no disclosures of its own is the case that proves it is not per-page.
 //
 // Driving it: page.emulateMedia({ media: 'print' }) applies print
 // STYLESHEETS but fires neither event, so these tests dispatch
@@ -38,10 +39,12 @@ for (const { idiom, url } of IDIOMS) {
         await page.goto(url);
 
         const closedOnLoad = await page.evaluate(() =>
-            [...document.querySelectorAll('details')].map((d) => d.open));
+            [...document.querySelectorAll('main details')].map((d) => d.open));
         expect(closedOnLoad.length, `${url} has at least one <details>`).toBeGreaterThan(0);
         expect(closedOnLoad.every((o) => o === false), 'all ship closed').toBe(true);
 
+        const states = () => page.locator('details').evaluateAll(nodes => nodes.map(d => d.open));
+        const before = await states();
         const during = await page.evaluate(() => {
             window.dispatchEvent(new Event('beforeprint'));
             return [...document.querySelectorAll('details')].every((d) => d.open);
@@ -50,9 +53,10 @@ for (const { idiom, url } of IDIOMS) {
 
         const after = await page.evaluate(() => {
             window.dispatchEvent(new Event('afterprint'));
-            return [...document.querySelectorAll('details')].map((d) => d.open);
+            return [...document.querySelectorAll('main details')].map((d) => d.open);
         });
         expect(after.every((o) => o === false), 'and closed again afterward').toBe(true);
+        expect(await states()).toEqual(before);
     });
 }
 
@@ -90,7 +94,7 @@ test('an unpaired second beforeprint does not strand the disclosures open', asyn
         window.dispatchEvent(new Event('beforeprint'));
         window.dispatchEvent(new Event('beforeprint'));
         window.dispatchEvent(new Event('afterprint'));
-        return [...document.querySelectorAll('details')].map((d) => d.open);
+        return [...document.querySelectorAll('main details')].map((d) => d.open);
     });
 
     expect(after.length, 'the page still has disclosures to strand').toBeGreaterThan(0);
@@ -98,36 +102,36 @@ test('an unpaired second beforeprint does not strand the disclosures open', asyn
 });
 
 test('the shim is wired site-wide, not per-page', async ({ page }) => {
-    // The home page carries no <details> at all. If the script is there,
-    // it came from layouts/page.njk — which is the only way the 34th page
-    // to grow a disclosure inherits the behaviour.
+    // The home page has sheet disclosures but none in main.
     await page.goto('/');
 
     const wiring = await page.evaluate(() => ({
         loaded: !!document.querySelector('script[src*="/scripts/details-print.js"]'),
-        details: document.querySelectorAll('details').length,
+        details: document.querySelectorAll('main details').length,
     }));
-    expect(wiring.loaded, 'the layout loads details-print.js on a page with no folds').toBe(true);
-    expect(wiring.details, 'and this page genuinely has no <details>').toBe(0);
+    expect(wiring.loaded, 'the layout loads details-print.js on a page with no folds of its own').toBe(true);
+    expect(wiring.details, 'and main has no disclosures').toBe(0);
 
-    // It must also be inert here — no throw, nothing to restore. An empty
-    // `errors` array cannot carry that on its own: a script that 404'd, or
-    // never parsed, or bound nothing produces exactly the same empty array,
-    // and the assertion above only proves the <script> TAG is in the DOM.
-    // So drive a probe <details> the page grows at runtime — literally the
-    // 34th-page case in the header — which is a POSITIVE signal that the
-    // listeners are live on a page that ships no folds of its own.
+    // The sheet ships real folds even here. Exercise them alongside
+    // the disclosure inserted into main after the listeners were wired.
+    const folds = page.locator('#wk-sheet details');
+    const states = () => folds.evaluateAll(nodes => nodes.map(d => d.open));
+    const before = await states();
+    expect(before.length).toBeGreaterThan(0);
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     const probe = await page.evaluate(() => {
-        const d = document.body.appendChild(document.createElement('details'));
+        const d = document.querySelector('main').appendChild(document.createElement('details'));
         window.dispatchEvent(new Event('beforeprint'));
         const opened = d.open;
+        const sheet = [...document.querySelectorAll('#wk-sheet details')].map(fold => fold.open);
         window.dispatchEvent(new Event('afterprint'));
         const restored = !d.open;
         d.remove();
-        return { opened, restored };
+        return { opened, restored, sheet };
     });
+    expect(probe.sheet).toEqual(before.map(() => true));
+    expect(await states()).toEqual(before);
     expect(probe.opened, 'the site-wide listener reaches a fold this page grew at runtime').toBe(true);
     expect(probe.restored, 'and restores it when the print box closes').toBe(true);
 
@@ -136,7 +140,7 @@ test('the shim is wired site-wide, not per-page', async ({ page }) => {
     // trip is the flush: CDP messages arrive in order on a single session,
     // so this response cannot precede an exception raised before it was sent.
     // It doubles as the probe's cleanup check.
-    expect(await page.evaluate(() => document.querySelectorAll('details').length),
+    expect(await page.evaluate(() => document.querySelectorAll('main details').length),
         'the probe left nothing behind').toBe(0);
-    expect(errors, 'printing a page with no disclosures is a no-op').toEqual([]);
+    expect(errors, 'printing the home page raises no errors').toEqual([]);
 });

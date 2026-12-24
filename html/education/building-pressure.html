@@ -48,6 +48,13 @@ keywords: building pressure static relief exhaust fan power exhaust barometric d
             background: var(--surface);
             border-color: var(--accent);
         }
+        /* Touch-target floor on a touch tablet, page-local: widget
+           internals with no shared class (the source-select
+           precedent in vfds.html). Above 620 px only: the phone
+           layout is left as it is. */
+        @media (hover: none) and (min-width: 620.02px) {
+            .bp-w-mode-btn { min-height: 44px; }
+        }
 
         #bp-widget .widget-slider { margin: 0.15rem 0 1rem; }
         #bp-widget .widget-slider-head .v { white-space: nowrap; }
@@ -157,7 +164,7 @@ keywords: building pressure static relief exhaust fan power exhaust barometric d
                 More than once, this chapter has made the same promise: the air the dampers bring in has to leave the building somewhere. This page is where it leaves. Building pressure is the quietest point in the whole system — a signal so small most gauges can't see it — and it announces its failures at the front door, literally: doors that stand open on their own, doors that pull like they're sprung, a whistle at the weatherstripping. One question, start to finish: <em>why does a building go positive or negative, and how do relief, return, and power-exhaust fans keep it near neutral while the dampers move?</em>
             </p>
 
-            <div class="callout">
+            <div class="callout wk-before">
                 <p style="line-height:1.7;">
                     This page leans on the mixing box from <a href="/education/air-handlers.html#mixing-box">Air Handlers</a> and the modulating damper assembly from <a href="/education/economizers.html#damper-assembly">Economizers</a>. If "the relief damper opens in step with the OA damper" doesn't ring a bell, read those first — this page is where that promise gets kept.
                 </p>

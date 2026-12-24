@@ -18,6 +18,7 @@ faqs:
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
 {% from "faq.njk" import faqBlock %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block head %}
     <style>
@@ -64,7 +65,7 @@ faqs:
                 <em>Valve authority</em> checks the other half of the job — whether the valve takes enough of the circuit's pressure drop to actually control flow.
             </div>
         </details>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
+        {% set seedText = "Inputs are seeded with an example — edit them to your numbers." %}
 
         <div class="tabs tabs-flush">
             <button class="tab-btn active" data-tab="size">Cv / flow / ΔP</button>
@@ -101,6 +102,7 @@ faqs:
                         <label class="ps-label" for="cv-sg">Specific gravity (water = 1)</label>
                         <input class="ps-input" type="number" id="cv-sg" step="any" min="0" placeholder="1.0" value="1">
                     </div>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -158,6 +160,7 @@ faqs:
                     <p class="ref-note">
                         Use any consistent pressure unit — authority is a ratio, so the units cancel. The "rest of the branch" is everything whose drop changes as the valve strokes: the coil, the balancing valve, the fittings on that controlled circuit.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">

@@ -8,6 +8,7 @@ keywords: pitot traverse tab air balancing equal area grid log tchebycheff ak fa
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block head %}
     <style>
@@ -15,6 +16,12 @@ keywords: pitot traverse tab air balancing equal area grid log tchebycheff ak fa
            a 5-across grid line wants the full column width, not the
            38 % label / 62 % input split. */
         .tr-stack { grid-template-columns: 1fr; align-items: start; }
+        /* In the frame a row is mark | label | field and is held to a row's
+           height; this one keeps its mark and label on one line and gives
+           the readings box the full width under them, at its own height. */
+        .wk .tool-card .ps-row.tr-stack { grid-template-columns: 16px 1fr; row-gap: 6px; max-height: none; padding-top: 8px; padding-bottom: 8px; }
+        .wk .tool-card .ps-row.tr-stack > div { grid-column: 1 / -1; }
+        .wk .tool-card .ps-row.tr-stack::before { margin-top: 3px; }
         .tr-stack textarea.ps-input {
             font-family: var(--mono);
             font-size: 0.85rem;
@@ -50,7 +57,7 @@ keywords: pitot traverse tab air balancing equal area grid log tchebycheff ak fa
                 <em>Ak-factor flow</em> converts a diffuser face reading through the catalog&rsquo;s effective area, <code>Q = Ak × V</code>, forward or back-solved against a hood.
             </div>
         </details>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
+        {% set seedText = "Inputs are seeded with an example — edit them to your numbers." %}
 
         <div class="tabs tabs-flush">
             <button class="tab-btn active" data-tab="traverse">Traverse average</button>
@@ -103,6 +110,7 @@ keywords: pitot traverse tab air balancing equal area grid log tchebycheff ak fa
                     <p class="ref-note">
                         Paste the readings straight off your log — spaces, commas, or line breaks all separate points, so one textarea line per duct row keeps the grid readable. If your instrument already converts to FPM (hot-wire, rotating vane), switch the reading type and paste velocities; the average is then taken directly, no roots involved.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -178,6 +186,7 @@ keywords: pitot traverse tab air balancing equal area grid log tchebycheff ak fa
                     <p class="ref-note">
                         Ak is the manufacturer&rsquo;s <em>effective</em> flow area for that diffuser with a stated instrument held in a stated position — not the neck&rsquo;s <code>πr²</code>, not the face dimensions. Conventions differ by instrument, which is why the second mode exists: hood one diffuser, back-solve the Ak your anemometer actually sees, and carry it to the rest of the identical units.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">

@@ -163,7 +163,8 @@ keywords: gpm delta p flow circuit setter proportional balance valve tab
         .bal-w-branch[data-state="holding"] .bal-w-bch-state { color: var(--accent); border-color: var(--accent-dim); }
         .bal-w-branch[data-state="starved"] { border-color: var(--red); }
         .bal-w-branch[data-state="starved"] .bal-w-bch-bar > span { background: var(--red); }
-        .bal-w-branch[data-state="starved"] .bal-w-bch-state { color: var(--red); border-color: var(--red); }
+        /* the word is small type, so it takes --red-text; its outline is object paint and stays --red */
+        .bal-w-branch[data-state="starved"] .bal-w-bch-state { color: var(--red-text); border-color: var(--red); }
         .bal-w-branch[data-state="over"] { border-color: var(--heat); }
         .bal-w-branch[data-state="over"] .bal-w-bch-bar > span { background: var(--heat); }
         .bal-w-branch[data-state="over"] .bal-w-bch-state { color: var(--heat); border-color: var(--heat); }
@@ -222,7 +223,7 @@ keywords: gpm delta p flow circuit setter proportional balance valve tab
             </p>
 
             <!-- ───────────────── 1 · The riser — where balance valves live ───────────────── -->
-            <h2 class="subhead">A real riser, with balance valves at every branch</h2>
+            <h2 class="subhead" id="a-real-riser-with-balance-valves-at-every-branch">A real riser, with balance valves at every branch</h2>
 
             <p>
                 Picture a four-story building with a single hot-water riser. Pump in the basement, supply going up the left side, return coming down the right side, one coil per floor tapped between them. Every branch has a balance valve sitting next to the coil. That's the typical job-site geometry, and it's why balancing matters: the load nearest the pump is the easiest place for water to go, the load farthest from the pump is the hardest, and left alone the building will quietly favour the near loads at the far loads' expense.
@@ -514,7 +515,7 @@ keywords: gpm delta p flow circuit setter proportional balance valve tab
             </p>
 
             <!-- ───────────────── 5 · The Widget ───────────────── -->
-            <h2 class="subhead">See it side-by-side under varying Δp</h2>
+            <h2 class="subhead" id="see-it-side-by-side-under-varying-delta-p">See it side-by-side under varying Δp</h2>
 
             <p>
                 Three identical branches, each sized for the same design flow — <span data-us="30 GPM" data-metric="1.9 L/s">30 GPM</span> at a design Δp of <span data-us="20 ft" data-metric="6.1 m">20 ft</span> of water. One has a CBV, one has an ABV, one has a PICV. Drag the slider to change the available Δp across the branches and watch what each one passes. <span class="bal-w-tag-holding">HOLDING</span> means flow is within ±15 % of design; <span class="bal-w-tag-starved">STARVED</span> is below 85 %; <span class="bal-w-tag-over">OVER</span> is above 115 %.
@@ -652,7 +653,7 @@ keywords: gpm delta p flow circuit setter proportional balance valve tab
             </p>
 
             <!-- ───────────────── 7 · Tying it all back ───────────────── -->
-            <h2 class="subhead">Tying it back to the rest of the story</h2>
+            <h2 class="subhead" id="tying-it-back-to-the-rest-of-the-story">Tying it back to the rest of the story</h2>
 
             <p>
                 Three earlier lessons left forward-pointing breadcrumbs to this page. <a href="/education/hydronic-loops.html#d1">Direct return</a> needed balance valves because the geometry guaranteed flow asymmetry between near and far loads; <a href="/education/hydronic-loops.html#d2">reverse return</a> was self-balancing enough that the valves became trim work rather than load-bearing, though even reverse-return loops usually carry CBVs at each branch for fine adjustment.
@@ -709,9 +710,8 @@ keywords: gpm delta p flow circuit setter proportional balance valve tab
 {% endblock %}
 
 {% block scripts %}
-<!-- Particle-flow animation over the riser diagram. Classic script,
-     loaded site-wide from layouts/page.njk (gutter schematic motifs);
-     the inline page script's FlowEngine.init() below is a no-op refresh.
+<!-- The inline FlowEngine.init() starts the riser animation before
+     frame.js calls init() on DOMContentLoaded.
      The per-valve symbol diagrams above and the widget below are NOT
      animated — they're either static schematic references or use their
      own internal SVG state. Only paths with [data-flow] participate. -->

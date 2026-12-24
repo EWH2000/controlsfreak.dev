@@ -1,14 +1,8 @@
+'use strict';
 // Functional assertions for /scripts/flow-engine.js (audit-2026-06
 // #43): the engine fails soft by design, so a de-registered path
 // produces zero errors and the suite previously had zero assertions
-// against it. Locator counts are scoped to `main` — the gutter motifs
-// also register pools (75 document-wide flow-active SVGs on
-// hydronic-loops vs exactly 3 in main), so unscoped counts assert the
-// chrome, not the diagrams.
-//
-// Also pins the audit #31 gating: pools inside the hidden gutter
-// (`.schematic-bg`, display:none < 1240px) must not be built, and must
-// tear down / rebuild as the viewport crosses the breakpoint.
+// against it. Locator counts are scoped to `main`.
 
 const { test, expect } = require('@playwright/test');
 
@@ -70,53 +64,30 @@ test('load-piping: both halves of the converging-tee split are pooled', async ({
     expect(tee.circles).toBe(tee.expected);
 });
 
+test('a lesson that leans on the frame\'s init animates even when the frame\'s wiring throws', async ({ page }) => {
+    // controller-wiring has flow markup and no FlowEngine.init() of its own,
+    // so frame.js's call is its only one. A browser whose MediaQueryList has
+    // no addEventListener (only the older addListener) makes the frame's
+    // wiring throw; the engine itself falls back to addListener.
+    await page.addInitScript(() => {
+        Object.defineProperty(MediaQueryList.prototype, 'addEventListener', { value: undefined, configurable: true, writable: true });
+    });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/education/controller-wiring.html');
+    expect(await page.evaluate(() => /FlowEngine\.init\(/.test([...document.scripts].filter((s) => !s.src).map((s) => s.textContent).join('\n'))),
+        'the page makes no call of its own').toBe(false);
+    await expect.poll(() => errors.length, { message: 'the frame\'s wiring did throw' }).toBeGreaterThan(0);
+    await expect(page.locator('main svg.flow-active').first()).toBeAttached();
+    expect(await page.locator('main g.flow-particles circle').count()).toBeGreaterThan(0);
+});
+
 test('reduced motion: zero particles, zero flow-active', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/education/hydronic-loops.html');
     await expect(page.locator('g.flow-particles circle')).toHaveCount(0);
     await expect(page.locator('svg.flow-active')).toHaveCount(0);
-});
-
-test('hidden gutter builds no pools; crossing 1240px tears down / rebuilds (#31)', async ({ page }) => {
-    // Below the gutter breakpoint: the collage is display:none and the
-    // engine must not animate circles that can't paint.
-    await page.setViewportSize({ width: 600, height: 800 });
-    await page.goto('/privacy.html');
-    await expect(page.locator('.schematic-bg g.flow-particles circle')).toHaveCount(0);
-
-    // Grow past the breakpoint: the matchMedia listener rebuilds the
-    // gutter pools.
-    await page.setViewportSize({ width: 1400, height: 800 });
-    await expect(page.locator('.schematic-bg svg.flow-active').first()).toBeAttached();
-    const wideCount = await page.locator('.schematic-bg g.flow-particles circle').count();
-    expect(wideCount).toBeGreaterThan(0);
-
-    // Shrink back below: teardown removes the circles and clears
-    // flow-active from the gutter SVGs.
-    await page.setViewportSize({ width: 600, height: 800 });
-    await expect(page.locator('.schematic-bg g.flow-particles circle')).toHaveCount(0);
-    await expect(page.locator('.schematic-bg svg.flow-active')).toHaveCount(0);
-});
-
-test('growing past 1240px preserves in-content setPathColor recolors (#96)', async ({ page }) => {
-    // refrigerant-cycle-basics recolors its hot-side pipes (rc-discharge +
-    // rc-liquid, both data-flow="supply") from the engine default to
-    // var(--heat) once on load. Crossing UP through the gutter breakpoint
-    // must rebuild ONLY gutter pools — a full init() would tear down and
-    // recolor-reset every in-content pool too, wiping the recolor (the
-    // page's own script comment warns a re-init does exactly that).
-    await page.setViewportSize({ width: 1000, height: 900 });   // < 1240: gutter hidden
-    await page.goto('/education/refrigerant-cycle-basics.html');
-
-    const heat = 'main g.flow-particles circle[fill="var(--heat)"]';
-    const before = await page.locator(heat).count();
-    expect(before, 'page recolors some in-content particles on load').toBeGreaterThan(0);
-
-    // Cross up past 1240px — the gutter rebuild fires.
-    await page.setViewportSize({ width: 1400, height: 900 });
-    await expect(page.locator('.schematic-bg g.flow-particles circle').first()).toBeAttached();
-    // The in-content recolor survives the crossing (a full re-init wiped it).
-    await expect(page.locator(heat)).toHaveCount(before);
 });
 
 test('air-handlers: air-type pools inherit each duct\'s stroke', async ({ page }) => {
@@ -155,6 +126,17 @@ test('air-handlers: air-type pools inherit each duct\'s stroke', async ({ page }
     expect(d1.circles).toBe(d1.expected);
 });
 
+test('refrigerant hot-side particles keep their colour and count across a resize', async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 900 });
+    await page.goto('/education/refrigerant-cycle-basics.html');
+    const hot = page.locator('main g.flow-particles circle[fill="var(--heat)"]');
+    const before = await hot.count();
+    expect(before).toBeGreaterThan(0);
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await expect(hot).toHaveCount(before);
+});
+
 test('the rAF loop starts on a visible diagram and animates particles (#113)', async ({ page }) => {
     // The loop now only runs while there's visible work (it suspends when
     // idle and resumes via the IO 'intersecting' callback / firePulse). The
@@ -162,6 +144,11 @@ test('the rAF loop starts on a visible diagram and animates particles (#113)', a
     // that a visible diagram's particle actually MOVES over a short window.
     await page.goto('/education/hydronic-loops.html');
     await expect(page.locator('main g.flow-particles circle').first()).toBeAttached();
+    // The first diagram can start below the first screen, where its loop
+    // is asleep by design: bring it into view before sampling.
+    await page.locator('main g.flow-particles circle').first()
+        .evaluate((c) => c.ownerSVGElement.scrollIntoView({ block: 'center' }));
+    await page.waitForTimeout(300);
 
     const posAt = () => page.evaluate(() => {
         const c = document.querySelector('main g.flow-particles circle');
@@ -175,125 +162,15 @@ test('the rAF loop starts on a visible diagram and animates particles (#113)', a
     expect(moved, 'the particle moved → the loop is running').toBeGreaterThan(0.5);
 });
 
-// ── Gutter pool coverage (codebase-issues #198) ────────────────────
-// The gutter is the engine's dominant consumer (120 motifs, ~360 pools,
-// 552 particles on every page) and until #198 nothing asserted anything
-// about it except that pools exist and tear down at the breakpoint. The
-// two tests below close the gaps the point-table optimization opened:
-// nothing pinned that a cached-geometry particle still lands where the
-// live read would have put it, and the only movement assertion was on
-// the UN-cached content path.
-//
-// `r="3"` selects flow particles specifically — the engine's RADIUS.
-// Pulse circles land in the same layer at r=3.2 and shrinking, so an
-// unfiltered circle count is a moving target.
-const GUTTER_VIEWPORT = { width: 1400, height: 900 };
-
-test('gutter particles sit ON their path — the point table matches the live read', async ({ page }) => {
-    // The cached-geometry path is the one real correctness risk in the
-    // #198 diff: a wrong table strands particles beside the pipe instead
-    // of on it, and every existing assertion (counts, colors, movement)
-    // still passes while it does. Motifs whose data-flow elements are
-    // ALL <line> give an exact expected geometry, so a particle must be
-    // collinear with some segment of its own SVG and inside it.
-    await page.setViewportSize(GUTTER_VIEWPORT);
-    await page.goto('/privacy.html');
-    await expect(page.locator('.schematic-bg g.flow-particles circle').first()).toBeAttached();
-
-    const probe = await page.evaluate(() => {
-        let checked = 0;
-        let maxDist = 0;
-        let maxOvershoot = 0;
-        document.querySelectorAll('.schematic-bg svg.flow-active').forEach((svg) => {
-            const flows = Array.from(svg.querySelectorAll('[data-flow]'));
-            // Skip motifs carrying a <path> flow (the current-loop
-            // polyline): its corners have no closed-form segment test.
-            if (!flows.length || flows.some((el) => el.tagName !== 'line')) return;
-            const segs = flows.map((el) => ({
-                x1: parseFloat(el.getAttribute('x1')), y1: parseFloat(el.getAttribute('y1')),
-                x2: parseFloat(el.getAttribute('x2')), y2: parseFloat(el.getAttribute('y2')),
-            }));
-            svg.querySelectorAll('g.flow-particles circle[r="3"]').forEach((c) => {
-                const px = c.cx.baseVal.value;
-                const py = c.cy.baseVal.value;
-                let best = Infinity;
-                let bestT = 0;
-                segs.forEach((s) => {
-                    const dx = s.x2 - s.x1;
-                    const dy = s.y2 - s.y1;
-                    const len2 = dx * dx + dy * dy;
-                    if (!len2) return;
-                    const t = ((px - s.x1) * dx + (py - s.y1) * dy) / len2;
-                    const ct = Math.max(0, Math.min(1, t));
-                    const d = Math.hypot(px - (s.x1 + ct * dx), py - (s.y1 + ct * dy));
-                    if (d < best) { best = d; bestT = t; }
-                });
-                if (best === Infinity) return;
-                checked++;
-                if (best > maxDist) maxDist = best;
-                const over = Math.max(0 - bestT, bestT - 1, 0);
-                if (over > maxOvershoot) maxOvershoot = over;
-            });
-        });
-        return { checked, maxDist, maxOvershoot };
-    });
-
-    // Guard against a vacuous pass: if the motif vocabulary changes so
-    // that no all-<line> motif is left, this test stops meaning anything
-    // and should fail loudly rather than go quietly green.
-    expect(probe.checked, 'a meaningful number of gutter particles were measured').toBeGreaterThan(100);
-    // Interpolating a table sampled along a straight line is exact, so
-    // the only error left is the engine's 0.1-unit coordinate rounding
-    // (≤0.071 perpendicular). 0.2 leaves headroom without tolerating a
-    // real geometry mismatch.
-    expect(probe.maxDist, 'every particle is on one of its motif segments').toBeLessThan(0.2);
-    expect(probe.maxOvershoot, 'and inside the segment, not past an end').toBeLessThan(0.01);
-});
-
-test('gutter particles animate too (#198 — the movement twin)', async ({ page }) => {
-    // The #113 movement test covers the content path, which does NOT use
-    // the point table. Without this twin, a table that returns a frozen
-    // or constant point passes the whole suite: counts, colors, flow-
-    // active and teardown all still hold with every particle standing
-    // still. Only in-viewport pools tick by design, so sample a cohort
-    // that is actually on screen.
-    await page.setViewportSize(GUTTER_VIEWPORT);
-    await page.goto('/privacy.html');
-    await expect(page.locator('.schematic-bg g.flow-particles circle').first()).toBeAttached();
-
-    await page.evaluate(() => {
-        window.cfCohort = Array.from(
-            document.querySelectorAll('.schematic-bg g.flow-particles circle[r="3"]')
-        ).filter((c) => {
-            const b = c.getBoundingClientRect();
-            return b.width > 0 && b.top >= 0 && b.bottom <= window.innerHeight;
-        }).slice(0, 20);
-    });
-    const posAt = () => page.evaluate(
-        () => window.cfCohort.map((c) => [c.cx.baseVal.value, c.cy.baseVal.value]));
-
-    const a = await posAt();
-    expect(a.length, 'some gutter particles are on screen').toBeGreaterThan(4);
-    await page.waitForTimeout(350);              // 30 px/s → ~10 units of travel
-    const b = await posAt();
-    const movers = a.filter((p, i) => Math.hypot(b[i][0] - p[0], b[i][1] - p[1]) > 0.5).length;
-    expect(movers, 'on-screen gutter particles moved → the gutter is live').toBe(a.length);
-});
-
 // ── Education content pools, now tabled too (codebase-issues #202) ──
-// The gutter twin above pins the point table for paths the engine tables
-// unconditionally. #202 opted the education lessons in via
-// `data-flow-static="true"`, so the same correctness risk now applies to
-// in-content diagrams: a wrong or stale table strands particles beside
+// Education lessons opt into the point table via
+// `data-flow-static="true"`. A wrong or stale table strands particles beside
 // the pipe, and counts / colours / movement all still assert green while
 // it does. `flowStaticGuard` (.eleventy.js) pins that the ATTRIBUTE is
 // present; this pins that the resulting geometry is right.
 //
 // Measured by sampling each element's LIVE geometry with
-// getPointAtLength — not the gutter test's closed-form segment
-// projection, which had to skip `<path>` motifs because corners have no
-// segment test. Lesson diagrams are mostly orthogonal `<path>` runs, so
-// skipping them would skip the subject. The cost is a quantisation
+// getPointAtLength, including orthogonal `<path>` runs. The cost is a quantisation
 // floor: a 0.5-unit sample pitch puts a point that is exactly ON the
 // geometry up to 0.25 units from its nearest sample, so the threshold
 // covers that plus the engine's own 0.1-unit coordinate rounding.

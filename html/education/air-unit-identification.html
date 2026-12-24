@@ -49,6 +49,13 @@ keywords: rtu ahu mau doas makeup air unit heat pump split system fan coil namep
             background: var(--surface);
             border-color: var(--accent);
         }
+        /* Touch-target floor on a touch tablet, page-local: widget
+           internals with no shared class (the source-select
+           precedent in vfds.html). Above 620 px only: the phone
+           layout is left as it is. */
+        @media (hover: none) and (min-width: 620.02px) {
+            .aid-w-mode-btn { min-height: 44px; }
+        }
 
         /* Mystery scene cards — the field notes the reader answers
            from. Static markup (so the units walker reaches the
@@ -146,7 +153,7 @@ keywords: rtu ahu mau doas makeup air unit heat pump split system fan coil namep
                 The pages before this one taught what air handlers do. This one starts earlier: on the roof, in front of a box you've never met, with the radio asking what you're looking at. Every air-side unit in a commercial building is the same air path wearing a different cabinet — but the cabinet is what dispatch, the drawings, and the BMS all call it by, so naming it correctly is the first move of every job that follows. One question, start to finish: <em>you're standing in front of an air-side unit you've never seen — how do you work out what it is, what it does, and what to call it on the radio?</em>
             </p>
 
-            <div class="callout">
+            <div class="callout wk-before">
                 <p style="line-height:1.7;">
                     The chapter opener made a promise: telling the family apart — AHU, RTU, makeup-air unit, fan coil — is its own question, and it would get its own page. This is that page, and it leans hard on <a href="/education/air-handlers.html">Air Handlers</a>: every family below is that page's air path in a different box. If "walk the stations" doesn't ring a bell, read the opener first — the lineup makes far more sense when you already know what every cabinet must contain.
                 </p>

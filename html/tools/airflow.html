@@ -8,6 +8,7 @@ keywords: cfm k factor velocity pressure vp 4005 fpm duct traverse pitot flow ho
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block content %}
 <main id="main">
@@ -32,7 +33,7 @@ keywords: cfm k factor velocity pressure vp 4005 fpm duct traverse pitot flow ho
                 <em>Duct velocity</em> turns a pitot reading into FPM with <code>V = 4005 × √VP</code> and a duct area into CFM.
             </div>
         </details>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
+        {% set seedText = "Inputs are seeded with an example — edit them to your numbers." %}
 
         <div class="tabs tabs-flush">
             <button class="tab-btn active" data-tab="kfactor">K-factor flow</button>
@@ -67,6 +68,7 @@ keywords: cfm k factor velocity pressure vp 4005 fpm duct traverse pitot flow ho
                     <p class="ref-note">
                         K is the manufacturer&rsquo;s flow coefficient for the box&rsquo;s <button type="button" data-gloss="velocity-pressure">velocity-pressure</button> pickup — the CFM it reads at exactly 1.0&nbsp;in.&nbsp;w.c. Conventions vary across vendors and controllers, which is why the second mode exists: back-solve K from a balancer&rsquo;s hood reading and the <button type="button" data-gloss="velocity-pressure">VP</button> the controller sees, and you&rsquo;ve calibrated the box no matter whose convention the paperwork used.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -132,6 +134,7 @@ keywords: cfm k factor velocity pressure vp 4005 fpm duct traverse pitot flow ho
                     <p class="ref-note">
                         One pitot reading is a point velocity, and duct velocity isn&rsquo;t uniform — it peaks at the center and dies at the walls. For a number you&rsquo;d sign, traverse the duct (multiple points on an equal-area grid) and average the velocities — the <a href="/tools/duct-traverse.html">duct-traverse calculator</a> averages the whole grid; this tab does the per-point math.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">

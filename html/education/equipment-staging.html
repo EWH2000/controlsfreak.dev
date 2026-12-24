@@ -117,6 +117,13 @@ keywords: lead lag stage up down rotation runtime hysteresis
         }
         .es-w2-strategy button + button { border-left: 1px solid var(--border); }
         .es-w2-strategy button.on { background: var(--blue); color: var(--surface); }
+        /* Touch-target floor on a touch tablet, page-local: widget
+           internals with no shared class (the source-select
+           precedent in vfds.html). Above 620 px only: the phone
+           layout is left as it is. */
+        @media (hover: none) and (min-width: 620.02px) {
+            .es-w2-strategy button { min-height: 44px; }
+        }
 
         .es-w2-controls {
             display: flex;
@@ -493,7 +500,7 @@ keywords: lead lag stage up down rotation runtime hysteresis
             </p>
 
             <!-- ───────────────── 4 · Closing ───────────────── -->
-            <h2 class="subhead">Tying It Together</h2>
+            <h2 class="subhead" id="tying-it-together">Tying It Together</h2>
 
             <p>
                 This closes the loop the pump-control page opened. <a href="/education/load-piping.html">Load piping</a>, <a href="/education/vfds.html">VFDs</a>, and <a href="/education/pump-control.html">pump control</a> built up one pump answering the building — throttled loads, a drive that follows a speed reference, a DP loop deciding what that reference should be. Staging is the layer above: when one pump isn't enough, or isn't wanted, a sequence decides how many run and rotates which ones carry the hours. The deadband, the stage delays, the minimum stage time, the runtime equalization — none of it is exotic, but all of it is the difference between a plant that settles and one that hunts itself to an early grave.

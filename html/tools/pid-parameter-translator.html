@@ -8,6 +8,7 @@ keywords: gain proportional band pb reset repeats per minute integral time ti td
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block head %}
     <style>
@@ -59,8 +60,6 @@ keywords: gain proportional band pb reset repeats per minute integral time ti td
                 Enter a tuning the way one controller states it and read it back the way another one wants it. Everything pivots through the standard (ISA) form in this site&rsquo;s canonical units — dimensionless gain, reset in repeats per minute, derivative time in minutes — the same parameter convention as the <a href="/simulators/pid-tuner.html">PID Tuning Helper</a>. New to the knobs themselves? <a href="/education/pid-basics.html">PID Basics</a> covers what each one does.
             </div>
         </details>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
-
         <div class="tool-body-2col">
 
             <section>
@@ -138,6 +137,7 @@ keywords: gain proportional band pb reset repeats per minute integral time ti td
                     </div>
                     <p class="ref-note">State the time base — a per-minute Ki and a per-second Ki for the same loop differ by a factor of 60, and Kd the same the other way. 0 = that action off.</p>
                 </div>
+                {{ seedNote("Inputs are seeded with an example — edit them to your numbers.") }}
             </section>
 
             <section role="status" aria-atomic="false">

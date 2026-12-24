@@ -8,6 +8,7 @@ keywords: trend log history retention buffer size records capacity logging inter
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
+{% from "seed-note.njk" import seedNote %}
 
 {#
     ARITHMETIC ONLY. Every figure comes from /scripts/trend-capacity-engine.js
@@ -46,6 +47,11 @@ keywords: trend log history retention buffer size records capacity logging inter
            for about twenty mono characters, and a closed select clips
            its option text silently. */
         .tcp-card .ps-row.tcp-stack { grid-template-columns: 1fr; gap: 6px; }
+        /* In the frame a row is mark | label | field and is held to a row's
+           height; this one keeps its mark and label on one line and gives
+           the select the full width under them, at its own height. */
+        .wk .tcp-card .ps-row.tcp-stack { grid-template-columns: 16px 1fr; row-gap: 6px; max-height: none; padding-top: 8px; padding-bottom: 8px; }
+        .wk .tcp-card .ps-row.tcp-stack > select { grid-column: 1 / -1; }
 
         /* Second and later section labels inside one column. */
         .tcp-card .ps-section-label.tcp-next { margin-top: 1.5rem; }
@@ -81,8 +87,6 @@ keywords: trend log history retention buffer size records capacity logging inter
         <p class="tool-preamble" style="padding:1.1rem 1.5rem 0;">
             How many days of history will these trend logs hold, and what capacity or logging interval would hold the number of days you need? Type in your own point counts, interval, estimate and capacity; the tool does the arithmetic.
         </p>
-        <p class="ps-seed-note">Inputs are seeded with an example, not a recommendation — edit them to your numbers.</p>
-
         <div class="tool-body-2col">
 
             <section>
@@ -128,6 +132,7 @@ keywords: trend log history retention buffer size records capacity logging inter
                     <label class="ps-label" for="tcp-target">Retention target, in days</label>
                     <input class="ps-input" type="number" id="tcp-target" min="0" step="any" placeholder="30" value="30">
                 </div>
+                {{ seedNote("Inputs are seeded with an example, not a recommendation — edit them to your numbers.") }}
             </section>
 
             <section role="status" aria-atomic="false">

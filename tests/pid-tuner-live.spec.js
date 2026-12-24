@@ -441,7 +441,7 @@ test('Step from rest: closed, summarised, and still the live three figures', asy
     await expect(page.locator('#pid-step-state')).toHaveText(await composed());
     await expect(page.locator('#pid-step-said'))
         .toHaveText(/, settling time 7:16 min, steady-state error about 0 °F$/);
-    await page.click('.units-btn[data-units="metric"]');
+    await page.click('.wk-tool .units-btn[data-units="metric"]');
     await expect(page.locator('#pid-err')).toHaveText('≈ 0 °C');
     await expect(page.locator('#pid-step-state')).toHaveText(await composed());
     await expect(page.locator('#pid-step-said')).toHaveText(/, steady-state error about 0 °C$/);
@@ -580,7 +580,7 @@ test('metric units: absolutes convert as absolutes, deltas as deltas; the sensor
     expect(r.lcd).toBe(r.num + '<small>Pa</small>');
     // Back to US while paused: the LCD turns back to its own short unit,
     // the readout's number to two decimals.
-    await page.locator('.units-btn[data-units="us"]').click();
+    await page.locator('.wk-tool .units-btn[data-units="us"]').click();
     await expect(page.locator('#pid-now-sp')).toHaveText('1.50 in. w.c.');
     r = await lcdAndPv(page);
     expect(r.unit, r.pv).toBe('in. w.c.');

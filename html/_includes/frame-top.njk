@@ -1,0 +1,71 @@
+{# THE FRAME: the two strips across the top, and the phone's top bar.
+
+   header.wk-top#wk-top
+     div.wk-title    the title strip: the site's name, a tag, Contact, Privacy,
+                     the version. Below 620 px it is the phone's top bar and
+                     shows span.wk-phone instead: a search key and the Menu key
+                     (#wk-menu), which opens div.wk-sheet#wk-sheet.
+     div.wk-tool     the tool strip: Home, Up and Print keys, the path field
+                     ("you are here"), the search box, the Units switch and
+                     the Theme switch. Not drawn on a phone.
+     div.wk-sheet    the phone's menu sheet (frame-sheet.njk). It holds a
+                     second Units switch and a second Theme switch, and it
+                     comes LAST on purpose: a selector such as
+                     .units-btn[data-units="metric"] matches both pairs,
+                     and the first match in the document should be the one
+                     a desktop visitor can see and press.
+
+   The path comes from the `frameCrumbs` filter and the Up key from `frameUp`
+   (.eleventy.js). The search box keeps the id and the class the palette binds
+   (#nav-search-btn, .nav-search-btn: scripts/search.js); the phone's search
+   key carries the class too. The switches keep the classes and data
+   attributes units.js and theme.js bind. Their aria-pressed is written for
+   US and Dark and re-synced by those scripts at the end of the body.
+   A page with its own fullscreen button gets one more key in span.wk-btns,
+   added by scripts/frame.js. #}
+{% set crumbs = page.url | frameCrumbs(nav, category, title, navLabel) %}
+{% set up = crumbs | frameUp %}
+<header class="wk-top" id="wk-top">
+    <div class="wk-title">
+        <a class="wk-brand" href="/"><img src="/assets/favicon.svg" width="16" height="16" alt=""><b>controlsfreak</b><span>.dev</span></a>
+        <span class="wk-tag">BMS field reference</span>
+        <span class="wk-title-right">
+            <a href="/contact.html">Contact</a>
+            <a href="/privacy.html">Privacy</a>
+            <span class="wk-ver">v{{ site.version }}</span>
+        </span>
+        <span class="wk-phone">
+            <button type="button" class="nav-search-btn wk-pbtn" id="wk-psearch" aria-haspopup="dialog" aria-label="Search the site">{{ "glyph:search" | frameIcon | safe }}</button>
+            <button type="button" class="wk-pbtn" id="wk-menu" aria-expanded="false" aria-controls="wk-sheet" aria-label="Menu"><span class="wk-menu-open">{{ "glyph:menu" | frameIcon | safe }}</span><span class="wk-menu-shut">{{ "glyph:shut" | frameIcon | safe }}</span></button>
+        </span>
+    </div>
+    <div class="wk-tool">
+        <span class="wk-btns">
+            <a class="wk-btn" href="/" aria-label="Home" title="Home">{{ "home-p" | frameIcon("wk-g") | safe }}</a>
+{% if up %}
+            <a class="wk-btn" href="{{ up.href }}" aria-label="Up to {{ up.label }}" title="Up to {{ up.label }}">{{ "glyph:up" | frameIcon | safe }}</a>
+{% else %}
+            <span class="wk-btn is-off" aria-hidden="true" title="Already at the top">{{ "glyph:up" | frameIcon | safe }}</span>
+{% endif %}
+            <button type="button" class="wk-btn" id="wk-print" aria-label="Print this page" title="Print this page">{{ "glyph:print" | frameIcon | safe }}</button>
+        </span>
+        <nav class="wk-path" aria-label="You are here">
+            <span class="wk-path-in">
+{% for c in crumbs %}
+{% if loop.last %}
+                <b aria-current="page">{{ c.label }}</b>
+{% elif c.href %}
+                <a href="{{ c.href }}">{{ c.label }}</a><span class="wk-path-sep">{{ "arrow" | frameIcon | safe }}</span>
+{% else %}
+                <span>{{ c.label }}</span><span class="wk-path-sep">{{ "arrow" | frameIcon | safe }}</span>
+{% endif %}
+{% endfor %}
+            </span>
+        </nav>
+        <span class="wk-tool-gap"></span>
+        <button type="button" class="nav-search-btn wk-search" id="nav-search-btn" aria-haspopup="dialog" aria-label="Search tools, simulators, lessons (press slash)">{{ "glyph:search" | frameIcon | safe }}<span class="wk-search-ph">Search tools, simulators, lessons…</span><kbd>/</kbd><kbd>Ctrl K</kbd></button>
+        <span class="units-toggle wk-switch"><span class="wk-switch-l" id="wk-units-l">Units</span><span class="wk-seg" role="group" aria-labelledby="wk-units-l"><button type="button" class="units-btn" data-units="us" aria-pressed="true">US</button><button type="button" class="units-btn" data-units="metric" aria-pressed="false">Metric</button></span></span>
+        <span class="theme-toggle wk-switch"><span class="wk-switch-l" id="wk-theme-l">Theme</span><span class="wk-seg" role="group" aria-labelledby="wk-theme-l"><button type="button" class="theme-btn" data-theme-set="dark" aria-pressed="true">Dark</button><button type="button" class="theme-btn" data-theme-set="light" aria-pressed="false">Light</button></span></span>
+    </div>
+{% include "frame-sheet.njk" %}
+</header>

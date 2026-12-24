@@ -1,7 +1,8 @@
+'use strict';
 // Trend Capacity Planner — the page's own coverage.
 //
 // WHY A FILE OF ITS OWN: the page is a LISTED tool (a `canonical`, in the
-// sitemap, the search index and the Tools menu under Protocols, with a
+// sitemap, the search index and the Tools tree under Protocols, with a
 // card on the Tools landing), so it is in tests/pages.js, and
 // smoke.spec.js, responsive.spec.js and contrast-sweep.spec.js walk it
 // like every other page: a load and console check, an overflow check at
@@ -12,10 +13,11 @@
 // state and in the failure callout — plus what only a behavioural spec
 // can: every control labelled and reachable by keyboard, the arithmetic
 // on screen for cases worked by hand here, the validate-and-mute path,
-// and that the page writes nothing to the reader's device. The first
+// and that nothing the reader types into it survives a reload in browser storage.
+// The frame keeps tree state in sessionStorage. The first
 // block pins the listed state, from the build output: one clean
 // canonical, the structured data head.njk emits for a tool, its place in
-// the sitemap, the search index, the manifest and the menu, and the
+// the sitemap, the search index, the manifest and the tree, and the
 // landing card that links to it.
 //
 // The figures in the worked cases are computed in the comments beside
@@ -36,13 +38,14 @@ const SITE = path.join(__dirname, '..', '_site');
 const BUILT = path.join(SITE, 'tools', SLUG + '.html');
 const SOURCE = path.join(__dirname, '..', 'html', 'tools', SLUG + '.html');
 
-// The eight controls, in form (and tab) order. The mode select comes
+// Fields and group folds in Tab order. The mode select comes
 // before the capacity number: the reader says which record limit the
 // number is before typing it.
 const CONTROLS = [
+    'Points',
     'tcp-interval-count', 'tcp-interval', 'tcp-interval-unit',
     'tcp-cov-count', 'tcp-cov-rate',
-    'tcp-capacity-mode', 'tcp-capacity', 'tcp-target',
+    'tcp-capacity-mode', 'tcp-capacity', 'tcp-target', 'Records per day', 'Scope',
 ];
 
 // The capacity field's caption and hint in each mode, typed here, never
@@ -216,7 +219,7 @@ test.describe('trend capacity planner: listed', () => {
         expect(app.offers).toEqual({ '@type': 'Offer', price: '0', priceCurrency: 'USD' });
     });
 
-    test('in the sitemap, the search index, the page manifest and the Tools menu under Protocols', () => {
+    test('in the sitemap, the search index, the page manifest and the Tools tree under Protocols', () => {
         // The sitemap carries the clean form; the search index the .html
         // form (client-side navigation, not a crawl signal).
         const sitemap = fs.readFileSync(path.join(SITE, 'sitemap.xml'), 'utf8');
@@ -240,19 +243,19 @@ test.describe('trend capacity planner: listed', () => {
         expect(PAGES.length, 'sanity: the manifest was loaded').toBeGreaterThan(100);
         expect(PAGES.filter((p) => p.url === URL_PATH), 'tests/pages.js lists the page once').toHaveLength(1);
 
-        // The menu is built from the collections into every page's nav, so
+        // The tree is built from the collections into every page's nav, so
         // every built page that has a nav carries the entry: once, filed
         // under Protocols, named by its title.
-        const entry = new RegExp(`<a class="nav-menu-item" href="${URL_PATH.replace(/\./g, '\\.')}">([^<]*)</a>`, 'g');
+        const entry = new RegExp(`<a class="nt-row" href="${URL_PATH.replace(/\./g, '\\.')}"[^>]*>.*?<span class="nt-lbl">([^<]*)</span></a>`, 'g');
         const pages = builtPages();
         expect(pages.length, 'sanity: the built site has pages').toBeGreaterThan(100);
         let navs = 0;
         const wrong = [];
         for (const p of pages) {
-            const m = /<nav class="site-nav"[\s\S]*?<\/nav>/.exec(fs.readFileSync(p, 'utf8'));
+            const m = /<nav class="nt" id="wk-nav"[\s\S]*?<\/nav>/.exec(fs.readFileSync(p, 'utf8'));
             if (!m) continue;
             navs += 1;
-            const sub = (/<div class="nav-submenu" id="nav-tools-protocols-sub"[^>]*>([\s\S]*?)<\/div>/.exec(m[0]) || [])[1] || '';
+            const sub = (/<ul class="nt-kids" id="nt-tools-protocols"[^>]*>([\s\S]*?)<\/ul>/.exec(m[0]) || [])[1] || '';
             const inNav = [...m[0].matchAll(entry)].map((x) => x[1]);
             const inSub = [...sub.matchAll(entry)].map((x) => x[1]);
             if (inNav.length !== 1 || inSub.length !== 1 || inSub[0] !== 'Trend Capacity Planner') {
@@ -264,13 +267,13 @@ test.describe('trend capacity planner: listed', () => {
     });
 
     // Where the page is linked from, in page content (inside <main>; the
-    // nav menu on every page is the test above). A page may grow a link
+    // nav tree on every page is the test above). A page may grow a link
     // later, so this is "at least these", not "only these".
     test('linked from the Tools landing, filed under Protocols, and from the commissioning lesson', () => {
         const needle = `href="${URL_PATH}"`;
         const linkedIn = {};
         for (const p of builtPages()) {
-            const main = /<main id="main"[\s\S]*?<\/main>/.exec(fs.readFileSync(p, 'utf8'));
+            const main = /<main\b[^>]*\sid="main"[\s\S]*?<\/main>/.exec(fs.readFileSync(p, 'utf8'));
             if (!main) continue;
             const n = main[0].split(needle).length - 1;
             if (n) linkedIn[path.relative(SITE, p)] = n;
@@ -313,8 +316,8 @@ test.describe('trend capacity planner: loads clean', () => {
             await expect(page.locator('h1.tool-card-title')).toContainText('Trend Capacity Planner');
             await expect(page.locator('.section-label').first()).toHaveText('Tools · Trend Capacity Planner');
             await expect(page.locator('main#main')).toHaveCount(1);
-            // nav: tools marks the Tools link active
-            await expect(page.locator('.site-nav-links a.active')).toHaveAttribute('href', '/tools/');
+            // The current row belongs to Tools
+            await expect(page.locator('#wk-nav .nt-sec:has(a.nt-row[aria-current="page"]) > .nt-split > a.nt-lnk')).toHaveAttribute('href', '/tools/');
             await expect(page.locator('a.back-link')).toHaveAttribute('href', '/tools/');
             await expect(page.locator('.tcp-card p.ref-note')).toHaveCount(1);
             // Drive every branch once so a runtime error anywhere surfaces.
@@ -326,20 +329,20 @@ test.describe('trend capacity planner: loads clean', () => {
         });
     }
 
-    test('writes nothing to browser storage', async ({ page }) => {
+    test('planner settings reset on reload with only frame session keys excluded', async ({ page }) => {
         await open(page);
-        const before = await page.evaluate(() => ({
-            local: Object.keys(localStorage).sort(),
-            session: Object.keys(sessionStorage).sort(),
-            cookie: document.cookie,
-        }));
+        const storage = () => page.evaluate(() => {
+            const frame = new Set(['cf_tree', 'cf_tree_folds', 'cf_tree_scroll', 'cf_lesson_pane']);
+            return {
+                local: Object.keys(localStorage).sort(),
+                session: Object.keys(sessionStorage).filter((key) => !frame.has(key)).sort(),
+                cookie: document.cookie,
+            };
+        });
+        const before = await storage();
         await set(page, { intervalCount: 3, capacity: 777, mode: 'shared', intervalUnit: 'h', targetDays: 2 });
         await page.reload();
-        const after = await page.evaluate(() => ({
-            local: Object.keys(localStorage).sort(),
-            session: Object.keys(sessionStorage).sort(),
-            cookie: document.cookie,
-        }));
+        const after = await storage();
         expect(after).toEqual(before);
         // and nothing survives a reload: the seeded example is back
         await expect(page.locator('#tcp-capacity')).toHaveValue('1000');
@@ -582,12 +585,17 @@ test.describe('trend capacity planner: labels and keyboard', () => {
         const controls = await page.evaluate(() =>
             Array.from(document.querySelectorAll('.tcp-card input, .tcp-card select, .tcp-card textarea, .tcp-card button'))
                 .map((el) => ({
-                    id: el.id,
+                    id: el.matches('.wk-grp') ? el.textContent.trim() : el.id,
+                    fold: el.matches('.wk-grp'),
                     label: el.labels && el.labels.length ? el.labels[0].textContent.trim() : null,
                     aria: el.getAttribute('aria-label'),
                 })));
         expect(controls.map((c) => c.id)).toEqual(CONTROLS);
         for (const c of controls) {
+            if (c.fold) {
+                await expect(page.getByRole('button', { name: c.id, exact: true })).toHaveClass('wk-grp');
+                continue;
+            }
             expect(c.label || c.aria, c.id + ' is labelled').toBeTruthy();
         }
         // The accessible names, as a screen reader gets them.
@@ -622,7 +630,10 @@ test.describe('trend capacity planner: labels and keyboard', () => {
         const reached = [];
         for (let i = 0; i < 120 && reached.length < CONTROLS.length; i++) {
             await page.keyboard.press('Tab');
-            const id = await page.evaluate(() => document.activeElement && document.activeElement.id);
+            const id = await page.evaluate(() => {
+                const el = document.activeElement;
+                return el.matches('main .wk-grp') ? el.textContent.trim() : el.id;
+            });
             if (CONTROLS.includes(id) && !reached.includes(id)) reached.push(id);
         }
         expect(reached).toEqual(CONTROLS);
@@ -666,6 +677,8 @@ test.describe('trend capacity planner: phone width', () => {
             for (const el of document.querySelectorAll('body *')) {
                 if (el.clientWidth === 0 || el.scrollWidth <= el.clientWidth + 2) continue;
                 if (el.matches(intentional) || el.closest('.table-scroll')) continue;
+                // The phone status strip truncates its automatic readout with an ellipsis.
+                if (el.matches('#wk-st-live > span.wk-st-auto') && getComputedStyle(el).textOverflow === 'ellipsis') continue;
                 const ox = getComputedStyle(el).overflowX;
                 if (ox !== 'hidden' && ox !== 'clip') continue;
                 let name = el.tagName.toLowerCase();

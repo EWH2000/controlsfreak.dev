@@ -298,15 +298,14 @@ keywords: compressor condenser evaporator txv psig cycle refrigeration head pres
     // paths use data-flow="return" and already pick up --blue-cool
     // particles automatically — no recolour needed there.
     //
-    // Timing: schematic-bg.js (loaded just before this block by
-    // layouts/page.njk) registers a DOMContentLoaded listener that
-    // calls FlowEngine.init() to build pools — and a re-init tears
-    // down and rebuilds particles with the engine's default colour,
-    // which would wipe an early setPathColor. So this script registers
-    // its own DOMContentLoaded listener; it fires AFTER schematic-bg's
-    // (listeners run in registration order), with the pools already
-    // built. Under prefers-reduced-motion the engine short-circuits
-    // and setPathColor is a no-op.
+    // Timing: frame.js (loaded before this block by layouts/page.njk)
+    // registers a DOMContentLoaded listener that calls FlowEngine.init()
+    // to build pools, and a re-init tears down and rebuilds particles
+    // with the engine's default colour, which would wipe an early
+    // setPathColor. So this script registers its own DOMContentLoaded
+    // listener; it fires AFTER frame.js's (listeners run in registration
+    // order), with the pools already built. Under prefers-reduced-motion
+    // the engine short-circuits and setPathColor is a no-op.
     (function () {
         'use strict';
         function recolor() {

@@ -8,6 +8,7 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block head %}
     <style>
@@ -19,6 +20,16 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
            local @media matches the site-wide 3-col collapse at ≤1000px (set in
            styles.css). */
         main, footer { max-width: 1280px; }
+        /* In the v4 frame the column is measured by two variables (frame.css):
+           its content width and the page margin either side, which gives way
+           first on a narrow window. The same 1280 px workspace, in its terms.
+           A phone keeps the frame's own fixed margin. */
+        @media (min-width: 620.02px) {
+            body.wk {
+                --content-w: 1216px;
+                --page-pad: clamp(12px, calc((100vw / var(--ui-scale) - var(--tree-w) - var(--content-w)) / 2), 32px);
+            }
+        }
         .tool-body-3col { grid-template-columns: minmax(220px, 26%) 1fr minmax(220px, 26%); }
         .tool-body-3col > section:last-child .ps-row { grid-template-columns: 1fr auto; }
         @media (max-width: 1000px) {
@@ -38,6 +49,23 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
             flex-wrap: wrap;
             border-bottom: 1px solid var(--border);
             margin-bottom: 0.6rem;
+        }
+        /* In the frame: the group's own inset holds the row (no second
+           padding), and each pill is a raised key; the one being edited stays
+           pressed on the selection fill. */
+        .wk .psy-pills { padding: 10px 0; }
+        .wk .psy-pill {
+            color: var(--chrome-text);
+            background: var(--chrome);
+            border-color: var(--chrome-lo);
+            box-shadow: var(--raise);
+            border-radius: var(--r);
+            transition: none;
+        }
+        .wk .psy-pill:hover { background: var(--chrome-hi); color: var(--chrome-text); border-color: var(--chrome-lo); }
+        .wk .psy-pill.active { background: var(--sel-bg); color: var(--sel-text); border-color: var(--sel-edge); box-shadow: var(--sink); }
+        @media (max-width: 620px), (hover: none) {
+            .wk .psy-pill { min-height: 44px; min-width: 44px; }
         }
         .psy-pill {
             font-family: var(--mono);
@@ -104,11 +132,22 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
         .psy-stage-tbl td.live { color: var(--blue-ink); }
         .psy-stage-tbl td.muted { color: var(--text-dim); }
         .psy-stage-tbl tbody tr.selected td { background: var(--accent-dim); }
+        /* In the frame the shared table is roomier (frame.css); this one has
+           to fit five or six columns in the narrow results column, so its
+           tight sizes are restated where they out-rank the frame's, and the
+           row being shown below keeps its mark on every row. */
+        .wk .psy-stage-tbl { font-size: 0.74rem; }
+        .wk .psy-stage-tbl th, .wk .psy-stage-tbl td { padding: 5px 4px; }
+        .wk .psy-stage-tbl th { font-size: 0.66rem; }
+        .wk .ref-table-dense.psy-stage-tbl tbody tr.selected td,
+        .wk .ref-table-dense.psy-stage-tbl tbody tr.selected th { background: var(--accent-dim); }
+        .wk .ref-table-dense.psy-stage-tbl tbody tr:hover > * { background: var(--sel-bg); color: var(--sel-text); }
         .psy-stage-tbl tbody tr.disabled td { color: var(--text-dim); font-style: italic; }
         /* The stage keys are row HEADERS (<th scope="row"> — audit-2026-06
            polish: the values read without their stage otherwise). Restyle
            them as data cells: the shared .ref-table-dense th rule would
            otherwise give them the thead chrome (uppercase, surface bg). */
+        .wk .psy-stage-tbl tbody th,
         .psy-stage-tbl tbody th {
             font-family: var(--mono);
             font-size: 0.74rem;
@@ -118,6 +157,8 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
             border-bottom: 1px solid var(--border-faint);
         }
         .psy-stage-tbl tbody tr:nth-child(even) th { background: var(--surface-2); }
+        .wk .psy-stage-tbl tbody th { color: var(--text-bright); box-shadow: none; border-right: 1px solid var(--border-faint); }
+        .wk .psy-stage-tbl tbody tr:nth-child(even) th { background: var(--surface-3); }
         .psy-stage-tbl tbody tr.selected th { background: var(--accent-dim); }
         .psy-stage-tbl tbody tr:last-child th { border-bottom: none; }
         .psy-stage-tbl tbody tr.disabled th { color: var(--text-dim); font-style: italic; }
@@ -228,8 +269,6 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
                 <strong>New to psychrometrics?</strong> The <a href="/education/psychrometrics-basics.html">Psychrometrics Basics</a> lesson walks the seven properties on the chart and the <button type="button" data-gloss="dew-point">dew-point</button> gotcha first.
             </div>
         </details>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
-
         <div class="narrow-width-note">
             The chart is built for a wider screen — on a phone the three-column workspace
             collapses and the canvas compresses. The fastest path on a phone is typing each
@@ -405,7 +444,8 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
                     <p class="ref-note" style="margin-top:0.6rem;">Supply air is the leaving state of the last enabled stage in the chain. Full property table at right.</p>
                 </div>
 
-                <p class="bit-hint" id="psy-msg" style="margin:0.6rem 0 0;padding:0 1rem;line-height:1.55;"></p>
+                <p class="bit-hint" id="psy-msg" style="margin-top:0.6rem;line-height:1.55;"></p>
+                {{ seedNote("Inputs are seeded with an example — edit them to your numbers.") }}
             </section>
 
             <!-- ────────── CHART COLUMN ────────── -->
@@ -1044,7 +1084,7 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
             if (!canvas) return;
             const cssW = canvas.clientWidth, cssH = canvas.clientHeight;
             if (!cssW || !cssH) return;
-            const dpr = window.devicePixelRatio || 1;
+            const dpr = (window.devicePixelRatio || 1) * (canvas.currentCSSZoom || 1);
             canvas.width  = Math.round(cssW * dpr);
             canvas.height = Math.round(cssH * dpr);
             const ctx = canvas.getContext('2d');
@@ -1429,15 +1469,28 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
         // change mid-session.
         const GRAB_RADIUS = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ? 24 : 18;
 
+        function canvasPoint(ev) {
+            const canvas = ev.currentTarget;
+            const rect = canvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return null;
+            // The computed border box keeps fractional layout pixels lost by offsetWidth / offsetHeight.
+            const css = getComputedStyle(canvas);
+            return {
+                x: (ev.clientX - rect.left) * (parseFloat(css.width) / rect.width) - canvas.clientLeft,
+                y: (ev.clientY - rect.top) * (parseFloat(css.height) / rect.height) - canvas.clientTop
+            };
+        }
+
         function hitTestNode(ev) {
             if (!psyGeom || !lastChain) return null;
+            const point = canvasPoint(ev);
+            if (!point) return null;
             const { X, Y } = psyGeom;
-            const px = ev.offsetX, py = ev.offsetY;
             let best = null;
             for (const key of getVisibleKeys(lastChain)) {
                 const s = lastChain.results[key];
                 if (!s || !s.ok) continue;
-                const d = Math.hypot(X(s.tdb) - px, Y(s.W) - py);
+                const d = Math.hypot(X(s.tdb) - point.x, Y(s.W) - point.y);
                 if (d <= GRAB_RADIUS && (!best || d < best.d)) best = { key, d };
             }
             return best ? best.key : null;
@@ -1450,12 +1503,14 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
 
             const applyDrag = (ev) => {
                 if (!psyGeom || !dragKey) return;
+                const point = canvasPoint(ev);
+                if (!point) return;
                 if (dragKey === 'ma') {
-                    setMaFromChart(ev.offsetX, ev.offsetY);
+                    setMaFromChart(point.x, point.y);
                 } else {
                     const { padL, padT, w, h } = psyGeom;
-                    const tdb = TDB_MIN + (ev.offsetX - padL) / w * (TDB_MAX - TDB_MIN);
-                    const W   = (padT + h - ev.offsetY) / h * W_MAX;
+                    const tdb = TDB_MIN + (point.x - padL) / w * (TDB_MAX - TDB_MIN);
+                    const W   = (padT + h - point.y) / h * W_MAX;
                     setSourceFromChart(dragKey, tdb, W);
                 }
                 showChip(dragKey);
@@ -1664,6 +1719,12 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
                 drawPsychChart(lastChain);
             });
         });
+        // The canvas's box also changes, or appears, with no window resize:
+        // its group folded and opened again (the fold key in the group's
+        // title strip), or the tree beside the page folded to its rail. A
+        // ResizeObserver redraws then; the window listener above stays, as
+        // a change of zoom alone can leave the box's CSS size as it was.
+        new ResizeObserver(() => drawPsychChart(lastChain)).observe(document.getElementById('psy-canvas'));
         // The canvas reads theme tokens (var(--*)) at draw time, so a theme
         // flip needs an explicit redraw — theme.js broadcasts 'themechange'.
         document.addEventListener('themechange', () => drawPsychChart(lastChain));

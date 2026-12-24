@@ -757,15 +757,10 @@ test.describe('fbe-geometry: layer C — the review rig captures the whole sheet
             // 3. It contains every block AND the whole wire layer.
             expect(post.outside,
                 'still outside the shot box after un-clipping').toEqual([]);
-            // 4. Nothing sticky/fixed paints over it, AND the chrome-hide
-            //    step actually ran. <main> is a z-index:1 stacking context
-            //    and .site-nav is sticky at z-index 100, so no z-index on
-            //    the canvas can win — measured: the nav covered the top
-            //    76 px, one whole row. `covering` alone is not enough
-            //    coverage: at some viewport/scroll combinations the nav
-            //    does not geometrically intersect, and the assertion would
-            //    pass with the whole loop deleted. hiddenChrome is what
-            //    pins that the loop ran.
+            // 4. The frame's top strips, view strip and bottom status strip
+            //    can cover the canvas. At some scroll positions the strips
+            //    miss it, so an empty covering list alone cannot show that
+            //    the loop hid any fixed or sticky chrome. Check hiddenChrome too.
             expect(post.covering,
                 'page chrome painting over the shot').toEqual([]);
             expect(post.hiddenChrome,

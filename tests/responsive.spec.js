@@ -65,6 +65,12 @@ async function clippedOffenders(page) {
         for (const el of document.querySelectorAll('body *')) {
             if (el.clientWidth === 0 || el.scrollWidth <= el.clientWidth + 2) continue;
             if (el.matches(intentional) || el.closest('.table-scroll')) continue;
+            // The status strip's live line is one line by design: the frame
+            // cuts it with an ellipsis, whether the frame wrote it or the page.
+            if (el.matches('#wk-st-live > span') && getComputedStyle(el).textOverflow === 'ellipsis') continue;
+            // A box kept for screen readers and hidden from sight (1px,
+            // clipped to nothing) shows no content, so it cuts none.
+            if (el.clientWidth <= 1 && getComputedStyle(el).clipPath === 'inset(50%)') continue;
             const ox = getComputedStyle(el).overflowX;
             if (ox !== 'hidden' && ox !== 'clip') continue;
             let name = el.tagName.toLowerCase();
@@ -179,3 +185,105 @@ test.describe('desktop keeps the multi-column layouts (1280×720)', () => {
         expect(await gridTrackCount(page, '.tool-body-3col')).toBe(3);
     });
 });
+
+test('simulator grids fit beside the tree and at the scaled rail boundary', async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 900 });
+    await page.goto('/simulators/find-a-fault.html');
+    await page.locator('#wk-pane-fold').click();
+    await expect(page.locator('#wk-nav')).toBeVisible();
+    expect.soft(await gridTrackCount(page, '#nfi-game')).toBe(1);
+    const rows = await page.evaluate(() => ['stage', 'nav', 'ev'].map(name => {
+        const style = getComputedStyle(document.querySelector('.nfi-pane-' + name));
+        return [style.gridColumnStart, style.gridRowStart];
+    }));
+    expect.soft(rows).toEqual([['1', '1'], ['1', '2'], ['1', '3']]);
+
+    await page.setViewportSize({ width: 900, height: 900 });
+    await page.goto('/simulators/vfd-mock.html');
+    await expect(page.locator('#wk-nav')).toBeVisible();
+    expect.soft(await gridTrackCount(page, '.vfdm-grid')).toBe(1);
+
+    await page.locator('#wk-pane-fold').click();
+    await page.setViewportSize({ width: 2199, height: 900 });
+    await page.goto('/simulators/ddc-workbench.html');
+    await expect(page.locator('html')).toHaveAttribute('data-tree', 'shut');
+    expect(await gridTrackCount(page, '#tab-unit.active')).toBe(2);
+});
+
+// tools.css 2f: a pick list whose choices are whole phrases takes the whole
+// row under its label. These are the lists that were cut beside their label
+// and fit on the whole row at the widths below. Two of 2f's other lists, the
+// duct sizer's #dz-r-solve and the PID translator's #ppt-form, are still cut
+// at 1024x768 on the whole row.
+// What a list needs is its longest choice's text set in the list's own
+// font, plus the list's padding (the arrow's room) and border. The test
+// browser rounds each glyph's advance to a whole pixel, and the lists are
+// set in the mono face, 0.6em a glyph: at 14px that is 8px a glyph here
+// against 8.4px in a browser that does not round, 12.8px short on a list
+// of 32 characters. So these run in a browser of their own launched with
+// --font-render-hinting=none, checked before they measure.
+const LONG_LISTS = [
+    ['/tools/minimum-outdoor-air.html', ['vo-occupancy', 'vo-ez']],
+    ['/tools/duct-traverse.html', ['tr-t-type', 'tr-a-solve']],
+    ['/tools/psychrometric-chart.html', ['oa-mode']],
+];
+for (const width of [1024, 1280, 1366]) {
+    test(`the named long pick lists show their longest choice at ${width}x768`, async ({ playwright, baseURL }) => {
+        const browser = await playwright.chromium.launch({ args: ['--font-render-hinting=none'] });
+        try {
+            const context = await browser.newContext({ baseURL, viewport: { width, height: 768 } });
+            const page = await context.newPage();
+            const short = [];
+            let checked = false;
+            for (const [url, ids] of LONG_LISTS) {
+                await page.goto(url);
+                await page.evaluate(() => document.fonts.ready);
+                if (!checked) {
+                    const w = await page.evaluate(() => {
+                        const s = document.createElement('span');
+                        s.style.cssText = 'position: absolute; white-space: pre; font-family: var(--mono); font-size: 14px;';
+                        s.textContent = 'MMMMMMMMMM';
+                        document.body.appendChild(s);
+                        const r = s.getBoundingClientRect().width;
+                        s.remove();
+                        return r;
+                    });
+                    expect(w, 'ten mono glyphs at 14px, advances not rounded').toBeCloseTo(84, 1);
+                    checked = true;
+                }
+                for (const id of ids) {
+                    // a list in a tab that is not in front: bring its tab forward first
+                    await page.evaluate((id) => {
+                        const pane = document.getElementById(id).closest('.tab-pane');
+                        if (pane && !pane.classList.contains('active')) {
+                            pane.closest('.tool-card').querySelector(`[data-tab="${pane.id.replace(/^tab-/, '')}"]`).click();
+                        }
+                    }, id);
+                    const r = await page.evaluate((id) => {
+                        const sel = document.getElementById(id);
+                        const cs = getComputedStyle(sel);
+                        const probe = document.createElement('span');
+                        probe.style.cssText = 'position:absolute;left:-9999px;top:0;white-space:pre;';
+                        for (const p of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'textTransform', 'wordSpacing']) probe.style[p] = cs[p];
+                        document.body.appendChild(probe);
+                        let need = 0, longest = '';
+                        for (const o of sel.options) {
+                            probe.textContent = o.textContent;
+                            const w = probe.getBoundingClientRect().width;
+                            if (w > need) { need = w; longest = o.textContent; }
+                        }
+                        probe.remove();
+                        const px = (v) => parseFloat(v) || 0;
+                        need += px(cs.paddingLeft) + px(cs.paddingRight) + px(cs.borderLeftWidth) + px(cs.borderRightWidth);
+                        return { width: sel.getBoundingClientRect().width, need, longest };
+                    }, id);
+                    expect(r.width, `${url} #${id} is on screen`).toBeGreaterThan(0);
+                    if (r.need > r.width + 0.5) short.push(`${url} #${id}: ${r.width.toFixed(1)} px for "${r.longest}", which needs ${r.need.toFixed(1)}`);
+                }
+            }
+            expect(short).toEqual([]);
+        } finally {
+            await browser.close();
+        }
+    });
+}

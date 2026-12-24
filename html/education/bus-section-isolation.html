@@ -752,7 +752,7 @@ keywords: ms/tp mstp trunk down offline devices daisy chain break find the break
                 </p>
             </div>
 
-            <h2 class="subhead">The order of attack</h2>
+            <h2 class="subhead" id="the-order-of-attack">The order of attack</h2>
 
             {# The three steps are the owner's, in his order.
                The LAST sentence of the first paragraph is plain logic
@@ -782,13 +782,13 @@ keywords: ms/tp mstp trunk down offline devices daisy chain break find the break
                 <strong>Whole trunk flaky?</strong> Break it at the midpoint and see whether the half nearer the supervisor or router becomes stable, since sometimes a device can be transmitting when it should not and take others down.
             </p>
 
-            <h2 class="subhead">What the made-up floor leaves out</h2>
+            <h2 class="subhead" id="what-the-made-up-floor-leaves-out">What the made-up floor leaves out</h2>
 
             <p>
                 The floor in the game below is made up, and it is simpler than a real one. It carries one fault per job, where a real trunk can carry more than one at once. Its break only cuts rooms off, where a real break also leaves the still-connected section without the terminator that sat at the far end. And its trunk runs in room-number order, with the MAC addresses handed out the same way: that order is a given of this made-up floor, and the job with no layout depends on it. Termination is in <a href="/education/bacnet-mstp.html#two-wires">the two wires</a>, and reading a symptom back to its layer is in <a href="/education/bacnet-mstp.html#symptom-layer">reading the symptom</a>, both in the MS/TP lesson.
             </p>
 
-            <h2 class="subhead">Work the floor</h2>
+            <h2 class="subhead" id="work-the-floor">Work the floor</h2>
 
             <p>
                 One made-up floor: sixteen zone controllers in rooms 201 to 216, around a core that holds the stairs, the elevator, the restrooms and an electrical room. All sixteen are on one daisy-chained MS/TP trunk that starts at the supervisor or router, in the electrical room. The trunk leaves the electrical room into 201 or into 216, runs in room-number order, and ends at the other of the two; which way round is part of each job. The MAC addresses were handed out in the same order, MAC&nbsp;1 in room 201 through MAC&nbsp;16 in room 216. What you see is what the supervisor or router reports: each controller online, offline, or flaky (dropping in and out).
@@ -870,7 +870,7 @@ keywords: ms/tp mstp trunk down offline devices daisy chain break find the break
 
             </div>
 
-            <h2 class="subhead">What this page didn't cover</h2>
+            <h2 class="subhead" id="what-this-page-didnt-cover">What this page didn't cover</h2>
 
             <p>
                 This page stops at finding the section. What to check once you are standing at the spot is a different question, and the three layers a fault could belong to — the token ring, the addressing, the two wires — are walked in <a href="/education/bacnet-mstp.html">BACnet MS/TP</a>. Meter work on the bus is left out on purpose: the question here is where to go first, and the answer is the pattern.

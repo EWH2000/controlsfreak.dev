@@ -950,7 +950,7 @@
             // question of a mount leaves the page where it opened; every
             // later one (a restart's first question included) calls
             // showQuestionTop(), which scrolls only when part of the
-            // question's block is off screen or under the sticky bar.
+            // question's block is off screen or under the frame's top strips.
             const first = q.type === 'numeric' ? numericInput : choicesEl.querySelector('.quiz-choice');
             setTimeout(function () {
                 if (first) first.focus({ preventScroll: true });

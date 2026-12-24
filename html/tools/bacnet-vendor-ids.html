@@ -20,6 +20,7 @@ faqs:
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
 {% from "faq.njk" import faqBlock %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block head %}
     <style>
@@ -34,11 +35,10 @@ faqs:
         }
         .bvid-search-label {
             display: block;
-            font-family: var(--mono);
-            font-size: 0.7rem;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: var(--text-dim);
+            font: 400 var(--fs-label)/1.3 var(--sans);
+            text-transform: none;
+            letter-spacing: 0;
+            color: var(--text);
             margin-bottom: 0.35rem;
         }
         #bvid-search { width: 100%; }
@@ -97,8 +97,6 @@ faqs:
                 Only the ID and organization are republished here; the snapshot date is under the table.
             </div>
         </details>
-        <p class="ps-seed-note">The input is seeded with an example — edit it to your number.</p>
-
         <div class="tool-body-2col">
 
             <section>
@@ -108,6 +106,7 @@ faqs:
                     <input class="ps-input" type="number" id="bvid-id" min="0" max="65535" step="1" placeholder="260" value="260">
                 </div>
                 <p class="bit-hint" style="margin-top:0.85rem;">The number a discovery log, a property sheet, or a Wireshark I-Am decode shows as Vendor_Identifier.</p>
+                {{ seedNote("The input is seeded with an example — edit it to your number.") }}
             </section>
 
             <section role="status" aria-atomic="false">

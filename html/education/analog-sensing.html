@@ -62,7 +62,7 @@ keywords: 4-20mA 0-10V span scaling live zero railed transducer range transmitte
                 The diagram below is the whole section in one picture: the signal rail and the engineering rail drawn parallel, one state on each, joined by the mapping. Drag the slider and watch the pair move together — and notice what the line does <em>outside</em> the published span, because the next two sections live out there.
             </p>
 
-            <svg class="edu-svg asn-svg" id="asn-map" viewBox="0 0 640 260" font-family="var(--mono)"
+            <svg class="edu-svg asn-svg" id="asn-map" viewBox="0 0 640 260" font-family="var(--mono)" data-wk-caption="number"
                  role="img" aria-labelledby="asn-map-title asn-map-desc">
                 <title id="asn-map-title">A 4 to 20 milliamp signal rail mapped onto a 0 to 250 psi engineering rail</title>
                 <desc id="asn-map-desc">Two horizontal number lines drawn in parallel. The top rail is the raw signal in
@@ -129,7 +129,7 @@ keywords: 4-20mA 0-10V span scaling live zero railed transducer range transmitte
                 Two practical wrinkles before you lean on this. First, many controllers and <button type="button" data-gloss="front-end">front ends</button> <strong>clamp</strong> an under-range point at range-min instead of displaying the negative — some flag a fault status, some do not. On those systems the impossible number is hidden, but the habit that survives is: <em>open the point and read the raw signal.</em> Scaled values can clamp; a raw reading of 0&nbsp;mA — or anything below about 3.8&nbsp;mA, where transmitters declare under-range — is unambiguous. Second, not every sensor plays this game: a resistance sensor like a 10K thermistor fails differently again — an open circuit reads as pinned-cold rather than as a signal fault — and that story belongs with the temperature-sensor curves rather than here. The takeaway for the chair is a short checklist: know which signal family the point is, know where "broken" lands for that family, and treat the space below a live zero as a message, not a measurement.
             </p>
 
-            <svg class="edu-svg asn-svg" id="asn-lz" viewBox="0 0 640 320" font-family="var(--mono)"
+            <svg class="edu-svg asn-svg" id="asn-lz" viewBox="0 0 640 320" font-family="var(--mono)" data-wk-caption="number"
                  role="img" aria-labelledby="asn-lz-title asn-lz-desc">
                 <title id="asn-lz-title">Where a broken wire lands on a 0 to 10 volt scale versus a 4 to 20 milliamp scale</title>
                 <desc id="asn-lz-desc">Two vertical signal scales side by side. On the left, a 0 to 10 volt scale: the whole

@@ -55,14 +55,24 @@ const GLOSS_PILOT = '/education/timers-and-delays.html';
 const enterFullscreen = (page) => page.evaluate(
     () => window.Fullscreen.toggle(document.querySelector('.tool-card')));
 
-const inertSnapshot = (page) => page.evaluate(() => ({
-    nav: document.querySelector('nav.site-nav').hasAttribute('inert'),
+const frameParts = ['#wk-top', '#wk-side', '#wk-view', '#wk-status'];
+
+async function expectFrameInert(page, inert) {
+    for (const selector of frameParts) {
+        const part = page.locator(selector);
+        if (inert) await expect(part).toHaveAttribute('inert', '');
+        else await expect(part).not.toHaveAttribute('inert', /.*/);
+    }
+}
+
+const inertSnapshot = (page) => page.evaluate((parts) => ({
+    frame: parts.every((sel) => document.querySelector(sel).hasAttribute('inert')),
     panelsInert: [...document.querySelectorAll('.gloss-tip')]
         .filter((el) => el.hasAttribute('inert')).length,
     panelsTagged: [...document.querySelectorAll('.gloss-tip')]
         .filter((el) => el.hasAttribute('data-fs-inert')).length,
     panelCount: document.querySelectorAll('.gloss-tip').length,
-}));
+}), frameParts);
 
 test('ESC exits a non-.tool-card fullscreen target (#106)', async ({ page }) => {
     await page.goto('/');   // fullscreen-toggle.js is loaded site-wide
@@ -101,7 +111,7 @@ test('fullscreen inerts the covered chrome; Shift+Tab stays inside the card (#16
     await expect(page.locator('body')).toHaveClass(/has-fullscreen-tool/);
 
     // Covered chrome behind the z-300 overlay is inert…
-    await expect(page.locator('nav.site-nav')).toHaveAttribute('inert', '');
+    await expectFrameInert(page, true);
     await expect(page.locator('footer')).toHaveAttribute('inert', '');
     await expect(page.locator('.back-link')).toHaveAttribute('inert', '');
     // …but the palette is NOT — it layers above fullscreen (z-index 1000)
@@ -109,9 +119,9 @@ test('fullscreen inerts the covered chrome; Shift+Tab stays inside the card (#16
     await expect(page.locator('#palette')).not.toHaveAttribute('inert', /.*/);
 
     // Shift+Tab from the fullscreen button must never land on covered
-    // chrome. Walk far enough to have crossed the whole nav if it were
-    // still tabbable; focus stays inside the card (or passes through
-    // <body> on its way out to browser chrome).
+    // chrome. Walk backwards through the tab order and check that focus
+    // stays inside the card or passes through <body> on its way out to
+    // browser chrome, without entering the frame.
     await btn.focus();
     const landed = [];
     for (let i = 0; i < 25; i++) {
@@ -133,7 +143,7 @@ test('fullscreen inerts the covered chrome; Shift+Tab stays inside the card (#16
         () => document.querySelectorAll('[inert], [data-fs-inert]').length);
     expect(leftovers, 'exit removed every inert it added').toBe(0);
     const navFocusable = await page.evaluate(() => {
-        const a = document.querySelector('.site-nav-links a');
+        const a = document.querySelector('#wk-nav a.nt-row[href]');
         a.focus();
         return document.activeElement === a;
     });
@@ -149,9 +159,9 @@ test('repeated cycles restore exactly; pre-existing inert is untouched (#163)', 
     const btn = page.locator('.tool-card-fullscreen-btn');
     for (let i = 0; i < 2; i++) {
         await btn.click();
-        await expect(page.locator('nav.site-nav')).toHaveAttribute('inert', '');
+        await expectFrameInert(page, true);
         await btn.click();
-        await expect(page.locator('nav.site-nav')).not.toHaveAttribute('inert', /.*/);
+        await expectFrameInert(page, false);
     }
 
     const state = await page.evaluate(() => ({
@@ -165,7 +175,7 @@ test('repeated cycles restore exactly; pre-existing inert is untouched (#163)', 
 test('closing the palette over a fullscreen tool keeps the background inert (#163)', async ({ page }) => {
     await page.goto('/tools/psychrometric-chart.html');
     await page.locator('.tool-card-fullscreen-btn').click();
-    await expect(page.locator('nav.site-nav')).toHaveAttribute('inert', '');
+    await expectFrameInert(page, true);
 
     // The palette layers above fullscreen and must stay usable.
     await page.keyboard.press('Control+k');
@@ -178,12 +188,12 @@ test('closing the palette over a fullscreen tool keeps the background inert (#16
     await expect(page.locator('body')).toHaveClass(/has-fullscreen-tool/);
     // …and must NOT strip fullscreen's containment — search.js's
     // palette-close skips data-fs-inert carriers.
-    await expect(page.locator('nav.site-nav')).toHaveAttribute('inert', '');
+    await expectFrameInert(page, true);
 
     // A second Escape exits fullscreen and restores everything.
     await page.keyboard.press('Escape');
     await expect(page.locator('body')).not.toHaveClass(/has-fullscreen-tool/);
-    await expect(page.locator('nav.site-nav')).not.toHaveAttribute('inert', /.*/);
+    await expectFrameInert(page, false);
 });
 
 test('fullscreen leaves the gloss panels live and hit-testable (#288)', async ({ page }) => {
@@ -196,7 +206,7 @@ test('fullscreen leaves the gloss panels live and hit-testable (#288)', async ({
     // stopped rendering, so prove they are there before proving they are
     // live — and prove the containment it must not have weakened.
     expect(state.panelCount, 'the pilot page ships gloss panels').toBeGreaterThan(0);
-    expect(state.nav, 'covered chrome is still contained').toBe(true);
+    expect(state.frame, 'covered chrome is still contained').toBe(true);
     expect(state.panelsInert, 'no gloss panel is inert').toBe(0);
     expect(state.panelsTagged, 'no gloss panel carries fullscreen bookkeeping').toBe(0);
 
@@ -260,6 +270,7 @@ test('the palette-close arm restores the gloss panels over a fullscreen card (#2
     await page.keyboard.press('Control+k');
     await expect(page.locator('#palette')).toBeVisible();
     const open = await inertSnapshot(page);
+    expect(open.frame, 'the open palette contains the frame').toBe(true);
     expect(open.panelsInert, 'the open modal contains the panels too')
         .toBe(open.panelCount);
     expect(open.panelsTagged, 'but fullscreen still claims none of them').toBe(0);
@@ -267,7 +278,7 @@ test('the palette-close arm restores the gloss panels over a fullscreen card (#2
     await page.keyboard.press('Escape');
     await expect(page.locator('#palette')).toBeHidden();
     const closed = await inertSnapshot(page);
-    expect(closed.nav, 'fullscreen containment survived the palette close').toBe(true);
+    expect(closed.frame, 'fullscreen containment survived the palette close').toBe(true);
     expect(closed.panelsInert, 'the panels came back live').toBe(0);
 });
 

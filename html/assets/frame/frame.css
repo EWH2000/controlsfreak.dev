@@ -1,0 +1,937 @@
+/* THE FRAME (v4). Loaded on every page, after styles.css.
+
+   styles.css holds the colour tokens (all three blocks: dark, light, print) and the site's components. This sheet
+   holds the frame and nothing a single page kind owns:
+     - the frame itself: two top strips, the tree pane and its rail, the view strip, the status strip, the phone's
+       top bar and sheet;
+     - the site's shared components restyled in the frame's idiom (panes, tabs, the property sheet, cards, links,
+       raised keys, the search palette).
+   A page kind's own rules live in its own sheet beside this one (home.css, tools.css, lessons.css, sims.css,
+   quiz.css, landings.css, plain.css); head.njk links this sheet and then the one for the page's kind. Every
+   selector in a kind sheet names that kind's body class (lessons.css lists its exceptions in its header), and a
+   page links one kind sheet only, so two kind sheets can never fight.
+
+   Class prefixes: wk- (frame), nt- (tree rows). The markup is written at build time by the frame-*.njk partials,
+   and the eleventy/frame-facts.js transform fills in the view strip's facts and the lesson pane; at run time
+   scripts/frame.js adds the tool strip's fullscreen key on a page that has one. frame.js also holds the frame's
+   state (folds, the rail, the phone menu, the status strip's read-outs), wires the Print key and makes the one
+   site-wide FlowEngine.init() call (a page may make its own as well). */
+
+/* ══ WIDE SCREENS: THE FRAME FILLS OUT, PER PAGE KIND ═══════════════════ */
+/* On a page that carries html[data-scale], a window wider than 1524 px draws the WHOLE frame (tree, strips, type,
+   page column, pictures) larger, in proportion, up to 1.25 times at 1905 px; a window wider still gets a wider
+   layout instead. The "scale" column of FRAME_KINDS in .eleventy.js sets the default for each kind.
+   A page can opt out with frameScale: false in front matter. Without the attribute, --ui-scale is 1 and
+   division by it below changes nothing. head.njk takes the attribute off again, before the first paint, in a
+   browser that does not report an element's zoom to scripts.
+   The method is the browser's own zoom, set on the root: one rule, and every px, rem and picture follows it,
+   exactly as the browser's zoom key would do it. Three things have to know about it:
+     1. a viewport unit (vw, vh) is not scaled down with the layout, so each use is divided by --ui-scale;
+     2. a media query sees the window, not the layout, so on scaled pages write breakpoints above 1524 px
+        in window px (layout px times 1.25). Sections 5 and 9 of sims.css also keep the original bounds
+        for print and for pages without data-scale;
+     3. a script that turns a measured box into a CSS length must divide by the scale (frame.js: zoomOf()). */
+@property --ui-scale { syntax: '<number>'; inherits: true; initial-value: 1; }
+html[data-scale] {
+    --ui-scale: clamp(1, tan(atan2(100vw, 1524px)), 1.25);   /* window width / 1524, held between 1 and 1.25 */
+    zoom: var(--ui-scale);
+}
+@media print {
+    html[data-scale] { --ui-scale: 1; }
+}
+
+body.wk { min-height: calc(100vh / var(--ui-scale)); }
+.wk .palette { padding-top: calc(12vh / var(--ui-scale)); }
+.wk .palette-box { max-height: calc(70vh / var(--ui-scale)); }
+/* a glossary tip is placed by the site's script from measured boxes: it stays outside the scale (so the script's
+   sums hold) and takes the scale in its type and its padding instead */
+.wk .gloss-tip { zoom: calc(1 / var(--ui-scale)); font-size: calc(1rem * var(--ui-scale)); padding: calc(0.55em) calc(0.8em) calc(0.65em); max-width: min(21em, calc(100vw - 2rem)); }
+.wk .gloss-tip .gloss-tip-term { font-size: 0.74em; }
+.wk .gloss-tip .gloss-tip-def { font-size: 0.85em; }
+:root {
+    --ui-scale: 1;            /* for a browser without @property; see WIDE SCREENS above */
+    --tree-w: 246px;          /* the tree pane */
+    --dock-w: 0px;            /* the right-hand pane, wide screens only */
+    --top-a: 28px;            /* title strip */
+    --top-b: 38px;            /* tool strip */
+    --top-h: 66px;            /* both */
+    --pane-h: 26px;           /* a pane's title strip: the tree's head and the view strip */
+    --status-h: 24px;
+    --foot-h: var(--status-h);   /* what lies along the window's foot: the status strip (a phone has none) */
+    --nav-h: 92px;            /* what a deep link must clear: both strips and the view strip */
+    --content-w: 1056px;      /* the site's 1120 px column less its two 32 px margins */
+    --page-pad: clamp(12px, calc((100vw / var(--ui-scale) - var(--tree-w) - var(--dock-w) - var(--content-w)) / 2), 32px);   /* a page column's side margins: what the tree, the right-hand pane and the column leave, halved */
+    --r: 2px;
+    --raise: inset 1px 1px 0 var(--chrome-hi), inset -1px -1px 0 var(--chrome-lo);
+    --sink: inset 1px 1px 0 rgba(0, 0, 0, 0.34), inset -1px -1px 0 var(--chrome-hi);
+    --sink-soft: inset 1px 1px 0 rgba(0, 0, 0, 0.18);
+    --grid-wash: transparent;
+}
+:root[data-theme="light"] {
+    --sink: inset 1px 1px 0 rgba(60, 50, 20, 0.30), inset -1px -1px 0 #ffffff;
+    --sink-soft: inset 1px 1px 0 rgba(60, 50, 20, 0.16);
+}
+@media print {
+    :root, :root[data-theme="dark"] {
+        --sink: inset 1px 1px 0 rgba(60, 50, 20, 0.30), inset -1px -1px 0 #ffffff;
+        --sink-soft: inset 1px 1px 0 rgba(60, 50, 20, 0.16);
+    }
+}
+html[data-tree="shut"] { --tree-w: 40px; }   /* the tree folded to its rail */
+
+/* ══ 1. THE FRAME ═══════════════════════════════════════════════════ */
+html { scrollbar-color: var(--border) var(--bg-2); }
+body.wk {
+    padding-left: var(--tree-w);
+    padding-bottom: var(--status-h);
+    /* the page area is a wiresheet canvas: a dot grid, not ruled lines */
+    background-image: radial-gradient(circle at 1px 1px, var(--grid-dot) 0.9px, transparent 1.4px);
+    background-size: 10px 10px;
+    background-position: 4px 4px;
+}
+.wk-i .s1 { fill: none; stroke: var(--i1); stroke-width: 1.5; }
+.wk-i .s2 { fill: none; stroke: var(--i2); stroke-width: 1.5; }
+.wk-i .f1 { fill: var(--i1); }
+.wk-i .f2 { fill: var(--i2); }
+.wk-i .fc { fill: var(--cut); }
+.wk-i .sc { stroke: var(--cut); stroke-width: 1; }
+.wk-i .n { stroke-width: 1.25; }
+.wk-i .t { stroke-width: 1; }
+.wk-i .w { stroke-width: 2; }
+.wk-i .h { stroke-width: 2.5; }
+.wk-i { display: block; flex: none; --i1: currentColor; --i2: var(--ico-2); --cut: var(--chrome); }
+.wk-i.ink-green { --i1: var(--accent); }
+.wk-i.ink-blue { --i1: var(--blue); }
+.wk-i.ink-teal { --i1: var(--teal); }
+.wk-i.ink-plum { --i1: var(--plum); }
+.wk-i.ink-red { --i1: var(--red); }
+.wk-i.ink-neutral { --i1: var(--ico-2); }
+/* Amber and heat are drawn with the object-paint tokens, which may only ever land in a paint property (never in a
+   custom property that is not itself a -fill token: fill-token-misuse.spec.js). So these two inks leave --i1 unset
+   and name their token as the fallback at the point of paint. A context that sets --i1 (the selected row, a key in
+   the tool strip, the view strip, a footer plate) still wins, exactly as it does for the other inks. */
+.wk-i.ink-amber, .wk-i.ink-heat { --i1: initial; }
+.wk-i.ink-amber .s1 { stroke: var(--i1, var(--amber-fill)); }
+.wk-i.ink-amber .f1 { fill: var(--i1, var(--amber-fill)); }
+.wk-i.ink-heat .s1 { stroke: var(--i1, var(--heat-fill)); }
+.wk-i.ink-heat .f1 { fill: var(--i1, var(--heat-fill)); }
+
+/* ── top: title strip, then tool strip ── */
+.wk-top {
+    position: sticky; top: 0; z-index: 200;
+    margin-left: calc(-1 * var(--tree-w)); margin-right: calc(-1 * var(--dock-w));
+    font: 400 12.5px/1 var(--sans); color: var(--chrome-text);
+}
+.wk-top a { color: inherit; }
+.wk-title {
+    height: var(--top-a); display: flex; align-items: center; gap: 12px; padding: 0 10px;
+    background: var(--chrome-2); border-bottom: 1px solid var(--chrome-lo);
+    box-shadow: inset 0 1px 0 var(--chrome-hi);
+}
+.wk-brand {
+    display: inline-flex; align-items: center; gap: 0; height: 22px; padding: 0 4px;
+    font: 700 13.5px/1 var(--mono); letter-spacing: -0.01em; color: var(--text-bright); text-decoration: none;
+}
+.wk-top .wk-brand { color: var(--text-bright); }
+.wk-brand span { color: var(--accent-ink); }
+.wk-brand img { display: block; margin-right: 7px; }
+.wk-tag { color: var(--chrome-dim); padding-left: 12px; border-left: 1px solid var(--chrome-lo); box-shadow: inset 1px 0 0 var(--chrome-hi); line-height: 16px; }
+.wk-title-right { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.wk-title-right a { padding: 4px 8px; text-decoration: none; border-radius: var(--r); }
+.wk-title-right a:hover { background: var(--sel-bg); color: var(--sel-text); }
+.wk-ver { margin-left: 6px; padding: 3px 8px; font: 500 11px/1 var(--mono); color: var(--chrome-dim); background: var(--field-ro); border: 1px solid var(--border); box-shadow: var(--sink-soft); border-radius: var(--r); }
+.wk-tool {
+    height: var(--top-b); display: flex; align-items: center; gap: 10px; padding: 0 10px;
+    background: var(--chrome); border-bottom: 1px solid var(--chrome-lo);
+    box-shadow: inset 0 1px 0 var(--chrome-hi);
+}
+.wk-btns { display: flex; gap: 3px; padding-right: 10px; border-right: 1px solid var(--chrome-lo); box-shadow: 1px 0 0 var(--chrome-hi); }
+.wk-btn {
+    width: 28px; height: 26px; display: inline-flex; align-items: center; justify-content: center;
+    background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r);
+    box-shadow: var(--raise); cursor: pointer; padding: 0; color: var(--chrome-text);
+}
+.wk-btn:hover { background: var(--chrome-hi); }
+.wk-btn:active { box-shadow: var(--sink); }
+.wk-btn.is-off { opacity: 0.4; cursor: default; box-shadow: none; }
+.wk-btn .wk-i { --i1: var(--chrome-text); }
+.wk-btn .wk-i.ink-green { --i1: var(--accent); }
+/* where you are: a sunken path field; its parts are links */
+.wk-path {
+    flex: 0 1 auto; min-width: 132px; height: 26px; display: flex; align-items: center;
+    background: var(--field-ro); border: 1px solid var(--field-edge); border-radius: var(--r); box-shadow: var(--sink);
+    font: 500 12px/1 var(--mono); color: var(--text-dim); padding: 0 8px; overflow: hidden; white-space: nowrap;
+}
+.wk-path-in { display: flex; align-items: center; min-width: 0; }
+.wk-path a, .wk-path span, .wk-path b { padding: 3px 2px; }
+.wk-top .wk-path a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
+.wk-path b { color: var(--text-bright); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.wk-path-sep { padding: 0 1px; }
+.wk-path-sep .wk-i { width: 12px; height: 12px; --i1: var(--text-dim); }
+.wk-tool-gap { flex: 1 1 0; min-width: 0; }
+/* the search box: the widest and brightest field in the strip, and it never moves */
+.wk-tool .wk-search {
+    flex: 0 0 clamp(300px, calc(32vw / var(--ui-scale)), 520px); height: 28px; display: flex; align-items: center; gap: 8px;
+    padding: 0 6px 0 8px; background: var(--field); border: 1px solid var(--field-edge); border-radius: var(--r);
+    box-shadow: var(--sink); font: 400 13px/1 var(--sans); letter-spacing: 0; color: var(--text-dim); cursor: text; text-align: left;
+}
+.wk-tool .wk-search:hover { border-color: var(--sel-bg); color: var(--text); }
+.wk-search .wk-i { --i1: var(--text-dim); width: 14px; height: 14px; }
+.wk-search-ph { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk-search kbd {
+    font: 600 10.5px/1 var(--mono); padding: 3px 5px; color: var(--chrome-text);
+    background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r); box-shadow: var(--raise);
+}
+/* Units and Theme: a label and two raised keys; the one that is on stays pressed */
+.wk-switch { display: inline-flex; align-items: center; gap: 6px; }
+.wk-switch-l { font: 400 12px/1 var(--sans); color: var(--chrome-dim); }
+.wk-seg { display: inline-flex; }
+.wk-seg button {
+    height: 24px; padding: 0 9px; font: 500 12px/1 var(--sans); letter-spacing: 0; color: var(--chrome-text);
+    background: var(--chrome); border: 1px solid var(--chrome-lo); box-shadow: var(--raise); cursor: pointer;
+    transition: none;
+}
+.wk-seg button:first-child { border-radius: var(--r) 0 0 var(--r); }
+.wk-seg button + button { border-left: 0; border-radius: 0 var(--r) var(--r) 0; }
+.wk-seg button:hover { background: var(--chrome-hi); color: var(--chrome-text); }
+html[data-units="us"] .wk-seg .units-btn[data-units="us"], html[data-units="metric"] .wk-seg .units-btn[data-units="metric"], html[data-theme="dark"] .wk-seg .theme-btn[data-theme-set="dark"], html[data-theme="light"] .wk-seg .theme-btn[data-theme-set="light"], .wk-seg button[aria-pressed="true"]:not(.units-btn):not(.theme-btn) {
+    background: var(--sel-bg); color: var(--sel-text); font-weight: 600; box-shadow: var(--sink);
+}
+
+/* ── the tree pane ── */
+.wk-side {
+    position: fixed; left: 0; top: var(--top-h); bottom: var(--status-h); width: var(--tree-w); z-index: 150;
+    display: flex; flex-direction: column; background: var(--tree-bg);
+    border-right: 1px solid var(--chrome-lo);
+}
+.wk-tree { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.wk-pane-head, .wk-pane-foot {
+    flex: none; display: flex; align-items: center; gap: 6px; height: var(--pane-h); padding: 0 6px 0 4px;
+    background: var(--chrome); color: var(--chrome-dim); font: 400 11.5px/1 var(--sans); white-space: nowrap;
+}
+.wk-pane-head { border-bottom: 1px solid var(--chrome-lo); box-shadow: inset 0 1px 0 var(--chrome-hi); }
+.wk-pane-head b { font: 700 12.5px/1 var(--sans); color: var(--chrome-text); }
+.wk-pane-meta { margin-left: auto; font: 500 10.5px/1 var(--mono); }
+.wk-pane-fold, .wk-mini {
+    flex: none; width: 20px; height: 20px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+    background: transparent; border: 1px solid transparent; border-radius: var(--r); cursor: pointer; color: var(--chrome-text);
+}
+.wk-pane-fold:hover, .wk-mini:hover { background: var(--chrome-hi); border-color: var(--chrome-lo); }
+.wk-pane-fold .wk-i { width: 12px; height: 12px; --i1: var(--chrome-text); }
+.wk-pane-fold[aria-expanded="true"] .wk-i { transform: rotate(90deg); }
+.wk-mini .wk-i { width: 14px; height: 14px; --i1: var(--chrome-dim); }
+.wk-pane-head .wk-g { width: 16px; height: 16px; }
+.wk-pane-foot { height: 22px; border-top: 1px solid var(--chrome-lo); font: 500 10.5px/1 var(--mono); padding-left: 8px; }
+.wk-pane-foot i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.nt-where { overflow: hidden; text-overflow: ellipsis; color: var(--chrome-text); }
+html[data-tree="shut"] .wk-tree .nt, html[data-tree="shut"] .wk-pane-foot, html[data-tree="shut"] .wk-tree .wk-pane-head > :not(.wk-pane-fold) { display: none; }
+/* THE TREE FOLDS TO A RAIL, on every page: the fold arrow, then the tree's top-level pictures (Home, the sections,
+   Contact), the one you are in on the selection bar. A section's picture unfolds the tree at that section.
+   frame-tree.njk writes the rail beside the tree; frame.js wires it, remembers the fold from page to page, and
+   the [ key toggles it. */
+html[data-tree="shut"] .wk-tree .wk-pane-head { height: var(--pane-h); padding: 0; align-items: center; justify-content: center; border-bottom: 1px solid var(--chrome-lo); }
+.wk-rail { display: none; }
+html[data-tree="shut"] .wk-rail {
+    flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 4px 0; overflow: hidden auto;
+    scrollbar-width: none; background: var(--tree-bg);
+}
+.wk-rail-btn {
+    --cut: var(--tree-bg);
+    position: relative; flex: none; height: 32px; width: 100%; padding: 0; display: flex; align-items: center; justify-content: center;
+    background: transparent; border: 0; cursor: pointer; color: var(--text);
+}
+.wk-rail-btn .wk-i { width: 16px; height: 16px; margin: 0; --cut: inherit; }
+.wk-rail-btn:hover { background: var(--hover-bg); --cut: var(--hover-bg); }
+.wk-rail-btn.is-here { background: var(--sel-bg); --cut: var(--sel-bg); }
+.wk-rail-btn.is-here .wk-i { --i1: var(--sel-text); --i2: var(--sel-text); }
+.wk-rail-btn.is-here::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--sel-edge); }
+.wk .wk-rail-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.wk .wk-rail-btn.is-here:focus-visible { outline-color: var(--sel-text); }
+.wk-rail-sep { flex: none; height: 1px; margin: 4px 8px; background: var(--border-faint); }
+/* the tool strip's key for a page's own fullscreen (only on a page that has one) */
+.wk-btns .wk-btn + .wk-btn-gap { margin-left: 7px; }
+.nt {
+    --rh: 24px;
+    flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; scrollbar-color: var(--field-edge) var(--chrome-2);
+    padding: 4px 0 12px; font: 400 13px/16px var(--sans);
+}
+.nt ul { list-style: none; margin: 0; padding: 0; }
+.nt li { position: relative; }
+.nt-row {
+    --cut: var(--tree-bg);
+    display: flex; align-items: flex-start; width: 100%; min-height: var(--rh);
+    padding: 0 6px 0 calc(4px + var(--d) * 14px);
+    font: inherit; color: var(--text); text-align: left; text-decoration: none;
+    background: transparent; border: 0; cursor: pointer;
+}
+.nt-row .nt-lbl { flex: 1; min-width: 0; margin-left: 6px; padding: calc((var(--rh) - 16px) / 2 + 1px) 0 calc((var(--rh) - 16px) / 2 - 1px); overflow-wrap: anywhere; }
+.nt-arr { flex: none; width: 14px; height: var(--rh); display: flex; align-items: center; justify-content: center; }
+.nt-arr .wk-i { width: 12px; height: 12px; --i1: var(--text-dim); }
+[aria-expanded="true"] > .nt-arr .wk-i { transform: rotate(90deg); --i1: var(--text); }
+.nt-ico { flex: none; width: 16px; height: 16px; margin-top: calc((var(--rh) - 16px) / 2); --cut: inherit; }
+.nt .wk-i { --cut: inherit; }
+.nt-sec > .nt-row .nt-lbl, .nt-top > .nt-row .nt-lbl { font-weight: 700; color: var(--text-bright); letter-spacing: 0.01em; }
+.nt-fld > .nt-row .nt-lbl { font-weight: 600; color: var(--text-bright); }
+.nt-cnt { flex: none; margin-left: 6px; font: 500 10.5px/var(--rh) var(--mono); color: var(--text-dim); }
+.nt-row.nt-split { padding-right: 0; cursor: default; }
+.nt-fold { flex: none; background: transparent; border: 0; padding: 0; cursor: pointer; display: block; }
+.nt-lnk { flex: 1; min-width: 0; display: flex; align-items: flex-start; min-height: var(--rh); padding-right: 6px; color: inherit; text-decoration: none; }
+.nt-row:hover { background: var(--hover-bg); color: var(--text-bright); --cut: var(--hover-bg); }
+.nt-row:hover .nt-arr .wk-i { --i1: var(--text-bright); }
+/* the current page: a full-width bar of the selection blue, white text, a light edge */
+.nt-row[aria-current="page"], .nt-row.nt-split:has(> .nt-lnk[aria-current="page"]) {
+    position: relative; z-index: 2; background: var(--sel-bg); color: var(--sel-text); --cut: var(--sel-bg);
+}
+.nt-row[aria-current="page"] .nt-lbl, .nt-lnk[aria-current="page"] .nt-lbl { color: var(--sel-text); font-weight: 600; }
+.nt-row[aria-current="page"] .wk-i, .nt-lnk[aria-current="page"] .wk-i { --i1: var(--sel-text); --i2: var(--sel-text); }
+.nt-row[aria-current="page"]::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--sel-edge); }
+/* focus: a full ring INSIDE the row, never clipped by the pane */
+.wk .nt .nt-row:focus-visible, .wk .nt .nt-fold:focus-visible, .wk .nt .nt-lnk:focus-visible {
+    outline: 2px solid var(--focus); outline-offset: -2px; position: relative; z-index: 3;
+}
+.wk .nt .nt-row[aria-current="page"]:focus-visible,
+.wk .nt .nt-lnk[aria-current="page"]:focus-visible,
+.wk .nt .nt-split:has(> .nt-lnk[aria-current="page"]) > .nt-fold:focus-visible { outline-color: var(--sel-text); }
+/* guide lines */
+.nt ul.nt-kids > li::before {
+    content: ''; position: absolute; z-index: 1; pointer-events: none;
+    left: calc(var(--d) * 14px - 3px); top: 0; bottom: 0; border-left: 1px solid var(--guide);
+}
+.nt ul.nt-kids > li:last-child::before { bottom: auto; height: calc(var(--rh) / 2); }
+.nt ul.nt-kids > li::after {
+    content: ''; position: absolute; z-index: 1; pointer-events: none;
+    left: calc(var(--d) * 14px - 3px); top: calc(var(--rh) / 2); width: 9px; border-top: 1px solid var(--guide);
+}
+.nt ul.nt-kids > li.nt-leaf::after { width: 19px; }
+
+/* ── the view strip: names the view you are in ── */
+.wk-view {
+    position: sticky; top: var(--top-h); z-index: 140; flex: none;
+    height: var(--pane-h); display: flex; align-items: center; gap: 8px; padding: 0 12px 0 10px;
+    background: var(--olive); color: var(--olive-text); border-bottom: 1px solid var(--olive-2);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    font: 400 12px/1 var(--sans); white-space: nowrap;
+}
+.wk-view .wk-i { --i1: var(--olive-text); --i2: var(--olive-dim); --cut: var(--olive); }
+.wk-view-name { font: 700 13px/1 var(--sans); letter-spacing: 0.01em; }
+.wk-view-kind { color: var(--olive-dim); padding-left: 8px; border-left: 1px solid var(--olive-dim); }
+.wk-view-right { margin-left: auto; display: flex; gap: 0; color: var(--olive-dim); font: 500 11px/1 var(--mono); }
+.wk-view-right span + span { margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--olive-dim); }
+
+/* ── the status strip ── */
+.wk-status {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 200; height: var(--status-h);
+    display: flex; align-items: stretch; background: var(--chrome); border-top: 1px solid var(--chrome-lo);
+    box-shadow: inset 0 1px 0 var(--chrome-hi); font: 400 11.5px/1 var(--sans); color: var(--chrome-dim); white-space: nowrap;
+}
+.wk-st { display: flex; align-items: center; gap: 6px; padding: 0 10px; border-left: 1px solid var(--chrome-lo); box-shadow: inset 1px 0 0 var(--chrome-hi); }
+.wk-st-msg { flex: 1; min-width: 0; border-left: 0; box-shadow: none; color: var(--chrome-text); overflow: hidden; }
+.wk-st-msg span { overflow: hidden; text-overflow: ellipsis; }
+.wk-st-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--chrome-lo); }
+.wk-st-live { font: 500 11px/1 var(--mono); color: var(--chrome-text); }
+.wk-st-live:empty { display: none; }
+/* a page may report a state with its live line (ok, warn, error): a dot, and a square for an error so it is not colour alone */
+.wk-st-live[data-state]::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1px var(--chrome-lo); }
+.wk-st-live[data-state="warn"]::before { background: var(--amber-fill); }
+.wk-st-live[data-state="error"]::before { background: var(--red); border-radius: 0; }
+.wk-st-live { max-width: calc(46vw / var(--ui-scale)); overflow: hidden; }
+.wk-st-live > span { overflow: hidden; text-overflow: ellipsis; }
+.wk-st-end { padding: 0 8px; }
+
+/* ── focus: one mark, on every control ── */
+.wk a:focus-visible, .wk button:focus-visible, .wk summary:focus-visible, .wk [tabindex]:focus-visible {
+    outline: 2px solid var(--focus); outline-offset: 2px;
+}
+.wk .wk-search:focus-visible, .wk .wk-seg button:focus-visible, .wk .wk-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; position: relative; z-index: 1; }
+.wk input.ps-input:focus-visible, .wk select.ps-input:focus-visible, .wk textarea.ps-input:focus-visible, .wk input[type="range"]:focus-visible {
+    outline: 2px solid var(--focus); outline-offset: 1px; border-color: var(--field-edge);
+}
+.wk .skip-link:focus { z-index: 400; outline: 2px solid var(--focus); }
+/* When a control on the page takes focus (by Tab, or by a script's focus() or scrollIntoView()), the browser
+   judges what is in view by the window's edges alone: a control under the top strips or the status strip counts
+   as in view and is not moved, and one brought in from outside can stop flush with an edge, under a strip. The
+   margin below makes the strips count as outside, so a focused control comes to rest clear of them, its focus
+   ring included (--foot-h is 0 on a phone, where no strip is drawn at the window's foot). It is a margin on the
+   page's controls and not a scroll-padding on <html>: the top strips are sticky, and with that padding a key IN
+   them taking focus on a scrolled page scrolls the page by hundreds of px. Zero specificity, so any margin a page
+   sets on purpose (a deep link's target, the quiz's keys) wins; a card in fullscreen covers the strips and is
+   left out. */
+:where(body.wk > main, body.wk > .hero, body.wk > .lesson-seq, body.wk > footer) :where(a[href], button, input, select, textarea, summary, [tabindex]):not(:where(.is-fullscreen *)) {
+    scroll-margin: calc(var(--nav-h) + 8px) 0 calc(var(--foot-h) + 8px);
+}
+body.wk main {
+    max-width: calc(var(--content-w) + 2 * var(--page-pad));
+    padding: 22px var(--page-pad) 40px;
+}
+body.wk footer {
+    max-width: var(--content-w); width: calc(100% - 2 * var(--page-pad)); margin: 0 auto 28px;
+    padding: 8px 12px; flex-wrap: wrap; gap: 8px 16px;
+    border: 1px solid var(--border); background: var(--surface-2); box-shadow: var(--raise);
+}
+.wk .footer-text { text-transform: none; letter-spacing: 0; font-size: 0.68rem; }
+
+/* ── the trunk: a page's canvas drawn as a wiresheet ── */
+/* A page whose front matter says `trunk: true` (the home page, a section landing) is drawn as a wiresheet with
+   one bus on it, ended by an end-of-line resistor at each end, because a trunk without them does not work.
+   _includes/frame-trunk.njk writes the element into <main> (the two end marks, and the home page's caption)
+   and layouts/page.njk marks the body. The two kinds draw the wire differently. The home page's is a line down
+   the left margin with a drop to every section, in CSS alone: home.css part 5. A section landing's is a daisy
+   chain through its cards, which scripts/frame-bus.js draws into the element: landings.css part 6. Here is
+   what the two share: the element, laid against <main>; the wire's colour; an end mark's size and turn (the
+   glyph is drawn lying down and the wire it ends is upright); and the margin the wire stands in. Decoration: no
+   pointer reaches it, and it is not printed (the print rule is the frame's @media print block, just above FULLSCREEN KEY). */
+body.wk-has-trunk main { position: relative; }   /* the trunk is laid against <main> */
+.wk-trunk { position: absolute; pointer-events: none; color: var(--wire); }
+.wk-trunk .wk-i { position: absolute; width: 16px; height: 16px; transform: rotate(90deg); --i1: var(--wire); }
+/* An end mark is 16 px wide and stands on a wire whose middle is 10 px out from the content, so it needs 20 px
+   of page padding to clear the tree pane's edge. The frame's own floor is 12 px, which a window wider than a
+   phone and up to 1326 px wide gets with the tree open, or to about 1120 px with it folded to its rail, and
+   there the pane's edge would cut into the end marks. A page with a trunk keeps 20, on both sides, since the
+   one variable sets both. (On the phone the margin is 14 px and this rule does not reach it: home.css part 8
+   and scripts/frame-bus.js say where the wire stands there.) */
+@media (min-width: 620.02px) {
+    body.wk-has-trunk { --page-pad: clamp(20px, calc((100vw / var(--ui-scale) - var(--tree-w) - var(--content-w)) / 2), 32px); }
+}
+
+/* links in reading text: blue and underlined, purple once you have been there */
+.wk .about-prose a, .wk .tool-body a, .wk .related-links a, .wk footer a.footer-text, .wk p.ref-note a, .wk .preamble-rest a {
+    color: var(--link); text-decoration: underline; text-underline-offset: 2px; border-bottom: 0;
+}
+.wk .about-prose a:visited, .wk .tool-body a:visited, .wk .related-links a:visited, .wk footer a.footer-text:visited { color: var(--link-visited); }
+.wk .about-prose a:hover, .wk .related-links a:hover { border-bottom: 0; color: var(--link); text-decoration-thickness: 2px; }
+
+/* ── raised buttons ── */
+.wk .copy-btn, .wk .back-link {
+    font-family: var(--sans); font-size: 0.74rem; font-weight: 600; letter-spacing: 0; text-transform: none;
+    color: var(--chrome-text); background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r);
+    box-shadow: var(--raise); text-decoration: none; transition: none;
+}
+.wk .copy-btn:hover, .wk .back-link:hover { background: var(--chrome-hi); color: var(--chrome-text); border-color: var(--chrome-lo); }
+.wk .copy-btn:active, .wk .back-link:active { box-shadow: var(--sink); }
+.wk .copy-btn.copied { background: var(--sel-bg); color: var(--sel-text); border-color: var(--sel-bg); }
+/* A key that is ON (the site marks it .active: the tab in front, the stage in force) keeps its mark, in the frame's
+   pressed-key idiom. The raised-key rule above would otherwise outrank the site's own mark and draw an ON key
+   like every other key. State, not decoration. */
+.wk .copy-btn.active, .wk .copy-btn.active:hover { background: var(--sel-bg); color: var(--sel-text); border-color: var(--sel-edge); box-shadow: var(--sink); }
+.wk .copy-btn.active:focus-visible { outline-color: var(--focus); outline-offset: 2px; }
+.wk .back-link { display: inline-flex; align-items: center; padding: 6px 12px; margin-top: 4px; }
+
+/* ── panes: a title strip, a white well ── */
+.wk .tool-card { border-color: var(--border); box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.16); }
+.wk .tool-card-header {
+    background: var(--chrome); color: var(--chrome-text); border-bottom: 1px solid var(--chrome-lo);
+    box-shadow: inset 0 1px 0 var(--chrome-hi); padding: 0 10px; min-height: var(--pane-h);
+    font: 700 12px/1 var(--sans); letter-spacing: 0.02em; text-transform: none;
+}
+.wk .tool-card-header { padding: 5px 12px; }
+.wk .tool-card-title { font: 700 1rem/1.2 var(--sans); letter-spacing: 0; }
+.wk .tool-tag { border-radius: var(--r); }
+.wk .ok-pill { border-radius: var(--r); }
+/* a card is a logic block: pale blue head, white body, pale yellow foot */
+.wk .nav-card { border-color: var(--border); border-radius: var(--r); box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.16); transition: none; }
+.wk .nav-card:hover { border-color: var(--sel-bg); outline: 1px solid var(--sel-bg); transform: none; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.22); }
+.wk .nav-card:focus-visible {
+    outline: 2px solid var(--focus); outline-offset: 2px;
+}
+.wk .nav-card-titlebar { background: var(--block-head); color: var(--block-head-text); border-bottom-color: var(--border); padding: 5px 10px; font-weight: 600; }
+.wk .nav-card-titlebar .titlebar-dots { color: var(--block-head-text); }
+.wk .nav-card-titlebar .ok-pill { background: transparent; border: 0; padding: 0; color: var(--block-head-text); }
+.wk .nav-card-statusline { background: var(--block-foot); color: var(--block-foot-text); border-top-color: var(--border); padding: 5px 10px; text-transform: none; letter-spacing: 0; font-size: 0.66rem; }
+.wk .nav-card-pill:not(:last-child)::after { color: var(--block-foot-text); }
+.wk .nav-card-body { padding: 12px 14px 14px; }
+.wk .nav-card-name { font-family: var(--sans); font-weight: 700; font-size: 1.02rem; letter-spacing: 0; }
+.wk .nav-card:hover .nav-card-name { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
+.wk .nav-card-desc { font-size: 0.9rem; line-height: 1.55; }
+.wk .card-grid { gap: 14px; margin-bottom: 2rem; }
+/* about: a property sheet, read-only */
+.wk .about-rebuild .ps-row { padding-left: 14px; padding-right: 14px; }
+.wk .about-prose { background: var(--surface-3); border-color: var(--border-faint); border-left-color: var(--sel-bg); }
+/* footer badges: three small plates, the old way of saying what a site is */
+.wk-badges { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.wk-badge {
+    width: 88px; height: 31px; display: grid; grid-template-columns: 22px 1fr; align-items: stretch;
+    border: 1px solid #14120c; box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.55), inset -1px -1px 0 rgba(0, 0, 0, 0.45);
+    font: 700 8.5px/1.15 var(--mono); letter-spacing: 0.02em; text-transform: uppercase; overflow: hidden;
+}
+.wk-badge i { display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 12px; }
+.wk-badge b { display: flex; align-items: center; padding: 0 3px; font-weight: 700; }
+.wk-badge.b1 { background: #f4efe0; color: #1b1811; }
+.wk-badge.b1 i { background: #2f7410; color: #ffffff; }
+.wk-badge.b2 { background: #14120c; color: #f2c230; }
+.wk-badge.b2 i { background: #f2c230; color: #14120c; }
+.wk-badge.b3 { background: #2459ae; color: #ffffff; }
+.wk-badge.b3 i { background: #ffffff; color: #2459ae; }
+.wk-badge i .wk-i { width: 16px; height: 16px; --i1: currentColor; --i2: currentColor; --cut: transparent; }
+.wk details.tool-preamble { padding: 12px 14px 0 !important; }
+.wk .ps-seed-note { margin-left: 14px; margin-right: 14px; }
+/* tabs: raised, the one in front joins the sheet */
+.wk .tabs.tabs-flush { padding: 8px 10px 0; gap: 2px; background: var(--surface-2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); margin-top: 10px; }
+.wk .tab-btn {
+    font: 600 0.74rem/1 var(--sans); text-transform: none; letter-spacing: 0; padding: 8px 14px 7px;
+    color: var(--chrome-dim); background: var(--chrome); border: 1px solid var(--border); border-bottom: 0;
+    border-radius: 3px 3px 0 0; margin-bottom: -1px; box-shadow: inset 1px 1px 0 var(--chrome-hi); transition: none;
+}
+.wk .tab-btn:hover:not(.active) { color: var(--chrome-text); background: var(--chrome-hi); }
+.wk .tab-btn.active { color: var(--text-bright); background: var(--surface); border-bottom: 1px solid var(--surface); padding-top: 9px; margin-top: -2px; box-shadow: inset 0 3px 0 var(--sel-bg); }
+/* the property sheet: folding groups; each row is icon, label, value */
+.wk .tool-body-2col > section, .wk .tool-body-row { padding: 0 0 12px; }
+.wk .tool-body-2col > section { border-right-color: var(--border); }
+.wk .tool-body-row { background: var(--surface-3); border-top-color: var(--border); }
+.wk .ps-section-label {
+    display: flex; align-items: center; gap: 6px; margin: 0 0 4px; padding: 0 10px 0 4px; height: var(--pane-h);
+    background: var(--surface-2); border-bottom: 1px solid var(--border); box-shadow: inset 0 1px 0 var(--chrome-hi);
+    font: 700 0.72rem/1 var(--sans); letter-spacing: 0.02em; text-transform: none; color: var(--chrome-text);
+}
+.wk-grp { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 6px 0 2px; font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; }
+.wk-grp .wk-i { width: 12px; height: 12px; --i1: var(--chrome-dim); }
+.wk-grp[aria-expanded="true"] .wk-i { transform: rotate(90deg); }
+.wk-grp-n { margin-left: auto; font: 500 0.62rem/1 var(--mono); color: var(--chrome-dim); }
+/* A folded group (frame-tool.js) shows the heading that holds its key and nothing else, a second title strip in the
+   group included. The fold is the screen's alone: on paper every group prints open, as every <details> does
+   (details-print.js), and the key prints as its heading's text. display: contents takes away the key's own box and
+   keeps its text, so a page's print rule that hides its buttons (the addressing planner's button:not([data-gloss]))
+   leaves the heading's name on paper; the arrow stays off it. */
+@media not print {
+    .wk :is(section, div).is-folded > :not(:has(> .wk-grp)) { display: none !important; }
+    .wk :is(section, div).is-folded { padding-bottom: 0; }
+}
+@media print {
+    .wk .ps-section-label > .wk-grp { display: contents !important; }
+    .wk .ps-section-label > .wk-grp > .wk-i { display: none; }
+}
+.wk .tool-card .ps-row { grid-template-columns: 12px minmax(90px, 36%) 1fr; gap: 8px; padding: 4px 12px 4px 10px; min-height: 34px; border-bottom-color: var(--border-faint); }
+.wk .about-rebuild .ps-row { grid-template-columns: 12px minmax(90px, 22%) 1fr; }
+.wk .tool-card .ps-row::before { content: ''; width: 8px; height: 8px; justify-self: center; border: 2px solid var(--blue); border-radius: 1px; }
+.wk .tool-card .ps-row:has(> .ps-value)::before { border: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.wk .tool-card .ps-row:has(> .ps-value.muted)::before { background: transparent; border: 2px solid var(--ico-2); }
+.wk .tool-card .ps-row:has(> .ps-value.error)::before { background: var(--red); border-radius: 0; }
+.wk .ps-label { color: var(--text); font-size: 0.8rem; }
+.wk input.ps-input, .wk select.ps-input, .wk textarea.ps-input {
+    background-color: var(--field); border: 1px solid var(--field-edge); border-radius: var(--r); box-shadow: var(--sink);
+    color: var(--text-bright); padding: 4px 8px; font-size: 0.8rem;
+}
+.wk input.ps-input:focus, .wk select.ps-input:focus { border-color: var(--field-edge); }
+select.ps-input.ps-input {
+    padding-right: 26px;
+    background-image: linear-gradient(45deg, transparent 50%, var(--text) 50%), linear-gradient(135deg, var(--text) 50%, transparent 50%), linear-gradient(var(--field-edge), var(--field-edge));
+    background-position: calc(100% - 12px) 55%, calc(100% - 7px) 55%, calc(100% - 22px) 50%;
+    background-size: 5px 5px, 5px 5px, 1px 100%; background-repeat: no-repeat;
+}
+/* a value you cannot type in: a sunken field on the read-only fill, in the typewriter face */
+.wk .tool-card .ps-value {
+    display: block; min-height: 27px; padding: 4px 8px; font-size: 0.8rem; line-height: 1.3;
+    background: var(--field-ro); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--sink-soft); color: var(--text);
+}
+.wk .tool-card .ps-value.live { color: var(--blue-ink); font-size: 0.95rem; }
+.wk .tool-card .ps-row.primary .ps-value.live { font-size: 1.3rem; padding: 5px 8px; }
+.wk .tool-card .ps-value.error { color: var(--red-text); }
+.wk .tool-card .ps-value.muted { font-family: var(--sans); font-size: 0.76rem; color: var(--text-dim); }
+.wk .about-rebuild .ps-value.live { color: var(--accent-ink); font-size: 0.8rem; }
+.wk .range-bar-wrap, .wk .btn-row, .wk .tool-body-2col .result-formula, .wk .tool-body-2col p.ref-note, .wk .tool-body-2col .failure-callout { margin-left: 12px; margin-right: 12px; }
+.wk .range-bar { background: var(--field-ro); border: 1px solid var(--border); box-shadow: var(--sink-soft); border-radius: var(--r); height: 12px; }
+.wk .range-bar-fill { background: var(--sel-bg); height: 100%; }
+.wk .result-formula, .wk .result-formula.flush { background: var(--surface-3); border: 1px solid var(--border-faint); border-left: 3px solid var(--amber-fill); border-radius: var(--r); padding: 8px 10px; }
+.wk .result-formula.flush { margin: 0 12px 12px; }
+.wk .result-formula:empty { display: none; }
+.wk .copy-btn { padding: 6px 12px; }
+/* the reference table: dense, a count at the top right, a status dot where the cell is a yes or a no */
+.wk .tool-body-row > .ref-table-dense, .wk .tool-body-row > p.ref-note { margin-left: 12px; margin-right: 12px; width: calc(100% - 24px); }
+.wk .ref-table-dense { border: 1px solid var(--border); background: var(--surface); margin-top: 8px; }
+.wk .ref-table-dense th {
+    background: var(--chrome); color: var(--chrome-text); border-bottom: 1px solid var(--chrome-lo); border-right: 1px solid var(--chrome-lo);
+    box-shadow: inset 1px 1px 0 var(--chrome-hi); text-transform: none; letter-spacing: 0; font-size: 0.72rem; padding: 4px 8px;
+}
+.wk .ref-table-dense td { padding: 3px 8px; border-bottom-color: var(--border-faint); border-right: 1px solid var(--border-faint); }
+.wk .ref-table-dense tbody tr:nth-child(even) td { background: var(--surface-3); }
+.wk .ref-table-dense tbody tr:hover td { background: var(--sel-bg); color: var(--sel-text); }
+/* a link in the hovered row takes the row's ink (it keeps its underline): link blue on the selection blue cannot be read.
+   A lesson tints its hovered row instead (lessons.css) and keeps its link colours. */
+body.wk:not(.wk-lesson) .ref-table-dense tbody tr:hover td a, body.wk:not(.wk-lesson) .ref-table-dense tbody tr:hover td a:visited { color: inherit; }
+.wk-flag { display: inline-flex; align-items: center; gap: 7px; }
+.wk-flag::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.wk-flag.no::before { background: transparent; border: 2px solid var(--ico-2); }
+.wk .ref-table-dense tbody tr:hover .wk-flag::before { background: var(--sel-text); border-color: var(--sel-text); }
+.wk .ref-table-dense tbody tr:hover .wk-flag.no::before { background: transparent; }
+/* related: four small panes, each with its title strip */
+.wk .related-links { gap: 12px; border: 0; padding: 0; margin-top: 4px; background: transparent; }
+.wk .related-group { background: var(--surface); border: 1px solid var(--border); box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.16); padding: 0 0 8px; min-width: 0; }
+.wk .related-label {
+    margin: 0 0 6px; padding: 0 10px; height: var(--pane-h); display: flex; align-items: center;
+    background: var(--chrome); border-bottom: 1px solid var(--chrome-lo); box-shadow: inset 0 1px 0 var(--chrome-hi);
+    font: 700 0.72rem/1 var(--sans); letter-spacing: 0.02em; text-transform: none; color: var(--chrome-text);
+}
+.wk .related-links ul { padding: 0 10px; }
+/* the search palette: the same selection bar as the tree */
+.wk .palette-box { border-color: var(--chrome-lo); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45); }
+.wk .palette-field { background: var(--chrome); border-bottom: 1px solid var(--chrome-lo); }
+.wk .palette-result[aria-selected="true"] { background: var(--sel-bg); }
+.wk .palette-result[aria-selected="true"] .palette-result-title, .wk .palette-result[aria-selected="true"] .palette-result-desc { color: var(--sel-text); }
+.wk .palette-result[aria-selected="true"] .palette-result-tag { color: var(--sel-text); background: transparent; border-color: var(--sel-text); }
+
+/* ── small plates: the tag beside a title, and the status pills (LIVE, RUN) ── */
+.wk .tool-tag {
+    font: 500 0.66rem/1 var(--mono); text-transform: none; letter-spacing: 0; padding: 4px 7px;
+    color: var(--chrome-text); background: var(--field-ro); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--sink-soft);
+}
+.wk .ok-pill {
+    font: 600 0.62rem/1 var(--mono); letter-spacing: 0.04em; padding: 3px 7px 3px 6px; gap: 5px;
+    color: var(--chrome-text); background: var(--field-ro); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--sink-soft);
+}
+.wk .ok-pill::before { width: 7px; height: 7px; background: var(--accent); box-shadow: 0 0 0 1px var(--chrome-lo); }
+.wk .nav-card-titlebar .ok-pill { box-shadow: none; }
+.wk .nav-card-titlebar .ok-pill::before { box-shadow: none; }
+
+/* ── TOOL: the preamble reads as text, the seed note is the Input group's foot, and no dead space under the last row ── */
+.wk details.tool-preamble { padding: 12px 14px 12px !important; }
+.wk details.tool-preamble > summary, .wk details.tool-preamble > .preamble-rest { font: 400 0.92rem/1.55 var(--sans); color: var(--text); max-width: 78ch; }
+.wk details.tool-preamble > summary { min-height: 0; }
+.wk details.tool-preamble > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.wk details.tool-preamble > summary::after {
+    content: "more"; margin-left: 8px; padding: 2px 8px 2px 7px; font: 600 0.72rem/1 var(--sans); letter-spacing: 0; color: var(--chrome-text);
+    background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r); box-shadow: var(--raise);
+}
+.wk details.tool-preamble[open] > summary::after { content: "less"; box-shadow: var(--sink); }
+.wk details.tool-preamble > .preamble-rest { margin-top: 8px; padding: 8px 10px; background: var(--surface-3); border: 1px solid var(--border-faint); border-left: 3px solid var(--sel-bg); border-radius: var(--r); }
+.wk details.tool-preamble > .preamble-rest em { font-style: normal; font-weight: 600; color: var(--text-bright); }
+.wk .tabs.tabs-flush { margin-top: 0; }
+.wk .tool-body-2col > section { display: flex; flex-direction: column; padding-bottom: 0; }
+.wk .tool-body-2col > section > .ps-row { flex: 1 0 auto; max-height: 52px; }
+.wk .tool-body-2col > section > :last-child:not(.wk-seed):not(.ps-row) { margin-bottom: 12px; }
+.wk-seed {
+    margin: auto 0 0; display: flex; align-items: center; gap: 7px; min-height: var(--pane-h); padding: 4px 12px 4px 10px;
+    background: var(--surface-3); color: var(--text-dim); border-top: 1px solid var(--border); font: 400 0.76rem/1.3 var(--sans);
+}
+.wk .tool-body p.wk-seed, .wk .tool-body-2col p.wk-seed { font-size: 0.76rem; line-height: 1.3; color: var(--text-dim); }
+.wk-seed .wk-i { width: 13px; height: 13px; }
+.wk-seed .wk-i .s1 { stroke: var(--amber-fill); }
+.wk-seed .wk-i .f1 { fill: var(--amber-fill); }
+
+/* ── the search palette's result tags: small plates, like the tag beside a title ── */
+.wk .palette-result-tag {
+    font: 500 0.62rem/1 var(--mono); text-transform: none; letter-spacing: 0; padding: 3px 6px; min-width: 4.6em; text-align: center;
+    color: var(--chrome-text); background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r); box-shadow: var(--raise);
+}
+.wk .palette-result[aria-selected="true"] .palette-result-tag { background: transparent; box-shadow: none; }
+.wk .palette-input { font-family: var(--sans); }
+.wk .palette-status { font-family: var(--sans); text-transform: none; letter-spacing: 0; }
+.wk .tool-body button[data-gloss] { text-decoration-color: var(--link); }
+.wk .gloss-tip { background: var(--surface-2); border-color: var(--chrome-lo); border-left: 3px solid var(--sel-bg); border-radius: var(--r); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); }
+.wk .gloss-tip-term { font: 700 0.74rem/1.2 var(--sans); text-transform: none; letter-spacing: 0; color: var(--text-bright); }
+/* previous / next at the foot: two raised keys */
+body.wk .lesson-seq { max-width: calc(var(--content-w) + 2 * var(--page-pad)); padding: 0 var(--page-pad) 26px; gap: 12px; }
+.wk .lesson-seq-link { padding: 8px 12px; background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r); box-shadow: var(--raise); }
+.wk .lesson-seq-link:hover { background: var(--chrome-hi); border-color: var(--chrome-lo); }
+.wk .lesson-seq-dir { font: 400 0.7rem/1 var(--sans); text-transform: none; letter-spacing: 0; color: var(--chrome-dim); }
+.wk .lesson-seq-title { font-weight: 600; color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
+
+/* ══ 6. TYPE SCALE, MARKS, READ-OUTS ═══════════════════════════════════ */
+
+/* ── TYPE: dense frame, roomier content. The strips, the tree and the status line keep their sizes.
+      Form labels, what you type, table text and tool notes go up one step. ── */
+:root {
+    --fs-label: 0.875rem;     /* a form label */
+    --fs-field: 0.875rem;     /* what you type, and a plain read-out value */
+    --fs-live: 1.05rem;       /* a live result */
+    --fs-primary: 1.45rem;    /* the tool's headline answer */
+    --fs-th: 0.8rem;          /* a table head */
+    --fs-td: 0.86rem;         /* a table cell */
+    --fs-note: 0.86rem;       /* a tool note */
+    --fs-formula: 0.76rem;    /* the formula line */
+    --fs-cap: 0.76rem;        /* a small caption on a result (the bar's ends) */
+}
+.wk .ps-label { font-size: var(--fs-label); }
+.wk input.ps-input, .wk textarea.ps-input { font-size: var(--fs-field); padding: 5px 8px; }
+.wk select.ps-input { font-size: var(--fs-field); padding: 5px 26px 5px 8px; }   /* the right 26 px: the arrow's room (select.ps-input.ps-input, above) */
+.wk .tool-card .ps-value { font-size: var(--fs-field); }
+.wk .tool-card .ps-value.live { font-size: var(--fs-live); }
+.wk .tool-card .ps-row.primary .ps-value.live { font-size: var(--fs-primary); }
+.wk .tool-card .ps-value.muted { font-size: var(--fs-note); }
+.wk .about-rebuild .ps-value.live { font-size: var(--fs-field); }
+.wk .ref-table-dense { font-size: var(--fs-td); }
+.wk .ref-table-dense th { font-size: var(--fs-th); padding: 5px 8px; }
+.wk .ref-table-dense td { padding: 4px 8px; }
+.wk .ref-table-dense td.use { font-size: var(--fs-td); }
+.wk p.ref-note { font-size: var(--fs-note); }
+.wk .tool-body p.wk-seed, .wk .tool-body-2col p.wk-seed, .wk-seed { font-size: var(--fs-note); }
+.wk .result-formula, .wk .result-formula.flush { font-size: var(--fs-formula); }
+.wk .range-bar-labels { font-size: var(--fs-cap); }
+.wk .tool-card .ps-row { min-height: 38px; }
+
+/* ── MARKS, READ-OUTS, THE LINK CUE, THE PALETTE ── */
+/* 1. The mark beside an input label says what kind of value the slot takes: a number, text, or a pick from a list. */
+.wk .tool-card .ps-row { grid-template-columns: 16px minmax(90px, 36%) 1fr; }
+.wk .about-rebuild .ps-row { grid-template-columns: 16px minmax(90px, 22%) 1fr; }
+.wk .tool-card .ps-row::before {
+    content: "#"; content: "#" / ""; width: auto; height: auto; border: 0; border-radius: 0; justify-self: center;
+    font: 700 12px/1 var(--mono); color: var(--blue-ink);
+}
+.wk .tool-card .ps-row:has(> input[type="text"])::before { content: "Aa"; content: "Aa" / ""; font: 700 10.5px/1 var(--sans); letter-spacing: -0.04em; }
+.wk .tool-card .ps-row:has(> select)::before {
+    content: ""; width: 10px; height: 10px; border: 0;
+    background: linear-gradient(var(--blue-ink), var(--blue-ink)) 0 0 / 100% 2px no-repeat,
+                linear-gradient(var(--blue-ink), var(--blue-ink)) 0 4px / 100% 2px no-repeat,
+                linear-gradient(var(--blue-ink), var(--blue-ink)) 0 8px / 100% 2px no-repeat;
+}
+/* a result's mark is a status lamp: lit when the value is live, a grey bar when there is none, a red block on an error */
+.wk .tool-card .ps-row:has(> .ps-value)::before { content: ""; border: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.wk .tool-card .ps-row:has(> .ps-value.muted)::before { width: 9px; height: 3px; border: 0; border-radius: 0; background: var(--ico-2); }
+.wk .tool-card .ps-row:has(> .ps-value.error)::before { width: 9px; height: 9px; background: var(--red); border-radius: 0; }
+/* 2. A result is a read-out, not a field. Only what you can type in is a box. The Output group sits on the
+      read-only ground; each value is set at the right, at the end of a dotted leader, the way a print-out lists one. */
+.wk .tool-body-2col > section + section { background: var(--field-ro); }
+.wk .tool-card .ps-value {
+    display: block; min-height: 0; padding: 2px 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; color: var(--text-bright);
+}
+.wk .tool-body-2col .ps-value { display: flex; align-items: baseline; justify-content: flex-end; text-align: right; }
+.wk .tool-body-2col .ps-value::before {
+    content: ""; flex: 1 1 20px; min-width: 14px; margin: 0 9px 0 0; align-self: flex-end; height: 0; position: relative; top: -0.38em;
+    border-bottom: 2px dotted var(--guide);
+}
+.wk .tool-card .ps-value.live { color: var(--blue-ink); font-weight: 600; }
+.wk .tool-card .ps-row.primary .ps-value.live { padding: 3px 0; font-weight: 700; letter-spacing: -0.01em; }
+.wk .tool-card .ps-value.error { color: var(--red-text); }
+.wk .tool-card .ps-value.muted { color: var(--text-dim); font-style: normal; }
+.wk .tool-body-2col > section + section > .ps-row { padding-right: 14px; }
+.wk .tool-body-2col .ps-row:has(> .ps-value) { grid-template-columns: 16px auto minmax(0, 1fr); }   /* the leader starts where the label ends */
+.wk .about-rebuild .ps-value.live { color: var(--accent-ink); font-weight: 500; }
+/* the same rule in the frame: the version is a label, not a field; the setpoint read-out beside a slider is a value */
+.wk-ver { background: transparent; border: 0; box-shadow: none; padding: 3px 4px; }
+.wk .range-bar { background: var(--surface); }
+/* 3. Dark, lifted: secondary text, tabs you are not on, and the formula line. The tab you are on is still
+      the plain one to find: it is the sheet's own colour, joined to the sheet, bold, under a bright bar. */
+.wk .tabs.tabs-flush { background: var(--bg-2); }
+.wk .tab-btn { color: var(--chrome-text); font-weight: 500; }
+.wk .tab-btn:hover:not(.active) { color: var(--text-bright); }
+.wk .tab-btn.active { font-weight: 700; color: var(--text-bright); box-shadow: inset 0 3px 0 var(--blue); }
+.wk .result-formula, .wk .result-formula.flush { color: var(--text); font-style: normal; }
+.wk .result-formula.flush { background: var(--surface-3); }
+/* 4. One cue for "this opens a page", on every page: link-blue, underlined text, purple once you have been there.
+      A raised key is the other thing you can press; an arrow on a key means it goes somewhere. */
+.wk .nav-card-name { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.wk .nav-card:visited .nav-card-name { color: var(--link-visited); }
+.wk .nav-card:hover .nav-card-name { color: var(--link); text-decoration-thickness: 2px; }
+.wk .related-links a { font-weight: 600; }
+/* 5. The search palette: each result's kind on a block-head plate, the description at full strength and in full */
+.wk .palette-result { align-items: start; padding: 0.55rem 0.85rem 0.6rem; }
+.wk .palette-result-tag {
+    align-self: start; margin-top: 2px; font: 600 0.68rem/1 var(--mono); padding: 4px 6px; min-width: 7.1em; text-align: center;   /* one width, so every title starts on the same line */
+    color: var(--block-head-text); background: var(--block-head); border: 1px solid var(--border); box-shadow: none;
+}
+.wk .palette-result-title { font-weight: 600; }
+.wk .palette-result-desc { display: block; overflow: visible; -webkit-line-clamp: none; line-clamp: none; font-size: 0.84rem; line-height: 1.4; color: var(--text); margin-top: 1px; }
+.wk .palette-result[aria-selected="true"] .palette-result-tag { color: var(--sel-text); background: transparent; border-color: var(--sel-text); }
+.wk .palette-status { color: var(--text); }
+
+/* ══ 7. THE PHONE ══════════════════════════════════════════════════════ */
+/* At the site's own phone breakpoint the frame steps aside. One top bar (the site's name, search, the menu key)
+   whose sheet lists the sections; no tree, no tool strip, no status strip. The view strip stays, in the page's
+   flow, as the one line that says where you are. A page kind that has a live line keeps it, slim, pinned under
+   the bar: today that is the tool page (the answer while you type). */
+.wk-phone, .wk-sheet { display: none; }
+/* A tablet or a narrow window: wider than a phone, narrower than a laptop. The frame keeps its tree, and the two
+   top strips give up what they can spare, so nothing runs off the side. The lower bounds here and in the frame's
+   other sheets are 620.02 px, not 621: under browser zoom or a fractional device scale a window can be 620.9 px
+   wide, which a 621 px bound and the phone's 620 px one would both leave out. */
+@media (min-width: 620.02px) and (max-width: 1100px) {
+    .wk-tool .wk-search { flex: 1 1 160px; min-width: 0; }
+    .wk-tool-gap { display: none; }
+    .wk-tool .wk-path { min-width: 0; }
+    .wk-search kbd, .wk-tool .wk-switch-l { display: none; }
+    .wk-view { overflow: hidden; }
+    .wk-view-right { min-width: 0; overflow: hidden; }
+}
+
+@media (min-width: 620.02px) and (max-width: 860px) {
+    .wk-tool .wk-path, .wk-tag, .wk-view-right { display: none; }   /* the tree and the olive strip still say where you are */
+}
+
+@media (max-width: 620px) {
+    :root, html[data-tree="shut"] { --tree-w: 0px; --bar-h: 52px; --live-h: 0px; --top-h: var(--bar-h); --page-pad: 14px; --nav-h: calc(var(--bar-h) + var(--live-h) + 8px); --foot-h: 0px; }
+    /* the kinds that keep a live line on a phone; the two rules under "the live line" below name the same kinds */
+    html:has(body.wk-toolpage), html:has(body.wk-lesson) { --live-h: 30px; }
+    body.wk { padding: 0; background-size: 12px 12px; }
+    body.wk-sheet-open { overflow: hidden; }
+    .wk-side, .wk-tool, .wk-tag, .wk-title-right { display: none; }
+    .wk-top { margin: 0; }
+    .wk-title { height: var(--bar-h); padding: 0 6px 0 8px; gap: 6px; background: var(--chrome); }
+    .wk-brand { height: 44px; font-size: 16px; padding: 0 4px; }
+    .wk-brand img { width: 20px; height: 20px; margin-right: 8px; }
+    .wk-phone { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+    .wk-pbtn {
+        width: 44px; height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+        color: var(--chrome-text); background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r); box-shadow: var(--raise);
+    }
+    .wk-pbtn:active, .wk-pbtn[aria-expanded="true"] { box-shadow: var(--sink); background: var(--chrome-2); }
+    .wk-pbtn .wk-i { width: 20px; height: 20px; --i1: var(--chrome-text); }
+    .wk-pbtn .wk-menu-shut, .wk-pbtn[aria-expanded="true"] .wk-menu-open { display: none; }
+    .wk-pbtn[aria-expanded="true"] .wk-menu-shut { display: block; }
+    .wk .wk-pbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
+    /* the sheet */
+    .wk-sheet:not([hidden]) {
+        display: block; position: absolute; left: 0; right: 0; top: 100%; max-height: calc(100dvh - var(--bar-h)); overflow-y: auto; overscroll-behavior: contain;
+        background: var(--tree-bg); border-bottom: 1px solid var(--chrome-lo); box-shadow: 0 14px 28px rgba(0, 0, 0, 0.4); font: 400 15px/1.2 var(--sans); color: var(--text);
+    }
+    .wk-sheet ul { list-style: none; margin: 0; padding: 0; }
+    .wk-sheet .wk-i { --cut: var(--tree-bg); }
+    .wk-top .wk-sheet a { color: var(--text-bright); text-decoration: none; }
+    .wk-sh-row { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 0 0 14px; font: 700 16px/1.2 var(--sans); border-bottom: 1px solid var(--border-faint); }
+    .wk-sh-split > a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 48px; }
+    .wk-sh-row > .wk-i, .wk-sh-split > a > .wk-i { width: 20px; height: 20px; }
+    .wk-sh-fold { flex: none; width: 56px; height: 48px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: 0; border-left: 1px solid var(--border-faint); cursor: pointer; }
+    .wk-sh-fold .wk-i { width: 16px; height: 16px; --i1: var(--text); transform: rotate(90deg); }
+    .wk-sh-fold[aria-expanded="true"] .wk-i { transform: rotate(-90deg); }
+    .wk-sh-row.is-here { background: var(--sel-bg); box-shadow: inset 4px 0 0 var(--sel-edge); }
+    .wk-top .wk-sheet .wk-sh-row.is-here, .wk-top .wk-sheet .wk-sh-row.is-here a { color: var(--sel-text); }
+    .wk-sh-row.is-here .wk-i { --i1: var(--sel-text); --i2: var(--sel-text); --cut: var(--sel-bg); }
+    .wk-sh-row.is-here .wk-sh-fold { border-left-color: rgba(255, 255, 255, 0.35); }
+    .wk-sh-kids { background: var(--bg-2); border-bottom: 1px solid var(--border-faint); padding: 4px 0 !important; }
+    .wk-sh-page { display: flex; align-items: center; min-height: 44px; padding: 0 14px 0 46px; font: 400 15px/1.25 var(--sans); }
+    .wk-top .wk-sheet .wk-sh-page { color: var(--text); }
+    .wk-top .wk-sheet .wk-sh-page[aria-current="page"] { color: var(--sel-text); background: var(--sel-bg); font-weight: 600; }
+    /* focus: a full ring INSIDE the row, as the tree draws it. The sheet scrolls, so it clips what is drawn outside
+       its edges, and most of its rows run edge to edge. On a row in the selection blue the ring takes the row's
+       text colour. (The Units and Theme switches under the list keep their own ring.) */
+    .wk .wk-sheet .wk-sh-list :is(a, button, summary):focus-visible { outline-offset: -2px; position: relative; z-index: 1; }
+    .wk .wk-sheet :is(a.wk-sh-row.is-here, .wk-sh-row.is-here > a, .wk-sh-row.is-here > button, .wk-sh-page[aria-current="page"]):focus-visible { outline-color: var(--sel-text); }
+    .wk-sh-fld > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px 0 24px; font: 600 15px/1.2 var(--sans); color: var(--text-bright); cursor: pointer; list-style: none; }
+    .wk-sh-fld > summary::-webkit-details-marker { display: none; }
+    .wk-sh-fld > summary .wk-i { width: 12px; height: 12px; --i1: var(--text-dim); }
+    .wk-sh-fld[open] > summary .wk-i { transform: rotate(90deg); }
+    .wk-sh-fld > summary i { margin-left: auto; font: 500 12px/1 var(--mono); font-style: normal; color: var(--text-dim); }
+    .wk-sh-switches { display: flex; flex-wrap: wrap; gap: 12px 20px; padding: 14px; }
+    .wk-sh-switches .wk-switch-l { font-size: 14px; color: var(--text-dim); }
+    .wk-sh-switches .wk-seg button { height: 44px; min-width: 64px; padding: 0 14px; font-size: 14px; }
+    /* the olive strip: in the flow, the page's one "you are here" line */
+    .wk-view { position: static; height: auto; min-height: 32px; flex-wrap: wrap; gap: 4px 8px; padding: 7px 14px; white-space: normal; margin-top: var(--live-h); }
+    .wk-view-name { font-size: 14px; }
+    .wk-view-right { display: none; }
+    /* the live line: pinned under the bar, on the kinds that have one (--live-h above); sims.css turns it on for
+       the workbench pages, and tools.css turns it off on a tool with no results group to pin */
+    .wk-status { top: var(--bar-h); bottom: auto; height: 30px; z-index: 190; border-top: 0; border-bottom: 1px solid var(--chrome-lo); background: var(--chrome-2); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12); }
+    .wk-status > .wk-st { display: none; }
+    .wk-status > .wk-st-live { display: flex; flex: 1; min-width: 0; padding: 0 14px; border: 0; box-shadow: none; font: 600 12.5px/1 var(--mono); color: var(--chrome-text); overflow: hidden; text-overflow: ellipsis; }
+    .wk-status > .wk-st-live::before { content: ""; flex: none; width: 8px; height: 8px; margin-right: 2px; border-radius: 50%; background: var(--accent); }
+    .wk-status > .wk-st-live { max-width: none; }
+    .wk-status > .wk-st-live[data-state="warn"]::before { background: var(--amber-fill); }
+    .wk-status > .wk-st-live[data-state="error"]::before { background: var(--red); border-radius: 0; }
+    .wk-status > .wk-st-live > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wk-status { display: none; }
+    .wk-toolpage .wk-status, .wk-lesson .wk-status { display: flex; }
+    body.wk main { padding: 14px var(--page-pad) 30px; }
+    body.wk footer { width: calc(100% - 20px); margin-bottom: 70px; }
+    .wk .copy-btn, .wk .back-link { min-height: 44px; display: inline-flex; align-items: center; font-size: 0.86rem; padding: 0 14px; }
+    .wk .tab-btn { min-height: 44px; font-size: 0.86rem; }
+    .wk .tabs.tabs-flush { flex-direction: column; gap: 0; padding: 0; background: var(--chrome); }
+    .wk .tab-btn, .wk .tab-btn.active { margin: 0; padding: 0 14px; border-radius: 0; border: 0; border-bottom: 1px solid var(--border); text-align: left; background: var(--chrome); box-shadow: none; }
+    .wk .tab-btn.active { background: var(--surface); box-shadow: inset 4px 0 0 var(--blue); }
+    .wk input.ps-input, .wk select.ps-input, .wk textarea.ps-input { min-height: 44px; font-size: 16px; }
+    .wk .tool-card .ps-row { grid-template-columns: 16px minmax(84px, 34%) 1fr; min-height: 52px; padding: 4px 12px 4px 10px; }
+    .wk .tool-body-2col > section > .ps-row { max-height: none; }
+    .wk .tool-body-2col > section { border-right: 0; }
+    .wk .tool-body-2col > section + section { border-top: 1px solid var(--border); }
+    .wk details.tool-preamble { padding: 12px 12px 12px !important; }
+    .wk details.tool-preamble > summary::after { padding: 6px 12px; }
+    .wk-grp { height: 44px; }
+    .wk .ps-section-label { height: 36px; }
+    .wk .nav-card-name { font-size: 1.05rem; }
+    .wk .related-links { grid-template-columns: 1fr; }
+    .wk .related-links :is(li, a) { display: flex; align-items: center; min-height: 44px; }   /* the row is the box, so its list arrow centres on the link */
+    .wk .related-links a { min-width: 44px; }
+    body.wk .lesson-seq { padding: 0 var(--page-pad) 22px; }
+    .wk .lesson-seq-link { min-height: 48px; }
+}
+
+/* ══ 8. A TOUCH TABLET ═════════════════════════════════════════════════ */
+/* A touch screen wider than a phone keeps the desktop frame (the tree, its rail, the two top strips), and the site's
+   rule for a touch screen holds there as well: every control a finger presses is at least 44 px each way (styles.css,
+   TOUCH-TARGET FLOOR). What grows is the hit area, never the type or the icons: a key gets a minimum size with its
+   glyph or its label centred in it, and a strip that carries keys grows to hold them.
+   The strips' heights are the variables the rest of the frame offsets by, so they change here and everything that
+   reads them follows: the sticky view strip and the tree pane (--top-h), the lesson's pane, a deep link's landing
+   and the lesson's reading bar (--nav-h). The status strip carries no key and keeps its height.
+   The phone (620 px and under) has its own layout in section 7 and nothing here reaches it; a pointer screen
+   (hover: hover) is not touched either. */
+@media (hover: none) and (min-width: 620.02px) {
+    :root {
+        --top-a: 46px;             /* the title strip: 44 px links and brand over its 1 px rule */
+        --top-b: 54px;             /* the tool strip: 44 px keys and the 46 px path field */
+        --top-h: 100px;
+        --nav-h: 146px;            /* both strips and the view strip, as above */
+    }
+    html[data-tree="shut"] { --tree-w: 45px; }   /* the rail: a 44 px key beside the pane's 1 px edge */
+    /* A pane's title strip that carries keys (the tree's, the lesson pane's) and the view strip, which lines up with
+       the tree's head across the window. A title strip inside the page that carries no key keeps its height. */
+    .wk-side, .wk-dock, .wk-view { --pane-h: 46px; }
+
+    /* the title strip */
+    .wk-brand { height: 44px; }
+    .wk-title-right a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+    /* the tool strip */
+    .wk-btn { width: 44px; height: 44px; }
+    .wk-tool .wk-path { height: 46px; }
+    .wk-path a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+    .wk-seg button { height: 44px; min-width: 44px; }
+
+    /* the tree pane's keys, and the rail */
+    .wk-pane-fold, .wk-mini { width: 44px; height: 44px; }
+    .wk-rail-btn { height: 44px; }
+
+    /* The tree: 44 px rows (the type, the icons and the guide lines' geometry are the laptop's; --rh drives all of
+       them). A section's fold arrow is the one key in a row that shares the row with a link, so it needs 44 px of
+       width of its own: every row moves right by 26 px, and the arrow's key reaches back into that room, its
+       arrow where the laptop draws it, against the section's picture. The guide lines move with the rows, so each
+       one still drops from its parent's arrow and its elbow still meets the child's arrow or picture. The lesson's
+       outline is a pane of rows too (frame-dock.njk): it takes the 44 px height and keeps its own indents. */
+    .nt { --rh: 44px; }
+    .wk-tree .nt-row { padding-left: calc(30px + var(--d) * 14px); }
+    .wk-tree .nt ul.nt-kids > li::before, .wk-tree .nt ul.nt-kids > li::after { left: calc(var(--d) * 14px + 23px); }
+    .wk-tree .nt-fold { display: flex; justify-content: flex-end; width: 44px; margin-left: -30px; }
+
+    /* the skip link and the footer's link */
+    .wk .skip-link { display: flex; align-items: center; min-height: 44px; }
+    .wk footer a.footer-text { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+
+    /* the page's shared keys */
+    .wk .back-link { min-height: 44px; }
+    .wk .related-links :is(li, a) { display: flex; align-items: center; min-height: 44px; }   /* a related link is a line of its own, as on the phone; its list arrow centres on it */
+    .wk .related-links a { min-width: 44px; }
+    .wk .ps-section-label { height: 46px; }
+    .wk-grp { height: 44px; min-width: 44px; }
+    /* A preamble's summary is a line of reading text with its "more" key at the end. styles.css floors it at
+       44 px, and the frame's own rule above sets that back to 0 so the line sits as text. Here it takes 44 px
+       again, by padding equal above and below, which the same negative margin gives back: the line stays where it
+       is and the block keeps its height, and the pressable box reaches into the preamble's own padding. */
+    .wk details.tool-preamble > summary { min-height: 44px; padding-block: 11.5px; margin-block: -11.5px; }
+}
+
+@media print {
+    .wk-top, .wk-side, .wk-view, .wk-status, .wk-badges, .wk-trunk { display: none !important; }
+    html body.wk { padding: 0; background-image: none; }
+}
+
+/* A key's own display value above ties with, and follows, the rule in
+   styles.css that keeps a hidden key hidden, so it is re-asserted
+   here at a higher specificity for every width. */
+.wk .copy-btn[hidden], .wk .back-link[hidden] { display: none; }
+/* A read-out the page hides stays hidden: the frame's own display on .ps-value (above, and in tools.css) would
+   otherwise beat the browser's [hidden] rule and leave the bare dash drawn. */
+.wk .ps-value[hidden] { display: none !important; }
+
+/* ══ FULLSCREEN KEY ════════════════════════════════════════════════════ */
+/* The card's own fullscreen key, drawn as one of the frame's raised keys and seated in the card's title strip.
+   The simulators carry it, and so does one tool page (the psychrometric chart). */
+.wk .tool-card-fullscreen-btn {
+    position: static; flex: none; align-self: center; height: 24px; padding: 0 9px 0 7px; gap: 6px;
+    font: 600 12px/1 var(--sans); text-transform: none; letter-spacing: 0; color: var(--chrome-text);
+    background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r); box-shadow: var(--raise); transition: none;
+}
+.wk .tool-card-fullscreen-btn:hover { background: var(--chrome-hi); }
+.wk .tool-card-fullscreen-btn:active, .wk .tool-card.is-fullscreen .tool-card-fullscreen-btn { box-shadow: var(--sink); }
+.wk .tool-card-fullscreen-btn svg { width: 13px; height: 13px; }
+.wk .tool-card > .tool-card-fullscreen-btn { position: absolute; top: 5px; right: 8px; }
+/* the title strip keeps the key's footprint clear, so a tag at the strip's far end never sits under it */
+.wk .tool-card:has(> .tool-card-fullscreen-btn) .tool-card-header { padding-right: 118px; }
+@media (max-width: 999px), (hover: none) and (pointer: coarse) {
+    .wk:has(.tool-card-fullscreen-btn.fs-desktop-only) #wk-fs { display: none; }
+    .wk .tool-card:has(> .tool-card-fullscreen-btn.fs-desktop-only) .tool-card-header { padding-right: 12px; }   /* that key is not drawn here */
+}

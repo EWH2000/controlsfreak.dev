@@ -112,7 +112,7 @@ keywords: coil selection coil sizing design flow gpm delta-t mass flow rows face
             </p>
 
             <!-- ───────────────── 1 · The load-to-flow chain ───────────────── -->
-            <h2 class="subhead">The load-to-flow chain</h2>
+            <h2 class="subhead" id="the-load-to-flow-chain">The load-to-flow chain</h2>
 
             <p>
                 Every coil is a heat exchanger, and every heat exchanger obeys the same sentence: the heat a moving fluid carries equals its mass flow times its specific heat times the temperature change it goes through. In symbols that's <code>q = ṁ · c<sub>p</sub> · ΔT</code> — mass flow <code>ṁ</code>, specific heat <code>c<sub>p</sub></code>, temperature difference <code>ΔT</code>. That one relationship is the whole game. Rearranged for flow, it says: given a load and a temperature difference, the flow is <em>fixed</em>. You don't get to choose it independently.
@@ -151,7 +151,7 @@ keywords: coil selection coil sizing design flow gpm delta-t mass flow rows face
             </p>
 
             <!-- ───────────────── 2 · Why ΔT is the lever ───────────────── -->
-            <h2 class="subhead">Why ΔT is the lever</h2>
+            <h2 class="subhead" id="why-delta-t-is-the-lever">Why ΔT is the lever</h2>
 
             <p>
                 The load is not yours to choose — the space needs what it needs on the design day. The constant is physics. So the one knob the designer actually turns is the <em>design ΔT</em>: how big a temperature drop you decide the coil will develop between supply and return. Pick a wide ΔT and the same load needs less flow; pick a narrow one and it needs more. Everything downstream — pipe size, pump size, pumping energy, the number the balancer chases — hangs off that single choice.
@@ -192,7 +192,7 @@ keywords: coil selection coil sizing design flow gpm delta-t mass flow rows face
             </p>
 
             <!-- ───────────────── 3 · What the coil itself brings ───────────────── -->
-            <h2 class="subhead">What the coil itself brings</h2>
+            <h2 class="subhead" id="what-the-coil-itself-brings">What the coil itself brings</h2>
 
             <p>
                 So the load and the ΔT set the flow. But there is a second question hiding underneath: can a real coil actually <em>develop</em> that ΔT at that flow, given the air and water temperatures it will see? That is where the physical coil — not the equation — earns its keep. A selection program juggles a handful of levers to make a finite bundle of finned tube hit the required capacity at the chosen flow and entering conditions.
@@ -219,7 +219,7 @@ keywords: coil selection coil sizing design flow gpm delta-t mass flow rows face
             </p>
 
             <!-- ───────────────── 4 · Approach / LMTD ───────────────── -->
-            <h2 class="subhead">Approach — why a finite coil can't give infinite ΔT</h2>
+            <h2 class="subhead" id="approach-why-a-finite-coil-cant-give-infinite-delta-t">Approach — why a finite coil can't give infinite ΔT</h2>
 
             <p>
                 There is a reason you can't just keep widening the ΔT for free. A coil transfers heat because the water and the air are at different temperatures; the bigger that difference along the coil, the more heat crosses per square foot of surface. But as one stream gets pulled toward the other, the temperature difference driving the transfer shrinks — and the closer they get, the more surface each additional degree costs. The gap between the leaving fluid and the entering other stream is the <em>approach</em> temperature. A finite coil can get the approach small, but never to zero: driving it to zero would take infinite surface. On the heating coil above, the leaving air simply cannot reach the entering water temperature no matter how many rows you add — it can only approach it.
@@ -230,7 +230,7 @@ keywords: coil selection coil sizing design flow gpm delta-t mass flow rows face
             </p>
 
             <!-- ───────────────── 5 · The capstone diagram ───────────────── -->
-            <h2 class="subhead">The whole chain in one picture</h2>
+            <h2 class="subhead" id="the-whole-chain-in-one-picture">The whole chain in one picture</h2>
 
             <p>
                 Here is the hot-water coil from the worked example, drawn as a counterflow heat exchanger — air crossing the finned tube one way, water travelling the other. The two water temperatures set the ΔT; the ΔT and the load set the flow; and the flow is the number the balancer chases at the branch. That is the entire chain, left to right and top to bottom.
@@ -299,7 +299,7 @@ keywords: coil selection coil sizing design flow gpm delta-t mass flow rows face
             </p>
 
             <!-- ───────────────── 6 · Where the number goes next ───────────────── -->
-            <h2 class="subhead">Where the number goes next</h2>
+            <h2 class="subhead" id="where-the-number-goes-next">Where the number goes next</h2>
 
             <p>
                 That design flow is not the end of a story — it is the beginning of two of them. It is the number the <a href="/education/balancing.html">balancing</a> effort proportions to: every calibrated valve, automatic balancing valve, or <button type="button" data-gloss="picv">PICV</button> on the loop exists to make its branch actually receive the flow this chain produced. When a balancer reads a branch "against design," <em>this</em> is the design they mean. And it is the design intent a commissioning agent verifies — the loop is only commissioned when the flows the coils were selected for are the flows the branches actually get.

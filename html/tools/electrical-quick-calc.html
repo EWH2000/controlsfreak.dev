@@ -8,6 +8,7 @@ keywords: ohms law watts volts amps three phase kva kvar power factor motor fla 
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block content %}
 <main id="main">
@@ -34,7 +35,7 @@ keywords: ohms law watts volts amps three phase kva kvar power factor motor fla 
                 <em>Voltage Imbalance</em> runs the NEMA check on three line-to-line readings.
             </div>
         </details>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
+        {% set seedText = "Inputs are seeded with an example — edit them to your numbers." %}
 
         <div class="tabs tabs-flush">
             <button class="tab-btn active" data-tab="ohms">Ohm&rsquo;s Law &amp; Power</button>
@@ -68,6 +69,7 @@ keywords: ohms law watts volts amps three phase kva kvar power factor motor fla 
                     <p class="ref-note">
                         Enter exactly <strong>two</strong> — the other two are solved and shown in blue. DC or resistive loads (PF&nbsp;=&nbsp;1); for motors and reactive loads use the AC Power tab.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -159,6 +161,7 @@ keywords: ohms law watts volts amps three phase kva kvar power factor motor fla 
                     <p class="ref-note">
                         Enter line voltage, power factor, and <strong>exactly one</strong> of line current / kW / kVA — the tool solves the rest. Line voltage is <strong>line-to-line</strong> — 208 / 240 / 480, not 120 / 277. Three-phase carries the √3 factor; pick 1φ for a line-to-neutral branch.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -269,6 +272,7 @@ keywords: ohms law watts volts amps three phase kva kvar power factor motor fla 
                     <p class="ref-note">
                         PF and η are <strong>your assumptions</strong> — edit them to the nameplate when you have it. Efficiency takes 0.90 or 90.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -348,6 +352,7 @@ keywords: ohms law watts volts amps three phase kva kvar power factor motor fla 
                     <p class="ref-note">
                         Measure all three phase-to-phase legs at the motor terminals with the load running. NEMA defines unbalance as the largest deviation from the average, over the average.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">

@@ -19,7 +19,7 @@
 // inside the window AND the element painted on that line, 40px in
 // from its left edge (or at its middle if it is narrower), belongs to
 // the reveal. The second half is what catches a verdict that is "in
-// the window" but under the sticky bar.
+// the window" but covered by one of the frame strips.
 //
 // Two banks: the drill whose questions carry figures (the tallest
 // questions on the site) and a text bank with a numeric question type.

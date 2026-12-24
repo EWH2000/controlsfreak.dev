@@ -791,15 +791,13 @@ test.describe('AHU workbench page: the mirror diet', () => {
     // affordance, and nothing inside the SVG is focusable, so hiding one
     // would delete the only keyboard path to its chip pulse.
     //
-    // Three separate failure modes, one row each: WHICH cells leave the
-    // flow, that a cell which leaves is still ANNOUNCED, and the CUTOFF
-    // together with the measurement that justifies the number.
-
-    // px — see THE MIRROR DIET in the page's head block for the derivation.
-    const CUTOFF = 900;
-    // px — .ahu-graphic's designed max-width, the scale every legibility
-    // and callout-width figure on this page was hand-measured at.
-    const CAP = 780;
+    // The frame caps the drawing by height. Check the space it actually
+    // gets in each tree state, including when the parameter panel moves.
+    const MIN_DRAWING = 748;
+    const FOLDED_POINTS = 900;
+    const OPEN_POINTS = 1038;
+    const FOLDED_COLUMNS = 1180;
+    const OPEN_COLUMNS = 1288;
 
     // A LAYOUT box, not visibility: the hidden cells are .sr-only-shaped, so
     // they are still rendered and checkVisibility() stays true. What changes
@@ -867,70 +865,107 @@ test.describe('AHU workbench page: the mirror diet', () => {
             'ΔT is arithmetic, so no chip carries it').toEqual([]);
     });
 
-    test('the cutoff is ' + CUTOFF + 'px, and at ' + CUTOFF + ' the drawing is still at its designed width', async ({ page }) => {
-        // This row pins the RATIONALE, not only the constant — which
-        // matters because the margin is 4px. The cutoff was chosen as the
-        // measured 896 (the narrowest viewport at which this drawing still
-        // renders its full 780) rounded up to the next round number. So a
-        // padding or max-width retune that pushes that 896 line past the
-        // cutoff reddens HERE, instead of quietly shipping a squeezed
-        // drawing with no mirror under it.
-        await page.setViewportSize({ width: CUTOFF, height: 900 });
-        await open(page);
-        const wide = await cellBoxes(page);
-        expect(wide.filter((c) => c.boxed).length,
-            'at the cutoff the diet is already on').toBe(5);
+    async function toggleTree(page, folded) {
+        await page.locator('#wk-pane-fold').click();
+        await page.waitForFunction(shut => (document.documentElement.dataset.tree === 'shut') === shut, folded);
+    }
 
-        // The cap is read off the LIVE stylesheet, not only compared to the
-        // literal: hard-coding `width >= 780` let a tamper that WIDENED
-        // .ahu-graphic's max-width to 900 pass, because 784px at a 900px
-        // viewport still clears 780 while being well under the new cap —
-        // exactly the silent squeeze this row exists to prevent. So both
-        // halves are asserted: the cap is still the documented one the 896
-        // measurement was derived from, AND the drawing actually reaches it
-        // at the cutoff.
-        const gfx = await page.locator('.ahu-graphic').evaluate((el) => ({
-            width: el.getBoundingClientRect().width,
-            cap: parseFloat(getComputedStyle(el).maxWidth),
-        }));
-        expect(gfx.cap, 'a cap change invalidates the 896 derivation — re-measure it')
-            .toBe(CAP);
-        expect(gfx.width, 'at the cutoff the drawing still renders its full cap')
-            .toBeGreaterThanOrEqual(gfx.cap - 0.5);
-
-        // One pixel narrower: every cell is back in the grid. The reclaimed
-        // height IS the deliverable, so measure it rather than trusting that
-        // fewer boxed cells implies a shorter grid.
-        const mirrorHeight = () => page.evaluate(
-            () => document.querySelector('.ahu-points').getBoundingClientRect().height);
-        const dieted = await mirrorHeight();
-        await page.setViewportSize({ width: CUTOFF - 1, height: 900 });
-        const narrow = await cellBoxes(page);
-        expect(narrow.filter((c) => c.boxed).length,
-            'one pixel under the cutoff the whole list is back').toBe(16);
-        // Measured 2026-08-03: 49.2px for the desktop row vs 223.5px for all
-        // sixteen at 899 wide. The floor is deliberately loose — the claim is
-        // that the diet reclaims real height, not that it reclaims 174px.
-        expect(await mirrorHeight(), 'the full list is materially taller than the desktop row')
-            .toBeGreaterThan(dieted + 50);
+    // At both open-tree cutoffs the drawing already has its floor.
+    test('both open-tree cutoffs leave room for the drawing floor', async ({ page }) => {
+        await page.goto(URL);
+        await toggleTree(page, true);
+        await toggleTree(page, false);
+        for (const width of [OPEN_POINTS, OPEN_COLUMNS]) {
+            await page.setViewportSize({ width, height: 720 });
+            const drawing = await page.locator('.ahu-graphic').boundingBox();
+            expect.soft(drawing.width, String(width)).toBeGreaterThanOrEqual(MIN_DRAWING);
+        }
     });
+
+    test('the drawing cap follows the height allowance and its floor', async ({ page }) => {
+        await page.goto(URL);
+        for (const height of [600, 720, 768, 900]) {
+            await page.setViewportSize({ width: 1280, height });
+            const cap = Math.max(748, (height - 284) * 1.68);
+            await expect(page.locator('.ahu-graphic')).toHaveCSS('max-width', Number(cap.toFixed(2)) + 'px');
+        }
+    });
+
+    test('the short list and columns switch at their cutoffs and preserve drawing space', async ({ page }) => {
+        test.setTimeout(120_000);
+        const widths = new Set([1600]);
+        for (let width = 621; width <= 1600; width += 40) widths.add(width);
+        for (const cutoff of [FOLDED_POINTS, OPEN_POINTS, FOLDED_COLUMNS, OPEN_COLUMNS]) {
+            widths.add(cutoff - 1);
+            widths.add(cutoff);
+        }
+
+        await page.goto(URL); // starts open at the default viewport
+        const failures = [];
+        for (const folded of [true, false]) {
+            await toggleTree(page, folded);
+            const points = folded ? FOLDED_POINTS : OPEN_POINTS;
+            const columns = folded ? FOLDED_COLUMNS : OPEN_COLUMNS;
+            const seen = { drawings: 0, short: 0, full: 0, twoColumns: 0, stacked: 0 };
+            for (const height of [600, 720, 768, 900]) {
+                for (const width of widths) {
+                    await page.setViewportSize({ width, height });
+                    const { drawing, twoColumns } = await page.evaluate(() => {
+                        const graphic = document.querySelector('.ahu-graphic');
+                        const grid = document.querySelector('.ahu-console');
+                        return {
+                            drawing: graphic.getBoundingClientRect().width / (graphic.currentCSSZoom || 1),
+                            twoColumns: getComputedStyle(grid).gridTemplateColumns.split(' ').length === 2,
+                        };
+                    });
+                    const boxed = (await cellBoxes(page)).filter(c => c.boxed).length;
+                    const short = boxed === 5;
+                    if (drawing > 0) seen.drawings++;
+                    if (short) seen.short++;
+                    if (boxed === 16) seen.full++;
+                    if (twoColumns) seen.twoColumns++;
+                    else seen.stacked++;
+
+                    const at = `${folded ? 'folded' : 'open'} ${width}x${height}`;
+                    if (boxed !== (width >= points ? 5 : 16)) failures.push(at + ' list');
+                    if (twoColumns !== (width >= columns)) failures.push(at + ' columns');
+                    // Wherever the short list or the two columns are on, in
+                    // either tree state, the drawing has its full floor (less
+                    // a hundredth of a pixel of rounding where the wide
+                    // window scales the page).
+                    if ((short || twoColumns) && !(drawing >= MIN_DRAWING - (width > 1524 ? 0.012 : 0))) failures.push(at + ' drawing');
+                }
+            }
+            for (const [name, count] of Object.entries(seen)) expect(count, name).toBeGreaterThan(0);
+        }
+        expect(failures).toEqual([]);
+    });
+
+    for (const folded of [true, false]) {
+        test(`the full list returns below the ${folded ? 'folded' : 'open'} tree cutoff`, async ({ page }) => {
+            const cutoff = folded ? FOLDED_POINTS : OPEN_POINTS;
+            // Start in the opposite state so the click pins the visitor's choice.
+            await page.setViewportSize({ width: folded ? 1280 : 900, height: 900 });
+            await page.goto(URL);
+            await toggleTree(page, folded);
+            await page.setViewportSize({ width: cutoff, height: 900 });
+            const mirrorHeight = () => page.locator('.ahu-points').evaluate(el => el.getBoundingClientRect().height);
+            expect((await cellBoxes(page)).filter(c => c.boxed).length,
+                'at the cutoff the diet is already on').toBe(5);
+            const dieted = await mirrorHeight();
+            await page.setViewportSize({ width: cutoff - 1, height: 900 });
+            expect((await cellBoxes(page)).filter(c => c.boxed).length,
+                'one pixel under the cutoff the whole list is back').toBe(16);
+            expect(await mirrorHeight(), 'the full list is taller than the desktop row')
+                .toBeGreaterThan(dieted + 50);
+        });
+    }
 });
 
-test.describe('AHU workbench page: the mirror absorbs its buttons\' hit-area bleed (#266)', () => {
+test.describe('AHU workbench page: the point buttons stay inside their tracks (#266)', () => {
 
-    // Owner decision 2026-08-10, after the design call sat open since the
-    // diet landed. .ahu-point-btn widens its target with a negative margin
-    // so the enlarged hit area does not move the text — and when a BUTTON
-    // holds the last auto-fit track, that -0.3rem right bleed pokes past
-    // the grid's content box. In normal flow it is invisible (the pane is
-    // not a scroller); in the fullscreen cockpit .tab-pane.active is
-    // overflow: auto, so it was a 5px horizontal scrollbar. Grid
-    // padding-right absorbs it, unscoped: measured before the fix, the
-    // pane overflowed across 360–681 and 828 up in flow and 360–607 and
-    // 754 up in fullscreen, so there is no clean regime to scope to.
-    //
-    // Two failure modes, one row each: the overflow itself, in both
-    // states, and the EQUALITY the fix rests on.
+    // A button in the last track can widen the fullscreen scroller.
+    // The frame keeps its margin and the grid's matching padding at zero.
 
     const bleedAndPad = (page) => page.evaluate(() => {
         const btn = document.querySelector('.ahu-point-btn');
@@ -967,17 +1002,11 @@ test.describe('AHU workbench page: the mirror absorbs its buttons\' hit-area ble
         expect(await overflow(page), 'phone width, normal flow').toEqual({ grid: 0, pane: 0 });
     });
 
-    test('the padding still equals the bleed it absorbs', async ({ page }) => {
-        // The rationale, not just the constant: the two values are one
-        // quantity written twice, so a retune of the hit area that leaves
-        // the grid alone reddens here rather than quietly re-opening the
-        // scrollbar at some widths and not others. Dropping the negative
-        // margin instead was rejected — it would shrink the (hover: none)
-        // target back under the 44px floor.
+    test('no bleed and no padding', async ({ page }) => {
         await open(page);
         const m = await bleedAndPad(page);
-        expect(m.bleed, 'the button still bleeds 0.3rem past its box').toBeCloseTo(4.8, 1);
-        expect(m.pad, 'the grid absorbs exactly that much').toBeCloseTo(m.bleed, 1);
+        expect(m.bleed, 'the button stays within its track').toBeCloseTo(0, 1);
+        expect(m.pad, 'the grid needs no matching padding').toBeCloseTo(m.bleed, 1);
     });
 });
 
@@ -1347,7 +1376,7 @@ test.describe('AHU workbench page: naming and the live regions', () => {
         // HTML in an XHTML container, so the SVG exemption does not apply
         // and it takes the site-wide data-us / data-metric idiom.
         await expect(page.locator('.ahu-key-well').first()).toHaveText('62.0 °F');
-        await page.locator('.units-btn').filter({ hasText: 'Metric' }).click();
+        await page.locator('.wk-tool .units-btn').filter({ hasText: 'Metric' }).click();
         await expect(page.locator('.ahu-key-well').first()).toHaveText('16.7 °C');
         await expect(page.locator('.ahu-key-well.is-calc')).toHaveText('-3.9 °C');
     });
@@ -1448,7 +1477,7 @@ test.describe('AHU workbench page: the fullscreen cockpit keeps its console', ()
 });
 
 // ── The unit selector ────────────────────────────────────────────────
-// The statusbar's "which machine am I looking at" pair. Two workbench
+// The unit selector beside the tabs. Two workbench
 // pages, one plain anchor each way — the ruled design: not tabs, not a
 // JS switch. link-integrity.spec.js walks _site for broken FRAGMENTS,
 // not for a page that quietly stops linking its sibling, so these rows
@@ -1456,13 +1485,10 @@ test.describe('AHU workbench page: the fullscreen cockpit keeps its console', ()
 
 test.describe('AHU workbench page: the unit selector', () => {
 
-    test('the pair sits in the statusbar and marks THIS page current', async ({ page }) => {
+    test('the pair sits beside the tabs and marks THIS page current', async ({ page }) => {
         await open(page);
 
-        // In the statusbar row, not merely somewhere on the page — that
-        // placement IS the deliverable, and a refactor that floats it
-        // elsewhere should fail here rather than pass quietly.
-        const sel = page.locator('#ddcw-statusbar .ddcw-unit-sel');
+        const sel = page.locator('.wk-paneline > .ddcw-status-right .ddcw-unit-sel');
         await expect(sel).toHaveCount(1);
 
         // The visible caption is the landmark's accessible name, so the
@@ -1732,7 +1758,7 @@ test.describe('AHU workbench page: the parameter rail adjusts the running progra
 
     test('the units toggle re-expresses values, ranges and suffixes', async ({ page }) => {
         await open(page);
-        await page.locator('.units-btn').filter({ hasText: 'Metric' }).click();
+        await page.locator('.wk-tool .units-btn').filter({ hasText: 'Metric' }).click();
         await settle(page, 300);
         const cool = page.locator('#ahu-p-cool-sp');
         // 72 °F → 22.2 °C; the deadband is a DELTA: 2 °F → 1.1 °C.
@@ -1763,7 +1789,7 @@ test.describe('AHU workbench page: the parameter rail adjusts the running progra
         expect(await cool.inputValue()).toBe('23.0');
         expect(await chipText(page, 'Cool SP')).toContain('23.0 °C');
         // Back to US — the return trip through the #265 guard.
-        await page.locator('.units-btn').filter({ hasText: 'US' }).click();
+        await page.locator('.wk-tool .units-btn').filter({ hasText: 'US' }).click();
         await settle(page, 300);
         for (const sel of SUFFIXES) {
             await expect(page.locator(sel), sel + ' back in US').toHaveText('°F');
@@ -1780,7 +1806,7 @@ test.describe('AHU workbench page: the parameter rail adjusts the running progra
         // it commits, silently eroding the clamped canonical below the
         // limit the hint just announced. US units round-trip losslessly,
         // which is why only a metric boundary catches it.
-        await page.locator('.units-btn').filter({ hasText: 'Metric' }).click();
+        await page.locator('.wk-tool .units-btn').filter({ hasText: 'Metric' }).click();
         await settle(page, 300);
         const cool = page.locator('#ahu-p-cool-sp');
         await cool.click();
@@ -1791,7 +1817,7 @@ test.describe('AHU workbench page: the parameter rail adjusts the running progra
         await expect(page.locator('#ahu-params-hint')).toContainText('18.3–29.4 °C');
         // Flip back to US: the stored canonical must be EXACTLY the roster
         // max, not the eroded 84.9.
-        await page.locator('.units-btn').filter({ hasText: 'US' }).click();
+        await page.locator('.wk-tool .units-btn').filter({ hasText: 'US' }).click();
         await settle(page, 300);
         expect(await cool.inputValue(), 'canonical held at the limit').toBe('85.0');
         expect(await chipText(page, 'Cool SP')).toContain('85.0');
@@ -1812,7 +1838,7 @@ test.describe('AHU workbench page: the parameter rail adjusts the running progra
         // row that only checked the after-state would pass on a page that
         // never announced anything.
         await expect(page.locator('#ahu-params-hint')).toContainText('65.0–85.0 °F');
-        await page.locator('.units-btn').filter({ hasText: 'Metric' }).click();
+        await page.locator('.wk-tool .units-btn').filter({ hasText: 'Metric' }).click();
         await settle(page, 200);
         // Read ONCE, no retry window. The clear is synchronous inside the
         // unitschange handler, so a polling assertion would only mask a
@@ -1981,6 +2007,11 @@ test.describe('AHU workbench page: the phone surface (the Unit tab is the mobile
             for (const el of document.querySelectorAll('body *')) {
                 if (el.clientWidth === 0 || el.scrollWidth <= el.clientWidth + 2) continue;
                 if (el.matches('input, textarea, select, .sr-only, .ddcw-offprog.is-empty')) continue;
+                // The frame's two entries, as in responsive.spec.js: the status
+                // strip's one-line live line, and the card header the frame keeps
+                // for screen readers in a 1px box clipped to nothing.
+                if (el.matches('#wk-st-live > span') && getComputedStyle(el).textOverflow === 'ellipsis') continue;
+                if (el.clientWidth <= 1 && getComputedStyle(el).clipPath === 'inset(50%)') continue;
                 const ox = getComputedStyle(el).overflowX;
                 if (ox !== 'hidden' && ox !== 'clip') continue;
                 let name = el.tagName.toLowerCase();

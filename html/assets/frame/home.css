@@ -1,0 +1,365 @@
+/* THE FRAME (v4): the home page. Loaded after frame.css, on the home page only.
+   Every selector starts with the home page's body class, .wk-home. The home lane owns this sheet.
+
+   The page has no style block of its own: everything the home page alone draws is here.
+     1. the hero in the page column, and its Jump-to strip
+     2. the hero's two columns: the headline, the pitch, the live demo
+     3. THE LIVE WIRESHEET (markup: _includes/hero-wiresheet.njk; drawn by scripts/hero-demo.js)
+     4. the hero's status line
+     5. the trunk down the canvas and the stage headings
+     6. the card grids
+     7. narrow windows and demo containers
+     8. the phone
+     9. reduced motion
+   Colours are tokens. The pulse that rides a link and rings a value chip is --focus, the one
+   bright ink both themes define that is not already a wire, a value or a state on the sheet. */
+
+/* ══ 1. THE HERO IN THE PAGE COLUMN ═════════════════════════════════ */
+body.wk-home .hero {
+    max-width: var(--content-w); width: calc(100% - 2 * var(--page-pad));
+    margin: 12px auto 32px;
+    border-color: var(--border); box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.16);
+}
+body.wk-home .hero + main { padding-top: 0; }
+
+/* the Jump-to row is the pane's tool strip */
+.wk-home .hero-quicktools {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 6px 10px;
+    background: var(--surface-2); border-bottom: 1px solid var(--border);
+}
+.wk-home .hero-qt-label { font: 400 12px/1 var(--sans); color: var(--text-dim); margin-right: 4px; }
+.wk-home .hero-qt-more { display: none; }   /* the phone row's arrow key: drawn only where part 8 says so */
+
+/* raised keys: the Jump-to keys and the two under the pitch */
+.wk-home .hero-btn, .wk-home .hero-qt {
+    display: inline-flex; align-items: center; white-space: nowrap;
+    font: 600 0.74rem/1 var(--sans); letter-spacing: 0; text-transform: none; text-decoration: none;
+    color: var(--chrome-text); background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r);
+    box-shadow: var(--raise); transition: none;
+}
+.wk-home .hero-btn:hover, .wk-home .hero-qt:hover { background: var(--chrome-hi); color: var(--chrome-text); border-color: var(--chrome-lo); }
+.wk-home .hero-btn:active, .wk-home .hero-qt:active { box-shadow: var(--sink); }
+.wk-home .hero-qt { padding: 5px 10px; font-size: 0.72rem; }
+.wk-home .hero-qt--all { color: var(--accent-ink); }
+.wk-home .hero-qt--all:hover { color: var(--accent-ink); }
+.wk-home .hero-btn { padding: 8px 14px; font-size: 0.8rem; }
+.wk-home .hero-btn.primary {
+    background: var(--accent); color: var(--on-accent);
+    box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.35), inset -1px -1px 0 rgba(0, 0, 0, 0.35);
+}
+.wk-home .hero-btn.primary:hover { background: var(--accent-bright); color: var(--on-accent); }
+
+/* ══ 2. THE HERO'S TWO COLUMNS ══════════════════════════════════════
+   The headline runs the full width; under it the pitch sits in a narrow
+   column and the live demo takes the wide one, so the demo is on the
+   first screen of a small laptop. */
+.wk-home .hero-split {
+    display: grid; grid-template-columns: 368px minmax(0, 1fr); grid-template-areas: "title title" "copy demo";
+    column-gap: 20px; row-gap: 12px; align-items: start;
+    padding: 14px 16px 14px 22px;
+}
+.wk-home .hero-split > h1 {
+    grid-area: title; margin: 0; text-align: left; text-wrap: balance;
+    font: 700 clamp(1.4rem, calc(1.98vw / var(--ui-scale)), 1.75rem)/1.16 var(--sans); letter-spacing: -0.012em; color: var(--text-bright);
+}
+.wk-home .hero-copy {
+    grid-area: copy; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 2px 0 0;
+}
+.wk-home .hero-copy p { margin: 0; text-align: left; font: 400 0.95rem/1.55 var(--sans); color: var(--text); }
+.wk-home .hero-cta { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 0; }
+.wk-home .hero-copy .hero-onramp { font-size: 0.9rem; }
+.wk-home .hero-copy .hero-latest {
+    align-self: stretch; padding: 7px 10px; font: 400 0.8rem/1.4 var(--sans); color: var(--text-dim);
+    background: var(--surface-3); border: 1px solid var(--border-faint); border-left: 3px solid var(--amber-fill); border-radius: var(--r);
+}
+.wk-home .hero-latest .titlebar-dots { color: var(--text-dim); margin: 0 0.35em; }
+/* a link in the pitch is the reading link: blue and underlined, purple once visited */
+.wk-home .hero-onramp a, .wk-home .hero-latest a, .wk-home .hseam-tuner-link {
+    color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px;
+}
+.wk-home .hero-onramp a:visited, .wk-home .hero-latest a:visited, .wk-home .hseam-tuner-link:visited { color: var(--link-visited); }
+.wk-home .hero-onramp a:hover, .wk-home .hero-latest a:hover, .wk-home .hseam-tuner-link:hover { text-decoration-thickness: 2px; }
+
+/* ══ 3. THE LIVE WIRESHEET ══════════════════════════════════════════
+   A small pane: its title strip, the sheet, and a foot that says what
+   to do and where to go on. The slot answers to its own width (the
+   container query in part 7), not to the window's. */
+.wk-home .hd { grid-area: demo; min-width: 0; container: hd / inline-size; }
+.wk-home .hseam-frame { background: var(--surface-3); border: 1px solid var(--border); }
+.wk-home .hseam-frame-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: var(--pane-h); padding: 0 10px;
+    background: var(--chrome); color: var(--chrome-text); border-bottom: 1px solid var(--chrome-lo); box-shadow: inset 0 1px 0 var(--chrome-hi);
+    font: 700 12px/1 var(--sans); letter-spacing: 0.02em;
+}
+.wk-home .hseam-frame-head .titlebar-dots { color: var(--chrome-dim); margin: 0 0.35em; }
+
+/* the sheet: the dot grid, sunk into the pane */
+.wk-home .ws {
+    position: relative; height: 262px; overflow: hidden;
+    background-color: var(--bg);
+    background-image: radial-gradient(circle at 1px 1px, var(--grid-dot) 0.9px, transparent 1.4px);
+    background-size: 10px 10px; background-position: 4px 4px;
+    box-shadow: var(--sink-soft);
+}
+
+/* links: a wire, its arrow head, and the pulse that travels it once a scan */
+.wk-home .ws-links { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+.wk-home .ws-l { fill: none; stroke: var(--wire); stroke-width: 2; stroke-linejoin: miter; }
+.wk-home .ws-a { fill: var(--wire); }
+.wk-home .ws-p { fill: none; stroke: var(--focus); stroke-width: 3; stroke-linecap: round; opacity: 0; }
+
+/* a logic block: head plate, rows with pins, foot plate */
+.wk-home .wb {
+    position: absolute; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r);
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.16); font: 500 11.5px/1 var(--mono); color: var(--text);
+}
+.wk-home .wb-h {
+    display: flex; align-items: center; height: 20px; padding: 0 7px; white-space: nowrap;
+    background: var(--block-head); color: var(--block-head-text); border-bottom: 1px solid var(--border);
+    font: 500 11px/1 var(--mono);
+}
+.wk-home .wb-h b { font-weight: 700; }
+.wk-home .wb-h .wb-dot { margin: 0 5px; }
+.wk-home .wb-h label { font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }   /* the setpoint block's point name labels its field */
+.wk-home .wb-r { position: relative; display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; }
+.wk-home .wb-r + .wb-r { border-top: 1px solid var(--border-faint); }
+.wk-home .wb-r > .wb-n { color: var(--text-dim); }
+.wk-home .wb-r .wb-o { margin-left: auto; font-weight: 600; color: var(--text-bright); font-variant-numeric: tabular-nums; }
+.wk-home .wb-f {
+    display: flex; align-items: center; gap: 10px; height: 18px; padding: 0 7px; white-space: nowrap;
+    background: var(--block-foot); color: var(--block-foot-text); border-top: 1px solid var(--border);
+    font: 500 10.5px/1 var(--mono);
+}
+.wk-home .wb-pin { position: absolute; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; background: var(--wire); }
+.wk-home .wb-pin.is-in { left: -5px; }
+.wk-home .wb-pin.is-out { right: -5px; }
+
+/* Block positions on the drawn sheet: an hd container wider than 548px, in a window wider than a phone (part 8 stacks every phone). */
+.wk-home .wb-ai { left: 14px; top: 14px; width: 140px; }
+.wk-home .wb-sp { left: 14px; top: 92px; width: 140px; }
+.wk-home .wb-loop { left: 251px; top: 14px; width: 130px; }
+.wk-home .wb-ao { right: 14px; top: 14px; width: 136px; }
+.wk-home .wb-trend { left: 251px; right: 14px; top: 144px; }
+
+/* the setpoint: a sunken field you can type in, between two raised step keys */
+.wk-home .wb-set { height: 30px; gap: 4px; padding: 0 7px; }
+.wk-home .wb-set .wb-u { color: var(--text-dim); margin-left: 2px; }
+.wk-home .wb-sp:focus-within { border-color: var(--sel-bg); outline: 1px solid var(--sel-bg); }
+.wk-home input.hd-spf {
+    flex: none; width: 54px; height: 20px; padding: 0 5px; text-align: right; -webkit-appearance: none; appearance: none;
+    font: 600 11.5px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--text-bright);
+    background: var(--field); border: 1px solid var(--field-edge); border-radius: var(--r); box-shadow: var(--sink);
+    transition: none;
+}
+.wk-home input.hd-spf:focus { border-color: var(--field-edge); box-shadow: var(--sink); }
+.wk-home input.hd-spf:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.wk-home .hd-step {
+    flex: none; width: 20px; height: 20px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+    font: 700 13px/1 var(--mono); color: var(--chrome-text); background: var(--chrome);
+    border: 1px solid var(--field-edge); border-radius: var(--r); box-shadow: var(--raise); cursor: pointer;
+}
+.wk-home .hd-step:hover { background: var(--chrome-hi); }
+.wk-home .hd-step:active { box-shadow: var(--sink); }
+
+/* the valve bar */
+.wk-home .wb-barrow { height: 24px; padding: 0 8px; border-top: 1px solid var(--border-faint); display: flex; align-items: center; }
+.wk-home .wb-barrow span { flex: 1; height: 8px; background: var(--field-ro); border: 1px solid var(--field-edge); border-radius: 1px; overflow: hidden; }
+.wk-home .wb-barrow i { display: block; height: 100%; width: 62%; background: var(--blue); transition: width 0.5s ease; }
+
+/* the trend: supply air in blue over its area, the setpoint dashed in green */
+.wk-home .wb-plot { padding: 5px 7px 4px; }
+.wk-home .hd-trend { display: block; width: 100%; height: 54px; overflow: visible; }
+.wk-home .hd-trend .g { stroke: var(--border); stroke-width: 1; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
+.wk-home .hd-trend .ar { fill: var(--blue); opacity: 0.12; }
+.wk-home .hd-trend .pv { fill: none; stroke: var(--blue); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.wk-home .hd-trend .sp { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; }
+.wk-home .wb-f .k-pv, .wk-home .wb-f .k-sp { display: inline-flex; align-items: center; gap: 5px; }
+.wk-home .wb-f .k-pv::before { content: ''; width: 14px; border-top: 2px solid var(--blue); }
+.wk-home .wb-f .k-sp::before { content: ''; width: 14px; border-top: 2px dashed var(--accent); }
+.wk-home .wb-f .k-end { margin-left: auto; }
+
+/* a value parked on its link; each scan it is refreshed and says so with one short ring */
+.wk-home .ws-chip {
+    position: absolute; z-index: 2; transform: translate(-50%, -50%); padding: 3px 5px; white-space: nowrap;
+    font: 600 10.5px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--text-bright);
+    background: var(--surface); border: 1px solid var(--wire); border-radius: var(--r);
+}
+.wk-home .ws-chip.is-tick { animation: wk-home-tick 0.7s ease-out; }
+@keyframes wk-home-tick { from { box-shadow: 0 0 0 2px var(--focus); } to { box-shadow: 0 0 0 2px transparent; } }
+
+/* a text note on the sheet, the way a programmer leaves one */
+.wk-home .ws-note {
+    position: absolute; left: 14px; top: 176px; width: 216px; margin: 0; padding: 5px 8px 6px 9px;
+    font: 400 11.5px/1.42 var(--sans); color: var(--text);
+    background: var(--bg); border-left: 3px solid var(--guide);
+}
+
+/* the strip under the sheet: what to do, and the two ways on */
+.wk-home .hd-foot {
+    display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; padding: 7px 10px;
+    background: var(--surface-2); border-top: 1px solid var(--border);
+    font: 400 12px/1.35 var(--sans); color: var(--text);
+}
+.wk-home .hd-foot p { margin: 0; flex: 1 1 260px; min-width: 0; text-wrap: balance; font: inherit; color: inherit; }
+.wk-home .hd-ways { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-left: auto; }
+.wk-home .hseam-tuner-link { font: 400 0.72rem/1 var(--sans); white-space: nowrap; }
+
+/* ══ 4. THE HERO'S STATUS LINE ══════════════════════════════════════ */
+.wk-home .console-statusline {
+    min-height: var(--pane-h); padding: 3px 10px;
+    background: var(--chrome); border-top: 1px solid var(--chrome-lo); box-shadow: inset 0 1px 0 var(--chrome-hi);
+    font: 400 0.7rem/1 var(--sans); letter-spacing: 0; text-transform: none; color: var(--chrome-dim);
+}
+.wk-home .console-statusline time { font-family: var(--mono); }
+.wk-home .console-statusline .titlebar-dots { color: var(--chrome-dim); margin: 0 0.35em; }
+
+/* ══ 5. THE TRUNK AND THE STAGE HEADINGS ════════════════════════════
+   The home canvas is a wiresheet: one trunk down the left margin, a drop
+   to every section, and an end-of-line resistor at each end. frame.css,
+   under THE TRUNK, holds what this trunk shares with a section landing's
+   bus: the element, the wire's colour, an end mark's size and turn, the
+   20 px of margin beside the tree, print. Here is the home page's own
+   drawing: the element, 16 px wide, from 22 px above <main> (in the gap
+   under the hero) to 26 px above <main>'s foot; the line down its
+   middle, 10 px left of the content; an end mark at each end of it; the
+   caption beside the lower one; and the drops, one to each stage
+   heading. */
+.wk-home .wk-trunk { left: calc(var(--page-pad) - 18px); width: 16px; top: -22px; bottom: 26px; }
+.wk-home .wk-trunk::before { content: ''; position: absolute; left: 7px; top: 16px; bottom: 16px; border-left: 2px solid var(--wire); }
+.wk-home .wk-trunk .wk-i { left: 0; }
+.wk-home .wk-trunk .wk-i:first-child { top: 0; }
+.wk-home .wk-trunk .wk-i:nth-child(2) { bottom: 0; }
+.wk-home .wk-trunk span { position: absolute; left: 20px; bottom: 2px; font: 500 10.5px/1 var(--mono); color: var(--text-dim); white-space: nowrap; }
+.wk-home .section-header { position: relative; align-items: center; margin-bottom: 12px; padding-left: 8px; }
+.wk-home .section-header::before {
+    content: ''; position: absolute; left: -10px; top: calc(50% - 1px); width: 18px; border-top: 2px solid var(--wire);
+}
+.wk-home .section-header::after {
+    content: ''; position: absolute; left: -14px; top: calc(50% - 4px); width: 8px; height: 8px; background: var(--wire); border-radius: 50%;
+}
+.wk-home h2.section-label[data-stage] {
+    font: 700 0.8rem/1 var(--sans); letter-spacing: 0.02em; text-transform: none; color: var(--chrome-text);
+    background: var(--chrome); border: 1px solid var(--chrome-lo); box-shadow: var(--raise); padding: 6px 10px 5px; border-radius: var(--r);
+}
+.wk-home h2.section-label[data-stage]::before {
+    content: "Stage " attr(data-stage); color: var(--accent-ink); margin-right: 8px; padding-right: 8px;
+    border-right: 1px solid var(--chrome-lo); font: 600 0.7rem/1 var(--mono);
+}
+.wk-home .section-header[style] { margin-top: 2.2rem !important; }
+
+/* ══ 6. THE CARD GRIDS ══════════════════════════════════════════════
+   A fixed column count, so the rows balance (the fluid default packed
+   six cards 4 + 2 and four cards 3 + 1). minmax(0, 1fr) lets a cell
+   shrink instead of overflowing. */
+.wk-home .card-grid.home-cat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wk-home .card-grid.two.browse-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 900px) {
+    .wk-home .card-grid.home-cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+    .wk-home .card-grid.home-cat-grid,
+    .wk-home .card-grid.two.browse-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ══ 6b. A TOUCH TABLET ═════════════════════════════════════════════
+   A touch screen wider than a phone (frame.css, A TOUCH TABLET): the keys
+   under the pitch, the demo's two ways on, and its setpoint row reach 44 px
+   each way, at their own type size. On the drawn sheet the setpoint block
+   is widened to hold the row and the note under it moves down, with the
+   sheet lengthened to match; the links follow their pins (hero-demo.js
+   routes them from measured boxes). Placed before part 7 so the stacked
+   sheet's rules there still win where the slot is narrow. */
+@media (hover: none) and (min-width: 620.02px) {
+    .wk-home .hero-btn { min-height: 44px; }
+    .wk-home .hseam-tuner-link { display: inline-flex; align-items: center; min-height: 44px; }
+    .wk-home .wb-set { height: 54px; }
+    .wk-home .hd-step { width: 44px; height: 44px; }
+    .wk-home input.hd-spf { height: 44px; }
+    .wk-home .wb-sp { width: 184px; }
+    .wk-home .ws-note { top: 200px; }
+    .wk-home .ws { height: 290px; }
+}
+
+/* ══ 7. NARROW WINDOWS AND DEMO CONTAINERS ════════════════════════
+   At viewport widths up to 1265px the demo sits below the copy and is
+   capped at 640px. When the hd container is 548px wide or narrower, the
+   blocks stack and the links, chips and pins disappear. */
+@media (max-width: 1265px) {
+    .wk-home .hero-split { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "copy" "demo"; }
+    .wk-home .hd { max-width: 640px; }
+}
+@container hd (max-width: 548px) {
+    .wk-home .ws { height: auto; display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+    .wk-home .ws .wb { position: static; width: auto; }
+    .wk-home .ws-links, .wk-home .ws-chip, .wk-home .wb-pin { display: none; }
+    .wk-home .ws-note { position: static; width: auto; order: 9; }
+}
+
+/* ══ 8. THE PHONE ═══════════════════════════════════════════════════
+   One column: the headline, the pitch, then the demo, with every control
+   at a finger's size. */
+@media (max-width: 620px) {
+    body.wk-home .hero { width: calc(100% - 20px); margin: 10px auto 22px; }
+    /* the Jump-to keys: ONE row that slides sideways. Without the page's script the key cut off at the right edge is
+       the cue that the row goes on. With it (.has-more, set by the script at the foot of index.html while the row
+       holds more than fits) an arrow key stands at the row's right end over a backing in the strip's own colour:
+       the row stops with a key at its left edge, the script makes the arrow key as wide as what is left over, and
+       no key is drawn cut off. A strip of the same backing at the left edge covers the tail of the key before.
+       The script also sets the row's end padding, which is how far the row can slide. */
+    .wk-home .hero-qt-wrap { position: relative; }
+    .wk-home .hero-quicktools {
+        position: relative; padding: 8px 10px; gap: 6px; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain;
+        scrollbar-width: none; scroll-padding: 0 10px;
+    }
+    .wk-home .hero-quicktools > * { flex: none; }
+    .wk-home .has-more > .hero-quicktools { scroll-snap-type: x mandatory; scroll-padding: 0 58px 0 10px; }
+    .wk-home .has-more > .hero-quicktools > * { scroll-snap-align: start; }
+    .wk-home .has-more > .hero-quicktools > .hero-qt:focus-visible { position: relative; z-index: 2; }   /* its focus ring is drawn over the left cover and the arrow key's backing */
+    .wk-home .has-more::before {
+        content: ""; position: absolute; z-index: 1; left: 0; top: 0; bottom: 1px; width: 10px;
+        background: var(--surface-2); pointer-events: none;
+    }
+    .wk-home .has-more > .hero-qt-more {
+        position: absolute; z-index: 1; top: 0; right: 0; bottom: 1px; width: 52px; min-width: 52px; max-width: 100%;
+        display: flex; padding: 8px 10px 8px 6px; margin: 0; border: 0; background: var(--surface-2); cursor: pointer;
+        font: 600 0.86rem/1 var(--sans); color: var(--chrome-text);
+    }
+    .wk-home .hero-qt-more > i {
+        flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-style: normal;
+        background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r); box-shadow: var(--raise);
+    }
+    .wk-home .hero-qt-more:hover > i { background: var(--chrome-hi); }
+    .wk-home .hero-qt-more:active > i { box-shadow: var(--sink); }
+    .wk-home .hero-qt-more:focus-visible { outline: none; }
+    .wk-home .hero-qt-more:focus-visible > i { outline: 2px solid var(--focus); outline-offset: 2px; }
+    .wk-home .hero-qt-more .wk-i { width: 14px; height: 14px; --i1: var(--chrome-text); }
+    .wk-home .hero-qt-more.is-back .wk-i { transform: scaleX(-1); order: -1; }
+    .wk-home .hero-qt-more b { display: none; font-weight: 600; }
+    .wk-home .hero-qt-more.is-wide:not(.is-back) .hero-qt-fwd, .wk-home .hero-qt-more.is-wide.is-back .hero-qt-back { display: inline; }
+    .wk-home .hero-qt, .wk-home .hero-btn { min-height: 44px; font-size: 0.86rem; padding: 0 14px; }
+    .wk-home .hero-split { padding: 14px 12px 12px; }
+    .wk-home .hero-split > h1 { font-size: 1.4rem; text-wrap: wrap; }
+    .wk-home .hd { max-width: none; }
+    /* a phone always gets the stacked sheet, however wide its slot measures (a large phone held sideways):
+       the finger-sized setpoint row below does not fit the drawn sheet */
+    .wk-home .ws { height: auto; display: flex; flex-direction: column; gap: 12px; padding: 12px; }
+    .wk-home .ws .wb { position: static; width: auto; }
+    .wk-home .ws-links, .wk-home .ws-chip, .wk-home .wb-pin { display: none; }
+    .wk-home .ws-note { position: static; width: auto; order: 9; }
+    .wk-home .hseam-tuner-link { min-height: 44px; display: inline-flex; align-items: center; font-size: 0.86rem; }
+    .wk-home .hd-step { width: 44px; height: 44px; font-size: 18px; }
+    .wk-home input.hd-spf { width: 84px; height: 44px; font-size: 16px; }
+    .wk-home .wb-set { height: 54px; gap: 6px; }
+    /* the trunk stands at the window's own left edge here, inside the 14 px margin, and the drops follow it */
+    .wk-home .wk-trunk { left: 0; }
+    .wk-home .section-header::before { left: -7px; width: 14px; }
+    .wk-home .section-header::after { left: -11px; }
+}
+
+/* ══ 9. REDUCED MOTION ══════════════════════════════════════════════
+   (Nothing here for print: the trunk is kept off paper by frame.css,
+   on every page that has one.) */
+@media (prefers-reduced-motion: reduce) {
+    .wk-home .wb-barrow i { transition: none; }
+    .wk-home .ws-chip.is-tick { animation: none; }
+}

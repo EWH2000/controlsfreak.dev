@@ -1,0 +1,193 @@
+/* THE FRAME (v4): section landings and topic hubs. Loaded after frame.css, on those pages only.
+   Every selector starts with .wk-landing or .wk-hub. The home lane owns this sheet.
+
+   A landing or a hub speaks the home page's vocabulary without its demo:
+     1. the head pane: the page's name and its pitch on one surface, the way the home hero holds its headline
+     2. the filter row: that pane's tool strip. Raised keys; the one that is ON is pressed in, in selection blue
+     3. a hub's groups: a raised plate per group, a note under it, the lesson path as a numbered run
+     4. the Practice landing's two sections
+     5. the phone
+     6. a landing's bus (a daisy chain through its cards in the home page's wire, on a landing whose front
+        matter turns it on; scripts/frame-bus.js draws it)
+   The cards arrive as logic blocks from frame.css. Colours are tokens.
+
+   The head pane is drawn from the pages' own siblings (div.section-header, p.landing-intro, p.chip-row-preamble,
+   div.filter-chips), which follow one another with nothing between: each takes the pane's side edges and the
+   same drop shadow, and each later one covers the shadow under the one before it. */
+
+/* ══ 1. THE HEAD PANE ═══════════════════════════════════════════════ */
+.wk-landing main > .section-header, .wk-hub main > .section-header {
+    margin: 0; padding: 16px 20px 0;
+    background: var(--surface); border: 1px solid var(--border); border-bottom: 0;
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.16);
+}
+.wk-landing h1.section-label, .wk-hub h1.section-label {
+    font: 700 1.5rem/1.16 var(--sans); letter-spacing: -0.012em; text-transform: none; white-space: normal; color: var(--text-bright);
+}
+/* the pitch: reading text, held to a reading measure inside the full-width pane */
+.wk-landing p.landing-intro, .wk-hub p.landing-intro {
+    margin: 0; padding: 10px max(20px, calc(100% - 20px - 56rem)) 16px 20px;
+    font: 400 0.95rem/1.55 var(--sans); color: var(--text);
+    background: var(--surface); border: 1px solid var(--border); border-top: 0;
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.16);
+}
+/* a second paragraph joins the first: it covers the line under it */
+.wk-landing p.landing-intro + p.landing-intro, .wk-hub p.landing-intro + p.landing-intro { margin-top: -1px; padding-top: 0; }
+.wk-landing p.landing-intro a, .wk-hub p.landing-intro a, .wk-hub p.hub-group-intro a, .wk-landing p.practice-section-intro a {
+    color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px;
+}
+.wk-landing p.landing-intro a:visited, .wk-hub p.landing-intro a:visited, .wk-hub p.hub-group-intro a:visited,
+.wk-landing p.practice-section-intro a:visited { color: var(--link-visited); }
+.wk-landing p.landing-intro a:hover, .wk-hub p.landing-intro a:hover, .wk-hub p.hub-group-intro a:hover,
+.wk-landing p.practice-section-intro a:hover { text-decoration-thickness: 2px; }
+/* what follows the pane keeps its distance */
+.wk-landing p.landing-intro + .card-grid, .wk-hub p.landing-intro + .card-grid { margin-top: 18px; }
+
+/* ══ 2. THE FILTER ROW ══════════════════════════════════════════════
+   The pane's tool strip, under the pitch and right above the cards it
+   filters: an optional line that says what the keys do, then the keys. */
+.wk-landing p.chip-row-preamble {
+    margin: 0; padding: 8px 12px 0; font: 400 12px/1 var(--sans); color: var(--text-dim);
+    background: var(--surface-2); border: 1px solid var(--border); border-top: 0; border-bottom: 0;
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.16);
+}
+.wk-landing .filter-chips {
+    align-items: center; gap: 5px; margin: 0 0 18px; padding: 6px 10px;
+    background: var(--surface-2); border: 1px solid var(--border); border-top: 0;
+    box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.16);
+}
+.wk-landing .filter-chip {
+    align-items: center; gap: 6px; padding: 5px 10px;
+    font: 600 0.72rem/1 var(--sans); letter-spacing: 0; text-transform: none;
+    color: var(--chrome-text); background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r);
+    box-shadow: var(--raise); transition: none;
+}
+.wk-landing .filter-chip:hover { background: var(--chrome-hi); color: var(--chrome-text); border-color: var(--chrome-lo); }
+.wk-landing .filter-chip:active { box-shadow: var(--sink); }
+.wk-landing .filter-chip-count { font: 500 0.68rem/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--chrome-dim); }
+/* the key that is ON: pressed in, the frame's selection colours (the same mark frame.css gives a .copy-btn.active) */
+.wk-landing .filter-chip.active, .wk-landing .filter-chip.active:hover {
+    background: var(--sel-bg); color: var(--sel-text); border-color: var(--sel-edge); box-shadow: var(--sink);
+}
+.wk-landing .filter-chip.active .filter-chip-count { color: var(--sel-text); }
+
+/* ══ 3. A HUB'S GROUPS ══════════════════════════════════════════════ */
+/* a group's name: a raised plate, the home page's stage heading without the stage number */
+.wk-hub h2.hub-group {
+    width: fit-content; max-width: 100%; margin: 2.2rem 0 12px; padding: 6px 10px 5px;
+    font: 700 0.8rem/1.2 var(--sans); letter-spacing: 0.02em; text-transform: none; color: var(--chrome-text);
+    background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r); box-shadow: var(--raise);
+}
+.wk-hub p.landing-intro + h2.hub-group { margin-top: 1.5rem; }
+/* what a group is for: a text note on the sheet, the way a programmer leaves one */
+.wk-hub p.hub-group-intro {
+    max-width: 56rem; margin: 0 0 14px; padding: 6px 10px 7px 11px;
+    font: 400 0.9rem/1.5 var(--sans); color: var(--text);
+    background: var(--bg); border-left: 3px solid var(--guide);
+}
+/* the lessons in order: a numbered run, each step a link, a wire-coloured arrow between two.
+   The run is one line of text that may break only after an arrow (the space each arrow carries in
+   its ::after is the one place a line can end), so a step's number never parts from its name. */
+.wk-hub p.hub-path {
+    margin: 0 0 14px; padding: 5px 10px; white-space: nowrap;
+    font: 600 0.82rem/1.9 var(--sans);
+    background: var(--surface); border: 1px solid var(--border); box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.16);
+}
+.wk-hub .hub-path .hub-step {
+    min-width: 18px; height: 18px; margin-right: 3px; padding: 0 4px; display: inline-flex; align-items: center; justify-content: center;
+    vertical-align: middle; font: 700 11px/1 var(--mono); color: var(--block-head-text); background: var(--block-head);
+    border: 1px solid var(--border); border-radius: var(--r);
+}
+.wk-hub .hub-path a { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.wk-hub .hub-path a:visited { color: var(--link-visited); }
+.wk-hub .hub-path a:hover { color: var(--link); text-decoration-thickness: 2px; }
+.wk-hub .hub-path .hub-arrow { white-space: normal; margin: 0 2px 0 4px; font-weight: 700; color: var(--wire); }
+.wk-hub .hub-path .hub-arrow::after { content: " "; }
+/* a sub-group inside the tools: a quieter heading on a wire-coloured rule */
+.wk-hub h3.hub-sub {
+    width: fit-content; max-width: 100%; margin: 1.4rem 0 10px; padding: 3px 8px 3px 9px;
+    font: 700 0.86rem/1.3 var(--sans); letter-spacing: 0; text-transform: none; color: var(--text-bright);
+    background: var(--bg); border-left: 3px solid var(--wire);
+}
+
+/* ══ 4. THE PRACTICE LANDING'S TWO SECTIONS ═════════════════════════
+   Two headed card grids (content quizzes, field drills). A topic key
+   collapses both into one filtered view: the page's script puts
+   .filtered on each section, and its heading and note step aside. */
+.wk-landing .practice-section { margin-bottom: 1rem; }
+.wk-landing h2.practice-section-heading {
+    display: flex; align-items: center; flex-wrap: wrap; row-gap: 4px;
+    width: fit-content; max-width: 100%; margin: 0 0 12px; padding: 6px 10px 5px;
+    font: 700 0.8rem/1.2 var(--sans); letter-spacing: 0.02em; text-transform: none; color: var(--chrome-text);
+    background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r); box-shadow: var(--raise);
+}
+.wk-landing .practice-section + .practice-section h2.practice-section-heading { margin-top: 2.2rem; }
+.wk-landing .practice-section-heading .practice-section-tag {
+    margin-left: 8px; padding-left: 8px; border-left: 1px solid var(--chrome-lo);
+    font: 500 0.7rem/1.2 var(--mono); letter-spacing: 0; color: var(--chrome-dim);
+}
+.wk-landing p.practice-section-intro {
+    max-width: 56rem; margin: 0 0 14px; padding: 6px 10px 7px 11px;
+    font: 400 0.9rem/1.5 var(--sans); color: var(--text);
+    background: var(--bg); border-left: 3px solid var(--guide);
+}
+.wk-landing .practice-section.filtered .practice-section-heading,
+.wk-landing .practice-section.filtered .practice-section-intro { display: none; }
+.wk-landing .practice-section.filtered { margin-bottom: 0; }
+/* The best-score mark the page's script adds to a quiz card's foot (from cf_quiz_*_best): green, and on
+   a green wash in bright text when the best is a perfect run. The foot is the logic block's yellow plate,
+   so the green is the one made for small text. */
+.wk-landing .quiz-best-pill { color: var(--accent-ink); }
+.wk-landing .quiz-best-pill.perfect { background: var(--accent-dim); color: var(--text-bright); }
+
+/* ══ 5. THE PHONE ═══════════════════════════════════════════════════
+   The filter keys wrap (the one that is ON stays in sight) and every
+   key and every step of a lesson path is a finger's size. */
+@media (max-width: 620px) {
+    .wk-landing main > .section-header, .wk-hub main > .section-header { padding: 14px 12px 0; }
+    .wk-landing h1.section-label, .wk-hub h1.section-label { font-size: 1.4rem; }
+    .wk-landing p.landing-intro, .wk-hub p.landing-intro { padding: 8px 12px 14px; }
+    .wk-landing p.landing-intro + p.landing-intro, .wk-hub p.landing-intro + p.landing-intro { padding-top: 0; }
+    .wk-landing p.chip-row-preamble { padding: 10px 10px 0; font-size: 13px; }
+    .wk-landing .filter-chips { padding: 8px 10px; gap: 6px; }
+    .wk-landing .filter-chip { min-height: 44px; padding: 0 14px; font-size: 0.86rem; }
+    .wk-landing .filter-chip-count { font-size: 0.78rem; }
+    .wk-hub p.hub-path { padding: 0 10px; font-size: 0.9rem; }
+    .wk-hub .hub-path a { display: inline-flex; align-items: center; min-height: 44px; vertical-align: middle; }
+}
+
+/* ══ 6. THE BUS ═════════════════════════════════════════════════════
+   A landing whose front matter says `trunk: true` is drawn as a
+   wiresheet with one bus on it: a daisy chain that passes every card on
+   show once, in one side and out the other, and ends in an end-of-line
+   resistor at each end. scripts/frame-bus.js draws it and says how it is
+   routed; _includes/frame-trunk.njk writes the element it draws into;
+   frame.css, under THE TRUNK, holds what the element shares with the
+   home page's trunk (the wire's colour, an end mark's size and turn, the
+   margin the wire stands in, print). Every rule below names .wk-trunk
+   or a class the script adds inside it, so none of it reaches a landing
+   without the key.
+
+   THE LAYER. The element covers <main>'s whole box and is drawn UNDER
+   what <main> holds (<main> is a stacking context: styles.css), so the
+   wire can never be painted over a card, and a card's shadow, its hover
+   outline and its focus ring are painted over the wire. It clips what
+   it holds, so nothing drawn can widen the page. It is out of the flow:
+   no box in the page moves because the bus is there.
+
+   WITHOUT THE SCRIPT the element holds only the two end marks, which
+   stay hidden until the script has placed them and drawn the wire
+   between them (it adds `is-drawn`, and takes it off again when no card
+   is on show). A reader with scripts off gets the landing with no bus,
+   never two marks with nothing between them.
+
+   THE WIRE keeps the home page's drawing: the same colour token, 2 px
+   wide, square at its turns. A terminal, where the wire meets a card,
+   is half of the home page's 8 px junction dot, flat against the card's
+   edge. */
+.wk-landing .wk-trunk { inset: 0; overflow: hidden; z-index: -1; }
+.wk-landing .wk-trunk > .wk-i { display: none; }
+.wk-landing .wk-trunk.is-drawn > .wk-i { display: block; }
+.wk-landing .wk-bus { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.wk-landing .wk-bus-line { fill: none; stroke: var(--wire); stroke-width: 2px; }
+.wk-landing .wk-bus-term { fill: var(--wire); }

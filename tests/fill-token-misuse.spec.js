@@ -349,14 +349,20 @@ test('no rendered element paints TEXT with a -fill token', async ({ browser }) =
                     // a `void probe.offsetWidth` nudge did NOT fix it, a fresh
                     // element did. The per-token floor below is what keeps this
                     // from regressing silently.
-                    const resolve = (name) => {
+                    // Append the fresh probes together so all colour reads share
+                    // one style recalculation. Remove them before scanning paint.
+                    const elements = new Map();
+                    for (const name of [...tokens.keys(), ...others]) {
                         const probe = document.createElement('span');
                         probe.style.color = `var(${name})`;
-                        document.body.appendChild(probe);
-                        const out = getComputedStyle(probe).color;
-                        probe.remove();
-                        return out;
-                    };
+                        elements.set(name, probe);
+                    }
+                    document.body.append(...elements.values());
+                    const colours = new Map();
+                    for (const [name, probe] of elements) {
+                        colours.set(name, getComputedStyle(probe).color);
+                    }
+                    for (const probe of elements.values()) probe.remove();
 
                     // `allValues` is every -fill colour, full stop — the set
                     // the "these tokens do paint geometry here" floor is
@@ -369,7 +375,7 @@ test('no rendered element paints TEXT with a -fill token', async ({ browser }) =
                     const values = new Set();
                     const probes = [];
                     for (const [name, declared] of tokens) {
-                        const resolved = resolve(name);
+                        const resolved = colours.get(name);
                         allValues.add(resolved);
                         values.add(resolved);
                         probes.push({ name, declared, resolved });
@@ -407,7 +413,7 @@ test('no rendered element paints TEXT with a -fill token', async ({ browser }) =
                     // asserts it.
                     const shared = new Set();
                     for (const name of others) {
-                        const v = resolve(name);
+                        const v = colours.get(name);
                         if (values.has(v)) { values.delete(v); shared.add(name + ' → ' + v); }
                     }
 
@@ -519,4 +525,17 @@ test('the sink classifier catches every known misuse shape', () => {
     const orphan = classify('const c = [`var(--amber-fill)`].join();', 'fixture');
     expect(orphan.references).toBe(1);
     expect(orphan.uses.length, 'an unplaceable reference stays unclassified').toBe(0);
+});
+
+test('printing the dark frame uses the light inset shadows', async ({ page }) => {
+    await page.goto('/');
+    const shadows = theme => page.evaluate(theme => {
+        const root = document.documentElement;
+        root.dataset.theme = theme;
+        const style = getComputedStyle(root);
+        return ['--sink', '--sink-soft'].map(token => style.getPropertyValue(token).trim());
+    }, theme);
+    const light = await shadows('light');
+    await page.emulateMedia({ media: 'print' });
+    expect(await shadows('dark')).toEqual(light);
 });

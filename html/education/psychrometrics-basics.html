@@ -54,7 +54,9 @@ keywords: wb wbt db rh dew point grains enthalpy wet bulb humidity
             margin-bottom: 0.25rem;
         }
         .pool-w-status[data-state="watch"] .lbl { color: var(--heat); }
-        .pool-w-status[data-state="bad"]   .lbl { color: var(--red);  }
+        /* --red-text, not --red: the label is small type on the panel's
+           --bg, and in the light theme --red reads under the text floor there. */
+        .pool-w-status[data-state="bad"]   .lbl { color: var(--red-text); }
         .pool-w-status .sub {
             font-family: var(--mono);
             font-size: 0.78rem;
@@ -217,14 +219,14 @@ keywords: wb wbt db rh dew point grains enthalpy wet bulb humidity
         </div>
     </div>
 
-    <!-- ── Pool-space condensation widget — capstone in its own card ────── -->
-    <div class="section-header" style="margin-top:2.5rem;">
-        <h2 class="section-label">Does This Air Sweat the Windows?</h2>
-        <div class="section-line"></div>
-    </div>
-
+    <!-- ── Pool-space condensation widget — capstone in its own card ──────
+         Its heading is a part of the lesson like the four above it: an
+         h2.subhead that opens this card's .tool-body, so the frame counts it,
+         numbers its strip and lists it in the lesson's outline. -->
     <div class="tool-card">
         <div class="tool-body">
+            <h2 class="subhead" id="does-this-air-sweat-the-windows">Does This Air Sweat the Windows?</h2>
+
             <p class="page-intro">
                 “I have been fighting to understand this better myself for a while now. I programmed a pool unit on a job and the engineer speced it with very tight tolerance for efficiency, and I’ve had to fight to keep zone humidity down.”
             </p>

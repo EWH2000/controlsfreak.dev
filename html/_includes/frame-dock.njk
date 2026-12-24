@@ -1,0 +1,82 @@
+{# THE FRAME: a lesson's own pane. How long the lesson is, how far down it you
+   are, its parts as an outline, and the two places to go from it: its quiz
+   and the next lesson. Included by frame-tree.njk on a lesson and on no
+   other kind of page; the layout marks such a page html[data-has-dock].
+
+   Where it sits: under the tree in the left column; on a window wide enough
+   to leave the page column alone it docks on the right instead
+   (html[data-dockside="right"], set before paint by head.njk and kept in
+   step by scripts/frame-lesson.js). Docked on the right it also lists the
+   page's related links. On a phone it is not drawn; the status strip's live
+   line says where you are instead.
+
+   Three things here come from the lesson's BODY, which a template cannot
+   read, so each is a placeholder comment that the `frameFacts` transform
+   (eleventy/frame-facts.js) replaces after the page has rendered. The build
+   fails if one is missing:
+     cf-frame:minutes   "about N min"
+     cf-frame:outline   the outline's rows: li.nt-leaf > a.nt-row[href="#id"]
+                        [data-part="n"] > span.wk-ol-n + span.nt-lbl for a
+                        part; a.nt-row.wk-ol-sub > span.wk-ol-n.wk-ol-fig +
+                        span.nt-lbl for a figure inside it
+     cf-frame:related   div.wk-sash#wk-sash-dock, then div.wk-dock-rel, the
+                        related links (nothing when the page has none)
+   The quiz and the next lesson come from frontmatter and are written here:
+   `pairedQuiz` (a lesson without one gets no quiz row) and the lesson's
+   entry in _data/educationSequence.js, the same source the pager at the foot
+   of the page reads.
+
+   Run-time state (scripts/frame-lesson.js): the reading bar and its
+   percentage, .is-here / .is-done and aria-current="location" on the part
+   rows, and the pane's own fold (html[data-dock="shut"], kept for the tab
+   in sessionStorage as cf_lesson_pane).
+
+   The dividers. Where two panes share a column, a div.wk-sash lies on the
+   line between them, and the line can be dragged or moved by keyboard
+   (lessons.css, THE DIVIDERS; scripts/frame-lesson.js wires it):
+     #wk-sash-side   written here, before the pane: the line between the
+                     tree above and this pane below, in the left column
+     #wk-sash-dock   written by the `frameFacts` transform with the
+                     Related block, before it: the line between the
+                     outline above and the Related pane below, docked on
+                     the right (a page with no related links has neither
+                     that pane nor this divider)
+   Each is a separator (role, orientation, a name for its two panes,
+   aria-controls the pane above it). It is written [hidden], with its
+   aria-value* attributes as placeholders: frame-lesson.js takes [hidden]
+   off it once it is wired and writes the real values (the upper pane's
+   share of the two, in whole per cent) whenever it is drawn, so a page
+   without that script has no divider that does nothing. #}
+{% set dockSeq = educationSequence[page.url] %}
+<div class="wk-sash" id="wk-sash-side" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Nav and This lesson panes: resize" aria-controls="wk-tree" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden></div>
+<aside class="wk-dock" id="wk-dock" aria-label="This lesson pane">
+    <div class="wk-pane-head">
+        <button type="button" class="wk-pane-fold" id="wk-dock-fold" aria-expanded="true" aria-controls="wk-dock-body" aria-label="This lesson pane: fold or unfold">{{ "arrow" | frameIcon | safe }}</button>
+        {{ frameIcons.page.education | frameIcon("wk-g") | safe }}
+        <b>This lesson</b>
+        <span class="wk-pane-meta"><!--cf-frame:minutes--></span>
+    </div>
+    <div class="wk-dock-body" id="wk-dock-body">
+        <div class="wk-read" aria-hidden="true"><span class="wk-read-bar"><i id="wk-read-fill"></i></span><span class="wk-read-pct" id="wk-read-pct">0 %</span></div>
+        <nav class="nt wk-outline" id="wk-outline" aria-label="On this page"><ul class="nt-root"><!--cf-frame:outline--></ul></nav>
+{% if pairedQuiz or (dockSeq and dockSeq.next) %}
+        <div class="wk-dock-links">
+{% if pairedQuiz %}
+{% for q in collections.navPractice %}
+{% if q.data.canonical == pairedQuiz %}
+            <a class="wk-dock-link" href="{{ q.data.canonical | canonicalPath }}" id="wk-dock-quiz">{{ frameIcons.page.practice | frameIcon("wk-g") | safe }}<span><i>Test yourself</i><b>{{ q.data.navLabel or (q.data.title | cleanTitle) }}</b></span></a>
+{% endif %}
+{% endfor %}
+{% endif %}
+{% if dockSeq and dockSeq.next %}
+{% for p in collections.navEducation %}
+{% if p.url == dockSeq.next %}
+            <a class="wk-dock-link" href="{{ p.url }}" id="wk-dock-next">{{ "glyph:next" | frameIcon("wk-g") | safe }}<span><i>Next lesson</i><b>{{ p.data.navLabel or (p.data.title | cleanTitle) }}</b></span></a>
+{% endif %}
+{% endfor %}
+{% endif %}
+        </div>
+{% endif %}
+        <!--cf-frame:related-->
+    </div>
+</aside>

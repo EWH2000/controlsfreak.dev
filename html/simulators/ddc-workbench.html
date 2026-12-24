@@ -88,31 +88,12 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
            is sibling HTML rather than in-SVG because HTML is real text
            (selectable, zoomable, reflowing, native to a screen reader).
 
-           ⚠ RENDER SCALE — MEASURED ON THE BUILT PAGE (2026-08-03,
-           re-verified 2026-08-12), NOT DERIVED — and NOT carried from the
-           mockup. The mockup's .ahu-graphic sits straight inside a
-           .tool-body and really does render 780px at every width; THIS
-           page's graphic sits inside .ahu-screen, inside the
-           minmax(0, 1fr) column of .ahu-console — a different chain with
-           a rail in it, so the mockup's numbers do not transfer
-           (re-measure on the page that inherits — the #242 lesson,
-           codebase-issues #267). In the TWO-COLUMN state (1180 and up)
-           the 840-unit viewBox renders at 748px at every width to 1920:
-           the governor there is the GRID COLUMN — the card's content box
-           caps near 750 once the 240px rail and the 1rem gap come off —
-           not the 780px max-width. That is 0.8905 CSS px per unit: the
-           8px row label lands at 7.12, the 9px callout title at 8.01,
-           the 11px well value at 9.80. The 780px max-width binds only in
-           the STACKED state (900–1179; 684 at an 800 viewport, 291 at
-           375).
-
-           ⚠ THE BREAKPOINT IS 1179px, AND NOTE WHICH SIDE OF IT THE
-           DRAWING IS BIGGER ON: the full 780 is reached ONLY below it,
-           in the stacked state — the two-column state above it is the
-           squeezed one, at every width. What the breakpoint does is
-           abandon two-column before the rail's squeeze gets worse.
-           Do not widen the viewBox, do not widen the rail, and do not
-           lower this breakpoint.
+           Measure the drawing on this page. Unlike the mockup it sits
+           inside .ahu-screen in the flexible column of .ahu-console.
+           Both that column and the frame's height-based cap can limit
+           the drawing. With the tree folded the rule below stacks the
+           rail under the screen. With the tree open, sims.css section 2
+           keeps that layout longer so the rail cannot crowd the drawing.
 
            ⚠ .ahu-screen CARRIES NO HORIZONTAL PADDING, AND THAT IS
            LOAD-BEARING. A 0.75rem pad plus the two borders eats 26px, which
@@ -880,7 +861,11 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
            360–607 and 754 up in fullscreen. The bands differ between the two
            states, so no width query names them — only a narrow strip is ever
            clean. The FCU page carries the same declaration for the same
-           reason; this block is the derivation. */
+           reason; this block is the derivation.
+           In the v4 frame, sims.css section 2 sets the button's margin and
+           this grid's padding-right to 0 on both workbench pages, so this
+           rule never applies there; the 44px touch floor is held by the
+           (hover: none) min-height below. */
         .ahu-points {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
@@ -973,26 +958,11 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
            the cell leaves the grid flow and keeps announcing. It is also
            what keeps #ahu-desc's closing sentence true at every width.
 
-           ⚠ THE CUTOFF IS A MEASURED 896 ROUNDED UP, NOT A COPIED
-           BREAKPOINT. The mirror's job begins where the drawing stops
-           rendering at the scale its legibility was measured at. MEASURED
-           on the built page: this drawing holds its full 780px down to a
-           896px viewport and shrinks monotonically below it (764 at 880,
-           684 at 800, 536 at 620 — where an 8px SVG label lands at 5.1 CSS
-           px). The FCU's holds its own 660px cap down to 774px, so the AHU
-           is the binding case and one shared number has to clear 896. 900
-           is the next round one and is already a break this site uses
-           (.tool-body-2col collapses there; both cockpits' fullscreen grids
-           stack at max-width: 900px). That leaves only 4px of margin, so
-           tests/ddc-workbench-ahu-page.spec.js pins the RATIONALE and not
-           just the constant: at exactly 900 the drawing must still measure
-           780. A padding retune that pushes the 896 line past 900 reddens
-           that row instead of quietly shipping a squeezed drawing with no
-           mirror under it.
-
-           ⚠ NOT the hamburger's 620. Between 620 and 896 the drawing is
-           squeezed to as little as 536px, so a cutoff there would leave a
-           wide band with a shrunken drawing and nothing under it. */
+           The rule below sets the cutoff with the tree folded. In normal
+           screen view with the tree open, sims.css section 2 keeps the
+           plain cells in flow until the drawing has room. The unit spec
+           checks its width both here and when the parameter rail moves
+           beside it. Fullscreen and print use the rule below directly. */
         @media (min-width: 900px) {
             .ahu-point:not(.ahu-point-btn) {
                 position: absolute;
@@ -1064,34 +1034,54 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
            documents — only the row layout, the state word and the button are
            page-local, because only this page draws them.
 
-           ⚠ LITERAL COLOURS, AND ONLY IN HERE. The rest of this file takes
-           colour from bare custom properties; the equipment register cannot,
-           because it is CONSTANT ACROSS THEMES by design (styles.css:
-           "a device is a device in either theme") and every software token
-           flips in light. So the two inks below are literals, matching the
-           register's own .device-tb / .key colours, and their contrast is
-           hand-measured — the contrast sweep skips .device subtrees by
-           documented exclusion, so these numbers ARE the guard:
-               #cfc8ad on --dev-face #16140f  =  10.97:1
-               #f07a6d on --dev-face #16140f  =   6.76:1
-               #e0a94a on --dev-face #16140f  =   8.71:1
-           (#f07a6d is --red-text's DARK value and #e0a94a is --amber's,
-           frozen as literals here because the face they land on never
-           changes with the theme.)
+           ⚠ THE FACE FOLLOWS THE THEME, AND SO DOES EVERYTHING ON IT.
+           The equipment register is dark in the dark theme and a light,
+           warm face in the light theme and on paper (the --dev-* tokens in
+           styles.css). So nothing below is a bare literal that assumes a
+           dark face: the words, the Reset key and the result line take the
+           register's own ink and key tokens. Two colours have no shared
+           token, the state word's tripped red and its jumpered amber, and
+           one surface has none, the jumper's recess; each is a custom
+           property on .ahu-lls with a dark value and a light one. The
+           contrast sweep skips .device subtrees by documented exclusion,
+           so the pairs are computed by hand from the token values, against
+           the flat face:
+               dark   #cfc8ad on #16140f = 10.97:1   light  #1d1c17 on #d8d1bb = 11.18:1
+               dark   #f07a6d on #16140f =  6.76:1   light  #8f1d12 on #d8d1bb =  5.85:1
+               dark   #e0a94a on #16140f =  8.71:1   light  #6a4d0b on #d8d1bb =  5.13:1
+           A shade that moves in styles.css moves these with it: work them
+           out again.
 
-           ⚠ THE LEDs ARE THE ONE EXCEPTION, AND IT IS INHERITED RATHER
-           THAN CHOSEN. .led--alarm rides var(--red) and .led--warn rides
-           var(--amber), so both flip with the theme on a face that does
-           not — shared styles.css vocabulary, and this page is not the
-           place to fork it. They are DRAWN GEOMETRY, so the floor that
-           applies is WCAG 1.4.11's 3:1 for non-text, not 1.4.3's 4.5:1,
-           and both clear it in both themes against the constant face:
-               alarm  #e85d4f dark 5.35:1  /  #c4382f light 3.47:1
-               warn   #e0a94a dark 8.71:1  /  #83641f light 3.34:1
+           ⚠ THE LAMPS KEEP ONE COLOUR IN BOTH THEMES (--led-alarm,
+           --led-warn). They are DRAWN GEOMETRY, so the floor that applies
+           is WCAG 1.4.11's 3:1 for non-text, not 1.4.3's 4.5:1. On the
+           dark face a lamp is seen against the face; on the light face
+           each lamp sits in a dark socket ring (--dev-socket) and is seen
+           against that:
+               alarm  #e85d4f  5.35:1 on the dark face  /  5.22:1 in its socket
+               warn   #e0a94a  8.71:1 on the dark face  /  8.49:1 in its socket
            Each LED is aria-hidden with its state in text beside it, so
            the word is what actually carries the state either way.
            ══════════════════════════════════════════════════════════════ */
-        .ahu-lls { margin: 0 0 1rem; max-width: 26rem; }
+        .ahu-lls {
+            margin: 0 0 1rem;
+            max-width: 26rem;
+            --lls-trip: #f07a6d;
+            --lls-jumpered: #e0a94a;
+            --lls-recess: #100e0a;
+        }
+        :root[data-theme="light"] .ahu-lls {
+            --lls-trip: var(--dev-alarm-ink);
+            --lls-jumpered: #6a4d0b;
+            --lls-recess: var(--dev-key-pressed);
+        }
+        @media print {
+            .ahu-lls {
+                --lls-trip: var(--dev-alarm-ink);
+                --lls-jumpered: #6a4d0b;
+                --lls-recess: var(--dev-key-pressed);
+            }
+        }
         .ahu-lls-row {
             display: flex;
             align-items: center;
@@ -1106,15 +1096,15 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
             font-size: 0.78rem;
             font-weight: 700;
             letter-spacing: 0.14em;
-            color: #cfc8ad;
+            color: var(--dev-ink);
         }
         /* ⚠ EACH STATE COLOUR IS SCOPED TO ITS OWN ROW'S WORD. The two
            rows report DIFFERENT things — the element's latch and the
            wiring around it — so an unscoped `.ahu-lls.is-tripped
            .ahu-lls-word` would paint "NO JUMPER" red the moment the stat
            tripped and claim a fault the wiring does not have. */
-        .ahu-lls.is-tripped .ahu-lls-word-stat { color: #f07a6d; }
-        .ahu-lls.is-defeated .ahu-lls-word-jumper { color: #e0a94a; }
+        .ahu-lls.is-tripped .ahu-lls-word-stat { color: var(--lls-trip); }
+        .ahu-lls.is-defeated .ahu-lls-word-jumper { color: var(--lls-jumpered); }
         /* An embossed keycap, the register's own button idiom (.key in
            styles.css). Page-local rather than the shared class because
            .key is grid-sized for a 4-column keypad and carries neither a
@@ -1128,15 +1118,15 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
             font-weight: 600;
             letter-spacing: 0.14em;
             text-transform: uppercase;
-            color: #cfc8ad;
+            color: var(--dev-key-ink);
             padding: 0.45rem 1.4rem;
-            border: 1px solid #000;
+            border: 1px solid var(--dev-key-edge);
             border-radius: var(--rail);
-            background: linear-gradient(180deg, #2a281e, #1b1913);
+            background: linear-gradient(180deg, var(--dev-key-top), var(--dev-key-bottom));
             box-shadow: inset 0 1px 0 var(--dev-hi);
             cursor: pointer;
         }
-        .ahu-lls-btn:active { background: #17150f; box-shadow: inset 0 1px 3px #000; }
+        .ahu-lls-btn:active { background: var(--dev-key-pressed); box-shadow: inset 0 1px 3px var(--dev-key-press-shade); }
         /* ── THE JUMPER — a clip lead across the terminal screws ────────
            Toggle SEMANTICS (a real <button> carrying aria-pressed), wire
            APPEARANCE. Deliberately NOT a second keycap: Reset is embossed
@@ -1159,12 +1149,12 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
             font-weight: 600;
             letter-spacing: 0.14em;
             text-transform: uppercase;
-            color: #cfc8ad;
+            color: var(--dev-key-ink);
             padding: 0.3rem 0.9rem 0.3rem 0.6rem;
-            border: 1px solid #000;
+            border: 1px solid var(--dev-key-edge);
             border-radius: var(--rail);
-            background: #100e0a;
-            box-shadow: inset 0 1px 3px #000, 0 1px 0 var(--dev-hi);
+            background: var(--lls-recess);
+            box-shadow: inset 0 1px 3px var(--dev-key-press-shade), 0 1px 0 var(--dev-hi);
             cursor: pointer;
         }
         /* The two terminal screws, one clip-lead span apart. The 22px gap
@@ -1177,6 +1167,15 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
             align-items: center;
             gap: 22px;
             height: 16px;
+        }
+        /* On the light face the recess is a grey the amber lead would be
+           lost on, so the two screws sit on a dark terminal block there
+           and the lead keeps its colour. Drawn as a shadow so the strip
+           keeps its size. The dark face needs none: its recess is already
+           dark. */
+        :root[data-theme="light"] .ahu-lls-terms { background: #1d1c17; box-shadow: 0 0 0 3px #1d1c17; }
+        @media print {
+            .ahu-lls-terms { background: #1d1c17; box-shadow: 0 0 0 3px #1d1c17; }
         }
         .ahu-lls-screw {
             position: relative;
@@ -1223,7 +1222,7 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
             font-family: var(--mono);
             font-size: 0.68rem;
             line-height: 1.5;
-            color: #cfc8ad;
+            color: var(--dev-ink);
         }
         p.ahu-lls-msg:not(:empty) { margin-top: 0.6rem; }
 
@@ -2680,9 +2679,11 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
             </div>
 
             <!-- ══ THE POINT MIRROR ═════════════════════════════════════════════
-                 SVG text does not reflow, so below the legibility cutoff — 900px,
-                 measured, see THE MIRROR DIET in the head — the drawing's values
-                 shrink past reading. The rule is simple and total: EVERY VALUE THAT
+                 SVG text does not reflow, so below the legibility cutoff — a
+                 900px window with the site tree folded, 1038px with it open;
+                 measured, see THE MIRROR DIET in the head and section 2 of
+                 assets/frame/sims.css — the drawing's values shrink past
+                 reading. The rule is simple and total: EVERY VALUE THAT
                  EXISTS ONLY IN THE SVG HAS AN HTML TWIN HERE — one entry per
                  callout row plus the two zone wells, in air-path order. The rail's
                  rows are already HTML and are deliberately NOT mirrored.
@@ -2695,7 +2696,7 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
                  devices with no glyph to light.
 
                  ⚠ AND THAT SPLIT IS ALSO THE DIET'S SEAM (owner ruling
-                 2026-08-03). Above 900px the eleven plain cells go visually
+                 2026-08-03). Above that cutoff the eleven plain cells go visually
                  hidden — still in the DOM, still painted by renderUnit, still
                  announced — while the five buttons stay at every width. The
                  selector is :not(.ahu-point-btn), so a cell promoted to a button

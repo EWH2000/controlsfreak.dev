@@ -20,6 +20,7 @@ faqs:
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
 {% from "faq.njk" import faqBlock %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block head %}
     <style>
@@ -27,26 +28,35 @@ faqs:
            .ref-table-dense, .tabs, and .status-pill rules carry the layout;
            only the PDU-mode chip row, the value column, and the empty-state
            row sit here. */
+        /* The PDU-mode switch: the frame's raised keys, joined; the key in
+           force stays pressed on the selection fill (the Units / Theme
+           switches' idiom). Inset to the preamble's edge. */
         .bec-modes {
             display: flex;
             flex-wrap: wrap;
-            gap: 0.4rem;
-            margin-bottom: 1rem;
+            margin: 0 14px 12px;
         }
         .bec-mode {
-            font-family: var(--mono);
-            font-size: 0.82rem;
-            padding: 0.4rem 0.8rem;
-            background: var(--surface-2);
-            border: 1px solid var(--border);
-            color: var(--text-dim);
+            font: 600 0.8rem/1 var(--sans);
+            padding: 7px 12px;
+            background: var(--chrome);
+            border: 1px solid var(--chrome-lo);
+            box-shadow: var(--raise);
+            color: var(--chrome-text);
             cursor: pointer;
         }
-        .bec-mode:hover { color: var(--text); border-color: var(--accent-dim); }
+        .bec-mode:first-of-type { border-radius: var(--r) 0 0 var(--r); }
+        .bec-mode:last-of-type { border-radius: 0 var(--r) var(--r) 0; }
+        .bec-mode + .bec-mode { border-left: 0; }
+        .bec-mode:hover { background: var(--chrome-hi); }
         .bec-mode.active {
-            background: var(--accent-dim);
-            border-color: var(--accent);
-            color: var(--accent);
+            background: var(--sel-bg);
+            color: var(--sel-text);
+            box-shadow: var(--sink);
+        }
+        .bec-mode:focus-visible { position: relative; z-index: 1; }
+        @media (max-width: 620px) {
+            .bec-mode { min-height: 44px; }
         }
         .bec-inputs[hidden] { display: none; }
         /* .ps-row sets an explicit display, which beats the UA [hidden]
@@ -56,11 +66,10 @@ faqs:
 
         .bec-search-label {
             display: block;
-            font-family: var(--mono);
-            font-size: 0.7rem;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: var(--text-dim);
+            font: 400 var(--fs-label)/1.3 var(--sans);
+            text-transform: none;
+            letter-spacing: 0;
+            color: var(--text);
             margin-bottom: 0.35rem;
         }
         #bec-search { width: 100%; }
@@ -109,8 +118,6 @@ faqs:
                 Pick the kind you got, type the number(s), and read the meaning; or filter the full reference tables below.
             </div>
         </details>
-        <p class="ps-seed-note">The inputs are seeded with an example — edit them to your numbers.</p>
-
         <div class="bec-modes" role="group" aria-labelledby="bec-mode-label">
             <span id="bec-mode-label" class="sr-only">Which kind of failure did the device return?</span>
             <button type="button" class="bec-mode active" data-mode="error" aria-pressed="true">Error (class + code)</button>
@@ -149,6 +156,7 @@ faqs:
                 </div>
 
                 <p class="bit-hint" id="bec-hint" style="margin-top:0.85rem;">An <strong>Error</strong> is a class + code pair — the service ran and the device refused it.</p>
+                {{ seedNote("The inputs are seeded with an example — edit them to your numbers.") }}
             </section>
 
             <section role="status" aria-atomic="false">
@@ -161,7 +169,7 @@ faqs:
                     <span class="ps-label">Error class</span>
                     <span class="ps-value muted" id="bec-out-context">—</span>
                 </div>
-                <p class="ps-value" id="bec-out-desc" style="margin:0.6rem 0 0; min-height:1.2em;"></p>
+                <p class="ps-value" id="bec-out-desc" style="margin-top:0.6rem; min-height:1.2em;"></p>
                 <div class="status-pill" id="bec-status">Enter a value to decode it.</div>
                 <div class="btn-row">
                     <button class="copy-btn" id="bec-copy">Copy decode</button>

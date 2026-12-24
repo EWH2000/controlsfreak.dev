@@ -1,3 +1,4 @@
+'use strict';
 // The Find a Fault game, driven on the built page.
 //
 // THE PAGE WAS BUILT HIDDEN, AND THIS FILE WAS ITS ONLY COVER. Launched,
@@ -7,7 +8,7 @@
 // the page is still held here and nowhere else, so a check left out
 // here is a check nobody runs. Tests 1 to 3 pin the launched status
 // itself, from the source and the build output: the canonical, no
-// noindex, the sitemap, the search index, the Simulators menu, the
+// noindex, the sitemap, the search index, the Simulators tree, the
 // landing and the shared manifest.
 //
 // THE MIRROR. Every rule, and every sentence the game says but the page's
@@ -154,10 +155,11 @@ const FRONTMATTER = [
         'break troubleshooting game practice',
     'nav: simulators',
     'applicationCategory: GameApplication',
+    'frameTree: rail',
 ].join('\n');
 // Where the page is, once launched: the clean form every crawl signal
 // carries, its title as the search index lists it, and its label in the
-// Simulators menu. (URL_PATH, above, is the .html form the site's own
+// Simulators tree. (URL_PATH, above, is the .html form the site's own
 // links and search index use.)
 const CLEAN_URL = 'https://controlsfreak.dev/simulators/find-a-fault';
 const TITLE_CLEAN = 'Find a Fault — BACnet Network Troubleshooting Game';
@@ -290,8 +292,7 @@ async function open(page, opts) {
     const response = await page.goto(URL_PATH);
     await expect(page.locator('.nfi-dev')).toHaveCount(48);
     await expect(page.locator('html')).toHaveAttribute('data-theme', o.theme);
-    // The site font swaps in after load and reflows the page (the nav
-    // grows): every geometry read waits for it.
+    // Wait for the site font to settle before reading geometry.
     await page.evaluate(() => document.fonts.ready.then(() => true));
     return { errors, response, m: mirror(o.width) };
 }
@@ -740,7 +741,7 @@ async function sideways(page) {
         for (const el of document.querySelectorAll('body *')) {
             const cs = getComputedStyle(el);
             if (cs.display === 'none' || cs.visibility === 'hidden') continue;
-            if (el.closest('[hidden], .skip-link, .palette, .nav-menu, .schematic-bg, .sr-only, .nfi-defs')) continue;
+            if (el.closest('[hidden], .skip-link, .palette, #wk-nav, #wk-sheet, .sr-only, .nfi-defs')) continue;
             const r = el.getBoundingClientRect();
             if (r.width === 0 && r.height === 0) continue;
             checked += 1;
@@ -2342,7 +2343,7 @@ async function depotInk(page) {
 async function hatchInk(page, svgSel, ids) {
     await page.mouse.move(0, 0);
     for (let attempt = 1; ; attempt++) {
-        // centred, so the sticky site nav is never over it; then the
+        // centred, so the sticky frame is never over it; then the
         // drawing's place is read until five reads running agree (it can
         // move a dozen pixels in the first frames after the scroll)
         await page.evaluate(async (sel) => {
@@ -2515,13 +2516,13 @@ test.describe('find a fault: the page, against its engine', () => {
         expect(mine.map((e) => [e.url, e.title, e.section]), 'the search index lists the page once')
             .toEqual([['/simulators/find-a-fault.html', TITLE_CLEAN, 'simulators']]);
 
-        // The Simulators menu, on the page itself and on another page
+        // The Simulators tree, on the page itself and on another page
         for (const file of [BUILT, path.join(SITE, 'index.html')]) {
             const html = fs.readFileSync(file, 'utf8');
-            const menu = /<div class="nav-menu" id="nav-simulators-menu" hidden>([\s\S]*?)<\/div>/.exec(html);
-            expect(menu, path.relative(SITE, file) + ': the Simulators menu').not.toBeNull();
-            const items = Array.from(menu[1].matchAll(/<a class="nav-menu-item" href="([^"]+)">([^<]*)<\/a>/g)).map((x) => [x[1], x[2]]);
-            expect(items.filter((x) => x[0].includes(SLUG)), path.relative(SITE, file) + ': the menu item').toEqual([['/simulators/find-a-fault.html', NAV_LABEL]]);
+            const branch = /<ul class="nt-kids" id="nt-simulators"[^>]*>([\s\S]*?)<\/ul>/.exec(html);
+            expect(branch, path.relative(SITE, file) + ': the Simulators tree').not.toBeNull();
+            const items = Array.from(branch[1].matchAll(/<a class="nt-row" href="([^"]+)"[^>]*>.*?<span class="nt-lbl">([^<]*)<\/span><\/a>/g)).map((x) => [x[1], x[2]]);
+            expect(items.filter((x) => x[0].includes(SLUG)), path.relative(SITE, file) + ': the tree row').toEqual([['/simulators/find-a-fault.html', NAV_LABEL]]);
         }
 
         const landing = fs.readFileSync(path.join(SITE, 'simulators', 'index.html'), 'utf8');
@@ -2548,7 +2549,7 @@ test.describe('find a fault: the page, against its engine', () => {
             [1, 2, 3].every((n) => window.NetworkTrace.OPENING[n] === window.NetworkIsolation.OPENING[n]))).toBe(true);
         expect(await page.evaluate(() => Array.from(document.scripts).map((sc) => sc.getAttribute('src')).filter((src) => /network-/.test(src || ''))))
             .toEqual(['/scripts/network-isolation-engine.js', '/scripts/network-trace-engine.js']);
-        const active = page.locator('.site-nav a.active');
+        const active = page.locator('#wk-nav .nt-sec:has(a.nt-row[aria-current="page"]) > .nt-split > a.nt-lnk');
         await expect(active).toHaveCount(1);
         await expect(active).toHaveAttribute('href', '/simulators/');
         await expect(active).toHaveText('Simulators');
@@ -3156,10 +3157,11 @@ test.describe('find a fault: the page, against its engine', () => {
             await page.locator('#nfi-game').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
             const fit = await page.evaluate(() => {
                 const r = (el) => el.getBoundingClientRect();
-                const navBottom = r(document.querySelector('.site-nav')).bottom;
-                const H = innerHeight;
+                const navBottom = r(document.querySelector('#wk-view')).bottom;
+                const floor = r(document.querySelector('#wk-status')).top;
+                const left = r(document.querySelector('#wk-side')).right;
                 const W = innerWidth;
-                const within = (el) => { const b = r(el); return b.width > 0 && b.top >= navBottom - 0.5 && b.bottom <= H + 0.5 && b.left >= -0.5 && b.right <= W + 0.5; };
+                const within = (el) => { const b = r(el); return b.width > 0 && b.top >= navBottom - 0.5 && b.bottom <= floor + 0.5 && b.left >= left - 0.5 && b.right <= W + 0.5; };
                 const tabs = Array.from(document.querySelectorAll('.nfi-tab')).filter((t) => r(t).width > 0);
                 return {
                     tabs: tabs.length,

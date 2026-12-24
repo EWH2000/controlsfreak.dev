@@ -1,0 +1,85 @@
+{# THE HOME PAGE'S LIVE DEMO: a small wiresheet. Five logic blocks on the
+   dot grid, drawn the way a controls programmer sees a loop: an analog
+   input (supply air), an analog value (the setpoint), the loop block,
+   an analog output (the cooling valve) and a trend, with a link from pin
+   to pin carrying each live value.
+
+   Nothing here computes anything. Every number is painted by
+   /scripts/hero-demo.js from window.HeroLoop, the loop model in
+   index.html's own script. The values written below are that model's
+   starting point, so the sheet reads true before the script runs and
+   with scripts off.
+
+   The one control is the setpoint in the AV block: a text field between
+   two step keys. The block head's point name (SA-SP) is the field's
+   <label>, and the field's aria-label starts with the same words, so the
+   name a reader hears begins with the name they see. The values in the
+   blocks are plain text; the copy of
+   each that rides its link (span.ws-chip) is aria-hidden, and so is the
+   drawing of the links.
+
+   Hooks hero-demo.js reads:
+     data-hd="<key>"        a text sink: every element with the key shows it
+     data-pin / data-from + data-to   a link runs from one pin to another
+     data-chip="<pin>"      the value parked on the link that leaves that pin
+     data-hd-step           a step key: -1 or 1 setpoint step
+     data-hd-y              a trend grid line: the setpoint's max, mid or min
+   The ids (hd-*) are for tests and for the script's single elements.
+   Rules: /assets/frame/home.css, THE LIVE WIRESHEET. #}
+<div class="hd" id="hd">
+    <div class="hseam-frame">
+        <div class="hseam-frame-head">
+            <span class="hseam-frame-title" id="hd-title">Live <span class="titlebar-dots">·</span> AHU-1 supply-air temperature loop</span>
+            <span class="ok-pill">RUN</span>
+        </div>
+        <div class="ws" id="hd-ws" role="group" aria-labelledby="hd-title">
+            <svg class="ws-links" aria-hidden="true" focusable="false">
+                <g data-from="ai-out" data-to="loop-pv"><path class="ws-l"/><path class="ws-a"/><path class="ws-p"/></g>
+                <g data-from="sp-out" data-to="loop-sp"><path class="ws-l"/><path class="ws-a"/><path class="ws-p"/></g>
+                <g data-from="loop-out" data-to="ao-in" data-late><path class="ws-l"/><path class="ws-a"/><path class="ws-p"/></g>
+            </svg>
+            <div class="wb wb-ai">
+                <div class="wb-h"><b>AI</b><span class="wb-dot" aria-hidden="true">·</span>SA-T</div>
+                <div class="wb-r"><span class="wb-n">out</span><span class="wb-o" id="hd-ai-out" data-hd="sat-u">55.0 °F</span><i class="wb-pin is-out" data-pin="ai-out"></i></div>
+                <div class="wb-f">supply air sensor</div>
+            </div>
+            <div class="wb wb-sp">
+                <div class="wb-h"><b>AV</b><span class="wb-dot" aria-hidden="true">·</span><label for="hd-sp">SA-SP</label></div>
+                <div class="wb-r wb-set"><button type="button" class="hd-step" id="hd-sp-down" data-hd-step="-1" aria-label="Setpoint down one step">−</button><input class="hd-spf" id="hd-sp" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="55.0" aria-label="SA-SP, supply-air setpoint, °F, from 52.0 to 58.0"><button type="button" class="hd-step" id="hd-sp-up" data-hd-step="1" aria-label="Setpoint up one step">+</button><span class="wb-u" id="hd-sp-unit" data-hd="tu">°F</span><i class="wb-pin is-out" data-pin="sp-out"></i></div>
+                <div class="wb-f" id="hd-who" data-hd="who">auto demo</div>
+            </div>
+            <div class="wb wb-loop">
+                <div class="wb-h"><b>LOOP</b><span class="wb-dot" aria-hidden="true">·</span>SA-T</div>
+                <div class="wb-r"><i class="wb-pin is-in" data-pin="loop-pv"></i><span class="wb-n">PV</span><span class="wb-o" id="hd-loop-pv" data-hd="sat-u">55.0 °F</span></div>
+                <div class="wb-r"><i class="wb-pin is-in" data-pin="loop-sp"></i><span class="wb-n">SP</span><span class="wb-o" id="hd-loop-sp" data-hd="sp-u">55.0 °F</span></div>
+                <div class="wb-r"><span class="wb-n">OUT</span><span class="wb-o" id="hd-loop-out" data-hd="ao-u">62 %</span><i class="wb-pin is-out" data-pin="loop-out"></i></div>
+                <div class="wb-f"><span>scan <span data-hd="scan">1.5 s</span></span></div>
+            </div>
+            <div class="wb wb-ao">
+                <div class="wb-h"><b>AO</b><span class="wb-dot" aria-hidden="true">·</span>CLG-V</div>
+                <div class="wb-r"><i class="wb-pin is-in" data-pin="ao-in"></i><span class="wb-n">in</span><span class="wb-o" id="hd-ao-in" data-hd="ao-u">62 %</span></div>
+                <div class="wb-barrow"><span><i id="hd-ao-bar"></i></span></div>
+                <div class="wb-r"><span class="wb-n">state</span><span class="wb-o" id="hd-ao-state" data-hd="ao-state">Modulating</span></div>
+                <div class="wb-f">cooling valve</div>
+            </div>
+            <div class="wb wb-trend">
+                <div class="wb-h"><b>TREND</b><span class="wb-dot" aria-hidden="true">·</span>SA-T, SA-SP</div>
+                <div class="wb-plot">
+                    <svg class="hd-trend" id="hd-trend" viewBox="0 0 340 54" preserveAspectRatio="none" role="img" aria-label="Supply-air temperature versus setpoint trend">
+                        <line class="g" x1="0" x2="340" y1="7.3" y2="7.3" data-hd-y="max"/><line class="g" x1="0" x2="340" y1="27" y2="27" data-hd-y="mid"/><line class="g" x1="0" x2="340" y1="46.7" y2="46.7" data-hd-y="min"/>
+                        <polygon class="ar" id="hd-trend-area" points=""/><polyline class="sp" id="hd-trend-sp" points=""/><polyline class="pv" id="hd-trend-pv" points=""/>
+                    </svg>
+                </div>
+                <div class="wb-f"><span class="k-pv">SA-T</span><span class="k-sp">SA-SP</span><span class="k-end">last <span data-hd="n">22</span> scans</span></div>
+            </div>
+            <p class="ws-note">The loop block holds supply air at setpoint by moving the cooling valve. Step the setpoint in the AV block and watch the loop chase it.</p>
+            <span class="ws-chip" id="hd-chip-sat" data-chip="ai-out" data-hd="sat-u" aria-hidden="true">55.0 °F</span>
+            <span class="ws-chip" id="hd-chip-sp" data-chip="sp-out" data-hd="sp-u" aria-hidden="true">55.0 °F</span>
+            <span class="ws-chip" id="hd-chip-ao" data-chip="loop-out" data-hd="ao-u" aria-hidden="true">62 %</span>
+        </div>
+        <div class="hd-foot">
+            <p id="hd-hint">Type a setpoint from <span data-hd="sp-min">52.0</span> to <span data-hd="sp-max">58.0</span> <span data-hd="tu">°F</span>, or step it with − and +.</p>
+            <span class="hd-ways"><a class="hseam-tuner-link" id="hd-way-tuner" href="/simulators/pid-tuner.html">Open the full PID Tuner</a><a class="hseam-tuner-link" id="hd-way-fbe" href="/simulators/function-block-editor.html">Open the Function-Block Editor</a></span>
+        </div>
+    </div>
+</div>

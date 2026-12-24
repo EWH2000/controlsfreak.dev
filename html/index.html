@@ -3,6 +3,8 @@ title: controlsfreak.dev — BMS Field Reference
 description: Free, open calculators and practical explainers for controls and the mechanical trades — airflow, coils, hydronics, BACnet, and Modbus tools for the job site.
 canonical: https://controlsfreak.dev/
 nav: home
+trunk: true
+trunkCaption: 120 ohm, both ends
 ---
 {% extends "layouts/page.njk" %}
 {% from "nav-card.njk" import navCard %}
@@ -35,332 +37,6 @@ nav: home
         ]
     }
     </script>
-    <style>
-        /* SEAM HERO — home-only, so it lives here (not styles.css). The
-           shared frame (.hero / .console-* / .ok-pill), the equipment kit
-           (.device / .lcd / .led / .gauge.eq), and the promoted .tree /
-           .trend carry most of it; this block is just the layout + copy. */
-
-        /* Inner instrument frame — gives the live loop its own labeled
-           container so a newcomer has context, without turning the home
-           page into a lesson. Recessed from the hero surface like a view
-           inside the workstation. */
-        .hseam-frame {
-            /* Sits at the bottom of the hero (after .hero-copy, which
-               carries its own bottom padding) — so light on top, real
-               margin below against the statusline. */
-            margin: 0.25rem 1.5rem 1.5rem;
-            background: var(--bg);
-            border: 1px solid var(--border);
-        }
-        .hseam-frame-head {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 0.6rem;
-            padding: 0.5rem 0.85rem;
-            border-bottom: 1px solid var(--border);
-            background: var(--surface-2);
-            font-family: var(--mono);
-            font-size: 0.64rem;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: var(--text-dim);
-        }
-        .hseam-frame-title { color: var(--text-bright); }
-        .hseam-legend {
-            margin: 0;
-            padding: 0.65rem 0.95rem 0.85rem;
-            border-top: 1px solid var(--border-faint);
-            font-size: 0.78rem;
-            line-height: 1.5;
-            color: var(--text);
-            max-width: 780px;
-        }
-
-        /* Quick-tools strip — the fast path, first thing in the hero. */
-        .hero-quicktools {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 0.5rem;
-            padding: 0.8rem 1.5rem;
-            border-bottom: 1px solid var(--border);
-            background: var(--surface);
-        }
-        .hero-qt-label {
-            font-family: var(--mono);
-            font-size: 0.6rem;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: var(--text-dim);
-            margin-right: 0.15rem;
-        }
-        .hero-qt {
-            font-family: var(--mono);
-            font-size: 0.75rem;
-            padding: 0.5rem 0.75rem;
-            border: 1px solid var(--border);
-            background: var(--surface-2);
-            color: var(--text);
-            text-decoration: none;
-            transition: border-color 0.12s, color 0.12s, background 0.12s;
-        }
-        .hero-qt:hover { border-color: var(--accent); color: var(--text-bright); }
-        .hero-qt--all { border-color: var(--accent-glow); color: var(--accent); background: var(--accent-dim); }
-        .hero-qt--all:hover { color: var(--accent-bright); border-color: var(--accent); }
-
-        /* Interactive control row under the live loop (outside the
-           aria-hidden stage — this is the operable part). */
-        .hseam-controls {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 0.55rem 0.9rem;
-            padding: 0.85rem 1.25rem;
-            border-top: 1px solid var(--border-faint);
-        }
-        .hseam-sp-label {
-            font-family: var(--mono);
-            font-size: 0.6rem;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: var(--text-dim);
-        }
-        /* .hseam-controls scope beats the global input[type=range] width:100%. */
-        .hseam-controls .hseam-sp { width: clamp(160px, 40%, 320px); accent-color: var(--accent); }
-        .hseam-sp-out {
-            font-family: var(--mono);
-            font-size: 0.9rem;
-            font-weight: 600;
-            color: var(--blue-bright);
-            font-variant-numeric: tabular-nums;
-            min-width: 4.5ch;
-        }
-        .hseam-readout {
-            font-family: var(--mono);
-            font-size: 0.62rem;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: var(--text-dim);
-        }
-        .hseam-tuner-link {
-            margin-left: auto;
-            font-family: var(--mono);
-            font-size: 0.72rem;
-            color: var(--accent);
-            text-decoration: none;
-            border-bottom: 1px solid transparent;
-        }
-        .hseam-tuner-link:hover { border-bottom-color: var(--accent); }
-
-        /* Three columns: software supervisor | conductor | field device. */
-        .hero-seam-stage {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) 116px minmax(0, 1fr);
-            align-items: center;
-            padding: 1.6rem 1.25rem;
-        }
-        .hseam-panel { min-width: 0; }
-        .hseam-cap {
-            font-family: var(--mono);
-            font-size: 0.6rem;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: var(--text-dim);
-            margin-bottom: 0.5rem;
-        }
-        .hseam-sw .tree {
-            background: var(--well);
-            border: 1px solid var(--border);
-            padding: 0.35rem;
-        }
-        .hseam-pv {
-            margin-left: auto;
-            color: var(--blue-ink);
-            font-variant-numeric: tabular-nums;
-        }
-        .hseam-trend-wrap { margin-top: 0.75rem; }
-        .hseam-trend { height: 56px; }
-        /* live-updated, so suppress the one-shot draw-in from the shared rule */
-        .hseam-trend .line { stroke-dasharray: none; animation: none; }
-        /* the setpoint line — green dashed (target) against the blue PV */
-        .hseam-trend .sp { stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 4 3; opacity: 0.85; }
-        .hseam-trend-key {
-            display: flex;
-            gap: 1rem;
-            margin-top: 0.35rem;
-            font-family: var(--mono);
-            font-size: 0.56rem;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: var(--text-dim);
-        }
-        .hseam-trend-key span { display: inline-flex; align-items: center; gap: 0.35rem; }
-        .hseam-trend-key span::before { content: ""; width: 14px; border-top: 2px solid var(--blue); }
-        .hseam-trend-key .k-sp::before { border-top: 2px dashed var(--accent); }
-        .hseam-2up { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.5rem; }
-        .hseam-dev .gauge.eq { margin-top: 0.6rem; }
-
-        /* The conductor + the value packet that rides it (device → supervisor). */
-        .hseam-link { position: relative; height: 100%; min-height: 64px; }
-        .hseam-wire {
-            position: absolute;
-            top: 50%;
-            left: 0;
-            right: 0;
-            border-top: 1px dashed var(--blue);
-            opacity: 0.5;
-        }
-        .hseam-flow {
-            position: absolute;
-            left: 0;
-            right: 0;
-            top: calc(50% + 0.5rem);
-            text-align: center;
-            font-family: var(--mono);
-            font-size: 0.5rem;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: var(--text-dim);
-        }
-        .hseam-packet {
-            position: absolute;
-            top: 50%;
-            left: 0;
-            transform: translate(0, -50%);
-            font-family: var(--mono);
-            font-size: 0.58rem;
-            font-weight: 600;
-            color: var(--blue-bright);
-            background: var(--bg);
-            border: 1px solid var(--blue);
-            padding: 0.08rem 0.3rem;
-            white-space: nowrap;
-            opacity: 0;   /* only visible mid-flight; JS drives it */
-        }
-
-        /* Copy — title spans the full width; the paragraph and an actions
-           panel sit side by side beneath it so the text fills the hero.
-           Scoped under .hero-seam to override the legacy centered .hero h1/p. */
-        .hero-seam .hero-copy {
-            display: grid;
-            grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-            grid-template-areas:
-                "title  title"
-                "body   actions"
-                "onramp onramp"
-                "latest latest";
-            column-gap: 2.5rem;
-            row-gap: 0.5rem;
-            align-items: start;
-            padding: 1.4rem 2rem 1.6rem;
-        }
-        .hero-seam .hero-copy h1 {
-            grid-area: title;
-            font-family: var(--mono);
-            font-size: clamp(1.4rem, 3vw, 2rem);
-            font-weight: 600;
-            color: var(--text-bright);
-            letter-spacing: -0.01em;
-            line-height: 1.2;
-            margin: 0 0 0.4rem;
-            text-align: left;
-        }
-        .hero-seam .hero-copy p {
-            grid-area: body;
-            font-size: 1rem;
-            font-weight: 300;
-            color: var(--text);
-            line-height: 1.7;
-            margin: 0;
-            text-align: left;
-        }
-        .hero-cta {
-            grid-area: actions;
-            display: flex;
-            flex-direction: column;
-            align-items: flex-start;
-            gap: 0.7rem;
-        }
-        .hero-btn {
-            font-family: var(--mono);
-            font-size: 0.78rem;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            padding: 0.85rem 1.3rem;
-            border: 1px solid var(--border);
-            color: var(--text);
-            background: var(--surface-2);
-            transition: border-color 0.12s, color 0.12s, background 0.12s;
-        }
-        .hero-btn:hover { border-color: var(--accent); color: var(--text-bright); }
-        .hero-btn.primary { border-color: var(--accent-glow); color: var(--accent); background: var(--accent-dim); }
-        .hero-btn.primary:hover { color: var(--accent-bright); border-color: var(--accent); }
-        /* .hero-copy .hero-latest (not just .hero-latest) so it outranks the
-           .hero-copy p body rule, which also matches this <p>. */
-        .hero-seam .hero-copy .hero-latest {
-            grid-area: latest;
-            font-family: var(--mono);
-            font-size: 0.72rem;
-            font-weight: 400;
-            line-height: 1.5;
-            color: var(--text-dim);
-            margin: 0.7rem 0 0;
-            letter-spacing: 0.03em;
-        }
-        .hero-seam .hero-latest a { color: var(--accent); border-bottom: 1px solid transparent; }
-        .hero-seam .hero-latest a:hover { border-bottom-color: var(--accent); }
-        /* Audience-inclusive on-ramp line — names the newcomer the
-           experienced-first hero otherwise skips, and points at Education
-           (G-003). Full-width row above the Latest badge. */
-        .hero-seam .hero-copy .hero-onramp {
-            grid-area: onramp;
-            font-size: 0.9rem;
-            font-weight: 300;
-            color: var(--text);
-            line-height: 1.6;
-            margin: 0.5rem 0 0;
-            text-align: left;
-        }
-        .hero-seam .hero-onramp a { color: var(--accent); border-bottom: 1px solid transparent; }
-        .hero-seam .hero-onramp a:hover { border-bottom-color: var(--accent); }
-
-        /* Stack on narrow screens — the conductor drops out; the two
-           populated panels still tell the software↔equipment story, and
-           the copy collapses to a single column. */
-        @media (max-width: 760px) {
-            .hseam-frame { margin: 0.25rem 1.25rem 1.25rem; }
-            .hero-quicktools { padding: 0.8rem 1.25rem; }
-            .hseam-controls { padding: 0.85rem 1.25rem; }
-            .hero-seam-stage {
-                grid-template-columns: 1fr;
-                gap: 1.1rem;
-                padding: 1.25rem;
-            }
-            .hseam-link { display: none; }
-            .hero-seam .hero-copy {
-                grid-template-columns: 1fr;
-                grid-template-areas: "title" "body" "actions" "onramp" "latest";
-                padding: 1.25rem 1.25rem 1.75rem;
-            }
-        }
-
-        /* Home card grids — deterministic balance at desktop. The fluid
-           auto-fill/auto-fit default packed Tools-by-Category 4+2 and
-           Browse 3+1 at a 1056px grid area (1920 viewport). Fix the
-           column count and use minmax(0,1fr) so cells shrink instead of
-           overflowing; collapse on the site's 900 / 600 breakpoints. */
-        .card-grid.home-cat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-        .card-grid.two.browse-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        @media (max-width: 900px) {
-            .card-grid.home-cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-        }
-        @media (max-width: 600px) {
-            .card-grid.home-cat-grid,
-            .card-grid.two.browse-grid { grid-template-columns: 1fr; }
-        }
-    </style>
 {% endblock %}
 
 {% block content %}
@@ -368,118 +44,51 @@ nav: home
      it sits outside <main>, so without a name the live demo + quick-tools
      strip were invisible to landmark navigation (audit-2026-06 polish). -->
 <section class="hero hero-seam" aria-label="Live demo and quick tools">
-    <div class="console-titlebar">
-        <span>controlsfreak.dev <span class="titlebar-dots">///</span> FIELD REFERENCE</span>
-        <span class="ok-pill">LIVE</span>
-    </div>
 
     <!-- Quick-tools strip — the fast path for the engineer who already
          knows what they need. First thing in the hero so substance leads,
-         above the live loop. -->
-    <div class="hero-quicktools">
+         above the pitch and the live loop. On a phone it is one row that
+         slides sideways, with an arrow key at its right end (the script at
+         the foot of this page; home.css, part 8). -->
+    <div class="hero-qt-wrap">
+    <div class="hero-quicktools" id="hero-jump">
         <span class="hero-qt-label">Jump to</span>
         <a class="hero-qt" href="/tools/signal-scaling.html">Signal Scaling</a>
         <a class="hero-qt" href="/tools/bacnet-ip-converter.html">BACnet/IP Hex</a>
         <a class="hero-qt" href="/tools/thermistor-calculator.html">Thermistor</a>
         <a class="hero-qt" href="/tools/psychrometric-chart.html">Psych Chart</a>
         <a class="hero-qt" href="/tools/electrical-quick-calc.html">Electrical Calc</a>
-        <a class="hero-qt hero-qt--all" href="/tools/">All tools →</a>
+        <a class="hero-qt hero-qt--all" href="/tools/">All tools</a>
+    </div>
+    <button type="button" class="hero-qt-more" id="hero-jump-more" aria-controls="hero-jump" aria-label="More tools"><i><b class="hero-qt-fwd">More</b><b class="hero-qt-back">Back</b>{{ "arrow" | frameIcon | safe }}</i></button>
     </div>
 
-    <div class="hero-copy">
+    <!-- The headline runs the full width; under it the pitch sits in a
+         narrow column and the live demo takes the wide one, so the demo
+         is on the first screen of a small laptop. Where the two do not
+         fit side by side the demo drops under the pitch (home.css). -->
+    <div class="hero-split">
         <h1>Field tools for those in building automation/controls, advanced HVAC, and many other adjacent fields. Built by a building automation programmer.</h1>
-        <p>The math you don't want to redo in the mechanical room, on the roof, or at the panel — airflow and duct sizing, coils and psychrometrics, valve and pump sizing, signal scaling, BACnet/IP, and Modbus — plus explainers that walk a whole system end-to-end. No login, no ads; view-source still works, and these pages will still run ten years from now.</p>
-        <div class="hero-cta">
-            <a class="hero-btn primary" href="/tools/">Browse tools →</a>
-            <a class="hero-btn" href="/education/">Start with the explainers →</a>
-        </div>
-        <p class="hero-onramp">Three weeks in or thirty years in — the <a href="/education/">explainers</a> start from the ground up.</p>
-        <!-- Seasonal pick 2026-10-06 (owner ruling): the Coil Freeze Protection
-             lesson for freezestat season. Revert to the DDC Workbench in spring:
-             <a href="/simulators/ddc-workbench.html">DDC Workbench — a live air handler run by its own control program →</a> -->
-        <p class="hero-latest">Featured <span class="titlebar-dots">·</span> <a href="/education/coil-freeze-protection.html">Coil Freeze Protection — what stands between a cold morning and a burst tube →</a></p>
-    </div>
-
-    <!-- The seam: the site's whole premise as one live instrument — a
-         software supervisor (left) reading a field controller (right)
-         across the wire between them. A small AHU supply-air loop: the
-         controller holds supply air at setpoint by modulating a cooling
-         valve. It auto-demos (the setpoint steps on its own) until the
-         visitor grabs the setpoint slider below, then chases their target.
-         The visual stage is aria-hidden eye-candy; the OPERABLE part is the
-         labelled slider in .hseam-controls, which sits outside this stage.
-         Closes the hero (below the copy, 2026-06-10 rearrange): substance
-         — quick tools, then the pitch — leads; the live loop is the
-         payoff at the bottom. -->
-    <div class="hseam-frame">
-        <div class="hseam-frame-head">
-            <span class="hseam-frame-title">Live <span class="titlebar-dots">·</span> AHU-1 supply-air temperature loop</span>
-            <span class="ok-pill">RUN</span>
-        </div>
-
-        <div class="hero-seam-stage" aria-hidden="true">
-
-            <!-- SOFTWARE register — supervisor: point tree + live PV/SP trend -->
-            <div class="hseam-panel hseam-sw">
-                <div class="hseam-cap">Supervisor <span class="titlebar-dots">·</span> AHU-1</div>
-                <div class="tree">
-                    <div class="row"><span class="ic folder"></span>Station</div>
-                    <div class="row indent"><span class="ic station"></span>AHU-1</div>
-                    <div class="row indent2 sel"><span class="ic point"></span>SA-T<span class="hseam-pv" id="hero-tree-sat">55.1 °F</span></div>
-                    <div class="row indent2"><span class="ic point"></span>SA-SP<span class="hseam-pv" id="hero-tree-sp">55.0 °F</span></div>
-                    <div class="row indent2"><span class="ic point"></span>CLG-V<span class="hseam-pv" id="hero-tree-ao">62 %</span></div>
-                </div>
-                <div class="hseam-trend-wrap">
-                    <svg class="trend hseam-trend" viewBox="0 0 300 54" preserveAspectRatio="none" role="img" aria-label="Supply-air temperature versus setpoint trend">
-                        <defs><linearGradient id="trend-grad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--blue)" stop-opacity="0.3"/><stop offset="1" stop-color="var(--blue)" stop-opacity="0"/></linearGradient></defs>
-                        <line class="grid-l" x1="0" y1="18" x2="300" y2="18"/>
-                        <line class="grid-l" x1="0" y1="36" x2="300" y2="36"/>
-                        <polygon class="area" id="hero-trend-area" points=""/>
-                        <polyline class="line sp" id="hero-trend-sp" points=""/>
-                        <polyline class="line" id="hero-trend-line" points=""/>
-                    </svg>
-                    <div class="hseam-trend-key"><span class="k-pv">SA-T</span><span class="k-sp">setpoint</span></div>
-                </div>
+        <div class="hero-copy">
+            <p>The math you don't want to redo in the mechanical room, on the roof, or at the panel — airflow and duct sizing, coils and psychrometrics, valve and pump sizing, signal scaling, BACnet/IP, and Modbus — plus explainers that walk a whole system end-to-end. No login, no ads; view-source still works, and these pages will still run ten years from now.</p>
+            <div class="hero-cta">
+                <a class="hero-btn primary" href="/tools/">Browse tools</a>
+                <a class="hero-btn" href="/education/">Start with the explainers</a>
             </div>
-
-            <!-- SEAM — the conductor; a feedback packet rides it device → supervisor -->
-            <div class="hseam-link">
-                <span class="hseam-wire"></span>
-                <span class="hseam-flow">feedback</span>
-                <span class="hseam-packet" id="hero-packet"><span id="hero-packet-val">55.1 °F</span></span>
-            </div>
-
-            <!-- EQUIPMENT register — the field controller -->
-            <div class="device hseam-dev">
-                <div class="device-inner">
-                    <div class="device-tb"><span class="led led--run" aria-hidden="true"></span><span class="title">Field Controller</span><span class="badge">AHU-1</span></div>
-                    <div class="lcd"><div class="k">Supply Air · AI1</div><div class="v" id="hero-lcd-sat">55.1<small>°F</small></div></div>
-                    <div class="hseam-2up">
-                        <div class="lcd"><div class="k">Setpoint</div><div class="v" style="font-size:1.1rem" id="hero-lcd-sp">55.0<small>°F</small></div></div>
-                        <div class="lcd"><div class="k">Cooling · AO1</div><div class="v" style="font-size:1.1rem" id="hero-lcd-ao">62<small>%</small></div></div>
-                    </div>
-                    <div class="gauge eq"><span class="gauge-label">Valve</span><div class="track"><div class="fill" id="hero-ao-fill" style="--pct:62%"></div></div><span class="pct" id="hero-ao-pct">62%</span></div>
-                    <div class="dev-leds">
-                        <span><span class="led led--run" aria-hidden="true"></span>Run</span>
-                        <span><span class="led led--comm" aria-hidden="true"></span>Comm</span>
-                        <span><span class="led led--off" aria-hidden="true"></span>Fault</span>
-                    </div>
-                </div>
-            </div>
+            <p class="hero-onramp">Three weeks in or thirty years in — the <a href="/education/">explainers</a> start from the ground up.</p>
+            <!-- Seasonal pick 2026-10-06 (owner ruling): the Coil Freeze Protection
+                 lesson for freezestat season. Revert to the DDC Workbench in spring:
+                 <a href="/simulators/ddc-workbench.html">DDC Workbench — a live air handler run by its own control program</a> -->
+            <p class="hero-latest">Featured <span class="titlebar-dots">·</span> <a href="/education/coil-freeze-protection.html">Coil Freeze Protection — what stands between a cold morning and a burst tube</a></p>
         </div>
 
-        <!-- Interactive control — lives OUTSIDE the aria-hidden stage so the
-             slider is real, operable content. Driving it hands the loop to
-             the visitor (auto-demo stops on first input). -->
-        <div class="hseam-controls">
-            <label class="hseam-sp-label" for="hero-sp">Setpoint</label>
-            <input type="range" class="hseam-sp" id="hero-sp" min="52" max="58" step="0.5" value="55">
-            <output class="hseam-sp-out" id="hero-sp-out" for="hero-sp">55.0 °F</output>
-            <span class="hseam-readout" id="hero-readout">supply air 55.1 °F · valve 62 %</span>
-            <a class="hseam-tuner-link" href="/simulators/pid-tuner.html">Open the full PID Tuner →</a>
-        </div>
-
-        <p class="hseam-legend">The supervisor reads the supply-air sensor; the controller holds it at setpoint by modulating the cooling valve. Drag the setpoint and watch the loop chase it — then open the full PID Tuner to tune one yourself.</p>
+        <!-- The live demo: a small AHU supply-air loop drawn as a wiresheet.
+             The loop block holds supply air at setpoint by moving a cooling
+             valve. It auto-demos (the setpoint steps on its own) until the
+             visitor types or steps a setpoint in the AV block, then chases
+             their target. The model is the inline script at the foot of
+             this file; /scripts/hero-demo.js draws it. -->
+        {% include "hero-wiresheet.njk" %}
     </div>
 
     <div class="console-statusline">
@@ -491,6 +100,13 @@ nav: home
 
 <main id="main">
 
+    {# The home canvas is a wiresheet: one trunk down the left margin with
+       a drop to every stage heading, and an end-of-line resistor at each
+       end. Decoration only (aria-hidden; hidden in print). The element is
+       the shared partial's, switched on by `trunk: true` in this page's
+       front matter; its caption is `trunkCaption` there. #}
+    {% include "frame-trunk.njk" %}
+
     <div class="section-header">
         <h2 class="section-label" data-stage="1">Guides</h2>
         <div class="section-line"></div>
@@ -501,7 +117,7 @@ nav: home
             section:    'reference',
             href:       '/bacnet/',
             titleShort: 'BACnet',
-            titleFull:  'The BACnet reference hub →',
+            titleFull:  'The BACnet reference hub',
             desc:       'Everything BACnet in one place — the lessons run in a start-here reading order (object model, services, networking, MS/TP, bus section isolation, and BACnet vs Modbus), alongside the field tools that decode the units, errors, objects, and priorities a controller reports, and check a device list\'s addressing.',
             pills:      ['Start Here', '6 Lessons', '7 Tools + Sim']
         }) }}
@@ -509,7 +125,7 @@ nav: home
             section:    'reference',
             href:       '/forced-air/',
             titleShort: 'Forced Air',
-            titleFull:  'The forced-air reference hub →',
+            titleFull:  'The forced-air reference hub',
             desc:       'The whole air side in one place — the lessons run from the air handler out to the VAV box and its commissioning, plus dedicated outdoor air, and the airflow, coil, and fan tools that measure, size, and check the air a system actually moves.',
             pills:      ['Start Here', '9 Lessons', '13 Tools']
         }) }}
@@ -517,7 +133,7 @@ nav: home
             section:    'reference',
             href:       '/hydronics/',
             titleShort: 'Hydronics',
-            titleFull:  'The hydronics reference hub →',
+            titleFull:  'The hydronics reference hub',
             desc:       'The whole water side in one place — the lessons run from the loop and load piping through pump control and balancing, the valve, flow, and pump tools that size the water a system moves, and a live loop-builder sandbox.',
             pills:      ['Start Here', '5 Lessons', '4 Tools + Sim']
         }) }}
@@ -525,7 +141,7 @@ nav: home
             section:    'reference',
             href:       '/refrigeration/',
             titleShort: 'Refrigeration',
-            titleFull:  'The refrigeration reference hub →',
+            titleFull:  'The refrigeration reference hub',
             desc:       'The refrigerant circuit in one place — the lessons run from the vapor-compression cycle through superheat and subcooling to the metering devices that hold it, plus the P-T and superheat calculator and a live loop simulator.',
             pills:      ['Start Here', '3 Lessons', '1 Tool + Sim']
         }) }}
@@ -541,7 +157,7 @@ nav: home
             section:    'tools',
             href:       '/tools/#hvac',
             titleShort: 'HVAC',
-            titleFull:  'HVAC tools →',
+            titleFull:  'HVAC tools',
             desc:       'Psychrometric chart, economizer ratio, air mixing, coil sizing, coil freeze risk, dew point, refrigerant P-T, and power / energy conversion — the airside, refrigerant, and unit-conversion math on one filtered view.',
             pills:      ['Psychrometrics', 'Coils', 'Economizer', '8 tools']
         }) }}
@@ -549,7 +165,7 @@ nav: home
             section:    'tools',
             href:       '/tools/#protocols',
             titleShort: 'Protocols',
-            titleFull:  'Protocol tools →',
+            titleFull:  'Protocol tools',
             desc:       'Modbus register decoding and function codes, BACnet/IP hex addressing, the BACnet object reference, vendor-ID lookup, the engineering-units decoder, the error-code decoder, the priority-array resolver, a device-list addressing check, and a trend-log capacity planner — the lookups, conversions, and checks you hit mid-integration.',
             pills:      ['Modbus', 'BACnet', '10 tools']
         }) }}
@@ -557,7 +173,7 @@ nav: home
             section:    'tools',
             href:       '/tools/#signals',
             titleShort: 'Signals',
-            titleFull:  'Signal tools →',
+            titleFull:  'Signal tools',
             desc:       'Analog signal scaling (mA / V ↔ engineering units), thermistor / RTD curves, and PID parameter translation — the math for getting real numbers on and off a point.',
             pills:      ['Analog I/O', 'Sensors', '3 tools']
         }) }}
@@ -565,7 +181,7 @@ nav: home
             section:    'tools',
             href:       '/tools/#airflow',
             titleShort: 'Airflow',
-            titleFull:  'Airflow tools →',
+            titleFull:  'Airflow tools',
             desc:       'Velocity pressure, duct traverse, airside load, equipment airflow check, minimum outdoor air, and duct sizing — measuring, checking, and sizing the air an air handler actually moves.',
             pills:      ['Velocity Pressure', 'Ductwork', '6 tools']
         }) }}
@@ -573,7 +189,7 @@ nav: home
             section:    'tools',
             href:       '/tools/#electrical',
             titleShort: 'Electrical',
-            titleFull:  'Electrical tools →',
+            titleFull:  'Electrical tools',
             desc:       'Control-transformer VA sizing, wire-run voltage drop, and a field quick-calc for Ohm\'s-law and power checks — the control-power and wiring math for panel work.',
             pills:      ['Transformers', 'Voltage Drop', '3 tools']
         }) }}
@@ -581,7 +197,7 @@ nav: home
             section:    'tools',
             href:       '/tools/#hydronics',
             titleShort: 'Hydronics',
-            titleFull:  'Hydronic tools →',
+            titleFull:  'Hydronic tools',
             desc:       'Valve Cv sizing, valve authority, waterside load, and pump / fan affinity laws — sizing the wet side and predicting what speed changes do to flow, head, and power.',
             pills:      ['Valves', 'Pumps', '4 tools']
         }) }}
@@ -597,7 +213,7 @@ nav: home
             section:    'home',
             href:       '/tools/',
             titleShort: 'Tools',
-            titleFull:  'Calculators & lookups →',
+            titleFull:  'Calculators & lookups',
             desc:       'Calculators and lookups for the parts of the job that come up over and over — conversions, sizing checks, protocol decoding, and the reference tables that are never around when you need them. Open one, get an answer, get back to work.',
             pills:      ['Calculators', 'Lookups', 'Converters', '34 Tools']
         }) }}
@@ -605,7 +221,7 @@ nav: home
             section:    'home',
             href:       '/simulators/',
             titleShort: 'Simulators',
-            titleFull:  'Run the models →',
+            titleFull:  'Run the models',
             desc:       'Running models you can poke at in the browser — bump the setpoints, force the faults, and watch loops, logic, and equipment respond live. Get a feel for the controls before you\'re standing in front of the real thing.',
             pills:      ['Hands-on', 'Sandboxes', 'Live Models', '10 Simulators']
         }) }}
@@ -613,7 +229,7 @@ nav: home
             section:    'home',
             href:       '/education/',
             titleShort: 'Education',
-            titleFull:  'Learn the fundamentals →',
+            titleFull:  'Learn the fundamentals',
             desc:       'A connected set of explainers, not a glossary — lessons on the loops, systems, and protocols behind the day-to-day work, each asking one question and answering it with diagrams, worked examples, and the occasional interactive widget.',
             pills:      ['Explainers', 'Diagrams', 'Widgets', '42 Lessons']
         }) }}
@@ -628,7 +244,7 @@ nav: home
             section:    'home',
             href:       '/practice/',
             titleShort: 'Practice',
-            titleFull:  'Quiz yourself →',
+            titleFull:  'Quiz yourself',
             desc:       'Active-recall quizzes that pair with the lessons, plus broader field drills — interview-and-cert-style scenarios, protocol quirks, and troubleshooting. New to the field? Surviving Your First Months is the gentlest place to start.',
             pills:      ['Quizzes', 'Field Drills', 'Active Recall', '42 Total']
         }) }}
@@ -673,52 +289,65 @@ nav: home
 
 {% block scripts %}
 <script>
-    // Seam hero — a small AHU supply-air loop. The SETPOINT steps every so
-    // often; the supply-air temp (PV) chases it and the cooling valve (AO)
-    // drives harder the further off setpoint it is. Tree, device LCDs, valve
-    // gauge, and the PV-vs-SP trend all read the same loop, and a feedback
-    // packet carries the reading device → supervisor each tick. Motion
-    // REPRESENTS the process (the redesign's hard rule) — the setpoint steps
-    // are what make it read as a control loop responding, not a looping
-    // animation. The stage is aria-hidden; the copy below is the accessible
-    // content. Reduced-motion gets one static, already-populated frame.
+    // The home page's loop MODEL: a small AHU supply-air temperature loop.
+    // Each scan the cooling valve (AO) moves from its balance point
+    // according to the supply-air temperature (PV) error. The air moves
+    // toward the temperature set by that valve position, with a little
+    // noise. The setpoint steps automatically until the visitor sets it.
+    //
+    // This script holds the numbers and draws nothing. The wiresheet in
+    // _includes/hero-wiresheet.njk is painted by /scripts/hero-demo.js,
+    // which reads this model through window.HeroLoop:
+    //   N, VMIN, VMAX         trend samples kept; the trend's y-range, °F
+    //   TICK_MS               one scan
+    //   reduce                prefers-reduced-motion: no scans run
+    //   SP_MIN, SP_MAX, SP_STEP   what the setpoint may be set to, °F
+    //   AO_MIN, AO_MAX        the valve output's clamp, %
+    //   SAT_WARM, SAT_COLD    steady temperatures at minimum and maximum output, °F
+    //   COIL_RATE             fraction of the coil temperature gap closed per scan
+    //                         (these three are for the tests; hero-demo.js reads none of them)
+    //   state()               { sp, sat, ao, satHist, spHist, userControl };
+    //                         the two histories are copies
+    //   setSp(v)              the visitor's setpoint, °F, held to the limits
+    //   onPaint(fn)           fn runs whenever the state changed
+    //   onTick(fn)            fn runs after each scan
+    // The model runs canonical °F; every display string converts at paint
+    // time, in hero-demo.js — owner decision 2026-06-10 (audit-2026-06 #5):
+    // the whole hero follows the units toggle.
     (function () {
         'use strict';
-        const stage = document.querySelector('.hero-seam-stage');
-        if (!stage) return;
-
-        const byId = (id) => document.getElementById(id);
-        const lcdSat = byId('hero-lcd-sat'), lcdSp = byId('hero-lcd-sp'), lcdAo = byId('hero-lcd-ao');
-        const treeSat = byId('hero-tree-sat'), treeSp = byId('hero-tree-sp'), treeAo = byId('hero-tree-ao');
-        const aoFill = byId('hero-ao-fill'), aoPct = byId('hero-ao-pct');
-        const linePv = byId('hero-trend-line'), lineSp = byId('hero-trend-sp'), area = byId('hero-trend-area');
-        const link = document.querySelector('.hseam-link');
-        const packet = byId('hero-packet'), packetVal = byId('hero-packet-val');
-        const spSlider = byId('hero-sp'), spOut = byId('hero-sp-out'), readout = byId('hero-readout');
 
         const N = 22;                                  // trend samples
         const VMIN = 51.5, VMAX = 58.5;                // trend y-range °F
-        const TOP = 6, BOT = 48;                        // trend y-pixels (viewBox 0..54)
+        const SP_MIN = 52, SP_MAX = 58, SP_STEP = 0.5; // the visitor's setpoint range °F
+        const AO_MIN = 4, AO_MAX = 100;                // valve output clamp %
+        const TICK_MS = 1500;                          // one scan
         const SP_CHOICES = [55.0, 53.0, 57.0, 54.0, 56.0];
         const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-        const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-        // The model runs canonical °F; EVERY display string converts at
-        // paint time — owner decision 2026-06-10 (audit-2026-06 #5):
-        // the whole hero follows the units toggle, device LCDs included.
-        const U = window.Units;
-        const tF = (f) => U.display.temp(f).toFixed(1);
-        const tU = () => U.suffix.temp();
-
-        // userControl flips true on the first slider input: the auto-demo
-        // stops stepping the setpoint and the loop chases the visitor's target.
+        // userControl flips true on the visitor's first setpoint: the
+        // auto-demo stops stepping it and the loop chases their target.
         let sp = 55.0, sat = 55.0, ticksToStep = 5, userControl = false;
         const satHist = [], spHist = [];
+        const painters = [], tickers = [];
+        const run = (list) => { list.forEach((fn) => fn()); };
 
-        // Colder setpoint needs more cooling; being off setpoint opens it further.
-        const aoFor = (s, p) => clamp((57 - p) * 16 + (s - p) * 26, 4, 100);
-        const yOf = (v) => clamp(BOT - ((v - VMIN) / (VMAX - VMIN)) * (BOT - TOP), 2, 52);
-        const ptsOf = (arr) => arr.map((v, i) => ((i / (arr.length - 1)) * 300).toFixed(1) + ',' + yOf(v).toFixed(1)).join(' ');
+        // The coil. A valve resting at AO_MIN leaves supply air at SAT_WARM,
+        // one at AO_MAX leaves it at SAT_COLD, and in proportion between.
+        const SAT_WARM = 61, SAT_COLD = 51;                              // °F
+        const PCT_PER_F = (AO_MAX - AO_MIN) / (SAT_WARM - SAT_COLD);     // valve travel per °F of supply air
+        const satFor = (ao) => SAT_WARM - (ao - AO_MIN) / PCT_PER_F;     // where the air rests with the valve at ao %
+        const aoRest = (p) => AO_MIN + (SAT_WARM - p) * PCT_PER_F;       // the valve that rests the air at p °F
+        const COIL_RATE = 0.14;                                          // share of the gap to satFor() closed per scan
+        // The loop: the valve that would rest at the setpoint, opened or
+        // closed by one coil-degree of travel for each °F off setpoint.
+        const aoFor = (s, p) => clamp(aoRest(p) + (s - p) * PCT_PER_F, AO_MIN, AO_MAX);
+
+        function record() {
+            satHist.push(sat); if (satHist.length > N) satHist.shift();
+            spHist.push(sp);   if (spHist.length > N) spHist.shift();
+        }
 
         function advance() {
             if (!userControl && --ticksToStep <= 0) {  // auto-demo steps until the visitor takes over
@@ -727,84 +356,158 @@ nav: home
                 sp = next;
                 ticksToStep = 8 + (Math.random() * 6 | 0);
             }
-            sat += (sp - sat) * 0.28 + (Math.random() - 0.5) * 0.12;   // first-order chase + noise
-            satHist.push(sat); if (satHist.length > N) satHist.shift();
-            spHist.push(sp);   if (spHist.length > N) spHist.shift();
+            // The coil responds to the clamped valve output.
+            sat += (satFor(aoFor(sat, sp)) - sat) * COIL_RATE + (Math.random() - 0.5) * 0.12;
+            record();
         }
 
-        function paint() {
-            const ao = Math.round(aoFor(sat, sp));
-            const satS = tF(sat), spS = tF(sp);
-            lcdSat.innerHTML = satS + '<small>' + tU() + '</small>';
-            lcdSp.innerHTML  = spS + '<small>' + tU() + '</small>';
-            lcdAo.innerHTML  = ao + '<small>%</small>';
-            treeSat.textContent = satS + ' ' + tU();
-            treeSp.textContent  = spS + ' ' + tU();
-            treeAo.textContent  = ao + ' %';
-            aoFill.style.setProperty('--pct', ao + '%');
-            aoPct.textContent = ao + '%';
-            const pv = ptsOf(satHist);
-            linePv.setAttribute('points', pv);
-            lineSp.setAttribute('points', ptsOf(spHist));
-            area.setAttribute('points', pv + ' 300,54 0,54');
-            packetVal.textContent = satS + ' ' + tU();
-            // Accessible / visible readout (not aria-live — the slider self-
-            // announces via aria-valuetext, so this stays a quiet display).
-            if (readout) readout.textContent = 'supply air ' + satS + ' ' + tU() + ' · valve ' + ao + ' %';
-            // While auto-demoing, let the slider thumb track the stepping
-            // setpoint so it never looks stale; stop once the visitor grabs
-            // it. The slider VALUE stays canonical °F (its min/max/step are
-            // markup); only the spoken/visible strings convert.
-            if (!userControl && spSlider) {
-                spSlider.value = sp.toFixed(1);
-                spSlider.setAttribute('aria-valuetext', spS + ' ' + tU());
-                if (spOut) spOut.textContent = spS + ' ' + tU();
-            }
-        }
+        window.HeroLoop = {
+            N: N, VMIN: VMIN, VMAX: VMAX, TICK_MS: TICK_MS, reduce: reduce,
+            SP_MIN: SP_MIN, SP_MAX: SP_MAX, SP_STEP: SP_STEP, AO_MIN: AO_MIN, AO_MAX: AO_MAX,
+            SAT_WARM: SAT_WARM, SAT_COLD: SAT_COLD, COIL_RATE: COIL_RATE,
+            state: function () {
+                return { sp: sp, sat: sat, ao: Math.round(aoFor(sat, sp)), satHist: satHist.slice(), spHist: spHist.slice(), userControl: userControl };
+            },
+            setSp: function (v) {
+                if (!isFinite(v)) return;
+                const next = clamp(v, SP_MIN, SP_MAX);
+                if (next === sp && userControl) return;  // nothing changed
+                sp = next;
+                userControl = true;
+                if (reduce) {                            // no scans running — snap and record one sample
+                    sat = satFor(clamp(aoRest(sp), AO_MIN, AO_MAX));
+                    record();
+                }
+                run(painters);                           // instant feedback; the scans (if any) chase
+            },
+            onPaint: function (fn) { painters.push(fn); },
+            onTick: function (fn) { tickers.push(fn); }
+        };
 
         for (let i = 0; i < N + 6; i++) advance();      // prefill a realistic recent trace
-        paint();                                        // static first frame
 
-        // Units flip mid-visit: repaint every string (and the slider's
-        // spoken value) in the new system — the model itself never moves.
-        U.onChange(function () {
-            if (spSlider) spSlider.setAttribute('aria-valuetext', tF(sp) + ' ' + tU());
-            if (spOut && userControl) spOut.textContent = tF(sp) + ' ' + tU();
-            paint();
-        });
-
-        // Wire the slider regardless of reduced-motion — it's the operable
-        // part and must work even when the animation loop doesn't run.
-        if (spSlider) {
-            spSlider.setAttribute('aria-valuetext', tF(sp) + ' ' + tU());
-            spSlider.addEventListener('input', function () {
-                sp = parseFloat(spSlider.value);
-                userControl = true;
-                if (spOut) spOut.textContent = tF(sp) + ' ' + tU();
-                spSlider.setAttribute('aria-valuetext', tF(sp) + ' ' + tU());
-                if (reduce) {                            // no loop running — snap and record one sample
-                    sat = sp;
-                    satHist.push(sat); if (satHist.length > N) satHist.shift();
-                    spHist.push(sp);   if (spHist.length > N) spHist.shift();
-                }
-                paint();                                 // instant feedback; the interval (if any) chases
-            });
-        }
-
+        // Reduced motion gets one static, already-populated frame; the
+        // setpoint still works (setSp above snaps the loop to it).
         if (reduce) return;
 
-        function hop() {
-            const w = link.clientWidth - packet.offsetWidth;
-            if (w <= 0) return;                          // hidden / stacked (mobile)
-            packet.animate([
-                { transform: 'translate(' + w + 'px, -50%)', opacity: 0 },
-                { transform: 'translate(' + w + 'px, -50%)', opacity: 1, offset: 0.12 },
-                { transform: 'translate(0, -50%)',           opacity: 1, offset: 0.85 },
-                { transform: 'translate(0, -50%)',           opacity: 0 }
-            ], { duration: 1100, easing: 'ease-in-out' });
-        }
+        setInterval(function () { advance(); run(painters); run(tickers); }, TICK_MS);
+    })();
 
-        setInterval(function () { advance(); paint(); hop(); }, 1500);
+    // The Jump-to row on a phone: one row that slides sideways (home.css,
+    // part 8), ending in an arrow key while the row holds more than fits.
+    // A tap slides the row along to the first key that was not wholly in
+    // view; with the last key in view the arrow points back, and a tap
+    // returns to the start. At rest no key is drawn cut off: the row
+    // stops with a key at its left edge (scroll snap), and the arrow key
+    // is as wide as whatever is left over to the right of the last key
+    // that is wholly in view, covering a key that is only partly there.
+    // While the row is moving the arrow key is at its narrowest, so keys
+    // slide under it. The row slides no further than it takes to bring
+    // the last key wholly into view. Without this script the row still
+    // slides and no arrow key is drawn.
+    (function () {
+        'use strict';
+        const strip = document.getElementById('hero-jump');
+        const more = document.getElementById('hero-jump-more');
+        if (!strip || !more || !('ResizeObserver' in window)) return;
+        const wrap = strip.parentElement;
+        const phone = window.matchMedia('(max-width: 620px)');
+        const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const PAD = 10;     // the row's side padding, px (home.css)
+        const GAP = 6;      // between keys, px (home.css)
+        const KEY = 36;     // the arrow key at its narrowest, px (home.css)
+        const WORD = 96;    // from this width the arrow key also says More or Back
+        const items = () => Array.prototype.slice.call(strip.children);
+        // a key's left and right ends, measured along the row from its start
+        const along = (el) => {
+            const r = el.getBoundingClientRect();
+            const from = strip.getBoundingClientRect().left - strip.scrollLeft;
+            return { l: r.left - from, r: r.right - from };
+        };
+        // how far along the visible row a key may end and still count as in view
+        const room = () => wrap.clientWidth - PAD - KEY - GAP + 0.5;
+        let timer = 0;
+
+        // At rest: size the arrow key to what is left over, and point it.
+        function settle() {
+            timer = 0;
+            if (!wrap.classList.contains('has-more')) return;
+            const at = strip.scrollLeft;
+            const limit = room();
+            let edge = PAD - GAP;       // the right end of the last key wholly in view
+            let hidden = false;         // is anything still out of view to the right?
+            items().forEach((el) => {
+                const k = along(el);
+                if (k.l - at >= PAD - 1 && k.r - at <= limit) edge = Math.max(edge, k.r - at);
+                else if (k.r - at > limit) hidden = true;
+            });
+            const width = wrap.clientWidth - edge;
+            more.style.width = width + 'px';
+            more.classList.toggle('is-wide', width - GAP - PAD >= WORD);
+            more.classList.toggle('is-back', !hidden);
+            more.setAttribute('aria-label', hidden ? 'More tools' : 'Back to the first tools');
+        }
+        function moving() {
+            if (!wrap.classList.contains('has-more')) return;
+            more.style.width = '';
+            more.classList.remove('is-wide');
+            window.clearTimeout(timer);
+            timer = window.setTimeout(settle, 140);
+        }
+        // Is there more than fits? If so, give the row just enough room at
+        // its end to slide until the last key is wholly in view.
+        function fit() {
+            window.clearTimeout(timer);
+            const kids = items();
+            const last = kids.length ? along(kids[kids.length - 1]) : null;
+            const over = phone.matches && last !== null && last.r + PAD > wrap.clientWidth + 1;
+            wrap.classList.toggle('has-more', over);
+            if (!over) {
+                strip.style.paddingRight = '';
+                more.style.width = '';
+                more.classList.remove('is-wide', 'is-back');
+                return;
+            }
+            const limit = room();
+            let end = along(kids[kids.length - 1]).l - PAD;
+            kids.some((el) => {
+                const stop = along(el).l - PAD;
+                if (last.r - stop > limit - 1) return false;
+                end = stop;
+                return true;
+            });
+            // rounded down: a row that stops a hair short leaves its key clear of the left cover
+            strip.style.paddingRight = Math.max(PAD, Math.floor(end + wrap.clientWidth - last.r)) + 'px';
+            settle();
+        }
+        more.addEventListener('click', () => {
+            let to = 0;
+            if (!more.classList.contains('is-back')) {
+                const at = strip.scrollLeft;
+                const limit = room();
+                const next = items().find((el) => along(el).r - at > limit);
+                if (next) to = along(next).l - PAD;
+            }
+            strip.scrollTo({ left: to, behavior: still.matches ? 'auto' : 'smooth' });
+        });
+        // A key that takes focus (Tab) while it is not wholly in view is
+        // slid to the row's left edge, or as near it as the row goes, clear of the arrow key.
+        strip.addEventListener('focusin', (e) => {
+            if (!wrap.classList.contains('has-more') || !e.target.closest) return;
+            const el = e.target.closest('.hero-qt');
+            if (!el) return;
+            const k = along(el);
+            const at = strip.scrollLeft;
+            if (k.l - at < PAD - 1 || k.r - at > room()) strip.scrollTo({ left: k.l - PAD, behavior: 'auto' });
+        });
+        strip.addEventListener('scroll', moving, { passive: true });
+        phone.addEventListener('change', fit);
+        // the row's own width, and each key's (a web font arriving widens them)
+        const sized = new ResizeObserver(fit);
+        sized.observe(wrap);
+        items().forEach((el) => sized.observe(el));
+        fit();
     })();
 </script>
+<script src="/scripts/hero-demo.js"></script>
 {% endblock %}

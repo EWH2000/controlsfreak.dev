@@ -246,7 +246,7 @@ keywords: hydronic loop pump coil valve cv balancing delta-t static head primary
             grid-template-areas: "canvas" "palette";
             grid-template-columns: 1fr;
             grid-template-rows: 1fr auto;
-            height: calc(100vh - 22rem);
+            height: calc(100vh / var(--ui-scale) - 22rem);
             min-height: 30rem;
             gap: 0.55rem;
         }
@@ -841,7 +841,8 @@ keywords: hydronic loop pump coil valve cv balancing delta-t static head primary
             el.setPointerCapture(e.pointerId);
 
             function move(ev) {
-                const dxPx = ev.clientX - startX, dyPx = ev.clientY - startY;
+                const zoom = v.innerEl.currentCSSZoom || 1;
+                const dxPx = (ev.clientX - startX) / zoom, dyPx = (ev.clientY - startY) / zoom;
                 if (Math.abs(dxPx) > 3 || Math.abs(dyPx) > 3) moved = true;
                 comp.pos[v.axis] = clamp(origH + dxPx / PX, hLo, hHi);
                 comp.pos.z = clamp(origZ - dyPx / PX, zLo, zHi);
@@ -1298,8 +1299,9 @@ keywords: hydronic loop pump coil valve cv balancing delta-t static head primary
                 if (isFullscreen() && viewVisible(v)) {
                     v.innerEl.style.width = ''; v.innerEl.style.height = '';
                     const r = v.innerEl.getBoundingClientRect();
-                    v.INNER_W = Math.max(320, Math.round(r.width));
-                    v.INNER_H = Math.max(240, Math.round(r.height));
+                    const zoom = v.innerEl.currentCSSZoom || 1;
+                    v.INNER_W = Math.max(320, Math.round(r.width / zoom));
+                    v.INNER_H = Math.max(240, Math.round(r.height / zoom));
                 } else {
                     v.INNER_W = DEFAULT_W; v.INNER_H = DEFAULT_H;
                     v.innerEl.style.width = DEFAULT_W + 'px';

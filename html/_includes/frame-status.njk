@@ -1,0 +1,17 @@
+{# THE FRAME: the status strip along the bottom edge.
+
+   Left to right: a message cell (#wk-st-msg: "Ready", or where the link
+   under the pointer or the focus leads), the live cell (#wk-st-live: a
+   page's own read-out, written through SiteFrame.live() in scripts/frame.js;
+   aria-hidden because it mirrors a value the page already announces), the
+   tree's page count, the units in force (#wk-st-units, kept in step with
+   html[data-units] by frame.js), and the heartbeat dot.
+   On a phone only the live cell is drawn, and only on a page kind that has
+   one (frame.css, THE PHONE). #}
+<div class="wk-status" id="wk-status">
+    <span class="wk-st wk-st-msg"><i class="wk-st-dot"></i><span id="wk-st-msg" data-idle="Ready">Ready</span></span>
+    <span class="wk-st wk-st-live" id="wk-st-live" aria-hidden="true"></span>
+    <span class="wk-st">{{ collections | frameTreeCount }} pages</span>
+    <span class="wk-st" id="wk-st-units">US units</span>
+    <span class="wk-st wk-st-end"><span class="heartbeat-dot" aria-hidden="true"></span></span>
+</div>

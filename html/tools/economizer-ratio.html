@@ -8,6 +8,7 @@ keywords: oa oat percent outdoor air free cooling changeover mixed air damper
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block content %}
 <main id="main">
@@ -33,7 +34,7 @@ keywords: oa oat percent outdoor air free cooling changeover mixed air damper
                 whether <button type="button" data-gloss="economizer">free cooling</button> is worth running in the first place.
             </div>
         </details>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
+        {% set seedText = "Inputs are seeded with an example — edit them to your numbers." %}
 
         <div class="tabs tabs-flush">
             <button class="tab-btn active" data-tab="db">Dry-bulb</button>
@@ -58,6 +59,7 @@ keywords: oa oat percent outdoor air free cooling changeover mixed air damper
                         <label class="ps-label" data-us="Mixed-air setpoint (°F)" data-metric="Mixed-air setpoint (°C)" for="er-db-ma">Mixed-air setpoint (°F)</label>
                         <input class="ps-input" type="number" id="er-db-ma" step="0.5" min="-50" max="200" value="65">
                     </div>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -165,6 +167,7 @@ keywords: oa oat percent outdoor air free cooling changeover mixed air damper
                         <a href="/tools/psychrometric-chart.html">psychrometric chart</a>
                         carries an altitude input.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">

@@ -49,6 +49,13 @@ keywords: vav box terminal box variable air volume damper flow ring flow cross v
             background: var(--surface);
             border-color: var(--accent);
         }
+        /* Touch-target floor on a touch tablet, page-local: widget
+           internals with no shared class (the source-select
+           precedent in vfds.html). Above 620 px only: the phone
+           layout is left as it is. */
+        @media (hover: none) and (min-width: 620.02px) {
+            .vav-w-mode-btn { min-height: 44px; }
+        }
 
         #vav-widget .widget-slider { margin: 0.15rem 0 1rem; }
         #vav-widget .widget-slider-head .v { white-space: nowrap; }
@@ -140,7 +147,7 @@ keywords: vav box terminal box variable air volume damper flow ring flow cross v
                 thirty zones that all want different things — what is a VAV box actually doing when its zone calls?</em>
             </p>
 
-            <div class="callout">
+            <div class="callout wk-before">
                 <p style="line-height:1.7;">
                     This page assumes the air handler itself — return, mix, filter, coils, fan — reads like home ground;
                     that walk is the <a href="/education/air-handlers.html#air-path">chapter opener</a>. And whether the

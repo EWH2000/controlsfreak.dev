@@ -8,6 +8,7 @@ keywords: gpm delta t mbh tons btuh water flow 500 chilled hot water coil
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block content %}
 <main id="main">
@@ -32,8 +33,6 @@ keywords: gpm delta t mbh tons btuh water flow 500 chilled hot water coil
                 Solve in any direction — the load a measured flow and ΔT imply, the flow a scheduled load needs, or the ΔT a healthy loop should be showing.
             </div>
         </details>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
-
         <div class="tool-body-2col">
 
             <section>
@@ -64,6 +63,7 @@ keywords: gpm delta t mbh tons btuh water flow 500 chilled hot water coil
                 <p class="ref-note">
                     <strong>Water only.</strong> The constant bakes in water&rsquo;s density and specific heat. A glycol mix lowers both — a 30&nbsp;% propylene-glycol loop carries meaningfully less heat per gallon than this shortcut reports. A glycol correction row is a planned follow-up; the freeze-and-burst side of the glycol story already lives on the <a href="/tools/coil-freeze-risk.html">Coil Freeze Risk Checker</a>.
                 </p>
+                {{ seedNote("Inputs are seeded with an example — edit them to your numbers.") }}
             </section>
 
             <section role="status" aria-atomic="false">

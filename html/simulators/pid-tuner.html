@@ -262,6 +262,16 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         p.pid-note#pid-day-sub { margin-top: 0.15rem; }
         #pid-day-sub:empty { display: none; }
         p.pid-note#pid-day-note { margin-top: 0.75rem; }
+
+        /* Equipment and Try a Tuning share a row only while each column is
+           as wide as the Equipment list's longest choice (22rem holds it at
+           the list's own type); narrower than two such columns the row
+           stacks, Equipment first, as it does on a phone. Measured on the
+           page's column, not the window, because the frame's tree takes a
+           share of the window that changes with its state. */
+        .form-row:has(> .field > #pid-proc) {
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+        }
     </style>
 {% endblock %}
 
@@ -292,8 +302,11 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 <strong>New to PID?</strong> <a href="/education/pid-basics.html">Start with the basics →</a>
             </p>
 
-            <!-- Equipment and Try a Tuning share one row (they stack at phone
-                 width, Equipment first). Parameter Style lives in the
+            <!-- Equipment and Try a Tuning share one row where the column
+                 holds two 22rem columns, and stack, Equipment first, where
+                 it does not (a phone, or a narrow column beside the open
+                 tree: see the .form-row rule in the head). Parameter Style
+                 lives in the
                  Simulator settings fold below the readouts; the three
                  sliders sit inside #pid-sim, under the trend. -->
             <div class="form-row">
@@ -1130,6 +1143,8 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         const hist = createPidHistory(HIST + 1);
         const simEl = $('pid-sim');
         const canvas = $('pid-canvas');
+        const dayCanvas = $('pid-day-canvas');
+        const paintedSizes = new Map([[canvas, {}], [dayCanvas, {}]]);
 
         let key = null, proc = null, loop = null;
         // The season (pid-season.js). The loop always runs on `proc`, in
@@ -1353,8 +1368,15 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
             C.well = v('--well'); C.oat = v('--amber-fill');
         }
 
+        function rememberSize(c) {
+            const size = paintedSizes.get(c);
+            size.width = c.clientWidth;
+            size.height = c.clientHeight;
+        }
+
         function paint() {
             if (!loop) return;
+            rememberSize(canvas);
             if (dayOn) { paintDayLive(); return; }
             drawPidStrip(canvas, hist, { procKey: key, proc: view, tokens: C, paused: userPaused });
             canvas.setAttribute('data-sample', String(loop.n));
@@ -1398,15 +1420,15 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         // effect.
         function paintDay() {
             if (!dayOn) return;
-            const dc = $('pid-day-canvas');
-            if (!dc.clientWidth) return;
-            drawPidDay(dc, dayLog.bins, {
+            if (!dayCanvas.clientWidth) return;
+            rememberSize(dayCanvas);
+            drawPidDay(dayCanvas, dayLog.bins, {
                 procKey: key, season, swing: day.swing, mode: day.mode, tokens: C,
                 now: (day.kdOf(day.k - 1) + 1) * day.dt,
             });
             dayPaints++;
-            dc.setAttribute('data-day-paints', String(dayPaints));
-            dc.setAttribute('data-ticks', dayLog.bins.ticks.map(t => t.code + '@' + dayClock(t.m * 60)).join(' '));
+            dayCanvas.setAttribute('data-day-paints', String(dayPaints));
+            dayCanvas.setAttribute('data-ticks', dayLog.bins.ticks.map(t => t.code + '@' + dayClock(t.m * 60)).join(' '));
         }
 
         // ── One sample ────────────────────────────────────────────────
@@ -2542,15 +2564,31 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
 
         // Resize repaints the trends (drawPidStrip and drawPidDay size their
         // own buffers), coalesced to one per frame (codebase-issues #90).
-        let resizeRaf = 0;
-        window.addEventListener('resize', () => {
+        let resizeRaf = 0, windowResized = false;
+        function boxChanged(c) {
+            const size = paintedSizes.get(c);
+            return c.clientWidth && (c.clientWidth !== size.width || c.clientHeight !== size.height);
+        }
+        function queueResize() {
             if (resizeRaf) return;
             resizeRaf = requestAnimationFrame(() => {
                 resizeRaf = 0;
+                // Check at paint time: the loop or opening the day may already
+                // have painted the box that the observer just reported.
+                if (!windowResized && !boxChanged(canvas) && !boxChanged(dayCanvas)) return;
+                windowResized = false;
                 paint();
                 paintDay();
             });
+        }
+        // A window resize can change zoom alone. A tree fold changes the boxes.
+        window.addEventListener('resize', () => {
+            windowResized = true;
+            queueResize();
         });
+        const trendObserver = new ResizeObserver(queueResize);
+        trendObserver.observe(canvas);
+        trendObserver.observe(dayCanvas);
         // The trends read theme tokens at draw time — re-read and repaint on
         // a theme flip (theme.js broadcasts 'themechange').
         document.addEventListener('themechange', () => {

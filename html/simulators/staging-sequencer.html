@@ -65,6 +65,11 @@ keywords: lead lag rotation runtime stage up down chiller boiler pump
         .stg-seg button + button { border-left: 1px solid var(--border); }
         .stg-seg button.on { background: var(--blue); color: var(--surface); }
 
+        /* Touch floor for each demand mode in the segmented toggle. */
+        @media (hover: none) {
+            .stg-seg button { min-height: 44px; }
+        }
+
         /* The scheduled-interval field hides unless strategy = scheduled. */
         .stg-sched-field[hidden] { display: none; }
 
@@ -126,7 +131,7 @@ keywords: lead lag rotation runtime stage up down chiller boiler pump
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.08em;
-            color: #b8b29a;
+            color: var(--dev-title);
         }
         .stg-unit .lead-tag {
             margin-left: auto;
@@ -145,10 +150,10 @@ keywords: lead lag rotation runtime stage up down chiller boiler pump
             font-size: 0.82rem;
             font-weight: 600;
             margin: 0.3rem 0 0.45rem;
-            color: #8a8369;
+            color: var(--dev-label);
         }
-        .stg-unit[data-state="run"]   .state { color: var(--accent); }
-        .stg-unit[data-state="fault"] .state { color: var(--red); }
+        .stg-unit[data-state="run"]   .state { color: var(--dev-ok-ink); }
+        .stg-unit[data-state="fault"] .state { color: var(--dev-alarm-ink); }
         /* Hour meter — compact one-row LCD (the shared .lcd .v is sized
            for big device readouts; this is a small panel meter). */
         .stg-unit .lcd {
@@ -795,7 +800,7 @@ keywords: lead lag rotation runtime stage up down chiller boiler pump
         function drawChart() {
             const canvas = $('stg-canvas');
             const ctx = canvas.getContext('2d');
-            const dpr = window.devicePixelRatio || 1;
+            const dpr = (window.devicePixelRatio || 1) * (canvas.currentCSSZoom || 1);
             const cssW = canvas.clientWidth || 600;
             const cssH = canvas.clientHeight || 260;
             if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
@@ -1062,6 +1067,10 @@ keywords: lead lag rotation runtime stage up down chiller boiler pump
                     drawChart();
                 });
             });
+            // The canvas's box also changes with no window resize (the tree
+            // beside the page folded to its rail): a ResizeObserver repaints
+            // then, which matters while the run is paused.
+            new ResizeObserver(() => drawChart()).observe($('stg-canvas'));
         }
 
         // ── Init ──

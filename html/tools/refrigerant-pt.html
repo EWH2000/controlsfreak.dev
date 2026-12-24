@@ -8,6 +8,7 @@ keywords: pt chart r22 r410a r134a r407c psig kpag saturation glide superheat su
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block head %}
     <style>
@@ -18,6 +19,9 @@ keywords: pt chart r22 r410a r134a r407c psig kpag saturation glide superheat su
             border-bottom: 1px solid var(--border);
         }
         .rf-type-strip .ps-row { margin-bottom: 0; }
+        /* In the frame a row carries its own inset, so the band adds none
+           of its own and its row lines up with the groups' rows below. */
+        .wk .rf-type-strip { padding: 4px 0; }
 
         /* Look-up-by toggle: the active choice reads as clearly selected —
            a faint accent fill stacked on the shared .copy-btn.active accent
@@ -25,6 +29,11 @@ keywords: pt chart r22 r410a r134a r407c psig kpag saturation glide superheat su
            (T-008). Scoped to this group so other copy buttons are untouched. */
         #rf-pt-by-p.active,
         #rf-pt-by-t.active { background: var(--accent-dim); }
+        /* In the frame the shared pressed key already says it (the selection
+           fill, sunk); the faint fill above would put its light ink on a pale
+           ground, so the frame's own pressed fill wins here. */
+        .wk #rf-pt-by-p.active,
+        .wk #rf-pt-by-t.active { background: var(--sel-bg); }
     </style>
 {% endblock %}
 
@@ -55,7 +64,7 @@ keywords: pt chart r22 r410a r134a r407c psig kpag saturation glide superheat su
                 handled, not averaged.
             </div>
         </details>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
+        {% set seedText = "Inputs are seeded with an example — edit them to your numbers." %}
 
         <section class="rf-type-strip">
             <div class="ps-row">
@@ -99,6 +108,7 @@ keywords: pt chart r22 r410a r134a r407c psig kpag saturation glide superheat su
                         <label class="ps-label" data-us="Temperature (°F)" data-metric="Temperature (°C)" for="rf-pt-temp">Temperature (°F)</label>
                         <input class="ps-input" type="number" id="rf-pt-temp" step="0.5" value="40">
                     </div>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -192,6 +202,7 @@ keywords: pt chart r22 r410a r134a r407c psig kpag saturation glide superheat su
                         <code>bubble − line</code> (liquid side). Same gauge, the
                         subtraction reverses.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
