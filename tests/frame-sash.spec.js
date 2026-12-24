@@ -283,6 +283,9 @@ test('5b. Under the tree at 1728 x 972 (zoom about 1.13), the line follows the p
         const after = await panes(page, SIDE);
         near(after.line - before.line, dy, 2, `the line after a drag of ${dy} px`);
     }
+    const floor = await paneFloor(page);
+    await page.locator(SIDE.sash).press('End');
+    near((await panes(page, SIDE)).lower, floor, 0.5, 'the scaled pane after End');
 });
 
 test('5c. Docked on the right in a short window, aria-valuenow starts within range and a drag has no dead zone', async ({ page }) => {

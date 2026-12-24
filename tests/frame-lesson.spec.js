@@ -1,6 +1,7 @@
 'use strict';
 
 const { test, expect } = require('@playwright/test');
+const PAGES = require('./pages.js');
 const LESSON = '/education/analog-sensing.html';
 const DESKTOP = { width: 1366, height: 768 };
 const PHONE = { width: 390, height: 844 };
@@ -54,6 +55,23 @@ for (const viewport of [DESKTOP, PHONE]) {
     });
 }
 
+test('Every lesson outline links each part to a unique heading in the document', async ({ page }) => {
+    test.setTimeout(120000);
+    for (const { url } of PAGES.filter(p => p.url.startsWith('/education/') && p.url.endsWith('.html'))) {
+        await page.goto(url);
+        const faults = await page.evaluate(() => {
+            const rows = [...document.querySelectorAll('#wk-outline a[data-part]')];
+            if (!rows.length) return ['no part links'];
+            const targets = [...document.querySelectorAll('[id]')];
+            return rows.map(row => row.getAttribute('href')).filter(href => {
+                const matches = targets.filter(el => '#' + el.id === href);
+                return matches.length !== 1 || !matches[0].matches('main .tool-body > h2.subhead');
+            });
+        });
+        expect(faults, url).toEqual([]);
+    }
+});
+
 test('Balancing counts every drawing it shows, the boxed valve figures included', async ({ page }) => {
     // Balancing draws its riser bare in the sheet and its three valves each
     // in a box with a caption line (.bal-valve-fig). All four are figures:
@@ -94,6 +112,8 @@ test('The lesson fold survives reload and a trip through the phone layout', asyn
     await page.setViewportSize(PHONE);
     await expect(key).toBeHidden();
     await page.setViewportSize(DESKTOP);
+    await expect(key).toHaveAttribute('aria-expanded', 'false');
+    await expect(pane).toBeHidden();
     await key.click();
     await expect(key).toHaveAttribute('aria-expanded', 'true');
     await expect(pane).toBeVisible();
@@ -110,33 +130,58 @@ test('A long opening note moves into the column while a short note stays in the 
     }
 });
 
-// The pane's side. A lesson carries the wide-screen scale, so its pane docks
-// on the right from an 1880 px window (lessons.css, THE RIGHT-HAND PANE).
-// head.njk sets the side before the first paint and frame-lesson.js keeps it
-// true afterwards; the two hold the same number separately.
-test('The pane\'s side (html[data-dockside]) turns right from an 1880 px window, before the page script runs and through a resize', async ({ page }) => {
-    const html = page.locator('html');
-    // head.njk alone: the page's own script is held back.
-    await page.route('**/scripts/frame-lesson.js*', (route) => route.abort());
-    for (const [width, right] of [[1879, false], [1880, true], [1920, true]]) {
-        await page.setViewportSize({ width, height: 1080 });
-        await page.goto(LESSON);
-        expect(await html.getAttribute('data-dockside'), 'before the page script, at ' + width).toBe(right ? 'right' : null);
-    }
-    await page.unroute('**/scripts/frame-lesson.js*');
-    // The page script: the same answer on load, and it follows the window
-    // without a reload.
-    for (const [width, right] of [[1879, false], [1880, true]]) {
-        await page.setViewportSize({ width, height: 1080 });
-        await page.goto(LESSON);
-        await expect(page.locator('#wk-st-live')).toBeVisible();
-        expect(await html.getAttribute('data-dockside'), 'with the page script, at ' + width).toBe(right ? 'right' : null);
-    }
-    await page.setViewportSize({ width: 1879, height: 1080 });
-    await expect(html).not.toHaveAttribute('data-dockside', 'right');
-    await page.setViewportSize({ width: 1920, height: 1080 });
-    await expect(html).toHaveAttribute('data-dockside', 'right');
-});
+// head.njk sets the side before the first paint and frame-lesson.js keeps
+// it true afterwards. Each chooses the threshold from html[data-scale].
+for (const threshold of [1880, 1600]) {
+    test(`The pane's side (html[data-dockside]) turns right from ${threshold === 1880 ? 'an' : 'a'} ${threshold} px window, before the page script runs and through a resize`, async ({ page }) => {
+        const html = page.locator('html');
+        if (threshold === 1600) {
+            await page.route(LESSON, async route => {
+                const response = await route.fetch();
+                const body = (await response.text()).replace(/(<html[^>]*) data-scale\b/, '$1');
+                await route.fulfill({ response, body });
+            });
+        }
+        async function placement(right) {
+            await expect.poll(() => page.evaluate(() => {
+                const dock = document.querySelector('#wk-dock').getBoundingClientRect();
+                const main = document.querySelector('main').getBoundingClientRect();
+                if (!dock.width || !dock.height) return 'hidden';
+                if (dock.left >= main.right - 0.5) return 'right';
+                if (dock.right <= main.left + 0.5) return 'left';
+                return 'overlap';
+            })).toBe(right ? 'right' : 'left');
+        }
+
+        // head.njk alone, with the page's own script held back.
+        await page.route('**/scripts/frame-lesson.js*', route => route.abort());
+        for (const width of [threshold - 1, threshold, 1920]) {
+            await page.setViewportSize({ width, height: 1080 });
+            await page.goto(LESSON);
+            const right = width >= threshold;
+            expect(await html.getAttribute('data-dockside'), 'before the page script, at ' + width).toBe(right ? 'right' : null);
+            await placement(right);
+        }
+        await page.unroute('**/scripts/frame-lesson.js*');
+        for (const width of [threshold - 1, threshold]) {
+            await page.setViewportSize({ width, height: 1080 });
+            await page.goto(LESSON);
+            await expect(page.locator('#wk-st-live')).toBeVisible();
+            const right = width >= threshold;
+            expect(await html.getAttribute('data-dockside'), 'with the page script, at ' + width).toBe(right ? 'right' : null);
+            await placement(right);
+        }
+        await page.setViewportSize({ width: threshold - 1, height: 1080 });
+        await expect(html).not.toHaveAttribute('data-dockside', 'right');
+        await placement(false);
+        await page.setViewportSize({ width: 1920, height: 1080 });
+        await expect(html).toHaveAttribute('data-dockside', 'right');
+        await placement(true);
+        await page.setViewportSize({ width: threshold, height: 1080 });
+        await expect(html).toHaveAttribute('data-dockside', 'right');
+        await placement(true);
+    });
+}
 
 test('With the pane on the right at 1880 and 1920 px, tree, page and pane stand side by side and the sheet keeps both its columns', async ({ page }) => {
     const columns = () => page.locator('main .tool-body').first().evaluate((el) =>

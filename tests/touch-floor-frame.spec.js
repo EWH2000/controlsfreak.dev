@@ -250,14 +250,45 @@ test.describe('touch: one resize across the phone breakpoint, no reload', () => 
     });
 });
 
-// The phone's layout is (max-width: 620px); every band the frame's own
-// sheets and scripts start above it begins at 620.02px, not 621px. Under
+test.describe('touch just above the phone layout', () => {
+    test.use(TOUCH);
+    test('a fractional viewport gets the frame and its touch floor', async ({ page }) => {
+        await page.goto('/');
+        // Doubling the iframe's zoom gives the half pixel a whole layout pixel.
+        const frame = await page.evaluateHandle(() => {
+            const el = document.createElement('iframe');
+            el.style.cssText = 'zoom:2;width:620.5px;height:768px;border:0';
+            el.src = '/tools/signal-scaling.html';
+            document.body.appendChild(el);
+            return el;
+        });
+        const child = await frame.contentFrame();
+        await child.waitForURL('**/tools/signal-scaling.html');
+        expect(await child.evaluate(() =>
+            matchMedia('(hover: none) and (min-width: 620.02px) and (width < 621px)').matches)).toBe(true);
+        const frameState = await child.evaluate(() => {
+            const box = sel => document.querySelector(sel).getBoundingClientRect();
+            const key = box('#wk-top .wk-btn');
+            return {
+                rail: box('#wk-rail').width > 0,
+                menu: box('#wk-menu').width > 0,
+                strip: box('#wk-top .wk-tool').height,
+                key: Math.min(key.width, key.height),
+            };
+        });
+        expect(frameState).toMatchObject({ rail: true, menu: false, strip: 54 });
+        expect(measured(frameState.key)).toBeGreaterThanOrEqual(TOUCH_FLOOR_PX);
+    });
+});
+
+// The phone's layout is (max-width: 620px). The frame's bands that start
+// immediately above the phone layout begin at 620.02px. Under
 // browser zoom or a fractional device scale a window can be 620.9 CSS px
 // wide, which a 621px bound and the phone's 620px one would both leave
 // out: such a window got the laptop's frame, with the touch floor off.
-// Chromium here gives a test window whole pixels only, so this reads the
-// frame's sheets and its two scripts that hold the same bound (head.njk's
-// first-paint tree rule and frame.js's) as written. A page's own `<style>`
+// This test reads the bounds as written in the frame's sheets and in
+// the two scripts that hold the same bound (head.njk's
+// first-paint tree rule and frame.js's). A page's own `<style>`
 // block is not read here.
 test('no band of the frame starts at 621 px, leaving a gap above the phone', () => {
     const fs = require('fs');

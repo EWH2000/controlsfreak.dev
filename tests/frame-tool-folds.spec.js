@@ -18,7 +18,8 @@
 //      key's arrow is not, and on the addressing planner, whose own print
 //      rule hides its buttons, the section names are still visible text;
 //   4. a group's "N rows" is the number of rows its tables show: not a
-//      table's "nothing matches" placeholder, and it follows a filter;
+//      table's "nothing matches" placeholder, and it follows a filter.
+//      Signal Scaling's live-zero cells keep their text inside yes/no flags;
 //   5. the psychrometric chart, folded, changed and opened again, or with
 //      the tree folded to its rail, shows what the page itself draws for
 //      that state (its picture, and its bitmap matched to its box);
@@ -27,7 +28,8 @@
 //   7. folding a results group leaves the status strip's live cell
 //      mirroring the result;
 //   8. the PID lesson's three small charts follow the tree folded to its
-//      rail and, at 1920 px, the lesson pane folded on the right; the PID
+//      rail and, at 1920 px, the lesson pane folded on the right. The open
+//      pane leaves room for the full column at 2000 px. The PID
 //      tuner's trend and its day chart, paused under reduced motion, follow
 //      the tree folded to its rail.
 // page.emulateMedia({ media: 'print' }) applies the print style sheets
@@ -207,6 +209,16 @@ test('3. on paper every group prints open, and the planner prints its section na
     expect(ref.heading.startsWith('Common Signal Types'), 'its heading is on paper').toBe(true);
 });
 
+test('Signal Scaling flags each live-zero answer without changing the cell text', async ({ page }) => {
+    await page.goto('/tools/signal-scaling.html');
+    const cells = page.locator('main table.ref-table-dense tbody td:nth-child(2)');
+    const answers = await cells.evaluateAll(nodes => nodes.map(cell => {
+        const flag = cell.querySelector(':scope > span.wk-flag:only-child');
+        return [cell.textContent, flag?.textContent, flag?.classList.contains(cell.textContent)];
+    }));
+    expect(answers).toEqual(['yes', 'no', 'no', 'yes', 'no', 'yes'].map(text => [text, text, true]));
+});
+
 // The rows a table shows on screen, counted by what is drawn, with its group open.
 const drawnRows = (page, sel) => page.evaluate((sel) =>
     [...document.querySelectorAll(sel + ' tbody tr')].filter((tr) => tr.getClientRects().length > 0).length, sel);
@@ -238,12 +250,16 @@ test('4. a group\'s "N rows" is the number of rows its tables show', async ({ pa
         .filter((tr) => tr.getClientRects().length > 0).length);
     expect(some, 'sanity: the filter matches').toBeGreaterThan(0);
     await expect(vendors).toHaveText(some === 1 ? '1 row' : some + ' rows');
+    await page.fill('#bvid-search', 'no-such-vendor-for-this-filter');
+    await expect(page.locator('main table.ref-table-dense .ref-empty')).toBeVisible();
+    await expect(vendors).toHaveCount(0);
 
     // every counted group on these pages, tab by tab: its count is what it draws
     const problems = [];
     for (const url of ['/tools/bacnet-units.html', '/tools/bacnet-objects.html', '/tools/power-energy-converter.html',
         '/tools/signal-scaling.html', '/tools/thermistor-calculator.html']) {
         await page.goto(url);
+        let badges = 0;
         await eachTab(page, async (tab) => {
             const found = await page.evaluate(() => [...document.querySelectorAll('main .wk-grp-n')]
                 .filter((n) => n.getClientRects().length > 0)
@@ -252,11 +268,13 @@ test('4. a group\'s "N rows" is the number of rows its tables show', async ({ pa
                     const drawn = [...group.querySelectorAll('table.ref-table-dense tbody tr')].filter((tr) => tr.getClientRects().length > 0).length;
                     return { name: n.parentElement.querySelector('.wk-grp').textContent.trim(), count: n.textContent, drawn };
                 }));
+            badges += found.length;
             for (const f of found) {
                 const want = f.drawn === 1 ? '1 row' : f.drawn + ' rows';
                 if (f.count !== want) problems.push(`${url} [${tab}] "${f.name}": reads "${f.count}", shows ${f.drawn}`);
             }
         });
+        expect(badges, url + ' shows row counts').toBeGreaterThan(0);
     }
     expect(problems).toEqual([]);
 });
@@ -372,12 +390,29 @@ test('8. PID lesson and paused tuner charts follow pane folds', async ({ page })
     await page.goto('/education/pid-basics.html');
     const minis = ['#m1-canvas', '#m2-canvas', '#m3-canvas'];
     await checkFold(tree, minis);
-    // 1920 px: the pane is on the right and the page column is short of its
-    // full width, so folding the pane widens the charts (from a 2000 px
-    // window the column is at full width with the pane open).
+    // The open pane leaves only the minimum padding at 1920. At 2000
+    // the column reaches --content-w, less any space lost to a scrollbar.
+    async function checkColumn(width) {
+        await expect.poll(() => page.evaluate((width) => {
+            const main = document.querySelector('main');
+            const zoom = main.currentCSSZoom || 1;
+            const scrollbar = innerWidth - document.documentElement.clientWidth;
+            const available = document.querySelector('#wk-dock').getBoundingClientRect().left
+                - document.querySelector('#wk-side').getBoundingClientRect().right;
+            const pad = width === 1920 ? 12 : ((available + scrollbar) / zoom - 1056) / 2;
+            const column = width === 1920 ? available - 2 * pad * zoom : 1056 * zoom - scrollbar;
+            const style = getComputedStyle(main);
+            return Math.max(Math.abs(parseFloat(style.paddingLeft) - pad),
+                Math.abs(parseFloat(style.paddingRight) - pad),
+                Math.abs(main.querySelector('.tool-card').getBoundingClientRect().width - column));
+        }, width), { message: 'open pane padding and column at ' + width }).toBeLessThan(0.5);
+    }
     await page.setViewportSize({ width: 1920, height: 800 });
     await expect(page.locator('html')).toHaveAttribute('data-dockside', 'right');
+    await checkColumn(1920);
     await checkFold(page.locator('#wk-dock-fold'), minis);
+    await page.setViewportSize({ width: 2000, height: 800 });
+    await checkColumn(2000);
 
     await page.setViewportSize(view);
     await page.emulateMedia({ reducedMotion: 'reduce' });

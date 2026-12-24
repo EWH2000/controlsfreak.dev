@@ -11,8 +11,8 @@
 // same wire, in CSS alone.
 //
 // ON lists the landings that have the switch on. To turn another on, add
-// `trunk: true` to its front matter and its address to ON: the first test
-// fails until both are done, and every other test then walks the new page.
+// `trunk: true` to its front matter and its address to ON. The built pages
+// must agree with ON, and the drawing tests walk those landings.
 //
 // HOW A DRAWING IS JUDGED. readBus() takes what is DRAWN (the wire's path
 // through the picture's own screen matrix, the terminals' path, the end
@@ -38,9 +38,8 @@
 //     scroll sideways.
 //
 // What this file holds:
-//    1. the element, the body class and the script are on the ON landings
-//       and on no other landing; a topic hub has none of them; the home
-//       page keeps its own trunk and does not load the script;
+//    1. only the ON landings and home have the element and body class.
+//       Only the ON landings load the bus script;
 //    2. the drawing is a correct daisy chain in both themes, in the home
 //       page's wire: its colour, its line weight, its junction dot (a
 //       terminal is half of one) and its end-of-line glyph;
@@ -144,13 +143,22 @@ function readBus() {
         seen.runs.push(run.split('L').map((p) => { const xy = p.trim().split(/[ ,]+/).map(Number); return at(xy[0], xy[1]); }));
     });
     // a terminal is a half disc: from its top, round one side, to its foot, and closed
-    const dots = picture.querySelector('.wk-bus-term').getAttribute('d') || '';
+    const terminals = picture.querySelector('.wk-bus-term');
+    const dots = terminals.getAttribute('d') || '';
     const half = /M([-\d.]+) ([-\d.]+)A([-\d.]+) ([-\d.]+) 0 0 ([01]) ([-\d.]+) ([-\d.]+)Z/g;
     let hit;
     while ((hit = half.exec(dots))) {
         const top = at(Number(hit[1]), Number(hit[2]));
         const foot = at(Number(hit[6]), Number(hit[7]));
-        seen.terminals.push({ x: top.x, y: (top.y + foot.y) / 2, r: (foot.y - top.y) / 2, side: hit[5] === '1' ? 1 : -1, flat: Math.abs(top.x - foot.x) < 0.01 });
+        // Ask the browser which half of the disc contains ink, in the path's own coordinates.
+        const y = (Number(hit[2]) + Number(hit[7])) / 2;
+        const offset = (Number(hit[7]) - Number(hit[2])) / 4;
+        const filled = dx => terminals.isPointInFill(new DOMPoint(Number(hit[1]) + dx, y));
+        seen.terminals.push({
+            x: top.x, y: (top.y + foot.y) / 2, r: (foot.y - top.y) / 2,
+            side: hit[5] === '1' ? 1 : -1, flat: Math.abs(top.x - foot.x) < 0.01,
+            left: filled(-offset), right: filled(offset),
+        });
     }
     seen.terminalsRest = dots.replace(half, '').trim();
     const style = getComputedStyle(wire);
@@ -264,12 +272,18 @@ function judge(g) {
     if (g.terminals.length !== 2 * g.cards.length) faults.push(`terminals ${g.terminals.length}, cards ${g.cards.length}`);
     const landings = [];
     g.runs.forEach((run, i) => { if (i > 0) landings.push(run[0]); if (i + 1 < g.runs.length) landings.push(run[run.length - 1]); });
+    const meets = (p, t) => near(p.x, t.x) && near(p.y, t.y);
+    landings.forEach((p, i) => {
+        const count = g.terminals.filter(t => meets(p, t)).length;
+        if (count !== 1) faults.push(`wire landing ${i} has ${count} terminals`);
+    });
     g.terminals.forEach((t, i) => {
         const on = sideOf(t);
         if (!t.flat) faults.push(`terminal ${i} is not flat against an edge`);
         if (on.length !== 1) { faults.push(`terminal ${i} is not on one side of exactly one card`); return; }
         if (on[0].side !== t.side) faults.push(`terminal ${i} bulges into its card`);
-        if (!landings.some((p) => near(p.x, t.x) && near(p.y, t.y))) faults.push(`terminal ${i} is not where the wire lands`);
+        if (t.left !== (on[0].side < 0) || t.right !== (on[0].side > 0)) faults.push(`terminal ${i} does not fill the outward half`);
+        if (!landings.some(p => meets(p, t))) faults.push(`terminal ${i} is not where the wire lands`);
     });
 
     // nothing drawn lies over a card or over anything else <main> holds; all of it is inside <main> and the window
@@ -348,6 +362,29 @@ async function homeWire(page) {
 }
 
 test.describe('the bus on the section landings', () => {
+
+    test('only the intended built pages have the trunk class, element and bus script', async ({ page }) => {
+        const site = path.join(__dirname, '..', '_site');
+        const urls = fs.readdirSync(site, { recursive: true })
+            .filter(file => file.endsWith('.html'))
+            .map(file => '/' + file.split(path.sep).join('/').replace(/(^|\/)index\.html$/, '$1'));
+        await page.goto('/');
+        const seen = await page.evaluate(async urls => {
+            const parser = new DOMParser();
+            const found = { marked: [], elements: [], scripts: [] };
+            for (const url of urls) {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error(url + ' returned ' + response.status);
+                const doc = parser.parseFromString(await response.text(), 'text/html');
+                if (doc.body.classList.contains('wk-has-trunk')) found.marked.push(url);
+                doc.querySelectorAll('.wk-trunk').forEach(() => found.elements.push(url));
+                doc.querySelectorAll('script[src*="frame-bus"]').forEach(() => found.scripts.push(url));
+            }
+            return found;
+        }, urls.sort());
+        const trunks = ['/', ...ON].sort();
+        expect(seen).toEqual({ marked: trunks, elements: trunks, scripts: [...ON].sort() });
+    });
 
     test('the element, the body class and the script are on every ON landing, and a topic hub has none of them; the home page has the element and the body class, not the script', async ({ page }) => {
         for (const url of LANDINGS.concat([HUB, '/'])) {
@@ -486,6 +523,7 @@ test.describe('the bus on the section landings', () => {
         test.setTimeout(120000);
         const thrown = [];
         page.on('pageerror', (e) => thrown.push(String(e)));
+        await page.addInitScript(() => sessionStorage.removeItem('cf_tree'));
         const WIDTHS = [1366, 1920, 1600, 1366, 1280, 1279, 1024, 900, 768, 621, 620, 500, 390, 500, 620, 621, 768, 1024, 1279, 1280, 1366];
         for (const url of ON) {
             await open(page, url, LAPTOP, null);
@@ -494,6 +532,9 @@ test.describe('the bus on the section landings', () => {
             for (const width of WIDTHS) {
                 await page.setViewportSize({ width, height: 800 });
                 await settle(page);
+                if (width > 620 && width < 1280) {
+                    await expect(page.locator('html'), url + ' folds automatically at ' + width).toHaveAttribute('data-tree', 'shut');
+                }
                 const { g, faults } = await faultsOn(page);
                 expect(faults, `${url} dragged to ${width}`).toEqual([]);
                 columns.add(shapeOf(g).columns);
@@ -510,8 +551,11 @@ test.describe('the bus on the section landings', () => {
             const folded = await faultsOn(page);
             expect(folded.faults, `${url}: the tree folded`).toEqual([]);
             expect(folded.g.main.l, `${url}: folding the tree moved <main>`).toBeLessThan(before.g.main.l - 100);
+            const mainWidth = g => g.main.r - g.main.l;
+            expect(mainWidth(folded.g), url + ' folding the tree widens <main>').toBeGreaterThan(mainWidth(before.g));
             const inMain = (g) => g.runs.map((run) => run.map((p) => [Math.round((p.x - g.main.l) * 100) / 100, Math.round((p.y - g.main.t) * 100) / 100]));
             const fresh = await page.context().newPage();
+            fresh.on('pageerror', (e) => thrown.push(String(e)));
             await open(fresh, url, { width: 1350, height: 800 }, 'shut');
             const ref = await faultsOn(fresh);
             await fresh.close();
