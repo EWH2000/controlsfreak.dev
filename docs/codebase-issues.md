@@ -21925,14 +21925,14 @@ readable on the Tools rows and the current page* in
 
 ### 420. Notes from the blind review of the frame branch, collected *(noticed 2026-12-23 by the reviewers of the redesign branch, Codex and the assistant; each LOW unless marked)*
 
-Collected from the notes of a blind review of the whole redesign
-branch, which rebuilds the page shell as a frame (two top strips, a
-tree pane at the left that folds to a rail, a view strip and a bottom
-status strip; on a phone one top bar and a menu sheet), from the report
-of the round that fixed part of them, and from the assistant's own
-notes. The review's defects were fixed on the branch the same evening.
-Each note below was checked against the branch's code by search, and
-the ones the fixes overtook are left out. Nothing below was changed.
+Collected from the notes of a blind review of the whole redesign branch,
+which rebuilds the page shell as a frame (two top strips, a tree pane at
+the left that folds to a rail, a view strip and a bottom status strip;
+on a phone one top bar and a menu sheet), from the report of the round
+that fixed part of them, and from the assistant's own notes. The
+review's defects were fixed on the branch the same evening. Each note
+below was checked against the branch's code by search, and the ones the
+fixes overtook are left out. Nothing below was changed then.
 
 **Behaviour a visitor could meet.**
 
@@ -21962,6 +21962,7 @@ the ones the fixes overtook are left out. Nothing below was changed.
   named long pick lists show their longest choice" in
   `tests/responsive.spec.js`. The other lists that were in section 2f
   before the fixes were not measured that way at laptop widths.
+  *(2026-12-24 · PR #797: both are in that test now, as known cuts)*
 - **Refrigerant Loop at 320 px.** At a 320 px window the device, the
   high-side gauge and the freeze legend of
   `simulators/refrigerant-loop.html` run past the card's edge. Main
@@ -22102,6 +22103,7 @@ the ones the fixes overtook are left out. Nothing below was changed.
   header's comments were brought up to date; its numbers were not
   measured again. `npm run perf-profile` was not run after
   `FlowEngine.init()` moved to the start of `start()` in `frame.js`.
+  *(partly fixed 2026-12-24 · PR #797, see the pass below)*
 
 **Tests.**
 
@@ -22110,39 +22112,46 @@ the ones the fixes overtook are left out. Nothing below was changed.
   in `tests/touch-floor-frame.spec.js` reads the frame's sheets,
   `head.njk` and `frame.js` as written. The test browser gives a window
   whole pixels only, so a fractional window width was never rendered.
+  *(partly fixed 2026-12-24 · PR #797, see the pass below)*
 - **The yes/no flags have no test.** `frame-tool.js` wraps a dense
   reference table's whole-cell "yes" or "no" in `span.wk-flag`, and no
   spec looks for it. The group folds and the live cell, which the
   review found untested with it, are now held by
   `tests/frame-tool-folds.spec.js`, and the lesson script by
   `tests/frame-lesson.spec.js`.
+  *(fixed 2026-12-24 · PR #797)*
 - **The air handler drawing's floor.** `MIN_DRAWING` in
   `tests/ddc-workbench-ahu-page.spec.js` is 748, the floor
   `assets/frame/sims.css` gives the drawing. Main's spec held it to
   780, the width at which "every legibility and callout-width figure
   on this page was hand-measured", and nothing says where 748 comes
   from.
+  *(fixed 2026-12-24 · PR #797)*
 - **The fan coil spec's bleed comment.** The air handler spec's titles
   now say the point buttons stay inside their tracks, and so does the
   fan coil twin's title, but the comment above the last two checks of
   that test in `tests/ddc-workbench-fcu.spec.js` still calls the bleed
   and the padding "one quantity written twice" and "The equality the
   fix rests on", while both are now held at 0.
+  *(fixed 2026-12-24 · PR #797)*
 - **The page screenshot tool reaches a third-party host.**
   `tests/screenshot-pages.mjs` visits `/contact.html` (it is in
   `PAGES`) without route-blocking `challenges.cloudflare.com`, so each
   run reaches that host, and where the host cannot be reached the tool
   counts the challenge script's console and page errors as page
   problems. `tests/contact.spec.js` blocks the route.
+  *(fixed 2026-12-24 · PR #797)*
 - **The build's part-id check.** `eleventy/frame-facts.js` fails the
   build when two part headings share an id, but not when a part
   heading's id matches another element's id on the page (an SVG, a
   `<p id>` deep-link target). The outline row would then jump to
   whichever element comes first.
+  *(fixed 2026-12-24 · PR #797)*
 - **The Modbus Register Viewer clipped once.** One run of
   `tests/responsive.spec.js` showed the Modbus Register Viewer clipped
   at a phone width. It passed on two earlier repeats and on five later
   ones. Read as timing; the cause was not traced.
+  *(traced and fixed 2026-12-24 · PR #796, see below)*
 - **A Bus Section Isolation click lost once.** In one full-suite run a
   Bus Section Isolation test's click landed under the frame's top
   strip while the page was still scrolling; the test passed five of
@@ -22178,6 +22187,7 @@ the ones the fixes overtook are left out. Nothing below was changed.
   it), and the footer badge plates (`.wk-badge.b1` to `.b3`) are hex
   values, several of them the light theme's token values, with no
   comment saying they are meant to stay the same in both themes.
+  *(partly fixed 2026-12-24 · PR #797, see the pass below)*
 - **An empty hidden block that keeps a box.** `.quiz-choices` in
   `styles.css` sets `display: flex`, which wins over the browser's
   `[hidden]` rule, and unlike `.quiz-dirty-notice` and `.quiz-numeric`
@@ -22191,6 +22201,7 @@ the ones the fixes overtook are left out. Nothing below was changed.
   and that "The equipment face is identical in light and dark (a
   device is a device)". As history it describes its day, but nothing
   marks it as overtaken by the light face.
+  *(fixed 2026-12-24 · PR #797)*
 
 **Left by the second read.** A second read of the fixes, in six parts
 (the shell, the home page, the page kinds, the tests in two parts, and
@@ -22323,6 +22334,7 @@ page or a test does when it runs is marked "by reading".
   `tests/contrast-sweep.spec.js`). The comment above it (:213 to :217)
   now names the two known cuts; see *Two whole-row lists still cut at a
   laptop width* above.
+  *(fixed 2026-12-24 · PR #797)*
 - **The 2f comment names lists it does not keep uncut.** As the reader
   reported it: the comment over section 2f in
   `html/assets/frame/tools.css` (:125 to :134) names the duct sizer's
@@ -22338,6 +22350,7 @@ page or a test does when it runs is marked "by reading".
   and the test would pass if it broke. The reader's fix: from the
   control before the row, Tab through every key, then Shift+Tab back to
   the first, checking at each step. By reading.
+  *(fixed 2026-12-24 · PR #797)*
 - **No test focuses the current Home or Contact row in the sheet.** The
   test "the phone sheet draws the focus ring whole, ..."
   (`tests/nav-menu.spec.js:256`) runs on `/tools/signal-scaling.html`
@@ -22348,6 +22361,7 @@ page or a test does when it runs is marked "by reading".
   passing. The reader's fix: add a pass on `/` that focuses
   `#wk-sheet a.wk-sh-row.is-here[href="/"]` and expects the blue row's
   ring. By reading.
+  *(fixed 2026-12-24 · PR #797)*
 - **The row count's placeholder and the sweep's floor.** Item 4 of the
   header of `tests/frame-tool-folds.spec.js` (:20 to :21) says a
   group's count is not a table's "nothing matches" placeholder, but the
@@ -22359,6 +22373,7 @@ page or a test does when it runs is marked "by reading".
   reader's fix: fill `#bvid-search` with a string that matches nothing
   and expect a `.wk-grp-n` count of 0, and check that each page found
   at least one count. By reading.
+  *(fixed 2026-12-24 · PR #797)*
 - **A gauge word measured against the wrong surface.**
   `tests/hardware-face.spec.js` measures each dial's words against its
   `.rl-gauge-face` (:176), on the comment's ground that "SVG dials
@@ -22370,6 +22385,7 @@ page or a test does when it runs is marked "by reading".
   user-unit font sizes, not the rendered size. The reader's fix:
   measure `.rl-gauge-side` against the enclosing `.device-inner` (its
   face and gradient stops). By reading.
+  *(fixed 2026-12-24 · PR #797)*
 - **A navigation to the contact page waits for `load`.** The test "on
   Home, Contact and a landing the phone sheet and the rail mark the
   page you are on" in `tests/nav-menu.spec.js` goes to `/contact.html`
@@ -22377,6 +22393,7 @@ page or a test does when it runs is marked "by reading".
   `CLAUDE.md` asks navigations there to use
   `waitUntil: 'domcontentloaded'`, because of the page's challenge
   script.
+  *(fixed 2026-12-24 · PR #797)*
 - **The lesson fold's trip through the phone is not checked on the way
   back.** In "The lesson fold survives reload and a trip through the
   phone layout" (`tests/frame-lesson.spec.js:81`), once the window is
@@ -22384,6 +22401,7 @@ page or a test does when it runs is marked "by reading".
   reads `aria-expanded="false"` and the pane is hidden before
   `key.click()` (:97), so a trip that brought the pane back while the
   key still said folded would pass. By reading.
+  *(fixed 2026-12-24 · PR #797)*
 - **No test height reaches the fan coil drawing's floor.** The test
   "the drawing cap follows the height allowance"
   (`tests/ddc-workbench-fcu.spec.js:922`) no longer claims the floor,
@@ -22395,6 +22413,7 @@ page or a test does when it runs is marked "by reading".
   deleting the `max(660px, ...)` would leave the test green. The air
   handler twin does reach its 748 px floor, at 600 and 720. The
   reader's fix: add a height under 554, such as 500. By reading.
+  *(fixed 2026-12-24 · PR #797)*
 - **The Tab test checks one line's middle, not the whole box.** The
   test "Tab never leaves a focused control's middle under a frame
   strip on ..." (`tests/deep-link-offset.spec.js:76`) now says what it
@@ -22407,6 +22426,7 @@ page or a test does when it runs is marked "by reading".
   21aa617b, was for focus resting partly under a strip. The reader's
   fix: require every client rect to end at or above the status strip's
   top and start at or below the top strips' bottom. By reading.
+  *(fixed 2026-12-24 · PR #797)*
 - **The same Tab walk can end early without a word.** In that test,
   `if (!focus || seen.has(focus.index)) break;` (:105) gives any focus
   stop in main that the `controls` selector does not list the index
@@ -22416,6 +22436,7 @@ page or a test does when it runs is marked "by reading".
   page, so it likely does not bite today. The reader's fix: key `seen`
   by element, and assert that the walk reached the last control in
   main. By reading.
+  *(fixed 2026-12-24 · PR #797)*
 - **The frame-wiring throw test takes any error.** In
   `tests/flow-engine.spec.js:81`, the poll of `errors.length` for "the
   frame's wiring did throw" is met by any page error. It holds today:
@@ -22423,29 +22444,35 @@ page or a test does when it runs is marked "by reading".
   `MediaQueryList.addEventListener` calls on that page. The reader's
   fix: match the error against
   `/addEventListener is not a function/`.
+  *(fixed 2026-12-24 · PR #797)*
 - **The fullscreen key's header check can hardly fail.** In
   `tests/fullscreen-btn-overlap.spec.js:82`,
   `intersects(m.btn, m.hdr)` measures against the workbench card's
   header, which is clipped to a 1 px box
   (`html/assets/frame/sims.css:50` to :51), so it can hardly fail.
+  *(partly fixed 2026-12-24 · PR #797, see the pass below)*
 - **"Fixed strips" in the deep-link comment.** `html/styles.css:732`
   says a deep link's target stops below "the frame's fixed strips";
   the top strips and the view strip are sticky
   (`html/assets/frame/frame.css:121`, :309).
+  *(fixed 2026-12-24 · PR #797)*
 - **Colour tokens that name the old background schematic.** The
   comments on `--teal`, `--amber` and `--plum` in `html/styles.css`
   (:191, :200, :213) still give each one's use "on the background
   schematic", which no page renders now.
+  *(fixed 2026-12-24 · PR #797)*
 - **The idle profiler still prints a live gutter.**
   `tests/perf-profile.mjs:443` still prints "almost all of it the
   .schematic-bg gutter", and lines from about 478 to 698 describe a
   gutter that moves, against its own comment at line 157 ("The frame
   has no .schematic-bg drawings, so `gutter` is empty").
+  *(fixed 2026-12-24 · PR #797)*
 - **A workbench comment says its pairs are computed by hand.**
   `html/simulators/ddc-workbench.html:1046` to :1047 says the
   low-limit stat's colour pairs "are computed by hand" because the
   contrast sweep skips `.device` subtrees; `tests/hardware-face.spec.js`
   now measures them (:238 to :239).
+  *(fixed 2026-12-24 · PR #797)*
 - **A `var()` fallback in lessons.css.**
   `html/assets/frame/lessons.css:199` writes
   `max-width: var(--fig-w, none)`, against the house rule of no
@@ -22457,6 +22484,7 @@ page or a test does when it runs is marked "by reading".
   (:297) and the `.wk .wk-outline ...` (:64) and `.wk .wk-dock-link`
   (:73) forms. All are pane rules, so the list is loose rather than
   wrong.
+  *(fixed 2026-12-24 · PR #797)*
 
 **Left by the read of the later fixes.** A blind read of the fixes
 that followed the second read (the commits after bd1f8338, up to
@@ -22472,30 +22500,39 @@ numbers are at af85ad79.
   `tests/frame-lesson.spec.js` (:117) would not catch `lessons.css`
   no longer placing the pane from `data-dockside`, and it never
   checks the 1600 px branch of a page without `data-scale`.
+  *(fixed 2026-12-24 · PR #797)*
 - **Test 8 of `tests/frame-tool-folds.spec.js` would not catch the
   pane's term being removed from `--page-pad`:** the charts still
   widen when the pane folds. Its comment's 2000 px claim is true and
   untested.
+  *(fixed 2026-12-24 · PR #797)*
 - **`tests/nav-menu.spec.js` (:256):** "whole" is checked left and
   right only, and "readable" is checked as the ring's colour equalling
   the row's text colour, not as a ratio.
+  *(fixed 2026-12-24 · PR #797)*
 - **`tests/deep-link-offset.spec.js` (:76)** checks only controls in
   `<main>` and stops once focus leaves it.
+  *(fixed 2026-12-24 · PR #797)*
 - **`html/scripts/frame-tool.js` (:15 to :16)** says "any row the page
   has hidden"; the code leaves out only `[hidden]` (:87). The pages do
   use that attribute.
+  *(fixed 2026-12-24 · PR #797)*
 - **"Written at build time".** `README.md` and the header of
   `html/assets/frame/frame.css` (:14 to :16) say the frame's markup is
   written at build time except the fullscreen key. `SiteFrame.view()`
   and `live()` in `html/scripts/frame.js` also create spans at run
   time (:88, :106).
+  *(fixed 2026-12-24 · PR #797)*
 - **`html/assets/frame/lessons.css` (:247):** "a 1920 px screen and
   wider" approximates an 1880 px window.
+  *(fixed 2026-12-24 · PR #797)*
 - **`tests/touch-floor-frame.spec.js` (:253):** "every band ... begins
   at 620.02px" means the bands just above the phone; `sims.css` has
   bands from 700 and 821 px.
+  *(fixed 2026-12-24 · PR #797)*
 - **`html/simulators/pid-tuner.html` (:305):** two 22rem columns also
   need the 1rem gap between them.
+  *(fixed 2026-12-24 · PR #797)*
 
 **Left by the reads of the divider and the landings' bus.** Blind
 reads of the divider between two panes and of the bus through a
@@ -22509,18 +22546,22 @@ browser.
   nothing inside `<main>`, and the check would pass with a drawing
   left stale. A guard that the fold widened `<main>` would hold the
   width in place.
+  *(fixed 2026-12-24 · PR #797)*
 - **Page errors on that check's second page are not collected.** The
   page it opens to compare against is not watched for errors.
+  *(fixed 2026-12-24 · PR #797)*
 - **The window drag does not walk every landing the same way.** The
   fold key stores the choice and the drag never clears it, so every
   landing after the first runs the drag with the tree held open from
   621 to 1279 px, where the first folds on its own.
+  *(fixed 2026-12-24 · PR #797)*
 - **The landing spec's judge shares some of the script's reasoning.**
   The 2 px row grouping, the path's M and L form, runs as cards plus
   one, and the arc's sweep flag read as the way a terminal bulges. No
   pixel check sees a terminal bulging into a card, because the card
   hides it. The terminal check allows two terminals where the wire
   meets one card's edge and none where it meets another.
+  *(partly fixed 2026-12-24 · PR #797, see the pass below)*
 - **A landing's bus needs `ResizeObserver`.** In a browser without
   it, a filter key leaves the old wire standing.
 - **`trunkCaption` on a landing would show unstyled.** It would
@@ -22529,6 +22570,7 @@ browser.
 - **Only the listed pages are walked for a stray `trunk: true`.** Any
   other hub, a tool or a lesson given the key would get the wider side
   margins and no element, and no test walks those pages for it.
+  *(fixed 2026-12-24 · PR #797)*
 - **The divider's first key press from the column's own layout.**
   From a default that lies outside the limits, the first pointer
   move snaps the line to the limit and follows from there, and the
@@ -22536,6 +22578,7 @@ browser.
 - **The divider's floor is tested at zoom 1 only.** Dropping the
   division by the zoom in the lower pane's fixed rows would fail no
   test.
+  *(fixed 2026-12-24 · PR #797)*
 
 **From a run in a second engine on the final code (2026-12-24).** Eight
 spec files (`landing-trunk`, `frame-sash`, `frame-lesson`, `responsive`,
@@ -22569,6 +22612,7 @@ branch changed because of it.
   engines, and in no run made one at a time. What moved the page was
   not pinned. If CI shows it, re-run; the hardening is to press only
   once the key and the page stand still.
+  *(fixed 2026-12-24 · PR #797)*
 - **A key pressed while a quiz page moves can be lost.** In one traced
   run in the second engine, a press on Skip soon after "Restart now"
   began on the key and ended on its row: the page scrolled between the
@@ -22630,6 +22674,105 @@ Before the fix merged, two more runs retried some of the same tests:
 the run on the record's pull request retried the trend-capacity-planner
 test (dark), and the run on `main` after it retried that test in both
 themes and the nav-menu test.
+
+**A pass over every note (2026-12-24, PR #797, v4.0.2).** Codex read
+each note above against `main`'s code, changing nothing, and sorted
+them. The notes whose fix is a test or a comment, with nothing a visitor
+sees, were then fixed by Codex on three exact briefs and are marked
+above: 42 notes, 32 in tests and 10 in comments and prose. Three blind
+readers read the three commits; what they found untrue or wrong was
+fixed before the merge (one reworded comment in
+`html/simulators/pid-tuner.html`, and six rows of
+`tests/perf-profile.mjs` that still expected particles in states that
+show none). Five of the 42 are marked partly fixed:
+
+- The fractional-width test renders a window between 620 and 621 px wide
+  and checks the rail, the phone menu, the tool strip and the touch
+  floor there. The frame's other bounds at 620.02 px are still held by
+  the source scan only.
+- The landing spec's judge now takes exactly one terminal where the wire
+  meets a card and checks each terminal's two halves for ink. The check
+  that reads the arc's sweep flag is still beside it, and the 2 px row
+  grouping, the path's M and L form and runs as cards plus one are as
+  they were.
+- The fullscreen test now also checks both tabs and the program picker
+  against the key; the header check beside them is as it was.
+- The footer plates' comment says they keep one set of colours in both
+  themes; the `--sink` line says it uses white in light and print, not
+  why.
+- The baseline's header now says it was measured before the frame; its
+  numbers were not measured again.
+
+Left open: the notes on what a page does or how it looks; the old
+gutter's code; the two before-paint scripts' missing `'use strict'` and
+the `var()` fallback in `lessons.css`, each a running line; the 2f
+comment that names lists it does not keep uncut; the frame tests that
+assume the test engine's wide-screen scale; and two single failures that
+reading could not settle, "contact loads cleanly" and a Bus Section
+Isolation click lost once.
+
+**Left by the reads of this pass (2026-12-24).** From the three blind
+reads and from Codex's reports. Nothing below was changed.
+
+- `tests/frame-lesson.spec.js`: the two checks added after the return
+  from the phone layout run straight after the window is resized, with
+  no wait for a settled page, so a break that arrives a frame later
+  could pass them.
+- `tests/touch-floor-frame.spec.js`: the fractional-width test compares
+  `strip: 54` raw, where the file's other bands go through `measured()`;
+  and it relies on the test engine carrying an iframe's CSS zoom into
+  the child as a fractional width, which its own `matchMedia` check
+  guards.
+- `tests/frame-tool-folds.spec.js`: the header says the open pane
+  "leaves room for the full column at 2000 px", and the check accepts a
+  column short by a scrollbar's width. The new floor on row counts adds
+  up a page's tabs, so one tab losing every count would pass while
+  another keeps one.
+- `tests/landing-trunk.spec.js`: the walk for a stray trunk reads the
+  local `_site` folder while the pages come from the server, so a stale
+  local build can give a false result. CI builds clean.
+- `tests/responsive.spec.js`: by a reader's arithmetic the longest
+  choice of `#ppt-form` is 0.2 px wider than its box at 1280 px, inside
+  the check's 0.5 px tolerance, so a sub-pixel change would turn it into
+  a cut that fails. The exact-set form cannot see a named cut get worse
+  at its named width. `#cfr-steam-mode`, `#ra-mode` and `#cc-mode`, in
+  the same rule of `tools.css`, are not measured.
+- `tests/home-jump-row.spec.js`: the Tab walk proves each key ends whole
+  in view. Codex removed the page's left-edge branch and the walk still
+  passed.
+- `tests/smoke.spec.js`: other restart presses in the quiz's describe
+  still press straight after the count is picked.
+- `tests/fullscreen-btn-overlap.spec.js`: the header check kept beside
+  the new ones can hardly fail, because the frame clips that header.
+- `tests/ddc-workbench-fcu.spec.js`: Codex ran the file's layout sweep
+  at a 500 px window height as well, and it reported drawing-width
+  failures. The sweep's own heights were left as they were, and the
+  failures were not looked into.
+- `tests/perf-profile.mjs`: the printed report still names
+  `schematic-bg` as site-wide chrome, and flags drift against a baseline
+  measured before the frame with no printed word that it is.
+- `html/styles.css`: the `--teal` comment lost the comm-wire role along
+  with the schematic, and that role is still real (the trunk on Bus
+  Section Isolation). The `--amber` and `--teal-ink` comments describe a
+  section accent that the frame's sheets override. The comment over the
+  fullscreen button's phone-width header clearance still says the tag
+  "runs 8.7px under the button"; in the frame the button sits in the
+  pane line.
+- `html/simulators/ddc-workbench-fcu.html` still carries the twin of the
+  fullscreen comment rewritten on the air handler page. The air handler
+  page's new comment no longer points at the header-clearance rule in
+  `styles.css`, which still applies to its card.
+- `html/scripts/frame.js`: the header says "Nothing here builds chrome,
+  with one exception named below", and the README and `frame.css` now
+  say it creates the read-out spans.
+- `html/assets/frame/lessons.css`: the header's list of focus rules
+  leaves out the divider's, and it does not name four selectors that are
+  reached only through an `html` state.
+- `html/assets/frame/frame.css`: the two new lines say which colours are
+  hard-coded, not why, and the note asked why.
+- `html/_includes/layouts/page.njk`: "On wide screens" can be read as
+  the frame's widest band; the strips are sticky and fixed from 620.02
+  px.
 
 **Not checked by anyone.** A real phone or touch tablet, a screen
 reader, printing the print block, and any browser other than Chromium
