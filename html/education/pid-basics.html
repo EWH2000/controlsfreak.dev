@@ -32,7 +32,7 @@ keywords: gain reset rate proportional integral derivative offset loop error
             </p>
 
             <!-- ── What P, I, and D Actually Do ── -->
-            <h2 class="subhead">What P, I, and D Actually Do</h2>
+            <h2 class="subhead" id="what-p-i-and-d-actually-do">What P, I, and D Actually Do</h2>
 
             <!-- The `Worked example.` paragraph in each callout below keeps an
                  inline `margin-top:0.6rem` rather than inheriting the shared
@@ -58,22 +58,23 @@ keywords: gain reset rate proportional integral derivative offset loop error
                     <p style="margin-top:0.6rem;"><em>When it earns its keep — rarely.</em> The textbook case is a big hot-water reheat coil with several minutes of lag: P + I will keep pushing while heat is still on its way through the coil, and you overshoot. Even there, most programmers fix it with a longer integral time and a little less gain and leave Td at zero — plenty never put derivative on a reheat coil at all. If you do reach for it, start small — on the order of <sup>1</sup>⁄<sub>4</sub> to <sup>1</sup>⁄<sub>8</sub> of Ti — and trim on the real loop; it lets the loop "see" PV racing toward SP and start backing off early. On a fast loop like duct static pressure — which the loop holds by commanding fan speed — don't bother: there's little lag for D to anticipate, and a static transducer reading duct turbulence gives it plenty of noise to amplify. Most HVAC loops are PI, not full PID.</p>
                 </div>
             </div>
+
+            <!-- (The fast / medium / slow loop-speed reference table now lives on the
+                 PID Tuning Helper, next to the simulator — it's operational reference,
+                 not conceptual material.) -->
+
+            <!-- ── See Each Term in Action — three working mini-sims ──
+                 This heading is a part of the lesson like the one above it: an
+                 h2.subhead in the lesson's own .tool-body, so the frame counts it,
+                 numbers its strip and lists it in the lesson's outline. The three
+                 simulators it introduces follow as cards of their own. -->
+            <h2 class="subhead" id="see-each-term-in-action">See Each Term in Action</h2>
+
+            <p>
+                Three small simulators, in order — each adds one term to the one before. One knob is live; the Fast / Medium / Slow chips set how quickly the loop reacts. Move anything and the plot redraws right away. (Want all three knobs at once? Jump to the full <a href="/simulators/pid-tuner.html">PID Tuning Helper</a>.)
+            </p>
         </div>
     </div>
-
-    <!-- (The fast / medium / slow loop-speed reference table now lives on the
-         PID Tuning Helper, next to the simulator — it's operational reference,
-         not conceptual material.) -->
-
-    <!-- ── See Each Term in Action — three working mini-sims ── -->
-    <div class="section-header" style="margin-top:2.5rem;">
-        <h2 class="section-label">See Each Term in Action</h2>
-        <div class="section-line"></div>
-    </div>
-
-    <p style="max-width:640px;margin-bottom:1.5rem;">
-        Three small simulators, in order — each adds one term to the one before. One knob is live; the Fast / Medium / Slow chips set how quickly the loop reacts. Move anything and the plot redraws right away. (Want all three knobs at once? Jump to the full <a href="/simulators/pid-tuner.html">PID Tuning Helper</a>.)
-    </p>
 
     <!-- ── Sim 1 — P only: the steady-state offset ── -->
     <div class="tool-card" id="sim1">
@@ -391,13 +392,17 @@ keywords: gain reset rate proportional integral derivative offset loop error
         // Coalesced to one redraw of all three canvases per frame
         // (codebase-issues #90).
         let resizeRaf = 0;
-        window.addEventListener('resize', () => {
+        function queueResize() {
             if (resizeRaf) return;
             resizeRaf = requestAnimationFrame(() => {
                 resizeRaf = 0;
                 [1, 2, 3].forEach(n => { if (miniLast[n]) drawMini(n, miniLast[n]); });
             });
-        });
+        }
+        window.addEventListener('resize', queueResize);
+        // Folding the tree or the lesson pane can resize the charts without a window resize.
+        const miniObserver = new ResizeObserver(queueResize);
+        [1, 2, 3].forEach(n => miniObserver.observe(document.getElementById(`m${n}-canvas`)));
         // The mini-canvases read theme tokens at draw time — redraw on a
         // theme flip (theme.js broadcasts 'themechange'), same as on resize.
         document.addEventListener('themechange', () => [1, 2, 3].forEach(n => {
