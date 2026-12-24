@@ -502,3 +502,49 @@ test('leaving the phone layout moves sheet or menu focus to the pane fold key', 
     await page.setViewportSize({ width: 1400, height: 900 });
     await expect(page.locator('#wk-pane-fold')).toBeFocused();
 });
+
+test('the pane fold key receives focus if the browser drops sheet or menu focus before widening', async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 883 });
+    await page.goto('/');
+    const menu = page.locator('#wk-menu');
+    const dropFocus = async () => {
+        await page.evaluate(() => document.activeElement.blur());
+        expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+    };
+    await menu.click();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#wk-sheet a, #wk-sheet button').first()).toBeFocused();
+    await dropFocus();
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await expect(page.locator('#wk-pane-fold')).toBeFocused();
+
+    await page.setViewportSize({ width: 412, height: 883 });
+    await menu.focus();
+    await dropFocus();
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await expect(page.locator('#wk-pane-fold')).toBeFocused();
+});
+
+test('a press elsewhere clears menu focus before widening', async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 883 });
+    await page.goto('/');
+    const menu = page.locator('#wk-menu');
+    await menu.focus();
+    await page.locator('h1').click();
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await expect(page.locator('#wk-pane-fold')).not.toBeFocused();
+});
+
+test('moving focus to another control clears menu focus before widening', async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 883 });
+    await page.goto('/');
+    await page.locator('#wk-menu').focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(page.locator('#wk-psearch')).toBeFocused();
+    await page.evaluate(() => document.activeElement.blur());
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await expect(page.locator('#wk-pane-fold')).not.toBeFocused();
+});
