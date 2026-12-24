@@ -12,13 +12,23 @@ Live at [controlsfreak.dev](https://controlsfreak.dev).
 ### Getting around
 
 Press `/` (or `Ctrl`/`⌘-K`) anywhere for a command-palette **search**
-over every page — or use the search button in the nav. The Guides, Tools,
-Simulators, Education, and Practice nav items **drop down** to direct
-links, so any page is one click from anywhere; on a phone the nav collapses
-behind a hamburger with the search button kept in reach. The home page
-leads with a quick-tools strip and a live AHU supply-air loop you can
-**drive** — drag the setpoint and watch it chase, then open the full
-PID Tuner to tune one yourself.
+over every page — or use the search box in the strip along the top.
+The **site tree** in the pane on the left lists the Guides, Tools,
+Simulators, Education, and Practice pages (Tools, Education, and
+Practice in category folders), so any page is a click or two from
+anywhere; fold it to a narrow rail of section icons when you want the
+room. On a phone the top strips give way to one bar with a search key
+and a **Menu** key, which opens the same tree as a sheet. The home
+page leads with a quick-tools strip and a live AHU supply-air loop you
+can **drive** — type a setpoint or step it with − and +, watch the
+loop chase it, then open the full PID Tuner to tune one yourself.
+
+Every page sits in the same frame: the strips across the top (the
+path to where you are, Print, the Units and Theme switches), the tree,
+a view strip naming the page and its kind, and a status strip along
+the bottom that says where a link leads. A lesson adds a pane of its
+own with its reading time, its outline, and the way on to its quiz or
+the next lesson.
 
 The **BACnet reference hub** at `/bacnet/` is a topic pillar — one page
 that gathers the whole BACnet cluster (the lessons in a start-here
@@ -52,9 +62,10 @@ calculator and the live loop simulator) so the deepest refrigeration
 content is reachable from a single entry point. The refrigerant pages
 link back to it via the same "Part of" slot.
 
-The four hubs sit under a **Guides** nav lane and a `/guides/` landing
-that gather the topic pillars in one place — the topic axis alongside the
-format sections (Tools / Simulators / Education / Practice).
+The four hubs sit under a **Guides** branch of the site tree and a
+`/guides/` landing that gather the topic pillars in one place — the
+topic axis alongside the format sections (Tools / Simulators /
+Education / Practice).
 
 ### Tools
 
@@ -1105,7 +1116,7 @@ gotchas) plus seven field drills:
 A multi-page static site under `html/` plus a small Cloudflare
 Worker (only for `POST /api/contact`). The toolchain is deliberately
 minimal: 11ty (Eleventy) templates the shared chrome — `<head>`,
-nav, footer — out of every page; everything else is vanilla. No
+the frame, footer — out of every page; everything else is vanilla. No
 client-side framework, no bundler, no JS transpiler. View-source of
 the rendered page is still readable HTML, and browsers ten years
 from now will still run it.
@@ -1115,9 +1126,14 @@ from now will still run it.
 - **Source pages** under `html/` with YAML frontmatter, extending a
   shared Nunjucks layout (`html/_includes/layouts/page.njk`).
   Four-space indentation, anchor `href`s use explicit `.html`
-  extensions. The shared partials (`head.njk`, `nav.njk`,
-  `footer.njk`) supply the `<head>` block, the top nav, and the
-  footer.
+  extensions. The shared partials supply the `<head>` block
+  (`head.njk`), the frame (`frame-top.njk`, `frame-sheet.njk`,
+  `frame-tree.njk`, `frame-dock.njk`, `frame-view.njk`,
+  `frame-status.njk`) and the footer (`footer.njk`). The tree and the
+  phone sheet are written at build time from per-section page
+  collections, and the layout picks each page's kind (home, landing,
+  guide hub, tool, lesson, quiz, simulator, or plain) from its URL and
+  section, which sets the stylesheet and script the frame adds.
 - **Build:** 11ty (`npm run build`) renders each page from its
   frontmatter + the layout, passes through `styles.css`, `scripts/`,
   `assets/`, `robots.txt`, generates `sitemap.xml` + the
@@ -1129,17 +1145,15 @@ from now will still run it.
 - **Shared design system** — `html/styles.css`. Flat
   "workstation" aesthetic borrowing visual grammar from BAS UIs
   (Niagara-ish property-sheet rows, EBO-clean panels, slightly
-  shaded panel headers, flat underlined tabs). On wide screens
-  (≥1240px), the side gutters carry an as-built schematic
-  collage — 3-way diverting valves, hydronic pump-coil loops,
-  4-20mA current loops, comparator and AND-gate logic snippets, and
-  JACE supervisor trunks — that draws itself in as it scrolls
-  into view. Decorative, not navigational; hidden on smaller
-  screens where load weight outranks decoration. Nav cards across
-  Home / Guides / Tools / Simulators / Education / Practice share an
-  instrument-frame shape (titlebar with a section prefix + status
-  pill, body, and a bullet-separated semantic statusline) so the
-  landings read as instrument racks. One design system, applied across every page;
+  shaded panel headers, raised tabs with the front one joined to its
+  sheet). The frame's own rules sit beside it under
+  `html/assets/frame/`: `frame.css` on every page, then the one sheet
+  for the page's kind. Drawn hardware has a dark face in the dark
+  theme and a light, warm one in the light theme and on paper. Nav
+  cards across Home / Guides / Tools / Simulators / Education /
+  Practice share an instrument-frame shape (titlebar with a section
+  prefix + status pill, body, and a bullet-separated semantic
+  statusline) so the landings read as instrument racks. One design system, applied across every page;
   page-specific CSS stays inline via the layout's
   `{% block head %}`.
 - **Shared scripts** in `html/scripts/` as *classic* scripts (not
@@ -1148,11 +1162,12 @@ from now will still run it.
   `FlowEngine` that page IIFEs reach for by name). Most pages
   load them per-page with `<script src="/scripts/xxx.js"></script>`
   before the inline `<script>`; `theme.js`, `units.js`, `search.js`,
-  `nav-menu.js`, `flow-engine.js`, `schematic-bg.js`,
-  `fullscreen-toggle.js`, and `details-print.js` are loaded site-wide
-  by the layout (theme + units toggles, command palette, nav dropdowns
-  + mobile hamburger, gutter art, fullscreen, disclosures printed open
-  — all on every page).
+  `flow-engine.js`, `fullscreen-toggle.js`, `details-print.js`, and
+  `frame.js` are loaded site-wide by the layout (theme + units
+  switches, command palette, fullscreen where a page has the key,
+  disclosures printed open, the
+  frame's run-time state — all on every page), and the layout adds the
+  frame script for a tool, a lesson, or a simulator.
   - `pid-engine.js` — FOPDT process model + PID controller with
     conditional-integration anti-windup. Runs the three PID Basics
     mini-sims and the PID Tuning Helper's step-from-rest figures,
@@ -1242,18 +1257,24 @@ from now will still run it.
     drives the discrete-pulse mode directly via
     `FlowEngine.pulse(el)` when a wire updates. Respects
     `prefers-reduced-motion`.
-  - `schematic-bg.js` — scroll-driven reveal for the gutter
-    schematic motifs; bootstraps `flow-engine.js` once on
-    DOMContentLoaded.
   - `search.js` — the site-wide command palette (`window.Palette`).
     Fetches the build-time `/search-index.json` once and ranks it;
-    opens on `/`, `Ctrl`/`⌘-K`, or the nav search button.
-  - `nav-menu.js` — the Guides / Tools / Simulators / Education /
-    Practice nav dropdowns (two-level category rows on Tools, Education,
-    and Practice; Guides and Simulators are flat) and the mobile
-    hamburger (`window.NavMenu`); the
-    dropdown link lists are generated at build time from per-section
-    collections.
+    opens on `/`, `Ctrl`/`⌘-K`, or the search box in the top strip
+    (the search key on a phone).
+  - `frame.js` — the frame's run-time state (`window.SiteFrame`): the
+    tree's folds, its rail and its arrow keys, the phone's Menu sheet,
+    the Print key, the status strip's read-outs, and the one
+    site-wide `FlowEngine.init()` call. The frame's markup itself is
+    written at build time, except the fullscreen key it adds on a page
+    that has one.
+  - `frame-tool.js` / `frame-lesson.js` / `frame-sim.js` — the
+    frame's extras for one kind of page: a tool's folding property-sheet
+    groups and live read-out, a lesson's reading bar, current part,
+    pane and the dividers between its panes, a simulator's verdict
+    copied to the status strip (and, on the
+    DDC Workbench, its pane line and view-strip facts).
+  - `hero-demo.js` — draws the home page's live wiresheet demo; only
+    the home page loads it.
   - `details-print.js` — every `<details>` prints open: it opens each
     closed one on `beforeprint` and closes exactly those again on
     `afterprint`.
@@ -1339,15 +1360,16 @@ npm test
 ```
 
 Tests live under `tests/` — Playwright specs run against the built
-site, Chromium only. `smoke.spec.js` covers every page (200, expected
-title and nav, no console errors, plus behaviour spot-checks); the
-rest are per-surface behavioural specs (the contact form, command
-palette, nav dropdowns, interactive hero, responsive and a11y sweeps,
-landing-count drift guards) and pure-Node engine-math specs for each
-shared engine. The directory is the source of truth for the full
-list. The Playwright config has a `webServer` block that builds
-and serves `_site/`, so `npm test` is self-sufficient on a fresh
-checkout — a running `npm run dev` on port 8000 is reused.
+site, Chromium only. `smoke.spec.js` covers every page (200,
+expected title and the frame's top strip, no console errors, plus
+behaviour spot-checks); the rest are per-surface behavioural specs
+(the contact form, command palette, the site tree and phone menu,
+interactive hero, responsive and a11y sweeps, landing-count drift
+guards) and pure-Node engine-math specs for each shared engine. The
+directory is the source of truth for the full list. The Playwright
+config has a `webServer` block that builds and serves `_site/`, so
+`npm test` is self-sufficient on a fresh checkout — a running
+`npm run dev` on port 8000 is reused.
 
 For UI changes, screenshot the page after editing rather than
 guessing — `@playwright/test` re-exports `chromium` for one-shot

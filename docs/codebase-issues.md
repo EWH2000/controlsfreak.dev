@@ -21916,4 +21916,631 @@ look, which is not Codex's to make, and the desktop menu is expected to
 be redrawn in the redesign; the phone sheet is expected to keep this
 markup, so check it there when that work is done.
 
+Closed 2026-12-23: the redesign's frame removed the desktop menu, and
+the phone sheet's focus ring is now drawn inside each row and takes the
+row's text colour on the blue current row, held by *the phone sheet
+draws the focus ring whole, inside the sheet, on each kind of row, and
+readable on the Tools rows and the current page* in
+`tests/nav-menu.spec.js`.
+
+### 420. Notes from the blind review of the frame branch, collected *(noticed 2026-12-23 by the reviewers of the redesign branch, Codex and the assistant; each LOW unless marked)*
+
+Collected from the notes of a blind review of the whole redesign
+branch, which rebuilds the page shell as a frame (two top strips, a
+tree pane at the left that folds to a rail, a view strip and a bottom
+status strip; on a phone one top bar and a menu sheet), from the report
+of the round that fixed part of them, and from the assistant's own
+notes. The review's defects were fixed on the branch the same evening.
+Each note below was checked against the branch's code by search, and
+the ones the fixes overtook are left out. Nothing below was changed.
+
+**Behaviour a visitor could meet.**
+
+- **Pick lists that cut their longest choice on a phone.** The frame's
+  type is larger than main's, so at a 390 px window many tool pick
+  lists cut a choice where main's did not. A measurement during the
+  fixes, against main, found these fit on main and cut on the branch:
+  `#cfr-service` and `#cfr-fluid` (Coil Freeze Risk), the six
+  `#am-flow-s*-mode` and `#am-frac-s*-mode` lists (Air Mixing),
+  `#cs-cap-ent-mode`, `#cs-cap-lvg-mode` and `#cs-lvg-ent-mode` (Coil
+  Sizing), `#cv-solve`, `#ea-dx-stage-mode` and `#vd-type`. These cut
+  on both and by more on the branch: `#mod-signed`, `#mod-table`,
+  `#pe-conv-unit`, `#pe-br-solve`, `#vp-k-solve`, `#ea-gx-mode`,
+  `#ddcw-program` and `#ahu-ovr-select`. These cut on both and by less
+  on the branch: the lists that take the whole row under their label
+  (`assets/frame/tools.css` section 2f) `#cfr-mat-mode`, `#cfr-flow`,
+  `#cfr-steam-mode`, `#dz-solve`, `#dz-r-solve` and `#ppt-form`,
+  `#vo-occupancy` and `#vo-ez` (still 5.2 px short on the full row),
+  and the PID Tuner's `#pid-proc`. Left as it is because no list's box
+  is narrower than on main. Not measured again on the final code.
+- **Two whole-row lists still cut at a laptop width.** Duct Sizer's
+  `#dz-r-solve` and the PID Parameter Translator's `#ppt-form` already
+  take the whole row (section 2f) and still cut their longest choice
+  at a 1024 px window. Measured during the fixes, both are 456 px wide,
+  against about 498 and 481 px that their longest choices need when
+  glyph advances are not rounded. Both are left out of the test "the
+  named long pick lists show their longest choice" in
+  `tests/responsive.spec.js`. The other lists that were in section 2f
+  before the fixes were not measured that way at laptop widths.
+- **Refrigerant Loop at 320 px.** At a 320 px window the device, the
+  high-side gauge and the freeze legend of
+  `simulators/refrigerant-loop.html` run past the card's edge. Main
+  cuts the same way: measured on commit f379993a and on main, 21
+  elements were cut on the branch and 22 on main, and 375, 390 and
+  414 px were uncut on both. Not measured again on the final code.
+- **A quiz card's last pixel row.** Where a question's card ends on a
+  fraction of a pixel, the last pixel row of the sticky foot strip
+  sometimes shows the colour beside it instead of its own: in 28 of
+  181 captures during the fixes, and the reverse in 2, against commit
+  f379993a. With the new card-end rules taken out it still showed on
+  two of three such questions, and a strip that was not sticky matched
+  that commit, so it reads as how the sticky strip's fractional edge is
+  rasterised, not as a move. The cause was not found. At 1905 px the
+  row under a number question's end rule is crisp where that commit's
+  was half-tone (5 captures). Not re-checked on the final code.
+- **The tree's page count.** The Nav pane's head, the status strip and
+  the home page's view strip print the `frameTreeCount` filter
+  (`.eleventy.js`) as a bare "N pages", which reads as the site's page
+  count. The tree leaves out the privacy page, which the sitemap lists
+  (the reviewer counted 139 in the tree and 140 in the sitemap). The
+  number is derived from the nav collections, so a new page cannot
+  make it stale, but its `7 +` for Home, Contact and the five landings
+  is a hand count.
+- **The 404 page's description names the tree.** The `description` of
+  `html/404.html`, and so its Open Graph and Twitter text, says to try
+  the sections "in the navigation tree". On a desktop that is right; a
+  phone has no tree, only the Menu sheet.
+- **No trailing arrows.** The branch drops the trailing arrow from
+  every link label on the home page (the hero's two buttons, "All
+  tools", the Featured link, the card titles, the link to the full PID
+  Tuner) and from the four card titles on the Guides landing, and the
+  hero's legend sentence on main gives way to the demo's own note
+  (`p.ws-note` in `html/_includes/hero-wiresheet.njk`). A reviewer
+  noted the change of visible words.
+- **The home demo's value chips before its script runs.** The three
+  `.ws-chip` spans in `hero-wiresheet.njk` are `position: absolute`
+  with `transform: translate(-50%, -50%)` (`assets/frame/home.css`) and
+  have no `left` or `top` until `route()` in `hero-demo.js` sets them.
+  Before the script runs, or with scripts off, all three sit at the
+  sheet's top-left corner, where the sheet's `overflow: hidden` leaves
+  a clipped quarter of each. The partial's header says the sheet
+  "reads true before the script runs and with scripts off". Read from
+  the code; not looked at in a browser.
+- **Two value chips may not ring.** Each scan, `hero-demo.js` removes
+  `.is-tick` from a chip and adds it back in a `setTimeout`, with a
+  delay of 0 for the AI and SP chips. A CSS animation restarts only if
+  a style pass sees the class gone in between, and a zero-delay
+  timeout usually lands before the next frame, so on most scans those
+  two chips may not ring. Read from the code; not looked at in a
+  browser.
+- **Simulators lose their eyebrow.** `assets/frame/sims.css` section 0
+  hides `main > .section-header` on every simulator, so the eyebrow
+  above the card ("Simulators" and the page's name) is no longer
+  painted, on the signed-off Find a Fault page too. The same words are
+  in the path field and the view strip, and the page's h1 stays.
+- **A figure that keeps only its number.** In
+  `education/analog-sensing.html` the figure `#asn-lz` carries
+  `data-wk-caption="number"`, so its caption strip shows its number
+  without its name. `frame-lesson.js` keeps that for a figure whose
+  name spells out units in one system, which the strip cannot follow
+  when the units switch. This figure's name ("Where a broken wire lands
+  on a 0 to 10 volt scale versus a 4 to 20 milliamp scale") uses volts
+  and milliamps, which the units switch never changes, so the strip
+  loses the name for nothing.
+- **What a keyboard fold of the tree leaves stale.** When the tree is
+  folded or unfolded by keyboard, a lesson's reading percentage and
+  outline (`frame-lesson.js` repaints them on scroll and window resize)
+  and an open glossary tip (`gloss.js` places it in window coordinates
+  and closes it on scroll or resize) are not re-measured, and the
+  Psychrometric Chart's floating state-point chip is not moved (the
+  chart's `ResizeObserver` redraws the canvas and does not call
+  `positionChip`). Noted while the canvases were fixed; not re-checked
+  on the final code.
+- **Next pressed while a quiz page glides.** The quiz fix the branch
+  took in from main leaves a rare case: pressing Next while the page is
+  still gliding can leave the next prompt under the top bar.
+  `tests/quiz-question-in-view.spec.js` and
+  `tests/quiz-reveal-in-view.spec.js` both wait for the page to stand
+  still before they read or click, so neither covers it. Noted by that
+  fix's reviewers; not re-checked.
+- **The home page's Jump-to arrow key widens mid-drag, on purpose.** At
+  phone width the row ends in an arrow key (`#hero-jump-more`, sized by
+  the script at the foot of `html/index.html`). While a finger holds
+  the row still part-way through a drag, the key widens to cover the
+  key that is only partly in view, and narrows again when the drag goes
+  on, because the script sizes it once the row stops scrolling. Not a
+  fault; noted so that it is not taken for one.
+
+**Keyboard and screen readers.**
+
+- **A read-out's text is moved inside a live region.**
+  `keepQuantities` in `frame-tool.js` moves a value's nodes into new
+  spans a frame after the page writes it. Almost every read-out sits
+  inside a `section role="status" aria-atomic="false"`, so the moved
+  text is a fresh addition in a live region, and some screen readers
+  may announce a result twice. Plausible and untested. Left as it is:
+  the reviewer's fix turns on a check with a screen reader, which was
+  not run, and the CSS-only alternative would stop long values wrapping
+  on a phone, which changes the look.
+- **Lesson part headings read their counter.** In
+  `assets/frame/lessons.css` every part heading
+  (`.tool-body > h2.subhead`) gets its number from `::before` and "part
+  N of M" from `::after`. Generated content is part of a heading's
+  accessible name, so a part heading is announced as, for example, "3
+  The Air Ledger part 3 of 6". Read from the code; not checked with a
+  screen reader.
+- **Arrow keys in the home setpoint field drop what was typed.** In
+  `hero-demo.js` the field's Up and Down step from the model's
+  setpoint, not from the text in the field, so a typed value not yet
+  committed is thrown away.
+- **The workbench's keyboard order at tablet widths.** On both DDC
+  Workbench pages at 701x768 and 768x1024, with the tree shut, the
+  pickers sit above the tabs, but focus goes Unit tab, Wiresheet tab,
+  FCU link, AHU link, Program select, then Fullscreen at the right end
+  of the tab line. The focus ring shows at every stop. At 1366 px the
+  line is single and the order matches what is seen. No one DOM order
+  serves both layouts, so nothing was changed. Walked on commit
+  f379993a and not again on the final code.
+
+**Performance and wake-ups.**
+
+- **A timer that never stops on the workbench pages.** `frame-sim.js`
+  refreshes the view strip's facts with `setInterval(paintFacts, 400)`
+  for as long as the tab is open, a hidden tab included. Each run is a
+  string compare and repaints only on a change, but it is the one
+  perpetual wake-up the frame adds, and `CLAUDE.md` asks for
+  `npm run perf-profile` before merging a change to a `setInterval`
+  gate. Two reviewers noted it.
+- **A second layout per scroll frame on lessons.** `paint()` in
+  `frame-lesson.js` writes the reading bar's width and the percentage
+  text on every rAF-throttled scroll frame, changed or not, and then
+  reads each part heading's `getBoundingClientRect()`, which forces a
+  second layout. Two reviewers noted it.
+- **The idle profiler's baseline predates the frame.** The baseline in
+  the header of `tests/perf-profile.mjs` was measured with the old
+  shell's gutter drawings on every page, and the frame has none. The
+  header's comments were brought up to date; its numbers were not
+  measured again. `npm run perf-profile` was not run after
+  `FlowEngine.init()` moved to the start of `start()` in `frame.js`.
+
+**Tests.**
+
+- **The 620.02 px bounds are held by a source scan only.** The test "no
+  band of the frame starts at 621 px, leaving a gap above the phone"
+  in `tests/touch-floor-frame.spec.js` reads the frame's sheets,
+  `head.njk` and `frame.js` as written. The test browser gives a window
+  whole pixels only, so a fractional window width was never rendered.
+- **The yes/no flags have no test.** `frame-tool.js` wraps a dense
+  reference table's whole-cell "yes" or "no" in `span.wk-flag`, and no
+  spec looks for it. The group folds and the live cell, which the
+  review found untested with it, are now held by
+  `tests/frame-tool-folds.spec.js`, and the lesson script by
+  `tests/frame-lesson.spec.js`.
+- **The air handler drawing's floor.** `MIN_DRAWING` in
+  `tests/ddc-workbench-ahu-page.spec.js` is 748, the floor
+  `assets/frame/sims.css` gives the drawing. Main's spec held it to
+  780, the width at which "every legibility and callout-width figure
+  on this page was hand-measured", and nothing says where 748 comes
+  from.
+- **The fan coil spec's bleed comment.** The air handler spec's titles
+  now say the point buttons stay inside their tracks, and so does the
+  fan coil twin's title, but the comment above the last two checks of
+  that test in `tests/ddc-workbench-fcu.spec.js` still calls the bleed
+  and the padding "one quantity written twice" and "The equality the
+  fix rests on", while both are now held at 0.
+- **The page screenshot tool reaches a third-party host.**
+  `tests/screenshot-pages.mjs` visits `/contact.html` (it is in
+  `PAGES`) without route-blocking `challenges.cloudflare.com`, so each
+  run reaches that host, and where the host cannot be reached the tool
+  counts the challenge script's console and page errors as page
+  problems. `tests/contact.spec.js` blocks the route.
+- **The build's part-id check.** `eleventy/frame-facts.js` fails the
+  build when two part headings share an id, but not when a part
+  heading's id matches another element's id on the page (an SVG, a
+  `<p id>` deep-link target). The outline row would then jump to
+  whichever element comes first.
+- **The Modbus Register Viewer clipped once.** One run of
+  `tests/responsive.spec.js` showed the Modbus Register Viewer clipped
+  at a phone width. It passed on two earlier repeats and on five later
+  ones. Read as timing; the cause was not traced.
+- **A Bus Section Isolation click lost once.** In one full-suite run a
+  Bus Section Isolation test's click landed under the frame's top
+  strip while the page was still scrolling; the test passed five of
+  five alone. Commit 21aa617b, which keeps a focused control clear of
+  the strips, names that lost click on `#bsi-new` and puts it down to
+  a click scrolling a control flush under a strip. Seen once.
+- **"contact loads cleanly" failed once.** In one full run
+  `tests/smoke.spec.js` "contact loads cleanly" failed with a 400 on a
+  resource, and passed alone and in two later full runs. It is the
+  known race with the contact page's challenge script (*Gotchas* in
+  `CLAUDE.md`).
+
+**Dead code and comments.**
+
+- **The old gutter's code.** `html/scripts/flow-engine.js` still
+  registers its `(min-width: 1240px)` listener and runs
+  `buildGutterPools` / `teardownGutterPools` on every crossing, and its
+  pool builder still tables any pool inside `.schematic-bg`. No page
+  carries that class, so all of it finds nothing; its tests (#31, #96,
+  #198) went with the gutter. `html/styles.css` keeps the
+  `.schematic-bg` block, with its 1240 px and print rules, under the
+  comment "No page renders .schematic-bg.", and
+  `simulators/find-a-fault.html` keeps
+  `.schematic-bg { display: none; }` in its 1100 px block.
+- **The frame's two before-paint scripts.** The script at the end of
+  `frame-tree.njk` and the third bootstrap in `head.njk` use `var`,
+  which `CLAUDE.md` now lists as intended there, and have no
+  `'use strict'`, which its JS patterns still ask of every page-inline
+  IIFE. No spec holds either rule.
+- **Hard-coded colours with no word on why.** In
+  `assets/frame/frame.css` the light and print values of `--sink` write
+  `#ffffff` where the `--chrome-hi` token exists (the dark value uses
+  it), and the footer badge plates (`.wk-badge.b1` to `.b3`) are hex
+  values, several of them the light theme's token values, with no
+  comment saying they are meant to stay the same in both themes.
+- **An empty hidden block that keeps a box.** `.quiz-choices` in
+  `styles.css` sets `display: flex`, which wins over the browser's
+  `[hidden]` rule, and unlike `.quiz-dirty-notice` and `.quiz-numeric`
+  it has no `[hidden]` rule of its own. So on a number question the
+  emptied, hidden choices block is still laid out, though it draws
+  nothing. Main has the same rule. Found by a walk of every page at two
+  widths for `[hidden]` elements that still have a box.
+- **A design record that reads as current.**
+  `docs/site-ideas-and-friction.md` still says, in its dated design
+  record, that the equipment register is "Constant across both themes"
+  and that "The equipment face is identical in light and dark (a
+  device is a device)". As history it describes its day, but nothing
+  marks it as overtaken by the light face.
+
+**Left by the second read.** A second read of the fixes, in six parts
+(the shell, the home page, the page kinds, the tests in two parts, and
+the docs), left the notes below unfixed. Each was checked by search
+against the branch's tip, commit af85ad79, and the ones the fixes
+overtook are left out; line numbers are at that commit. None of the
+readers ran a build, a test or a browser, so an item that says what a
+page or a test does when it runs is marked "by reading".
+
+- **A throw in `FlowEngine.init()` would stop the frame's wiring.**
+  `start()` in `html/scripts/frame.js` (:410) now calls
+  `FlowEngine.init()` first (:413), and `init()`
+  (`html/scripts/flow-engine.js:358`) has no try/catch. A throw there
+  would end `start()` before the link read-out, the tree and the phone
+  menu are wired, so the phone's Menu key and the tree's folds would go
+  dead, which is worse than still diagrams. `init()` guards elements
+  that are not geometry, a missing `ownerSVGElement` and lengths that
+  are not finite, so a throw is unlikely today. The reader's fix: wrap
+  the call in a try/catch, or give it its own DOMContentLoaded
+  listener. By reading.
+- **A hidden key under the Jump-to row's left cover takes taps.** At
+  phone width the row's left cover (`.wk-home .has-more::before`,
+  `html/assets/frame/home.css:320` to :323) is `pointer-events: none`,
+  which a drag that starts at the edge needs to scroll the row. At
+  every stop after the first, the last 4 px of the key before lie under
+  it, and a tap at the row's far left follows a link the visitor cannot
+  see: "Signal Scaling" after one tap of the arrow key at a 360 px
+  window, for example. The reader's fix: have `settle()` turn pointer
+  events off on keys whose left end is left of `PAD - 1` (and back on
+  in `moving()`), or accept it and say so in the comment. By reading,
+  on key widths the reader estimated.
+- **A folded chart prints stale.** In
+  `html/tools/psychrometric-chart.html` the draw returns early when the
+  canvas has no box (`if (!cssW || !cssH) return;`, :1086). While the
+  Chart group is folded its `.sim-canvas-wrap` is `display: none`, so
+  every recompute skips the draw and the bitmap keeps the last chart.
+  Folds print open and no print handler redraws, so: fold Chart, edit
+  an input, print, and the paper shows the old chart beside a Stages
+  table with the new figures. On screen the chart's ResizeObserver
+  redraws it on unfold. The reader's fix: when the canvas has no box,
+  draw at the last CSS size it had. By reading.
+- **Two draws per frame while the window is resized.** The new
+  ResizeObservers in `html/tools/psychrometric-chart.html:1727`,
+  `html/simulators/staging-sequencer.html:1073` and
+  `html/simulators/refrigerant-loop.html:2778` each draw on their own,
+  beside the page's rAF-coalesced `resize` listener. During a drag the
+  rAF draw runs, then the observer fires after layout in the same frame
+  and draws again; each also draws once at load, on its first callback.
+  There is no loop. `education/pid-basics.html` (one shared
+  `queueResize`) and `simulators/pid-tuner.html` avoid both. The
+  reader's fix: route each observer through the page's existing rAF
+  coalescer. By reading.
+- **Particle colours reset on two lessons' first paint.** On
+  `html/education/load-piping.html` the widget's first `render()`
+  (:1135) sets the bypass leg's particle colour with
+  `FlowEngine.setPathColor` (:1057 to :1060), and on
+  `html/education/hydronic-loops.html` the first `update()` (:862) sets
+  the loop's colours (:768 to :772). Then frame.js calls
+  `FlowEngine.init()` again on DOMContentLoaded (`frame.js:413`), and
+  `buildPoolForEl` (`flow-engine.js:493`) rebuilds every pool with its
+  default fill. So on load the bypass particles flow through the closed
+  bypass until a control is touched, and the hydronic lesson's
+  particles go back to the default colours. Main had the same order
+  through `schematic-bg.js`. By reading.
+- **A page-hidden child of a folded group counts as kept.** `kept()` in
+  `html/scripts/frame-tool.js` (:174 to :183) counts a direct child of
+  a folded group that the page hides by its own style sheet as kept, a
+  blind spot its comment (:169 to :173) states truly. A real case: the
+  psychrometric chart's editors (`.psy-editor`, `display: none` unless
+  `.shown`, `html/tools/psychrometric-chart.html:92`) are direct
+  children of its "Air handler" group, so with that group folded
+  `untouched()` (:213) reads the hidden editors' fields too. The effect
+  is only on whether the live cell shows a dash or nothing when no
+  result is in front (:253). By reading.
+- **Focus left behind on the way into the phone layout.** In
+  `html/scripts/frame.js` the handler for a change of the phone query
+  (:377 to :385) moves focus to the tree's fold key only when the
+  window leaves the phone layout. Going the other way, from a desktop
+  width to a phone with focus in the tree, still drops focus. It was so
+  before the fixes. By reading.
+- **Find a Fault's stacked board: focus order against what is seen.**
+  With the tree open, from a 700 to a 929 px window
+  (`html/assets/frame/sims.css:390` to :395), the board stacks its
+  panes as the stage, the call and the evidence, but the call pane
+  (`#nfi-pane-nav`, `html/simulators/find-a-fault.html:1087`) comes
+  before the stage (:1104) in the source, so focus reaches the call
+  before the stage drawn above it. The page's own two-column layout
+  (:848 to :850, the stage in the first column) has the same mismatch.
+  By reading.
+- **The workbench's pickers above the tabs, with the tree open.** Adds
+  to *The workbench's keyboard order at tablet widths* above. On a pane
+  line under 820 px (the `@container` rule at
+  `html/assets/frame/sims.css:86` to :92), which with the tree open is
+  any window above the phone up to about 1066 px, `order: -1` (:88)
+  draws the pickers above the tabs, while `frame-sim.js` builds the
+  line as tabs, pickers, then the Fullscreen key (:52 to :54), so focus
+  goes down, up, down. `frame-sim.js` elsewhere moves parts "so the tab
+  order follows what you see" (:29). The reader's fix: in that
+  container band, move `.ddcw-status-right` before the tab strip in the
+  source instead of using `order`. By reading.
+- **The focus margin also holds controls inside scrolling rails.** The
+  rule at `html/assets/frame/frame.css:359` gives every control a
+  scroll margin, and the browser applies it for every scrolling box
+  around a control, not only the window, while the comment above it
+  (:351) says the browser "judges what is in view by the window's
+  edges alone". So inside the function block palette rail
+  (`.fbe-palette`, `html/styles.css:4468`, an `overflow-y: auto` box
+  with a 30rem cap) and `.hlb-palette`
+  (`html/simulators/hydronic-loop-builder.html:34`), a focused button
+  is held about 100 px below the rail's top and 32 px above its bottom,
+  in a box the strips never cover. To reach it, open
+  `/simulators/function-block-editor.html` at a desktop width, Tab into
+  the palette, scroll it, then Shift+Tab upward. The reader's fix:
+  leave those rails out, or say so in the comment. By reading.
+- **The workbench unit switch's inset ring loses.**
+  `a.ddcw-unit-link:focus-visible` (`html/styles.css:2154`, an inset
+  ring at offset -2px) ties with `.wk a:focus-visible`
+  (`html/assets/frame/frame.css:342`) at (0,2,1) and loses on order, so
+  on the workbench unit switch the outset ring is drawn over the
+  sibling link. By reading.
+- **The long pick list test leaves out three pages.** `LONG_LISTS` in
+  `tests/responsive.spec.js` (:225 to :229) holds the outdoor air, duct
+  traverse and psychrometric chart lists only. Commit c8050525 took out
+  `/tools/coil-freeze-risk.html` (`#cfr-mat-mode`, `#cfr-flow`),
+  `/tools/duct-sizer.html` (`#dz-solve`, `#dz-r-solve`) and
+  `/tools/pid-parameter-translator.html` (`#ppt-form`) after it found
+  cuts, and no test measures those lists now. Nor is there a named list
+  of the lists known to be cut, each with a reason, that fails when an
+  entry stops matching (the `ALLOWLIST` convention of
+  `tests/contrast-sweep.spec.js`). The comment above it (:213 to :217)
+  now names the two known cuts; see *Two whole-row lists still cut at a
+  laptop width* above.
+- **The 2f comment names lists it does not keep uncut.** As the reader
+  reported it: the comment over section 2f in
+  `html/assets/frame/tools.css` (:125 to :134) names the duct sizer's
+  two Solve for lists and the PID translator's algorithm form among the
+  lists the rule keeps uncut, and two of them, `#dz-r-solve` and
+  `#ppt-form`, are still cut at 1024x768 on the whole row.
+- **No Shift+Tab walk of the Jump-to row.** The test "a key that takes
+  focus is wholly in view" (`tests/home-jump-row.spec.js:118` to :132)
+  presses no key: it calls `focus()` on each key in forward order. So
+  the left-edge branch of the row's focusin handler
+  (`k.l - at < PAD - 1`, `html/index.html:497`), which Shift+Tab meets
+  when it moves back onto a key under the left cover, is never reached,
+  and the test would pass if it broke. The reader's fix: from the
+  control before the row, Tab through every key, then Shift+Tab back to
+  the first, checking at each step. By reading.
+- **No test focuses the current Home or Contact row in the sheet.** The
+  test "the phone sheet draws the focus ring whole, ..."
+  (`tests/nav-menu.spec.js:256`) runs on `/tools/signal-scaling.html`
+  only (:264), so its five targets reach three of the four parts of the
+  rule at `html/assets/frame/frame.css:771`. `a.wk-sh-row.is-here`
+  (the blue Home row on `/`, the blue Contact row on `/contact.html`)
+  is never focused, and that part could be wrong with the test still
+  passing. The reader's fix: add a pass on `/` that focuses
+  `#wk-sheet a.wk-sh-row.is-here[href="/"]` and expects the blue row's
+  ring. By reading.
+- **The row count's placeholder and the sweep's floor.** Item 4 of the
+  header of `tests/frame-tool-folds.spec.js` (:20 to :21) says a
+  group's count is not a table's "nothing matches" placeholder, but the
+  placeholder is only ever exercised while hidden, where
+  `:not([hidden])` already leaves it out, so taking `:not(.ref-empty)`
+  out of `TABLE_ROWS` (`html/scripts/frame-tool.js:87`) would pass. And
+  the sweep of counted groups (:242 to :261) has no floor on how many
+  counts it found, so a page whose counts all vanish passes. The
+  reader's fix: fill `#bvid-search` with a string that matches nothing
+  and expect a `.wk-grp-n` count of 0, and check that each page found
+  at least one count. By reading.
+- **A gauge word measured against the wrong surface.**
+  `tests/hardware-face.spec.js` measures each dial's words against its
+  `.rl-gauge-face` (:176), on the comment's ground that "SVG dials
+  paint an opaque face circle" (:138). But `.rl-gauge-side`
+  (`html/simulators/refrigerant-loop.html:1083` and :1099, at y=-6)
+  sits above the face circle, whose top edge is at y=8, on
+  `.device-inner`'s face and sheen gradient; the reader adds that the
+  dark sheen lightens that spot a little. The size floor also reads SVG
+  user-unit font sizes, not the rendered size. The reader's fix:
+  measure `.rl-gauge-side` against the enclosing `.device-inner` (its
+  face and gradient stops). By reading.
+- **A navigation to the contact page waits for `load`.** The test "on
+  Home, Contact and a landing the phone sheet and the rail mark the
+  page you are on" in `tests/nav-menu.spec.js` goes to `/contact.html`
+  (:314) with the default `load` (:318), where *Gotchas* in
+  `CLAUDE.md` asks navigations there to use
+  `waitUntil: 'domcontentloaded'`, because of the page's challenge
+  script.
+- **The lesson fold's trip through the phone is not checked on the way
+  back.** In "The lesson fold survives reload and a trip through the
+  phone layout" (`tests/frame-lesson.spec.js:81`), once the window is
+  back at the desktop size (:96) nothing checks that the key still
+  reads `aria-expanded="false"` and the pane is hidden before
+  `key.click()` (:97), so a trip that brought the pane back while the
+  key still said folded would pass. By reading.
+- **No test height reaches the fan coil drawing's floor.** The test
+  "the drawing cap follows the height allowance"
+  (`tests/ddc-workbench-fcu.spec.js:922`) no longer claims the floor,
+  and no height it tries reaches it. The cap is
+  `max(660px, calc((100vh / var(--ui-scale) - 284px) * 2.44))`
+  (`html/assets/frame/sims.css:162`); at 1280 px wide and 600, 720, 768
+  and 900 px tall it is 771.04, 1063.84, 1180.96 and 1503.04 px, and
+  the 660 px floor takes over only below about 554.5 px tall, so
+  deleting the `max(660px, ...)` would leave the test green. The air
+  handler twin does reach its 748 px floor, at 600 and 720. The
+  reader's fix: add a height under 554, such as 500. By reading.
+- **The Tab test checks one line's middle, not the whole box.** The
+  test "Tab never leaves a focused control's middle under a frame
+  strip on ..." (`tests/deep-link-offset.spec.js:76`) now says what it
+  checks (:95 to :98: the vertical middle of one line box sits above
+  the status strip's top and hit-tests to the control). These still
+  pass: a control whose lower half is under the status strip, a
+  two-line link with one line under it, and a control flush against
+  the strip with none of the 8 px margin
+  `html/assets/frame/frame.css:360` gives. The fix it guards, commit
+  21aa617b, was for focus resting partly under a strip. The reader's
+  fix: require every client rect to end at or above the status strip's
+  top and start at or below the top strips' bottom. By reading.
+- **The same Tab walk can end early without a word.** In that test,
+  `if (!focus || seen.has(focus.index)) break;` (:105) gives any focus
+  stop in main that the `controls` selector does not list the index
+  -1, so a second such stop (a scroll container that takes focus, for
+  example) ends the walk silently, and the only floor is
+  `seen.size > 0` (:109). The reader found no such container on either
+  page, so it likely does not bite today. The reader's fix: key `seen`
+  by element, and assert that the walk reached the last control in
+  main. By reading.
+- **The frame-wiring throw test takes any error.** In
+  `tests/flow-engine.spec.js:81`, the poll of `errors.length` for "the
+  frame's wiring did throw" is met by any page error. It holds today:
+  `frame.js`'s calls at :279 and :377 are the only unguarded
+  `MediaQueryList.addEventListener` calls on that page. The reader's
+  fix: match the error against
+  `/addEventListener is not a function/`.
+- **The fullscreen key's header check can hardly fail.** In
+  `tests/fullscreen-btn-overlap.spec.js:82`,
+  `intersects(m.btn, m.hdr)` measures against the workbench card's
+  header, which is clipped to a 1 px box
+  (`html/assets/frame/sims.css:50` to :51), so it can hardly fail.
+- **"Fixed strips" in the deep-link comment.** `html/styles.css:732`
+  says a deep link's target stops below "the frame's fixed strips";
+  the top strips and the view strip are sticky
+  (`html/assets/frame/frame.css:121`, :309).
+- **Colour tokens that name the old background schematic.** The
+  comments on `--teal`, `--amber` and `--plum` in `html/styles.css`
+  (:191, :200, :213) still give each one's use "on the background
+  schematic", which no page renders now.
+- **The idle profiler still prints a live gutter.**
+  `tests/perf-profile.mjs:443` still prints "almost all of it the
+  .schematic-bg gutter", and lines from about 478 to 698 describe a
+  gutter that moves, against its own comment at line 157 ("The frame
+  has no .schematic-bg drawings, so `gutter` is empty").
+- **A workbench comment says its pairs are computed by hand.**
+  `html/simulators/ddc-workbench.html:1046` to :1047 says the
+  low-limit stat's colour pairs "are computed by hand" because the
+  contrast sweep skips `.device` subtrees; `tests/hardware-face.spec.js`
+  now measures them (:238 to :239).
+- **A `var()` fallback in lessons.css.**
+  `html/assets/frame/lessons.css:199` writes
+  `max-width: var(--fig-w, none)`, against the house rule of no
+  `var(--x, fallback)`.
+- **The lessons.css header's exception list is loose.** The header
+  (`html/assets/frame/lessons.css:1` to :5) lists the selectors that do
+  not start with `.wk-lesson` and leaves out
+  `html[data-tree="shut"] .wk-dock` (:44), `html[data-has-dock]`
+  (:297) and the `.wk .wk-outline ...` (:64) and `.wk .wk-dock-link`
+  (:73) forms. All are pane rules, so the list is loose rather than
+  wrong.
+
+**Left by the read of the later fixes.** A blind read of the fixes
+that followed the second read (the commits after bd1f8338, up to
+af85ad79) left these notes. It ran no build, test or browser; line
+numbers are at af85ad79.
+
+- **A classic scrollbar is counted in the page's side margins.**
+  `--page-pad` in `html/assets/frame/frame.css` works from `100vw`,
+  which counts a classic scrollbar, so with one the lesson column's
+  "keeps its width" at 1600 px and "from a 2000 px window it has its
+  width back" fall short by about the scrollbar's width. By reading.
+- **The pane-side test reads only the attribute.**
+  `tests/frame-lesson.spec.js` (:117) would not catch `lessons.css`
+  no longer placing the pane from `data-dockside`, and it never
+  checks the 1600 px branch of a page without `data-scale`.
+- **Test 8 of `tests/frame-tool-folds.spec.js` would not catch the
+  pane's term being removed from `--page-pad`:** the charts still
+  widen when the pane folds. Its comment's 2000 px claim is true and
+  untested.
+- **`tests/nav-menu.spec.js` (:256):** "whole" is checked left and
+  right only, and "readable" is checked as the ring's colour equalling
+  the row's text colour, not as a ratio.
+- **`tests/deep-link-offset.spec.js` (:76)** checks only controls in
+  `<main>` and stops once focus leaves it.
+- **`html/scripts/frame-tool.js` (:15 to :16)** says "any row the page
+  has hidden"; the code leaves out only `[hidden]` (:87). The pages do
+  use that attribute.
+- **"Written at build time".** `README.md` and the header of
+  `html/assets/frame/frame.css` (:14 to :16) say the frame's markup is
+  written at build time except the fullscreen key. `SiteFrame.view()`
+  and `live()` in `html/scripts/frame.js` also create spans at run
+  time (:88, :106).
+- **`html/assets/frame/lessons.css` (:247):** "a 1920 px screen and
+  wider" approximates an 1880 px window.
+- **`tests/touch-floor-frame.spec.js` (:253):** "every band ... begins
+  at 620.02px" means the bands just above the phone; `sims.css` has
+  bands from 700 and 821 px.
+- **`html/simulators/pid-tuner.html` (:305):** two 22rem columns also
+  need the 1rem gap between them.
+
+**Left by the reads of the divider and the landings' bus.** Blind
+reads of the divider between two panes and of the bus through a
+landing's cards, and a last scoped read of the small commits around
+them, left these notes after their fixes. None ran a build, test or
+browser.
+
+- **The landing spec's fold check depends on its width.** In
+  `tests/landing-trunk.spec.js` the tree is folded at a 1350 px
+  window, where the fold widens `<main>`; at 1366 px the fold changes
+  nothing inside `<main>`, and the check would pass with a drawing
+  left stale. A guard that the fold widened `<main>` would hold the
+  width in place.
+- **Page errors on that check's second page are not collected.** The
+  page it opens to compare against is not watched for errors.
+- **The window drag does not walk every landing the same way.** The
+  fold key stores the choice and the drag never clears it, so every
+  landing after the first runs the drag with the tree held open from
+  621 to 1279 px, where the first folds on its own.
+- **The landing spec's judge shares some of the script's reasoning.**
+  The 2 px row grouping, the path's M and L form, runs as cards plus
+  one, and the arc's sweep flag read as the way a terminal bulges. No
+  pixel check sees a terminal bulging into a card, because the card
+  hides it. The terminal check allows two terminals where the wire
+  meets one card's edge and none where it meets another.
+- **A landing's bus needs `ResizeObserver`.** In a browser without
+  it, a filter key leaves the old wire standing.
+- **`trunkCaption` on a landing would show unstyled.** It would
+  render as a plain span at the top left of `<main>`, with scripts on
+  or off. No landing sets it.
+- **Only the listed pages are walked for a stray `trunk: true`.** Any
+  other hub, a tool or a lesson given the key would get the wider side
+  margins and no element, and no test walks those pages for it.
+- **The divider's first key press from the column's own layout.**
+  From a default that lies outside the limits, the first pointer
+  move snaps the line to the limit and follows from there, and the
+  first arrow key can move the line the other way to the limit.
+- **The divider's floor is tested at zoom 1 only.** Dropping the
+  division by the zoom in the lower pane's fixed rows would fail no
+  test.
+
+**Not checked by anyone.** A real phone or touch tablet, a screen
+reader, printing the print block, and any browser other than Chromium
+apart from one run of a second engine at phone and tablet sizes, whose
+seven failing checks were read (one real fault, fixed; the rest were
+about that engine's test build).
+
 Open, LOW.

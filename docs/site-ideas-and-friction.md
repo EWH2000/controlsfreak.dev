@@ -2605,6 +2605,19 @@ names optimal start in `education/timers-and-delays.html` and its quiz.
 
 [future: an optimal start lesson]
 
+### Controller Wiring Simulator — the controller runs a program *(idea, owner 2026-12-23; not built)*
+
+After his pass over the redesign he added an idea to the pool, in his
+words unrelated to it: "The controller wiring simulator always felt like
+it was missing something, and I figured out what I think it is. It only
+responds to user action, the controller doesn't do anything on its own.
+If it could run a program, which ties in great to the other sims, I
+think that would be major improvement." Banked only. What program the
+controller would run, and where it would come from, has not been asked
+of him. Not scoped, scheduled or drafted.
+
+[future: a program running on the wiring simulator's controller]
+
 ### Panel hieroglyphics — a paragraph in a lesson *(shipped 2026-12-21)*
 
 From a job, while a loop settled, he wrote: "While standing here waiting

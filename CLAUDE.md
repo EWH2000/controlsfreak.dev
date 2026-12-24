@@ -4,7 +4,7 @@ A field-reference tool site for building-controls engineers — open
 calculators and lookup utilities for BACnet, Modbus, HVAC, and building
 automation work, plus practical explainers. Source pages under
 `html/` plus a small Cloudflare Worker (only for `/contact`). 11ty
-templates the shared chrome (`<head>`, nav, footer) out of every page;
+templates the shared chrome (`<head>`, the frame, footer) out of every page;
 everything else is vanilla — no client-side framework, no bundler, no
 transpiler.
 
@@ -26,26 +26,34 @@ from the recurring content-accuracy audits.
   the whole site (the git-date filters dominate); no JS transpile or
   bundle step.
 - **Templates under `html/_includes/`:**
-  - `layouts/page.njk` — page shell. Composes `head.njk` /
-    `schematic-bg.njk` / `nav.njk` / `footer.njk`; hosts the
-    command-palette dialog markup and loads the site-wide scripts
-    (`theme` / `units` / `search` / `nav-menu` / `flow-engine` /
-    `schematic-bg` / `fullscreen-toggle` / `details-print`) at
-    end-of-body; exposes
-    `head` / `content` / `scripts` blocks. See *Templating*.
+  - `layouts/page.njk` — page shell: `wk` + the kind's class on
+    `<body>` (*Design landmarks → Page kinds*), `head.njk`, the frame
+    partials, the lesson pager, `footer.njk` and the command-palette
+    dialog; loads the site-wide scripts at end-of-body (see *Shared
+    scripts* below); exposes `head` / `content` / `scripts` blocks.
   - `head.njk` — `<head>`: meta, OG, favicons, fonts, `/styles.css`,
-    units + theme before-paint bootstrap scripts.
-  - `nav.njk` — top nav; `.active` driven by `nav` frontmatter.
-    Guides / Tools / Simulators / Education / Practice carry **dropdown
-    menus** of direct links (disclosure buttons populated from collections — see *Search
-    index & nav menus*); the bar also holds the **command-palette
-    search button** and, below 620px, a **hamburger** that collapses
-    the link bar (`nav-menu.js`).
-  - `footer.njk` — tagline + version string (re-exports
+    then `/assets/frame/frame.css` and the kind's sheet; three
+    before-paint scripts (units, theme, the frame's per-tab state).
+  - The frame (*Design landmarks*): `frame-top.njk` (top strips, phone
+    bar; includes `frame-sheet.njk`, the sheet), `frame-tree.njk`
+    (tree, rail; on a lesson includes `frame-dock.njk`, its pane),
+    `frame-view.njk`, `frame-status.njk`. Headers give their markup.
+  - `footer.njk` — badge plates, tagline + version string (re-exports
     `package.json.version` via `html/_data/site.js`).
-  - `schematic-bg.njk` — gutter SVG collage. Hidden below 1240px
-    (see *Gotchas*). Path-tagging conventions in the partial's
-    header.
+  - `frame-trunk.njk` — the trunk's element, with its two end-of-line
+    marks, written where a page's front matter says `trunk: true` (see
+    *Frame keys*). The home page's wire is a line down the left margin,
+    in CSS; a section landing's is a daisy chain through its cards, drawn
+    into the element by `scripts/frame-bus.js`. The header says which
+    sheet and which script draw what.
+  - `hero-wiresheet.njk` — the home page's live demo, painted by
+    `scripts/hero-demo.js`, which only `index.html` loads.
+    Its loop is closed (`window.HeroLoop`, `index.html`'s inline script):
+    the valve works a coil model, 61 °F at its 4 % minimum and 51 °F wide
+    open, and the 52–58 °F setpoint range stays inside that reach, so the
+    valve pins only mid-step (owner ruling 2026-12-23).
+  - `seed-note.njk` — `seedNote()`: the line saying a tool's inputs
+    open seeded with an example; the header says where to call it.
   - `nav-card.njk` — `navCard()` macro for the hero-frame nav-cards
     used across home / tools / education / simulators / practice
     landings. Params: `section`, `href`, `titleShort`, `titleFull`,
@@ -64,20 +72,21 @@ from the recurring content-accuracy audits.
   pretty-URL permalink so `signal-scaling.html` lands at
   `_site/tools/signal-scaling.html`. Load-bearing for the
   `.html`-extension convention.
-- **`html/styles.css`** — shared design system; every page links it
-  via `head.njk`. Page-only rules stay inline via `{% block head %}`.
+- **`html/styles.css`** — shared design system, linked before the
+  frame's sheets. Page-only rules stay inline via `{% block head %}`.
 - **Shared scripts** in `html/scripts/` are **classic scripts** (no
   ES modules, no bundler) that expose globals like `Units`,
   `simulatePid`, `FlowEngine`, `Quiz` for page IIFEs to reach by
   name. Each file has a thorough header — **read it for the API**.
-  `theme.js`, `units.js`, `search.js`, `nav-menu.js`,
-  `flow-engine.js`, `schematic-bg.js`, `fullscreen-toggle.js`, and
-  `details-print.js` are
-  loaded site-wide from `layouts/page.njk` (theme + units toggles,
-  command palette, nav dropdowns + mobile hamburger, gutter motifs,
-  and fullscreen all appear on every page — units.js's DOM walker
-  no-ops without `data-us` spans, and pages must not load it
-  themselves). **`details-print.js` is the print half of every
+  `theme.js`, `units.js`, `search.js`, `flow-engine.js`,
+  `fullscreen-toggle.js`, `details-print.js` and `frame.js` are
+  loaded site-wide from `layouts/page.njk` (the theme + units
+  switches, command palette, fullscreen where a page has the key, and
+  the frame's run-time state are on every page — units.js's DOM
+  walker no-ops without
+  `data-us` spans, and pages must not load it themselves); a kind's
+  frame script follows `frame.js` (*Page kinds*), never hand-loaded.
+  **`details-print.js` is the print half of every
   disclosure**: CSS cannot open a closed `<details>`, so it force-opens
   each one on `beforeprint` and restores exactly those on
   `afterprint` (owner ruling 2026-08-10 — all three idioms, not just
@@ -87,10 +96,14 @@ from the recurring content-accuracy audits.
   must stay off paper hides its body with `@media print`, not with an
   exception in that script. The rest load per-page inside
   `{% block scripts %}` *before* the page's inline `<script>`.
-  `gloss.js` is the one script **neither** hand-loaded nor site-wide:
+  `gloss.js` is loaded **neither** by hand nor by the layout:
   the `gloss` transform injects it at body end on exactly the pages
   its scan found a trigger on, so pages must **not** load it
   themselves (see *Conventions → Inline term glosses*).
+  A tool page's group fold keys (`frame-tool.js`) are a disclosure that
+  is not a `<details>` and needs no script on paper: `frame.css` hides a
+  folded group's body under `@media not print` only, so every group
+  prints open.
 - **Worker:** `src/worker.js` — ES-module Worker. Handles
   `POST /api/contact` (validate, honeypot, Turnstile, Resend); falls
   through to `env.ASSETS.fetch(request)`. Secrets: `TURNSTILE_SECRET`,
@@ -151,7 +164,7 @@ nav: tools
 {% endblock %}
 
 {% block content %}
-<main>
+<main id="main">
 
     <div class="section-header">…</div>
 
@@ -192,18 +205,27 @@ Frontmatter:
   SoftwareApplication JSON-LD's default `UtilityApplication`
   (`find-a-fault` sets `GameApplication`).
 - `nav` — one of `home`, `guides`, `tools`, `simulators`, `education`,
-  `practice`, `contact`; drives the `.active` marker. Omit on pages
-  that don't fit.
+  `practice`, `contact`; with the URL it sets the page's kind, tree
+  section and path (*Page kinds*). Omit on pages that don't fit.
+- Frame keys, optional: `navLabel` (the tree / sheet / path label),
+  `frameTree: rail` (folded by default), `frameScale: false` (no zoom),
+  `trunk: true` (the home page and a section landing: writes the
+  element of `frame-trunk.njk`, which the page includes first in
+  `<main>`, marks the body `wk-has-trunk`, and on a landing loads
+  `scripts/frame-bus.js`, the `trunkScript` of its `FRAME_KINDS` row,
+  which draws the bus and redraws it when the layout changes;
+  `trunkCaption` is the home page's note beside its lower end mark).
+  `tests/landing-trunk.spec.js` lists the landings that have it on.
 - `keywords` — optional space- or comma-separated synonyms fed only to
   the search index (`search-index.njk`), never to `<meta>`. Use for
   field terms the title/description miss (e.g. signal-scaling →
   `4-20mA span slope offset`). Unconstrained by the description guard.
 - `category` — **required on tools / education / practice pages**
-  (not simulators); the cascading nav dropdown's category bucket. Must
+  (not simulators); the page's folder in the tree and the sheet. Must
   be a key in that section's `NAV_CATEGORIES` (`.eleventy.js`) — the
   `navCategoryGuard` collection fails the build otherwise. Keep it equal
   to the page's `navCard()` `category` on the section landing. See
-  *Search index & nav menus → Cascading category dropdowns*.
+  *Search index & the site tree → Category folders*.
 - `flowGeometryLive` — optional, **education pages only**. Every
   `data-flow` element in a `nav: education` page must carry
   `data-flow-static="true"` (`flowStaticGuard` in `.eleventy.js` fails
@@ -239,11 +261,11 @@ Frontmatter:
   `flowGeometryLive`; the escape hatch there is an `EXEMPT_TEMPLATES` entry
   in `.eleventy.js` with a written reason, **keyed on the path relative to
   the scan root** — a basename key hands its pass to every file sharing the
-  name. `html/_includes/schematic-bg.njk` is the only one, and for the
-  opposite reason — flow-engine tables the gutter unconditionally, so its
-  motifs need no opt-in. An exempt path that stops resolving to a real
-  file fails the build rather than decaying into a silent pass, which
-  doubles as the walk's anti-vacuity probe.
+  name. An exempt path that stops resolving to a real file fails the
+  build rather than decaying into a silent pass.
+  The walk also counts the partials it scanned under the includes
+  directory and fails the build at zero: with `EXEMPT_TEMPLATES` empty,
+  that count is its anti-vacuity probe.
   **The guard's floor:** it can only see attributes that are LITERAL in a
   scanned file. JS-created paths, `_data`-supplied markup and a templated
   attribute name all pass. Read it as *no literal unflagged education flow
@@ -269,30 +291,34 @@ the `PAGES` array in `tests/pages.js`** (the shared page manifest that
 checks it against the built sitemap). CI uses `fetch-depth: 0` so dates
 resolve.
 
-### Search index & nav menus
+### Search index & the site tree
 
 `html/search-index.njk` renders `_site/search-index.json` at build
 time (mirrors `sitemap.njk`) from the `searchPages` collection — one
 `{title, description, url, section, keywords}` entry per page. The
-command palette (`scripts/search.js`, `window.Palette`; opens on `/`
-or Ctrl/⌘-K or the nav search button) fetches it once on first open.
-The JSON has no `canonical` and is `eleventyExcludeFromCollections`,
-so it stays out of `sitemapPages` and the `PAGES` drift test — same
-status as `sitemap.xml`.
+command palette (`scripts/search.js`, `window.Palette`; opens on `/`,
+Ctrl/⌘-K or a `.nav-search-btn` in the tool strip or phone bar)
+fetches it once on first open. The JSON has no `canonical` and is
+`eleventyExcludeFromCollections`, so it stays out of `sitemapPages`
+and the `PAGES` drift test — same status as `sitemap.xml`.
 
-The nav dropdowns are built from `navGuides` / `navTools` /
+The site tree (`frame-tree.njk`) and the phone sheet (`frame-sheet.njk`)
+are built into every page from the `navGuides` / `navTools` /
 `navSimulators` / `navEducation` / `navPractice` collections (each
-`nav: <section>` minus the landing).
-Two shared `.eleventy.js` filters serve both the index and the menus:
-`cleanTitle` (strips the ` — controlsfreak.dev` suffix) and
-`canonicalPath` (full canonical URL → root-relative `.html` href).
-`scripts/nav-menu.js` (`window.NavMenu`) drives the disclosure
-toggles + the mobile hamburger; the open mobile sheet caps its height
-and scrolls internally (see *Gotchas*).
+`nav: <section>` page with a `canonical`, minus the landing, by
+cleaned title). Two `.eleventy.js` filters serve the index
+and the tree: `cleanTitle` (strips the ` — controlsfreak.dev` suffix)
+and `canonicalPath` (canonical URL → root-relative `.html` href).
+`scripts/frame.js` keeps the folds and scroll for the tab; the branch
+holding the current page (`aria-current="page"`) always arrives open.
+**A new page reaches the search index with a `canonical`, the tree and
+sheet with a section's `nav` too (plus a `category` where the section
+has folders)**; a hidden page reaches none. Each row's icon comes from
+`html/_data/frameIcons.js` and `frameIcon` throws on a missing one, so
+a new category needs a `FOLDER` entry and a new topic hub a `GUIDE`.
 
-**Cascading category dropdowns.** Tools / Education / Practice render
-**two-level** dropdowns: their pages sit under expandable category rows
-(`_includes/nav-dropdown.njk` macro). The per-section category order +
+**Category folders.** Tools / Education / Practice file their pages in
+**folders** in the tree and the sheet. The per-section category order +
 labels live in the `NAV_CATEGORIES` const in `.eleventy.js`; the
 `navGroups(collection, section)` filter buckets a nav collection into
 `[{key, label, pages}]` in that order (empties dropped); each page
@@ -300,10 +326,7 @@ declares its bucket via a **`category` frontmatter** key. A
 `navCategoryGuard` collection fails the build if any tools/education/
 practice page lacks a `category` or carries one not in its section's
 config. Guides and Simulators have no `NAV_CATEGORIES` entry, so they
-render flat.
-`nav-menu.js` layers a second disclosure level (`.nav-group-toggle` /
-`.nav-submenu`, one category open at a time, Escape steps category →
-section). **Category keys mirror the landing pages' `navCard()`
+list flat. **Category keys mirror the landing pages' `navCard()`
 `category` values but are an independent source — keep the two in sync
 (codebase-issues, two-source category drift).**
 `tests/landing-card-categories.spec.js` fails CI when a card and its
@@ -391,7 +414,7 @@ page disagree on the Tools, Education or Practice landing.
   education, practice) use the `<Section> · <Page Name>` shape in
   their `<span class="section-label">` — e.g. `Tools · Signal
   Scaling`, `Simulators · PID Tuner`, `Education · Hydronic Loops`.
-  The section word matches the top-nav active section. Landings
+  The section word matches the page's `nav` section. Landings
   carry just the section word as the page's `<h1>` (`Tools`,
   `Simulators`, etc.). Avoid bare-category eyebrows (`Loops`,
   `Drives`, `Logic`) — they fragment the shape across sections and
@@ -721,15 +744,15 @@ page disagree on the Tools, Education or Practice landing.
   `challenges.cloudflare.com` before navigating so the click is
   deterministic (codebase-issues #55).
 - **`aria-pressed` flicker on the units / theme toggles is accepted.**
-  Nav buttons hard-code `aria-pressed="true"` for US / Dark at render
+  The switches (`frame-top.njk`, and the pair in `frame-sheet.njk`)
+  hard-code `aria-pressed="true"` for US / Dark at render
   time; the head bootstraps set `[data-units]` / `[data-theme]` before
   paint but can't reach the buttons (not parsed yet). `units.js` /
   `theme.js` re-sync `aria-pressed` at end-of-body. For a few tens of
   ms a screen reader on a metric / light device hears "US / Dark
   toggled on" while the page already displays metric / light. No clean
-  fix. (Theme has one extra wrinkle: the *visual* active state is
-  correct from first paint because `[data-theme]` drives the CSS — only
-  the aria lags.)
+  fix. (The *visual* state is right from first paint, because
+  `[data-units]` / `[data-theme]` drive the CSS — only the aria lags.)
 - **Selectors targeting SVG geometry are attribute-only, not
   element-qualified.** Pipe runs mix `<line>` and `<path>`, so
   `path[id^="d1-return"]` silently drops half. Use `[id^="d1-return"]`
@@ -740,88 +763,57 @@ page disagree on the Tools, Education or Practice landing.
   and would miscolor the still-hot half as return. Split into two
   segments (e.g. `lp-3wd-coil-to-tee` left half dashed/return walking
   L→R; `lp-3wd-bypass-to-tee` right half solid/supply walking R→L).
-- **Gutter schematic-bg is hidden below 1240px viewport.** Don't
-  use motifs to convey page semantics — they're chrome. The cutoff
-  is deliberate: anything that small is a "field device" (laptop on
-  a roof, phone on a ladder, tablet in a mech room), and load
-  weight outranks decoration there. Print also drops them. The
-  reduced-motion path keeps them visible but snaps them to drawn
-  state instead of revealing.
-- **`[data-sbg-stroke]` draw-in uses a single fixed dasharray, not
-  per-path normalization.** The CSS rule sets
-  `stroke-dasharray: 600; stroke-dashoffset: 600` on every
-  `[data-sbg-stroke]` element (motif paths are ~200 user units at
-  most). Three earlier approaches — `getTotalLength()`-driven
-  `--sbg-len`, `pathLength="1"` on every element, and case-split
-  `pathLength="1"` on safe straight elements only — all hit
-  Chromium quirks. The last attempt (case-split on `<line>` /
-  L-only `<path>`) failed in a particularly subtle way:
-  `pathLength="1"` IS honored for `getTotalLength()` (the API
-  returned the actual geometric length, 104px on a sample line),
-  but NOT for `stroke-dasharray` computation, where Chromium
-  treats `1` as 1 actual pixel and renders the path as ~50 tiny
-  speckled dashes instead of one normalized dash. Permanent
-  fallback: trust the fixed-600 + accept that short paths finish
-  drawing in ~10% of the transition. See codebase-issues #69.
-- **`FlowEngine.init()` is idempotent.** `schematic-bg.js` calls
+- **`FlowEngine.init()` is idempotent.** `frame.js` calls
   it once site-wide on DOMContentLoaded; page-level
   `FlowEngine.init()` calls in education pages with their own
   animations (hydronic-loops, load-piping, balancing) are
   effectively refreshes — the `frameStarted` guard prevents a
   second rAF loop and `poolsByEl` de-dupes pool registration.
   Pages with no `[data-flow]` / `[data-pulse]` elements can omit
-  their own init entirely (it's still called once by
-  `schematic-bg.js`).
-- **Mobile nav sheet must `flex-wrap: nowrap` + cap its height.** The
-  hamburger sheet (`.site-nav.nav-open .site-nav-links` ≤620px) is a
-  flex column that inherits the desktop `flex-wrap: wrap`; once it has
-  a `max-height`, a column taller than the cap **wraps into a second
-  column off to the right** → sideways scroll. It also needs explicit
-  `overflow-x: hidden` (setting only `overflow-y: auto` makes the
-  browser compute `overflow-x` to `auto`) and long item names set to
-  `white-space: normal`. The sheet is height-capped (`100dvh − 5rem`)
-  with its own `overflow-y: auto` + `overscroll-behavior: contain`,
-  and the body is scroll-locked while open, because `.site-nav` is
-  `position: sticky` — a sheet taller than the viewport otherwise lets
-  the page scroll behind the pinned bar (jumpy, unresponsive menu).
-- **Deep links stop below the sticky bar: one rule, two inputs.**
+  their own init entirely (it's still called once by `frame.js`).
+- **Deep links stop below the frame's strips: one rule, two inputs.**
   `:target` carries `scroll-margin-top: calc(var(--nav-h) +
-  var(--fade-rise) + 0.5rem)` (`styles.css`, after the `.site-nav`
-  rule). Not a `scroll-padding-top` on `html`: Chromium narrows every
-  scroll into view, focus included, by the root's padding and tests a
-  stuck sticky box where it is stuck, so a control in the bar taking
-  focus on a scrolled page scrolls the page. `nav-menu.js` publishes
-  `--nav-h` from the bar's measured height through a `ResizeObserver`,
-  and keeps the closed height while the mobile sheet is open.
-  `--fade-rise` is the variable `@keyframes fadeUp` rises by: the
-  browser picks a deep link's landing spot while a card is still held
-  that far down, so a margin without it leaves the target under the
-  bar. Don't give an element its own `scroll-margin-top` to clear the
-  nav, and don't write the rise into the keyframe as a number. The
-  shared exceptions are the quiz's: the engine scrolls to the
-  `.quiz-progress` row, the `.quiz-reveal` panel and the action key
-  itself (`showQuestionTop()` and `showReveal()` in `quiz-engine.js`),
-  so each carries a top margin of `calc(var(--nav-h) + 0.5rem)`.
+  var(--fade-rise) + 0.5rem)` (`styles.css`). Not a
+  `scroll-padding-top` on `html`: Chromium narrows every scroll into
+  view, focus included, by the root's padding, so a control in the
+  strips taking focus on a scrolled page scrolls the page. `--nav-h`
+  is written, not measured: `assets/frame/frame.css` sets it per band
+  (both top strips plus the view strip; at 620px and below the phone's
+  bar, plus the live line on a tool, a lesson or a DDC Workbench page
+  (`sims.css`); the taller
+  touch-tablet strips), and `tools.css` drops the live line on a phone
+  tool page that has none. `--status-h`, beside it, is the status
+  strip's height. `--fade-rise` is what `@keyframes fadeUp` rises by:
+  the browser picks a deep link's landing spot while a card is still
+  held that far down. Don't give an element its own
+  `scroll-margin-top` to clear the frame, and don't write the rise
+  into the keyframe as a number. The exceptions are the quiz's (the
+  engine scrolls to the `.quiz-progress` row, the `.quiz-reveal` panel
+  and the action key: `showQuestionTop()` / `showReveal()` in
+  `quiz-engine.js`) and `simulators/find-a-fault.html`, which reserves
+  its own room and switches the margin off page-locally.
+  A control that takes focus is kept clear of the strips by one
+  zero-specificity `scroll-margin` on the page's controls in `frame.css`
+  (`--nav-h` above, `--foot-h` below; a margin, not root padding, for the
+  reason above); `quiz.css` sets the quiz's own, larger margins.
   `tests/quiz-question-in-view.spec.js` holds a quiz opening at the
   top of its page and each later question starting in view;
-  `tests/quiz-reveal-in-view.spec.js` holds the verdict on screen
-  after every answer, by mouse and by keyboard. A page
-  that reserves its own room for the bar switches the margin off
-  page-locally (`simulators/find-a-fault.html`).
-  `tests/deep-link-offset.spec.js` holds the landing at three widths
-  and with reduced motion, the property following the bar, the open
-  sheet, a focus in the bar that leaves the page where it was, and
-  Find a Fault's opt-out.
+  `tests/quiz-reveal-in-view.spec.js` the verdict on screen after
+  every answer, by mouse and by keyboard;
+  `tests/deep-link-offset.spec.js` the landing at three widths and
+  with reduced motion, `--nav-h` clearing the strips, a focus in the
+  frame that leaves the page where it was, and Find a Fault's opt-out.
 - **`input[type="range"]` is `width: 100%` globally** (`styles.css`).
-  A page that wants a narrower slider must out-specify it — e.g. the
-  home hero uses `.hseam-controls .hseam-sp { width: clamp(…) }`, not
-  a bare `.hseam-sp`.
+  A page that wants a narrower slider must out-specify it — e.g.
+  `simulators/controller-wiring.html` narrows its sliders with
+  `input[type="range"].cw-ao-slider`, not a bare `.cw-ao-slider`.
 
 ## Repo structure
 
 - `html/` — source (input to 11ty). Pages, `_includes/` partials,
-  `styles.css`, `scripts/`, `assets/`, `sitemap.njk`,
-  `search-index.njk`, `robots.txt`, `html.11tydata.js`.
+  `styles.css`, `scripts/`, `assets/` (frame sheets: `assets/frame/`),
+  `sitemap.njk`, `search-index.njk`, `robots.txt`, `html.11tydata.js`.
+- `eleventy/frame-facts.js` — the `frameFacts` transform.
 - `src/worker.js` — the Cloudflare Worker.
 - `tests/` — Playwright specs: `smoke.spec.js` plus per-surface
   behavioral and engine-direct specs. The directory is the source of
@@ -845,16 +837,47 @@ Cross-cutting decisions. For per-page history and *why*, see
 `README.md`. This section only carries what's load-bearing when
 adding or moving pages.
 
-- **Shared top nav:** Home / Guides / Tools / Simulators / Education /
-  Practice / Contact. `nav` frontmatter drives `.active`. Guides /
-  Tools / Simulators / Education / Practice each link to a hub landing
-  and **drop down** to direct links — Tools / Education / Practice
-  cascade through category rows, Guides / Simulators render flat
-  (see *Search index & nav menus*). A
-  command-palette **search** button (`/` or Ctrl/⌘-K) sits in the
-  bar; below 620px the whole link bar collapses behind a
-  **hamburger**, with the search icon kept in the top bar
-  (`nav-menu.js`).
+- **The frame** round every page: title and tool strips on top (Home,
+  Up, Print, path, search, Units, Theme), the site tree on the left (it
+  folds to a rail), the view strip over the page (name, kind, facts),
+  the status strip at the foot (link read-out, live cell, units); a
+  lesson adds its own pane. Where two panes share a column (tree over
+  pane; on the right, outline over Related) a `div.wk-sash` on the line
+  drags or arrow-keys it (`frame-lesson.js`, *THE DIVIDERS* in
+  `lessons.css`; split in `--split-side` / `--split-dock`; none on a
+  phone, a touch screen, in print or with either pane of its pair
+  folded). The top strips and view strip are sticky, the tree and
+  status strip fixed. At 620px and below one bar with search and
+  **Menu** (the sheet, `#wk-sheet`) replaces the top strips.
+  Page scripts write to the frame through `window.SiteFrame` (`frame.js`
+  header); the live cell is `aria-hidden`, so a page writes to it only
+  a value it also shows and announces (`frame-tool.js` keeps mirroring
+  a group the visitor has folded). Above 1524px a page with
+  `html[data-scale]` zooms up to 1.25× (`frame.css` *WIDE SCREENS* says
+  what must divide by the scale; a script divides a measured box by the
+  element's `currentCSSZoom || 1`, as `zoomOf()` in `frame.js` does).
+  Storage
+  (sessionStorage, in `privacy.html`): `cf_tree`, `cf_tree_folds`,
+  `cf_tree_scroll` (`frame.js`), `cf_lesson_pane`, `cf_split_side`,
+  `cf_split_dock` (`frame-lesson.js`).
+- **Page kinds.** No page declares one: `frameKind(url, nav)` in
+  `.eleventy.js` derives `home`, `landing` (`/<nav>/`), `hub`
+  (`guides`), `tool`, `lesson` (`education`), `quiz` (`practice`), `sim`
+  (`simulators`) or `plain`. Its `FRAME_KINDS` row (`frameKindInfo`)
+  gives the body class (`wk-<kind>`; a tool's is `wk-toolpage`), the
+  sheet `head.njk` links from `assets/frame/` (`home.css`,
+  `landings.css` for landings and hubs, `tools.css`, `lessons.css`,
+  `quiz.css`, `sims.css`, `plain.css`), the script after `frame.js`
+  (`frame-tool.js` / `frame-lesson.js` / `frame-sim.js`, else none), the
+  script that draws the kind's trunk where a page has `trunk: true`
+  (`frame-bus.js` for a landing, else none), the
+  view strip's word, the lesson pane and the scale. Every selector in a
+  kind sheet names its body class (`lessons.css`'s header lists its
+  exceptions: the lesson's pane and `.wk-fig-head`); the kind scripts'
+  headers list
+  the markup hooks they read. After `gloss`, the `frameFacts` transform
+  fills the frame's placeholders from the page's HTML and numbers a
+  lesson's parts and figures; its header lists what fails the build.
 - **Page archetypes:**
   - *Tools* mostly use the **property-sheet layout** (`.ps-*` +
     `.ref-table-dense`). Two grid flavors:
@@ -889,8 +912,8 @@ adding or moving pages.
 - **Nav cards** are rendered by the `navCard()` macro in
   `_includes/nav-card.njk` (NOT hand-rolled) for all landings.
   Hero-frame shape with `.nav-card-titlebar` + `.nav-card-body` +
-  `.nav-card-statusline`. Section drives an accent cascade
-  (`.nav-card--{home,tools,education,simulators,practice}`). Trim
+  `.nav-card-statusline`; `frame.css` draws every section's cards alike
+  (the `.nav-card--<section>` accents no longer show). Trim
   `titleShort` enough to fit one line at the 4-col 1920px breakpoint
   — the title region clips with ellipsis, so over-long values
   truncate silently.
@@ -904,7 +927,7 @@ adding or moving pages.
   nine cards, past the ~6 threshold the section had carried since it
   split off Tools). Chips are **page-local**: the categories live only
   in the landing's `navCard()` calls, simulators still have no
-  `NAV_CATEGORIES` entry, and the nav dropdown stays flat. **Practice
+  `NAV_CATEGORIES` entry, and the tree lists them flat. **Practice
   landing** is two H2 sections (Content
   Quizzes / Field Drills) with a topic chip row above; chips
   collapse both grids into a flat filtered view, `[All]` restores
@@ -922,43 +945,59 @@ fills, no floating shadows, quiet nods to Niagara/SCADA UIs. It runs
 in **two semantic registers** and **two themes**:
 
 - **Software register = the default chrome** (cool blue-slate in dark /
-  warm white in light) — carries the whole site: nav, tools, lessons,
-  drills, landings. Green = brand/action, blue = data/selection.
+  warm white in light) — carries the whole site: the frame, tools,
+  lessons, drills, landings. Green = brand/action, blue =
+  data/selection.
 - **Equipment register** — a warm device face + positive-mode
   dot-matrix character LCD (`.device` / `.lcd` / `.gauge.eq` /
   `.keypad` / `.led`, in the `EQUIPMENT REGISTER` block of
   `styles.css`), used ONLY where a page depicts real hardware (VFD/DMM
   sims, device widgets, the one readout in a software tool that shows a
-  field value). Constant across both themes — a device is a device.
+  field value). The FACE follows the theme: a near-black face in dark, a
+  light putty face with grey keys in light and on paper. A colour on it
+  that differs between the two faces belongs in a `--dev-*` token, with
+  a value in each of the three token blocks (dark, light, print). The
+  LCD (`--lcd-*`) and the lamp colours (`--led-*`) are the same in both
+  themes; on the light face each lamp sits in a dark socket ring. The
+  contrast sweep skips the register. `tests/hardware-face.spec.js`
+  pins that the face and the drive's keys follow the theme and that
+  paper takes the light face from either theme, and holds the inks it
+  names to the AA floor against the surface each sits on (the face,
+  a key's cap, a dial's face), at both ends of a gradient and on a
+  held key; any other ink in the register is measured by hand when
+  a shade changes.
 
 **Dark is the default theme** (`:root`); `[data-theme="light"]` is the
-opt-in override (≈ the older look). A new tool/page should be built
-from this vocabulary, not freshly styled — see `/styleguide.html` (a
-noindex living reference that exercises both registers in both themes)
-and read `styles.css` for the full catalog (terse, well-grouped with
-section headers).
+opt-in override. Over `styles.css` the frame's sheets add 2px corners
+(`--r`), bevels (`--raise` / `--sink`) and hard card shadows. A new
+tool/page should be built from this vocabulary, not freshly styled —
+see `/styleguide.html` (a noindex living reference that exercises both
+registers in both themes) and read `styles.css` for the full catalog
+(terse, well-grouped with section headers).
 
 - **CSS custom properties** in `:root` are the theme — change colors
   there, not by hardcoding. `:root` holds the **dark** values (the
   default); `:root[data-theme="light"]` overrides them with the light
-  set. Every software-register token carries both; the equipment
-  `--dev-*` / `--lcd-*` tokens and `--rail` are defined once and stay
-  constant across themes. Pages — including their inline
-  `{% block head %}` styles — reference `var(--x)` and theme for free.
+  set. Every software-register token carries both, and so does the
+  equipment face (`--dev-*`); the `--lcd-*` / `--led-*` tokens and
+  `--rail` are defined once and stay constant across themes. Pages —
+  including their inline `{% block head %}` styles — reference
+  `var(--x)` and theme for free.
   **No `var(--x, #hex)` fallbacks**: `var(--x)` is
   the canonical form site-wide. If a property is ever removed from
   `:root` without removing its consumers, `var(--x)` returns empty and
   the consumer no-ops the color — louder failure mode than a stale
   fallback hex.
-- **Theme toggle** mirrors the units toggle: a nav `.theme-btn` pill,
-  `cf_theme` in localStorage, `[data-theme]` on `<html>`. A before-paint
-  bootstrap in `head.njk` sets it from `cf_theme` (else
-  `prefers-color-scheme`, default dark) and flips the `theme-color`
-  meta; `/scripts/theme.js` — loaded **site-wide** from `page.njk` —
-  owns the runtime and persistence. `units.js` is likewise site-wide
-  (since the audit-2026-06 #2 fix; its DOM walker no-ops on pages
-  without `data-us` spans) — pages must not load it themselves. The
-  two pills share one CSS block (`UNITS + THEME TOGGLES`).
+- **Theme toggle** mirrors the units toggle: `.theme-btn` pairs (tool
+  strip, phone sheet), `cf_theme` in localStorage, `[data-theme]` on
+  `<html>`. A before-paint bootstrap in `head.njk` sets it from
+  `cf_theme` (else `prefers-color-scheme`, default dark) and flips the
+  `theme-color` meta; `/scripts/theme.js` — loaded **site-wide** from
+  `page.njk` — owns the runtime and persistence. `units.js` is likewise
+  site-wide (since the audit-2026-06 #2 fix; its DOM walker no-ops on
+  pages without `data-us` spans) — pages must not load it themselves.
+  The two switches share one CSS block (`UNITS + THEME TOGGLES`);
+  `frame.css` draws them as `.wk-seg` segmented keys.
 - **Contrast is guarded, and the guard blocks.**
   `tests/contrast-sweep.spec.js` walks every page in **both themes**,
   composites `opacity` up to `<html>`, resolves the effective
@@ -982,8 +1021,9 @@ section headers).
   a silent permanent exemption. Scope exclusions (SVG diagram text,
   the equipment register, decorative pseudo-element separators, and
   state-dependent markup no stylesheet can open — the spec force-opens
-  the nav dropdowns, tab panes and command palette so those DO get
-  measured) are documented in the spec header.
+  the tree's folds, the phone sheet, the lesson pane, tab panes, the
+  command palette and the rest of its `COLLAPSED_CHROME` list so those
+  DO get measured) are documented in the spec header.
 - **The `-fill` family is object paint, and it is never type.**
   `--amber-fill` / `--heat-fill` are the mirror of `-ink`: where an
   `-ink` token is a deeper/brighter step because small TEXT needs one,
@@ -1010,15 +1050,21 @@ section headers).
   interactive element with a `:hover` rule, add its selector to that
   block — don't scatter a one-off rule next to the `:hover`. Some
   pages also keep a page-local `:focus-visible` rule for their own
-  widget internals in `{% block head %}`.
+  widget internals in `{% block head %}`. Over it, `frame.css` rings
+  every `a`, `button`, `summary`, `[tabindex]` and property-sheet field
+  in `--focus`, except where a more specific rule wins: `#fbe-canvas`,
+  `#th-rt-scroll` and `details.prose-fold > summary` in `styles.css`,
+  and Find a Fault's own marks in `#nfi-card` (`sims.css` section 10);
+  on a current row of the tree, the rail, the outline or the phone
+  sheet the ring takes the row's text colour (`--sel-text`).
 - **Touch-target floor** lives in one consolidated `TOUCH-TARGET
   FLOOR` block in `styles.css` (right after `FOCUS INDICATORS`),
   scoped to `@media (hover: none)`. On touch devices the chrome-level
-  controls (`.site-nav-links a`, `.units-btn`, `.theme-btn`, `.tab-btn`,
+  controls (`.units-btn`, `.theme-btn`, `.tab-btn`,
   `.quiz-settings-select`, `.quiz-reset-best`) are padded to ≥44px
   (WCAG 2.5.5 / Apple HIG) while desktop pointer density stays
-  compact. When adding a new *chrome-level* interactive (nav,
-  toggle, tab, settings control), add its selector here rather than
+  compact. When adding a new *chrome-level* interactive (toggle,
+  tab, settings control), add its selector here rather than
   setting a per-component `min-height`. The form-control family
   (`.field` inputs + selects, `.ps-input`, the quiz answer box
   `input.quiz-numeric-input`) and the measured-short
@@ -1030,7 +1076,8 @@ section headers).
   The block holds *shared-class* selectors only:
   widget internals with no shared class (the vfds source selects)
   get a page-local `(hover: none)` floor in their own
-  `{% block head %}`.
+  `{% block head %}`. The frame's own controls are floored in
+  `frame.css` (*THE PHONE*, *A TOUCH TABLET*).
 - **Column-grid family** — `.tool-body-2col` / `.tool-body-3col` /
   `.tool-body-row` all live in `styles.css`. Each grid sits directly
   inside a `.tab-pane` or `.tool-card`, not inside a padded
@@ -1059,11 +1106,11 @@ section headers).
   shared `label, .field-label` rule paints captions `--text-dim` while
   values render bright/accent. That inversion looks like a bug and
   isn't: quiet caption + loud value is the intended scan hierarchy, and
-  it clears WCAG (measured `--text-dim` on `--surface`: **5.67:1** dark
-  / **5.51:1** light, against a 4.5:1 small-text AA floor — the light
-  figure follows the 2026-07-20 `--text-dim` retune; the
-  `label, .field-label` comment in `styles.css` repeats this pair and
-  `.fbe-block-tag`'s cites it, so recompute both if the token moves).
+  it clears WCAG (computed `--text-dim` on `--surface` at the v4 token
+  values: **7.78:1** dark / **7.05:1** light, against a 4.5:1
+  small-text AA floor; the `label, .field-label` comment in
+  `styles.css` repeats this pair and `.fbe-block-tag`'s cites it, so
+  recompute both if the token moves).
   Owner decision 2026-07-20, standing answer to codebase-issues #168:
   **working as designed — do not retune it site-wide** (it would flatten
   the hierarchy on all ~47 label-bearing pages). When a page's
@@ -1071,7 +1118,12 @@ section headers).
   scan target, override **page-locally** (lift color only; size, casing
   and values stay put) — `simulators/refrigerant-loop.html`'s
   `.rl-controls` / `.rl-presets` / `.rl-mode` block is the reference
-  implementation.
+  implementation. On a property sheet, which is how the tool pages lay
+  out their fields, the frame goes one step brighter: `frame.css`
+  paints `.wk .ps-label` in `--text`, the ink of body text, still a
+  step quieter than a typed value or a plain read-out beside it in
+  `--text-bright` (a live result is `--blue-ink`) (owner ruling
+  2026-12-23: *"Keep the brighter labels for the tools"*).
 - **Lesson prose rhythm is automatic — don't hand-set it.** The
   global reset zeroes every margin, so a `<p>` following another `<p>`
   renders flush. Education lessons used to compensate with inline
@@ -1099,13 +1151,15 @@ section headers).
   2. *Outside the selector* — a first `<p>` in its container, a
      classed prose utility, or prose outside `.tool-body` — where
      the inline value is the only thing setting the gap.
-- **`body.education-page` is the one *build-time* body class.**
+- **`body.education-page` is a *build-time* body class.**
   `layouts/page.njk` emits it from the `nav: education` frontmatter —
-  the same key that drives the active nav link, so the styling scope
-  can't drift from what the site calls an education page. Reach for
-  this pattern when a rule must scope to one section: `.tool-body`
-  and friends are shared across archetypes and won't do it. The other
-  body classes (`palette-open`, `nav-sheet-open`,
+  the same key that picks the page's tree section and kind, so the
+  styling scope can't drift from what the site calls an education
+  page. Reach for this pattern when a rule must scope to one section:
+  `.tool-body` and friends are shared across archetypes and won't do
+  it. The layout's other build-time classes are `wk` and the kind's
+  class (*Page kinds*), which scope the frame's sheets. The remaining
+  body classes (`palette-open`, `wk-sheet-open`,
   `has-fullscreen-tool`) are JS-toggled *runtime state*, not scoping
   hooks — don't read them as precedent for either job.
 
@@ -1121,8 +1175,8 @@ section headers).
   bindings. No inline `on*` attributes anywhere.
 - **Declarations:** `const` by default; `let` only for genuinely
   reassigned bindings and for-loop counters. No `var` in shared
-  scripts or page-inline IIFEs. The one intentional exception is
-  the units-bootstrap one-liner in `_includes/head.njk`.
+  scripts or page-inline IIFEs. The intentional exceptions are the
+  before-paint scripts in `_includes/head.njk` and `frame-tree.njk`.
 - **`'use strict';`** — first statement inside every page-inline
   IIFE and every shared classic script under `html/scripts/`.
   `src/worker.js` is an ES module (implicit-strict).
@@ -1163,7 +1217,9 @@ section headers).
    widget-CSS prefix in `styles.css`. Give it a `category` frontmatter
    in the section's `NAV_CATEGORIES` set (`.eleventy.js`) — the build
    fails without it (`navCategoryGuard`). A genuinely new category means
-   adding a `[key, label]` entry to `NAV_CATEGORIES.tools`.
+   adding a `[key, label]` entry to `NAV_CATEGORIES.tools`, and an icon
+   for its tree folder under `FOLDER.tools` in `_data/frameIcons.js`.
+   Seeded inputs get a `seedNote()` (`_includes/seed-note.njk`).
 2. Wrap page logic in an IIFE + `addEventListener` (see *JS patterns*);
    apply validate-and-mute on numeric inputs.
 2b. If the tool's output, acted on directly, can damage equipment,
@@ -1206,7 +1262,7 @@ section headers).
    8 quizzes and 3 drills unlisted) behind by 2026-07-01.
 6. Consider pointing the home-page hero's `Featured · <name>` badge
    at the new tool — `html/index.html`, the `<p class="hero-latest">`
-   paragraph (~L400; relabelled from `Latest:` 2026-07-19, owner
+   paragraph (~L80; relabelled from `Latest:` 2026-07-19, owner
    decision). Editorial pick; skip on small revisions. As of 2026-10-06
    it is a **seasonal pick** — the Coil Freeze Protection lesson for
    freezestat season, with the DDC Workbench anchor preserved in an
@@ -1243,7 +1299,8 @@ inline `margin-top` (see *Design system*). **A lesson with an animated
 diagram puts `data-flow-static="true"` next to every `data-flow`** —
 the build fails without it (`flowStaticGuard`); read the assertion it
 makes under *Templating → `flowGeometryLive`* before reaching for the
-opt-out.
+opt-out. **A part heading is an `h2.subhead` with a unique `id`, a
+direct child of a `div.tool-body`** (else `frameFacts` fails the build).
 
 **Adding a new quiz / drill** follows a similar shape under
 `html/practice/`:
@@ -1672,12 +1729,16 @@ parent has merged.
   a `webServer` block that builds and serves `_site/`, so a fresh
   checkout needs no second terminal; a running `npm run dev` on
   port 8000 is reused. Specs in `tests/`: `smoke.spec.js` (every
-  page: 200, title, nav, no console errors, behavior spot-checks)
+  page: 200, title, the frame's top strip, no console errors,
+  behavior spot-checks)
   plus per-surface specs — engine-direct ones run pure-Node inside
   the Playwright workers (the `psychro-engine.spec.js` vm pattern),
   the rest drive the built site. The directory is the source of
   truth for the list. Don't restructure scaffolding without being
   asked.
+  The frame's own behaviour is held by the `frame-*.spec.js` family,
+  `nav-menu.spec.js` (the tree and the phone sheet) and
+  `touch-floor-frame.spec.js`.
 - **CI:** `.github/workflows/test.yml` runs the same `npm test` on
   every PR to `main` and on every push to `main`. Deploy stays with
   Cloudflare Workers Build — CI gates the PR, it doesn't deploy.
@@ -1756,8 +1817,8 @@ parent has merged.
   deliberately NOT in `test.yml`** (owner ruling 2026-07-24: CPU
   numbers are machine-dependent and a threshold over them flakes; a
   muted gate is worse than none). Run it **before merging any PR that
-  touches an animation loop, a rAF/setInterval gate, `schematic-bg`,
-  or an animation rule in `styles.css`** — idle cost has regressed
+  touches an animation loop, a rAF/setInterval gate, or an animation
+  rule in `styles.css` or a frame sheet** — idle cost has regressed
   silently four times through a green `npm test` (codebase-issues
   #70 / #109 / #110 / #113, history in #200). Needs a server on the
   built site; 8000-8099 are occupied on this box, so:
