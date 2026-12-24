@@ -82,12 +82,21 @@ async function clippedOffenders(page) {
     }, INTENTIONAL);
 }
 
+// frame-tool.js fits the read-out rows a frame after the web fonts arrive.
+async function waitForRowFit(page) {
+    await page.evaluate(async () => {
+        await document.fonts.ready;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    });
+}
+
 test.describe('no clipped sideways overflow at 375 (every page)', () => {
     test.use({ viewport: PHONE });
     for (const { name, url } of SWEEP_PAGES) {
         test(`${name} fits at 375`, async ({ page }) => {
             await page.goto(url, url === '/contact.html'
                 ? { waitUntil: 'domcontentloaded' } : undefined);
+            await waitForRowFit(page);
             expect(await clippedOffenders(page), `${url} clips content at 375px`).toEqual([]);
         });
     }
@@ -98,6 +107,7 @@ test.describe('no clipped sideways overflow at 320 (fixed cluster)', () => {
     for (const url of PHONE_SE_PAGES) {
         test(`${url} fits at 320`, async ({ page }) => {
             await page.goto(url);
+            await waitForRowFit(page);
             expect(await clippedOffenders(page), `${url} clips content at 320px`).toEqual([]);
         });
     }

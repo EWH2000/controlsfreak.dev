@@ -22201,8 +22201,8 @@ readers ran a build, a test or a browser, so an item that says what a
 page or a test does when it runs is marked "by reading".
 
 - **A throw in `FlowEngine.init()` would stop the frame's wiring.**
-  `start()` in `html/scripts/frame.js` (:410) now calls
-  `FlowEngine.init()` first (:413), and `init()`
+  `start()` in `html/scripts/frame.js` (:421) now calls
+  `FlowEngine.init()` first (:424), and `init()`
   (`html/scripts/flow-engine.js:358`) has no try/catch. A throw there
   would end `start()` before the link read-out, the tree and the phone
   menu are wired, so the phone's Menu key and the tree's folds would go
@@ -22249,7 +22249,7 @@ page or a test does when it runs is marked "by reading".
   `FlowEngine.setPathColor` (:1057 to :1060), and on
   `html/education/hydronic-loops.html` the first `update()` (:862) sets
   the loop's colours (:768 to :772). Then frame.js calls
-  `FlowEngine.init()` again on DOMContentLoaded (`frame.js:413`), and
+  `FlowEngine.init()` again on DOMContentLoaded (`frame.js:424`), and
   `buildPoolForEl` (`flow-engine.js:493`) rebuilds every pool with its
   default fill. So on load the bypass particles flow through the closed
   bypass until a control is touched, and the hydronic lesson's
@@ -22267,7 +22267,7 @@ page or a test does when it runs is marked "by reading".
   result is in front (:253). By reading.
 - **Focus left behind on the way into the phone layout.** In
   `html/scripts/frame.js` the handler for a change of the phone query
-  (:377 to :385) moves focus to the tree's fold key only when the
+  (:386 to :396) moves focus to the tree's fold key only when the
   window leaves the phone layout. Going the other way, from a desktop
   width to a phone with focus in the tree, still drops focus. It was so
   before the fixes. By reading.
@@ -22312,7 +22312,7 @@ page or a test does when it runs is marked "by reading".
   on the workbench unit switch the outset ring is drawn over the
   sibling link. By reading.
 - **The long pick list test leaves out three pages.** `LONG_LISTS` in
-  `tests/responsive.spec.js` (:225 to :229) holds the outdoor air, duct
+  `tests/responsive.spec.js` (:235 to :239) holds the outdoor air, duct
   traverse and psychrometric chart lists only. Commit c8050525 took out
   `/tools/coil-freeze-risk.html` (`#cfr-mat-mode`, `#cfr-flow`),
   `/tools/duct-sizer.html` (`#dz-solve`, `#dz-r-solve`) and
@@ -22419,7 +22419,7 @@ page or a test does when it runs is marked "by reading".
 - **The frame-wiring throw test takes any error.** In
   `tests/flow-engine.spec.js:81`, the poll of `errors.length` for "the
   frame's wiring did throw" is met by any page error. It holds today:
-  `frame.js`'s calls at :279 and :377 are the only unguarded
+  `frame.js`'s calls at :279 and :386 are the only unguarded
   `MediaQueryList.addEventListener` calls on that page. The reader's
   fix: match the error against
   `/addEventListener is not a function/`.
@@ -22580,7 +22580,8 @@ branch changed because of it.
 **From the first run on `main` after the merge (2026-12-24).** The pull
 request's own run passed with no test retried. The run on `main` after
 the merge passed with five tests that failed their first try and
-passed on a retry (CI retries a failed test twice). None was traced.
+passed on a retry (CI retries a failed test twice). None was traced
+at the time; what a trace later found is below the list.
 
 - `tests/bus-section-isolation.spec.js` "neither plan's per-layout
   attribute rules change the other plan": at 701 px, the plan as drawn
@@ -22598,6 +22599,37 @@ passed on a retry (CI retries a failed test twice). None was traced.
 - `tests/trend-capacity-planner.spec.js` "dark: nothing scrolls
   sideways at 360px, in any state": at its large-figures step,
   "div.tool-card.tcp-card clips 379px into 330px".
+
+Looked into and fixed the same day (PR #796, v4.0.1). Each test was
+run 30 times alone and 40 times four at once; two failed again and
+were traced.
+
+- The nav-menu failure was a fault in the page. In
+  `html/scripts/frame.js` the handler for a change of the phone query
+  decided whether to move focus from `document.activeElement`, and the
+  browser can blur the phone control, as the wider layout hides it,
+  before the change event arrives. Focus was then on the body and the
+  hand-off was skipped. The handler now also acts when focus was last
+  on the menu key or in the sheet and has since fallen to the body; a
+  press outside them, or focus moving elsewhere, forgets it. Three
+  tests in `tests/nav-menu.spec.js` hold the hand-off and both ways of
+  forgetting it.
+- The Modbus Register Viewer failure was the test: it read the page
+  between the web font arriving and the step in
+  `html/scripts/frame-tool.js` that moves a long value under its
+  label. The two sweep loops in `tests/responsive.spec.js` now wait
+  for the fonts and two frames, for every page.
+- The other three did not fail again, and were fixed on a reading of
+  the code: the bus-section-isolation test now measures the plan once
+  two reads a frame apart agree, the gloss test waits a frame after
+  the panel opens (the panel starts listening for scrolls a frame
+  after it opens), and the trend-capacity-planner test's overflow
+  helper waits for the fonts and two frames.
+
+Before the fix merged, two more runs retried some of the same tests:
+the run on the record's pull request retried the trend-capacity-planner
+test (dark), and the run on `main` after it retried that test in both
+themes and the nav-menu test.
 
 **Not checked by anyone.** A real phone or touch tablet, a screen
 reader, printing the print block, and any browser other than Chromium

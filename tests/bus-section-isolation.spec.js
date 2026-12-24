@@ -2447,6 +2447,21 @@ test.describe('bus section isolation: the floor plan', () => {
     // the narrow plan by their media conditions, which the test above
     // checks (every max-width step sits below 701px).
     test('neither plan\'s per-layout attribute rules change the other plan', async ({ page }) => {
+        const { isDeepStrictEqual } = require('node:util');
+        // The frame can still fold or open the tree after a resize.
+        async function settledPlan(width) {
+            await page.setViewportSize({ width, height: 900 });
+            const deadline = Date.now() + 2000;
+            let previous = await measured(page);
+            while (Date.now() < deadline) {
+                await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
+                const current = await measured(page);
+                if (isDeepStrictEqual(previous, current)) return current;
+                previous = current;
+            }
+            return previous;
+        }
+
         const { errors } = await open(page, { width: 1280 });
         await page.evaluate(() => document.fonts.ready);
         await page.evaluate(installSheetLab);
@@ -2455,15 +2470,14 @@ test.describe('bus section isolation: the floor plan', () => {
         await room(page, 208).click();
         for (const [width, strip, name] of [[1280, NARROW_RULES, 'narrow'], [701, NARROW_RULES, 'narrow'],
             [700, WIDE_RULES, 'wide'], [375, WIDE_RULES, 'wide'], [320, WIDE_RULES, 'wide']]) {
-            await page.setViewportSize({ width, height: 900 });
-            const real = await measured(page);
+            const real = await settledPlan(width);
             expect(await lab(page, null, strip), `${width}px: the ${name} plan's rules change nothing here`).toEqual(real);
         }
         // Anti-vacuity: stripping the rules of the plan in force does move
         // things, at both widths.
         expect(await lab(page, null, NARROW_RULES), '320px without its own rules').not.toEqual(await measured(page));
-        await page.setViewportSize({ width: 1280, height: 900 });
-        expect(await lab(page, null, WIDE_RULES), '1280px without its own rules').not.toEqual(await measured(page));
+        const wide = await settledPlan(1280);
+        expect(await lab(page, null, WIDE_RULES), '1280px without its own rules').not.toEqual(wide);
         expect(errors).toEqual([]);
     });
 

@@ -668,6 +668,11 @@ test.describe('trend capacity planner: phone width', () => {
     // and no element may clip content it was not designed to clip.
     const INTENTIONAL = 'input, textarea, select, .sr-only';
     async function offenders(page) {
+        // frame-tool.js fits the read-out rows a frame after their text changes.
+        await page.evaluate(async () => {
+            await document.fonts.ready;
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        });
         return page.evaluate((intentional) => {
             const out = [];
             const doc = document.documentElement;

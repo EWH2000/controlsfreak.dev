@@ -373,15 +373,26 @@
         new MutationObserver(() => {
             if (!sheet.hidden && document.body.classList.contains('palette-open')) setMenu(false);
         }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        // Remember focus on the menu key or in the sheet in case the browser
+        // drops it before announcing the layout change.
+        let navHeld = false;
+        document.addEventListener('focusin', (e) => {
+            navHeld = e.target === menuBtn || sheet.contains(e.target);
+        });
+        document.addEventListener('pointerdown', (e) => {
+            if (!menuBtn.contains(e.target) && !sheet.contains(e.target)) navHeld = false;
+        });
         // Leaving the phone layout with the sheet open must not leave the page locked.
         phone.addEventListener('change', () => {
             const active = document.activeElement;
-            const hadFocus = active === menuBtn || sheet.contains(active);
+            const hadFocus = active === menuBtn || sheet.contains(active)
+                || (navHeld && (active === document.body || active === null));
             setMenu(false);
             if (!phone.matches && hadFocus) {
                 const paneFold = byId('wk-pane-fold');
                 if (paneFold && isSeen(paneFold)) paneFold.focus({ preventScroll: true });
             }
+            if (!phone.matches) navHeld = false;
         });
     }
 

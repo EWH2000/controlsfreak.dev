@@ -305,6 +305,8 @@ test('a scroll inside the panel does not dismiss it', async ({ page }) => {
 
     await trigger.click();
     await expect(panel).toBeVisible();
+    // gloss.js starts listening for scrolls a frame after the panel opens.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
 
     // .gloss-tip provisions overflow-y:auto and place() can hand it a
     // max-height, so this is reachable markup: a reader scrolling the
