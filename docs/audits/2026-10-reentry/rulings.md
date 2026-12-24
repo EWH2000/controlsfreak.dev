@@ -8059,3 +8059,25 @@ half dot where the wire meets a card; the wider side margins a landing
 keeps for the turns; and that it carries no caption and does not
 animate. That it was switched on for all five with those departures from
 the option's wording is the assistant's call too.
+
+## 92. His look at the bus and the divider, and his go *(2026-12-24)*
+
+**The bus and the divider's grip.** Section 91 leaves the bus on the
+five landings not yet seen by him, switched on with departures from the
+wording of the option he had picked. Shown it, and told that it
+differed, he wrote: "The bus design looks good, I agree it differes but
+I would consider it a cleaner look. My biggest concern with my initial
+idea was it being a bit too much." Of the grip on the divider between
+two panes he wrote: "The dividers grip is also good as is, if someone
+wants to adjust it they're going to attempt to hover over it." Both
+stay as built.
+
+**The go.** After a last review of his own he wrote: "Unless you have
+any other concerns, we are go." The assistant had none that held the
+launch, and version 4.0 went to the live site as pull request #794,
+behind the usual gate.
+
+Past his words, the choices that day are the assistant's: a run of the
+tests in a second browser engine before the launch, and its reading of
+one test that failed there once as a matter of the test's timing and
+not of the page (ledger #420).
