@@ -1264,9 +1264,10 @@ from now will still run it.
   - `frame.js` — the frame's run-time state (`window.SiteFrame`): the
     tree's folds, its rail and its arrow keys, the phone's Menu sheet,
     the Print key, the status strip's read-outs, and the one
-    site-wide `FlowEngine.init()` call. The frame's markup itself is
-    written at build time, except the fullscreen key it adds on a page
-    that has one.
+    site-wide `FlowEngine.init()` call. The build writes the frame's
+    structure. At run time `SiteFrame.view()` and `SiteFrame.live()`
+    create spans for view-strip facts and the live read-out. On pages
+    with a fullscreen button, `frame.js` adds a key for it to the tool strip.
   - `frame-tool.js` / `frame-lesson.js` / `frame-sim.js` — the
     frame's extras for one kind of page: a tool's folding property-sheet
     groups and live read-out, a lesson's reading bar, current part,

@@ -188,7 +188,7 @@
                                   fix. Light moves (below). One theme moves and the other
                                   rides is exactly --blue-ink's shape. codebase-issues
                                   #230. */
-    --teal:         #3fbbb2;   /* teal — data/comm traces on the background schematic (BACnet, IP); also outside-air ducts in the education air diagrams */
+    --teal:         #3fbbb2;   /* teal — outside-air ducts in the education air diagrams */
     --teal-dim:     rgba(70,179,172,0.14);
     --teal-glow:    rgba(70,179,172,0.24);
     --teal-ink:     #5ccac2;   /* per-section --accent-ink twin (--amber/--plum below too):
@@ -197,7 +197,7 @@
                                   their -dim washes — an AA small-text fail (codebase-issues
                                   #171, same mechanism as #166). Dots/borders stay on the
                                   raw hue (3:1 UI floor passes). */
-    --amber:        #ecae3f;   /* amber — energized control wiring on the background schematic; section accent for /practice/ */
+    --amber:        #ecae3f;   /* amber — section accent for /practice/ */
     --amber-dim:    rgba(224,169,74,0.14);
     --amber-glow:   rgba(224,169,74,0.26);
     --amber-ink:    #ecae3f;   /* = --amber — dark amber already clears AA (4.86:1);
@@ -210,7 +210,7 @@
                                   unchanged — 8.58:1 on --bg, 6.33:1 on --surface-2,
                                   2.1-2.9x the 3:1 non-text floor, and already the bright
                                   yellow the convention names. Light moves (below). */
-    --plum:         #c389cf;   /* plum — logic-signal lines on the background schematic */
+    --plum:         #c389cf;   /* plum */
     --plum-dim:     rgba(183,131,192,0.14);
     --plum-glow:    rgba(183,131,192,0.26);
     --plum-ink:     #d1a3da;
@@ -729,7 +729,7 @@ main { flex: 1; }
 }
 .skip-link:focus { top: 0; outline: 2px solid var(--accent-glow); outline-offset: 2px; }
 
-/* A deep link's target stops below the frame's fixed strips. A margin
+/* A deep link's target stops below the frame's sticky strips. A margin
    on the target, not a padding on html: Chromium narrows every scroll
    into view, focus included, by the root's padding, so a root padding
    scrolls the page whenever a control in the strips takes focus on a

@@ -13,7 +13,7 @@
 //      the heading that holds the key, and on paper every group prints
 //      open). A group that holds a dense reference table also gets the
 //      count of its tables' rows (span.wk-grp-n), less the "nothing
-//      matches" row and any row the page has hidden, every tab's tables
+//      matches" row and any row with [hidden], every tab's tables
 //      included, kept up to date as the page fills or filters them. A
 //      heading the page writes afresh
 //      later has its new text put back in the same key. A heading that
@@ -82,8 +82,8 @@
     const ARROW = '<svg class="wk-i" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="f1" d="M5 3.5 L10.5 8 L5 12.5 Z"/></svg>';
     const SHEETS = ':is(.tool-body-2col, .tool-body-3col)';
 
-    // the rows a dense table shows: not its "nothing matches" placeholder
-    // (tr.ref-empty), and not a row the page has hidden (a filter's miss)
+    // Count dense table body rows except the "nothing matches" placeholder
+    // (tr.ref-empty) and rows with [hidden] (a filter's misses).
     const TABLE_ROWS = 'table.ref-table-dense tbody tr:not(.ref-empty):not([hidden])';
 
     function groupFolds() {

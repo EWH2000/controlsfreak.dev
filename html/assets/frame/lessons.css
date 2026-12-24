@@ -1,9 +1,9 @@
 /* THE FRAME (v4): lessons. Loaded after frame.css, on a lesson only. The lessons lane owns this sheet.
-   Selectors start with the lesson's body class, .wk-lesson, with two exceptions: the lesson's own pane
-   (.wk-dock, .wk-read, .wk-outline, .wk-ol-*, and the dividers .wk-sash) and the html[data-has-dock] / html[data-dock] /
-   html[data-dockside] / html[data-split-side] / html[data-split-dock] states that place and size it, which sit
-   in the frame outside the page's main; and the figure caption strip .wk-fig-head, which the build writes only
-   into a lesson's main.
+   Selectors start with the lesson's body class, .wk-lesson, except for the lesson pane and its dividers
+   and the figure caption strip .wk-fig-head, which the build writes only into a lesson's main.
+   Pane rules use the .wk-dock, .wk-read, .wk-outline, .wk-ol-* and .wk-sash families, with .wk .wk-outline
+   and .wk .wk-dock-link for focus. Pane layout also depends on tree, dock and split states
+   on html (data-tree, data-has-dock, data-dock, data-dockside, data-split-side and data-split-dock).
    The pane's markup is _includes/frame-dock.njk. The build fills in its outline and gives the lesson's body
    three things these rules read: the part count as a counter on <main>, a caption strip (.wk-fig-head) before
    every figure, and the class .wk-fig on every figure (eleventy/frame-facts.js). */
@@ -245,7 +245,7 @@ html[data-tree="shut"] .wk-dock { display: none; }
       html[data-dockside="right"] (a script, because the width it starts at depends on html[data-scale]):
         - from a 1600 px window on a page without the wide-screen scale. The layout is 1600 px wide there, so the
           pane stands on canvas that was empty and the page column keeps its width;
-        - from an 1880 px window on a page with it, as a lesson is: a 1920 px screen and wider. The layout there is
+        - from an 1880 px window on a page with the wide-screen scale. The layout there is
           still 1524 px wide (frame.css, WIDE SCREENS), which the tree, the page column and the pane do not all
           fit. --page-pad counts the pane (frame.css), so the column's side margins go to 12 px first and the
           column gives up the rest; from a 2000 px window it has its width back. ── */
