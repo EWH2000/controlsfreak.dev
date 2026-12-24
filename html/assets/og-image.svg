@@ -17,7 +17,7 @@
         <circle cx="0" cy="0" r="11" fill="#eef1ec"/>
     </g>
 
-    <!-- wordmark: "controlsfreak" in body text colour, ".dev" in accent green, matching the site nav -->
+    <!-- wordmark: "controlsfreak" in body text colour, ".dev" in accent green -->
     <text x="166" y="315" font-family="'IBM Plex Mono', 'Menlo', 'Consolas', 'Courier New', monospace" font-size="96" font-weight="600" fill="#38423a" letter-spacing="1">controlsfreak<tspan fill="#43881c">.dev</tspan></text>
 
     <!-- tagline: dim text, sans -->

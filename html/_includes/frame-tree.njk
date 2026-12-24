@@ -1,0 +1,149 @@
+{# THE FRAME: the site tree, in its pane on the left.
+
+   Every page gets the whole tree, written at build time from the five nav
+   collections (navGuides, navTools, navSimulators, navEducation,
+   navPractice) and the `navGroups` filter in .eleventy.js, so
+   `navCategoryGuard` keeps protecting it: a page with no valid category
+   fails the build instead of dropping out of the tree. Row label: `navLabel` where a page has one, else its
+   cleaned title. Row href: the canonical's root-relative `.html` path.
+
+   Shape (the classes are the contract scripts/frame.js and the specs read):
+     ul.nt-root
+       li.nt-leaf.nt-top > a.nt-row                      Home, Contact
+       li.nt-sec  > div.nt-row.nt-split
+                      > button.nt-fold[aria-controls="nt-<section>"]
+                      + a.nt-lnk                          the section's landing
+                  + ul.nt-kids#nt-<section>
+                      li.nt-leaf > a.nt-row               a page (flat sections)
+                      li.nt-fld  > button.nt-row[aria-controls="nt-<section>-<key>"]
+                                 + ul.nt-kids#nt-<section>-<key> > li.nt-leaf
+   The row of the page you are on carries aria-current="page" (on a landing
+   that is the section's own a.nt-lnk). A hidden page is in no collection, so
+   nothing is marked on it.
+
+   What is open when the page arrives: the section the page belongs to (by its
+   `nav` key) and, inside it, the category the page is filed under. The home
+   page opens Tools. The small script after the pane then applies what the
+   visitor folded or unfolded earlier in this tab, before the first paint.
+
+   Beside the tree sits its rail (div.wk-rail): the top-level pictures alone,
+   shown in the tree's place when the pane is folded (html[data-tree="shut"]).
+   Its Home and Contact links carry aria-current="page" on those two pages,
+   as the tree's rows do. A section's key is a button that unfolds the tree,
+   not a link to the landing, so it is marked by .is-here alone.
+
+   On a lesson the column holds a second pane under the tree, the lesson's
+   own (frame-dock.njk), and the rail ends with one more key for it: the pane
+   folds away with the tree, and that key brings both back.
+
+   An icon that has no entry in _data/frameIcons.js fails the build (the
+   `frameIcon` filter throws), so a new category or a new topic hub cannot
+   ship with a blank row. #}
+{% set treeHere = page.url %}
+{% set treeOpen = "tools" if treeHere == "/" else nav %}
+{% set treeLesson = (page.url | frameKind(nav)) == "lesson" %}
+
+{% macro treeLeaf(p, section, depth, here, icons) %}
+{% set href = p.data.canonical | canonicalPath %}
+{% if section == "guides" %}{% set icon = icons.guide[href] %}{% elif section == "practice" and p.data.category == "field" %}{% set icon = icons.drill %}{% else %}{% set icon = icons.page[section] %}{% endif %}
+<li class="nt-leaf" style="--d:{{ depth }}"><a class="nt-row" href="{{ href }}"{% if href == here %} aria-current="page"{% endif %}><span class="nt-arr"></span>{{ icon | frameIcon | safe }}<span class="nt-lbl">{{ p.data.navLabel or (p.data.title | cleanTitle) }}</span></a></li>
+{% endmacro %}
+
+{% macro treeSection(section, label, open, here, category, groups, flat, icons) %}
+<li class="nt-sec" style="--d:0">
+    <div class="nt-row nt-split"><button type="button" class="nt-fold" aria-expanded="{{ "true" if open else "false" }}" aria-controls="nt-{{ section }}" aria-label="{{ label }}: show or hide its pages"><span class="nt-arr">{{ "arrow" | frameIcon | safe }}</span></button><a class="nt-lnk" href="/{{ section }}/"{% if here == "/" + section + "/" %} aria-current="page"{% endif %}>{{ icons.section[section] | frameIcon | safe }}<span class="nt-lbl">{{ label }}</span></a></div>
+    <ul class="nt-kids" id="nt-{{ section }}"{% if not open %} hidden{% endif %}>
+{% if groups %}
+{% for g in groups %}
+{% set fldOpen = open and category == g.key %}
+        <li class="nt-fld" style="--d:1"><button type="button" class="nt-row" aria-expanded="{{ "true" if fldOpen else "false" }}" aria-controls="nt-{{ section }}-{{ g.key }}"><span class="nt-arr">{{ "arrow" | frameIcon | safe }}</span>{{ icons.folder[section][g.key] | frameIcon | safe }}<span class="nt-lbl">{{ g.label }}</span><span class="nt-cnt" aria-label="{{ g.pages | length }} pages">{{ g.pages | length }}</span></button>
+            <ul class="nt-kids" id="nt-{{ section }}-{{ g.key }}"{% if not fldOpen %} hidden{% endif %}>
+{% for p in g.pages %}
+                {{ treeLeaf(p, section, 2, here, icons) }}
+{% endfor %}
+            </ul>
+        </li>
+{% endfor %}
+{% else %}
+{% for p in flat %}
+        {{ treeLeaf(p, section, 1, here, icons) }}
+{% endfor %}
+{% endif %}
+    </ul>
+</li>
+{% endmacro %}
+
+{% macro railSection(section, label, here, icons) %}
+<button type="button" class="wk-rail-btn{% if here %} is-here{% endif %}" data-rail="nt-{{ section }}" aria-label="{{ label }}: unfold the tree here" title="{{ label }}">{{ icons.section[section] | frameIcon | safe }}</button>
+{% endmacro %}
+
+<div class="wk-side" id="wk-side">
+<aside class="wk-tree" id="wk-tree" aria-label="Site tree pane">
+    <div class="wk-pane-head">
+        <button type="button" class="wk-pane-fold" id="wk-pane-fold" aria-expanded="true" aria-controls="wk-nav" aria-label="Nav pane: fold the tree to a rail" title="Fold the tree to a rail ( [ )">{{ "arrow" | frameIcon | safe }}</button>
+        {{ "protocols-p" | frameIcon("wk-g") | safe }}
+        <b>Nav</b>
+        <span class="wk-pane-meta">{{ collections | frameTreeCount }} pages</span>
+        <button type="button" class="wk-mini" id="wk-foldall" aria-label="Fold every branch" title="Fold every branch">{{ "glyph:foldall" | frameIcon | safe }}</button>
+    </div>
+    <div class="wk-rail" id="wk-rail" role="group" aria-label="Site sections">
+        <a class="wk-rail-btn{% if treeHere == "/" %} is-here{% endif %}" href="/"{% if treeHere == "/" %} aria-current="page"{% endif %} aria-label="Home" title="Home">{{ frameIcons.section.home | frameIcon | safe }}</a>
+        <span class="wk-rail-sep"></span>
+        {{ railSection("guides", "Guides", nav == "guides", frameIcons) }}
+        {{ railSection("tools", "Tools", nav == "tools", frameIcons) }}
+        {{ railSection("simulators", "Simulators", nav == "simulators", frameIcons) }}
+        {{ railSection("education", "Education", nav == "education", frameIcons) }}
+        {{ railSection("practice", "Practice", nav == "practice", frameIcons) }}
+        <span class="wk-rail-sep"></span>
+        <a class="wk-rail-btn{% if treeHere == "/contact.html" %} is-here{% endif %}" href="/contact.html"{% if treeHere == "/contact.html" %} aria-current="page"{% endif %} aria-label="Contact" title="Contact">{{ frameIcons.section.contact | frameIcon | safe }}</a>
+{% if treeLesson %}
+        <span class="wk-rail-sep"></span>
+        <button type="button" class="wk-rail-btn wk-rail-dock" id="wk-rail-dock" aria-label="This lesson: unfold the tree and its outline" title="This lesson: outline and progress">{{ frameIcons.page.education | frameIcon("wk-g") | safe }}</button>
+{% endif %}
+    </div>
+    <nav class="nt" id="wk-nav" aria-label="Site tree">
+        <ul class="nt-root">
+            <li class="nt-leaf nt-top" style="--d:0"><a class="nt-row" href="/"{% if treeHere == "/" %} aria-current="page"{% endif %}><span class="nt-arr"></span>{{ frameIcons.section.home | frameIcon | safe }}<span class="nt-lbl">Home</span></a></li>
+            {{ treeSection("guides", "Guides", treeOpen == "guides", treeHere, category, null, collections.navGuides, frameIcons) }}
+            {{ treeSection("tools", "Tools", treeOpen == "tools", treeHere, category, collections.navTools | navGroups("tools"), null, frameIcons) }}
+            {{ treeSection("simulators", "Simulators", treeOpen == "simulators", treeHere, category, null, collections.navSimulators, frameIcons) }}
+            {{ treeSection("education", "Education", treeOpen == "education", treeHere, category, collections.navEducation | navGroups("education"), null, frameIcons) }}
+            {{ treeSection("practice", "Practice", treeOpen == "practice", treeHere, category, collections.navPractice | navGroups("practice"), null, frameIcons) }}
+            <li class="nt-leaf nt-top" style="--d:0"><a class="nt-row" href="/contact.html"{% if treeHere == "/contact.html" %} aria-current="page"{% endif %}><span class="nt-arr"></span>{{ frameIcons.section.contact | frameIcon | safe }}<span class="nt-lbl">Contact</span></a></li>
+        </ul>
+    </nav>
+    <div class="wk-pane-foot"><i></i><span class="nt-where" id="nt-where">page: {% for c in (page.url | frameCrumbs(nav, category, title, navLabel)) %}{% if loop.length == 1 or not loop.first %}{{ c.label }}{% if not loop.last %} / {% endif %}{% endif %}{% endfor %}</span></div>
+</aside>
+{# Before the first paint: the folds this tab left open (cf_tree_folds, a JSON
+   array of the open lists' ids) and where the tree was scrolled to
+   (cf_tree_scroll). Whatever was remembered, the branch that holds this page
+   is open. sessionStorage can throw (blocked storage), hence the try. #}
+<script>
+(function () {
+    try {
+        var nav = document.getElementById('wk-nav');
+        var saved = JSON.parse(sessionStorage.getItem('cf_tree_folds') || 'null');
+        var i, list, keys, cur, key, top;
+        if (Array.isArray(saved)) {
+            keys = nav.querySelectorAll('button[aria-expanded]');
+            for (i = 0; i < keys.length; i++) {
+                list = document.getElementById(keys[i].getAttribute('aria-controls'));
+                if (!list) continue;
+                keys[i].setAttribute('aria-expanded', saved.indexOf(list.id) >= 0 ? 'true' : 'false');
+                list.hidden = saved.indexOf(list.id) < 0;
+            }
+        }
+        cur = nav.querySelector('[aria-current="page"]');
+        for (list = cur && cur.closest('ul.nt-kids'); list; list = list.parentElement.closest('ul.nt-kids')) {
+            key = nav.querySelector('button[aria-controls="' + list.id + '"]');
+            if (key) { key.setAttribute('aria-expanded', 'true'); list.hidden = false; }
+        }
+        top = parseInt(sessionStorage.getItem('cf_tree_scroll'), 10);
+        if (top > 0) nav.scrollTop = top;
+    } catch (e) {}
+})();
+</script>
+{% if treeLesson %}
+{% include "frame-dock.njk" %}
+{% endif %}
+</div>

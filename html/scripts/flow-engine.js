@@ -30,8 +30,8 @@
 //
 // Loaded as a *classic* script (same pattern as pid-engine.js).
 // `flow-engine.js` is now wired site-wide from layouts/page.njk —
-// alongside `schematic-bg.js`, which calls `FlowEngine.init()` once
-// on DOMContentLoaded so the gutter motifs animate automatically.
+// alongside `frame.js`, which calls `FlowEngine.init()` once on
+// DOMContentLoaded.
 // A page-level `<script>FlowEngine.init();</script>` is therefore
 // optional but still safe: init() is idempotent (re-registers any
 // new paths, doesn't restart the rAF loop or duplicate pools — see
@@ -77,9 +77,8 @@
 // start instead of rewriting the path.
 //
 // Per-path geometry caching: `data-flow-static="true"` opts one path
-// into the sampled point table (see "Idle cost" below) — the same
-// treatment the gutter gets unconditionally. It is an assertion by the
-// page, not a hint: *every* mutation of this path's `d` is followed by
+// into the sampled point table (see "Idle cost" below). The page
+// promises to follow every mutation of this path's `d` with
 // a FlowEngine.refreshPath() call on it. Pages that hold to that get
 // the cheaper per-frame read; pages that can't must NOT set it. The
 // live counter-example is simulators/hydronic-loop-builder.html, which
@@ -125,24 +124,10 @@
 //                                      That's the function-block-editor
 //                                      mode: pulse on signal update.
 //
-// Pulse visibility: auto-firing is gated by IntersectionObserver, so
-// pulses don't fire on motifs that aren't currently in the viewport
-// (the gutter as-builts in particular cover ~5000px of vertical
-// extent — letting them all pulse offscreen would spend a lot of
-// SVG-element churn for no visible payoff). Explicit FlowEngine.pulse()
-// calls bypass the gate.
-//
-// Flow visibility (audit-2026-06 #31): flow pools are gated two ways.
-// (1) Pools inside the gutter collage (`.schematic-bg`) aren't built
-// at all while the gutter is display:none (its own CSS hides it below
-// 1240px) — a matchMedia('(min-width: 1240px)') listener tears gutter
-// pools down / rebuilds them as the viewport crosses the breakpoint,
-// so a phone never spends script time moving circles that can't paint.
-// (2) Every pool's element is also watched by the same
-// IntersectionObserver pattern as pulses, and the rAF loop skips
-// ticking pools that aren't currently in the viewport — offscreen
-// particles freeze in place (placeAll painted them once at build) and
-// resume when scrolled back in. Before this gating the engine ticked
+// IntersectionObserver gates automatic pulses and pauses offscreen
+// flow pools. Explicit FlowEngine.pulse() calls bypass the gate.
+// No page carries `.schematic-bg`, so the gutter checks find no paths.
+// Before visibility gating the engine ticked
 // every particle on every page every frame, ~100% idle main-thread
 // cost at desktop widths and 4.5s script per 10s on phones for
 // invisible circles.
@@ -159,11 +144,9 @@
 //                                    loop; per-element pools are
 //                                    rebuilt in place via `poolsByEl`
 //                                    so duplicates are impossible.
-//                                    Called once site-wide from
-//                                    schematic-bg.js; page-level
-//                                    callers can re-call after
-//                                    mutating SVG geometry without
-//                                    worrying about state.
+//                                    frame.js calls init() site-wide.
+//                                    Pages can call it again after
+//                                    changing SVG geometry.
 //   FlowEngine.refreshPath(el)     — rebuild the particle pool for one
 //                                    annotated element after the page
 //                                    mutated its `data-flow-density`
@@ -200,28 +183,15 @@
 // on the page that needs them; keep the engine boring.
 //
 // ── Idle cost (codebase-issues #198) ───────────────────────────────
-// The gutter collage is the engine's dominant consumer: 120 motif
-// SVGs contribute ~360 flow pools / ~557 particles on EVERY page, so
-// a plain calculator page with no animation of its own still paid
-// ~41% of a CPU core, continuously, at idle. Three mechanisms below
-// cut the per-frame work; each is measured, not assumed:
+// When the gutter existed, its ~360 flow pools and ~557 particles
+// cost a plain calculator page ~41% of a CPU core at idle. Hiding it
+// made no measurable difference on simulators/refrigerant-loop.html,
+// which had 78 particles on its own paths.
 //
-// The gutter is not the only consumer, and on a public page it is
-// often not the main one: simulators/refrigerant-loop.html idles with
-// 78 particles on CONTENT paths, and hiding its gutter changes nothing
-// measurable. So of the three mechanisms below, only the first is
-// scoped — the other two apply to EVERY pool, because content diagrams
-// are where a visitor actually pays.
-//
-//   1. Point table — the one scoped mechanism. setPos() called
-//      getPointAtLength() per particle per frame. Gutter geometry is
-//      server-rendered and static, so gutter pools sample the path
-//      ONCE at build into a flat table and interpolate between
-//      samples; a content path opts in with data-flow-static (above).
-//      The scope exists for exactly one page: hydronic-loop-builder
-//      rewrites `d` on every pointermove and only calls refreshPath()
-//      on pointer-UP, so its particles track the pipe mid-drag
-//      *because* the read is live.
+//   1. Point table. Paths with data-flow-static sample their geometry
+//      once per pool build and interpolate between samples. This saves
+//      a getPointAtLength() call per particle per frame. The hydronic
+//      loop builder reads live geometry while a pipe is dragged.
 //   2. Cheaper writes, EVERY pool. `circle.cx.baseVal.value = n` skips
 //      the number→string→attribute-parse round trip setAttribute()
 //      pays, and reflects into getAttribute('cx') (measured 4.1×
@@ -229,8 +199,8 @@
 //      one). Values round to 0.1 user units and re-write only when
 //      that rounded value CHANGED — an axis-aligned run has one
 //      constant coordinate, whose write then vanishes.
-//   3. visiblePools, EVERY pool. The frame loop walked all ~360 pools
-//      every frame to ask each whether it was visible. The
+//   3. visiblePools, EVERY pool. With the gutter, the loop checked
+//      ~360 pools for visibility every frame. The
 //      IntersectionObserver already knows, so it now maintains a
 //      `visiblePools` array and the loop iterates only that; a
 //      zero-particle pool never joins it at all. The full-`pools`
@@ -238,35 +208,15 @@
 //      is the ONLY reap path for detached elements and
 //      hydronic-loop-builder documents relying on it.
 //
-// Cheaper writes are not free writes: each one still dirties style and
-// layout for its subtree, so the per-frame floor is set by how many
-// particles move, not by how cheaply each move is issued. That is why
-// the engine-side levers plateau — going lower means moving fewer
-// particles, not writing them faster. Two levers that WOULD have gone
-// lower were measured and rejected: rate-gating the gutter to ~20fps
-// bought the flagship simulator nothing (its cost is content pools plus
-// gutter PULSE paths, and a pulse can never be rate-gated — the comet
-// would read as disconnected blinks), and freezing the gutter outright
-// measured best of all but is a visible change: a background that
-// suddenly stops moving reads as broken to a returning visitor.
-//
-// Where this is headed: the gutter's [data-flow] paths are expected to
-// be retired by a future static-"print" background, at which point the
-// gutter stops being an engine consumer at all. So the durable value of
-// the work above is the CONTENT diagrams — the education lessons and
-// the simulators — not the collage that motivated it. Weigh future
-// engine changes on what they do for a page's own diagrams.
+// Each position write still dirties style and layout. Measure the cost
+// on the lessons and simulators that animate their own diagrams.
 // ──────────────────────────────────────────────────────────────────────
 
 (function () {
     'use strict';
 
-    // Global tuning — one velocity, one spacing, applied uniformly to
-    // every annotated path. Tuned by eye on the d1 diagram and then
-    // damped (55 → 30 px/sec) once the gutter motif library landed —
-    // calmer motion that doesn't pull the eye off the main content
-    // area. Pulse speed (PULSE_SPEED_DEFAULT below) is unaffected on
-    // purpose: data-transfer cues are *meant* to draw the eye.
+    // Flow paths share a default spacing and velocity. Pulses have
+    // their own speed.
     const VELOCITY = 30;        // px/sec along the path
     const SPACING  = 34;        // px between adjacent particles
     const RADIUS   = 3;         // circle r — small but readable
@@ -312,8 +262,7 @@
     let lastFrameT = null;      // last rAF timestamp; reset whenever the loop suspends
     let lastReapT = 0;          // last full-`pools` stale sweep (#198)
 
-    // The gutter collage's own CSS hides it below this width — keep in
-    // sync with the .schematic-bg media query in styles.css.
+    // Breakpoint for the unused gutter paths.
     const GUTTER_MQ = '(min-width: 1240px)';
 
     // Stale-pool reap cadence. The frame loop catches a detached VISIBLE
@@ -331,15 +280,12 @@
     // the chord cuts ~0.35 u off the vertex for ~2 frames.
     const TABLE_STEP = 1;
 
-    // True if `el` sits inside the gutter collage. Build-time only —
-    // never called per frame (pools carry the answer as `pool.gutter`).
+    // Pools cache this result in `pool.gutter`.
     function inGutter(el) {
         return !!(el.closest && el.closest('.schematic-bg'));
     }
 
-    // True while `el` sits inside the gutter collage AND the gutter is
-    // hidden — i.e. building/keeping a pool for it would animate
-    // circles that can never paint.
+    // Only paths inside .schematic-bg can trip this guard.
     function gutterHidden(el) {
         if (!gutterMql || gutterMql.matches) return false;
         return inGutter(el);
@@ -348,19 +294,10 @@
     // ── POINT TABLE ────────────────────────────────────────────────
     // Sampled positions along one path, so the frame loop interpolates
     // instead of calling getPointAtLength() per particle per frame.
-    // Gutter pools get a table unconditionally (their geometry is fixed
-    // by construction); a content path opts in with data-flow-static.
-    // See that note in the header for the assertion opting in makes, and
-    // for why hydronic-loop-builder must never set it.
+    // Pages opt in with data-flow-static (see the header).
     //
-    // The gutter renders 120 motifs from SIX distinct bodies, so the
-    // ~1,800 gutter geometry elements collapse to ~90 distinct shapes.
-    // Tables are immutable and keyed on the geometry attributes, so one
-    // table serves every repeat — which is what makes a 1-unit pitch
-    // affordable. A geometry mutation produces a different key and
-    // therefore a different table, so the cache cannot go stale. The
-    // gutter's motif vocabulary bounds the bulk of it; an opt-in content
-    // path contributes its own shapes on top.
+    // Paths with identical geometry share an immutable table.
+    // Changing the geometry changes the cache key.
     const tableCache = new Map();
     const PT = { x: 0, y: 0 };      // scratch — reused, never escapes
 
@@ -425,15 +362,8 @@
             return;
         }
 
-        // Track the gutter's visibility breakpoint: rebuild gutter
-        // pools when the viewport grows past it, tear them down when
-        // it shrinks below. Registered once. The grow path is scoped to
-        // gutter elements (buildGutterPools), NOT a full init() —
-        // re-running buildPoolForEl over every in-content [data-flow]
-        // would tear down those pools too, resetting particle offsets
-        // and wiping any setPathColor() a page applied (e.g.
-        // refrigerant-cycle-basics recolors to --heat once on load and
-        // never again). audit-2026-06 #96.
+        // Keep the gutter listener scoped to .schematic-bg. A full init()
+        // would reset particle offsets and page colors on resize (#96).
         if (!gutterMql && window.matchMedia) {
             gutterMql = window.matchMedia(GUTTER_MQ);
             const onGutterChange = function () {
@@ -566,9 +496,6 @@
         // skipped so the engine is safe to load on any page.
         if (typeof el.getTotalLength !== 'function' || typeof el.getPointAtLength !== 'function') return;
 
-        // Don't build pools the viewer can't see: gutter motifs while
-        // the gutter is display:none (the matchMedia listener rebuilds
-        // them if the viewport grows past the breakpoint).
         if (gutterHidden(el)) return;
 
         const svg = el.ownerSVGElement;
@@ -617,11 +544,8 @@
         pool.reverse = reverse;
         pool.particles = [];
         pool.gutter = inGutter(el);
-        // Cache geometry for the gutter (always static) and for any path
-        // that opts in with data-flow-static. Rebuilt here on purpose:
-        // refreshPath() re-runs this function, which is how a page that
-        // mutates `d` gets a fresh table. Everything else keeps the live
-        // read — see the data-flow-static note in the header.
+        // refreshPath() runs this again so an opted-in path gets a
+        // fresh table when its geometry changes.
         pool.table = (pool.gutter || el.getAttribute('data-flow-static') === 'true')
             ? buildTable(el, length)
             : null;
@@ -642,10 +566,8 @@
         placeAll(pool);
 
         // Tick only while visible — same IO pattern as the pulse gate.
-        // A pool with zero particles has nothing to tick, so it skips IO
-        // registration entirely (~96 of the gutter's ~360 pools). This
-        // sits AFTER ensureParticleLayer on purpose: that call is what
-        // adds `flow-active`, which six specs and styles.css pin.
+        // Zero-particle pools skip observation after ensureParticleLayer
+        // has set flow-active.
         if (!count) {
             markPoolHidden(el);
             if (flowIO) flowIO.unobserve(el);
@@ -696,25 +618,14 @@
         pools.splice(index, 1);
     }
 
-    // Tear down every pool inside the (now hidden) gutter collage, and
-    // clear `flow-active` from any gutter SVG left with no pools so its
-    // CSS falls back to the static no-animation state. The class sweep
-    // covers EVERY .schematic-bg svg, not just the ones that had flow
-    // pools: ensureParticleLayer also flags svgs when a PULSE fires, so
-    // a pulse-only motif could otherwise keep flow-active forever after
-    // the gutter hides (caught as a parallel-suite flake, 2026-06-10).
+    // Clear flow-active even on pulse-only SVGs inside .schematic-bg.
     function teardownGutterPools() {
         for (let p = pools.length - 1; p >= 0; p--) {
             const pool = pools[p];
             if (!pool.gutter) continue;
             removePool(pool);
         }
-        // #112: also retire in-flight pulses on gutter motifs and drop their
-        // pulsePaths + pulseIO registrations. Teardown previously handled
-        // flow pools only, so a gutter pulse kept ticking on the now
-        // display:none SVG until it self-retired (~1-2s of position writes),
-        // and its pulseIO observation leaked for the page lifetime
-        // (buildPulsePathFor re-registers it on the next gutter-grow).
+        // Retire pulses and release their observers too (#112).
         const isGutter = (node) => !!(node.closest && node.closest('.schematic-bg'));
         for (let p = activePulses.length - 1; p >= 0; p--) {
             const pulse = activePulses[p];
@@ -737,18 +648,11 @@
         });
     }
 
-    // Rebuild ONLY the gutter-collage pools when the viewport grows back
-    // past the breakpoint — the mirror of teardownGutterPools' scoping.
-    // buildPoolForEl / buildPulsePathFor rebuild in place via poolsByEl /
-    // pulsePaths, so this is idempotent; the gutterHidden guard inside
-    // buildPoolForEl is now satisfied (gutter visible). Critically, this
-    // does NOT touch in-content [data-flow]/[data-pulse] pools, so their
-    // particle offsets and any setPathColor() recolor survive a resize
-    // across the breakpoint (audit-2026-06 #96).
+    // Restrict the rebuild to .schematic-bg to preserve page pools (#96).
     function buildGutterPools() {
         document.querySelectorAll('.schematic-bg [data-flow]').forEach(buildPoolForEl);
         document.querySelectorAll('.schematic-bg [data-pulse]').forEach(buildPulsePathFor);
-        startLoop();   // #113: rebuilt gutter pools may be visible — resume if suspended
+        startLoop();   // Resume if suspended (#113).
     }
 
     function ensureFlowIO() {
@@ -806,8 +710,7 @@
     // in Chromium) while skipping the number→string→attribute-parse
     // round trip setAttribute pays. Coordinates round to 0.1 user units
     // — subpixel at every rendered scale — and an axis whose rounded
-    // value is unchanged skips its write entirely, which is most of the
-    // gutter, where runs are axis-aligned.
+    // value is unchanged skips its write entirely.
     function writePos(part, x, y) {
         const rx = Math.round(x * 10) / 10;
         const ry = Math.round(y * 10) / 10;
@@ -823,9 +726,7 @@
     // externally via FlowEngine.pulse(el).
     function buildPulsePathFor(el) {
         if (typeof el.getTotalLength !== 'function' || typeof el.getPointAtLength !== 'function') return;
-        // Mirror buildPoolForEl: don't register a pulse path on a gutter
-        // motif while the gutter is hidden (#112) — buildGutterPools
-        // re-registers it on the next grow past the breakpoint.
+        // Apply the same guard as buildPoolForEl (#112).
         if (gutterHidden(el)) return;
         const length = el.getTotalLength();
         if (!isFinite(length) || length < 1) return;
@@ -844,8 +745,7 @@
         let intervalMs = parseFloat(el.getAttribute('data-pulse-interval'));
         if (!isFinite(intervalMs) || intervalMs < 0) intervalMs = PULSE_INTERVAL_DEFAULT;
 
-        // Stagger initial firing across the first interval window so
-        // motifs don't all pulse together on page load.
+        // Stagger automatic pulses over the first interval.
         const nextFireAt = performance.now() + (intervalMs > 0 ? Math.random() * intervalMs : 0);
 
         pulsePaths.set(el, { length: length, color: color, speed: speed, intervalMs: intervalMs, nextFireAt: nextFireAt });

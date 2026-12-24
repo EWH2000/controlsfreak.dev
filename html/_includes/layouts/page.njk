@@ -1,21 +1,49 @@
 <!DOCTYPE html>
-<html lang="en">
+{# The page KIND (home, landing, hub, tool, lesson, quiz, sim, plain) is
+   derived from the URL and the `nav` key by the `frameKind` filter; the
+   `frameKindInfo` filter returns that kind's row of FRAME_KINDS in
+   .eleventy.js: its body class, its frame sheet (linked by head.njk), its
+   frame script (loaded below), whether the wide-screen scale is on for
+   it (html[data-scale]) and whether it has a
+   pane of its own in the frame (html[data-has-dock]; a lesson does).
+   `frameScale: false` in front matter suppresses data-scale for any kind.
+   A page whose front matter says `frameTree: rail` starts with the tree
+   folded to its rail (html[data-tree-start]; head.njk reads it) until the
+   visitor chooses otherwise: Find a Fault does, so its board keeps the
+   three panes it was laid out with. #}
+{% set frame = page.url | frameKind(nav) | frameKindInfo %}
+<html lang="en"{% if frame.scale and frameScale !== false %} data-scale{% endif %}{% if frame.dock %} data-has-dock{% endif %}{% if frameTree == "rail" %} data-tree-start="shut"{% endif %}>
 <head>
 {% include "head.njk" %}
     {% block head %}{% endblock %}
 </head>
-{# `education-page` is the styling scope hook for lesson prose — the only
-   thing that distinguishes an education page from any other page in CSS
-   (`.tool-body` is shared with tools / simulators / practice, so it does
-   not scope). Driven off the same `nav` frontmatter that marks the active
-   nav link, so it can't drift from what the site calls an education page.
-   Consumed by the LESSON PROSE RHYTHM rule in styles.css. #}
-<body{% if nav == "education" %} class="education-page"{% endif %}>
+{# `education-page` is the styling scope hook for lesson prose; it marks
+   every page whose `nav` is education, the landing included (`.tool-body`
+   is shared with tools / simulators / practice, so it does not scope).
+   The LESSON PROSE RHYTHM rule in styles.css uses this class.
+   Only lessons get `wk-lesson`.
+   `wk` scopes every rule of the v4 frame (assets/frame/frame.css); the
+   class beside it is the page kind's, and every selector in that kind's own
+   sheet names it (lessons.css lists its exceptions in its header).
+   `wk-has-trunk` marks a page whose front matter says `trunk: true`: its
+   <main> carries the trunk's element (_includes/frame-trunk.njk), and
+   frame.css gives it the side margins the wire and its marks need. #}
+<body class="wk {{ frame.bodyClass }}{% if trunk %} wk-has-trunk{% endif %}{% if nav == "education" %} education-page{% endif %}">
 <a href="#main" class="skip-link">Skip to content</a>
 
-{% include "schematic-bg.njk" %}
+{# THE FRAME, written at build time by four partials: the two top strips with
+   the phone's bar and sheet (frame-top.njk), the tree pane and its rail
+   (frame-tree.njk), the view strip (frame-view.njk) and, after the footer,
+   the status strip (frame-status.njk). On a desktop the top strips and the
+   view strip are sticky and the tree pane and status strip are fixed, so
+   the page's content flows beside and between them. scripts/frame.js
+   holds their run-time state, builds the one fullscreen key, and makes the
+   site-wide FlowEngine.init() call. #}
+{% include "frame-top.njk" %}
 
-{% include "nav.njk" %}
+{% include "frame-tree.njk" %}
+
+{% include "frame-view.njk" %}
 
 {% block content %}{% endblock %}
 
@@ -48,10 +76,12 @@
 
 {% include "footer.njk" %}
 
+{% include "frame-status.njk" %}
+
 {# Site search palette — static markup so search.js only reveals/populates
    it (no build-a-DOM flash). role="dialog" + aria-modal; the input is an
    ARIA combobox driving the listbox of results. Lives at end-of-body so
-   it's outside the sticky nav's stacking context. See scripts/search.js. #}
+   it's outside the frame's fixed strips. See scripts/search.js. #}
 <div id="palette" class="palette" role="dialog" aria-modal="true" aria-label="Search the site" hidden>
     <div class="palette-box">
         <div class="palette-field">
@@ -76,16 +106,16 @@
     </div>
 </div>
 
-{# flow-engine.js is loaded site-wide because the gutter schematic
-   motifs (schematic-bg.njk) opt in via data-flow / data-pulse on
-   every page. Pages with their own diagrams stop including it
-   themselves — a duplicate <script src> would start a second rAF
-   loop with its own state. schematic-bg.js calls FlowEngine.init()
-   once on DOMContentLoaded; page-level FlowEngine.init() calls
-   stay (idempotent — second call refreshes pools, doesn't restart
-   the loop). #}
-{# theme.js and units.js are loaded site-wide so BOTH nav toggle pills
-   work on every page. theme.js wires the .theme-btn pill, syncs
+{# flow-engine.js is loaded site-wide so a page with an animated diagram
+   never includes it itself — a duplicate <script src> would start a
+   second rAF loop with its own state. frame.js calls FlowEngine.init()
+   once on DOMContentLoaded (some lessons rely on that call and make none
+   of their own); page-level FlowEngine.init() calls stay (idempotent —
+   a second call refreshes pools, doesn't restart the loop). #}
+{# theme.js and units.js are loaded site-wide so BOTH switches in the
+   tool strip (and their twins in the phone's sheet) work on every page.
+   Each script wires EVERY matching button on the page, so the second
+   pair needs no code. theme.js wires the .theme-btn pill, syncs
    aria-pressed + the theme-color meta, and persists cf_theme (the
    before-paint bootstrap in head.njk already set [data-theme]; the
    script owns the runtime). units.js wires the .units-btn pill the
@@ -99,14 +129,11 @@
 <script src="/scripts/theme.js?v={{ site.version }}"></script>
 <script src="/scripts/units.js?v={{ site.version }}"></script>
 {# search.js is loaded site-wide so the command palette (/ or Ctrl/⌘-K, or
-   the .nav-search-btn) works on every page. It reveals the #palette dialog
+   a .nav-search-btn: the tool strip's search box and the phone bar's
+   search key) works on every page. It reveals the #palette dialog
    above and fetches /search-index.json on first open. #}
 <script src="/scripts/search.js?v={{ site.version }}"></script>
-{# nav-menu.js is loaded site-wide so the Tools/Simulators/Education
-   dropdowns work on every page (disclosure buttons, keyboard + touch). #}
-<script src="/scripts/nav-menu.js?v={{ site.version }}"></script>
 <script src="/scripts/flow-engine.js?v={{ site.version }}"></script>
-<script src="/scripts/schematic-bg.js?v={{ site.version }}"></script>
 {# fullscreen-toggle.js is loaded site-wide so any future tool can opt
    into fullscreen with a single button. Pages without a
    [data-fullscreen-target] button cost nothing. Loaded before
@@ -122,6 +149,26 @@
    covering the page that grows one tomorrow. Pages with no <details>
    pay two event listeners and nothing else. #}
 <script src="/scripts/details-print.js?v={{ site.version }}"></script>
+{# frame.js is the frame's run-time state: the tree's folds and its rail,
+   the phone's menu, the status strip's read-outs, the Print key, and the
+   one site-wide FlowEngine.init() call. A page kind with frame behaviour
+   of its own loads one more script after it (the `script` column of
+   FRAME_KINDS). Both come after the site-wide scripts above and before
+   {% block scripts %}. frame.js does its DOM work on DOMContentLoaded, by
+   which time a page's own inline script has run; frame-lesson.js does
+   too, except for its caption trim and margin-note placement, which run
+   as soon as it loads, before the page's own script.
+   A kind whose trunk is drawn by a script names it in the `trunkScript`
+   column, and that script is loaded only on a page of the kind whose front
+   matter says `trunk: true`: frame-bus.js, on a section landing with the
+   key. A landing without the key, and the home page, do not load it. #}
+<script src="/scripts/frame.js?v={{ site.version }}"></script>
+{% if frame.script %}
+<script src="/scripts/{{ frame.script }}.js?v={{ site.version }}"></script>
+{% endif %}
+{% if trunk and frame.trunkScript %}
+<script src="/scripts/{{ frame.trunkScript }}.js?v={{ site.version }}"></script>
+{% endif %}
 {% block scripts %}{% endblock %}
 </body>
 </html>

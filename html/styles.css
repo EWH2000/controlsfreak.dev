@@ -2,10 +2,8 @@
  * controlsfreak.dev — shared design system
  *
  * Every page links this file (<link rel="stylesheet" href="/styles.css">).
- * It holds the whole vocabulary: the :root custom properties (the theme —
- * change colors here, not in pages) and the component classes (.tool-card,
- * .tabs, .form-row, .result-panel, .site-nav, …). Pages should be built
- * from these, not freshly styled.
+ * It defines theme tokens and shared components such as .tool-card,
+ * .tabs, .form-row and .result-panel. The frame adds its own sheets.
  *
  * Page-specific CSS still lives inline on the page that needs it
  * (e.g. contact.html's honeypot/intro rules) — only genuinely shared rules
@@ -15,11 +13,9 @@
  * ────────────────────────────────────────────────────────────────────── */
 
 /* ── THEME TOKENS — dual, DARK-DEFAULT, two registers ──────────────────
- * `:root` is the DARK theme (the default); `:root[data-theme="light"]`
- * below overrides it back to ≈ the pre-redesign look. A before-paint
- * bootstrap in _includes/head.njk sets data-theme from cf_theme, else
- * prefers-color-scheme; the nav toggle + /scripts/theme.js flip it at
- * runtime. See CLAUDE.md "Design system" for the two-register model.
+ * `:root` supplies the dark theme and `:root[data-theme="light"]` the light one.
+ * _includes/head.njk sets data-theme before paint from cf_theme or
+ * prefers-color-scheme. /scripts/theme.js handles the frame's switches.
  *
  * SOFTWARE REGISTER = the default chrome (carries the whole site):
  * "Niagara AX with a dark mode" — cool blue-slate, AX-SHARP (square
@@ -30,8 +26,10 @@
  * this block: a warm device face + positive-mode dot-matrix character
  * LCD, used ONLY where a page depicts real hardware (VFD/DMM sims,
  * device widgets, the one readout in a tool that shows a field value).
- * These stay CONSTANT across themes — a device is a device either way,
- * so the light override deliberately does NOT touch them (nor --rail).
+ * The FACE follows the theme: a dark face in dark, a light warm face with
+ * grey keys in light (and on paper). The LCD (--lcd-*) and the lamp
+ * colours (--led-*) do NOT: the light and print blocks leave them, and
+ * --rail, untouched.
  * ──────────────────────────────────────────────────────────────────── */
 /* ── SELF-HOSTED FONTS ──
    Latin woff2 subsets, served from our origin (audit-2026-06 #33,
@@ -99,6 +97,17 @@
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* TOKEN VALUES, v4 FRAME. Most hex values of the software-register tokens
+   in the three blocks below (dark, light, print) were changed together
+   for the v4 frame, and a FRAME group of new tokens was added to each.
+   ⚠️ The measured contrast ratios quoted in the comments beside single
+   tokens, and the hexes those comments name, describe the values BEFORE
+   that change. They have not been re-measured. Read them as the reason a
+   token exists, never as its figure today; tests/contrast-sweep.spec.js
+   is what measures the values that ship. The rgba washes (-dim / -glow /
+   -soft), --bevel-*, --led-* and --lcd-* were left as they were, so the
+   washes are still mixed from the earlier hexes; the device face
+   (--dev-*) was given light and print values. */
 :root {
     color-scheme: dark;
 
@@ -106,16 +115,16 @@
     --bg:           #13161b;   /* cool slate, near-black — the page floor */
     --bg-2:         #181c22;   /* gutter / recessed chassis */
     --surface:      #1e232b;   /* content panes / software panel face */
-    --surface-2:    #283038;   /* panel headers, raised header strips, insets */
+    --surface-2:    #29313b;   /* panel headers, raised header strips, insets */
     --surface-3:    #181c22;   /* recessed reference / context panels (= --bg-2) */
-    --well:         #11141a;   /* deepest recessed field (tree / wiresheet / gauge wells) */
-    --border:       #3c4757;   /* cool gray-blue seam — crisp 1px edges */
+    --well:         #0e1116;   /* deepest recessed field (tree / wiresheet / gauge wells) */
+    --border:       #44505f;   /* cool gray-blue seam — crisp 1px edges */
     --border-faint: #2b333d;   /* lighter hairline for inner row dividers */
     --bevel-hi:     rgba(170,195,230,0.06);  /* 1px inset highlight on raised chrome */
     --bevel-lo:     rgba(0,0,0,0.45);        /* 1px shade under it */
-    --accent:       #6cb23a;   /* the green — brand / action (refined for dark, not neon) */
-    --accent-bright:#86cf4d;
-    --accent-ink:   #86cf4d;   /* accent-colored TEXT that must read at small sizes on the
+    --accent:       #74bd3c;   /* the green — brand / action (refined for dark, not neon) */
+    --accent-bright:#90d655;
+    --accent-ink:   #90d655;   /* accent-colored TEXT that must read at small sizes on the
                                   --accent-dim wash (.tool-tag / .ok-pill) — --accent itself
                                   sits at ~4.1:1 there, an AA small-text fail. The fix is
                                   asymmetric per theme (codebase-issues #166), so it lives in
@@ -125,28 +134,28 @@
     --accent-dim:   rgba(108,178,58,0.14);
     --accent-glow:  rgba(108,178,58,0.24);
     --accent-soft:  rgba(108,178,58,0.07);  /* one notch under --accent-dim — status-pill / inset backdrops */
-    --text:         #c5cdd8;   /* cool light-gray body copy */
-    --text-bright:  #eef2f8;   /* headings */
-    --text-dim:     #919cab;   /* labels, secondary text — bumped one step 2026-06-10: #828d9b sat at 3.97:1 on --surface-2 where TH cells and nav-card pills carry real content (codebase-issues #81) */
-    --blue:         #4aa3dd;   /* data readouts / selection (Niagara steel-azure); also "supply water" in diagrams */
-    --blue-bright:  #74c2f0;
-    --blue-ink:     #4aa3dd;   /* blue TEXT at small sizes, incl. over the --accent-dim /
-                                  selection washes. Dark --blue already clears AA on every
-                                  surface it lands on (measured), so this rides its value
-                                  unchanged; LIGHT needs a deeper step. Same purpose-token
-                                  shape as --accent-ink (codebase-issues #166) and
-                                  --red-text. Strokes / fills stay --blue (3:1 UI floor). */
+    --text:         #c7ced9;   /* cool light-gray body copy */
+    --text-bright:  #f0f3f8;   /* headings */
+    --text-dim:     #adb7c4;   /* labels, secondary text — bumped one step 2026-06-10: #828d9b sat at 3.97:1 on --surface-2 where TH cells and nav-card pills carry real content (codebase-issues #81) */
+    --blue:         #4ba7e8;   /* data readouts / selection (Niagara steel-azure); also "supply water" in diagrams */
+    --blue-bright:  #7cc6f5;
+    --blue-ink:     #5fb3ee;   /* blue TEXT at small sizes, incl. over the --accent-dim /
+                                  selection washes. In dark it is one step lighter than
+                                  --blue (the two were equal before the v4 retune); LIGHT
+                                  needs a deeper step. Same purpose-token shape as
+                                  --accent-ink (codebase-issues #166) and --red-text.
+                                  Strokes / fills stay --blue (3:1 UI floor). */
     --blue-cool:    #6f97aa;   /* muted companion to --blue — "return water" in diagrams (paired with a dashed line so it reads without colour too) */
     --blue-dim:     rgba(74,163,221,0.16);
     --blue-glow:    rgba(74,163,221,0.24);
-    --red:          #e85d4f;   /* fault / alarm */
+    --red:          #ee5b4b;   /* fault / alarm */
     --red-dim:      rgba(232,93,79,0.14);   /* faint red wash — quiz wrong-answer fill (parallels --accent-dim) */
-    --red-text:     #f07a6d;   /* alarm TEXT on surfaces — --red reads 3.89:1 on
+    --red-text:     #f47d70;   /* alarm TEXT on surfaces — --red reads 3.89:1 on
                                   --surface-2 (AA fail at small sizes); this
                                   lighter step computes 4.91:1. Borders/strokes
                                   keep --red (3:1 UI threshold passes). */
-    --heat:         #e8884a;   /* warm orange — "heating" on the psychrometric chart's process lines; companion to --blue for cooling */
-    --heat-fill:    #e8884a;   /* = --heat — NEVER FOR TEXT. First member of the -fill
+    --heat:         #ee8742;   /* warm orange — "heating" on the psychrometric chart's process lines; companion to --blue for cooling */
+    --heat-fill:    #ee8742;   /* = --heat — NEVER FOR TEXT. First member of the -fill
                                   family; the family rule:
 
                                     A -fill token is OBJECT PAINT — the paint a drawn
@@ -179,21 +188,21 @@
                                   fix. Light moves (below). One theme moves and the other
                                   rides is exactly --blue-ink's shape. codebase-issues
                                   #230. */
-    --teal:         #46b3ac;   /* teal — data/comm traces on the background schematic (BACnet, IP); also outside-air ducts in the education air diagrams */
+    --teal:         #3fbbb2;   /* teal — data/comm traces on the background schematic (BACnet, IP); also outside-air ducts in the education air diagrams */
     --teal-dim:     rgba(70,179,172,0.14);
     --teal-glow:    rgba(70,179,172,0.24);
-    --teal-ink:     #5bbfb9;   /* per-section --accent-ink twin (--amber/--plum below too):
+    --teal-ink:     #5ccac2;   /* per-section --accent-ink twin (--amber/--plum below too):
                                   the nav-card titlebar pill recolors .ok-pill TEXT via
                                   --section-accent, and the raw hues compute 3.6-4.5:1 on
                                   their -dim washes — an AA small-text fail (codebase-issues
                                   #171, same mechanism as #166). Dots/borders stay on the
                                   raw hue (3:1 UI floor passes). */
-    --amber:        #e0a94a;   /* amber — energized control wiring on the background schematic; section accent for /practice/ */
+    --amber:        #ecae3f;   /* amber — energized control wiring on the background schematic; section accent for /practice/ */
     --amber-dim:    rgba(224,169,74,0.14);
     --amber-glow:   rgba(224,169,74,0.26);
-    --amber-ink:    #e0a94a;   /* = --amber — dark amber already clears AA (4.86:1);
+    --amber-ink:    #ecae3f;   /* = --amber — dark amber already clears AA (4.86:1);
                                   light needs its own deeper step below */
-    --amber-fill:   #e0a94a;   /* = --amber — NEVER FOR TEXT. Object paint, for example
+    --amber-fill:   #ecae3f;   /* = --amber — NEVER FOR TEXT. Object paint, for example
                                   a modulating damper's frame and blades, the quiz
                                   snippet's edge marker, the PID tuner's load pips and
                                   its day trend's outdoor line; see
@@ -201,10 +210,49 @@
                                   unchanged — 8.58:1 on --bg, 6.33:1 on --surface-2,
                                   2.1-2.9x the 3:1 non-text floor, and already the bright
                                   yellow the convention names. Light moves (below). */
-    --plum:         #b783c0;   /* plum — logic-signal lines on the background schematic */
+    --plum:         #c389cf;   /* plum — logic-signal lines on the background schematic */
     --plum-dim:     rgba(183,131,192,0.14);
     --plum-glow:    rgba(183,131,192,0.26);
-    --plum-ink:     #c8a0cf;
+    --plum-ink:     #d1a3da;
+
+    /* FRAME (v4). The workstation frame's own tokens: its strips and pane heads
+       (chrome), fields, the view strip (olive), the selection bar, the logic-block
+       card, links in reading text, the tree. The frame's RULES live in
+       /assets/frame/*.css; the VALUES live here, in all three token blocks, because
+       the print block below out-ranks a later :root and because
+       tests/fill-token-misuse.spec.js holds the light and print blocks to the same
+       keys and values. --sel-bg is the selection bar: it is deliberately NOT named
+       -fill, since it also paints type (a digit on a white chip) and box-shadows. */
+    --chrome:           #2a313b;   /* strip and pane-head face */
+    --chrome-2:         #232a33;   /* the title strip, one step down */
+    --chrome-hi:        #3b4553;   /* raised edge, lit side */
+    --chrome-lo:        #0b0d11;   /* raised edge, shaded side; seams between strips */
+    --chrome-text:      #d5dbe4;   /* text on chrome */
+    --chrome-dim:       #b7c0cc;   /* secondary text on chrome */
+    --field:            #0e1116;   /* a field you can type in */
+    --field-ro:         #171b21;   /* a read-only field */
+    --field-edge:       #6c7a8e;   /* field border */
+    --olive:            #254136;   /* the view strip */
+    --olive-2:          #1a2d26;   /* its lower edge */
+    --olive-text:       #eef3e6;   /* text on the view strip */
+    --olive-dim:        #d0dbc8;   /* secondary text on the view strip */
+    --sel-bg:           #1c64b4;   /* the selection bar (tree row, pressed key, table hover) */
+    --sel-text:         #ffffff;   /* text on the selection bar */
+    --sel-edge:         #a5e06f;   /* its 3px leading edge */
+    --block-head:       #234268;   /* logic-block card: head */
+    --block-head-text:  #dcebfb;   /* text on it */
+    --block-foot:       #4a4013;   /* logic-block card: foot */
+    --block-foot-text:  #f6e9a6;   /* text on it */
+    --link:             #7fc0f5;   /* a link in reading text */
+    --link-visited:     #cba6df;   /* the same link, visited */
+    --tree-bg:          #11141a;   /* the tree pane */
+    --hover-bg:         #262d37;   /* a hovered tree row */
+    --ico-2:            #97a1af;   /* an icon's second (structure) ink */
+    --guide:            #6e7a8b;   /* tree guide lines, dotted leaders */
+    --focus:            #ffd24a;   /* the one focus ring */
+    --on-accent:        #0e1116;   /* text on an --accent fill */
+    --grid-dot:         #2a323d;   /* the canvas dot grid */
+    --wire:             #3fbbb2;   /* wiresheet links, the home trunk */
 
     /* blueprint graticule (body background) — dark gets a faint grid +
        a subtle cool radial wash; light overrides below to the stronger
@@ -213,25 +261,63 @@
     --grid-line-w:  1px;
     --grid-wash:    rgba(74,163,221,0.05);
 
-    /* equipment register — warm device face + dot-matrix LCD. CONSTANT
-       across themes (the light override leaves these untouched). */
+    /* equipment register — warm device face + dot-matrix LCD. The --dev-*
+       face tokens below carry a LIGHT value too (the light and print blocks):
+       in light the face is a warm putty enclosure with grey keys, since a
+       near-black box stands out against the warm light page. These dark
+       values are what the rules painted before the face had tokens, but for
+       two inks lifted since to clear the 4.5:1 floor for small text: the
+       badge (on the face and its sheen) and a key's small word (on both
+       stops of the cap). The light shades are provisional: a retune is one line
+       in the light block and its twin in the print block. The --lcd-* and
+       --led-* tokens further down are constant: an LCD and a lit lamp look
+       the same on either face. */
     --dev-face:     #16140f;   /* warm near-black instrument face */
     --dev-bezel:    #0c0b08;
     --dev-edge:     #2c2a20;   /* warm bezel seam */
     --dev-hi:       rgba(220,210,170,0.08);
+    --dev-sheen:    rgba(255,235,180,0.025);   /* the face's top-lit wash (.device-inner) */
+    --dev-drop:     rgba(0,0,0,0.5);           /* the 2px bottom edge under the bezel */
+    --dev-title:    #b8b29a;   /* the face's title line (.device-tb .title, unit names) */
+    --dev-badge:    #888268;   /* the badge beside it (model, point type) */
+    --dev-label:    #8a8369;   /* lamp labels, gauge labels, a unit's state word, dial ticks and captions */
+    --dev-caption:  rgba(184,178,154,0.7);   /* a terminal group's heading */
+    --dev-ink:      #cfc8ad;   /* the strongest printed ink: terminal names, dial numerals, the needle hub */
+    --dev-pct:      #c2cf72;   /* a gauge's percentage */
+    --dev-ok-ink:   var(--accent);   /* a status word in its good state (FUSE OK, a running unit) */
+    --dev-alarm-ink: var(--red);     /* the same word in its fault state */
+    --dev-tick-minor: #6a654f; /* a dial's half-step ticks */
+    --dev-dial-low: #4aa3dd;   /* a manifold dial's low side: needle, numbers, side name */
+    --dev-dial-high: #e8884a;  /* its high side */
+    --dev-key-top:  #2a281e;   /* a key cap's gradient, top */
+    --dev-key-bottom: #1b1913; /* and bottom; also a flat key (a select, a toggle) */
+    --dev-key-edge: #000;      /* the key's border */
+    --dev-key-ink:  #cfc8ad;   /* its legend */
+    --dev-key-ink-hover: #eef2e0;
+    --dev-key-sub:  #958e73;   /* the small word under a key's symbol */
+    --dev-key-pressed: #17150f;
+    --dev-key-press-shade: #000;      /* the inset shadow of a pressed key */
+    --dev-key-stop: #e9b3ab;   /* the STOP key's red legend */
+    --dev-key-stop-hover: #f4ccc6;
+    --dev-go-ink:   #0a1305;   /* the legend on a green RUN / ON key (its cap is --accent) */
+    --dev-led-off:  #2f3640;   /* an unlit lamp */
+    --dev-led-off-shade: rgba(0,0,0,0.7);   /* the inset shade on an unlit lamp */
+    --dev-socket:   transparent;   /* the ring a lamp sits in: none on the dark face */
+    --dev-glow:     5px 0;     /* a lit lamp's glow, blur and spread (a size, not a colour) */
     /* Status-LED inks for the device face. Frozen here rather than taken
        from the software-register hues these used to share (--accent /
        --teal / --amber / --red), because those RETUNE in light theme —
-       which gave the one register ruled constant across themes a
-       per-theme LED colour (codebase-issues #280). The values ARE the
+       which gave the lamps, ruled the same in both themes, a per-theme
+       colour (codebase-issues #280). The values ARE the
        dark hues, the set the face was designed and measured against, so
        the lit look is the one PR #495 characterised and the change is a
-       no-op in dark theme. Measured against --dev-face: run 7.07:1,
-       comm 7.28:1, warn 8.71:1, alarm 5.35:1 — all clear of WCAG
+       no-op in dark theme. Measured against the dark --dev-face: run
+       7.07:1, comm 7.28:1, warn 8.71:1, alarm 5.35:1 — all clear of WCAG
        1.4.11's 3:1 non-text floor (an LED is drawn geometry, not type).
-       Like the --dev-* / --lcd-* tokens above, these are defined ONCE:
-       no light override, and none in the @media print block either — a
-       device prints as a device. */
+       Like the --lcd-* tokens below, these are defined ONCE: no light
+       override, and none in the @media print block either. The light face
+       does not retune them; it seats each lamp in a dark --dev-socket ring
+       instead, so a lit lamp reads against the ring, not the pale face. */
     --led-run:      #6cb23a;
     --led-comm:     #46b3ac;
     --led-warn:     #e0a94a;
@@ -244,35 +330,36 @@
     --mono:         'IBM Plex Mono', monospace;
     --sans:         'Overpass', sans-serif;
     --rail:         0px;       /* AX-sharp: square corners site-wide (both themes) */
-    --nav-h:        3.5rem;    /* nav-menu.js replaces this with the bar's measured height. */
+    --nav-h:        3.5rem;    /* assets/frame/frame.css sets the frame's own height over this. */
     --fade-rise:    14px;      /* How far fadeUp lifts a card. The :target margin adds this rise. */
 }
 
-/* LIGHT THEME — ≈ the pre-redesign look. Flips the software register
-   back to warm white panels on light gray-green. The equipment
-   --dev-* / --lcd-* tokens and --rail are deliberately NOT overridden. */
+/* LIGHT THEME. Flips the software register to warm white panels on a
+   warm beige floor, and gives the equipment face (--dev-*) its light
+   values. The --lcd-* / --led-* tokens and --rail are deliberately NOT
+   overridden. */
 :root[data-theme="light"] {
     color-scheme: light;
-    --bg:           #eef1ec;
-    --bg-2:         #e8ece4;
-    --surface:      #ffffff;
-    --surface-2:    #f2f6f1;
-    --surface-3:    #e8ece4;
-    --well:         #e8ece4;
-    --border:       #ccd7c8;
-    --border-faint: #e3e8df;
+    --bg:           #ebe5d4;
+    --bg-2:         #e3dcc9;
+    --surface:      #fffdf8;
+    --surface-2:    #ece6d5;
+    --surface-3:    #f6f1e2;
+    --well:         #f6f1e2;
+    --border:       #b5ab92;
+    --border-faint: #d9d1bc;
     --bevel-hi:     rgba(255,255,255,0.8);
     --bevel-lo:     rgba(0,0,0,0.05);
-    --accent:       #3a7a14;
-    --accent-bright:#428a16;
-    --accent-ink:   #356e12;   /* NOT --accent-bright here — brighter WORSENS light-theme
+    --accent:       #2f7410;
+    --accent-bright:#35800f;
+    --accent-ink:   #2a660c;   /* NOT --accent-bright here — brighter WORSENS light-theme
                                   contrast (3.48:1); small accent text needs a deeper green */
     --accent-dim:   rgba(58,122,20,0.10);
     --accent-glow:  rgba(58,122,20,0.22);
     --accent-soft:  rgba(58,122,20,0.06);
-    --text:         #38423a;
-    --text-bright:  #1d251f;
-    --text-dim:     #636b63;   /* darkened one step 2026-07-20: #666e66 computed 4.40:1 on the
+    --text:         #37332a;
+    --text-bright:  #1b1811;
+    --text-dim:     #5e5747;   /* darkened one step 2026-07-20: #666e66 computed 4.40:1 on the
                                   #e8ece4 surfaces (--surface-3 / --bg-2 / --well share that hex),
                                   an AA small-text fail carrying ~600 elements across 47 selector
                                   shapes — .ref-note worked-example prose and .ps-section-label
@@ -288,14 +375,14 @@
                                   whose contrast is determined by color-vs-background alone. It
                                   is blind to a separate `opacity` on the text element — see the
                                   .bit-idx note. Retuning this token does NOT clear those. */
-    --blue:         #11679f;
-    --blue-bright:  #146ea9;   /* darkened one step 2026-07-20: #1573b2 computed 4.47:1 on --bg,
+    --blue:         #1a5fa8;
+    --blue-bright:  #1a5fa8;   /* darkened one step 2026-07-20: #1573b2 computed 4.47:1 on --bg,
                                   an AA small-text fail on the home hero's setpoint readout. This
                                   step reads 4.81:1 there / 5.48:1 on --surface. Kept as its own
                                   token rather than folded into --blue-ink because "bright" is the
                                   EMPHASIS step, and in dark (#74c2f0, 9.25:1) it is what separates
                                   the operable readout from the quiet --blue-ink demo chrome. */
-    --blue-ink:     #0f5c8f;   /* deeper than --blue: --blue reads 4.42-4.48:1 as small text
+    --blue-ink:     #174f8c;   /* deeper than --blue: --blue reads 4.42-4.48:1 as small text
                                   on the selection washes (#d3dfdd hero tree row, #d7e1cf
                                   psy selected row). This step clears 5.28:1 at the worst
                                   of those. It is the QUIET blue-text step; --blue-bright is
@@ -303,14 +390,14 @@
     --blue-cool:    #4d7286;
     --blue-dim:     rgba(17,103,159,0.10);
     --blue-glow:    rgba(17,103,159,0.22);
-    --red:          #c4382f;
+    --red:          #c2311f;
     --red-dim:      rgba(196,56,47,0.10);
-    --red-text:     #bb352c;   /* darkened 2026-07-20: #c4382f (= light --red) computed
+    --red-text:     #b02c1c;   /* darkened 2026-07-20: #c4382f (= light --red) computed
                                   4.44:1 on --surface-3, so the old "light --red already
                                   clears AA on light surfaces" claim was true only of the
                                   brighter surfaces. This step reads 4.80:1 there. */
-    --heat:         #9c5a14;
-    --heat-fill:    #b85400;   /* NEVER FOR TEXT (family rule at the dark --heat-fill).
+    --heat:         #9a4f0c;
+    --heat-fill:    #c25200;   /* NEVER FOR TEXT (family rule at the dark --heat-fill).
                                   Light --heat is dragged to #9c5a14 by the 4.5:1 text
                                   floor, which is a dark orange-BROWN — brown is literally
                                   desaturated orange, so the correction here is CHROMA, not
@@ -325,15 +412,15 @@
                                   because --well-painted ducts are a real backdrop in that
                                   drawing; so the token carries no "only safe on white"
                                   caveat. */
-    --teal:         #377070;
+    --teal:         #1c6f6b;
     --teal-dim:     rgba(55,112,112,0.10);
     --teal-glow:    rgba(55,112,112,0.22);
-    --teal-ink:     #346b6b;
-    --amber:        #83641f;
+    --teal-ink:     #1a6662;
+    --amber:        #7d5c10;
     --amber-dim:    rgba(131,100,31,0.10);
     --amber-glow:   rgba(131,100,31,0.22);
-    --amber-ink:    #7b5e1d;
-    --amber-fill:   #af7b00;   /* NEVER FOR TEXT (family rule at the dark --heat-fill).
+    --amber-ink:    #75560e;
+    --amber-fill:   #a87400;   /* NEVER FOR TEXT (family rule at the dark --heat-fill).
                                   Light --amber is dragged to #83641f by the 4.5:1 text
                                   floor, which is an OLIVE — yellow only exists bright, so
                                   the correction here is LIGHTNESS: L* 44.3 -> 55.4 (chroma
@@ -355,13 +442,83 @@
                                   (the 2026-07-20 --text-dim retune shipped at 4.60:1
                                   against 4.50 on the same surface). Do not brighten
                                   further without re-measuring #e8ece4. */
-    --plum:         #8a5e7e;
+    --plum:         #87488a;
     --plum-dim:     rgba(138,94,126,0.10);
     --plum-glow:    rgba(138,94,126,0.22);
-    --plum-ink:     #7f5774;
+    --plum-ink:     #7c417f;
     --grid-line-c:  var(--border);
     --grid-line-w:  1.5px;
     --grid-wash:    transparent;
+
+    /* FRAME (v4): the frame's own tokens, light values (see the dark block). */
+    --chrome:           #e5dec9;
+    --chrome-2:         #dcd4bd;
+    --chrome-hi:        #faf6ea;
+    --chrome-lo:        #9c927a;
+    --chrome-text:      #2b271e;
+    --chrome-dim:       #5a5343;
+    --field:            #fffdf8;
+    --field-ro:         #f3eddb;
+    --field-edge:       #857b63;
+    --olive:            #4b5524;
+    --olive-2:          #3f481c;
+    --olive-text:       #f6f4e2;
+    --olive-dim:        #e2e4c4;
+    --sel-bg:           #2459ae;
+    --sel-text:         #ffffff;
+    --sel-edge:         #b9e889;
+    --block-head:       #d2e0f2;
+    --block-head-text:  #1d2f4a;
+    --block-foot:       #f6ecb2;
+    --block-foot-text:  #4a3f0c;
+    --link:             #1546a6;
+    --link-visited:     #6b3690;
+    --tree-bg:          #fffdf8;
+    --hover-bg:         #f0e9d6;
+    --ico-2:            #6b6453;
+    --guide:            #8d846e;
+    --focus:            #b35900;
+    --on-accent:        #ffffff;
+    --grid-dot:         #cdc4ab;
+    --wire:             #1c6f6b;
+
+    /* EQUIPMENT FACE (light): a warm putty enclosure, grey keys, every lamp
+       in a dark socket. Provisional shades; each is used only through its
+       token, so a retune is this line plus its twin in the print block. The
+       inks are dark enough to read on the face, a key, and a dial: see the
+       --dev-* group in :root for what each one paints. */
+    --dev-face:     #d8d1bb;
+    --dev-bezel:    #857e68;
+    --dev-edge:     #a8a18a;
+    --dev-hi:       rgba(255,255,255,0.5);
+    --dev-sheen:    rgba(255,255,255,0.32);
+    --dev-drop:     rgba(70,58,24,0.35);
+    --dev-title:    #38342a;
+    --dev-badge:    #5a5443;
+    --dev-label:    #4a4536;
+    --dev-caption:  #4a4536;
+    --dev-ink:      #1d1c17;
+    --dev-pct:      #2c3610;
+    --dev-ok-ink:   #255c0b;
+    --dev-alarm-ink: #8f1d12;
+    --dev-tick-minor: #6f6a55;
+    --dev-dial-low: #174f8c;
+    --dev-dial-high: #8a4209;
+    --dev-key-top:  #b4b1a6;
+    --dev-key-bottom: #9a978b;
+    --dev-key-edge: #615f56;
+    --dev-key-ink:  #1d1c17;
+    --dev-key-ink-hover: #1d1c17;
+    --dev-key-sub:  #1d1c17;
+    --dev-key-pressed: #8d8a7f;
+    --dev-key-press-shade: rgba(0,0,0,0.35);
+    --dev-key-stop: #6e1309;
+    --dev-key-stop-hover: #6e1309;
+    --dev-go-ink:   #ffffff;
+    --dev-led-off:  #55544c;
+    --dev-led-off-shade: transparent;
+    --dev-socket:   #181713;
+    --dev-glow:     6px 1px;
 }
 
 /* Print always uses the LIGHT token set, regardless of the on-screen
@@ -375,45 +532,45 @@
 @media print {
     :root, :root[data-theme="dark"] {
         color-scheme: light;
-        --bg:           #eef1ec;
-        --bg-2:         #e8ece4;
-        --surface:      #ffffff;
-        --surface-2:    #f2f6f1;
-        --surface-3:    #e8ece4;
-        --well:         #e8ece4;
-        --border:       #ccd7c8;
-        --border-faint: #e3e8df;
+        --bg:           #ebe5d4;
+        --bg-2:         #e3dcc9;
+        --surface:      #fffdf8;
+        --surface-2:    #ece6d5;
+        --surface-3:    #f6f1e2;
+        --well:         #f6f1e2;
+        --border:       #b5ab92;
+        --border-faint: #d9d1bc;
         --bevel-hi:     rgba(255,255,255,0.8);
         --bevel-lo:     rgba(0,0,0,0.05);
-        --accent:       #3a7a14;
-        --accent-bright:#428a16;
-        --accent-ink:   #356e12;
+        --accent:       #2f7410;
+        --accent-bright:#35800f;
+        --accent-ink:   #2a660c;
         --accent-dim:   rgba(58,122,20,0.10);
         --accent-glow:  rgba(58,122,20,0.22);
         --accent-soft:  rgba(58,122,20,0.06);
-        --text:         #38423a;
-        --text-bright:  #1d251f;
-        --text-dim:     #636b63;   /* kept in sync with the light block above */
-        --blue:         #11679f;
-        --blue-bright:  #146ea9;   /* kept in sync with the light block above */
-        --blue-ink:     #0f5c8f;
+        --text:         #37332a;
+        --text-bright:  #1b1811;
+        --text-dim:     #5e5747;   /* kept in sync with the light block above */
+        --blue:         #1a5fa8;
+        --blue-bright:  #1a5fa8;   /* kept in sync with the light block above */
+        --blue-ink:     #174f8c;
         --blue-cool:    #4d7286;
         --blue-dim:     rgba(17,103,159,0.10);
         --blue-glow:    rgba(17,103,159,0.22);
-        --red:          #c4382f;
+        --red:          #c2311f;
         --red-dim:      rgba(196,56,47,0.10);
-        --red-text:     #bb352c;
-        --heat:         #9c5a14;
-        --heat-fill:    #b85400;   /* kept in sync with the light block above */
-        --teal:         #377070;
+        --red-text:     #b02c1c;
+        --heat:         #9a4f0c;
+        --heat-fill:    #c25200;   /* kept in sync with the light block above */
+        --teal:         #1c6f6b;
         --teal-dim:     rgba(55,112,112,0.10);
         --teal-glow:    rgba(55,112,112,0.22);
-        --teal-ink:     #346b6b;
-        --amber:        #83641f;
+        --teal-ink:     #1a6662;
+        --amber:        #7d5c10;
         --amber-dim:    rgba(131,100,31,0.10);
         --amber-glow:   rgba(131,100,31,0.22);
-        --amber-ink:    #7b5e1d;
-        --amber-fill:   #af7b00;   /* kept in sync with the light block above — and for the
+        --amber-ink:    #75560e;
+        --amber-fill:   #a87400;   /* kept in sync with the light block above — and for the
                                       -fill family that sync is load-bearing rather than
                                       tidy: :root still applies under @media print, so a
                                       -fill token missing HERE resolves to the DARK value on
@@ -421,13 +578,81 @@
                                       non-text floor — dampers would print washed out.
                                       tests/fill-token-misuse.spec.js pins this block
                                       against the light one. */
-        --plum:         #8a5e7e;
+        --plum:         #87488a;
         --plum-dim:     rgba(138,94,126,0.10);
         --plum-glow:    rgba(138,94,126,0.22);
-        --plum-ink:     #7f5774;
+        --plum-ink:     #7c417f;
         --grid-line-c:  var(--border);
         --grid-line-w:  1.5px;
         --grid-wash:    transparent;
+
+        /* FRAME (v4): kept in sync with the light block above. */
+        --chrome:           #e5dec9;
+        --chrome-2:         #dcd4bd;
+        --chrome-hi:        #faf6ea;
+        --chrome-lo:        #9c927a;
+        --chrome-text:      #2b271e;
+        --chrome-dim:       #5a5343;
+        --field:            #fffdf8;
+        --field-ro:         #f3eddb;
+        --field-edge:       #857b63;
+        --olive:            #4b5524;
+        --olive-2:          #3f481c;
+        --olive-text:       #f6f4e2;
+        --olive-dim:        #e2e4c4;
+        --sel-bg:           #2459ae;
+        --sel-text:         #ffffff;
+        --sel-edge:         #b9e889;
+        --block-head:       #d2e0f2;
+        --block-head-text:  #1d2f4a;
+        --block-foot:       #f6ecb2;
+        --block-foot-text:  #4a3f0c;
+        --link:             #1546a6;
+        --link-visited:     #6b3690;
+        --tree-bg:          #fffdf8;
+        --hover-bg:         #f0e9d6;
+        --ico-2:            #6b6453;
+        --guide:            #8d846e;
+        --focus:            #b35900;
+        --on-accent:        #ffffff;
+        --grid-dot:         #cdc4ab;
+        --wire:             #1c6f6b;
+
+        /* EQUIPMENT FACE: kept in sync with the light block above, so paper
+           gets the light face (a black box wastes toner and its pale ink is
+           lost when the browser drops background fills). */
+        --dev-face:     #d8d1bb;
+        --dev-bezel:    #857e68;
+        --dev-edge:     #a8a18a;
+        --dev-hi:       rgba(255,255,255,0.5);
+        --dev-sheen:    rgba(255,255,255,0.32);
+        --dev-drop:     rgba(70,58,24,0.35);
+        --dev-title:    #38342a;
+        --dev-badge:    #5a5443;
+        --dev-label:    #4a4536;
+        --dev-caption:  #4a4536;
+        --dev-ink:      #1d1c17;
+        --dev-pct:      #2c3610;
+        --dev-ok-ink:   #255c0b;
+        --dev-alarm-ink: #8f1d12;
+        --dev-tick-minor: #6f6a55;
+        --dev-dial-low: #174f8c;
+        --dev-dial-high: #8a4209;
+        --dev-key-top:  #b4b1a6;
+        --dev-key-bottom: #9a978b;
+        --dev-key-edge: #615f56;
+        --dev-key-ink:  #1d1c17;
+        --dev-key-ink-hover: #1d1c17;
+        --dev-key-sub:  #1d1c17;
+        --dev-key-pressed: #8d8a7f;
+        --dev-key-press-shade: rgba(0,0,0,0.35);
+        --dev-key-stop: #6e1309;
+        --dev-key-stop-hover: #6e1309;
+        --dev-go-ink:   #ffffff;
+        --dev-led-off:  #55544c;
+        --dev-led-off-shade: transparent;
+        --dev-socket:   #181713;
+        --dev-glow:     6px 1px;
     }
 }
 
@@ -436,14 +661,7 @@ html { scroll-behavior: smooth; }
 
 body {
     background-color: var(--bg);
-    /* Blueprint graticule behind everything — the grid only reads in the
-       gutters around/below content, since nav / hero / cards / footer all
-       paint opaque surfaces over it. Token-driven per theme (the --grid-*
-       tokens in :root): DARK = a faint 1px grid in --border-faint under a
-       subtle cool radial wash; LIGHT = the stronger 1.5px --border grid,
-       no wash (the drafting-paper weight tuned on earlier feedback — 1px /
-       --border-faint was too quiet, 3-4px crossed into graph-paper
-       foreground). Hidden on print via the @media print block below. */
+    /* assets/frame/frame.css replaces this grid with dots on body.wk. */
     background-image:
         radial-gradient(130% 80% at 50% -20%, var(--grid-wash), transparent 60%),
         linear-gradient(to right,  var(--grid-line-c) var(--grid-line-w), transparent var(--grid-line-w)),
@@ -454,16 +672,10 @@ body {
     font-size: 18px;
     line-height: 1.6;
     min-height: 100vh;
-    /* sticky footer: stack nav / (hero?) / main / footer in a flex column
-       and let main grow, so the footer hugs the viewport bottom on short pages
-       instead of leaving a big gap underneath. */
+    /* Let main grow to push the footer down on short pages. */
     display: flex;
     flex-direction: column;
-    /* Stacking context for the gutter schematic SVGs (.schematic-bg),
-       which sit at z-index:-1 — above body's bg-image grid but below
-       every content surface (nav, hero, main, footer). Without
-       isolation:isolate the SVGs would fall behind body's background
-       and disappear entirely. */
+    /* Keep the body's stacking context isolated. */
     position: relative;
     isolation: isolate;
 }
@@ -478,105 +690,15 @@ main { flex: 1; }
     body { background-image: none; }
 }
 
-/* ──────────────────────────────────────────────────────────────────
- * SCHEMATIC BACKGROUND — gutter as-builts
- *
- * Two narrow vertical strips, one in each side gutter, holding
- * inline-SVG schematic motifs (piping, control wiring, function
- * blocks). Each motif draws itself in via stroke-dashoffset as it
- * scrolls into view — see /scripts/schematic-bg.js for the
- * IntersectionObserver that toggles .is-drawn.
- *
- * The strips paint at z-index:-1 inside body's stacking context, so
- * they sit above body's grid background but below every content
- * surface (nav, hero, tool-cards, footer). Width tracks the gutter
- * via clamp() so the strips stay narrow on narrow viewports and
- * never push into the 1120px content column. Below 1240px the
- * gutter gets too cramped to read — strips drop out entirely there.
- *
- * Hidden in print (matches the grid). Reduced-motion: the global
- * block at the bottom of this file collapses transition-duration
- * to 0.01ms, and schematic-bg.js draws every motif synchronously
- * on load instead of observing — so reduced-motion users see the
- * end state with no reveal. */
+/* No page renders .schematic-bg. */
 .schematic-bg {
     position: absolute;
     top: 0;
     bottom: 0;
     z-index: -1;
     pointer-events: none;
-    /* Fill (almost) all of the gutter on wide displays so motifs scale
-       up via the SVG's width:100% and read across the strip, not just
-       the outer half. Capped at 340px so ultra-wide displays don't
-       balloon them into competing with content. */
     width: min(340px, calc((100vw - 1180px) / 2));
     overflow: hidden;
-}
-.schematic-bg--left  { left: 8px; }
-.schematic-bg--right { right: 8px; }
-
-.sbg-motif {
-    position: absolute;
-    left: 0;
-    top: var(--sbg-y, 0);
-    width: 100%;
-    height: auto;
-    opacity: 0;
-    transition: opacity 700ms ease;
-}
-/* `fill: none` on stroked paths is set as an inline presentation
-   attribute in the partial — left over from when motifs used <use>
-   shadow trees; kept inline because it costs nothing.
-
-   Draw-in via a generous fixed dasharray. The largest motif path
-   here is ~200 user units (the BACnet chip's perimeter); 600 puts
-   us comfortably above that with margin to spare, so dashoffset:600
-   parks every path fully invisible and the transition to 0 sweeps
-   the whole path on for every motif. Three earlier approaches all
-   failed:
-
-     - `getTotalLength()`-derived `--sbg-len` CSS variable — hit
-       Chromium quirks on Bezier paths and circles; they refused to
-       draw fully even with offset=0.
-     - `pathLength="1"` normalization on every stroke — same Chromium
-       quirk on Bezier paths and circles.
-     - `pathLength="1"` normalization opt-in only on safe straight
-       elements (lines and L-only paths), with the bulk-fallback
-       still fixed-600 — this DID render those elements correctly
-       in the path-length sense, but Chromium does not honor
-       pathLength="1" for `stroke-dasharray` computation: a value of
-       `1` is treated as 1 actual pixel, not as 1 unit of the
-       normalized path. Result: a 104px line ends up with 52
-       alternating 1px dashes/gaps and renders as a near-invisible
-       speckle. Verified with `getTotalLength()` returning the
-       geometric length (104) while `stroke-dasharray` resolves to
-       `1px` (commit b8dae2b shipped this and was reverted in the
-       next commit).
-
-   A fixed dasharray well above any path length sidesteps all three
-   bugs. Trade-off accepted: drawing is no longer proportional to
-   path length — short signal wires finish in ~10% of the transition
-   and then sit still while long pipe runs continue drawing. The
-   ease-out timing softens the disparity, and correctness beats
-   uniformity here. See codebase-issues#69 for the full history and
-   the revisit trigger. */
-.sbg-motif [data-sbg-stroke] {
-    stroke-width: 1.4;
-    vector-effect: non-scaling-stroke;
-    stroke-dasharray: 600;
-    stroke-dashoffset: 600;
-}
-.sbg-motif.is-drawn { opacity: 1; }
-.sbg-motif.is-drawn [data-sbg-stroke] {
-    stroke-dashoffset: 0;
-    transition: stroke-dashoffset 3000ms ease-out;
-}
-
-.sbg-label {
-    font-family: var(--mono);
-    font-size: 9px;
-    fill: var(--text-dim);
-    letter-spacing: 0.04em;
 }
 
 @media (max-width: 1240px) {
@@ -607,276 +729,26 @@ main { flex: 1; }
 }
 .skip-link:focus { top: 0; outline: 2px solid var(--accent-glow); outline-offset: 2px; }
 
-/* ── SITE NAV (every page carries the same nav markup) ── */
-.site-nav {
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    background: var(--surface);
-    border-bottom: 1px solid var(--border);
-    padding: 0.9rem 2rem;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.4rem 1.75rem;
-}
-/* A deep link's target stops below the sticky bar. A margin on the
-   target, not a padding on html: Chromium narrows every scroll into
-   view, focus included, by the root's padding and tests a stuck
-   sticky box where it is stuck, so a root padding scrolls the page
-   whenever a control in the bar takes focus on a scrolled page.
-   nav-menu.js keeps --nav-h at the bar's height. The browser picks a
+/* A deep link's target stops below the frame's fixed strips. A margin
+   on the target, not a padding on html: Chromium narrows every scroll
+   into view, focus included, by the root's padding, so a root padding
+   scrolls the page whenever a control in the strips takes focus on a
+   scrolled page.
+   --nav-h is what a target must clear: assets/frame/frame.css sets it
+   to the two top strips plus the view strip, and to the phone's bar
+   plus its live line below 620px. The browser picks a
    deep link's landing spot while fadeUp still holds the card
    --fade-rise low, so the margin adds that rise. */
 :target { scroll-margin-top: calc(var(--nav-h) + var(--fade-rise) + 0.5rem); }
-/* The top nav is for working the site, not for paper, and it is
-   sticky: printed, it landed over the content wherever the page had
-   been scrolled to (codebase-issues #352, #362). After the base .site-nav rule,
-   so it wins the cascade at equal specificity. */
-@media print {
-    .site-nav { display: none; }
-}
-.site-nav-brand {
-    font-family: var(--mono);
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--text);
-    letter-spacing: 0.01em;
-    text-decoration: none;
-}
-.site-nav-brand span {
-    color: var(--accent);
-    animation: breathe 4s ease-in-out infinite;
-}
-.site-nav-brand:hover { color: var(--text-bright); }
-.site-nav-links { display: flex; flex-wrap: wrap; gap: 1.75rem; }
-.site-nav-links a {
-    font-family: var(--sans);
-    font-size: 0.95rem;
-    color: var(--text-dim);
-    text-decoration: none;
-    padding-bottom: 0.15rem;
-    border-bottom: 2px solid transparent;
-    transition: color 0.18s, border-color 0.18s;
-}
-.site-nav-links a:hover { color: var(--text); border-bottom-color: var(--accent); }
-.site-nav-links a.active { color: var(--text-bright); border-bottom-color: var(--accent); }
-/* "Start here" newcomer affordance (G-006). A distinct accent-colored entry
-   point placed early in the bar so a left-to-right newcomer scan finds the
-   on-ramp before the jargon-heavy Tools/Simulators — WITHOUT reordering the
-   sections (the experienced-first order is a deliberate v3 decision). Styled
-   with color (accent = brand/action) + weight, not a box, so it reads as
-   distinct yet inherits the desktop-row and mobile-sheet link layout cleanly.
-   Specificity (0,2,1) out-ranks the base .site-nav-links a (0,1,1). */
-.site-nav-links a.nav-start-here { color: var(--accent); font-weight: 600; }
-.site-nav-links a.nav-start-here:hover { color: var(--accent); border-bottom-color: var(--accent); }
-
-/* ── NAV SECTION DROPDOWNS ───────────────────────────────────────────
-   Tools / Simulators / Education each pair their top-level link with a
-   disclosure toggle that opens a panel of direct links (nav-menu.js).
-   The panel links are <a> inside .site-nav-links, so they'd inherit the
-   nav-link rules above — the .nav-menu-scoped selectors below outrank
-   them on specificity. */
-.nav-item--has-menu {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-}
-.nav-menu-toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    /* Roomier hit area than the old fiddly 0.15rem caret, but the negative
-       margin cancels the added box in layout so the link bar keeps its
-       compact width (otherwise it wraps below the brand at ~1280px). */
-    padding: 0.45rem 0.5rem;
-    margin: -0.3rem -0.35rem;
-    background: transparent;
-    border: none;
-    color: var(--text-dim);
-    cursor: pointer;
-    transition: color 0.18s;
-}
-.nav-menu-toggle:hover { color: var(--text); }
-.nav-caret { width: 11px; height: 7px; transition: transform 0.18s; }
-.nav-menu-toggle[aria-expanded="true"] .nav-caret { transform: rotate(180deg); }
-.nav-menu {
-    position: absolute;
-    top: calc(100% + 0.5rem);
-    left: 0;
-    z-index: 120;
-    min-width: 210px;
-    display: flex;
-    flex-direction: column;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
-    /* The Tools dropdown crossed a short viewport's height at 18 entries
-       (2026-06): cap and scroll internally so the last items stay
-       reachable. The mobile sheet overrides this — it already scrolls. */
-    max-height: calc(100dvh - 7rem);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-}
-.nav-menu[hidden] { display: none; }
-.nav-menu .nav-menu-item {
-    font-family: var(--sans);
-    font-size: 0.9rem;
-    color: var(--text-dim);
-    text-decoration: none;
-    /* Taller rows — easier pointer targets than the old 0.5rem/0.85rem. */
-    padding: 0.6rem 1rem;
-    border-bottom: 1px solid var(--border-faint);
-    white-space: nowrap;
-    transition: color 0.18s, background 0.18s;
-}
-.nav-menu .nav-menu-item:last-child { border-bottom: none; }
-.nav-menu .nav-menu-item:hover { color: var(--text-bright); background: var(--accent-dim); }
-/* G-011: a one-line "what's in here" blurb at the top of each dropdown so a
-   newcomer can tell from the nav that Simulators/Practice are approachable,
-   not advanced — before clicking through to the landing intro. */
-.nav-menu-blurb {
-    margin: 0;
-    padding: 0.55rem 1rem;
-    font-family: var(--mono);
-    /* 0.72rem, not the 0.78rem running-prose floor (#290): this blurb sits
-       inside a fixed-measure dropdown panel, and the floor's extra step
-       re-flows the capped 240px text box. Promoted to --text with the rest
-       of the pass — a sentence is never both small and dim. */
-    font-size: 0.72rem;
-    line-height: 1.45;
-    letter-spacing: 0.02em;
-    color: var(--text);
-    white-space: normal;
-    /* Cap the text measure so the blurb wraps to a readable column and
-       doesn't drive the panel width. The separating rule lives on the
-       next element (below), not this box, so it spans the whole panel
-       even when an expanded category widens it past 240px (#140). */
-    max-width: 240px;
-}
-/* Rule under the blurb: carried by the following element (the first
-   category group, or the first link in a flat section) so it reaches the
-   panel's right edge when an expanded level-2 category — or the mobile
-   sheet — widens the panel past the blurb's capped text box. Moving it
-   off the blurb is what fixes the short rule (codebase-issues #140). */
-.nav-menu-blurb + * { border-top: 1px solid var(--border-faint); }
-/* Topic-cluster hub link pinned near the top of the Tools + Education
-   dropdowns (rendered by nav-dropdown.njk). Accent-tinted so it reads as
-   the marquee entry, above the category rows. */
-.nav-menu-featured {
-    display: block;
-    padding: 0.6rem 1rem;
-    border-bottom: 1px solid var(--border);
-    font-family: var(--mono);
-    font-size: 0.78rem;
-    letter-spacing: 0.03em;
-    color: var(--accent);
-    text-decoration: none;
-    background: var(--accent-dim);
-    transition: color 0.18s, background 0.18s;
-}
-.nav-menu-featured:hover { color: var(--text-bright); background: var(--accent-glow); }
-
-/* ── NAV CATEGORY GROUPS (level-2 disclosure) ────────────────────────
-   Inside a categorized section's .nav-menu (Tools / Education /
-   Practice), pages sit under .nav-group-toggle category rows that expand
-   their .nav-submenu (scripts/nav-menu.js). The toggle reads as a quiet
-   category header (mono eyebrow, caret right); submenu links indent on a
-   faintly inset fill so the nesting is legible. Simulators has no groups
-   and is unaffected. */
-.nav-menu-group { border-bottom: 1px solid var(--border-faint); }
-.nav-menu-group:last-child { border-bottom: none; }
-.nav-group-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    width: 100%;
-    font-family: var(--mono);
-    font-size: 0.72rem;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    color: var(--text-dim);
-    padding: 0.6rem 1rem;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-    transition: color 0.18s, background 0.18s;
-}
-.nav-group-toggle:hover { color: var(--text); background: var(--accent-dim); }
-.nav-group-toggle[aria-expanded="true"] { color: var(--text-bright); }
-.nav-group-toggle .nav-caret { flex: none; transition: transform 0.18s; }
-.nav-group-toggle[aria-expanded="true"] .nav-caret { transform: rotate(180deg); }
-.nav-submenu { display: flex; flex-direction: column; }
-.nav-submenu[hidden] { display: none; }
-.nav-submenu .nav-menu-item {
-    padding-left: 1.75rem;
-    border-bottom: none;
-    background: var(--surface-2);
-}
-@media (prefers-reduced-motion: reduce) {
-    .nav-caret { transition: none; }
-}
-
-/* ── MOBILE HAMBURGER ────────────────────────────────────────────────
-   Desktop never shows it (display:none); at the narrow-nav breakpoint it
-   becomes the top-bar control that collapses .site-nav-links. The two
-   icons swap on aria-expanded. See nav-menu.js. */
-.nav-hamburger {
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 0.35rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--text);
-    cursor: pointer;
-    transition: color 0.18s, border-color 0.18s;
-}
-.nav-hamburger:hover { color: var(--accent); border-color: var(--accent); }
-.nav-burger-icon,
-.nav-close-icon { width: 18px; height: 18px; }
-.nav-close-icon { display: none; }
-.nav-hamburger[aria-expanded="true"] .nav-burger-icon { display: none; }
-.nav-hamburger[aria-expanded="true"] .nav-close-icon { display: inline; }
-/* Compact icon-only search for the mobile top bar; the full labelled
-   search stays in the desktop link bar. Compound selector so it beats the
-   base .nav-search-btn { display: inline-flex } regardless of source order.
-   Desktop hides this one; the mobile breakpoint flips it on. */
-.nav-search-btn.nav-search-btn--mobile { display: none; gap: 0; padding: 0.35rem; }
 
 /* ── UNITS + THEME TOGGLES ───────────────────────────────────────────
-   Two sibling pills inside .site-nav-links (rightmost children) — same
-   shape, so they share these rules. Each active button gets the
-   accent-dim tint via an attribute on <html>: [data-units] for the
-   units pill, [data-theme] for the theme pill. A tiny inline head
-   script sets BOTH attributes before first paint to avoid flashing the
-   wrong button. Runtime drivers: /scripts/units.js (per-page) and
-   /scripts/theme.js (site-wide). The button .active class is a backstop;
-   the attribute selectors are the canonical drivers. */
+   The tool strip and phone sheet share these controls. The active
+   buttons follow data-units and data-theme on <html>. */
 .units-toggle,
 .theme-toggle {
     display: inline-flex;
     align-items: center;
     gap: 0.55rem;
-}
-.units-label,
-.theme-label {
-    font-family: var(--mono);
-    font-size: 0.7rem;
-    color: var(--text-dim);
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-}
-.units-toggle-pill,
-.theme-toggle-pill {
-    display: inline-flex;
-    border: 1px solid var(--border);
-    border-radius: 0;
-    overflow: hidden;
-    background: var(--surface);
 }
 .units-btn,
 .theme-btn {
@@ -904,9 +776,7 @@ html[data-theme="light"]  .theme-btn[data-theme-set="light"] {
 }
 
 /* ── SITE SEARCH (command palette) ───────────────────────────────────
-   The nav trigger mirrors the units/theme pill vocabulary. The palette is
-   the site's only floating overlay (z-index above the sticky nav, which is
-   100); it lives at end-of-body so it escapes the nav stacking context.
+   The palette sits outside the frame's top strips.
    Opened by / or Ctrl/⌘-K or .nav-search-btn — see scripts/search.js. */
 .nav-search-btn {
     display: inline-flex;
@@ -924,16 +794,6 @@ html[data-theme="light"]  .theme-btn[data-theme-set="light"] {
     transition: color 0.18s, border-color 0.18s;
 }
 .nav-search-btn:hover { color: var(--text); border-color: var(--accent); }
-.nav-search-icon { width: 13px; height: 13px; flex: none; }
-.nav-search-kbd {
-    font-family: var(--mono);
-    font-size: 0.66rem;
-    line-height: 1;
-    padding: 0.12rem 0.3rem;
-    color: var(--text-dim);
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-}
 
 .palette {
     position: fixed;
@@ -1125,8 +985,8 @@ body.palette-open { overflow: hidden; }
 }
 
 /* The .ok-pill: a small accent pill with a leading dot. Used in the
-   title bar, status line, footer, and anywhere a "live / running"
-   marker is wanted. */
+   title bar, status line, and anywhere a "live / running" marker is
+   wanted. */
 .ok-pill {
     display: inline-flex;
     align-items: center;
@@ -1151,10 +1011,7 @@ body.palette-open { overflow: hidden; }
 }
 
 /* ── MAIN ── */
-/* The home page puts a .hero between the nav and main, so main doesn't need
-   its own top padding there — .hero already provides air. Sub-pages have no
-   hero, so main supplies the breathing room itself. The adjacent-sibling
-   selector below zeroes out the top padding when a hero comes first. */
+/* On the home page the hero supplies the space above main. */
 main {
     position: relative;
     z-index: 1;
@@ -1697,11 +1554,12 @@ button[data-gloss].gloss-open {
 
 /* Form labels are DELIBERATELY the quiet ink: quiet caption + loud value is
    the scan hierarchy this system wants, not an oversight, and it is not a
-   WCAG failure — --text-dim on --surface measures 5.67:1 dark / 5.51:1
-   light against a 4.5:1 small-text AA floor (the light figure moved with
-   the 2026-07-20 --text-dim retune; recompute it here whenever that token
-   moves, since .fbe-block-tag's note cites this pair). Standing answer to
-   codebase-issues #168 (owner, 2026-07-20: working as designed). Do NOT
+   WCAG failure: --text-dim on --surface computes 7.78:1 dark / 7.05:1
+   light (v4 token values) against a 4.5:1 small-text AA floor (the light
+   figure moved with the 2026-07-20 --text-dim retune; recompute it here
+   whenever that token moves, since .fbe-block-tag's note cites this
+   pair). Standing answer to codebase-issues #168 (owner, 2026-07-20:
+   working as designed). Do NOT
    "fix" this site-wide; it would flatten the hierarchy on all ~47
    label-bearing pages to solve a non-problem. The escape hatch is
    page-local instead: a page
@@ -1745,8 +1603,9 @@ select option { background: var(--surface); }
    and left to the UA default Chromium painted every .ps-input hint at
    4.04:1 on --bg across ~40 tool pages (a seeded example value like
    "e.g. 260" or "1200" is often the only clue to the expected format).
-   --text-dim reads 6.52:1 dark / 4.83:1 light on the --bg field face
-   both these blocks use, and keeps the hint visibly quieter than the
+   --text-dim computes 8.93:1 dark / 5.70:1 light on the --bg field face
+   both these blocks use (9.32:1 / 7.05:1 on --field, the face frame.css
+   gives a .ps-input), and keeps the hint visibly quieter than the
    --text-bright value the visitor types over it. Element-level so a
    component that wants a different hint colour still out-specifies it
    (.palette-input below already does). */
@@ -1937,7 +1796,7 @@ footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    width: 100%;   /* full-bleed status bar — matches .site-nav */
+    width: 100%;
     gap: 1rem;
 }
 .footer-left,
@@ -1973,19 +1832,10 @@ footer {
     from { opacity: 0; transform: translateY(var(--fade-rise)); }
     to   { opacity: 1; transform: translateY(0); }
 }
-/* v2.0.0 — `heartbeat` powers the footer dot and the About-card status
-   row's live indicator. 2-second cycle, eased — a quiet "this system is
-   running" cue. `breathe` is the slower 4-second version used on the
-   .site-nav-brand span (.dev) — peripheral, never the focal point.
-   Both are squashed by the global prefers-reduced-motion block at the
-   bottom of this file. */
+/* The footer dot and the About card's live indicator share heartbeat. */
 @keyframes heartbeat {
     0%, 100% { opacity: 1; }
     50%      { opacity: 0.35; }
-}
-@keyframes breathe {
-    0%, 100% { opacity: 1; }
-    50%      { opacity: 0.55; }
 }
 
 /* ── RESPONSIVE ──
@@ -1999,7 +1849,6 @@ footer {
     .form-row        { grid-template-columns: 1fr; }
     .bit-grid        { grid-template-columns: repeat(8, 1fr); }
     .bit-readouts    { grid-template-columns: 1fr 1fr; }
-    .site-nav        { padding: 0.7rem 1rem; }
     main             { padding-left: 1rem; padding-right: 1rem; }
     .hero            { margin-left: 1rem; margin-right: 1rem; width: auto; }
     .console-titlebar,
@@ -2010,88 +1859,8 @@ footer {
        Allow wrapping below the mobile breakpoint — the trailing
        .section-line still sits centered alongside the wrapped label. */
     .section-label   { white-space: normal; }
-    /* Collapse the whole link bar behind the hamburger so the header isn't
-       half the screen. Top bar = brand + search + hamburger; the links sheet
-       drops to its own full-width column below, only when .nav-open. */
-    .site-nav-brand { margin-right: auto; }   /* group search + burger at right */
-    .nav-hamburger { display: inline-flex; }
-    .nav-search-btn.nav-search-btn--mobile { display: inline-flex; }
-    /* The full search lives in the sheet on desktop; on mobile the top-bar
-       icon button covers it, so drop the in-sheet copy to avoid two. */
+    /* The phone bar has its own search button. */
     #nav-search-btn { display: none; }
-    .site-nav-links {
-        display: none;
-        order: 3;                 /* after the search btn + hamburger */
-        flex-basis: 100%;         /* its own row when shown */
-        flex-direction: column;
-        /* Override the desktop flex-wrap:wrap — with the capped height a
-           wrapping column breaks into a SECOND column off to the right,
-           which was the sideways-scroll. Keep it one scrolling column. */
-        flex-wrap: nowrap;
-        align-items: stretch;
-        gap: 0;                   /* rows carry their own separators + padding */
-        margin-top: 0.5rem;
-    }
-    /* Cap the open sheet to the space under the top bar and give it its own
-       smooth scroll. Without this the sticky .site-nav grows taller than the
-       viewport on long lists, so the page scrolls behind the pinned bar
-       instead of the menu — the jumpy, unresponsive scrolling. dvh tracks
-       the real mobile viewport (vh is the fallback); overscroll-behavior
-       stops the scroll from chaining to the page at the ends. */
-    .site-nav.nav-open .site-nav-links {
-        display: flex;
-        max-height: calc(100vh - 5rem);
-        max-height: calc(100dvh - 5rem);
-        /* overflow-x must be explicit: setting only overflow-y:auto makes
-           the browser compute overflow-x to auto too, which let the
-           nowrap menu names scroll the sheet sideways. */
-        overflow-x: hidden;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-    }
-    /* Belt-and-suspenders: with the sheet open, the page itself doesn't
-       scroll — only the sheet does. Mobile-scoped so a resize past the
-       breakpoint releases the lock. */
-    body.nav-sheet-open { overflow: hidden; }
-    /* Inside the open sheet each section + its sub-menu stacks full width. */
-    .nav-item--has-menu { flex-wrap: wrap; width: 100%; }
-    .nav-menu {
-        position: static;
-        z-index: auto;
-        min-width: 0;
-        width: 100%;
-        box-shadow: none;
-        margin-top: 0.3rem;
-        /* The sheet itself scrolls — an inner cap here would double-scroll. */
-        max-height: none;
-        overflow-y: visible;
-    }
-    /* Long tool names wrap in the full-width sheet instead of running off
-       the side (the desktop dropdown keeps them on one line). */
-    .nav-menu .nav-menu-item { white-space: normal; }
-    /* Sheet reads as a tidy list, not floating text. Every top-level row is
-       full-width with a hairline separator; dropdown rows push their caret
-       to the right edge and make the label a full-width tap target (tap
-       label → landing, tap caret → expand); open sub-menus indent under
-       their parent. The .site-nav.nav-open prefix out-ranks the touch-floor
-       block, so these hold whether or not the device reports hover:none. */
-    .site-nav.nav-open .site-nav-links > a,
-    .site-nav.nav-open .site-nav-links > .nav-item--has-menu {
-        border-bottom: 1px solid var(--border-faint);
-    }
-    .site-nav.nav-open .site-nav-links > a { padding: 0.6rem 0.25rem; }
-    .site-nav.nav-open .nav-item--has-menu { justify-content: space-between; }
-    .site-nav.nav-open .nav-item--has-menu > a { flex: 1 1 auto; padding: 0.6rem 0.25rem; }
-    .site-nav.nav-open .nav-item--has-menu > .nav-menu-toggle { margin: 0; padding: 0.6rem 0.6rem; }
-    .site-nav.nav-open .nav-menu { margin-top: 0; }
-    .site-nav.nav-open .nav-menu .nav-menu-item { padding-left: 1.25rem; }
-    /* Level-2 in the sheet: category rows are full-width with the caret at
-       the right edge (a tap target the width of the row); their pages
-       indent a second step so the hierarchy reads. */
-    .site-nav.nav-open .nav-group-toggle { padding: 0.6rem 0.25rem; }
-    .site-nav.nav-open .nav-submenu .nav-menu-item { padding-left: 2.25rem; }
-    .site-nav.nav-open .units-toggle,
-    .site-nav.nav-open .theme-toggle { padding: 0.5rem 0.25rem; }
 }
 /* ── COPY BUTTON ── */
 .copy-btn {
@@ -2195,7 +1964,7 @@ footer {
 .tool-card.is-fullscreen {
     position: fixed;
     inset: 0;
-    z-index: 300;                  /* above .site-nav (100) and .skip-link (200) */
+    z-index: 300;
     margin: 0;
     border: 0;
     border-radius: 0;
@@ -2209,13 +1978,7 @@ footer {
 .tool-card.is-fullscreen ~ .back-link { display: none; }
 
 body.has-fullscreen-tool { overflow: hidden; }
-/* In fullscreen the .tool-card overlay covers everything, but leave the
-   nav and footer in place in the DOM — they're hidden by the overlay,
-   not removed. The <main> element creates a stacking context of its own
-   (position: relative + z-index: 1) so a fixed-positioned card inside it
-   can't out-rank .site-nav (z-index: 100) on its own merits — its z-index
-   only applies *within* main's context. Lift main above the nav (and
-   footer, z-index: 1) while a tool is fullscreen. */
+/* The fullscreen card stacks inside main, so raise main above the frame. */
 body.has-fullscreen-tool main { z-index: 400; }
 
 /* ── SUBHEAD (within a tool body) ── */
@@ -2314,12 +2077,6 @@ input[type="range"]::-moz-range-thumb {
 .units-btn:focus-visible,
 .theme-btn:focus-visible,
 .nav-search-btn:focus-visible,
-.nav-start-here:focus-visible,
-.nav-hamburger:focus-visible,
-.nav-menu-toggle:focus-visible,
-.nav-group-toggle:focus-visible,
-.nav-menu-item:focus-visible,
-.nav-menu-featured:focus-visible,
 .cta-button:focus-visible,
 .hero-btn:focus-visible,
 .hero-qt:focus-visible,
@@ -2435,12 +2192,9 @@ input[type="range"]:focus-visible::-moz-range-thumb {
    Recorded here so the omission reads as a decision, not a miss; the
    reasoning lives in full in the GLOSS TOOLTIP block. */
 @media (hover: none) {
-    .site-nav-links a,
     .units-btn,
     .theme-btn,
     .nav-search-btn,
-    .nav-menu-toggle,
-    .nav-menu-item,
     .hero-qt,
     .tab-btn,
     .copy-btn,
@@ -2461,21 +2215,6 @@ input[type="range"]:focus-visible::-moz-range-thumb {
        Re-assert it here, or the refrigerant-loop sim's mode-filtered
        preset row leaks BOTH modes' scenario buttons on touch. */
     .copy-btn[hidden] { display: none; }
-    /* The burger gets min-height ONLY — sharing the display
-       declaration above overrode its base display:none at ALL widths
-       under hover:none, rendering a stray non-functional hamburger
-       beside the full link bar on touch tablets (audit-2026-06 #25).
-       The ≤620px media block is what reveals it. */
-    .nav-hamburger { min-height: 44px; }
-    /* Category toggles get min-height ONLY — they're already
-       display:flex with the label left + caret right (the shared center
-       declaration above would override that justify-content). */
-    .nav-group-toggle { min-height: 44px; }
-    /* flex-start (not the group's center above): on the desktop bar the
-       links are content-width so this is moot, but in the full-width mobile
-       sheet the stretched links would otherwise center. Left-align them to
-       match the dropdown rows. */
-    .site-nav-links a { padding-inline: 0.2rem; justify-content: flex-start; }
     .quiz-settings-select { min-height: 44px; }
     /* Form-control family (#164 / #172): min-height ONLY — replaced
        elements grow their box directly and vertically center their
@@ -2512,9 +2251,6 @@ input[type="range"]:focus-visible::-moz-range-thumb {
         padding-block: 20px;
         background-clip: content-box;
     }
-    /* Dropdown items are full-width rows, not compact chrome — keep them
-       left-aligned while still clearing the 44px floor above. */
-    .nav-menu .nav-menu-item { justify-content: flex-start; }
 }
 
 /* default top spacing matches the dominant calc/converter shape:
@@ -2857,7 +2593,7 @@ p.chip-row-preamble {
    (--section-accent) defaults to --accent and is overridden by the
    --tools / --education / --simulators / --home modifier so the
    hover border, name color, and status pill all track the section's
-   identity color (matches the gutter motif palette). The -ink twin
+   identity color. The -ink twin
    carries the pill's TEXT (see the .ok-pill note below); it defaults
    to --accent-ink, so the green sections need no override. See
    _includes/nav-card.njk for the macro that emits the chrome — pages
@@ -3311,8 +3047,9 @@ p.chip-row-preamble {
     margin-bottom: 1.4rem;
     /* The engine scrolls to this row itself when part of a later
        question is off screen (quiz-engine.js, showQuestionTop), so the
-       row stops below the sticky bar. --nav-h is the bar's measured
-       height. */
+       row stops below the frame's top strips. --nav-h is what a deep
+       link must clear, set in assets/frame/frame.css (quiz.css overrides
+       this margin on quiz pages). */
     scroll-margin-top: calc(var(--nav-h) + 0.5rem);
 }
 /* Element-qualified, like every quiz paragraph rule below (and the prose
@@ -3423,7 +3160,7 @@ p.quiz-progress-text {
    A snippet that fits has its text 1rem from the left border and 0.85rem
    from the top, exactly as when the <pre> carried the padding.
    --amber-fill is object paint, never ink (the -fill family rule): it
-   measures 8.10:1 on --surface-3 dark and 3.10:1 light, over WCAG
+   computes 8.71:1 on --surface-3 dark and 3.60:1 light, over WCAG
    1.4.11's 3:1. The slot has no display rule of its own, so the UA's
    [hidden] still hides it on a question without a snippet. */
 .quiz-snippet-slot {
@@ -3591,7 +3328,8 @@ p.quiz-numeric-hint {
     cursor: pointer;
     transition: color 0.18s, background 0.18s, border-color 0.18s;
     /* showReveal (quiz-engine.js) brings the key in under the verdict;
-       the same margins as the reveal's keep it clear of the sticky bar. */
+       this rule gives it the reveal's margins, and quiz.css replaces
+       both on quiz pages. */
     scroll-margin: calc(var(--nav-h) + 0.5rem) 0 0.5rem;
 }
 .quiz-action-primary {
@@ -3632,8 +3370,8 @@ p.quiz-numeric-hint {
     border-left: 2px solid transparent;
     /* The engine brings the verdict on screen itself after an answer
        (quiz-engine.js, showReveal). These margins are where that
-       scroll stops: below the sticky bar, and a little above the
-       window's bottom edge. */
+       scroll stops: below the frame's top strips, and a little above
+       the window's bottom edge; quiz.css replaces them on quiz pages. */
     scroll-margin: calc(var(--nav-h) + 0.5rem) 0 0.5rem;
     /* The panel exists in the DOM at all times so aria-live announces
        on content change, not on insertion. Empty state has no visible
@@ -4491,12 +4229,18 @@ p.ref-note.compact {
  * comment). Used ONLY where a page depicts real hardware: VFD/DMM sims,
  * sensor/device widgets, and the one readout in a software tool that
  * shows a physical field value. Warm, dimensional, lit — because it's a
- * device. These tokens (--dev-* / --lcd-*) and look stay CONSTANT across
- * light/dark; a device is a device in either theme.
+ * device. The FACE follows the theme: every colour on it (face, bezel,
+ * keys, inks, the unlit lamp and the lamp socket) is a --dev-* token with
+ * a dark value in :root and a light one in the light and print blocks, so
+ * dark shows a near-black instrument face and light shows a putty
+ * enclosure with grey keys. The LCD (--lcd-*) and the lit lamp colours
+ * (--led-*) are the same in both themes. A colour that is the same on both
+ * faces (the LCD bezel line, the green key's edge, a brass screw) stays a
+ * literal where it is used.
  *
- * Distilled from design-spike.html (the locked reference). No production
- * page consumes these yet — /styleguide.html is the living consumer, and
- * the VFD mock is the first page slated to adopt them (Phase 3). Keep the
+ * Distilled from design-spike.html (the locked reference). The simulators
+ * that draw hardware consume it, and /styleguide.html exercises the whole
+ * vocabulary in both themes. Keep the
  * register clearly distinct from the flat slate software .panel/.tool-card
  * chrome so the texture *means* "this is hardware."
  * ────────────────────────────────────────────────────────────────────── */
@@ -4515,9 +4259,16 @@ p.ref-note.compact {
    page's own rule out-specified this default and painted the lamp red
    the whole time; only the JS line LOOKED bare (codebase-issues #289,
    premise disproven 2026-08-11 and the class now named explicitly).
-   Treat a bare .led as unreachable, not as green. --off stays a literal
-   because it is an UNLIT lamp rather than a hue — it has no
-   software-register twin to drift against. */
+   Treat a bare .led as unreachable, not as green. --off is not a
+   --led-* hue but the face's own unlit lamp (--dev-led-off), so it
+   follows the face: a lit lamp looks the same on both faces, an unlit
+   one does not.
+
+   The SOCKET: the first shadow is a 2px ring in --dev-socket. It is
+   transparent on the dark face (no ring, as before) and near-black on
+   the light one, because the lamp hues were chosen against a dark face
+   and a lit lamp on a pale face has little contrast with it; against
+   the ring it reads by the ring-to-lamp contrast and its own glow. */
 .led {
     --c: var(--led-run);
     width: 8px;
@@ -4526,13 +4277,13 @@ p.ref-note.compact {
     flex: none;
     display: inline-block;
     background: var(--c);
-    box-shadow: 0 0 5px 0 var(--c);
+    box-shadow: 0 0 0 2px var(--dev-socket), 0 0 var(--dev-glow) var(--c);
 }
 .led--run   { --c: var(--led-run); }
 .led--alarm { --c: var(--led-alarm); animation: blink 1.2s steps(1) infinite; }
 .led--comm  { --c: var(--led-comm); }
 .led--warn  { --c: var(--led-warn); }
-.led--off   { --c: #2f3640; box-shadow: inset 0 0 2px rgba(0,0,0,0.7); }
+.led--off   { --c: var(--dev-led-off); box-shadow: 0 0 0 2px var(--dev-socket), inset 0 0 2px var(--dev-led-off-shade); }
 @keyframes blink { 50% { opacity: 0.25; box-shadow: none; } }
 
 /* Device shell — bezel + recessed face. The box-shadow is the physical
@@ -4544,13 +4295,13 @@ p.ref-note.compact {
     border: 1px solid var(--dev-edge);
     border-radius: var(--rail);
     padding: 4px;
-    box-shadow: 0 0 0 1px var(--dev-bezel), 0 2px 0 rgba(0,0,0,0.5);
+    box-shadow: 0 0 0 1px var(--dev-bezel), 0 2px 0 var(--dev-drop);
 }
 .device-inner {
     border: 1px solid var(--dev-bezel);
     border-radius: var(--rail);
     padding: 0.7rem;
-    background: linear-gradient(180deg, rgba(255,235,180,0.025), transparent 40%), var(--dev-face);
+    background: linear-gradient(180deg, var(--dev-sheen), transparent 40%), var(--dev-face);
 }
 .device-tb { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; }
 .device-tb .title {
@@ -4559,12 +4310,12 @@ p.ref-note.compact {
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.12em;
-    color: #b8b29a;            /* warm gray, legible on the dark device face */
+    color: var(--dev-title);
 }
 .device-tb .badge {
     font-family: var(--mono);
     font-size: 0.56rem;
-    color: #6f6a55;
+    color: var(--dev-badge);
     margin-left: auto;
     letter-spacing: 0.08em;
 }
@@ -4610,23 +4361,25 @@ p.ref-note.compact {
 }
 .lcd .v small { font-size: 0.66rem; color: rgba(27,36,16,0.85); margin-left: 0.12rem; }   /* 0.85 (was 0.6, a 2.91:1 AA fail) — see .lcd .k */
 
-/* Physical keypad — embossed keycaps. Warm key colours are equipment
-   constants (the key is plastic, not themed); .go is the run/enter key. */
+/* Physical keypad — embossed keycaps. The key colours are --dev-*
+   tokens, so the caps follow the face (near-black on the dark face, grey
+   on the light one); .go is the run/enter key, its cap the theme's green
+   and its legend --dev-go-ink, the ink that reads on that green. */
 .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 0.6rem; }
 .key {
     font-family: var(--mono);
     font-size: 0.64rem;
-    color: #cfc8ad;
+    color: var(--dev-key-ink);
     text-align: center;
     padding: 0.5rem 0;
     border-radius: var(--rail);
-    background: linear-gradient(180deg, #2a281e, #1b1913);
-    border: 1px solid #000;
+    background: linear-gradient(180deg, var(--dev-key-top), var(--dev-key-bottom));
+    border: 1px solid var(--dev-key-edge);
     box-shadow: inset 0 1px 0 var(--dev-hi);
     cursor: pointer;
 }
-.key:active { background: #17150f; box-shadow: inset 0 1px 3px #000; }
-.key.go { color: #0a1305; background: linear-gradient(180deg, var(--accent-bright), var(--accent)); border-color: #3f6e1d; }
+.key:active { background: var(--dev-key-pressed); box-shadow: inset 0 1px 3px var(--dev-key-press-shade); }
+.key.go { color: var(--dev-go-ink); background: linear-gradient(180deg, var(--accent-bright), var(--accent)); border-color: #3f6e1d; }
 
 /* Device LED status row — led + caps label clusters under a device. */
 .dev-leds { display: flex; gap: 0.9rem; margin-top: 0.6rem; }
@@ -4638,7 +4391,7 @@ p.ref-note.compact {
     font-size: 0.62rem;
     letter-spacing: 0.1em;
     text-transform: uppercase;
-    color: #8a8369;
+    color: var(--dev-label);
 }
 
 /* Bar gauge — used in both registers, tinted per register. Software (.gauge)
@@ -4665,7 +4418,7 @@ p.ref-note.compact {
 }
 .gauge .fill { height: 100%; width: var(--pct, 60%); background: var(--blue); box-shadow: 0 0 6px var(--blue-glow); }
 .gauge .pct { font-family: var(--mono); font-size: 0.72rem; color: var(--text-bright); width: 3.2em; text-align: right; }
-.gauge.eq .gauge-label { color: #8a8369; }
+.gauge.eq .gauge-label { color: var(--dev-label); }
 .gauge.eq .track {
     position: relative;
     background: linear-gradient(180deg, var(--lcd-bg), var(--lcd-bg-2));
@@ -4681,7 +4434,7 @@ p.ref-note.compact {
     background-size: 3px 3px;
 }
 .gauge.eq .fill { background: repeating-linear-gradient(90deg, var(--lcd-ink) 0 4px, rgba(27,36,16,0.22) 4px 7px); box-shadow: none; }
-.gauge.eq .pct { color: #c2cf72; }
+.gauge.eq .pct { color: var(--dev-pct); }
 
 /* Utility: hide an element that JS toggles into view. display:none
    drops it from layout and the accessibility tree. Placed after the
@@ -4861,13 +4614,14 @@ p.ref-note.compact {
     overflow: hidden;
     text-overflow: ellipsis;
 }
-/* --text-dim on --surface-2 measures 4.81:1 dark / 5.04:1 light —
+/* --text-dim on --surface-2 computes 6.48:1 dark / 5.75:1 light —
    over the 4.5:1 small-text floor in both themes (the CLAUDE.md
    figures are on --surface; this pair sits on the raised header
    strip). .fbe-block-name deliberately carries NO colour of its own:
-   inheriting the head keeps it --text-bright normally AND --accent
-   when the block is selected, which is what leaves the tag as the
-   only dim part in either state. */
+   inheriting the head keeps it --text-bright normally, and in the
+   head's selection ink when the block is selected (--sel-text on a
+   simulator page: sims.css), which is what leaves the tag as the only
+   dim part of an unselected head. */
 .fbe-block-tag { color: var(--text-dim); }
 /* The separator is CSS, not a text node, so it is not selectable. Its
    alternative text is a SPACE, not empty: the tag and the name are
@@ -4885,8 +4639,8 @@ p.ref-note.compact {
     margin: 0 0.3em;
 }
 .fbe-block-sel .fbe-block-head { background: var(--accent-dim); color: var(--accent); }
-/* Selection repaints the whole head accent — the tag gives up its dim
-   step rather than introduce a second ink colour on the accent wash. */
+/* assets/frame/sims.css overrides the selected head's accent colors
+   on every page with function blocks. The tag inherits the head's ink. */
 .fbe-block-sel .fbe-block-head .fbe-block-tag { color: inherit; }
 .fbe-block-body {
     display: flex;
@@ -5196,10 +4950,7 @@ p.tool-preamble.tight { margin-bottom: 0.85rem; }
    live page, and back then no live page could see the control); it
    graduated here with the pages themselves (Phase 8, 2026-08-04).
 
-   Shape is the site's own pick-one-of-two idiom — the nav units /
-   theme pill (.units-toggle / .units-toggle-pill / .units-btn) —
-   retuned to statusbar scale so the caption matches .ddcw-prog-lbl
-   standing next to it. */
+   The selector matches the status bar's .ddcw-prog-lbl caption. */
 .ddcw-unit-sel { display: flex; align-items: center; gap: 0.45rem; }
 .ddcw-unit-sel-lbl {
     font-family: var(--mono);

@@ -2,8 +2,8 @@
 // search.js — site-wide command palette / search.
 //
 // The whole point is time-to-answer: one keystroke from any page to any
-// tool. Triggers are `/` and Ctrl/⌘-K (plus the visible .nav-search-btn in
-// the nav). It opens a modal over a static index of every page —
+// tool. Open the palette with `/`, Ctrl/⌘-K or either .nav-search-btn.
+// It opens a modal over a static index of every page —
 // /search-index.json, emitted at build time by html/search-index.njk from
 // the `searchPages` collection — fetched once on first open and cached.
 // Ranked substring/token matching, no library.
@@ -365,8 +365,7 @@
 
     // ── Wiring ─────────────────────────────────────────────────────────
     function init() {
-        // Two triggers can exist: the full button in the desktop link bar
-        // and a compact icon button in the mobile top bar (wired by class).
+        // Wire both the tool strip and phone bar search buttons.
         document.querySelectorAll('.nav-search-btn').forEach((trigger) =>
             trigger.addEventListener('click', () => open(trigger)));
 

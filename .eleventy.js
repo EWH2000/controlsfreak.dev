@@ -55,13 +55,13 @@ module.exports = function(eleventyConfig) {
     // from the sitemapPages collection (see below) with git-derived
     // <lastmod> dates. codebase-issues.md #45.
 
-    // ── Nav dropdown categories ──────────────────────────────────────
-    // Per-section sub-category order + labels for the cascading nav
-    // dropdowns (rendered by nav-dropdown.njk via the `navGroups`
-    // filter, expanded by scripts/nav-menu.js). The KEY matches each
-    // page's `category` frontmatter; the LABEL is the category-row text;
-    // array order is display order. Simulators has no entry — it stays a
-    // flat dropdown. These keys mirror the landing pages' navCard()
+    // ── Nav categories ───────────────────────────────────────────────
+    // Per-section sub-category order + labels for the site tree's
+    // folders (rendered by frame-tree.njk and frame-sheet.njk via the
+    // `navGroups` filter, folded and unfolded by scripts/frame.js). The
+    // KEY matches each page's `category` frontmatter; the LABEL is the
+    // folder's text; array order is display order. Simulators has no
+    // entry — its pages hang straight off the section. These keys mirror the landing pages' navCard()
     // `category` values; the two are independent sources today and must
     // be kept in sync by hand (codebase-issues — two-source category).
     const NAV_CATEGORIES = {
@@ -108,8 +108,8 @@ module.exports = function(eleventyConfig) {
     // Build-time guard: every page in a categorized section
     // (tools/education/practice) must carry a `category` frontmatter
     // whose value exists in NAV_CATEGORIES — otherwise the page silently
-    // vanishes from its cascading nav dropdown (navGroups drops it). The
-    // section landings are exempt (they aren't dropdown children).
+    // vanishes from its section of the site tree (navGroups drops it). The
+    // section landings are exempt (they aren't rows inside a folder).
     // Mirrors descriptionLengthGuard: a side-effecting named collection.
     eleventyConfig.addCollection("navCategoryGuard", (collectionApi) => {
         const offenders = [];
@@ -252,8 +252,8 @@ module.exports = function(eleventyConfig) {
     // inside the scan root under a name a literal `_site` never matches, and
     // the NEXT build scans it: 134 phantom offenders, each of the form
     // "`_site_probe/404.html` — 360 of 360 data-flow elements lack
-    // data-flow-static" (360 = the gutter count the exempt partial injects
-    // into every rendered page). Measured 2026-07-26 at both behaviours.
+    // data-flow-static" (the exempt gutter partial then injected those
+    // paths into every page). Measured 2026-07-26 at both behaviours.
     // It failed LOUDLY, so nothing could ship through it — but it made
     // `--output` overrides and side-by-side build comparisons unusable and
     // buried any real offender line (codebase-issues #207(b)).
@@ -279,19 +279,19 @@ module.exports = function(eleventyConfig) {
     // An include has no frontmatter and therefore no `flowGeometryLive`
     // opt-out; one that genuinely needs the live read earns an
     // EXEMPT_TEMPLATES entry with a written reason.
-    // `html/_includes/schematic-bg.njk` is the sole entry today, and for the
-    // opposite reason: flow-engine tables the gutter unconditionally
-    // (`pool.gutter` in buildPoolForEl), so its motifs need no opt-in and
-    // adding one would misstate why they are cached. Entries are keyed on
+    // The set is EMPTY today. Its one entry was the gutter collage
+    // (`html/_includes/schematic-bg.njk`), exempt because flow-engine tables
+    // the gutter unconditionally (`pool.gutter` in buildPoolForEl); that
+    // partial left with the v4 frame, and its entry left in the same change.
+    // Entries are keyed on
     // the path relative to the scan root, NOT the basename — a basename key
     // hands its pass to any file that merely shares the name, proved with
     // `html/_includes/zzsub/schematic-bg.njk` shipping an unflagged path
     // through the gutter's exemption (2026-07-25). Each exempt path must
     // resolve to a real scanned file, so an exemption that stops matching
     // becomes an offender instead of decaying into a silent permanent pass
-    // — same discipline as the contrast sweep's ALLOWLIST. That arm doubles
-    // as the walk's anti-vacuity probe for the includes tree: it can only
-    // pass if the walk actually reached `html/_includes/`.
+    // — same discipline as the contrast sweep's ALLOWLIST. The walk must reach a
+    // partial under the includes directory even when no path is exempt.
     //
     // A fail-closed "declare your includes" rule was considered and does
     // NOT work: 15 of the 15 flow-bearing lessons already carry
@@ -488,7 +488,10 @@ module.exports = function(eleventyConfig) {
         // happens to share its basename; each entry carries its reason
         // above. Moving an exempt partial re-points its entry by hand,
         // which is the intended friction.
-        const EXEMPT_TEMPLATES = new Set([`${INPUT_DIR}/${INCLUDES_DIR}/schematic-bg.njk`]);
+        // Empty today. The includes count below is independent of exemptions.
+        // An entry is written as
+        // `${INPUT_DIR}/${INCLUDES_DIR}/<file>.njk`.
+        const EXEMPT_TEMPLATES = new Set([]);
         // Not source, or a whole second copy of the tree. Three exact names
         // plus a `_site` PREFIX on directories — see the WHICH FILES note in
         // the header for why the prefix rather than a fourth literal, and
@@ -510,6 +513,7 @@ module.exports = function(eleventyConfig) {
         const scanRoot = process.cwd();
         const exemptSeen = new Set();
         let templatesScanned = 0;
+        let partialsScanned = 0;
         const walkTemplates = (dir) => {
             fs.readdirSync(dir, { withFileTypes: true }).forEach((entry) => {
                 if (isSkippedDir(entry)) return;
@@ -531,6 +535,7 @@ module.exports = function(eleventyConfig) {
                 const rel = path.relative(scanRoot, full).split(path.sep).join("/");
                 if (!isScannable(rel)) return;
                 templatesScanned++;
+                if (rel.startsWith(includesPrefix)) partialsScanned++;
                 if (EXEMPT_TEMPLATES.has(rel)) {
                     exemptSeen.add(rel);
                     return;
@@ -542,12 +547,13 @@ module.exports = function(eleventyConfig) {
             });
         };
         walkTemplates(scanRoot);
-        // This guard must never be able to pass because it found nothing to
-        // look at. The exempt-path arm below is the stronger probe — it can
-        // only pass if the walk reached html/_includes/ — but the count
-        // keeps a floor under an empty EXEMPT_TEMPLATES.
+        // A template outside the includes directory can satisfy the first
+        // floor. Require the walk to reach the partials themselves as well.
         if (!templatesScanned) {
             offenders.push(`  ${scanRoot} — no templates found; this guard cannot see the template tree`);
+        }
+        if (!partialsScanned) {
+            offenders.push(`  ${includesPrefix} — no partials found in the includes directory`);
         }
         EXEMPT_TEMPLATES.forEach((rel) => {
             if (!exemptSeen.has(rel)) {
@@ -991,14 +997,14 @@ module.exports = function(eleventyConfig) {
     });
 
     // Page title with the shared " — controlsfreak.dev" suffix stripped.
-    // The JSON-LD filters below, the search index, and the nav dropdowns
+    // The JSON-LD filters below, the search index, and the site tree
     // all want the bare title — factored out here so the regex lives once.
     const cleanTitle = (title) =>
         (title || "").replace(/\s+—\s+controlsfreak\.dev\s*$/, "");
     eleventyConfig.addFilter("cleanTitle", cleanTitle);
 
     // A page's `canonical` is a full https://controlsfreak.dev/… URL; the
-    // search index and nav menus need the path only (the site's hrefs are
+    // search index and frame tree need the path only (the site's hrefs are
     // root-relative with explicit .html extensions). The home canonical
     // (".../") collapses to "/" rather than the empty string.
     eleventyConfig.addFilter("canonicalPath", (url) =>
@@ -1033,9 +1039,10 @@ module.exports = function(eleventyConfig) {
             .sort((a, b) => a.data.canonical.localeCompare(b.data.canonical))
     );
 
-    // Per-section page lists for the nav dropdowns (nav.njk). Same shape as
+    // Per-section page lists for the site tree (frame-tree.njk) and the
+    // phone's sheet (frame-sheet.njk). Same shape as
     // sitemapPages but split by `nav` and with the section landing itself
-    // excluded — the top-level nav link already points there. Sorted by
+    // excluded — the section's own row already points there. Sorted by
     // VISIBLE title (cleanTitle), not slug: 13 of 14 tool labels happened
     // to read alphabetically under the old slug sort, which trained an
     // alphabetical scan that then failed at exactly one entry ("Pump &
@@ -1056,14 +1063,14 @@ module.exports = function(eleventyConfig) {
         navSection(api, "education", "https://controlsfreak.dev/education/"));
     eleventyConfig.addCollection("navPractice", (api) =>
         navSection(api, "practice", "https://controlsfreak.dev/practice/"));
-    // Topic-cluster hubs (nav: guides) for the flat "Guides" dropdown —
-    // same shape as Simulators. Short dropdown labels come from each hub's
-    // navLabel frontmatter (navDropdown's flat branch falls back to title).
+    // Topic-cluster hubs (nav: guides) for the tree's flat "Guides"
+    // section — same shape as Simulators. Short row labels come from each
+    // hub's navLabel frontmatter (a row falls back to the cleaned title).
     eleventyConfig.addCollection("navGuides", (api) =>
         navSection(api, "guides", "https://controlsfreak.dev/guides/"));
 
     // Group a nav collection (navTools/navEducation/navPractice) by its
-    // pages' `category` for the cascading dropdowns. Returns
+    // pages' `category` for the tree's folders. Returns
     // [{ key, label, pages }] in NAV_CATEGORIES display order, each
     // `pages` list inheriting the collection's title sort; empty
     // categories are dropped. Simulators has no NAV_CATEGORIES entry, so
@@ -1191,7 +1198,7 @@ module.exports = function(eleventyConfig) {
         simulators: { name: "Simulators", url: "https://controlsfreak.dev/simulators/" },
         education:  { name: "Education",  url: "https://controlsfreak.dev/education/" },
         practice:   { name: "Practice",   url: "https://controlsfreak.dev/practice/" },
-        // Guides is a real nav section (own dropdown + landing); the BACnet
+        // Guides is a real nav section (own tree branch + landing); the BACnet
         // hubs carry real traffic, so they breadcrumb through it (#321).
         guides:     { name: "Guides",     url: "https://controlsfreak.dev/guides/" },
         // Crawl-facing (clean) form, matching what head.njk feeds this filter
@@ -1231,6 +1238,164 @@ module.exports = function(eleventyConfig) {
             }))
         });
     });
+
+    // ── V4 FRAME: build-time helpers ───────────────────────────────────
+    // The workstation frame (the two top strips, the tree pane and its
+    // rail, the phone sheet, the view strip, the status strip, a
+    // lesson's own pane) is emitted whole at build time by the
+    // frame-*.njk partials. The filters below are what those partials
+    // need beyond the nav collections and `navGroups`. They sit beside
+    // breadcrumbJsonLd on purpose: the crumb trail drawn on the page and
+    // the BreadcrumbList in the head read the same SECTION_MAP and
+    // NAV_CATEGORIES. The facts a template cannot know, because they
+    // are in the page's rendered body (a lesson's parts, its reading
+    // time, its figures; a tool's tag), are filled in afterwards by the
+    // `frameFacts` transform registered at the end of this block.
+    const frameIcons = require("./html/_data/frameIcons.js");
+
+    // The page KIND decides which frame sheet and frame script a page
+    // loads and which body class its rules hang off. It is derived from
+    // the page's URL and its `nav` frontmatter, so no page declares it.
+    //   /                            home
+    //   /<section>/ of its own nav   landing
+    //   nav: guides                  hub      (the topic hubs)
+    //   nav: tools                   tool
+    //   nav: education               lesson
+    //   nav: practice                quiz
+    //   nav: simulators              sim      (hidden simulator pages too)
+    //   anything else                plain    (contact, privacy, 404, styleguide)
+    const FRAME_NAV_KIND = { guides: "hub", tools: "tool", education: "lesson", practice: "quiz", simulators: "sim" };
+    const frameKind = (url, nav) => {
+        if (url === "/") return "home";
+        if (FRAME_NAV_KIND[nav] && url === `/${nav}/`) return "landing";
+        return FRAME_NAV_KIND[nav] || "plain";
+    };
+    eleventyConfig.addFilter("frameKind", frameKind);
+
+    // One row per kind, and the ONLY place a kind is tied to its files.
+    //   bodyClass  the class beside `wk` on <body>; every selector in a
+    //              kind sheet names it, except in lessons.css: the
+    //              lesson's own pane, the html[data-*] attributes that
+    //              place and size it, and the figure caption strip
+    //              (`wk-toolpage`, not `wk-tool`: `.wk-tool` is the
+    //              tool strip)
+    //   sheet      /assets/frame/<sheet>.css, linked after frame.css
+    //   script     /scripts/<script>.js, loaded after frame.js (null: none)
+    //   trunkScript  /scripts/<trunkScript>.js, loaded after those two on a
+    //              page of this kind whose front matter says `trunk: true`,
+    //              and on no other page (null: the kind's trunk needs no
+    //              script, or the kind has none). A landing's bus is drawn
+    //              by frame-bus.js; the home page's trunk is CSS alone.
+    //   view       the word the view strip shows beside the page's name,
+    //              saying what kind of view this is
+    //   dock       the kind has a pane of its own in the frame, emitted
+    //              as html[data-has-dock] (a lesson: frame-dock.njk)
+    //   scale      the wide-screen scale-up, emitted as html[data-scale].
+    //              ⚠️ The rule zooms the root, which changes what viewport
+    //              units, width media queries and every script that mixes
+    //              measured boxes with CSS pixels mean, all at once. Check
+    //              all three with zoom on (tests/frame-scale.spec.js).
+    //              frameScale: false in a page's front matter holds that
+    //              page back; no page sets it today.
+    const FRAME_KINDS = {
+        home:    { bodyClass: "wk-home",     sheet: "home",     script: null,           trunkScript: null,        scale: true,  dock: false, view: "Station summary" },
+        landing: { bodyClass: "wk-landing",  sheet: "landings", script: null,           trunkScript: "frame-bus", scale: true,  dock: false, view: "Section" },
+        hub:     { bodyClass: "wk-hub",      sheet: "landings", script: null,           trunkScript: null,        scale: true,  dock: false, view: "Guide" },
+        tool:    { bodyClass: "wk-toolpage", sheet: "tools",    script: "frame-tool",   trunkScript: null,        scale: true,  dock: false, view: "Property sheet" },
+        lesson:  { bodyClass: "wk-lesson",   sheet: "lessons",  script: "frame-lesson", trunkScript: null,        scale: true,  dock: true,  view: "Lesson" },
+        quiz:    { bodyClass: "wk-quiz",     sheet: "quiz",     script: null,           trunkScript: null,        scale: true,  dock: false, view: "Quiz" },
+        sim:     { bodyClass: "wk-sim",      sheet: "sims",     script: "frame-sim",    trunkScript: null,        scale: true,  dock: false, view: "Simulator" },
+        plain:   { bodyClass: "wk-plain",    sheet: "plain",    script: null,           trunkScript: null,        scale: true,  dock: false, view: "Page" },
+    };
+    eleventyConfig.addFilter("frameKindInfo", (kind) => {
+        const row = FRAME_KINDS[kind];
+        if (!row) throw new Error(`frameKindInfo: unknown page kind ${JSON.stringify(kind)}`);
+        return row;
+    });
+
+    // One inline <svg> for a key in html/_data/frameIcons.js. A bare key
+    // names a drawing in `icons`; `glyph:<name>` names one in `glyphs`.
+    // `cls` is the class beside `wk-i` (a drawing defaults to `nt-ico`,
+    // a tree row's); `size` is the width and height attribute, 16 when
+    // absent. The fold arrow takes neither: CSS sizes and inks it where
+    // it sits. An unknown key THROWS, so a section or a nav category
+    // added without a drawing fails the build instead of shipping a row
+    // with a hole in it. Returns markup: pipe it through `| safe`.
+    const frameSvg = (cls, size, inner) =>
+        `<svg class="${cls}" viewBox="0 0 16 16"${size} aria-hidden="true" focusable="false">${inner}</svg>`;
+    const frameIcon = (key, cls, size) => {
+        if (typeof key === "string" && key.startsWith("glyph:")) {
+            const glyph = frameIcons.glyphs[key.slice(6)];
+            if (!glyph) throw new Error(`frameIcon: no glyph ${JSON.stringify(key)} in html/_data/frameIcons.js`);
+            return frameSvg(cls ? `wk-i ${cls}` : "wk-i", ' width="16" height="16"', glyph);
+        }
+        const icon = typeof key === "string" ? frameIcons.icons[key] : undefined;
+        if (!icon) {
+            throw new Error(`frameIcon: no icon ${JSON.stringify(key)} in html/_data/frameIcons.js. `
+                + "A nav section, a nav category or a guide page without an entry in that file's lookup tables lands here.");
+        }
+        if (key === "arrow") return frameSvg("wk-i", "", icon.svg);
+        const px = size || 16;
+        return frameSvg(`wk-i ${cls || "nt-ico"} ink-${icon.ink} tier-${icon.tier}`, ` width="${px}" height="${px}"`, icon.svg);
+    };
+    eleventyConfig.addFilter("frameIcon", frameIcon);
+
+    // The crumb trail for the path field in the tool strip: an array of
+    // { label, href? } from Home down to the page itself. The LAST entry
+    // is the current page and is never linked. A category crumb carries
+    // no href either, because a category has no page of its own.
+    //   home                Home
+    //   a section landing   Home / Section
+    //   a section page      Home / Section / [Category] / Page
+    //   anything else       Home / Page
+    // The page's label is its `navLabel` where it has one, else its
+    // cleaned title: the same pair the tree row uses, so the trail and
+    // the selected row always read alike.
+    eleventyConfig.addFilter("frameCrumbs", (url, nav, category, title, navLabel) => {
+        const crumbs = [{ label: "Home", href: "/" }];
+        if (url === "/") return crumbs;
+        const section = FRAME_NAV_KIND[nav] ? SECTION_MAP[nav] : null;
+        if (section && url === `/${nav}/`) {
+            crumbs.push({ label: section.name });
+            return crumbs;
+        }
+        if (section) {
+            crumbs.push({ label: section.name, href: `/${nav}/` });
+            const cat = (NAV_CATEGORIES[nav] || []).find(([key]) => key === category);
+            if (cat) crumbs.push({ label: cat[1] });
+        }
+        crumbs.push({ label: navLabel || cleanTitle(title) });
+        return crumbs;
+    });
+
+    // How many pages the tree lists: Home, Contact, the five section
+    // landings and every page in the five nav collections. The Nav pane's
+    // head, the status strip and the home page's view strip all print
+    // this one number. (A page outside the tree, such as the privacy
+    // page, is not counted.)
+    eleventyConfig.addFilter("frameTreeCount", (collections) =>
+        7 + ["navGuides", "navTools", "navSimulators", "navEducation", "navPractice"]
+            .reduce((n, name) => n + collections[name].length, 0));
+
+    // Where the tool strip's Up key goes: the nearest crumb above the
+    // current page that is itself a page (a category crumb is skipped).
+    // Null on the home page, which has nothing above it.
+    eleventyConfig.addFilter("frameUp", (crumbs) => {
+        for (let i = crumbs.length - 2; i >= 0; i--) {
+            if (crumbs[i].href) return crumbs[i];
+        }
+        return null;
+    });
+
+    // The facts a page carries in its BODY: a lesson's outline, part
+    // count, reading time and figure strips; a tool's, quiz's or
+    // simulator's tag. Read from the rendered page and written into the
+    // placeholders frame-view.njk and frame-dock.njk leave. It is a
+    // transform, and it is registered HERE so that it runs after `gloss`
+    // (transforms run in the order they are added): nothing it writes is
+    // re-scanned by the gloss checks. What it counts, what it writes and
+    // what makes it fail the build are in the module's header.
+    require("./eleventy/frame-facts.js")(eleventyConfig, { frameIcon, frameIcons });
 
     // JSON.stringify, but with every `<` escaped to `<` so the result is
     // safe to drop directly into an inline `<script>` tag without risking a

@@ -1,11 +1,8 @@
 // ──────────────────────────────────────────────────────────────────────
 // details-print.js — every <details> on the page prints OPEN.
 //
-// Loaded SITE-WIDE from _includes/layouts/page.njk, alongside theme /
-// units / search / nav-menu / flow-engine / schematic-bg /
-// fullscreen-toggle. A page with no <details> registers two listeners
-// and does nothing else — the same shape as units.js, whose DOM walker
-// no-ops on pages with no data-us spans.
+// _includes/layouts/page.njk loads this on every page. Pages without
+// <details> only register the listeners.
 //
 // ── The problem ──────────────────────────────────────────────────────
 // A closed <details> is closed by the ABSENCE of its `open` attribute,

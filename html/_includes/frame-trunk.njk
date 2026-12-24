@@ -1,0 +1,29 @@
+{# THE TRUNK: a page's canvas drawn as a wiresheet, with one bus on it that
+   ends in an end-of-line resistor at each end.
+
+   A page turns it on with one front-matter key, `trunk: true`, and includes
+   this partial as the FIRST child of its <main>. The key is read three
+   times: here (the element); by layouts/page.njk for the body class
+   `wk-has-trunk`, which gives the page the side margins the wire needs; and
+   by layouts/page.njk again for the script that draws the wire, where the
+   page's kind has one (the `trunkScript` column of FRAME_KINDS in
+   .eleventy.js). The home page and the five section landings include the
+   partial; a landing without the key draws nothing and loads no script. On
+   a page that does not include the partial the key marks the body and draws
+   nothing, so add the include with it. `trunkCaption`, optional, is the
+   small note beside the lower end mark (the home page's).
+
+   The element holds the two end marks, the first glyph the upper one. What
+   is drawn between them belongs to the page's kind:
+     - the home page: a line down the left margin and a drop to each stage
+       heading, in CSS alone (home.css part 5);
+     - a section landing: a daisy chain through every card on show, drawn
+       into this element by scripts/frame-bus.js, which also places the two
+       marks (landings.css part 6). Until that script has drawn, a landing's
+       marks are hidden, so a reader without scripts sees no bus at all.
+   frame.css, under THE TRUNK, holds what the two share.
+
+   Decoration: aria-hidden, no pointer events, hidden in print. #}
+{% if trunk %}
+<div class="wk-trunk" aria-hidden="true">{{ "glyph:eol" | frameIcon | safe }}{{ "glyph:eol" | frameIcon | safe }}{% if trunkCaption %}<span>{{ trunkCaption }}</span>{% endif %}</div>
+{% endif %}

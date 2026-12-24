@@ -2,7 +2,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ title }}</title>
     <meta name="description" content="{{ description }}">
-    <meta name="theme-color" content="#13161b">
+    <meta name="theme-color" content="#2a313b">
     {% if noindex %}
     <meta name="robots" content="noindex">
     {% endif %}
@@ -55,5 +55,45 @@
        only one. (Cloudflare adds its own scripts at the edge — see
        privacy.html.) #}
     <link rel="stylesheet" href="/styles.css?v={{ site.version }}">
+    {# The v4 frame's rules ship beside styles.css, not inside it:
+       frame.css on every page, then the one sheet for this page's KIND
+       (the `frameKind` / `frameKindInfo` filters in .eleventy.js derive
+       the kind from the URL and the `nav` key). Order matters: both come
+       after styles.css, and the kind sheet after frame.css. #}
+    <link rel="stylesheet" href="/assets/frame/frame.css?v={{ site.version }}">
+    <link rel="stylesheet" href="/assets/frame/{{ (page.url | frameKind(nav) | frameKindInfo).sheet }}.css?v={{ site.version }}">
+    {# Three before-paint scripts. The first two set [data-units] and
+       [data-theme]. The third restores the frame's own per-tab state from
+       sessionStorage, so a folded tree does not flash open on every page:
+       cf_tree = "shut" folds the tree pane to its rail (html[data-tree]),
+       and so does a page that asks to start that way (data-tree-start,
+       from `frameTree: rail`) while the tab holds no choice yet, and so
+       does a window wider than a phone (620 px) and up to 1279 px wide
+       while the tab holds no choice yet: with the tree open the page
+       column is the window less 246 px, and a page's own width rules
+       (two columns to 900 px, three to 1000) read the window, so below
+       1280 an open tree hands a page less room than its layout was
+       written for,
+       cf_lesson_pane = "shut" folds a lesson's pane (html[data-dock]), and a
+       page whose <html> carries data-has-dock gets that pane on the right
+       (html[data-dockside]) once the window is 1600 px wide, or 1880 px on
+       a page that also carries data-scale. A lesson carries data-has-dock
+       (the layout writes it). On such a page, cf_split_side and
+       cf_split_dock (a number between 0 and 1: where the visitor moved
+       the line between the tree and the pane, and between the pane's
+       outline and its Related pane) set html[data-split-side] /
+       [data-split-dock] and --split-side / --split-dock, which lessons.css
+       (THE DIVIDERS) sizes the two panes from; anything that does not
+       begin with such a number is ignored. At run time scripts/frame.js
+       owns the tree's state and scripts/frame-lesson.js the pane's fold,
+       its side and the two splits.
+       Before any of that, the third script takes data-scale OFF the page
+       in a browser that does not report an element's zoom to scripts
+       (no Element.currentCSSZoom): every script that turns a measured box
+       into a layout length divides by that number, so without it the
+       wide-screen scale-up would put pointers and scroll positions in
+       the wrong place. With scripts off the attribute stays, and nothing
+       runs that could measure wrongly. #}
     <script>(function(){try{var u=localStorage.getItem('cf_units');document.documentElement.dataset.units=u==='metric'?'metric':'us';}catch(e){}})();</script>
-    <script>(function(){try{var t=localStorage.getItem('cf_theme');if(t!=='light'&&t!=='dark'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='light'?'#ffffff':'#13161b';}catch(e){}})();</script>
+    <script>(function(){try{var t=localStorage.getItem('cf_theme');if(t!=='light'&&t!=='dark'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark';}document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==='light'?'#e5dec9':'#2a313b';}catch(e){}})();</script>
+    <script>(function(){var d=document.documentElement,g=function(k){try{return sessionStorage.getItem(k);}catch(e){return null;}};if(d.hasAttribute('data-scale')&&!('currentCSSZoom' in d))d.removeAttribute('data-scale');var t=g('cf_tree');if(t==='shut'||(t===null&&(d.getAttribute('data-tree-start')==='shut'||matchMedia('(min-width:620.02px) and (max-width:1279px)').matches)))d.dataset.tree='shut';if(g('cf_lesson_pane')==='shut')d.dataset.dock='shut';if(d.hasAttribute('data-has-dock')&&window.innerWidth>=(d.hasAttribute('data-scale')?1880:1600))d.dataset.dockside='right';if(d.hasAttribute('data-has-dock'))['side','dock'].forEach(function(p){var f=parseFloat(g('cf_split_'+p));if(f>0&&f<1){d.setAttribute('data-split-'+p,'');d.style.setProperty('--split-'+p,String(f));}});})();</script>

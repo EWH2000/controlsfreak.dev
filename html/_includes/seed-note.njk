@@ -1,0 +1,25 @@
+{#- THE SEED NOTE (v4 frame, tool pages).
+
+    Every calculator opens filled in with a worked example, and this one
+    line says so, so a fast reader does not take the seeded answer for one
+    computed from their own numbers. The note is about the INPUTS, so it is
+    the foot of the Input group: call it as the last child of the first
+    <section> of each property sheet (.tool-body-2col or .tool-body-3col),
+    once in every tab pane that has one, except a pane whose inputs open
+    empty, where it would not be true (thermistor-calculator's Identify
+    pane). frame.css and tools.css draw it (p.wk-seed: an info mark, then
+    the words): pinned to the group's foot on a two-column sheet, straight
+    under the rows on a three-column one.
+
+    The words are the page's own and are passed in unchanged. A page with
+    several panes sets them once at the top of its content block and passes
+    the same variable to every call, so the copies cannot drift apart:
+
+        {% from "seed-note.njk" import seedNote %}
+        {% set seedText = "Inputs are seeded with an example — edit them to your numbers." %}
+        ...
+        {{ seedNote(seedText) }}
+-#}
+{% macro seedNote(text) -%}
+<p class="wk-seed">{{ "glyph:info" | frameIcon | safe }}<span>{{ text }}</span></p>
+{%- endmacro %}

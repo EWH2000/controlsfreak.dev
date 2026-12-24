@@ -25,9 +25,8 @@
 //
 // While fullscreen is active the covered background is made `inert`:
 // setState() walks from the target up to <body>, setting the inert
-// attribute on each level's siblings (nav, footer, back-link, gutter
-// motifs…), so chrome hidden behind the z-300 overlay drops out of
-// the tab order and the AT reading order (codebase-issues #163).
+// attribute on siblings so the covered frame drops out of the tab
+// order and the AT reading order (codebase-issues #163).
 // Everything this script inerts is tagged data-fs-inert and restored
 // on EVERY exit path (button, ESC, Fullscreen.exit). Three things stay
 // live: the #palette dialog — it layers ABOVE fullscreen (z-index

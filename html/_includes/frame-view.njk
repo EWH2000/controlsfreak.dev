@@ -1,0 +1,49 @@
+{# THE FRAME: the view strip, the line under the top strips that names the
+   view you are in: the page's picture, its name, the kind of view it is, and
+   (at the right) a few facts about it.
+
+   The kind word comes from the `view` column of FRAME_KINDS in .eleventy.js;
+   a field drill says so in place of the quiz's word. The facts are spans
+   inside span.wk-view-right, which is always written, empty or not, because
+   a page's own script may fill it through SiteFrame.view() (scripts/frame.js).
+
+   A fact that comes from the page's BODY is a placeholder comment here,
+   which the `frameFacts` transform (eleventy/frame-facts.js) replaces after
+   the page has rendered: a lesson's reading time, part count and diagram
+   count; a tool's, a quiz's or a simulator's tag. A lesson's "quiz at the
+   end" is frontmatter (`pairedQuiz`), so it is written here. #}
+{% set viewKind = page.url | frameKind(nav) %}
+{% set viewInfo = viewKind | frameKindInfo %}
+{% set viewCrumbs = page.url | frameCrumbs(nav, category, title, navLabel) %}
+{% set viewWord = viewInfo.view %}
+{% if viewKind == "home" %}
+    {% set viewIcon = frameIcons.section.home %}
+{% elif viewKind == "landing" %}
+    {% set viewIcon = frameIcons.section[nav] %}
+{% elif viewKind == "hub" %}
+    {% set viewIcon = frameIcons.guide[page.url] %}
+{% elif viewKind == "quiz" and category == "field" %}
+    {% set viewIcon = frameIcons.drill %}
+    {% set viewWord = "Field drill" %}
+{% elif viewKind == "plain" %}
+    {% set viewIcon = frameIcons.section.contact if nav == "contact" else "glyph:info" %}
+{% else %}
+    {% set viewIcon = frameIcons.page[nav] %}
+{% endif %}
+<div class="wk-view" id="wk-view">
+    {{ viewIcon | frameIcon("wk-g") | safe }}
+    <b class="wk-view-name">{{ (viewCrumbs | last).label }}</b>
+    <span class="wk-view-kind">{{ viewWord }}</span>
+    <span class="wk-view-right">
+{% if viewKind == "home" %}
+        <span>{{ collections | frameTreeCount }} pages</span><span>v{{ site.version }}</span>
+{% elif viewKind == "landing" %}
+        <span>{{ collections["nav" + (nav | capitalize)] | length }} pages</span>
+{% elif viewKind == "lesson" %}
+        <!--cf-frame:facts-->{% if pairedQuiz %}<span>quiz at the end</span>{% endif %}
+
+{% elif viewKind == "tool" or viewKind == "quiz" or viewKind == "sim" %}
+        <!--cf-frame:facts-->
+{% endif %}
+    </span>
+</div>
