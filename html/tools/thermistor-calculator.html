@@ -8,6 +8,7 @@ keywords: NTC RTD resistance ohms 10k 20k 3k balco pt100 pt1000 sensor temperatu
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block head %}
     <style>
@@ -102,8 +103,6 @@ keywords: NTC RTD resistance ohms 10k 20k 3k balco pt100 pt1000 sensor temperatu
                 every type by curve fit.
             </div>
         </details>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
-
         <!-- Two modes, à la Signal Scaling. LOOKUP: pick a known type, enter a
              temperature OR a resistance, get the other plus the full R/T table.
              IDENTIFY: enter measured (temperature, resistance) pairs from an
@@ -170,6 +169,7 @@ keywords: NTC RTD resistance ohms 10k 20k 3k balco pt100 pt1000 sensor temperatu
                         <label class="ps-label" for="th-res">Resistance (Ω)</label>
                         <input class="ps-input" type="number" id="th-res" step="1" min="0" placeholder="10000" disabled>
                     </div>
+                    {{ seedNote("Inputs are seeded with an example — edit them to your numbers.") }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -440,8 +440,10 @@ keywords: NTC RTD resistance ohms 10k 20k 3k balco pt100 pt1000 sensor temperatu
             tr.classList.add('th-rt-now');
             const box = document.getElementById('th-rt-scroll');
             const br = box.getBoundingClientRect(), rr = tr.getBoundingClientRect();
-            if (rr.top < br.top + 28 || rr.bottom > br.bottom - 4) {     // ~28px allows for the sticky header
-                box.scrollTop += (rr.top - br.top) - box.clientHeight / 2 + rr.height / 2;
+            const zoom = box.currentCSSZoom || 1;
+            const top = (rr.top - br.top) / zoom;
+            if (top < 28 || (br.bottom - rr.bottom) / zoom < 4) {     // ~28px allows for the sticky header
+                box.scrollTop += top - box.clientHeight / 2 + rr.height / zoom / 2;
             }
         }
 

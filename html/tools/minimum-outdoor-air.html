@@ -8,6 +8,7 @@ keywords: ashrae 62.1 minimum outdoor air ventilation rate procedure breathing z
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block content %}
 <main id="main">
@@ -38,8 +39,6 @@ keywords: ashrae 62.1 minimum outdoor air ventilation rate procedure breathing z
                 <em>About these values</em> below.
             </div>
         </details>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
-
         <div class="tool-body-2col">
 
             <section>
@@ -101,6 +100,7 @@ keywords: ashrae 62.1 minimum outdoor air ventilation rate procedure breathing z
                     the zone is ventilated for, not this afternoon&rsquo;s
                     head-count.
                 </p>
+                {{ seedNote("Inputs are seeded with an example — edit them to your numbers.") }}
             </section>
 
             <section role="status" aria-atomic="false">

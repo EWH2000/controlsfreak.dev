@@ -8,6 +8,7 @@ keywords: cfm gpm delta t mbh btu tons sensible latent shr capacity
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block head %}
     <style>
@@ -18,6 +19,9 @@ keywords: cfm gpm delta t mbh btu tons sensible latent shr capacity
             border-bottom: 1px solid var(--border);
         }
         .cs-type-strip .ps-row { margin-bottom: 0; }
+        /* In the frame a row carries its own inset, so the band adds none
+           of its own and its row lines up with the groups' rows below. */
+        .wk .cs-type-strip { padding: 4px 0; }
     </style>
 {% endblock %}
 
@@ -47,7 +51,7 @@ keywords: cfm gpm delta t mbh btu tons sensible latent shr capacity
                 on its own so a quick capacity check doesn't need a whole AHU chain.
             </div>
         </details>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
+        {% set seedText = "Inputs are seeded with an example — edit them to your numbers." %}
 
         <section class="cs-type-strip">
             <div class="ps-row">
@@ -127,6 +131,7 @@ keywords: cfm gpm delta t mbh btu tons sensible latent shr capacity
                         <label class="ps-label" data-us="Airflow (CFM)" data-metric="Airflow (m³/h)" for="cs-cap-cfm">Airflow (CFM)</label>
                         <input class="ps-input" type="number" id="cs-cap-cfm" step="50" min="0" value="2000">
                     </div>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -256,6 +261,7 @@ keywords: cfm gpm delta t mbh btu tons sensible latent shr capacity
                         coil's load is all sensible — humidity ratio rides
                         through unchanged.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">

@@ -8,6 +8,7 @@ keywords: power energy unit converter watt kilowatt btu mbh mbtu mmbtu therm jou
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block head %}
     <style>
@@ -86,7 +87,7 @@ keywords: power energy unit converter watt kilowatt btu mbh mbtu mmbtu therm jou
             Power, energy, and the time that links them — convert any unit to every other,
             bridge power and energy through a duration, and size a boiler against its burner.
         </p>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
+        {% set seedText = "Inputs are seeded with an example — edit them to your numbers." %}
 
         <div class="tabs tabs-flush">
             <button class="tab-btn active" data-tab="convert">Convert</button>
@@ -140,6 +141,7 @@ keywords: power energy unit converter watt kilowatt btu mbh mbtu mmbtu therm jou
                         updates live. To turn power into energy (or back), use the
                         <strong>Power × Time = Energy</strong> tab.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -248,6 +250,7 @@ keywords: power energy unit converter watt kilowatt btu mbh mbtu mmbtu therm jou
                             </select>
                         </div>
                     </div>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -338,6 +341,7 @@ keywords: power energy unit converter watt kilowatt btu mbh mbtu mmbtu therm jou
                         the adjustable high-fire band — the firing diagram and the commissioned
                         high-fire setting are authoritative.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">

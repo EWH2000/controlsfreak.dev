@@ -15,6 +15,13 @@ keywords: duplicate device instance device id conflict mac address collision net
            62 % input split — same single-column .ps-row variant as
            duct-traverse's readings box. */
         .bap-stack { grid-template-columns: 1fr; align-items: start; }
+        /* In the frame a row is mark | label | field and is held to a row's
+           height; this one keeps its mark and label on one line and gives
+           the box the full width under them, at its own height. The box
+           takes text, so its mark is the text mark. */
+        .wk .tool-card .ps-row.bap-stack { grid-template-columns: 16px 1fr; row-gap: 6px; max-height: none; padding-top: 8px; padding-bottom: 8px; }
+        .wk .tool-card .ps-row.bap-stack > textarea { grid-column: 1 / -1; }
+        .wk .tool-card .ps-row.bap-stack::before { content: "Aa"; content: "Aa" / ""; font: 700 10.5px/1 var(--sans); letter-spacing: -0.04em; margin-top: 4px; }
         .bap-stack textarea.ps-input {
             font-size: 0.8rem;
             min-height: 12rem;
@@ -119,7 +126,6 @@ keywords: duplicate device instance device id conflict mac address collision net
                not for reading its result. button:not([data-gloss]) keeps
                any inline term button in prose on paper. */
             .skip-link,
-            .site-nav,
             body > footer,
             .section-header,
             .back-link,

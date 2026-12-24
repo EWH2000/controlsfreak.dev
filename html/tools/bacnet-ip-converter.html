@@ -18,6 +18,7 @@ faqs:
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
 {% from "faq.njk" import faqBlock %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block content %}
 <main id="main">
@@ -45,7 +46,7 @@ faqs:
                 Object_Identifier's 10-bit type and 22-bit instance — and packs one back up.
             </div>
         </details>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
+        {% set seedText = "Inputs are seeded with an example — edit them to your numbers." %}
 
         <div class="tabs tabs-flush">
             <button class="tab-btn active" data-tab="hex2ip">Hex → IP</button>
@@ -63,6 +64,7 @@ faqs:
                         <label class="ps-label" for="b2i-hex">Hex string</label>
                         <input class="ps-input" type="text" id="b2i-hex" placeholder="C0A80164BAC0" value="C0A80164BAC0">
                     </div>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -118,6 +120,7 @@ faqs:
                         <label class="ps-label" for="i2h-port">UDP port</label>
                         <input class="ps-input" type="number" id="i2h-port" min="0" max="65535" step="1" placeholder="47808 — optional" value="47808">
                     </div>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -173,6 +176,7 @@ faqs:
                         <input class="ps-input" type="number" id="boi-instance" min="0" max="4194303" step="1" placeholder="1234">
                     </div>
                     <p class="bit-hint" style="margin-top:0.85rem;">Two-way: paste the raw value off the wire, or type a type number and instance to pack one.</p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">

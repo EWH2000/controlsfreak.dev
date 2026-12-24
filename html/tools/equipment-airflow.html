@@ -8,6 +8,7 @@ keywords: cfm per ton 400 450 dx icing carryover coil freeze temperature rise wi
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block content %}
 <main id="main">
@@ -36,7 +37,7 @@ keywords: cfm per ton 400 450 dx icing carryover coil freeze temperature rise wi
                 ton and &deg;F rise are the frames the trade speaks.
             </div>
         </details>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
+        {% set seedText = "Inputs are seeded with an example — edit them to your numbers." %}
 
         <div class="tabs tabs-flush">
             <button class="tab-btn active" data-tab="dx">DX cooling (CFM/ton)</button>
@@ -91,6 +92,7 @@ keywords: cfm per ton 400 450 dx icing carryover coil freeze temperature rise wi
                         The airflow should be a measured number — a <a href="/tools/duct-traverse.html">traverse</a> or
                         the blower table — not the design drawing. The check is only as honest as its worst input.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -180,6 +182,7 @@ keywords: cfm per ton 400 450 dx icing carryover coil freeze temperature rise wi
                         probes out of the heat exchanger&rsquo;s line of sight — radiant heat on the supply probe
                         reads high.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">

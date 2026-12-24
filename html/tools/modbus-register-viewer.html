@@ -8,6 +8,7 @@ keywords: 40001 30001 offset endian byte swap word order decode hex signed scali
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block head %}
     <style>
@@ -22,6 +23,22 @@ keywords: 40001 30001 offset endian byte swap word order decode hex signed scali
         @media (max-width: 700px) {
             .bit-grid { grid-template-columns: repeat(4, 1fr); }
             .narrow-width-note { display: block; }
+        }
+        /* Touch-target floor on a touch tablet, page-local. The 8×2
+           grid holds 44px cells only while its column is at least
+           404px wide (8 × 44, 7 gaps of 4, and the column's 12px
+           inset each side). On a tablet the column depends on the
+           site tree beside it as well as the window (the tree open in
+           a 1024px window leaves it narrower), so the column itself
+           is asked: under 404px the grid takes the narrow screen's
+           4×4 and its note. Above 620px only: the phone keeps the
+           rule above. */
+        @media (hover: none) and (min-width: 620.02px) {
+            .tool-body-2col > section:has(> .bit-grid) { container-type: inline-size; }
+            @container (width < 404px) {
+                .bit-grid { grid-template-columns: repeat(4, 1fr); }
+                .narrow-width-note { display: block; }
+            }
         }
     </style>
 {% endblock %}
@@ -54,7 +71,7 @@ keywords: 40001 30001 offset endian byte swap word order decode hex signed scali
                 then <a href="/education/modbus-decoding.html">Modbus Decoding</a> for the gotchas behind these tabs.
             </div>
         </details>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
+        {% set seedText = "Inputs are seeded with an example — edit them to your numbers." %}
 
         <div class="tabs tabs-flush">
             <button class="tab-btn active" data-tab="single">Single Register</button>
@@ -86,6 +103,7 @@ keywords: 40001 30001 offset endian byte swap word order decode hex signed scali
                          binary readout. Flips to 4×4 below 700px viewport for tap-target
                          reasons; see the matching .narrow-width-note above the grid. -->
                     <div class="bit-grid" id="bit-grid"></div>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -155,6 +173,7 @@ keywords: 40001 30001 offset endian byte swap word order decode hex signed scali
                         <label class="ps-label" for="pair-r2-hex">Hex (0x0000–0xFFFF)</label>
                         <input class="ps-input" type="text" id="pair-r2-hex" placeholder="0xF5C3">
                     </div>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section>
@@ -215,6 +234,7 @@ keywords: 40001 30001 offset endian byte swap word order decode hex signed scali
                         <input class="ps-input" type="number" id="mod-offset" min="0" max="9998" step="1" placeholder="3020">
                     </div>
                     <p class="bit-hint" style="margin-top:0.85rem;">Two-way: type the address from the points list, or pick a table and type the offset off the wire.</p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">

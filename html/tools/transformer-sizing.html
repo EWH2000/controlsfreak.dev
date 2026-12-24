@@ -16,6 +16,7 @@ faqs:
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
 {% from "faq.njk" import faqBlock %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block content %}
 <main id="main">
@@ -40,8 +41,6 @@ faqs:
                 List what&rsquo;s hanging on the 24&nbsp;VAC secondary, pick the transformer, and read the percent loaded, the headroom, and a secondary fuse suggestion.
             </div>
         </details>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
-
         <div class="tool-body-2col">
 
             <section>
@@ -95,6 +94,7 @@ faqs:
                 <p class="ref-note">
                     Rows with no VA are skipped — leave the spares blank. Get the VA from the device label or datasheet, not from memory; the reference table below is for sanity-checking, not for filling in.
                 </p>
+                {{ seedNote("Inputs are seeded with an example — edit them to your numbers.") }}
             </section>
 
             <section role="status" aria-atomic="false">

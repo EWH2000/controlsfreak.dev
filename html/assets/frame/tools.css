@@ -1,0 +1,229 @@
+/* THE FRAME (v4): tool pages. Loaded after frame.css, on a tool page only.
+   Every selector starts with the tool page's body class, .wk-toolpage. The tools lane owns this sheet.
+   The property sheet's look (tabs, groups, rows, read-outs, the reference table) is shared with other kinds
+   and lives in frame.css; this sheet carries what the drawn tool page (Signal Scaling) did not have to solve
+   and the other 33 tools do: the parts a page adds inside a group, the three-column sheet, the plain
+   preamble, the worked example, and the phone's live line on a tool that has no answer to pin. */
+
+/* ══ SHARED-CANDIDATE ═══════════════════════════════════════════════════════════════════════════════
+   Rules any page kind with a property sheet would want (the AHU workbench uses .tool-body-row, several
+   simulators a plain p.tool-preamble). They are held to tool pages here; the integrator may lift them into
+   frame.css without the .wk-toolpage prefix. */
+
+/* 1. The group's inset. frame.css runs a group's title strip and its rows edge to edge, each row carrying its
+      own 12 px inset, and gives the drawn page's few other parts (range bar, keys, formula line, notes) the same
+      12 px. Everything else a page puts directly in a group (a verdict pill, a hint, a sub-heading, a table, a
+      bit grid) would otherwise sit flush against the group's edge. A wrapper that holds rows of its own stays
+      edge to edge, so its rows keep theirs; a drawing (svg) keeps the page's own sizing, which centres it. */
+.wk-toolpage :is(.tool-body-2col, .tool-body-3col) > section > :not(.ps-section-label, .ps-row, .wk-seed, .sr-only, svg):not(:has(.ps-row)),
+.wk-toolpage .tool-body-row > :not(.ps-section-label, .ps-row, .tabs, .sr-only, svg):not(:has(.ps-row)) {
+    margin-left: 12px;
+    margin-right: 12px;
+}
+/* ...and inside such a wrapper (a stage's editor, a mode's inputs), whatever is not a row takes the inset too */
+.wk-toolpage :is(.tool-body-2col, .tool-body-3col) > section > :has(> .ps-row) > :not(.ps-section-label, .ps-row, .wk-seed, .sr-only, svg):not(:has(.ps-row)) {
+    margin-left: 12px;
+    margin-right: 12px;
+}
+.wk-toolpage :is(.tool-body-2col, .tool-body-3col) > section > table,
+.wk-toolpage .tool-body-row > table { width: calc(100% - 24px); }
+/* frame.css lets a two-column group's rows grow to share its height, up to 52 px each. A row holding a text box
+   is as tall as its box: capped, the box would spill over the rows below it. Uncapped, it would also take every
+   spare pixel of the group, so it does not grow; nor does a row the page stacks itself (label over a full-width
+   control, the trend planner's limit row), which otherwise opened a tall empty band around its label. */
+.wk-toolpage .tool-body-2col > section > .ps-row:has(textarea) { max-height: none; }
+.wk-toolpage .tool-body-2col > section > .ps-row:is(:has(textarea), [class*="-stack"]) { flex-grow: 0; }
+/* a tab strip inside a reference group (the error decoder's four tables) runs edge to edge like the card's own */
+.wk-toolpage .tool-body-row > .tabs.tabs-flush { margin-top: 8px; }
+
+/* 2. The three-column sheet in the frame's idiom: the same edge-to-edge groups as the two-column one, a title
+      strip on each column, the read-only ground under the results, and each result set at the end of a
+      dotted leader. (frame.css draws all of that for .tool-body-2col only.) The columns do not stretch their
+      rows to a common height: three columns rarely share one. */
+.wk-toolpage .tool-body-3col > section { display: flex; flex-direction: column; padding: 0 0 12px; border-right-color: var(--border); }
+.wk-toolpage .tool-body-3col > section:last-child { border-right: 0; }
+.wk-toolpage .tool-body-3col > section[role="status"] { background: var(--field-ro); }
+.wk-toolpage .tool-body-3col .ps-row > .ps-value { display: flex; align-items: baseline; justify-content: flex-end; text-align: right; }
+.wk-toolpage .tool-body-3col .ps-row > .ps-value::before {
+    content: ""; flex: 1 1 20px; min-width: 14px; margin: 0 9px 0 0; height: 0; position: relative;
+    border-bottom: 2px dotted var(--guide);
+}
+/* the seed note closes the Input rows rather than the column: a three-column sheet's columns differ in height
+   by a lot (a long reference table beside four inputs), and a foot pinned to the column's bottom would float
+   far below the inputs it is about */
+.wk-toolpage .tool-body-3col > section > .wk-seed { margin-top: 8px; }
+@media (max-width: 1000px) {   /* styles.css stacks the columns here */
+    .wk-toolpage .tool-body-3col > section { border-right: 0; }
+    .wk-toolpage .tool-body-3col > section + section { border-top: 1px solid var(--border); }
+}
+
+/* 2a. A read-out row on either sheet. frame.css gives the label all the room it asks for and the value the
+       rest, which suits the drawn page's short labels; a long label (Friction rate (in. w.c. / 100 ft)) on a
+       phone or in a three-column sheet left the value a sliver. The label takes at most a little over half the
+       row and wraps past that (a short label is laid out exactly as before). In a row in sight (frame-tool.js
+       marks it .wk-ro-line once it has measured it) the value is held on ONE line, so a number never splits and
+       a value never parts from its unit (styles.css lets a live value break anywhere), and its column is at
+       least that line wide: the label gives up room first, down to its longest word. Where even that leaves
+       the value too little room, frame-tool.js marks the row .wk-ro-under and the value takes a line of its
+       own under the label (2c). A row not yet measured (one in a tab that is not in front) wraps its value
+       rather than spilling. */
+.wk-toolpage .tool-card :is(.tool-body-2col, .tool-body-3col) .ps-row:has(> .ps-value) { grid-template-columns: 16px fit-content(55%) minmax(min-content, 1fr); }
+.wk-toolpage .tool-card :is(.tool-body-2col, .tool-body-3col) .ps-row > .ps-value { overflow-wrap: break-word; }
+.wk-toolpage .tool-card :is(.tool-body-2col, .tool-body-3col) .ps-row.wk-ro-line > .ps-value { white-space: nowrap; }
+.wk-toolpage .tool-card :is(.tool-body-2col, .tool-body-3col) .ps-row > .ps-value::before { align-self: flex-start; top: calc(1lh - 0.38em); }
+
+/* 2b. The mark beside a row's label says what the slot takes (frame.css: a number, text, a pick from a list).
+       A slot that is a set of keys (RH or Wet-bulb; Standard or Cold) or an on / off box is a pick too. A
+       result row that carries a key of its own (a copy key) keeps its lamp. */
+.wk-toolpage .tool-card .ps-row:is(:has(button):not(:has(input, select, textarea)), :has(input[type="checkbox"])):not(:has(.ps-value))::before {
+    content: ""; width: 10px; height: 10px; border: 0;
+    background: linear-gradient(var(--blue-ink), var(--blue-ink)) 0 0 / 100% 2px no-repeat,
+                linear-gradient(var(--blue-ink), var(--blue-ink)) 0 4px / 100% 2px no-repeat,
+                linear-gradient(var(--blue-ink), var(--blue-ink)) 0 8px / 100% 2px no-repeat;
+}
+
+/* 2c. A read-out with a line of its own (2a; frame-tool.js sets .wk-ro-under where the value would spill or the
+       label would be squeezed onto three lines): the label keeps the row's first line, beside its lamp, and the
+       value runs under it from the label's edge, at the right, at the end of its leader as before. Only a value
+       longer than the whole line may break there, between words, and never between a number and its unit
+       (frame-tool.js wraps each in .wk-keep). Nothing here restyles the leader (the value's ::before): Chromium
+       can keep a pseudo-element's old style through the measuring frame-tool.js does after taking the class
+       off, so a leader drawn differently here made that measure, and the row, flip every frame. */
+.wk-toolpage .tool-card :is(.tool-body-2col, .tool-body-3col) .ps-row.wk-ro-under:has(> .ps-value) { grid-template-columns: 16px minmax(0, 1fr); row-gap: 2px; max-height: none; }
+.wk-toolpage .tool-card :is(.tool-body-2col, .tool-body-3col) .ps-row.wk-ro-under > .ps-value { grid-column: 2; white-space: normal; overflow-wrap: break-word; }
+.wk-toolpage .tool-card .ps-value .wk-keep { white-space: nowrap; }   /* a number and its unit (frame-tool.js) */
+
+/* 2d. A set of keys in a row (Standard / Cold, Temperature / Resistance) is one switch, drawn as the frame draws
+       one (the Units and Theme switches; the dew point page's RH / Wet-bulb): the keys joined edge to edge, the
+       one in force pressed. It starts on the value column's edge, like a field beside it, without the 12 px
+       inset frame.css gives a free-standing row of keys, and it never breaks over two lines (2e moves it under
+       its label where it cannot fit beside it). */
+.wk-toolpage .tool-card .ps-row > .btn-row { margin: 0; gap: 0; flex-wrap: nowrap; }
+.wk-toolpage .tool-card .ps-row > .btn-row > .copy-btn + .copy-btn { border-left: 0; }
+.wk-toolpage .tool-card .ps-row > .btn-row > .copy-btn:first-child:not(:last-child) { border-radius: var(--r) 0 0 var(--r); }
+.wk-toolpage .tool-card .ps-row > .btn-row > .copy-btn:last-child:not(:first-child) { border-radius: 0 var(--r) var(--r) 0; }
+.wk-toolpage .tool-card .ps-row > .btn-row > .copy-btn:not(:first-child):not(:last-child) { border-radius: 0; }
+.wk-toolpage .tool-card .ps-row > .btn-row > .copy-btn:focus-visible { position: relative; z-index: 1; }
+
+/* 2e. A pick list or a set of keys that cannot sit beside its label goes under it, as the trend planner's limit
+       row does in its own sheet: the label keeps the first line, and the control starts under the label's
+       first letter and takes the rest of the row. That is every set of keys on a phone; and, on a wider screen,
+       every pick list and set of keys in the psychrometric chart's input column, which its page holds to about
+       a quarter of the sheet, too narrow for its longest choice or its two range keys beside a label. (Its three
+       Define by lists are named in 2f as well, and take the whole row from the mark's column, as 2f says.) */
+@media (min-width: 1001px) {   /* above this width the chart's sheet has its three columns */
+    .wk-toolpage .tool-body-3col:has(.psy-pills) > section:first-child .ps-row:is(:has(> select), :has(> .btn-row)) {
+        grid-template-columns: 16px minmax(0, 1fr); row-gap: 6px; padding-top: 7px; padding-bottom: 8px;
+    }
+    .wk-toolpage .tool-body-3col:has(.psy-pills) > section:first-child .ps-row > :is(select, .btn-row) { grid-column: 2; }
+}
+@media (max-width: 620px) {
+    .wk-toolpage .tool-card .ps-row:has(> .btn-row) { grid-template-columns: 16px minmax(0, 1fr); row-gap: 6px; max-height: none; padding-top: 8px; padding-bottom: 8px; }
+    .wk-toolpage .tool-card .ps-row > .btn-row { grid-column: 2; }
+}
+
+/* 2f. A pick list whose choices are whole phrases does not sit beside its label. On most windows the field
+       beside a label is narrower than such a list's longest choice, and a closed list shows its choice cut; the
+       row keeps the one shape at every width, so it does not change shape as the window does. The label keeps
+       the row's first line, beside its mark, and the list takes the whole row under them, the mark's column
+       included, as the trend planner's capacity-mode row does in its own sheet. The row is as tall as its two
+       lines and does not grow to share the group's height (1, above). The lists are named here because no
+       style can tell a long choice from a short one: the coil freeze page's mixed-air source, flow state and
+       steam arrangement, the duct sizer's two Solve for lists, the PID translator's algorithm form, the outdoor
+       air page's occupancy category and Ez, the duct traverse's reading type and Solve for, and the
+       psychrometric chart's three Define by lists. */
+.wk-toolpage .tool-card .ps-row:has(> select:is(#cfr-mat-mode, #cfr-flow, #cfr-steam-mode, #dz-solve, #dz-r-solve, #ppt-form, #vo-occupancy, #vo-ez, #tr-t-type, #tr-a-solve, #oa-mode, #ra-mode, #cc-mode)) {
+    grid-template-columns: 16px minmax(0, 1fr); row-gap: 6px; max-height: none; flex-grow: 0; padding-top: 8px; padding-bottom: 8px;
+}
+.wk-toolpage .tool-card .ps-row > select:is(#cfr-mat-mode, #cfr-flow, #cfr-steam-mode, #dz-solve, #dz-r-solve, #ppt-form, #vo-occupancy, #vo-ez, #tr-t-type, #tr-a-solve, #oa-mode, #ra-mode, #cc-mode) { grid-column: 1 / -1; }
+
+/* 3. A value with no row of its own (a sentence a decoder writes under its results) reads as text: no leader,
+      set from the left, on the group's inset. */
+.wk-toolpage :is(.tool-body-2col, .tool-body-3col) :not(.ps-row) > .ps-value { display: block; text-align: left; }
+.wk-toolpage :is(.tool-body-2col, .tool-body-3col) :not(.ps-row) > .ps-value::before { content: none; }
+
+/* 4. A preamble written as a plain paragraph reads exactly like the folding one on the other tools. */
+.wk-toolpage p.tool-preamble { padding: 12px 14px !important; margin: 0; font: 400 0.92rem/1.55 var(--sans); color: var(--text); max-width: calc(78ch + 28px); }
+
+/* 5. A sub-heading inside a group (Stream 1, Entering air, Risk factors): a caption line on the group's inset,
+      quieter than the group's own title strip and in the same face. */
+.wk-toolpage :is(.tool-body-2col, .tool-body-3col) > section > h3.subhead,
+.wk-toolpage .tool-body-row > h3.subhead {
+    margin-top: 14px; margin-bottom: 2px; padding: 0 0 5px;
+    font: 700 0.74rem/1.2 var(--sans); letter-spacing: 0.02em; text-transform: none; color: var(--text-bright);
+    border-bottom: 1px solid var(--border-faint);
+}
+
+/* 6. The worked example. Its steps keep the body size they have always had (a legibility ruling: the base
+      ref-note rule must never reach the list), so the intro above them is lifted to the same size and the two
+      read as one passage; the steps sit on the group's inset with their numbers inside it. */
+.wk-toolpage .tool-body-row > p.ref-note.worked-intro { font-size: 0.95rem; line-height: 1.6; margin-top: 8px; padding-top: 0; border-top: 0; }
+.wk-toolpage .tool-body-row > ol.ref-note.worked-list { padding-left: 1.6em; font-size: 0.95rem; line-height: 1.6; color: var(--text); }
+.wk-toolpage .tool-body-row > ol.ref-note.worked-list > li + li { margin-top: 4px; }
+
+/* 6b. A pick list too narrow for its choice ends the choice with "…" short of the arrow (frame.css keeps the
+       arrow's 26 px clear), rather than cutting it mid-letter under the arrow. */
+.wk-toolpage select.ps-input { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+
+/* 7. A row of presets ("Try this:"): the frame's raised keys, each one a press that fills the inputs. */
+.wk-toolpage .widget-try { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; margin-bottom: 8px; font: 400 var(--fs-label)/1.2 var(--sans); color: var(--text); }
+.wk-toolpage .widget-try .lbl { text-transform: none; letter-spacing: 0; margin-right: 2px; }
+.wk-toolpage .widget-try button {
+    margin: 0; padding: 6px 10px; font: 600 0.78rem/1 var(--sans); color: var(--chrome-text);
+    background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r); box-shadow: var(--raise);
+}
+.wk-toolpage .widget-try button:hover { background: var(--chrome-hi); color: var(--chrome-text); border-color: var(--chrome-lo); }
+.wk-toolpage .widget-try button:active { box-shadow: var(--sink); }
+@media (max-width: 620px), (hover: none) {   /* the touch floor: a phone, or any touch screen */
+    .wk-toolpage .widget-try button { min-height: 44px; padding: 0 12px; font-size: 0.86rem; }
+}
+
+/* ══ TOOL PAGES ═════════════════════════════════════════════════════════════════════════════════════ */
+.wk-toolpage main > .section-header { display: none; }   /* the path field and the view strip say it now */
+
+/* A row the page sets above its tabs (Altitude, Coil type, Refrigerant: one field every tab shares) lines up
+   with the Input group's rows under it, its label column and field the same widths as theirs, rather than
+   running the card's full width with its field starting far to the right of theirs. */
+@media (min-width: 901px) {   /* styles.css sets the two groups side by side above this width */
+    .wk-toolpage .tool-card:has(.tool-body-2col) > section:not(.tool-body-row) > .ps-row { max-width: calc(50% - 1px); border-bottom: 0; }
+}
+
+/* A second title strip inside one group (Capacity and target, under Points) names a part of the group. It has no
+   fold key (folding is the group's: frame-tool.js), so its words are set where the fold key's words sit in the
+   group's first strip, rather than flush against the strip's edge. */
+.wk-toolpage :is(.tool-body-2col, .tool-body-3col) > section > h2.ps-section-label ~ h2.ps-section-label { padding-left: 22px; }
+
+/* The live line frame-tool.js writes may shrink to its cell, so a line too long for the strip ends in frame.css's
+   "…" instead of running on to the cell's edge and being cut there. */
+.wk-toolpage .wk-st-live > .wk-st-auto { min-width: 0; }
+
+/* A fold key whose name is too long for its strip (a phone) wraps it from the left, as the strip's words read,
+   and the row count beside it stays on one line. */
+.wk-toolpage .wk-grp { text-align: left; }
+.wk-toolpage .wk-grp-n { flex: none; white-space: nowrap; padding-left: 8px; }
+
+/* ══ THE PHONE ══════════════════════════════════════════════════════════════════════════════════════ */
+@media (max-width: 620px) {
+    /* A tool with no results group to pin (a pure reference: no property sheet of two groups or more) keeps no
+       live line: the strip and the room the page leaves for it both go (frame-tool.js writes nothing there).
+       A tool that has one keeps the strip even while its inputs are invalid, so the page does not jump as you
+       type, and while the tab in front has no answer (frame-tool.js then leaves the cell empty): the strip
+       is then blank, with no lamp. */
+    .wk-toolpage:not(:has(.tool-card :is(.tool-body-2col, .tool-body-3col) > section + section)) {
+        --live-h: 0px;
+        --nav-h: calc(var(--bar-h) + 8px);
+    }
+    .wk-toolpage:not(:has(.tool-card :is(.tool-body-2col, .tool-body-3col) > section + section)) .wk-status { display: none; }
+    .wk-toolpage .wk-status > .wk-st-live:empty::before { content: none; }
+    .wk-toolpage .tool-body-3col .ps-row { min-height: 52px; }
+    /* A reference table stacked into one card per row (styles.css, .rt-stack) is not a grid any more, so the
+       frame's cell rules and its banded cells (frame.css) go: they drew a rule after each cell and a band that
+       stopped short of the card's edge. The band moves to the row, as styles.css has it, in frame.css's colour,
+       and so does the hover fill, with its ink on every cell. */
+    .wk-toolpage .ref-table-dense.rt-stack tbody tr td { border-right: 0; background: none; }
+    .wk-toolpage .ref-table-dense.rt-stack tbody tr:nth-child(even) { background: var(--surface-3); }
+    .wk-toolpage .ref-table-dense.rt-stack tbody tr:hover { background: var(--sel-bg); }
+    .wk-toolpage .ref-table-dense.rt-stack tbody tr:hover td { color: var(--sel-text); }
+    /* a phone row is narrow and its headline figure large: the label gives up a little more of it (2a) */
+    .wk-toolpage .tool-card :is(.tool-body-2col, .tool-body-3col) .ps-row:has(> .ps-value) { grid-template-columns: 16px fit-content(45%) minmax(min-content, 1fr); }
+}

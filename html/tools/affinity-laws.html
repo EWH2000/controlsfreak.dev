@@ -16,6 +16,7 @@ faqs:
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
 {% from "faq.njk" import faqBlock %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block head %}
     <style>
@@ -48,7 +49,7 @@ faqs:
                 <em>By speed</em> is the VFD case; <em>By impeller diameter</em> is the trim case, exact for speed and approximate for small trims of the same casing.
             </div>
         </details>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
+        {% set seedText = "Inputs are seeded with an example — edit them to your numbers." %}
 
         <div class="tabs tabs-flush">
             <button class="tab-btn active" data-tab="speed">By speed</button>
@@ -84,6 +85,7 @@ faqs:
                     <p class="ref-note">
                         Speeds take any consistent unit (RPM, Hz, %). Flow, head, and power pass through unchanged, so the outputs carry whatever units you entered — head (ft) for pumps, static pressure (in. w.c.) for fans, power in bhp or kW.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -165,6 +167,7 @@ faqs:
                     <p class="ref-note">
                         Diameters take any consistent unit (in, mm). The diameter laws hold only for modest trims of the <em>same</em> casing — past roughly 10–15 % the efficiency falls off and the simple ratios drift.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">

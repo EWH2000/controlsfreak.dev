@@ -8,6 +8,7 @@ keywords: 4-20mA milliamp voltage 0-10V span slope offset y=mx+b proxy ext linea
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block content %}
 <main id="main">
@@ -33,7 +34,7 @@ keywords: 4-20mA milliamp voltage 0-10V span slope offset y=mx+b proxy ext linea
                 <em>2-Point → Slope / Offset</em> takes two known (raw, eng.) pairs and solves m and b directly.
             </div>
         </details>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
+        {% set seedText = "Inputs are seeded with an example — edit them to your numbers." %}
 
         <div class="tabs tabs-flush">
             <button class="tab-btn active" data-tab="scaling">Signal → Eng. Units</button>
@@ -89,6 +90,7 @@ keywords: 4-20mA milliamp voltage 0-10V span slope offset y=mx+b proxy ext linea
                         <label class="ps-label" for="eu-label-input">Units label</label>
                         <input class="ps-input" type="text" id="eu-label-input" placeholder="°F, °C, CFM, m³/h, %, …" value="psi">
                     </div>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -149,6 +151,7 @@ keywords: 4-20mA milliamp voltage 0-10V span slope offset y=mx+b proxy ext linea
                         <label class="ps-label" for="rev-eu-max">Eng. units max</label>
                         <input class="ps-input" type="number" id="rev-eu-max" step="any" placeholder="100" value="100">
                     </div>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -194,6 +197,7 @@ keywords: 4-20mA milliamp voltage 0-10V span slope offset y=mx+b proxy ext linea
                         <label class="ps-label" for="so-y2">y₂ (eng.)</label>
                         <input class="ps-input" type="number" id="so-y2" step="any" placeholder="100" value="100">
                     </div>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section>

@@ -16,6 +16,7 @@ faqs:
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
 {% from "faq.njk" import faqBlock %}
+{% from "seed-note.njk" import seedNote %}
 
 {% block head %}
     <style>
@@ -41,6 +42,9 @@ faqs:
             border-bottom: 1px solid var(--border);
         }
         .am-alt-strip .ps-row { margin-bottom: 0; }
+        /* In the frame a row carries its own inset, so the band adds none
+           of its own and its row lines up with the groups' rows below. */
+        .wk .am-alt-strip { padding: 4px 0; }
     </style>
 {% endblock %}
 
@@ -70,7 +74,7 @@ faqs:
                 weights are.
             </div>
         </details>
-        <p class="ps-seed-note">Inputs are seeded with an example — edit them to your numbers.</p>
+        {% set seedText = "Inputs are seeded with an example — edit them to your numbers." %}
 
         <section class="am-alt-strip">
             <div class="ps-row">
@@ -170,6 +174,7 @@ faqs:
                         Specific volume comes off each stream's state; mass flow per stream is
                         <code>CFM ÷ v</code>. Zero a stream's CFM to drop it out of the mix.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
@@ -315,6 +320,7 @@ faqs:
                         Use this tab when your data already comes in as percentages —
                         otherwise the mass-flow tab is the one to use.
                     </p>
+                    {{ seedNote(seedText) }}
                 </section>
 
                 <section role="status" aria-atomic="false">
