@@ -234,7 +234,7 @@ test.describe('quiz look — the quiz block\'s own rules apply inside .tool-body
             await pick(page, 'wrong-one').click();
             await submit(page).click();
             await expect(page.locator(`${HOST} .quiz-reveal-status`)).toHaveText('Not quite.');
-            await expectLook(page, `${HOST} .quiz-reveal-status`, 0.78, '--red', 'reveal status (wrong)');
+            await expectLook(page, `${HOST} .quiz-reveal-status`, 0.78, '--red-text', 'reveal status (wrong)');
             await expectLook(page, `${HOST} .quiz-reveal-right`, 0.9, '--text', '"Right answer" line');
             await expectLook(page, `${HOST} .quiz-reveal-learn-more`, 0.78, '--text-dim', 'learn-more line');
 
@@ -286,7 +286,7 @@ test.describe('quiz look — the answer box at 320px', () => {
                 fontSize: parseFloat(cs.fontSize),
                 bg: cs.backgroundColor,
                 color: cs.color,
-                wantBg: probe('var(--bg)'),
+                wantBg: probe('var(--field)'),
                 wantColor: probe('var(--text-bright)'),
                 unitText: unit.textContent,
                 unitLines: range.getClientRects().length,
@@ -301,9 +301,7 @@ test.describe('quiz look — the answer box at 320px', () => {
         // ...and the floor it is there for: iOS Safari zooms the page on
         // focus into any field under 16px.
         expect(r.fontSize, 'box font size').toBeGreaterThanOrEqual(16);
-        // The site-wide field look: the --bg well and --text-bright entry
-        // of the global input block, not a background of the quiz's own.
-        expect(r.bg, 'box background is --bg').toBe(r.wantBg);
+        expect(r.bg, 'box background is --field').toBe(r.wantBg);
         expect(r.color, 'box text is --text-bright').toBe(r.wantColor);
 
         expect(r.unitText).toBe('in. w.c.');
@@ -865,5 +863,101 @@ test.describe('quiz look — the snippet bar colour', () => {
             seen[theme] = r.bar;
         }
         expect(seen.dark, 'the theme switch changed what was measured').not.toBe(seen.light);
+    });
+});
+
+// From laptop width the intro sits beside the quiz (assets/frame/quiz.css).
+// A question shorter than the intro used to stretch to the pane's height,
+// which left a band of empty card between its last choice and the keys
+// that take the answer. A question's card now ends where its content
+// ends, so the keys sit straight under it: the foot strip's auto top
+// margin, the stretch's only outlet, is zero. The question is a real one,
+// reached as walkToWide reaches its own.
+const TF_SLUG = 'field-wiring-sensors';
+const TF_BANK = require(`../html/_data/quizzes/${TF_SLUG}.js`);
+const TF_AT   = TF_BANK.findIndex((q) => q.id === 'thermistor-non-linear');
+const BAND_PX = 24;   // the card's own spacing above its keys is under this; the stretch left 70 to 90 px
+
+for (const [width, height] of [[1280, 768], [1905, 1000]]) {
+    test.describe(`quiz look — a short question at ${width}x${height}`, () => {
+        test.use({ viewport: { width, height } });
+
+        test('its card ends at its keys, with no empty band above them', async ({ page }) => {
+            expect(TF_AT, 'the thermistor true/false is in its bank').toBeGreaterThanOrEqual(0);
+            expect(TF_BANK[TF_AT].type, 'and it is a true/false').toBe('tf');
+            await page.goto(`/practice/${TF_SLUG}.html`);
+            await page.selectOption(`#quiz-${TF_SLUG}-count`, 'all');
+            await expect(page.locator(`#quiz-${TF_SLUG}-order`)).toHaveValue('sequential');
+            await page.locator('#quiz .quiz-restart-now').click();
+            for (let i = 0; i < TF_AT; i++) {
+                await page.locator('#quiz .quiz-action-secondary').click();   // Skip
+                await page.locator('#quiz .quiz-action-primary').click();     // Next question →
+            }
+            await expect(page.locator('#quiz .quiz-progress-text')).toHaveText(`Question ${TF_AT + 1} of ${TF_BANK.length}`);
+            const m = await page.evaluate(() => {
+                const card = document.querySelector('#quiz .quiz-card');
+                const keys = card.querySelector('.quiz-actions');
+                // the last part above the keys that draws a box (the reveal is empty and may draw none)
+                const parts = [...card.children].slice(0, [...card.children].indexOf(keys)).filter((el) => el.getClientRects().length);
+                const bottom = Math.max(...parts.map((el) => el.getBoundingClientRect().bottom));
+                const intro = document.querySelector('.tool-body > .page-intro');
+                return {
+                    introBeside: intro.getBoundingClientRect().left > card.getBoundingClientRect().right - 1,
+                    // its own height: less any slack a stretch put above the keys
+                    shorterThanIntro: card.getBoundingClientRect().height - parseFloat(getComputedStyle(keys).marginTop) < intro.getBoundingClientRect().height,
+                    margin: parseFloat(getComputedStyle(keys).marginTop),
+                    band: keys.getBoundingClientRect().top - bottom,
+                    choices: card.querySelectorAll('.quiz-choice').length,
+                };
+            });
+            expect(m.introBeside, 'the intro stands beside the quiz at this width').toBe(true);
+            expect(m.choices, 'two choices, true and false').toBe(2);
+            expect(m.shorterThanIntro, 'the question is shorter than the intro, the case that stretched').toBe(true);
+            expect(m.margin, 'the foot strip takes no slack above it').toBeLessThanOrEqual(0.5);
+            expect(m.band, 'no empty band between the question and its keys').toBeLessThanOrEqual(BAND_PX);
+        });
+    });
+}
+
+// A snippet too wide for its box is a tab stop of its own (the browser
+// makes a scroller one). Before an answer the foot strip is pinned over the
+// bottom of the window, so a snippet that takes focus while it sits in that
+// band must be scrolled up clear of the keys, as a control is (quiz.css,
+// rule 2). Reached as walkToWide reaches it; then the window is made short
+// enough, and the page scrolled, that the whole snippet is inside the
+// window but under the keys: the case where a browser that only asks "is
+// it in the window?" does not scroll at all.
+test.describe('quiz look — a wide snippet taking focus clears the pinned keys', () => {
+    test.use({ viewport: { width: 412, height: 915 }, reducedMotion: 'reduce' });
+
+    test('Tab onto the snippet from the settings row lifts it above the keys', async ({ page }) => {
+        await page.goto(BANK_PAGE);
+        await walkToWide(page);
+        const snippet = page.locator('#quiz .quiz-snippet');
+        const keys = page.locator('#quiz .quiz-card > .quiz-actions');
+        expect(await snippet.evaluate((el) => el.scrollWidth > el.clientWidth + 50), 'the snippet overflows').toBe(true);
+        // A window short enough that the page can be scrolled to put the
+        // snippet's foot just above the window's bottom edge.
+        const foot = await snippet.evaluate((el) => el.getBoundingClientRect().bottom + window.scrollY);
+        await page.setViewportSize({ width: 412, height: Math.max(420, Math.round(foot) - 40) });
+        const before = await page.evaluate(() => {
+            const pre = document.querySelector('#quiz .quiz-snippet');
+            const r = pre.getBoundingClientRect();
+            window.scrollTo({ top: window.scrollY + r.bottom - (innerHeight - 8), behavior: 'instant' });
+            const s = pre.getBoundingClientRect();
+            const k = document.querySelector('#quiz .quiz-card > .quiz-actions').getBoundingClientRect();
+            return { top: s.top, bottom: s.bottom, keysTop: k.top, inner: innerHeight };
+        });
+        expect(before.top, 'the snippet is inside the window').toBeGreaterThanOrEqual(0);
+        expect(before.bottom, 'the snippet is inside the window').toBeLessThanOrEqual(before.inner);
+        expect(before.bottom, 'the snippet sits under the pinned keys').toBeGreaterThan(before.keysTop + 1);
+        await page.locator(`#quiz-${BANK_SLUG}-reset-best`).evaluate((el) => el.focus({ preventScroll: true }));
+        await page.keyboard.press('Tab');
+        await expect(snippet).toBeFocused();
+        await expect.poll(async () => {
+            const s = await snippet.boundingBox();
+            const k = await keys.boundingBox();
+            return k.y - (s.y + s.height);
+        }, { message: 'the focused snippet ends above the keys' }).toBeGreaterThanOrEqual(0);
     });
 });

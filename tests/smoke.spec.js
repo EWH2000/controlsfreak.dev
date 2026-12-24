@@ -1,3 +1,4 @@
+'use strict';
 const { test, expect } = require('@playwright/test');
 
 // The vendor-ID tests derive their expectations from the generated
@@ -44,13 +45,19 @@ test('PAGES array stays in sync with the generated sitemap', () => {
     expect(pagesPaths, 'every sitemap entry should appear in PAGES and vice versa').toEqual(sitemapPaths);
 });
 
+async function expectNavigation(page) {
+    await expect(page.locator('#wk-top')).toBeVisible();
+    const folded = await page.locator('html').getAttribute('data-tree') === 'shut';
+    await expect(page.locator(folded ? '#wk-rail .wk-rail-btn' : '#wk-nav a.nt-row').first()).toBeVisible();
+}
+
 for (const { name, url } of PAGES) {
     test(`${name} loads cleanly`, async ({ page }) => {
         const errors = watchErrors(page);
         const res = await page.goto(url);
         expect(res.status(), `${url} should return 200`).toBe(200);
         await expect(page).toHaveTitle(/controlsfreak\.dev/);
-        await expect(page.locator('nav.site-nav')).toBeVisible();
+        await expectNavigation(page);
         // SEO meta: every PAGES entry has a canonical frontmatter, so it
         // must render <link rel="canonical"> + twitter:card. Non-home
         // pages also carry a BreadcrumbList JSON-LD block (home gets
@@ -1212,11 +1219,11 @@ test('coil sizing — capacity and leaving-state tabs compute their cases', asyn
     // US afterwards so the rest of the test runs against the US defaults.
     await expect(page.locator('#cs-cap-formula')).toContainText('× 60 ÷ v');
     await expect(page.locator('#cs-cap-formula')).toContainText('lb dry air/h');
-    await page.click('.units-btn[data-units="metric"]');
+    await page.click('.wk-tool .units-btn[data-units="metric"]');
     await expect(page.locator('#cs-cap-formula')).toContainText('kg dry air/h');
     await expect(page.locator('#cs-cap-formula')).not.toContainText('× 60');
     await expect(page.locator('#cs-cap-formula')).not.toContainText('lb dry air/h');
-    await page.click('.units-btn[data-units="us"]');
+    await page.click('.wk-tool .units-btn[data-units="us"]');
     await expect(page.locator('#cs-cap-formula')).toContainText('lb dry air/h');
 
     // Switch to a heating coil — the sensible / latent / SHR rows drop
@@ -1392,7 +1399,7 @@ test.describe('thermistor behavioral', () => {
         // flipping the global units toggle rescales the temperature field and label
         // (the local °F/°C buttons were retired when the global selector landed)
         await page.fill('#th-temp', '50');
-        await page.click('.units-btn[data-units="metric"]');
+        await page.click('.wk-tool .units-btn[data-units="metric"]');
         await expect(page.locator('#th-temp-lbl')).toHaveText('Temperature (°C)');
         expect(parseFloat(await page.locator('#th-temp').inputValue())).toBeCloseTo(10, 0);   // 50 °F ≈ 10 °C
         expect(errors, 'thermistor behavioral should log no page / console errors').toEqual([]);
@@ -1582,7 +1589,7 @@ test('PID Basics Sim 3 shows a settling time only if the loop keeps it, after a 
 
     await setRate('0.30');
     await expect(settle).toHaveText('>> 40 min');
-    await page.click('.units-btn[data-units="metric"]');
+    await page.click('.wk-tool .units-btn[data-units="metric"]');
     await expect(page.locator('#m1-offset')).toContainText('°C');   // the flip reached the readouts
     await expect(settle).toHaveText('>> 40 min');
 
@@ -1603,7 +1610,7 @@ test('PID Basics offsets: a figure, ≈ 0 or N/A, after a units flip too', async
     await expect(fastChip).toHaveClass(/active/);
     await expect(page.locator('#m2-val')).toHaveText('1.00');
     await expect(page.locator('#m2-offset')).toHaveText('N/A');
-    await page.click('.units-btn[data-units="metric"]');
+    await page.click('.wk-tool .units-btn[data-units="metric"]');
     await expect(page.locator('#m1-offset')).toHaveText('-4.3 °C');
     await expect(page.locator('#m2-offset')).toHaveText('N/A');
     await page.locator('#sim2 .btn-row .copy-btn').filter({ hasText: 'Medium' }).click();
@@ -3370,8 +3377,7 @@ test.describe('practice — modbus decoding quiz', () => {
 // The styleguide is a noindex dev page (no canonical → absent from the
 // sitemap + PAGES), so it isn't covered by the loop above. This standalone
 // check loads it (exercising the shared equipment-register .device/.lcd
-// classes) and drives the nav theme toggle end-to-end — the one piece of
-// brand-new site-wide behavior the smoke loop doesn't otherwise touch.
+// classes) and exercises the tool strip's theme toggle end to end.
 test('styleguide loads + the theme toggle flips, persists, and repaints meta', async ({ page }) => {
     const errors = watchErrors(page);
     // Pin the OS preference to dark so the first-load default is deterministic
@@ -3379,7 +3385,7 @@ test('styleguide loads + the theme toggle flips, persists, and repaints meta', a
     await page.emulateMedia({ colorScheme: 'dark' });
     const res = await page.goto('/styleguide.html');
     expect(res.status(), '/styleguide.html should return 200').toBe(200);
-    await expect(page.locator('nav.site-nav')).toBeVisible();
+    await expectNavigation(page);
     // noindex dev page: robots noindex, no canonical.
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
     expect(await page.locator('link[rel="canonical"]').count()).toBe(0);
@@ -3387,8 +3393,8 @@ test('styleguide loads + the theme toggle flips, persists, and repaints meta', a
     await expect(page.locator('.device .lcd').first()).toBeVisible();
 
     const html = page.locator('html');
-    const darkBtn = page.locator('.theme-btn[data-theme-set="dark"]');
-    const lightBtn = page.locator('.theme-btn[data-theme-set="light"]');
+    const darkBtn = page.locator('.wk-tool .theme-btn[data-theme-set="dark"]');
+    const lightBtn = page.locator('.wk-tool .theme-btn[data-theme-set="light"]');
 
     // Dark is the default when nothing is stored and the OS doesn't prefer light.
     await expect(html).toHaveAttribute('data-theme', 'dark');
@@ -3400,7 +3406,9 @@ test('styleguide loads + the theme toggle flips, persists, and repaints meta', a
     await expect(html).toHaveAttribute('data-theme', 'light');
     await expect(lightBtn).toHaveAttribute('aria-pressed', 'true');
     await expect(darkBtn).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#ffffff');
+    // The browser-bar colour is the top strip's face in the theme in force,
+    // read off the live token so a retune cannot leave the meta behind.
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--chrome').trim()));
     expect(await page.evaluate(() => localStorage.getItem('cf_theme'))).toBe('light');
 
     // Reload: the before-paint bootstrap restores light from storage.
@@ -3410,7 +3418,7 @@ test('styleguide loads + the theme toggle flips, persists, and repaints meta', a
     // Flip back to dark.
     await darkBtn.click();
     await expect(html).toHaveAttribute('data-theme', 'dark');
-    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#13161b');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--chrome').trim()));
     expect(await page.evaluate(() => localStorage.getItem('cf_theme'))).toBe('dark');
 
     expect(errors, 'styleguide + theme toggle should log no errors').toEqual([]);
@@ -3427,8 +3435,8 @@ test('units toggle works on a non-converting page (units.js site-wide)', async (
     await page.goto('/education/superheat-subcooling.html');
 
     const html = page.locator('html');
-    const usBtn = page.locator('.units-btn[data-units="us"]');
-    const metricBtn = page.locator('.units-btn[data-units="metric"]');
+    const usBtn = page.locator('.wk-tool .units-btn[data-units="us"]');
+    const metricBtn = page.locator('.wk-tool .units-btn[data-units="metric"]');
 
     expect(await page.evaluate(() => typeof window.Units)).toBe('object');
     await expect(html).toHaveAttribute('data-units', 'us');
@@ -4272,16 +4280,16 @@ test('units flip round-trips hand back exactly what was typed (#60a) and metric 
     // Round-trip on the two tools the audit measured.
     await page.goto('/tools/psychrometric-chart.html');
     await page.fill('#oa-tdb', '92');
-    await page.click('.units-btn[data-units="metric"]');
+    await page.click('.wk-tool .units-btn[data-units="metric"]');
     await expect(page.locator('#oa-tdb')).toHaveValue('33.3');
-    await page.click('.units-btn[data-units="us"]');
+    await page.click('.wk-tool .units-btn[data-units="us"]');
     await expect(page.locator('#oa-tdb')).toHaveValue('92');
 
     await page.goto('/tools/coil-sizing.html');
     await page.fill('#cs-cap-ent-tdb', '80');
-    await page.click('.units-btn[data-units="metric"]');
+    await page.click('.wk-tool .units-btn[data-units="metric"]');
     await expect(page.locator('#cs-cap-ent-tdb')).toHaveValue('26.7');
-    await page.click('.units-btn[data-units="us"]');
+    await page.click('.wk-tool .units-btn[data-units="us"]');
     await expect(page.locator('#cs-cap-ent-tdb')).toHaveValue('80');
 
     expect(errors, 'round-trip pages should log no errors').toEqual([]);

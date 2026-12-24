@@ -1,10 +1,22 @@
+'use strict';
 // Touch-target floor pins (audit-2026-06 #24/#25). Chromium's mobile
 // emulation (isMobile + hasTouch) makes the (hover: none) media query
 // match, so the consolidated TOUCH-TARGET FLOOR block applies — the
 // rest of the suite runs as a desktop pointer where it never does.
 
 const { test, expect } = require('@playwright/test');
-const { expectTouchFloorHeight } = require('./touch-floor.js');
+const { expectTouchFloorHeight, measured, TOUCH_FLOOR_PX } = require('./touch-floor.js');
+
+const SIM_CONTROLS = [
+    ['/simulators/vfd-mock.html', ['.widget-try button', '.vfdm-net-btn', '.vfdm-di-toggle button']],
+    ['/simulators/staging-sequencer.html', ['.stg-seg button']],
+];
+
+async function visibleControls(page, selector) {
+    const controls = await page.locator(`main ${selector}:visible`).all();
+    expect(controls.length, `visible ${selector}`).toBeGreaterThan(0);
+    return controls;
+}
 
 test.describe('phone (hover:none, 412×883)', () => {
     // isMobile + hasTouch make Chromium's emulation match (hover: none)
@@ -121,49 +133,57 @@ test.describe('desktop pointer density stays compact (#164)', () => {
         expect(runSrc.height).toBeLessThan(44);
     });
 
-    test('the unit-selector links keep their compact desktop box (#262)', async ({ page }) => {
-        // `a.ddcw-unit-link` is the sheet's only WIDTH floor — 44x44 inside
-        // an @media (hover: none) block beside the component in styles.css
-        // (it needs justify-content on top of this block's boilerplate, so
-        // it sits there rather than in the list above).
-        //
-        // Its touch half is asserted on each workbench page's own spec.
-        // This is the other half, and until now nothing measured it: hoist
-        // that rule out of its media query and BOTH of those rows stay
-        // green — they only ever ask for >= 44 — while the desktop
-        // statusbar silently grows a 44px pill pair beside 24px chrome.
-        // The floor block's whole design is that the pointer keeps the
-        // workstation density, so the scoping needs a witness of its own.
-        //
-        // Measured on pointer at HEAD, identical on both pages:
-        // 41.17 x 24.42 (FCU label) and 42.17 x 24.42 (AHU label). That is
-        // the same 41-42px width #262 named — the NATIVE size with the
-        // floor correctly off, not a shortfall. Height carries ~19px of
-        // headroom under the assertion; width carries ~1.8px, which is
-        // thin by construction: the claim IS the complement of `>= 44`,
-        // and a looser number would stop being that claim.
+    test('the unit-selector links keep their compact desktop height and automatic minimum width (#262)', async ({ page }) => {
+        // The frame's raised keys already clear the touch floor in width
+        // with a pointer. Check the minimum directly to catch a touch-only
+        // width leaking onto desktop.
         for (const url of ['/simulators/ddc-workbench.html', '/simulators/ddc-workbench-fcu.html']) {
             await page.goto(url);
             const links = page.locator('a.ddcw-unit-link');
             await expect(links, `${url}: both links render`).toHaveCount(2);
             for (let i = 0; i < 2; i++) {
                 const box = await links.nth(i).boundingBox();
+                await expect(links.nth(i)).toHaveCSS('min-width', 'auto');
                 expect(box.height, `${url} link ${i} height`).toBeLessThan(44);
-                expect(box.width, `${url} link ${i} width`).toBeLessThan(44);
             }
         }
     });
 });
 
+test('simulator controls stay compact with a pointer', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    for (const [url, selectors] of SIM_CONTROLS) {
+        await page.goto(url);
+        for (const selector of selectors) {
+            for (const control of await visibleControls(page, selector)) {
+                const box = await control.boundingBox();
+                expect(measured(box.height), selector).toBeLessThan(TOUCH_FLOOR_PX);
+            }
+        }
+    }
+});
+
 test.describe('touch tablet (hover:none, 768×1024)', () => {
     test.use({ isMobile: true, hasTouch: true, viewport: { width: 768, height: 1024 } });
 
-    test('no stray hamburger beside the full link bar (#25)', async ({ page }) => {
+    for (const [url, selectors] of SIM_CONTROLS) {
+        for (const selector of selectors) {
+            test(`simulator controls clear the touch floor for ${selector}`, async ({ page }) => {
+                await page.goto(url);
+                for (const control of await visibleControls(page, selector)) {
+                    expectTouchFloorHeight(await control.boundingBox(), selector);
+                }
+            });
+        }
+    }
+
+    test('no phone menu key beside the site tree (#25)', async ({ page }) => {
         await page.goto('/');
-        // Above 620px the full link bar shows; the burger must stay
-        // hidden — the touch-floor block's shared display declaration
-        // used to force it visible on any hover:none device.
-        await expect(page.locator('#site-nav-links')).toBeVisible();
-        await expect(page.locator('#nav-hamburger')).toBeHidden();
+        // Above 620px the tree pane shows (folded to its rail from 621 to
+        // 1279px while the tab holds no choice) and the phone menu key
+        // stays hidden — the touch-floor block's shared display
+        // declaration used to force it visible on any hover:none device.
+        await expect(page.locator('#wk-rail')).toBeVisible();
+        await expect(page.locator('#wk-menu')).toBeHidden();
     });
 });

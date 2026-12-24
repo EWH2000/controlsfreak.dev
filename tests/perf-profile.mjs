@@ -129,19 +129,15 @@
 // 2. THE CONTROL MAKES THE CPU COLUMN PORTABLE, AND IT HAS A BLIND SPOT.
 //    `tools/signal-scaling.html` is a plain calculator: zero
 //    `requestAnimationFrame`, zero `setInterval`, zero `setTimeout` in the
-//    page source (verified — grep it). Everything it costs is site-wide
-//    chrome, overwhelmingly the `.schematic-bg` gutter collage. Subtracting
-//    it gives a page-local cost that survives being measured on a different
-//    machine, because both rows ran on the same machine in the same run.
+//    page source (verified — grep it). The control includes the shared
+//    frame. Subtracting it estimates page-local cost with both rows
+//    measured on the same machine in the same run.
 //
 //    The blind spot: a regression in the CHROME raises every row equally, so
 //    every delta stays flat and the headline column shows nothing. That class
 //    is visible only in the control's own ABSOLUTE row — which is
-//    machine-dependent, and which is printed for exactly this reason. Note
-//    also that the control is a REFERENCE, NOT A FLOOR: a delta can
-//    legitimately come out negative, because gutter motifs run down the whole
-//    page and flow-engine's IntersectionObserver only animates the ones near
-//    the viewport, so a taller page can have fewer live at scroll 0.
+//    machine-dependent, and which is printed for exactly this reason.
+//    A page can cost less than the control and yield a negative delta.
 //
 // 3. A DISABLED ANIMATION READS EXACTLY LIKE A BRILLIANT OPTIMISATION, so
 //    every row carries a mandatory liveness probe. While characterising the
@@ -157,20 +153,15 @@
 //    suspended offscreen pool while all 78 in-content particles were moving
 //    normally. The probe snapshots EVERY animated element, re-snapshots
 //    PROBE_MS later, and reports `moved/total` across THREE scopes, which
-//    fail independently: `main` (in-content flow-engine particles), `gutter`
-//    (`.schematic-bg`), and `page` (a per-entry `motionSel` covering
-//    page-local rAF work that moves a transform or a path rather than a
-//    flow-engine circle — ddc-workbench-fcu's marching air chevrons are why
-//    this scope exists; without it that page's liveness would report only
-//    whether the gutter was alive). The counts are themselves a better
-//    regression signal than any boolean: a population that changes size is a
-//    change in what the page animates.
+//    fail independently. `main` covers in-content flow-engine particles.
+//    The frame has no .schematic-bg drawings, so `gutter` is empty.
+//    The per-entry `motionSel` in `page` catches work such as the FCU's
+//    marching air chevrons, which the particle probe misses.
+//    A change in the counts can reveal a change in what the page animates.
 //
-//    A PARTIAL COUNT IS USUALLY CORRECT, NOT A FAULT. hydronic-loops reports
-//    `main 46/160 · gutter 47/552` when scrolled to its first diagram: the
-//    other two diagrams and most of the gutter are off screen, and
-//    IntersectionObserver freezing them is the #113 fix working. The verdict
-//    is per scope — a scope with elements but zero moving is the failure.
+//    Offscreen diagrams can account for a partial count. On hydronic-loops,
+//    IntersectionObserver can suspend particles outside the viewport.
+//    The probe reports movement separately for each scope.
 //
 //    AND THE PROBE HAS A FLOOR IT CANNOT SEE UNDER: an animation whose output
 //    has CONVERGED writes identical DOM forever and is indistinguishable from
@@ -410,16 +401,10 @@ const asJson = args.includes('--json');
 const listOnly = args.includes('--list');
 const flag = (name) => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 
-// 1920x1080 is the baseline: it is the common desktop size, it is what this
-// arc's optimisation lane measures at, and it is where `.schematic-bg` is at
-// full width — the strip is `min(340px, (100vw - 1180px) / 2)`, so it is
-// 340px here against 130px at 1440. Measuring the gutter at a third of its
-// real width would understate the dominant idle cost on the site. The strip
-// is `display: none` below 1240px (styles.css), so `--viewport=1100x900` is
-// the way to see that decomposition on purpose: the control drops to near
-// zero and its gutter liveness reads 0/0.
+// Keep the desktop viewport used for the recorded baseline. The frame
+// renders no gutter drawings at any viewport width.
 const DEFAULT_VIEWPORT = { width: 1920, height: 1080 };
-const SETTLE_MS = 3000;        // > the 3000ms sbg draw-in transition + entrance anims
+const SETTLE_MS = 3000;        // allow entrance animations to finish
 const WINDOW_MS = 6000;        // phase A: steady-state CPU window
 const FPS_WINDOW_MS = 2000;    // phase B: frame rate + per-frame structure
 const PROBE_MS = 500;          // liveness re-snapshot gap
@@ -798,13 +783,9 @@ const sleep = (page, ms) => page.evaluate((n) => new Promise((r) => setTimeout(r
 //
 // Three scopes, because they fail independently:
 //   main   — in-content flow-engine particles
-//   gutter — `.schematic-bg` particles
-//   page   — a per-entry `motionSel`, covering page-local rAF work that moves
-//            a transform / path / dash offset rather than a flow-engine
-//            circle. ddc-workbench-fcu's marching air chevrons are why this
-//            exists: without it that page's liveness would report only
-//            whether the GUTTER was alive, which says nothing about the page
-//            this arc is here to fix.
+//   gutter — reserved for .schematic-bg particles, absent from the frame
+//   page   — a per-entry `motionSel` for page-local changes to transforms,
+//            paths or dash offsets, such as the FCU's marching air chevrons.
 const PROBE_FN = async ({ particleSel, motionSel, ms }) => {
     const geom = (el) => (el.tagName === 'circle'
         ? `${el.getAttribute('cx')},${el.getAttribute('cy')}`
@@ -910,9 +891,8 @@ async function measureOnce(browser, entry) {
         if (inView === 'offscreen') preconditions.push(`scrollTo "${entry.scrollTo}" did not land in the viewport`);
     }
 
-    // Settle past the one-shot work: the 3000ms schematic-bg draw-in
-    // transition, .tool-card entrance animations, first-paint layout, and any
-    // IntersectionObserver callbacks the scroll above just queued.
+    // Allow card entrances, first-paint layout and any IntersectionObserver
+    // callbacks queued by the scroll to settle.
     await sleep(page, SETTLE_MS);
 
     // Advisory only — long tasks from navigation through the settle window.

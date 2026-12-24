@@ -76,10 +76,11 @@
 //   `linear-gradient(--lcd-bg -> --lcd-bg-2)` under a radial dot-matrix
 //   mesh — which an ancestor walk cannot flatten. Excluded by NAME
 //   rather than by "has a background-image" so the hole stays bounded,
-//   and safe to exclude on measurement, not assumption: --lcd-ink
-//   (#1b2410) reads 7.59:1 on --lcd-bg and 6.16:1 on --lcd-bg-2, so the
-//   register clears AA at both ends of its own gradient. It is also
-//   theme-constant by design ("a device is a device").
+//   with the theme-constant LCD measured once by hand: --lcd-ink (#1b2410)
+//   reads 7.59:1 on --lcd-bg and 6.16:1 on --lcd-bg-2 (no test re-checks it).
+//   Its ink clears AA at both gradient stops. The face follows the
+//   theme. hardware-face.spec.js checks its inks and the key caps.
+//
 //   Any OTHER background-image in the backdrop window is NOT silently
 //   excused as an exemption: a failing text row over one is routed to
 //   `unresolved` (asserted empty) rather than `fail`. But mind the limit
@@ -92,15 +93,10 @@
 // * Disabled controls — WCAG 1.4.3 exempts text in an inactive user
 //   interface component.
 // * Text that is closed at load and has no shared container to reveal
-//   it. This one used to be much larger than it looks: a census on
-//   2026-07-20 found MORE text elements skipped as hidden (21,242) than
-//   measured (19,434). `settle()` now opens the four collapsed chrome
-//   shapes that carry real content on every page — the nav dropdowns
-//   (`.nav-menu` / `.nav-submenu`), inactive `.tab-pane`s, and the
-//   command `.palette` — which were 20,818 of those 21,242. Note it
-//   takes BOTH halves: the nav levels are closed with the `hidden`
-//   attribute, which the walk skips independently of `display`, so the
-//   stylesheet override alone left every nav link unmeasured. What
+//   it. settle() opens .nt-kids, #wk-sheet and .wk-sh-kids,
+//   #wk-dock-body, inactive tabs, the palette and disclosures.
+//   Both hidden attributes and display rules must be overridden.
+//   The sheet also gets a separate phone-width pass. What
 //   remains is genuinely state-dependent markup a test fixture cannot
 //   open from the outside (a quiz's dirty-state notice, the
 //   psychrometric editor, conditional table rows); reaching those needs
@@ -115,12 +111,8 @@
 // today's numbers so normal growth never trips them.
 //
 // ── Settling the page before measuring ───────────────────────────────
-// Sampling a page mid-transition reads elements at whatever opacity the
-// animation happened to be at — the first run of this walker reported
-// ~20,000 "failures" that were nav dropdowns and reveal animations
-// caught in flight. So: reducedMotion, transitions zeroed, and every
-// running animation finished (or cancelled, for the infinite ones)
-// before the walk.
+// Mid-transition opacity can produce false failures. Request reduced
+// motion, zero transitions and finish or cancel animations before the walk.
 //
 // Every `<details>` is settled by a THIRD arm, and it is neither of
 // the two above. A closed <details> is closed by an absent `open`
@@ -202,7 +194,7 @@ const ALLOWLIST = [
 // cannot flatten. See the scope note in the header.
 const EQUIPMENT = '.device, .lcd, .keypad, .gauge.eq, .cw-term';
 
-function walk(equipmentSelector, selfTest) {
+function walk(equipmentSelector, selfTest, scope) {
     const parse = (s) => {
         if (!s) return null;
         const m = s.match(/rgba?\(([^)]+)\)/);
@@ -278,7 +270,7 @@ function walk(equipmentSelector, selfTest) {
     // `color` and friends have a `value` but paint no glyphs.
     const TEXTUAL = ['text', 'number', 'search', 'email', 'tel', 'url', 'password'];
 
-    for (const el of document.body.querySelectorAll('*')) {
+    for (const el of (scope ? document.querySelector(scope) : document.body).querySelectorAll('*')) {
         // Own text nodes.
         let text = '';
         for (const n of el.childNodes) if (n.nodeType === 3) text += n.nodeValue;
@@ -304,9 +296,8 @@ function walk(equipmentSelector, selfTest) {
         for (const pe of ['::before', '::after']) {
             const ps = getComputedStyle(el, pe);
             const raw = (ps.content || '').trim();
-            // Quoted string literals only — `counter()` / `attr()` /
-            // `open-quote` render text this walker cannot resolve, and
-            // the site uses none of them.
+            // Only quoted literals are resolved. Dynamic content such as
+            // the home page's Stage attr(data-stage) can escape this walk.
             if (!/^(["']).*\1$/.test(raw)) continue;
             const lit = raw.slice(1, -1);
             if (!speaks(lit)) continue;
@@ -420,10 +411,9 @@ function walk(equipmentSelector, selfTest) {
     return { fail, unresolved, checked, equipment };
 }
 
-// Chrome that ships closed on every page and would otherwise never be
-// measured: the two nav dropdown levels, inactive tab panes, the
-// command palette, and the DDC Workbench's session notice. Revealing
-// them costs nothing in accuracy — the walk resolves a backdrop by
+// Reveal the tree and its branches, the phone sheet and its lists,
+// the lesson pane, inactive tab panes, the command palette and the DDC
+// Workbench's session notice. The walk resolves a backdrop by
 // ancestor chain, not by painted pixels, so the overlapping layout a
 // forced-open menu produces does not change any ratio.
 //
@@ -452,20 +442,18 @@ function walk(equipmentSelector, selfTest) {
 // too. Their painted words (the day line, the legend, the report) are
 // empty until a day runs; tests/pid-tuner-day.spec.js measures those with
 // the day on.
-const COLLAPSED_CHROME = '.nav-menu, .nav-submenu, .tab-pane, .palette, .ddcw-resumed, .gloss-tip, '
+const COLLAPSED_CHROME = '.nt-kids, #wk-sheet, .wk-sh-kids, #wk-dock-body, .tab-pane, .palette, .ddcw-resumed, .gloss-tip, '
     + '#pid-day, #pid-day-report, #pid-day-go';
 
 async function settle(page) {
-    // The nav dropdowns are closed with the `hidden` ATTRIBUTE, not just
-    // a stylesheet rule, and the walk skips `[hidden]` subtrees — so CSS
-    // alone leaves ~110 nav links per page unmeasured. Strip the
-    // attribute on exactly these containers; every other `[hidden]`
-    // subtree on the site is genuinely state-dependent and stays skipped.
+    // Tree branches and the sheet use hidden attributes. A CSS
+    // override alone leaves those subtrees out of the walk.
     await page.evaluate((sel) => {
+        // A rail leaves no width for the tree's labels. Restore the pane first.
+        document.documentElement.removeAttribute('data-tree');
         for (const el of document.querySelectorAll(sel)) el.removeAttribute('hidden');
     }, COLLAPSED_CHROME);
-    // Same shape as the nav-dropdown note above, one attribute along: a
-    // <details> is closed by the ABSENCE of `open`, so neither the
+    // A <details> is closed by the absence of `open`, so neither the
     // `hidden` strip above nor the `display:block` override below
     // reveals it. Deliberately NOT in COLLAPSED_CHROME — membership
     // there would read as "handled" while both of that list's arms
@@ -525,6 +513,25 @@ const chunks = [];
 for (let i = 0; i < SWEEP_PAGES.length; i += CHUNK) chunks.push(SWEEP_PAGES.slice(i, i + CHUNK));
 
 for (const theme of ['dark', 'light']) {
+    test(`the open phone sheet clears WCAG AA in the ${theme} theme`, async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.addInitScript(t => localStorage.setItem('cf_theme', t), theme);
+        await page.goto('/tools/signal-scaling.html');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await page.click('#wk-menu');
+        const sheet = page.locator('#wk-sheet');
+        await expect(sheet).toBeVisible();
+        await sheet.locator('.wk-sh-fold').evaluateAll(keys => keys.forEach(key => key.click()));
+        await sheet.locator('details').evaluateAll(groups => groups.forEach(group => { group.open = true; }));
+        await expect(sheet.locator('.wk-sh-page[aria-current="page"]')).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        const result = await page.evaluate(`(${walk.toString()})(${JSON.stringify(EQUIPMENT)}, false, '#wk-sheet')`);
+        expect(result.checked).toBeGreaterThan(await sheet.locator('.wk-sh-page').count());
+        expect(result.unresolved).toEqual([]);
+        expect(result.fail).toEqual([]);
+    });
+
     chunks.forEach((group, n) => {
         const label = `${theme} theme, pages ${n * CHUNK + 1}-${n * CHUNK + group.length}`;
         test(`every text element clears its WCAG AA floor — ${label}`, async ({ browser }) => {
@@ -573,7 +580,7 @@ for (const theme of ['dark', 'light']) {
             }
 
             // Sanity floor first — see the header. Every page carries the
-            // shared nav (dropdowns force-opened by `settle`) + footer, so
+            // shared tree (branches opened by `settle`) + footer, so
             // even the thinnest page measures hundreds of ink sources —
             // /contact.html, the floor of the site, was 187 on 2026-07-20.
             expect(checked, 'sanity: text elements were measured at all')

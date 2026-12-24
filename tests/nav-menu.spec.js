@@ -1,3 +1,4 @@
+'use strict';
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 
@@ -9,99 +10,181 @@ function watchErrors(page) {
     return errors;
 }
 
-test('Tools dropdown lists every tool and stays in sync with the index', async ({ page }) => {
+test('the tree and phone sheet list every indexed page under its section and category', async ({ page }) => {
     const errors = watchErrors(page);
-    // The menu is built from navTools (nav:tools minus the landing); the
-    // search index carries the same section tag, so it's the drift oracle.
     const index = JSON.parse(fs.readFileSync('_site/search-index.json', 'utf8'));
-    const expected = index.filter((e) => e.section === 'tools' && e.url !== '/tools/').length;
-    expect(expected, 'sanity: there are tools to list').toBeGreaterThan(10);
-
     await page.goto('/');
-    const toggle = page.locator('#nav-tools-toggle');
-    const menu = page.locator('#nav-tools-menu');
-    await expect(menu).toBeHidden();
+    for (const section of ['guides', 'tools', 'simulators', 'education', 'practice']) {
+        const landing = '/' + section + '/';
+        const pages = index.filter((e) => e.section === section && e.url !== landing);
+        expect(pages.length, section).toBeGreaterThan(section === 'tools' ? 10 : 0);
+        const tree = page.locator('#wk-nav #nt-' + section);
+        await expect(page.locator('#wk-nav a.nt-lnk[href="' + landing + '"]')).toHaveCount(1);
+        const rows = tree.locator('a.nt-row[href]');
+        await expect(rows).toHaveCount(pages.length);
 
-    await toggle.click();
-    await expect(menu).toBeVisible();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    // Every link renders in the DOM (inside its collapsed category
-    // submenu), so the count still oracles against the index.
-    await expect(menu.locator('.nav-menu-item')).toHaveCount(expected);
-    // To SEE one, expand its category first (signal-scaling → Signals).
-    await page.click('#nav-tools-signals-toggle');
-    await expect(menu.locator('a[href="/tools/signal-scaling.html"]')).toBeVisible();
+        // The index has no category field. Read the page's own filing key.
+        const expected = pages.map(({ url }) => {
+            let branch = 'nt-' + section;
+            if (section !== 'guides' && section !== 'simulators') {
+                const source = fs.readFileSync('html' + url, 'utf8');
+                const category = /^category:\s*([\w-]+)$/m.exec(source);
+                expect(category, url).not.toBeNull();
+                branch += '-' + category[1];
+            }
+            return [url, branch];
+        });
+        const actual = await rows.evaluateAll((links) => links.map((a) =>
+            [a.getAttribute('href'), a.closest('ul').id]));
+        expect(actual.sort(), section).toEqual(expected.sort());
 
-    expect(errors, 'tools dropdown should log no errors').toEqual([]);
+        // Phone folds use the tree's category labels in place of branch ids.
+        const categories = await tree.locator('button.nt-row[aria-controls]').evaluateAll(buttons =>
+            Object.fromEntries(buttons.map(b => [b.getAttribute('aria-controls'), b.querySelector('.nt-lbl').textContent])));
+        const sheet = page.locator('#wk-sheet #sh-' + section);
+        const links = await sheet.locator('a.wk-sh-page').evaluateAll(as => as.map(a => {
+            const group = a.closest('details.wk-sh-fld');
+            return [a.getAttribute('href'), group && group.querySelector('summary span').textContent];
+        }));
+        expect(links.sort(), section).toEqual(expected.map(([url, branch]) =>
+            [url, branch === 'nt-' + section ? null : categories[branch]]));
+    }
+    expect(errors).toEqual([]);
 });
 
-test('Escape closes the dropdown and restores focus to the toggle', async ({ page }) => {
+test('section and category buttons expand and fold their own lists', async ({ page }) => {
     const errors = watchErrors(page);
-    await page.goto('/');
-    await page.click('#nav-tools-toggle');
-    await expect(page.locator('#nav-tools-menu')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#nav-tools-menu')).toBeHidden();
-    await expect(page.locator('#nav-tools-toggle')).toBeFocused();
-    expect(errors, 'escape-close should log no errors').toEqual([]);
+    await page.goto('/privacy.html');
+    const tools = page.locator('button.nt-fold[aria-controls="nt-tools"]');
+    const signals = page.locator('button.nt-row[aria-controls="nt-tools-signals"]');
+    const list = page.locator('#nt-tools');
+    const group = page.locator('#nt-tools-signals');
+    await expect(tools).toHaveAttribute('aria-expanded', 'false');
+    await expect(list).toBeHidden();
+    await tools.click();
+    await expect(tools).toHaveAttribute('aria-expanded', 'true');
+    await expect(list).toBeVisible();
+    await expect(signals).toHaveAttribute('aria-expanded', 'false');
+    await expect(group).toBeHidden();
+    await signals.click();
+    await expect(signals).toHaveAttribute('aria-expanded', 'true');
+    await expect(group).toBeVisible();
+    await expect(group.locator('a.nt-row[href="/tools/signal-scaling.html"]')).toBeVisible();
+    await signals.click();
+    await expect(signals).toHaveAttribute('aria-expanded', 'false');
+    await expect(group).toBeHidden();
+    await tools.click();
+    await expect(tools).toHaveAttribute('aria-expanded', 'false');
+    await expect(list).toBeHidden();
+    expect(errors).toEqual([]);
 });
 
-test('opening one section dropdown closes the others (one at a time)', async ({ page }) => {
+test('the current page opens its branch on load even after folding everything', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/');
-    await page.click('#nav-tools-toggle');
-    await expect(page.locator('#nav-tools-menu')).toBeVisible();
-    await page.click('#nav-simulators-toggle');
-    await expect(page.locator('#nav-simulators-menu')).toBeVisible();
-    await expect(page.locator('#nav-tools-menu')).toBeHidden();
-    expect(errors, 'one-at-a-time should log no errors').toEqual([]);
+    await page.click('#wk-foldall');
+    await expect(page.locator('#wk-nav button[aria-expanded="true"]')).toHaveCount(0);
+    await page.goto('/tools/signal-scaling.html');
+    const current = page.locator('#wk-nav a.nt-row[aria-current="page"]');
+    await expect(current).toHaveAttribute('href', '/tools/signal-scaling.html');
+    await expect(current).toBeVisible();
+    for (const id of ['nt-tools', 'nt-tools-signals']) {
+        await expect(page.locator('#wk-nav button[aria-controls="' + id + '"]')).toHaveAttribute('aria-expanded', 'true');
+        await expect(page.locator('#' + id)).toBeVisible();
+    }
+    expect(errors).toEqual([]);
 });
 
-test('clicking a dropdown item navigates to the tool', async ({ page }) => {
+test('tree arrows follow visible rows, enter and leave branches, and stop at Home and End', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto('/privacy.html');
+    const home = page.locator('#wk-nav a[href="/"]');
+    const contact = page.locator('#wk-nav a[href="/contact.html"]');
+    const guides = page.locator('#wk-nav a.nt-lnk[href="/guides/"]');
+    const tools = page.locator('#wk-nav a.nt-lnk[href="/tools/"]');
+    const fold = page.locator('button.nt-fold[aria-controls="nt-tools"]');
+    const category = page.locator('#nt-tools > li > button.nt-row').first();
+    const firstPage = page.locator('#nt-tools a.nt-row').first();
+    const step = async (key, target) => {
+        await page.keyboard.press(key);
+        await expect(target, key).toBeFocused();
+    };
+
+    await tools.focus();
+    await step('End', contact);
+    await step('ArrowDown', contact);
+    await step('Home', home);
+    await step('ArrowUp', home);
+    await step('ArrowDown', guides);
+    await step('ArrowDown', tools);
+    await step('ArrowUp', guides);
+    await step('ArrowDown', tools);
+    await step('ArrowRight', tools);
+    await expect(fold).toHaveAttribute('aria-expanded', 'true');
+    await step('ArrowRight', category);
+    await step('ArrowRight', category);
+    await expect(category).toHaveAttribute('aria-expanded', 'true');
+    await step('ArrowRight', firstPage);
+    await step('ArrowRight', firstPage);
+    await step('ArrowLeft', category);
+    await step('ArrowLeft', category);
+    await expect(category).toHaveAttribute('aria-expanded', 'false');
+    await expect(firstPage).toBeHidden();
+    await step('ArrowLeft', tools);
+    await step('ArrowLeft', tools);
+    await expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await expect(category).toBeHidden();
+    await step('ArrowLeft', tools);
+    expect(errors).toEqual([]);
+});
+
+test('clicking a tree row navigates to the tool', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/');
-    await page.click('#nav-tools-toggle');
-    await page.click('#nav-tools-hydronics-toggle');   // valve-cv → Hydronics
-    await page.click('#nav-tools-menu a[href="/tools/valve-cv.html"]');
+    await page.click('button.nt-row[aria-controls="nt-tools-hydronics"]');
+    await page.click('#nt-tools-hydronics a.nt-row[href="/tools/valve-cv.html"]');
     await expect(page).toHaveURL(/\/tools\/valve-cv\.html$/);
-    expect(errors, 'dropdown navigate should log no errors').toEqual([]);
+    expect(errors).toEqual([]);
 });
 
-test('dropdowns work from an inner page — 1-click cross-section nav', async ({ page }) => {
+test('the tree navigates across sections from an inner page', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/tools/signal-scaling.html');
-    await page.click('#nav-education-toggle');
-    await expect(page.locator('#nav-education-menu')).toBeVisible();
-    await page.click('#nav-education-fundamentals-toggle');   // pid-basics → Fundamentals
-    await page.click('#nav-education-menu a[href="/education/pid-basics.html"]');
+    await page.click('button.nt-fold[aria-controls="nt-education"]');
+    await expect(page.locator('#nt-education')).toBeVisible();
+    await page.click('button.nt-row[aria-controls="nt-education-fundamentals"]');
+    await page.click('#nt-education-fundamentals a.nt-row[href="/education/pid-basics.html"]');
     await expect(page).toHaveURL(/\/education\/pid-basics\.html$/);
-    expect(errors, 'cross-section nav should log no errors').toEqual([]);
+    expect(errors).toEqual([]);
 });
 
-test('mobile: hamburger collapses the header and toggles the sheet', async ({ page }) => {
+test('phone menu toggles the sheet and its section folds', async ({ page }) => {
     const errors = watchErrors(page);
-    await page.setViewportSize({ width: 412, height: 883 });   // S25-class width
+    await page.setViewportSize({ width: 412, height: 883 });
     await page.goto('/');
-    const links = page.locator('#site-nav-links');
-    const burger = page.locator('#nav-hamburger');
+    const menu = page.locator('#wk-menu');
+    const sheet = page.locator('#wk-sheet');
+    await expect(menu).toBeVisible();
+    await expect(menu).toHaveAttribute('aria-controls', 'wk-sheet');
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await expect(sheet).toBeHidden();
+    const navH = await page.locator('header#wk-top').evaluate((el) => el.getBoundingClientRect().height);
+    expect(navH, 'the closed phone header stays compact').toBeLessThan(100);
 
-    // Collapsed by default → compact header (was ~52% of the viewport).
-    await expect(burger).toBeVisible();
-    await expect(links).toBeHidden();
-    const navH = await page.locator('nav.site-nav').evaluate((el) => el.getBoundingClientRect().height);
-    expect(navH, 'collapsed mobile nav should be compact, not half the screen').toBeLessThan(100);
-
-    // Open → links show; aria-expanded flips; a sub-dropdown still works.
-    await burger.click();
-    await expect(links).toBeVisible();
-    await expect(burger).toHaveAttribute('aria-expanded', 'true');
-    await page.click('#nav-tools-toggle');
-    await expect(page.locator('#nav-tools-menu')).toBeVisible();
-
-    // Close via the burger.
-    await burger.click();
-    await expect(links).toBeHidden();
-    expect(errors, 'mobile hamburger should log no errors').toEqual([]);
+    await menu.click();
+    await expect(sheet).toBeVisible();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    const fold = sheet.locator('button.wk-sh-fold[aria-controls="sh-tools"]');
+    await fold.click();
+    await expect(fold).toHaveAttribute('aria-expanded', 'true');
+    await expect(sheet.locator('#sh-tools')).toBeVisible();
+    await fold.click();
+    await expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await expect(sheet.locator('#sh-tools')).toBeHidden();
+    await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await expect(sheet).toBeHidden();
+    expect(errors).toEqual([]);
 });
 
 test('mobile: the top-bar search icon opens the palette', async ({ page }) => {
@@ -109,7 +192,10 @@ test('mobile: the top-bar search icon opens the palette', async ({ page }) => {
     await page.setViewportSize({ width: 412, height: 883 });
     await page.goto('/');
     // The labelled search is hidden on mobile; the compact icon covers it.
-    await page.click('.nav-search-btn--mobile');
+    await page.click('#wk-menu');
+    await expect(page.locator('#wk-sheet')).toBeVisible();
+    await page.click('#wk-psearch');
+    await expect(page.locator('#wk-sheet')).toBeHidden();
     await expect(page.locator('#palette')).toBeVisible();
     expect(errors, 'mobile search icon should log no errors').toEqual([]);
 });
@@ -118,22 +204,19 @@ test('mobile: open sheet locks page scroll and scrolls internally on long lists'
     const errors = watchErrors(page);
     await page.setViewportSize({ width: 412, height: 640 });   // short enough to force overflow
     await page.goto('/');
-    await page.click('#nav-hamburger');
-    await expect(page.locator('#site-nav-links')).toBeVisible();
+    await page.click('#wk-menu');
+    await expect(page.locator('#wk-sheet')).toBeVisible();
 
     // Page scroll is locked while the sheet is open.
-    await expect(page.locator('body')).toHaveClass(/nav-sheet-open/);
+    await expect(page.locator('body')).toHaveClass(/wk-sheet-open/);
 
-    // Open the longest section and expand a populated category so the
-    // content overflows the cap; the sheet caps under the viewport and
-    // gains its own scroll instead of growing the sticky nav past the
-    // screen (the bug: page scrolled behind a pinned nav → jumpy menu
-    // scrolling). Cascading menus are short collapsed, so we expand one.
-    await page.click('#nav-practice-toggle');
-    await expect(page.locator('#nav-practice-menu')).toBeVisible();
-    await page.click('#nav-practice-hydronics-toggle');
-    await expect(page.locator('#nav-practice-hydronics-sub')).toBeVisible();
-    const m = await page.locator('#site-nav-links').evaluate((el) => ({
+    // Unfold Practice and a populated category to overflow the sheet.
+    await page.click('button.wk-sh-fold[aria-controls="sh-practice"]');
+    await expect(page.locator('#sh-practice')).toBeVisible();
+    const group = page.locator('#sh-practice details.wk-sh-fld').filter({ hasText: 'Hydronics' });
+    await group.locator('summary').click();
+    await expect(group.locator('ul')).toBeVisible();
+    const m = await page.locator('#wk-sheet').evaluate((el) => ({
         client: el.clientHeight, scroll: el.scrollHeight, vh: window.innerHeight,
         clientW: el.clientWidth, scrollW: el.scrollWidth,
         docW: document.documentElement.scrollWidth, innerW: window.innerWidth
@@ -146,166 +229,276 @@ test('mobile: open sheet locks page scroll and scrolls internally on long lists'
     expect(m.docW, 'document must not widen past the viewport').toBeLessThanOrEqual(m.innerW + 1);
 
     // Closing releases the lock.
-    await page.click('#nav-hamburger');
-    await expect(page.locator('body')).not.toHaveClass(/nav-sheet-open/);
+    await page.click('#wk-menu');
+    await expect(page.locator('body')).not.toHaveClass(/wk-sheet-open/);
     expect(errors, 'mobile sheet scroll should log no errors').toEqual([]);
 });
 
-// audit-2026-06 #6: the sheet renders before the burger in DOM order, so
-// forward Tab from the burger used to land in the page BEHIND the
-// scroll-locked sheet — invisible focus the page won't scroll to. The
-// sheet is now entered by moving focus to its first item on open, and
-// focus comes home to the burger on close.
-test('mobile: opening the sheet moves focus into it; closing hands focus back to the burger', async ({ page }) => {
+test('Tab enters the phone sheet and Escape closes it and restores menu focus', async ({ page }) => {
     const errors = watchErrors(page);
     await page.setViewportSize({ width: 412, height: 883 });
     await page.goto('/');
-
-    await page.click('#nav-hamburger');
-    const first = page.locator('#site-nav-links a, #site-nav-links button').first();
-    await expect(first).toBeFocused();
-
+    const menu = page.locator('#wk-menu');
+    const sheet = page.locator('#wk-sheet');
+    await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(sheet.locator('a, button').first()).toBeFocused();
     await page.keyboard.press('Escape');
-    await expect(page.locator('.site-nav')).not.toHaveClass(/nav-open/);
-    await expect(page.locator('#nav-hamburger')).toBeFocused();
-
-    expect(errors, 'sheet focus management should log no errors').toEqual([]);
+    await expect(sheet).toBeHidden();
+    await expect(sheet).toHaveJSProperty('hidden', true);
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await expect(menu).toBeFocused();
+    expect(errors).toEqual([]);
 });
 
-// The dropdowns sort by visible title (codebase-issues #88) — the old
-// slug sort filed "Pump & Fan Affinity Laws" first, breaking the
-// alphabetical scan the other labels invite. With cascading categories
-// the sort is now WITHIN each category, not across the whole menu.
-test('Tools dropdown sorts entries by title within each category', async ({ page }) => {
+test('the phone sheet draws the focus ring whole, inside the sheet, on each kind of row, and readable on the Tools rows and the current page', async ({ page }) => {
+    // The sheet scrolls, so it clips whatever is drawn outside its edges, and
+    // its rows run edge to edge: a ring drawn outside a row would be cut to
+    // two hairlines. The ring sits inside the row (its outer edge on the
+    // row's), and on a row in the selection blue it takes the row's text
+    // colour. Light theme, where the plain ring on the blue was 1.40:1.
+    await page.addInitScript(() => localStorage.setItem('cf_theme', 'light'));
+    await page.setViewportSize({ width: 412, height: 883 });
+    await page.goto('/tools/signal-scaling.html');
+    const menu = page.locator('#wk-menu');
+    await menu.focus();
+    await page.keyboard.press('Enter');
+    const sheet = page.locator('#wk-sheet');
+    await expect(sheet).toBeVisible();
+    const kids = page.locator('#sh-tools');
+    if (await kids.isHidden()) await page.locator('#wk-sheet .wk-sh-fold[aria-controls="sh-tools"]').click();
+    await expect(kids).toBeVisible();
+    const targets = [
+        ['Home', '#wk-sheet .wk-sh-list > li > a.wk-sh-row[href="/"]', false],
+        ['the Tools row', '#wk-sheet .wk-sh-row.is-here > a[href="/tools/"]', true],
+        ['the Tools arrow', '#wk-sheet .wk-sh-row.is-here > .wk-sh-fold', true],
+        ['a category', '#sh-tools details > summary', false],
+        ['the page you are on', '#sh-tools a.wk-sh-page[aria-current="page"]', true],
+    ];
+    await page.keyboard.press('Tab');   // the last input is the keyboard, so a focus below shows its ring
+    for (const [name, sel, blue] of targets) {
+        const el = page.locator(sel).first();
+        await el.evaluate((node) => { node.scrollIntoView({ block: 'center' }); node.focus(); });
+        const r = await el.evaluate((node) => {
+            const cs = getComputedStyle(node);
+            const box = node.getBoundingClientRect();
+            const sh = document.getElementById('wk-sheet');
+            const sb = sh.getBoundingClientRect();
+            const reach = parseFloat(cs.outlineOffset) + parseFloat(cs.outlineWidth);
+            const row = node.closest('.wk-sh-row') || node;
+            return {
+                visible: node.matches(':focus-visible'),
+                style: cs.outlineStyle,
+                left: box.left - reach, right: box.right + reach,
+                clipLeft: sb.left + sh.clientLeft, clipRight: sb.left + sh.clientLeft + sh.clientWidth,
+                ring: cs.outlineColor, ink: getComputedStyle(row).color,
+            };
+        });
+        expect(r.visible, `${name} shows a focus ring`).toBe(true);
+        expect(r.style, `${name}'s ring`).toBe('solid');
+        expect(r.left, `${name}'s ring starts inside the sheet`).toBeGreaterThanOrEqual(r.clipLeft - 0.01);
+        expect(r.right, `${name}'s ring ends inside the sheet`).toBeLessThanOrEqual(r.clipRight + 0.01);
+        if (blue) expect(r.ring, `${name}'s ring is the blue row's text colour`).toBe(r.ink);
+    }
+});
+
+test('on Home, Contact and a landing the phone sheet and the rail mark the page you are on', async ({ page }) => {
+    // The sheet is the only menu on a phone. Its highlighted row has to be
+    // announced as the current page too, as the tree's rows are. The rail
+    // stands in for the folded tree; its Home and Contact are links, and
+    // they say the same.
+    for (const [url, row, rail] of [
+        ['/', 'a.wk-sh-row[href="/"]', 'a.wk-rail-btn[href="/"]'],
+        ['/contact.html', 'a.wk-sh-row[href="/contact.html"]', 'a.wk-rail-btn[href="/contact.html"]'],
+        ['/tools/', '.wk-sh-split > a[href="/tools/"]', null],
+    ]) {
+        await page.setViewportSize({ width: 412, height: 883 });
+        await page.goto(url);
+        await page.click('#wk-menu');
+        const sheet = page.locator('#wk-sheet');
+        await expect(sheet).toBeVisible();
+        await expect(sheet.locator(row), `${url}: its sheet row is the current page`).toHaveAttribute('aria-current', 'page');
+        await expect(sheet.locator('[aria-current="page"]'), `${url}: one current page in the sheet`).toHaveCount(1);
+        if (rail) {
+            await expect(page.locator(rail), `${url}: its rail key is the current page`).toHaveAttribute('aria-current', 'page');
+            await expect(page.locator('#wk-rail [aria-current]'), `${url}: one current page in the rail`).toHaveCount(1);
+        }
+    }
+    // A deep page marks its own sheet row and no section's landing.
+    await page.goto('/tools/signal-scaling.html');
+    await page.click('#wk-menu');
+    await expect(page.locator('#wk-sheet [aria-current="page"]')).toHaveCount(1);
+    await expect(page.locator('#wk-sheet a.wk-sh-page[aria-current="page"]')).toHaveAttribute('href', '/tools/signal-scaling.html');
+    await expect(page.locator('#wk-rail [aria-current]')).toHaveCount(0);
+});
+
+test('Tools sorts entries by title within each category', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/');
-    await page.click('#nav-tools-toggle');
-    const groups = page.locator('#nav-tools-menu .nav-menu-group');
+    const groups = page.locator('#nt-tools .nt-fld');
     const n = await groups.count();
     expect(n, 'tools has several categories').toBeGreaterThan(2);
     for (let i = 0; i < n; i++) {
-        const labels = await groups.nth(i).locator('.nav-menu-item').allTextContents();
+        const labels = await groups.nth(i).locator('a.nt-row .nt-lbl').allTextContents();
+        expect(labels.length).toBeGreaterThan(0);
+        expect(labels).toHaveLength(await groups.nth(i).locator('a.nt-row').count());
         const sorted = [...labels].sort((a, b) => a.localeCompare(b));
-        expect(labels, `category ${i} should be title-sorted`).toEqual(sorted);
+        expect(labels, 'category ' + i + ' should be title-sorted').toEqual(sorted);
     }
     expect(errors, 'title-order check should log no errors').toEqual([]);
 });
 
-// ── Cascading (level-2) category disclosure ──────────────────────────
-test('a category expands its pages, one category open at a time', async ({ page }) => {
+test('Guides and Simulators expose pages directly without category groups', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/');
-    await page.click('#nav-tools-toggle');
-    const hvac = page.locator('#nav-tools-hvac-sub');
-    const proto = page.locator('#nav-tools-protocols-sub');
-    await expect(hvac).toBeHidden();
-
-    await page.click('#nav-tools-hvac-toggle');
-    await expect(hvac).toBeVisible();
-    await expect(page.locator('#nav-tools-hvac-toggle')).toHaveAttribute('aria-expanded', 'true');
-
-    // Opening a second category collapses the first.
-    await page.click('#nav-tools-protocols-toggle');
-    await expect(proto).toBeVisible();
-    await expect(hvac).toBeHidden();
-    await expect(page.locator('#nav-tools-hvac-toggle')).toHaveAttribute('aria-expanded', 'false');
-    expect(errors, 'category disclosure should log no errors').toEqual([]);
+    for (const [id, url] of [['nt-guides', '/bacnet/'], ['nt-simulators', '/simulators/pid-tuner.html']]) {
+        await page.click('button.nt-fold[aria-controls="' + id + '"]');
+        const list = page.locator('#' + id);
+        await expect(list).toBeVisible();
+        await expect(list.locator('.nt-fld')).toHaveCount(0);
+        await expect(list.locator('a.nt-row[href="' + url + '"]')).toBeVisible();
+    }
+    expect(errors).toEqual([]);
 });
 
-test('Escape collapses an open category before closing the section', async ({ page }) => {
-    const errors = watchErrors(page);
-    await page.goto('/');
-    await page.click('#nav-tools-toggle');
-    await page.click('#nav-tools-hvac-toggle');
-    await expect(page.locator('#nav-tools-hvac-sub')).toBeVisible();
-
-    // Focus inside the open category; first Escape collapses just it.
-    await page.focus('#nav-tools-hvac-sub .nav-menu-item');
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#nav-tools-hvac-sub')).toBeHidden();
-    await expect(page.locator('#nav-tools-menu')).toBeVisible();
-    await expect(page.locator('#nav-tools-hvac-toggle')).toBeFocused();
-
-    // Second Escape (focus on the category toggle) closes the section.
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#nav-tools-menu')).toBeHidden();
-    await expect(page.locator('#nav-tools-toggle')).toBeFocused();
-    expect(errors, 'escape cascade should log no errors').toEqual([]);
-});
-
-// Escape on the SECTION toggle must step back one level too, not blow the
-// whole section away — Shift+Tab from a category toggle can park focus on
-// the section toggle with a category still open. The menu-level handler
-// already steps back; this guards the toggle's own keydown path.
-test('Escape on the section toggle steps back one level (category, then section)', async ({ page }) => {
-    const errors = watchErrors(page);
-    await page.goto('/');
-    await page.click('#nav-tools-toggle');
-    await page.click('#nav-tools-hvac-toggle');
-    await expect(page.locator('#nav-tools-hvac-sub')).toBeVisible();
-
-    // Park focus back on the section toggle with the category still open.
-    await page.focus('#nav-tools-toggle');
-    await expect(page.locator('#nav-tools-toggle')).toBeFocused();
-    await expect(page.locator('#nav-tools-hvac-sub')).toBeVisible();
-    await expect(page.locator('#nav-tools-menu')).toBeVisible();
-
-    // First Escape collapses only the open category; the section stays open.
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#nav-tools-hvac-sub')).toBeHidden();
-    await expect(page.locator('#nav-tools-menu')).toBeVisible();
-    await expect(page.locator('#nav-tools-hvac-toggle')).toHaveAttribute('aria-expanded', 'false');
-
-    // Second Escape (no category open now) closes the section.
-    await page.keyboard.press('Escape');
-    await expect(page.locator('#nav-tools-menu')).toBeHidden();
-    await expect(page.locator('#nav-tools-toggle')).toBeFocused();
-    expect(errors, 'section-toggle escape step-back should log no errors').toEqual([]);
-});
-
-// A blur to nothing (focusout with relatedTarget === null — a tap that
-// dismisses focus, or a browser that blurs to no element) must NOT tear the
-// open section down: m.item.contains(null) is false, so the guard is what
-// keeps the menu alive mid-interaction. A real click outside still closes it
-// via the document click listener.
-test('a blur to nothing (relatedTarget null) leaves an open dropdown open', async ({ page }) => {
-    const errors = watchErrors(page);
-    await page.goto('/');
-    await page.click('#nav-tools-toggle');
-    await page.focus('#nav-tools-hvac-toggle');
-    await expect(page.locator('#nav-tools-menu')).toBeVisible();
-
-    await page.evaluate(() => document.activeElement.blur());
-    await expect(page.locator('#nav-tools-menu')).toBeVisible();
-    expect(errors, 'blur-to-null should log no errors').toEqual([]);
-});
-
-test('Simulators stays a flat menu (no category groups)', async ({ page }) => {
-    const errors = watchErrors(page);
-    await page.goto('/');
-    await page.click('#nav-simulators-toggle');
-    const menu = page.locator('#nav-simulators-menu');
-    await expect(menu).toBeVisible();
-    await expect(menu.locator('.nav-menu-group')).toHaveCount(0);
-    // Its links are directly visible — no category to expand first.
-    await expect(menu.locator('a[href="/simulators/pid-tuner.html"]')).toBeVisible();
-    expect(errors, 'flat simulators menu should log no errors').toEqual([]);
-});
-
-// codebase-issues #352 / #362: the nav is sticky, so on paper it landed
-// over the content wherever the page had been scrolled to. The print
-// block in styles.css hides it; on screen it is untouched. Two pages that
-// set no print rule of their own for the nav, scrolled away from the top.
-test('the top nav does not print, and still shows on screen', async ({ page }) => {
+test('the frame does not print and still shows on screen', async ({ page }) => {
     for (const url of ['/simulators/find-a-fault.html', '/simulators/staging-sequencer.html']) {
         await page.goto(url);
         await page.evaluate(() => window.scrollTo(0, 600));
-        const nav = page.locator('.site-nav');
-        await expect(nav, url + ': on screen').toBeVisible();
+        const parts = ['#wk-top', '#wk-side', '#wk-view', '#wk-status'].map((sel) => page.locator(sel));
+        for (const part of parts) await expect(part, url + ' on screen').toBeVisible();
         await page.emulateMedia({ media: 'print' });
         expect(await page.evaluate(() => matchMedia('print').matches), 'printing').toBe(true);
-        await expect(nav, url + ': not printed').toBeHidden();
+        for (const part of parts) await expect(part, url + ' on paper').toBeHidden();
         await page.emulateMedia({ media: 'screen' });
-        await expect(nav, url + ': back on screen').toBeVisible();
+        for (const part of parts) await expect(part, url + ' back on screen').toBeVisible();
     }
+});
+
+test('status strip resolves a link in the AHU graphic', async ({ page }) => {
+    await page.goto('/simulators/ddc-workbench.html');
+    await page.locator('#ahu-graphic a[href="/simulators/vfd-mock.html"]').focus();
+    await expect(page.locator('#wk-st-msg')).toHaveText('controlsfreak.dev/simulators/vfd-mock');
+});
+
+test('tree focus returns to the pane fold key when its control disappears', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 800 });
+    await page.goto('/tools/');
+    const link = page.locator('#wk-nav .nt-lnk[aria-current="page"]');
+    const rail = page.locator('.wk-rail-btn[data-rail="nt-tools"]');
+    const fold = page.locator('#wk-pane-fold');
+    await link.focus();
+    await page.setViewportSize({ width: 900, height: 800 });
+    await expect(rail).toBeVisible();
+    await expect.soft(fold).toBeFocused();
+    await rail.focus();
+    await page.setViewportSize({ width: 1366, height: 800 });
+    await expect(link).toBeVisible();
+    await expect.soft(fold).toBeFocused();
+
+    for (const control of [link, rail]) {
+        await control.focus();
+        await page.keyboard.press('[');
+        await expect(control).toBeHidden();
+        await expect.soft(fold).toBeFocused();
+    }
+});
+
+test('phone sheet closes on outside click and every search trigger', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 900 });
+    await page.goto('/');
+    const menu = page.locator('#wk-menu');
+    const sheet = page.locator('#wk-sheet');
+    const palette = page.locator('#palette');
+    for (const trigger of ['outside', '/', 'Control+k', 'button']) {
+        await menu.click();
+        await expect(sheet).toBeVisible();
+        if (trigger === 'outside') {
+            const box = await sheet.boundingBox();
+            await page.mouse.click(5, box.y + box.height + 5);
+        } else {
+            if (trigger === 'button') await page.locator('#wk-psearch').click();
+            else await page.keyboard.press(trigger);
+            await expect(palette).toBeVisible();
+            expect.soft(await sheet.isHidden(), trigger).toBe(true);
+            await page.keyboard.press('Escape');
+            await expect(palette).toBeHidden();
+        }
+        expect.soft(await sheet.isHidden(), trigger).toBe(true);
+        expect.soft(await menu.getAttribute('aria-expanded'), trigger).toBe('false');
+        expect.soft(await page.locator('body').getAttribute('class'), trigger).not.toContain('wk-sheet-open');
+        await page.reload();
+    }
+});
+
+test('current split row uses selection text for both focus rings', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/tools/');
+    const row = page.locator('#wk-nav .nt-split:has(.nt-lnk[aria-current="page"])');
+    const ink = await row.evaluate(el => getComputedStyle(el).color);
+    await row.locator('.nt-lnk').focus();
+    await page.keyboard.press('Shift+Tab');
+    for (const selector of ['.nt-fold', '.nt-lnk']) {
+        const control = row.locator(selector);
+        await expect(control).toBeFocused();
+        expect.soft(await control.evaluate(el => getComputedStyle(el).outlineColor)).toBe(ink);
+        await page.keyboard.press('Tab');
+    }
+});
+
+test('the tree follows the width band until a visitor folds it with storage blocked', async ({ page }) => {
+    await page.addInitScript(() => {
+        Storage.prototype.setItem = () => { throw new Error('Storage blocked'); };
+    });
+    const fold = page.locator('#wk-pane-fold');
+    const resize = async (width) => {
+        await page.setViewportSize({ width, height: 900 });
+        // Let the media query change run even when the fold state should stay the same.
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    };
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.goto('/');
+    await resize(1000);
+    await expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await resize(1400);
+    await expect(fold).toHaveAttribute('aria-expanded', 'true');
+
+    await fold.click();
+    await expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await resize(1000);
+    await resize(1400);
+    await expect(fold).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('hover preserves the keyboard focus ring on a Tools card', async ({ page }) => {
+    await page.goto('/tools/');
+    const card = page.locator('.nav-card').first();
+    await page.locator('.filter-chip').last().focus();
+    await page.keyboard.press('Tab');
+    await expect(card).toBeFocused();
+    const outline = () => card.evaluate(el => {
+        const style = getComputedStyle(el);
+        return [style.outlineWidth, style.outlineStyle, style.outlineColor, style.outlineOffset];
+    });
+    const focused = await outline();
+    await card.hover();
+    expect(await outline()).toEqual(focused);
+});
+
+test('leaving the phone layout moves sheet or menu focus to the pane fold key', async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 883 });
+    await page.goto('/');
+    const menu = page.locator('#wk-menu');
+    await menu.click();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#wk-sheet a, #wk-sheet button').first()).toBeFocused();
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await expect(page.locator('#wk-pane-fold')).toBeFocused();
+
+    await page.setViewportSize({ width: 412, height: 883 });
+    await menu.focus();
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await expect(page.locator('#wk-pane-fold')).toBeFocused();
 });

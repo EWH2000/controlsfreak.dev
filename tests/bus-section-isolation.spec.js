@@ -2,7 +2,7 @@
 // reader PLAYS. This file is where the game is tested.
 //
 // WHY A FILE OF ITS OWN: the page is a LISTED lesson (a `canonical`, in
-// the sitemap, the search index, the Education menu and
+// the sitemap, the search index, the Education tree and
 // educationSequence.js), so it is in tests/pages.js, and smoke.spec.js,
 // responsive.spec.js and contrast-sweep.spec.js walk it like every other
 // page: a load and console check, an overflow check at 375px and the
@@ -12,7 +12,7 @@
 // width it is drawn at — is only reached here. The page's listed state is
 // pinned in the first block below: one clean canonical, the structured
 // data head.njk emits for a lesson, its place in the sitemap, the search
-// index, the manifest and the menu, and the pages that link to it.
+// index, the manifest and the tree, and the pages that link to it.
 //
 // WHAT THE GAME TESTS LEAN ON. The rules live in
 // /scripts/bus-isolation-engine.js and are proven in
@@ -628,7 +628,7 @@ test.describe('bus section isolation: the page loads, listed', () => {
         await expect(page.locator('main#main')).toHaveCount(1);
         await expect(page.locator('.section-label')).toHaveText('Education · Bus Section Isolation');
         await expect(page.locator('body')).toHaveClass(/education-page/);
-        await expect(page.locator('.site-nav-links a.active')).toHaveText(/Education/);
+        await expect(page.locator('#wk-nav .nt-sec:has(a.nt-row[aria-current="page"]) > .nt-split > a.nt-lnk')).toHaveText(/Education/);
         expect(await page.evaluate(() => typeof window.BusIsolation)).toBe('object');
 
         // Every control touched once, so a script error on any path shows.
@@ -713,7 +713,7 @@ test.describe('bus section isolation: the page loads, listed', () => {
         await expect(page.locator('link[rel="next"]')).toHaveAttribute('href', URL_PATH);
     });
 
-    test('in the sitemap, the search index, the page manifest and the Education menu', async ({ page, request }) => {
+    test('in the sitemap, the search index, the page manifest and the Education tree', async ({ page, request }) => {
         // The sitemap carries the clean form; the search index the .html
         // form (client-side navigation, not a crawl signal).
         const sitemap = await (await request.get('/sitemap.xml')).text();
@@ -738,22 +738,22 @@ test.describe('bus section isolation: the page loads, listed', () => {
         expect(PAGES.every((p) => typeof p.url === 'string'), 'every manifest entry has a url').toBe(true);
         expect(PAGES.filter((p) => p.url === URL_PATH), 'tests/pages.js lists the page once').toHaveLength(1);
 
-        // The Education menu, under Protocols, on the page itself and on
-        // the pages most likely to be read next to it. The menu is built
+        // The Education tree, under Protocols, on the page itself and on
+        // the pages most likely to be read next to it. The tree is built
         // from the collections, so every page carries it.
         for (const url of [URL_PATH, '/', '/education/', '/bacnet/', '/education/bacnet-mstp.html',
             '/practice/bacnet-mstp.html']) {
             await page.goto(url);
-            const item = page.locator(`.site-nav a.nav-menu-item[href="${URL_PATH}"]`);
-            await expect(item, `${url}: one Education menu entry`).toHaveCount(1);
-            await expect(page.locator(`#nav-education-protocols-sub a.nav-menu-item[href="${URL_PATH}"]`),
+            const item = page.locator(`#wk-nav a.nt-row[href="${URL_PATH}"]`);
+            await expect(item, `${url}: one Education tree entry`).toHaveCount(1);
+            await expect(page.locator(`#nt-education-protocols a.nt-row[href="${URL_PATH}"]`),
                 `${url}: filed under Protocols`).toHaveCount(1);
             expect((await item.textContent()).trim()).toBe('Bus Section Isolation');
         }
     });
 
     // Where the page is linked from, in page content (inside <main>; the
-    // nav menu on every page is the test above): the Education landing's
+    // nav tree on every page is the test above): the Education landing's
     // card, the BACnet hub's lesson path and card, and the four reverse
     // links the launch paid. A page may grow a link later, so this is
     // "at least these", not "only these".

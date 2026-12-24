@@ -33,7 +33,7 @@
 // block-slice approach matches 1 of the 4 landings and would need
 // <div>-depth counting. It also makes practice's TWO grids (Content
 // Quizzes and Field Drills) a non-issue — the approach is grid-agnostic.
-// And the nav-dropdown links that duplicate every card do not carry the
+// The tree and phone sheet links that duplicate every card lack the
 // `nav-card` class, so they are excluded for free rather than by a
 // de-dupe pass. Do NOT relax this to an unanchored `class="nav-card`:
 // that also hits `nav-card-titlebar` and inner `nav-card--tools`

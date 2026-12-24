@@ -1,12 +1,11 @@
-// A page's category lives in two places (codebase-issues #92): the
-// `category` frontmatter of the page, which files it under a row of the
-// nav dropdown (NAV_CATEGORIES in .eleventy.js), and the `category` of its
-// navCard() call on the section landing, which files its card under a
-// filter chip. navCategoryGuard checks the frontmatter against
-// NAV_CATEGORIES and nothing else, so a card moved to another chip, or a
-// page moved to another dropdown row, could leave the two disagreeing with
-// a green build. This spec reads both from the source and holds them
-// together on the Tools, Education and Practice landings. Simulators have
+// A page's category lives in two places (codebase-issues #92): the page's
+// `category` frontmatter, which places it in the tree and the phone sheet,
+// and the `category` of its navCard() call on the section landing, which
+// supplies the card's filter key. navCategoryGuard checks the frontmatter against
+// NAV_CATEGORIES in .eleventy.js. A card can move to another chip or a
+// page to another tree group and still build. This spec reads both keys
+// from the source and compares them on the Tools, Education and Practice
+// landings. Simulators have
 // no NAV_CATEGORIES entry and their cards' categories live on the landing
 // alone, so there is nothing to tie there.
 //
@@ -14,8 +13,8 @@
 // that every page in a section has a card (by href), and
 // landing-chip-counts.spec.js that each chip's count equals the cards its
 // click shows. Neither reads a page's `category` frontmatter, so a card
-// filed under one chip while its page sits in another dropdown row passes
-// both.
+// filed under one chip can pass both while its page sits in a different
+// tree group.
 //
 // Education is the one landing where the two keys differ by design: its
 // cards keep granular keys (control, drives, ...) that a catch-all chip

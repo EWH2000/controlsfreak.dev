@@ -1,7 +1,6 @@
 // Behavioral pins for the audit-2026-06 keyboard/ARIA bundle
 // (#7 live regions, #8 tab pattern, #9 bit grid, #10 psy pills,
-// #58 scroll regions). The #6 mobile-sheet focus test lives in
-// nav-menu.spec.js with the other sheet behavior.
+// #58 scroll regions).
 
 const { test, expect } = require('@playwright/test');
 

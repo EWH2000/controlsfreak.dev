@@ -1,8 +1,9 @@
+'use strict';
 // Pins for the audit-2026-06 machine-sweep conformance batch
 // (#54 print tokens, #55 chrome markup, #56 palette input, #57 log
 // role, #14 SVG strokes + the landmark/row-header polish), plus the
-// #261 site-nav landmark name, which sits beside #55 as the other
-// nav.njk markup-conformance pin.
+// #261 site tree landmark name, which sits beside #55 as the other
+// frame-tree.njk markup-conformance pin.
 
 const { test, expect } = require('@playwright/test');
 
@@ -25,34 +26,31 @@ test('printing from the dark theme uses the light token set (#54)', async ({ pag
     }));
     // Theme attribute stays dark; the print block overrides the tokens.
     expect(probe.theme).toBe('dark');
-    expect(probe.body).toBe('rgb(56, 66, 58)');   // light --text ink
-    expect(probe.bg).toBe('#eef1ec');             // light --bg
+    expect(probe.body).toBe('rgb(55, 51, 42)');   // light --text ink
+    expect(probe.bg).toBe('#ebe5d4');             // light --bg
     expect(errors, 'print emulation should log no errors').toEqual([]);
 });
 
-test('nav chrome markup: div wrappers, no redundant menu labels (#55)', async ({ page }) => {
+test('tree sections use list items and divs without redundant list labels (#55)', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/');
-    // The five dropdown wrappers (Guides / Tools / Simulators / Education /
-    // Practice) are flow-content divs now — a div nested in a span was a
-    // conformance error on every page.
-    await expect(page.locator('div.nav-item--has-menu')).toHaveCount(5);
-    await expect(page.locator('span.nav-item--has-menu')).toHaveCount(0);
-    // The role-less menu containers dropped their ignored aria-labels
-    // (the toggle buttons carry the accessible names).
-    expect(await page.locator('.nav-menu[aria-label]').count()).toBe(0);
+    await expect(page.locator('#wk-nav .nt-root > li.nt-sec')).toHaveCount(5);
+    await expect(page.locator('#wk-nav li.nt-sec > div.nt-split')).toHaveCount(5);
+    await expect(page.locator('#wk-nav span.nt-sec, #wk-nav span.nt-split')).toHaveCount(0);
+    // The fold buttons carry the accessible names.
+    await expect(page.locator('#wk-nav .nt-kids[aria-label], #wk-sheet .wk-sh-kids[aria-label]')).toHaveCount(0);
     expect(errors, 'nav markup should log no errors').toEqual([]);
 });
 
 test('site nav landmark carries a role-distinct accessible name (#261)', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/');
-    const nav = page.locator('nav.site-nav');
+    const nav = page.locator('nav#wk-nav');
     // The computed accessible name, not the attribute: what a landmark
-    // list actually announces. "Site" — beside the workbench statusbar's
+    // list actually announces. "Site tree" — beside the workbench tab line's
     // "Unit" nav and the lesson pager's "Lesson sequence", each landmark
     // names what it navigates over.
-    await expect(nav).toHaveAccessibleName('Site');
+    await expect(nav).toHaveAccessibleName('Site tree');
     // The invariants that must survive any future rename: the name stays
     // non-empty (a bare "navigation" beside a named sibling is the gap
     // #261 closed), and it never contains the role word — the nav role

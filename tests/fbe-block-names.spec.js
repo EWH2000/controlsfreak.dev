@@ -451,22 +451,8 @@ test.describe('block names — mechanism (public editor)', () => {
 // economizer sheet, so the sweep does now see an unselected
 // `.fbe-block-tag` in both themes. It still never sees the SELECTED
 // state — no stylesheet can open it, and the sweep does not click a
-// block. That is what this arm is for. The tag is a NEW ink token on a background
-// (--surface-2) the CLAUDE.md --text-dim figures were not measured on,
-// and the selected head repaints it onto a translucent --accent-dim
-// wash; each gets its own AA assertion in both themes rather than a
-// one-time hand measurement.
-//
-// The measurement below is the site-wide sweep's, not a simplification
-// of it: effective opacity is the product from the sample up to <html>,
-// and the backdrop is every TRANSLUCENT background layer composited in
-// turn until an opaque one terminates the walk. Both matter here — the
-// selected head paints `--accent-dim`, which is rgba at 0.14 (dark) /
-// 0.10 (light), so a walk that skipped to the first OPAQUE ancestor
-// would measure the ink against the wrong colour entirely and report a
-// ratio the reader never sees. (Compositing a separate `opacity` is the
-// exact blind spot contrast-sweep.spec.js's header records as having
-// hidden `.bit-idx` at 1.83:1 behind a declared 4.83:1.)
+// block. Measure both states, compositing the layers behind the text
+// until the first opaque background, including ancestor opacity.
 const MEASURE_HEAD = ({ scope, wantSelected }) => {
     const parse = (s) => {
         const m = (s || '').match(/rgba?\(([^)]+)\)/);
@@ -537,9 +523,7 @@ const MEASURE_HEAD = ({ scope, wantSelected }) => {
         // still animating and the ratios below describe a frame no
         // reader ever sits on. See HEAD_SETTLED.
         opacity,
-        // How many layers the backdrop needed — 1 means nothing
-        // translucent was composited, which would make the selected arm
-        // below a copy of the unselected one.
+        headAlpha: parse(getComputedStyle(head).backgroundColor).a,
         layers: stack.length,
         bg: [bg.r, bg.g, bg.b].map(Math.round),
         tag: inkRatio(tag),
@@ -649,13 +633,7 @@ test.describe('block names — head ink clears AA in both themes and both states
             expect(idle.name).toBeGreaterThan(idle.tag);
 
             // ── selected ──
-            // `.fbe-block-sel .fbe-block-head` repaints to --accent on a
-            // translucent --accent-dim wash, and the tag gives up its dim
-            // step (`color: inherit`) rather than put a second ink on the
-            // wash. So both spans land on the SAME ratio here, and the
-            // margin is thin in light — measured ≈4.81 dark / ≈4.62 light
-            // against the 4.5 floor. This is the arm that turns those two
-            // hand computations into something CI re-runs.
+            // The selected head paints --sel-text over an opaque --sel-bg.
             const id = await page.evaluate((s) =>
                 document.querySelector(`${s} .fbe-block-name`).closest('.fbe-block').dataset.id, scope);
             await page.click(`${scope} .fbe-block[data-id="${id}"] .fbe-block-head`);
@@ -674,11 +652,8 @@ test.describe('block names — head ink clears AA in both themes and both states
             expect(picked.error).toBeUndefined();
             expect(picked.selected).toBe(true);
             expect(picked.opacity, 'sampled mid-animation — the ratios below are a frame, not the page').toBe(1);
-            // Non-vacuity for the compositing: the selected backdrop is
-            // built from more than one layer, so a walk that stopped at
-            // the first opaque ancestor would have measured something
-            // else.
-            expect(picked.layers, 'selected head backdrop is not composited').toBeGreaterThan(1);
+            expect(picked.headAlpha, 'the selected head itself is opaque').toBe(1);
+            expect(picked.layers, 'the selected head supplies the entire backdrop').toBe(1);
             expect(picked.bg).not.toEqual(idle.bg);
             expect(picked.tag, `selected tag ink in ${scheme}`).toBeGreaterThanOrEqual(4.5);
             expect(picked.name, `selected name ink in ${scheme}`).toBeGreaterThanOrEqual(4.5);

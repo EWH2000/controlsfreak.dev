@@ -223,14 +223,9 @@ function resolveSheets(pageKey) {
 //      boxes do not know they are being paint-clipped — which is why
 //      shotBoxDefects() below re-reads the ancestors' computed overflow
 //      rather than trusting node rects alone.
-//   3. HIDE THE STICKY / FIXED PAGE CHROME. .site-nav is sticky at
-//      z-index 100 and <main> is a z-index:1 stacking context, so once
-//      Playwright scrolls the grown canvas into view the nav paints
-//      over its top band (measured: 76 px at a 20 px root font, in
-//      `normal` mode — a whole row of blocks). No z-index on the canvas
-//      can beat that from inside main, so hide the chrome instead.
-//      visibility:hidden, not display:none: it must not reflow the
-//      layout being photographed. Ancestors and descendants of the
+//   3. HIDE THE STICKY / FIXED PAGE CHROME. The frame can cover the
+//      canvas when Playwright scrolls it into view. Use visibility:hidden
+//      to preserve the layout. Ancestors and descendants of the
 //      canvas are skipped — in fullscreen .tool-card.is-fullscreen is
 //      itself fixed, and visibility inherits.
 //

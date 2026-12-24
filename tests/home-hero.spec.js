@@ -22,30 +22,45 @@ test('hero quick-tools strip links to the top tools', async ({ page }) => {
     expect(errors, 'quick-tools should log no errors').toEqual([]);
 });
 
-test('hero interactive loop — the slider drives the setpoint and the loop chases it', async ({ page }) => {
+test('hero interactive loop — the field drives the setpoint and the loop chases it', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/');
 
-    // Drive the slider to its max. The output + the device setpoint LCD
-    // update immediately (proves the slider owns the loop's setpoint).
-    await page.locator('#hero-sp').evaluate((el) => {
-        el.value = '58';
-        el.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    await expect(page.locator('#hero-sp-out')).toHaveText(/58\.0/);
-    await expect(page.locator('#hero-lcd-sp')).toContainText('58.0');
-    // aria-valuetext is what a screen reader announces for the range.
-    await expect(page.locator('#hero-sp')).toHaveAttribute('aria-valuetext', /58\.0/);
+    const field = page.locator('#hd-sp');
+    await field.fill('58');
+    await field.press('Enter');
+    await expect(page.locator('#hd-loop-sp')).toHaveText('58.0 °F');
+    await expect(page.locator('#hd-chip-sp')).toHaveText('58.0 °F');
+    await expect(field).toHaveValue('58.0');
+    await expect(field).toHaveAttribute('aria-label', /^SA-SP, supply-air setpoint, °F, from 52\.0 to 58\.0$/);
 
-    // The supply-air PV chases the new (out-of-demo-range) target — proves
-    // the loop responds to the user, not just the auto-demo.
+    // The supply-air PV must climb beyond the automatic demo's range
+    // as it follows the visitor's setpoint.
     await expect.poll(async () => {
-        const t = await page.locator('#hero-readout').textContent();
+        const t = await page.locator('#wk-st-live').textContent();
         const m = t.match(/supply air ([\d.]+)/);
         return m ? parseFloat(m[1]) : 0;
-    }, { timeout: 8000, message: 'PV should climb toward the 58 °F setpoint' }).toBeGreaterThanOrEqual(56);
+    }, { timeout: 15000, message: 'PV should climb toward the 58 °F setpoint' }).toBeGreaterThan(57.3);
 
     expect(errors, 'interactive loop should log no errors').toEqual([]);
+});
+
+test('hero setpoint field is labelled by the point name its block shows', async ({ page }) => {
+    // The field's only visible name is its block head's point name, "SA-SP"
+    // (the head reads "AV · SA-SP").
+    // The point name is the field's <label>, and its accessible name begins
+    // with it, so "click SA-SP" finds the field, in either unit system.
+    await page.goto('/');
+    const field = page.locator('#hd-sp');
+    const label = page.locator('label[for="hd-sp"]');
+    await expect(label).toBeVisible();
+    await expect(label).toHaveText('SA-SP');
+    await expect(label.locator('xpath=..')).toHaveClass(/\bwb-h\b/);
+    await expect(field).toHaveAccessibleName(/^SA-SP, supply-air setpoint, °F, from 52\.0 to 58\.0$/);
+    await label.click();
+    await expect(field).toBeFocused();
+    await page.click('.wk-tool .units-btn[data-units="metric"]');
+    await expect(field).toHaveAccessibleName(/^SA-SP, supply-air setpoint, °C, from /);
 });
 
 test('hero PID Tuner link resolves to the simulator', async ({ page }) => {
@@ -67,23 +82,33 @@ test('Tools-by-category card deep-links into the pre-filtered Tools page', async
     expect(errors, 'category deep-link should log no errors').toEqual([]);
 });
 
-// audit-2026-06 #5 (owner decision): the WHOLE hero follows the units
-// toggle — tree, readout, slider output, aria-valuetext, packet, and
-// the device LCDs.
 test('hero converts every surface for a metric visitor', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('cf_units', 'metric'));
     await page.goto('/');
-    for (const id of ['hero-tree-sat', 'hero-tree-sp', 'hero-sp-out', 'hero-readout', 'hero-packet-val']) {
+    const field = page.locator('#hd-sp');
+    const readSetpoint = () => field.evaluate((el) => ({
+        entry: el.value + ' ' + document.getElementById('hd-sp-unit').textContent,
+        loop: document.getElementById('hd-loop-sp').textContent,
+    }));
+    const surfaces = ['hd-ai-out', 'hd-loop-pv', 'hd-loop-sp', 'hd-chip-sp', 'hd-chip-sat',
+        'hd-sp-unit', 'hd-hint', 'wk-st-live'];
+    for (const id of surfaces) {
         await expect(page.locator('#' + id)).toContainText('°C');
         await expect(page.locator('#' + id)).not.toContainText('°F');
     }
-    await expect(page.locator('#hero-lcd-sat')).toContainText('°C');
-    await expect(page.locator('#hero-sp')).toHaveAttribute('aria-valuetext', /°C/);
+    await expect(field).toHaveAttribute('aria-label', /°C/);
+    const metric = await readSetpoint();
+    expect(metric.entry).toBe(metric.loop);
 
     // Mid-visit flip back to US repaints everything.
-    await page.click('.units-btn[data-units="us"]');
-    await expect(page.locator('#hero-tree-sat')).toContainText('°F');
-    await expect(page.locator('#hero-sp')).toHaveAttribute('aria-valuetext', /°F/);
+    await page.click('.wk-tool .units-btn[data-units="us"]');
+    for (const id of surfaces) {
+        await expect(page.locator('#' + id)).toContainText('°F');
+        await expect(page.locator('#' + id)).not.toContainText('°C');
+    }
+    await expect(field).toHaveAttribute('aria-label', /°F/);
+    const us = await readSetpoint();
+    expect(us.entry).toBe(us.loop);
 });
 
 // Drift guard — codebase-issues #148 / #150. The home page carries two
@@ -274,4 +299,75 @@ test('home nav-card descs only name pages that still exist (drift guard)', () =>
             + '(if it was never meant as a page name, add it to NON_PAGE_NAMES)');
     expect(offenders, 'a page named in a home nav-card desc must still exist under that name')
         .toEqual([]);
+});
+
+async function openHeroLoop(page) {
+    const start = Date.UTC(2026, 0, 1);
+    await page.clock.install({ time: start });
+    await page.addInitScript(() => {
+        let seed = 42;
+        Math.random = () => {
+            seed = (seed * 16807) % 2147483647;
+            return seed / 2147483647;
+        };
+    });
+    await page.goto('/');
+    await page.clock.pauseAt(start + 10000);
+    const tick = await page.evaluate(() => window.HeroLoop.TICK_MS);
+    return {
+        setSp: value => page.evaluate(v => window.HeroLoop.setSp(v), value),
+        async scan(count) {
+            await page.clock.runFor(count * tick);
+            return page.evaluate(() => window.HeroLoop.state());
+        },
+        valve: page.locator('#hd-ao-state'),
+    };
+}
+
+test('hero coil modulates at rest', async ({ page }) => {
+    const loop = await openHeroLoop(page);
+    await loop.setSp(54);
+    const { sat, ao } = await loop.scan(16);
+    expect(Math.abs(sat - 54)).toBeLessThanOrEqual(0.15);
+    expect(Math.abs(ao - 71.2)).toBeLessThanOrEqual(3);
+    await expect(loop.valve).toHaveText('Modulating');
+});
+
+test('hero coil follows the valve at both limits', async ({ page }) => {
+    const loop = await openHeroLoop(page);
+    const { AO_MIN, AO_MAX, SAT_COLD, SAT_WARM, COIL_RATE } = await page.evaluate(() => ({
+        AO_MIN: window.HeroLoop.AO_MIN, AO_MAX: window.HeroLoop.AO_MAX,
+        SAT_COLD: window.HeroLoop.SAT_COLD, SAT_WARM: window.HeroLoop.SAT_WARM, COIL_RATE: window.HeroLoop.COIL_RATE,
+    }));
+    await test.step('Max cools toward the cold limit and then releases', async () => {
+        await loop.setSp(58);
+        const { sat: sat0 } = await loop.scan(30);
+        await loop.setSp(52);
+        const { sat: sat1, ao } = await loop.scan(1);
+        expect(ao).toBe(AO_MAX);
+        await expect(loop.valve).toHaveText('Max');
+        expect.soft(Math.abs(sat0 - sat1 - (sat0 - SAT_COLD) * COIL_RATE)).toBeLessThanOrEqual(0.07);
+        const { sat } = await loop.scan(30);
+        expect(Math.abs(sat - 52)).toBeLessThanOrEqual(0.15);
+        await expect(loop.valve).toHaveText('Modulating');
+    });
+    await test.step('Min warms toward the warm limit', async () => {
+        await loop.setSp(52);
+        const { sat: sat0 } = await loop.scan(30);
+        await loop.setSp(58);
+        const { sat: sat1, ao } = await loop.scan(1);
+        expect(ao).toBe(AO_MIN);
+        await expect(loop.valve).toHaveText('Min');
+        const target = sat0 + (sat1 - sat0) / COIL_RATE;
+        expect(Math.abs(target - SAT_WARM)).toBeLessThan(1);
+    });
+});
+
+test('hero coil snaps to either setpoint limit under reduced motion', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const loop = await openHeroLoop(page);
+    for (const sp of [58, 52]) {
+        await loop.setSp(sp);
+        expect(await page.evaluate(() => window.HeroLoop.state().sat)).toBe(sp);
+    }
 });

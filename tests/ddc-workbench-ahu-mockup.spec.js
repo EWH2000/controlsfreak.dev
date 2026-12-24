@@ -45,16 +45,14 @@ const R2 = '#ahu-graphic';
 
 // Expected computed paint per theme. Dark rides the base tokens
 // unchanged; light is where the -fill family earns its keep.
-//   --amber-fill  dark #e0a94a  light #af7b00
-//   --heat-fill   dark #e8884a  light #b85400
 const IDENTITY = {
     dark: {
-        damper: 'rgb(224, 169, 74)',
-        heat: 'rgb(232, 136, 74)',
+        damper: 'rgb(236, 174, 63)',
+        heat: 'rgb(238, 135, 66)',
     },
     light: {
-        damper: 'rgb(175, 123, 0)',
-        heat: 'rgb(184, 84, 0)',
+        damper: 'rgb(168, 116, 0)',
+        heat: 'rgb(194, 82, 0)',
     },
 };
 
@@ -139,7 +137,7 @@ for (const theme of ['dark', 'light']) {
             // the light-theme darkening as blue), so this row is what
             // catches a well-meaning "for symmetry" addition later.
             expect(paint.coolTube, 'cooling serpentine stays on base --blue')
-                .toBe(theme === 'dark' ? 'rgb(74, 163, 221)' : 'rgb(17, 103, 159)');
+                .toBe(theme === 'dark' ? 'rgb(75, 167, 232)' : 'rgb(26, 95, 168)');
 
             // No token may resolve to empty. Per the house no-fallback
             // rule `var(--typo)` yields nothing and the paint silently

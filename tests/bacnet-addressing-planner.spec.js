@@ -1,7 +1,8 @@
+'use strict';
 // The BACnet addressing planner, driven on the built page.
 //
 // WHY A FILE OF ITS OWN: the page is a LISTED tool (a `canonical`, in the
-// sitemap, the search index and the Tools menu under Protocols, with a
+// sitemap, the search index and the Tools tree under Protocols, with a
 // card on the Tools landing and on the BACnet hub), so it is in
 // tests/pages.js, and smoke.spec.js, responsive.spec.js and
 // contrast-sweep.spec.js walk it like every other page: a load and
@@ -15,7 +16,7 @@
 // labelled. The page's listed state is pinned in the first block below,
 // from the build output: one clean canonical, the structured data
 // head.njk emits for a tool, its place in the sitemap, the search index,
-// the manifest and the menu, and the pages that link to it.
+// the manifest and the tree, and the pages that link to it.
 //
 // The checks and every sentence the page shows are the engine's
 // (tests/bacnet-addressing-engine.spec.js holds those to an oracle). This
@@ -73,7 +74,7 @@ test.describe('bacnet addressing planner: listed', () => {
         return out;
     }
     const navOf = (html) => {
-        const m = /<nav class="site-nav"[\s\S]*?<\/nav>/.exec(html);
+        const m = /<nav class="nt" id="wk-nav"[\s\S]*?<\/nav>/.exec(html);
         return m ? m[0] : '';
     };
     const frontmatter = () => /^---\n([\s\S]*?)\n---/.exec(fs.readFileSync(SOURCE, 'utf8'))[1];
@@ -131,7 +132,7 @@ test.describe('bacnet addressing planner: listed', () => {
         expect(app.offers).toEqual({ '@type': 'Offer', price: '0', priceCurrency: 'USD' });
     });
 
-    test('in the sitemap, the search index, the page manifest and the Tools menu under Protocols', () => {
+    test('in the sitemap, the search index, the page manifest and the Tools tree under Protocols', () => {
         // The sitemap carries the clean form; the search index the .html
         // form (client-side navigation, not a crawl signal).
         const sitemap = fs.readFileSync(path.join(SITE, 'sitemap.xml'), 'utf8');
@@ -155,10 +156,10 @@ test.describe('bacnet addressing planner: listed', () => {
         expect(PAGES.length, 'sanity: the manifest was loaded').toBeGreaterThan(100);
         expect(PAGES.filter((p) => p.url === URL_PATH), 'tests/pages.js lists the page once').toHaveLength(1);
 
-        // The menu is built from the collections into every page's nav, so
+        // The tree is built from the collections into every page's nav, so
         // every built page that has a nav carries the entry: once, filed
         // under Protocols, named by its title.
-        const entry = new RegExp(`<a class="nav-menu-item" href="${URL_PATH.replace(/\./g, '\\.')}">([^<]*)</a>`, 'g');
+        const entry = new RegExp(`<a class="nt-row" href="${URL_PATH.replace(/\./g, '\\.')}"[^>]*>.*?<span class="nt-lbl">([^<]*)</span></a>`, 'g');
         const pages = walk(SITE);
         expect(pages.length, 'sanity: the build has pages').toBeGreaterThan(100);
         let navs = 0;
@@ -167,7 +168,7 @@ test.describe('bacnet addressing planner: listed', () => {
             const nav = navOf(fs.readFileSync(p, 'utf8'));
             if (!nav) continue;
             navs += 1;
-            const sub = (/<div class="nav-submenu" id="nav-tools-protocols-sub"[^>]*>([\s\S]*?)<\/div>/.exec(nav) || [])[1] || '';
+            const sub = (/<ul class="nt-kids" id="nt-tools-protocols"[^>]*>([\s\S]*?)<\/ul>/.exec(nav) || [])[1] || '';
             const inNav = [...nav.matchAll(entry)].map((m) => m[1]);
             const inSub = [...sub.matchAll(entry)].map((m) => m[1]);
             if (inNav.length !== 1 || inSub.length !== 1 || inSub[0] !== 'BACnet Addressing Planner') {
@@ -179,13 +180,13 @@ test.describe('bacnet addressing planner: listed', () => {
     });
 
     // Where the page is linked from, in page content (inside <main>; the
-    // nav menu on every page is the test above). A page may grow a link
+    // nav tree on every page is the test above). A page may grow a link
     // later, so this is "at least these", not "only these".
     test('linked from the Tools landing, filed under Protocols, the BACnet hub and the pages it pairs with', () => {
         const needle = `href="${URL_PATH}"`;
         const linkedIn = {};
         for (const p of walk(SITE)) {
-            const main = /<main id="main"[\s\S]*?<\/main>/.exec(fs.readFileSync(p, 'utf8'));
+            const main = /<main\b[^>]*\sid="main"[\s\S]*?<\/main>/.exec(fs.readFileSync(p, 'utf8'));
             if (!main) continue;
             const n = main[0].split(needle).length - 1;
             if (n) linkedIn[path.relative(SITE, p)] = n;
@@ -417,7 +418,7 @@ test.describe('bacnet addressing planner: phone width', () => {
                 for (const el of document.querySelectorAll('body *')) {
                     const cs = getComputedStyle(el);
                     if (cs.display === 'none' || cs.visibility === 'hidden') continue;
-                    if (el.closest('[hidden], .skip-link, .palette, .nav-menu, .schematic-bg, .gloss-tip')) continue;
+                    if (el.closest('[hidden], .skip-link, .palette, #wk-nav, #wk-sheet, .gloss-tip')) continue;
                     const r = el.getBoundingClientRect();
                     if (r.width === 0 && r.height === 0) continue;
                     if (r.right > vw + 0.5 || r.left < -0.5) {
@@ -562,7 +563,10 @@ test.describe('bacnet addressing planner: the ink is readable in both themes', (
 // ══════════════════════════════════════════════════════════════════════
 test.describe('bacnet addressing planner: keyboard and labels', () => {
 
-    const CONTROLS = ['bap-list', 'bap-example', 'bap-job', 'bap-building', 'bap-by', 'bap-print', 'bap-csv', 'bap-copy'];
+    const CONTROLS = [
+        'Device list', 'bap-list', 'bap-example', 'bap-job', 'bap-building', 'bap-by',
+        'Result', 'Findings', 'Checked list', 'Print or save', 'bap-print', 'bap-csv', 'bap-copy',
+    ];
 
     // Download CSV and Copy table are disabled while the box is empty, and
     // a disabled button takes no focus, so a device row goes in first, set
@@ -580,7 +584,8 @@ test.describe('bacnet addressing planner: keyboard and labels', () => {
         await open(page);
         await oneRow(page);
         const inMain = await page.evaluate(() => Array.from(document.querySelectorAll(
-            'main input, main textarea, main select, main button')).map((el) => el.id));
+            'main input, main textarea, main select, main button')).map((el) =>
+            el.matches('.wk-grp') ? el.textContent.trim() : el.id));
         // The list is exact, so a control added later has to be added here
         // and gets this check.
         expect(inMain).toEqual(CONTROLS);
@@ -588,7 +593,10 @@ test.describe('bacnet addressing planner: keyboard and labels', () => {
         const reached = [];
         for (let i = 0; i < 150 && reached.length < CONTROLS.length; i++) {
             await page.keyboard.press('Tab');
-            const id = await page.evaluate(() => document.activeElement && document.activeElement.id);
+            const id = await page.evaluate(() => {
+                const el = document.activeElement;
+                return el.matches('main .wk-grp') ? el.textContent.trim() : el.id;
+            });
             if (CONTROLS.includes(id) && !reached.includes(id)) reached.push(id);
         }
         expect(reached).toEqual(CONTROLS);
@@ -612,6 +620,9 @@ test.describe('bacnet addressing planner: keyboard and labels', () => {
         await expect(page.getByLabel('Prepared by', { exact: true })).toHaveAttribute('id', 'bap-by');
         await expect(page.getByLabel(/^Devices — name, device instance, network number, MAC address/)).toHaveAttribute('id', 'bap-list');
 
+        for (const name of CONTROLS.filter(key => !key.startsWith('bap-'))) {
+            await expect(page.getByRole('button', { name, exact: true })).toHaveClass('wk-grp');
+        }
         for (const [id, name] of [['bap-example', 'Load example'], ['bap-print', 'Print / Save as PDF'],
             ['bap-csv', 'Download CSV'], ['bap-copy', 'Copy table']]) {
             const btn = page.getByRole('button', { name, exact: true });
@@ -726,7 +737,7 @@ test.describe('bacnet addressing planner: export', () => {
                 catch (e) { return false; }
             });
             return {
-                gone: ['.site-nav', '.skip-link', 'body > footer', '.section-header', '.back-link', '.related-links',
+                gone: ['#wk-top', '#wk-side', '#wk-view', '#wk-status', '.skip-link', 'body > footer', '.section-header', '.back-link', '.related-links',
                     '#bap-list', '.bap-instructions', '.bap-input', '.bap-export', '.bap-noprint', 'main button']
                     .map((sel) => [sel, boxes(sel)]),
                 head: getComputedStyle(document.getElementById('bap-print-head')).display,

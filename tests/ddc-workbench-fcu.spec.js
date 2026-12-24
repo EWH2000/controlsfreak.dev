@@ -1,3 +1,4 @@
+'use strict';
 // DDC Workbench (FCU) — the air animation's idle gate.
 //
 // The page runs ONE self-suspending rAF loop for the fan blade and the air
@@ -23,7 +24,7 @@
 // Also here, for the same reason — this is the spec that already drives the
 // built Unit tab: the signed coil-ΔT read of the arrival state (leaving minus
 // entering, negative while cooling — owner ruling 2026-07-27), and the
-// statusbar unit selector that links this page to the AHU workbench.
+// unit selector beside the tabs that links this page to the AHU workbench.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -263,7 +264,7 @@ test.describe('DDC Workbench — verdict thresholds are unit-invariant (#224)', 
         expect(us.verdict, 'a −4 °F coil is cooling in anybody’s units')
             .toContain('Cooling — clear ΔT across the coil');
 
-        await page.click('.units-btn[data-units="metric"]');
+        await page.click('.wk-tool .units-btn[data-units="metric"]');
         await page.waitForFunction(() =>
             document.getElementById('fcu-dt').textContent.includes('°C'));
         const met = await read();
@@ -663,7 +664,7 @@ test.describe('DDC Workbench — the override drift is reported on change of val
         await page.locator('#fcu-ovr-toggle').click();
         await expect(page.locator(OVR_SR)).toContainText('°F');
 
-        await page.click('.units-btn[data-units="metric"]');
+        await page.click('.wk-tool .units-btn[data-units="metric"]');
         await expect(page.locator(OVR_SR)).toContainText('°C');
         await expect(page.locator(OVR_SR)).not.toContainText('°F');
         // The visible line gets this for free from its unconditional
@@ -845,17 +846,13 @@ test.describe('DDC Workbench — the mirror diet', () => {
     // because nothing inside the role="img" drawing is focusable and they
     // are the only keyboard path to a chip pulse.
     //
-    // The cutoff is the AHU page's measurement — that drawing holds its
-    // 780px cap only down to a 896px viewport, this one holds its 660px cap
-    // down to 774px — so one shared number has to clear 896 and this page
-    // keeps its plain cells over a band where its own drawing is still at
-    // cap. Derivation lives in the AHU page's head block.
-    const CUTOFF = 900;
-    // px — .fcu-graphic's designed max-width. Pinned because the cutoff's
-    // whole justification is that a drawing renders at its designed scale
-    // above it: widen this and the AHU page's 896 line moves, so a change
-    // here must redden rather than quietly squeeze this graphic too.
-    const CAP = 660;
+    // The frame caps the drawing by height. Check the space it actually
+    // gets in each tree state, including when the parameter panel moves.
+    const MIN_DRAWING = 660;
+    const FOLDED_POINTS = 900;
+    const OPEN_POINTS = 948;
+    const FOLDED_COLUMNS = 1180;
+    const OPEN_COLUMNS = 1198;
 
     const cellBoxes = (page) => page.locator('.fcu-point').evaluateAll(
         (els) => els.map((e) => {
@@ -917,47 +914,89 @@ test.describe('DDC Workbench — the mirror diet', () => {
             'ΔT is arithmetic, so no chip carries it').toEqual([]);
     });
 
-    test('the cutoff is ' + CUTOFF + 'px, and at ' + CUTOFF + ' the drawing is still at its designed width', async ({ page }) => {
-        await page.setViewportSize({ width: CUTOFF, height: 900 });
+    async function toggleTree(page, folded) {
+        await page.locator('#wk-pane-fold').click();
+        await page.waitForFunction(shut => (document.documentElement.dataset.tree === 'shut') === shut, folded);
+    }
+
+    test('the drawing cap follows the height allowance', async ({ page }) => {
         await page.goto(URL);
-        expect((await cellBoxes(page)).filter((c) => c.boxed).length,
-            'at the cutoff the diet is already on').toBe(3);
-
-        // The cap read off the LIVE stylesheet as well as compared to the
-        // literal — a widened cap would slide this drawing under its own
-        // designed scale at the cutoff while a bare `width >= 660` still
-        // passed. Same pairing as the AHU row.
-        const gfx = await page.locator('.fcu-graphic').evaluate((el) => ({
-            width: el.getBoundingClientRect().width,
-            cap: parseFloat(getComputedStyle(el).maxWidth),
-        }));
-        expect(gfx.cap, 'a cap change invalidates the shared cutoff — re-measure it')
-            .toBe(CAP);
-        expect(gfx.width, 'at the cutoff the drawing still renders its full cap')
-            .toBeGreaterThanOrEqual(gfx.cap - 0.5);
-
-        await page.setViewportSize({ width: CUTOFF - 1, height: 900 });
-        expect((await cellBoxes(page)).filter((c) => c.boxed).length,
-            'one pixel under the cutoff the whole list is back').toBe(MIRROR_CELLS);
+        for (const height of [600, 720, 768, 900]) {
+            await page.setViewportSize({ width: 1280, height });
+            const cap = Math.max(660, (height - 284) * 2.44);
+            await expect(page.locator('.fcu-graphic')).toHaveCSS('max-width', Number(cap.toFixed(2)) + 'px');
+        }
     });
 
-    test('the mirror absorbs its buttons\' hit-area bleed, above and below the cutoff (#266)', async ({ page }) => {
-        // Pre-diet this pane was clean at the default 1280×720: the last
-        // grid track held a PLAIN cell, whose box has no hit-area bleed.
-        // The diet makes the desktop row all buttons, so a button always
-        // holds the last track — and its -0.3rem bleed poked 4.8px past
-        // the grid, which the fullscreen pane (the one scrolling ancestor)
-        // rendered as a horizontal scrollbar the pre-diet page never
-        // showed. Grid padding-right absorbs it.
-        //
-        // The below-cutoff arm arrived with #266's ruling (2026-08-10),
-        // which decided the design call this row used to leave open and
-        // moved the declaration out of the diet block onto .fcu-points
-        // itself. Sub-900 the cell mix is the pre-diet one, where a button
-        // lands in the last track across wide contiguous BANDS — measured
-        // here before the fix: 360–473, 610–620 and 642–777 in normal
-        // flow, 360–431 and 568–703 in fullscreen. 400 is inside every
-        // one of them. The AHU page carries the twin rows.
+    test('the short list and columns switch at their cutoffs and preserve drawing space', async ({ page }) => {
+        test.setTimeout(120_000);
+        const widths = new Set([1600]);
+        for (let width = 621; width <= 1600; width += 40) widths.add(width);
+        for (const cutoff of [FOLDED_POINTS, OPEN_POINTS, FOLDED_COLUMNS, OPEN_COLUMNS]) {
+            widths.add(cutoff - 1);
+            widths.add(cutoff);
+        }
+
+        await page.goto(URL); // starts open at the default viewport
+        const failures = [];
+        for (const folded of [true, false]) {
+            await toggleTree(page, folded);
+            const points = folded ? FOLDED_POINTS : OPEN_POINTS;
+            const columns = folded ? FOLDED_COLUMNS : OPEN_COLUMNS;
+            const seen = { drawings: 0, short: 0, full: 0, twoColumns: 0, stacked: 0 };
+            for (const height of [600, 720, 768, 900]) {
+                for (const width of widths) {
+                    await page.setViewportSize({ width, height });
+                    const { drawing, twoColumns } = await page.evaluate(() => {
+                        const graphic = document.querySelector('.fcu-graphic');
+                        const grid = document.querySelector('#tab-unit');
+                        return {
+                            drawing: graphic.getBoundingClientRect().width / (graphic.currentCSSZoom || 1),
+                            twoColumns: getComputedStyle(grid).gridTemplateColumns.split(' ').length === 2,
+                        };
+                    });
+                    const boxed = (await cellBoxes(page)).filter(c => c.boxed).length;
+                    const short = boxed === 3;
+                    if (drawing > 0) seen.drawings++;
+                    if (short) seen.short++;
+                    if (boxed === MIRROR_CELLS) seen.full++;
+                    if (twoColumns) seen.twoColumns++;
+                    else seen.stacked++;
+
+                    const at = `${folded ? 'folded' : 'open'} ${width}x${height}`;
+                    if (boxed !== (width >= points ? 3 : MIRROR_CELLS)) failures.push(at + ' list');
+                    if (twoColumns !== (width >= columns)) failures.push(at + ' columns');
+                    if ((short || twoColumns) && !(drawing >= MIN_DRAWING)) failures.push(at + ' drawing');
+                }
+            }
+            for (const [name, count] of Object.entries(seen)) expect(count, name).toBeGreaterThan(0);
+        }
+        expect(failures).toEqual([]);
+    });
+
+    for (const folded of [true, false]) {
+        test(`the full list returns below the ${folded ? 'folded' : 'open'} tree cutoff`, async ({ page }) => {
+            const cutoff = folded ? FOLDED_POINTS : OPEN_POINTS;
+            // Start in the opposite state so the click pins the visitor's choice.
+            await page.setViewportSize({ width: folded ? 1280 : 900, height: 900 });
+            await page.goto(URL);
+            await toggleTree(page, folded);
+            await page.setViewportSize({ width: cutoff, height: 900 });
+            const mirrorHeight = () => page.locator('.fcu-points').evaluate(el => el.getBoundingClientRect().height);
+            expect((await cellBoxes(page)).filter(c => c.boxed).length,
+                'at the cutoff the diet is already on').toBe(3);
+            const dieted = await mirrorHeight();
+            await page.setViewportSize({ width: cutoff - 1, height: 900 });
+            expect((await cellBoxes(page)).filter(c => c.boxed).length,
+                'one pixel under the cutoff the whole list is back').toBe(MIRROR_CELLS);
+            expect(await mirrorHeight(), 'the full list is taller than the desktop row')
+                .toBeGreaterThan(dieted);
+        });
+    }
+
+    test('the point buttons stay inside their tracks, above and below the cutoff (#266)', async ({ page }) => {
+        // A point button in the last track must fit the grid in both
+        // layouts, including when the fullscreen pane scrolls.
         await page.goto(URL);
         const overflow = () => page.evaluate(() => {
             const grid = document.querySelector('.fcu-points');
@@ -983,8 +1022,8 @@ test.describe('DDC Workbench — the mirror diet', () => {
             bleed: -parseFloat(getComputedStyle(document.querySelector('.fcu-point-btn')).marginRight),
             pad: parseFloat(getComputedStyle(document.querySelector('.fcu-points')).paddingRight),
         }));
-        expect(m.bleed, 'the button still bleeds 0.3rem past its box').toBeCloseTo(4.8, 1);
-        expect(m.pad, 'the grid absorbs exactly that much').toBeCloseTo(m.bleed, 1);
+        expect(m.bleed, 'the button stays within its track').toBeCloseTo(0, 1);
+        expect(m.pad, 'the grid needs no matching padding').toBeCloseTo(m.bleed, 1);
     });
 });
 
@@ -1226,7 +1265,7 @@ test.describe('DDC Workbench — the point mirror names its register twice (#269
         await expect(wells.nth(1), 'commanded: the seeded fan command').toHaveText('60%');
         await expect(wells.nth(2), 'calculated: the seeded ΔT').toHaveText('-17.6 °F');
 
-        await page.click('.units-btn[data-units="metric"]');
+        await page.click('.wk-tool .units-btn[data-units="metric"]');
         await expect(wells.nth(0), 'absolute temperature converts').toHaveText('24.4 °C');
         await expect(wells.nth(1), 'a percentage is already universal').toHaveText('60%');
         await expect(wells.nth(2), 'ΔT converts as a DELTA, not an absolute')
@@ -1334,7 +1373,7 @@ test.describe('DDC Workbench — the low-charge verdict offers a candidate, not 
 });
 
 // ── The unit selector ────────────────────────────────────────────────
-// The statusbar's "which machine am I looking at" pair. Two workbench
+// The unit selector beside the tabs. Two workbench
 // pages, one plain anchor each way — the ruled design: not tabs, not a
 // JS switch. link-integrity.spec.js walks _site for broken FRAGMENTS,
 // not for a page that quietly stops linking its sibling, so these rows
@@ -1345,13 +1384,10 @@ test.describe('DDC Workbench — the low-charge verdict offers a candidate, not 
 
 test.describe('DDC Workbench — the unit selector', () => {
 
-    test('the pair sits in the statusbar and marks THIS page current', async ({ page }) => {
+    test('the pair sits beside the tabs and marks THIS page current', async ({ page }) => {
         await page.goto(URL);
 
-        // In the statusbar row, not merely somewhere on the page — that
-        // placement IS the deliverable, and a refactor that floats it
-        // elsewhere should fail here rather than pass quietly.
-        const sel = page.locator('#ddcw-statusbar .ddcw-unit-sel');
+        const sel = page.locator('.wk-paneline > .ddcw-status-right .ddcw-unit-sel');
         await expect(sel).toHaveCount(1);
 
         // The visible caption is the landmark's accessible name, so the
@@ -1480,6 +1516,11 @@ test.describe('DDC Workbench — the phone surface (the Unit tab is the mobile v
             for (const el of document.querySelectorAll('body *')) {
                 if (el.clientWidth === 0 || el.scrollWidth <= el.clientWidth + 2) continue;
                 if (el.matches('input, textarea, select, .sr-only, .ddcw-offprog.is-empty')) continue;
+                // The frame's two entries, as in responsive.spec.js: the status
+                // strip's one-line live line, and the card header the frame keeps
+                // for screen readers in a 1px box clipped to nothing.
+                if (el.matches('#wk-st-live > span') && getComputedStyle(el).textOverflow === 'ellipsis') continue;
+                if (el.clientWidth <= 1 && getComputedStyle(el).clipPath === 'inset(50%)') continue;
                 const ox = getComputedStyle(el).overflowX;
                 if (ox !== 'hidden' && ox !== 'clip') continue;
                 let name = el.tagName.toLowerCase();
@@ -1715,7 +1756,7 @@ test.describe('DDC Workbench — the parameter rail adjusts the running program'
     test('the units toggle re-expresses the rail, deadband as a DELTA', async ({ page }) => {
         await page.goto(URL);
         await page.waitForTimeout(400);
-        await page.locator('.units-btn').filter({ hasText: 'Metric' }).click();
+        await page.locator('.wk-tool .units-btn').filter({ hasText: 'Metric' }).click();
         await page.waitForTimeout(300);
         // 72 °F → 22.2 °C absolute; the 3 °F deadband is 1.7 °C of BAND —
         // the absolute formula would print −16.1 °C, the contract's own
@@ -1733,7 +1774,7 @@ test.describe('DDC Workbench — the parameter rail adjusts the running program'
         for (const sel of SUFFIXES) {
             await expect(page.locator(sel), sel).toHaveText('°C');
         }
-        await page.locator('.units-btn').filter({ hasText: 'US' }).click();
+        await page.locator('.wk-tool .units-btn').filter({ hasText: 'US' }).click();
         await page.waitForTimeout(300);
         for (const sel of SUFFIXES) {
             await expect(page.locator(sel), sel + ' back in US').toHaveText('°F');
@@ -1749,7 +1790,7 @@ test.describe('DDC Workbench — the parameter rail adjusts the running program'
         // undercuts the announced limit.
         await page.goto(URL);
         await page.waitForTimeout(400);
-        await page.locator('.units-btn').filter({ hasText: 'Metric' }).click();
+        await page.locator('.wk-tool .units-btn').filter({ hasText: 'Metric' }).click();
         await page.waitForTimeout(300);
         const cool = page.locator('#fcu-p-cool-sp');
         await cool.click();
@@ -1757,7 +1798,7 @@ test.describe('DDC Workbench — the parameter rail adjusts the running program'
         await cool.press('Enter');
         await page.waitForTimeout(300);
         expect(await cool.inputValue()).toBe('29.4');
-        await page.locator('.units-btn').filter({ hasText: 'US' }).click();
+        await page.locator('.wk-tool .units-btn').filter({ hasText: 'US' }).click();
         await page.waitForTimeout(300);
         expect(await cool.inputValue(), 'canonical held at the limit').toBe('85.0');
     });
@@ -1779,7 +1820,7 @@ test.describe('DDC Workbench — the parameter rail adjusts the running program'
         await page.waitForTimeout(300);
         // Anti-vacuity: the hint is UP, in US units, BEFORE the flip.
         await expect(page.locator('#fcu-params-hint')).toContainText('65.0–85.0 °F');
-        await page.locator('.units-btn').filter({ hasText: 'Metric' }).click();
+        await page.locator('.wk-tool .units-btn').filter({ hasText: 'Metric' }).click();
         await page.waitForTimeout(200);
         // Read ONCE, no retry window — the clear is synchronous inside the
         // unitschange handler, and a polling assertion given long enough
