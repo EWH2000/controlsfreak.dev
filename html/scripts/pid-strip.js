@@ -154,7 +154,7 @@ function drawPidStrip(canvas, hist, opts) {
     if (!canvas || !hist || !opts || !opts.proc) return;
     const W = canvas.clientWidth, H = canvas.clientHeight;
     if (!W || !H) return;
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = (window.devicePixelRatio || 1) * (canvas.currentCSSZoom || 1);
     const bw = Math.round(W * dpr), bh = Math.round(H * dpr);
     if (canvas.width !== bw) canvas.width = bw;
     if (canvas.height !== bh) canvas.height = bh;

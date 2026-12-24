@@ -18,7 +18,7 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
            schematic cosmetics, the two manifold gauges' SVG internals, the
            frost state, and the register layout grid — sit here. --rl-frost
            is a page-local icy tint (theme-constant, like the equipment
-           register): it colors the suction + evaporator-serpentine particles
+           register's LCD): it colors the suction + evaporator-serpentine particles
            and the frost overlay when the coil ices, and lives on the wrapper
            so the flow-engine's particle <circle>s (descendants of the loop
            <svg>) inherit it. --rl-hot / --rl-liq are the refrigerant-side
@@ -110,7 +110,9 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
         .rl-register .status-pill { margin-top: 0; }
 
         /* Two manifold gauges side by side inside their equipment-register
-           device face. The gauge SVGs are page-local internals. */
+           device face. The gauge SVGs are page-local internals; every colour
+           on a dial is a --dev-* token from styles.css, so the dial follows
+           the face (dark in dark, light in light and on paper). */
         .rl-gauges {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -123,18 +125,18 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
             stroke-width: 2;
         }
         .rl-gauge-arc { fill: none; stroke: var(--dev-edge); stroke-width: 6; }
-        .rl-gauge-tick { stroke: #8a8369; stroke-width: 1.4; }
+        .rl-gauge-tick { stroke: var(--dev-label); stroke-width: 1.4; }
         /* Inner sat-temp track + its ticks — dimmer than the pressure
            ring so the round temp labels stay the ring's loudest element.
            Half-step minors sit shorter AND dimmer still, subordinate to
            the labeled majors the way a printed gauge face graduates. */
         .rl-gauge-tarc { fill: none; stroke: var(--dev-edge); stroke-width: 1.5; }
-        .rl-gauge-ttick { stroke: #8a8369; stroke-width: 1; }
-        .rl-gauge-ttick-minor { stroke: #6a654f; stroke-width: 1; }
+        .rl-gauge-ttick { stroke: var(--dev-label); stroke-width: 1; }
+        .rl-gauge-ttick-minor { stroke: var(--dev-tick-minor); stroke-width: 1; }
         .rl-gauge-plabel {
             font-family: var(--mono);
             font-size: 12px;
-            fill: #cfc8ad;
+            fill: var(--dev-ink);
             text-anchor: middle;
         }
         .rl-gauge-tlabel {
@@ -150,24 +152,26 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
             stroke-width: 3px;
             stroke-linejoin: round;
         }
-        /* Dial internals are equipment-register surfaces — theme-CONSTANT,
-           like the ticks/hub hexes above. Pinned to the dark-token blue /
-           heat values instead of var(--blue)/var(--heat): the light theme's
-           darker tokens fell to ~3:1 on the constant dark gauge face
-           (measured AA fail, 2026-07-16 verification). */
-        .rl-gauge-low  .rl-gauge-tlabel { fill: #4aa3dd; }
-        .rl-gauge-high .rl-gauge-tlabel { fill: #e8884a; }
-        .rl-gauge-needle-low  { stroke: #4aa3dd; stroke-width: 3; stroke-linecap: round; }
-        .rl-gauge-needle-high { stroke: #e8884a; stroke-width: 3; stroke-linecap: round; }
-        .rl-gauge-hub { fill: #cfc8ad; stroke: var(--dev-bezel); stroke-width: 1; }
+        /* Dial internals are equipment-register surfaces: their blue / heat
+           inks are the face's own --dev-dial-low / --dev-dial-high, NOT
+           var(--blue) / var(--heat). Those software tokens retune for the
+           light page and fell to ~3:1 on the dark dial (measured AA fail,
+           2026-07-16 verification); the dial tokens instead follow the
+           dial's face, a bright step on the dark face and a deep one on
+           the light face. */
+        .rl-gauge-low  .rl-gauge-tlabel { fill: var(--dev-dial-low); }
+        .rl-gauge-high .rl-gauge-tlabel { fill: var(--dev-dial-high); }
+        .rl-gauge-needle-low  { stroke: var(--dev-dial-low); stroke-width: 3; stroke-linecap: round; }
+        .rl-gauge-needle-high { stroke: var(--dev-dial-high); stroke-width: 3; stroke-linecap: round; }
+        .rl-gauge-hub { fill: var(--dev-ink); stroke: var(--dev-bezel); stroke-width: 1; }
         .rl-gauge-val {
             font-family: var(--mono);
             font-weight: 700;
             font-size: 24px;
             text-anchor: middle;
         }
-        .rl-gauge-low  .rl-gauge-val { fill: #4aa3dd; }   /* theme-constant, see note above */
-        .rl-gauge-high .rl-gauge-val { fill: #e8884a; }
+        .rl-gauge-low  .rl-gauge-val { fill: var(--dev-dial-low); }   /* the dial's own inks, see note above */
+        .rl-gauge-high .rl-gauge-val { fill: var(--dev-dial-high); }
         /* Unit tspan tucked beside the digital number — the register
            LCDs' small-unit look (smaller, lighter, same baseline). */
         .rl-gauge-val-unit {
@@ -178,22 +182,22 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
             font-family: var(--mono);
             font-size: 10.5px;
             letter-spacing: 0.1em;
-            fill: #8a8369;
+            fill: var(--dev-label);
             text-anchor: middle;
         }
         /* Side header above each dial — names the manifold side for
            readers new to gauges. Lives INSIDE the SVG so it scales
            with the dial in fullscreen (an HTML label would stay
-           fixed-size); ink pinned to the side's needle/label hexes
-           (theme-constant, see note above). */
+           fixed-size); ink is the side's needle/label token (see note
+           above). */
         .rl-gauge-side {
             font-family: var(--mono);
             font-size: 11px;
             letter-spacing: 0.1em;
             text-anchor: middle;
         }
-        .rl-gauge-low  .rl-gauge-side { fill: #4aa3dd; }
-        .rl-gauge-high .rl-gauge-side { fill: #e8884a; }
+        .rl-gauge-low  .rl-gauge-side { fill: var(--dev-dial-low); }
+        .rl-gauge-high .rl-gauge-side { fill: var(--dev-dial-high); }
 
         /* LCD cluster — 4×2 grid of small equipment LCDs. */
         .rl-lcds {
@@ -1505,10 +1509,8 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
     // (a pure scale — psig<->kPag), same convention as refrigerant-pt.html.
     //
     // flow-engine.js + units.js are site-wide (loaded from page.njk) — this
-    // page must NOT re-load them. The loop recolor / density hooks run in a
-    // DOMContentLoaded listener registered AFTER schematic-bg's, so the
-    // FlowEngine pools already exist when we recolor (the same timing the
-    // refrigerant-cycle-basics lesson uses).
+    // page must NOT re-load them. The loop's DOMContentLoaded handler
+    // runs after frame.js calls FlowEngine.init().
     // ─────────────────────────────────────────────────────────────────
     (function () {
         'use strict';
@@ -2234,7 +2236,7 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
             const canvas = $('rl-plot');
             if (!canvas) return;
             const ctx = canvas.getContext('2d');
-            const dpr = window.devicePixelRatio || 1;
+            const dpr = (window.devicePixelRatio || 1) * (canvas.currentCSSZoom || 1);
             const cssW = canvas.clientWidth || 600;
             const cssH = canvas.clientHeight || 260;
             if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
@@ -2771,6 +2773,9 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
                 if (lastState) drawPlot(lastState);
             });
         });
+        // The canvas's box also changes with no window resize (the tree
+        // beside the page folded to its rail): a ResizeObserver repaints then.
+        new ResizeObserver(() => { if (lastState) drawPlot(lastState); }).observe($('rl-plot'));
 
         // Theme flip → repaint the P-T strip with the new tokens. drawPlot
         // reads the theme vars at draw time, but only a solve / resize (never a
@@ -2838,10 +2843,7 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
         applyRefrigerant();
         if (!reduceMotion) requestAnimationFrame(frame);
 
-        // Loop recolor / density: register AFTER schematic-bg.js's
-        // DOMContentLoaded listener (which calls FlowEngine.init() to build
-        // the pools). Ours fires next, with the pools already built, so the
-        // recolor sticks. If the document is already parsed, run now.
+        // Let frame.js build the pools before applying loop colors and density.
         function primeLoop() {
             lastBand = null;          // force the density bands to (re)apply
             lastAirBandE = lastAirBandC = null;

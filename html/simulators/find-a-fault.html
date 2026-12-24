@@ -6,6 +6,7 @@ canonical: https://controlsfreak.dev/simulators/find-a-fault.html
 keywords: MS/TP trunk offline controllers dead trunk network fault isolation BACnet IP router switch cable break troubleshooting game practice
 nav: simulators
 applicationCategory: GameApplication
+frameTree: rail
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
@@ -16,8 +17,9 @@ applicationCategory: GameApplication
            internal with no shared class, so it lives with the page and not
            in styles.css. One column on a phone, two from 700px, the
            navigator beside the stage from 1100px with the evidence under
-           the stage, and three panes from 1280px (the layout of the
-           mockup this page was built from). Nothing on this page moves.
+           the stage, and three panes from 1280px. With the tree open,
+           sims.css keeps two panes through 1525 layout px. Nothing on
+           this page moves.
            Every colour is a site token, so both themes come free. */
 
         /* ── Above the game: level buttons, level text, rules ── */
@@ -892,8 +894,8 @@ applicationCategory: GameApplication
             #nfi-card.nfi-on-depot.nfi-no-intro .nfi-rule-groups { grid-column: 1; grid-row: 2 / 5; }
 
             #nfi-game {
-                --nfi-nav-w: clamp(362px, 24.5vw, 470px);
-                --nfi-ev-w: clamp(340px, 18.75vw, 360px);
+                --nfi-nav-w: clamp(362px, 24.5vw / var(--ui-scale), 470px);
+                --nfi-ev-w: clamp(340px, 18.75vw / var(--ui-scale), 360px);
                 display: grid;
                 grid-template-columns: var(--nfi-nav-w) minmax(0, 1fr) var(--nfi-ev-w);
                 padding: 0;
@@ -935,17 +937,17 @@ applicationCategory: GameApplication
             .nfi-view-lvl {
                 aspect-ratio: 336 / 226;
                 margin-inline: auto;
-                width: min(100%, max(336px, calc((100dvh - var(--nfi-top) - 190px) * 336 / 226)));
+                width: min(100%, max(336px, calc((100dvh / var(--ui-scale) - var(--nfi-top) - 190px) * 336 / 226)));
             }
             .nfi-view-all {
                 aspect-ratio: 336 / 528;
                 margin-inline: auto;
-                width: min(100%, max(336px, calc((100dvh - var(--nfi-top) - 150px) * 336 / 528)));
+                width: min(100%, max(336px, calc((100dvh / var(--ui-scale) - var(--nfi-top) - 150px) * 336 / 528)));
             }
             .nfi-view-depot {
                 aspect-ratio: 336 / 278;
                 margin-inline: auto;
-                width: min(100%, max(336px, calc((100dvh - var(--nfi-top) - 190px) * 336 / 278)));
+                width: min(100%, max(336px, calc((100dvh / var(--ui-scale) - var(--nfi-top) - 190px) * 336 / 278)));
             }
             .nfi-depot-hd { font-size: 15px; }
             .nfi-sketch-key { grid-template-columns: repeat(4, auto); justify-content: start; gap: 4px 22px; font-size: 14px; }
@@ -977,8 +979,13 @@ applicationCategory: GameApplication
                 #nfi-view-all:has(#nfi-band-b:focus-visible) .nfi-foc-lvl[data-nfi-for="B"] { display: inline; }
             }
         }
-        /* wide windows: no cap on main, and a wider navigator */
+        /* From 1800 layout px, main has no cap and the navigator widens.
+           Without data-scale, window and layout widths agree. */
         @media (min-width: 1800px) {
+            :where(html:not([data-scale])) main { max-width: none; }
+            :where(html:not([data-scale])) #nfi-game { --nfi-nav-w: 500px; }
+        }
+        @media (min-width: 2250px), print and (min-width: 1800px) {
             main { max-width: none; }
             #nfi-game { --nfi-nav-w: 500px; }
         }
@@ -4199,7 +4206,7 @@ applicationCategory: GameApplication
                 if (!desk()) { svg.style.setProperty('--nfi-k', '1'); return; }
                 const b = svg.getBoundingClientRect();
                 if (!b.width || !b.height) return;
-                const s = Math.min(b.width / 336, b.height / plan[1]);
+                const s = Math.min(b.width / 336, b.height / plan[1]) / (svg.currentCSSZoom || 1);
                 svg.style.setProperty('--nfi-k', Math.min(1, TEXT_MAX_SCALE / s).toFixed(4));
             });
         }
@@ -4592,14 +4599,26 @@ applicationCategory: GameApplication
             fit.observe($('nfi-depot-svg'));
         }
 
-        // the site nav is sticky: measure it, so a plan sized by the
-        // window's height leaves room for it (it grows when the font swaps in)
-        const nav = document.querySelector('.site-nav');
+        // the frame's top strips and view strip stay pinned at the head of
+        // the window and its status strip at the foot: measure the ones that
+        // are pinned, so a plan sized by the window's height leaves room for
+        // them (they grow when the font swaps in, and on a phone the view
+        // strip scrolls away and the status strip is not drawn)
+        const pinned = ['wk-top', 'wk-view', 'wk-status'].map($).filter(Boolean);
         function measureNav() {
-            if (nav) $('nfi-game').style.setProperty('--nfi-top', Math.round(nav.getBoundingClientRect().height) + 'px');
+            if (!pinned.length) return;
+            let h = 0;
+            pinned.forEach((el) => {
+                const pos = getComputedStyle(el).position;
+                if (pos === 'sticky' || pos === 'fixed') h += el.getBoundingClientRect().height / (el.currentCSSZoom || 1);
+            });
+            $('nfi-game').style.setProperty('--nfi-top', Math.round(h) + 'px');
         }
         measureNav();
-        if (nav && 'ResizeObserver' in window) new ResizeObserver(measureNav).observe(nav);
+        if (pinned.length && 'ResizeObserver' in window) {
+            const strips = new ResizeObserver(measureNav);
+            pinned.forEach((el) => strips.observe(el));
+        }
 
         // ══ Start: Level 1's opening shift, no result line yet ══════════
         state.shift = NI.newShift(1, NI.OPENING[1]);

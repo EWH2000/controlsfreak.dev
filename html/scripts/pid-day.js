@@ -497,7 +497,7 @@ function drawPidDay(canvas, bins, opts) {
     if (!canvas || !bins || !opts) return;
     const W = canvas.clientWidth, H = canvas.clientHeight;
     if (!W || !H) return;
-    const dpr = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+    const dpr = ((typeof window !== 'undefined' && window.devicePixelRatio) || 1) * (canvas.currentCSSZoom || 1);
     const bw = Math.round(W * dpr), bh = Math.round(H * dpr);
     if (canvas.width !== bw) canvas.width = bw;
     if (canvas.height !== bh) canvas.height = bh;

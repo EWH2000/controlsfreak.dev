@@ -1,0 +1,509 @@
+/* THE FRAME (v4): simulators. Loaded after frame.css, on a simulator only. The sims lane owns this sheet.
+   Every selector starts with the simulator's body class, .wk-sim (an html[...] state may come before it).
+
+   Three sets of rules:
+   - EVERY SIMULATOR (section 0): the eyebrow above the card is not drawn (the path field and the view strip
+     say it), the view strip's kind word, the card's fullscreen key as one of the frame's raised keys, and the
+     selection bar on a selected block or component. A wiresheet editor's own parts (.fbe-*, sections 3 and 7)
+     take the drawn look on every page that mounts one.
+   - THE WORKBENCH (sections 1 to 6 and 8): the drawn page. Its rules are held to the pages that carry the
+     workbench's shell by one test, .wk-sim:where(:has(.ddcw-statusbar)). The :where() adds no weight, so each
+     rule ranks exactly as it would under a bare .wk-sim. Where the two unit pages name the same part
+     differently (.ahu-* on the air handler, .fcu-* on the fan coil) one rule names both.
+   - ONE PAGE EACH (sections 9 to 11): Find a Fault gets back the widths and the layout its own rules ask for
+     (9), a one-column board where the open tree leaves no room for its in-between layout (9), and the colours
+     and focus marks it was signed off in (10). Nothing else of the game is restyled. The drive simulator stacks
+     its two columns while the open tree leaves them too little room (11).
+   scripts/frame-sim.js builds the pane's line (.wk-paneline) these rules place.
+
+   Find a Fault starts with the tree folded to its rail (html[data-tree="shut"]). The other simulators follow
+   the frame's default. The wide breakpoints below use window px at the frame's maximum scale. The unscaled
+   rules keep the original bounds in print and on pages without data-scale. */
+
+/* The card's own fullscreen key is drawn by frame.css (FULLSCREEN KEY), for every kind that carries one. */
+
+/* ══ 0. EVERY SIMULATOR ════════════════════════════════════════════════ */
+.wk-sim main > .section-header { display: none; }   /* the path field and the view strip say it now */
+.wk-sim .wk-view-kind { font-weight: 600; color: var(--olive-text); }
+/* Keep the dashed line under the preset text as the touch target grows, as in lessons.css. */
+@media (hover: none) {
+    .wk-sim .widget-try button { min-height: 44px; border-bottom-color: transparent; text-decoration: underline dashed var(--accent-dim); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    .wk-sim .widget-try button:hover { border-bottom-color: transparent; text-decoration-color: var(--accent); }
+}
+/* A selected block takes the frame's selection bar, the way a selected row of the tree does: the head is
+   filled with the selection blue and carries the bar's light leading edge, and the block's edge is doubled
+   by a ring outside it. COLOUR AND SHADOW ONLY: no size, border width or padding changes, so no pin and no
+   wire moves. The fill and the ring are what keep it apart from the blue analog wires that touch it. */
+.wk-sim .fbe-block-sel { border-color: var(--sel-bg); box-shadow: 0 0 0 1px var(--sel-bg), 0 1px 0 var(--bevel-lo); }
+.wk-sim .fbe-block-sel .fbe-block-head { background: var(--sel-bg); color: var(--sel-text); box-shadow: inset 3px 0 0 var(--sel-edge); }
+/* the loop builder's selected component, the same way */
+.wk-sim .hlb-comp-sel { border-color: var(--sel-bg); box-shadow: 0 0 0 1px var(--sel-bg); }
+.wk-sim .hlb-comp-sel .hlb-comp-head { background: var(--sel-bg); color: var(--sel-text); box-shadow: inset 3px 0 0 var(--sel-edge); }
+.wk-sim .hlb-comp-sel .hlb-comp-head .hlb-comp-glyph { color: inherit; }
+
+/* ══ 1. ROOM: the sheet's margins give way, and the card's own title strip is not drawn ═══ */
+body.wk-sim:where(:has(.ddcw-statusbar)) { --page-pad: 8px; }
+body.wk-sim:where(:has(.ddcw-statusbar)) main { max-width: none; padding: 8px var(--page-pad) 36px; }
+body.wk-sim:where(:has(.ddcw-statusbar)) footer { max-width: none; }
+.wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) { margin-bottom: 14px; }   /* never on the fullscreen card: a margin there shortens it */
+.wk-sim:where(:has(.ddcw-statusbar)) .tool-body { padding: 0; }
+.wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .tool-card-header {
+    position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+}
+.wk-sim:where(:has(.ddcw-statusbar)) details.tool-preamble { padding: 7px 12px 8px !important; }
+.wk-sim:where(:has(.ddcw-statusbar)) details.tool-preamble > summary, .wk-sim:where(:has(.ddcw-statusbar)) details.tool-preamble > .preamble-rest { font-size: 0.86rem; line-height: 1.5; max-width: none; }
+.wk-sim:where(:has(.ddcw-statusbar)) details.tool-preamble > .preamble-rest { max-width: 92ch; }
+.wk-sim:where(:has(.ddcw-statusbar)) .wk-paneline {
+    flex: none; position: relative; display: flex; align-items: flex-end; gap: 14px; padding: 0 8px 0 0;
+    background: var(--surface-2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+}
+.wk-sim:where(:has(.ddcw-statusbar)) .wk-paneline .tabs.tabs-flush { flex: none; position: relative; z-index: 1; margin: 0 0 -1px; padding: 7px 10px 0; background: transparent; border: 0; }
+.wk-sim:where(:has(.ddcw-statusbar)) .wk-paneline .ddcw-status-right { margin-left: auto; align-self: center; flex-wrap: nowrap; gap: 14px; min-width: 0; }
+.wk-sim:where(:has(.ddcw-statusbar)) .ddcw-unit-sel-lbl, .wk-sim:where(:has(.ddcw-statusbar)) .ddcw-prog-lbl { font: 400 12px/1 var(--sans); text-transform: none; letter-spacing: 0; color: var(--chrome-dim); }
+.wk-sim:where(:has(.ddcw-statusbar)) .ddcw-unit-pill { border: 0; background: transparent; }
+.wk-sim:where(:has(.ddcw-statusbar)) a.ddcw-unit-link {
+    height: 24px; padding: 0 10px; font: 500 12px/1 var(--sans); letter-spacing: 0; color: var(--chrome-text); text-decoration: none;
+    background: var(--chrome); border: 1px solid var(--chrome-lo); box-shadow: var(--raise); transition: none;
+}
+.wk-sim:where(:has(.ddcw-statusbar)) a.ddcw-unit-link:first-child { border-radius: var(--r) 0 0 var(--r); }
+.wk-sim:where(:has(.ddcw-statusbar)) a.ddcw-unit-link + a.ddcw-unit-link { border-left: 0; border-radius: 0 var(--r) var(--r) 0; }
+.wk-sim:where(:has(.ddcw-statusbar)) a.ddcw-unit-link:hover { background: var(--chrome-hi); color: var(--chrome-text); }
+.wk-sim:where(:has(.ddcw-statusbar)) a.ddcw-unit-link[aria-current="page"] { background: var(--sel-bg); color: var(--sel-text); font-weight: 600; box-shadow: var(--sink); }
+.wk-sim:where(:has(.ddcw-statusbar)) .ddcw-prog select.ps-input { height: 26px; min-width: 15rem; padding-top: 2px; padding-bottom: 2px; font-size: 0.76rem; }
+/* Above the phone the Program list is at least as wide as its longest program, so no program's name is cut. On
+   a tab line too short to hold it beside the tabs and the Fullscreen key, the two pickers (Unit, Program) take
+   a line of their own above the tabs, a tool strip over the tab strip; the tabs and the Fullscreen key keep the
+   line below, the tabs still joined to the pane under them. The width below is the air handler's: a little more
+   than the line its longest program needs beside the tabs and the key. The fan coil's programs are shorter, and
+   its line changes shape at the same width, so the two unit pages keep one shape at any one window. The line
+   measures itself, because how much room it has depends on the tree as well as the window. Only a tool strip
+   narrower than the list itself (a narrow window with the tree open) still narrows it, and then its text is
+   cut. Wrapping changes nothing on a line that fits. The phone lays the line out its own way (8): there the
+   list takes the rest of its own line, and a list as wide as its longest program would run off the screen. */
+.wk-sim:where(:has(.ddcw-statusbar)) .wk-paneline { container: wk-paneline / inline-size; flex-wrap: wrap; row-gap: 0; }
+@media (min-width: 620.02px) {
+    .wk-sim:where(:has(.ddcw-statusbar)) .ddcw-prog select.ps-input { width: auto; }
+    @container wk-paneline (width < 820px) {
+        .wk-sim:where(:has(.ddcw-statusbar)) .wk-paneline .ddcw-status-right {
+            order: -1; flex: 1 1 100%; flex-wrap: wrap; row-gap: 6px; margin-left: 0; padding: 7px 10px 0;
+        }
+        .wk-sim:where(:has(.ddcw-statusbar)) .wk-paneline .ddcw-prog { min-width: 0; }
+        .wk-sim:where(:has(.ddcw-statusbar)) .wk-paneline .tool-card-fullscreen-btn { margin-left: auto; }
+    }
+}
+.wk-sim:where(:has(.ddcw-statusbar)) .ddcw-statusbar { flex: none; margin: 0; padding: 7px 10px 8px; gap: 6px 14px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.wk-sim:where(:has(.ddcw-statusbar)) .ddcw-io-strip { gap: 4px; }
+.wk-sim:where(:has(.ddcw-statusbar)) .ddcw-chip {
+    align-items: center; gap: 6px; padding: 3px 7px 3px 6px; font-size: 0.7rem; line-height: 1.25;
+    background: var(--field-ro); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--sink-soft);
+}
+.wk-sim:where(:has(.ddcw-statusbar)) .ddcw-chip-cap { font: 400 0.7rem/1.25 var(--sans); text-transform: none; letter-spacing: 0; color: var(--text-dim); }
+.wk-sim:where(:has(.ddcw-statusbar)) .ddcw-chip-val { font-weight: 600; }
+.wk-sim:where(:has(.ddcw-statusbar)) .ddcw-chip-val.on::before, .wk-sim:where(:has(.ddcw-statusbar)) .ddcw-chip-val.off::before {
+    content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--accent); vertical-align: 0;
+}
+.wk-sim:where(:has(.ddcw-statusbar)) .ddcw-chip-val.off::before { width: 5px; height: 5px; background: transparent; border: 1.5px solid var(--ico-2); }
+.wk-sim:where(:has(.ddcw-statusbar)) .ddcw-offprog:not(.is-empty), .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ddcw-resumed { margin: 8px 12px 0; border-radius: var(--r); }
+.wk-sim:where(:has(.ddcw-statusbar)) .ddcw-offprog-lbl { font: 600 0.72rem/1.2 var(--sans); text-transform: none; letter-spacing: 0; }
+.wk-sim:where(:has(.ddcw-statusbar)) .ddcw-resumed-fresh {
+    font: 600 12px/1 var(--sans); text-transform: none; letter-spacing: 0; padding: 6px 12px; color: var(--chrome-text);
+    background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r); box-shadow: var(--raise); transition: none;
+}
+.wk-sim:where(:has(.ddcw-statusbar)) .ddcw-resumed-fresh:hover { background: var(--chrome-hi); color: var(--chrome-text); }
+
+/* ══ 2. THE UNIT VIEW: drawings, point lists and console columns ═══════ */
+.wk-sim:where(:has(.ddcw-statusbar)) .tab-pane { padding: 10px 12px 14px; }
+.wk-sim:where(:has(.ddcw-statusbar)) .ahu-console { gap: 10px; }
+.wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-screen .ahu-graphic {
+    max-width: max(748px, calc((100vh / var(--ui-scale) - 284px) * 1.68));
+    margin: 4px auto 6px;
+}
+.wk-sim:where(:has(.ddcw-statusbar)) .ahu-screen { border-color: var(--field-edge); box-shadow: var(--sink-soft); }
+.wk-sim:where(:has(.ddcw-statusbar)) .tab-pane h2.subhead {
+    display: flex; align-items: center; min-height: var(--pane-h); margin: 0 0 8px; padding: 0 10px;
+    background: var(--surface-2); border: 1px solid var(--border); box-shadow: inset 0 1px 0 var(--chrome-hi);
+    font: 700 0.76rem/1 var(--sans); letter-spacing: 0.02em; text-transform: none; color: var(--chrome-text);
+}
+.wk-sim:where(:has(.ddcw-statusbar)) .ahu-params { gap: 8px; }
+.wk-sim:where(:has(.ddcw-statusbar)) .ahu-params > h2.subhead { margin: 0; }
+.wk-sim:where(:has(.ddcw-statusbar)) .ahu-param-group { padding: 0 0 3px; border-color: var(--border); }
+.wk-sim:where(:has(.ddcw-statusbar)) .ahu-param-title {
+    display: flex; align-items: center; height: 24px; margin: 0 0 2px; padding: 0 8px;
+    background: var(--surface-2); border-bottom: 1px solid var(--border); box-shadow: inset 0 1px 0 var(--chrome-hi);
+    font: 700 0.72rem/1 var(--sans); letter-spacing: 0.02em; text-transform: none; color: var(--chrome-text);
+}
+.wk-sim:where(:has(.ddcw-statusbar)) .ahu-param-row { margin: 0; padding: 4px 8px; min-height: 32px; border-bottom: 1px solid var(--border-faint); }
+.wk-sim:where(:has(.ddcw-statusbar)) .ahu-param-row:last-child { border-bottom: 0; }
+.wk-sim:where(:has(.ddcw-statusbar)) :is(.ahu-param-lbl, .fcu-param-lbl) { font: 400 0.78rem/1.2 var(--sans); text-transform: none; letter-spacing: 0; color: var(--text); }
+.wk-sim:where(:has(.ddcw-statusbar)) :is(.ahu-param-editwell, .fcu-param-editwell):focus-within { outline: 2px solid var(--focus); outline-offset: 1px; }
+.wk-sim:where(:has(.ddcw-statusbar)) .ahu-mirror { margin-top: 12px; }
+.wk-sim:where(:has(.ddcw-statusbar)) .ahu-mirror > p.ref-note { max-width: 96ch; margin-top: 0; padding-top: 0; border-top: 0; }
+.wk-sim:where(:has(.ddcw-statusbar)) :is(.ahu-controls, .ahu-presets, .fcu-controls, .fcu-presets) .btn-row { margin-left: 0; margin-right: 0; }
+.wk-sim:where(:has(.ddcw-statusbar)) :is(.ahu-points, .fcu-points) { margin-top: 8px; gap: 6px; padding-right: 0; }
+.wk-sim:where(:has(.ddcw-statusbar)) :is(.ahu-point-btn, .fcu-point-btn) {
+    margin: 0; padding: 6px 10px 7px; background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r); box-shadow: var(--raise); transition: none;
+}
+.wk-sim:where(:has(.ddcw-statusbar)) :is(.ahu-point-btn, .fcu-point-btn):hover { background: var(--chrome-hi); border-color: var(--chrome-lo); }
+.wk-sim:where(:has(.ddcw-statusbar)) :is(.ahu-point-btn, .fcu-point-btn).is-active, .wk-sim:where(:has(.ddcw-statusbar)) :is(.ahu-point-btn, .fcu-point-btn)[aria-pressed="true"] { background: var(--field-ro); border-color: var(--accent); box-shadow: var(--sink), inset 0 0 0 1px var(--accent); }
+.wk-sim:where(:has(.ddcw-statusbar)) :is(.ahu-point-cap, .fcu-point-cap) { font: 400 0.72rem/1.2 var(--sans); text-transform: none; letter-spacing: 0; color: var(--chrome-dim); }
+.wk-sim:where(:has(.ddcw-statusbar)) :is(.ahu-point-btn, .fcu-point-btn):focus-visible, .wk-sim:where(:has(.ddcw-statusbar)) .ahu-lls-btn:focus-visible, .wk-sim:where(:has(.ddcw-statusbar)) .ahu-lls-jumper:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.wk-sim:where(:has(.ddcw-statusbar)) :is(.ahu-controls, .fcu-controls) { margin-top: 14px; }
+.wk-sim:where(:has(.ddcw-statusbar)) :is(.ahu-controls, .fcu-controls) label:not(.ddcw-null), .wk-sim:where(:has(.ddcw-statusbar)) :is(.ahu-controls, .ahu-presets, .fcu-controls, .fcu-presets) .field-label {
+    font: 600 0.76rem/1.3 var(--sans); text-transform: none; letter-spacing: 0; color: var(--text);
+}
+.wk-sim:where(:has(.ddcw-statusbar)) :is(.ahu-controls, .fcu-controls) label.ddcw-null { text-transform: none; letter-spacing: 0; }
+/* The fan coil's drawing is framed as a screen, as the air handler's is. It takes the window's height the way
+   the air handler's does. The width cap has a floor, but the column can be narrower. The drawing's sheet leaves its
+   top 90 of 380 units empty (the zone box, its topmost part, starts at y 90), which stood as a blank band over
+   the unit. The screen clips that band: the sheet is pulled up by 12 % of its width (86 of its 720 units) inside
+   a box that hides what leaves it, so the drawing starts where the air handler's does. The height factor, 2.44,
+   is the clipped sheet's shape (720 by 294). Not in fullscreen, where the page lays the drawing out itself. */
+.wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .fcu-graphic {
+    max-width: max(660px, calc((100vh / var(--ui-scale) - 284px) * 2.44));
+    margin: 0 auto 6px; overflow: hidden;
+    background: var(--surface); border: 1px solid var(--field-edge); box-shadow: var(--sink-soft);
+}
+.wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .fcu-svg { margin-top: -12%; }
+.wk-sim:where(:has(.ddcw-statusbar)) .fcu-graphic + p.ref-note { max-width: 96ch; margin-top: 8px; padding-top: 0; border-top: 0; }
+.wk-sim:where(:has(.ddcw-statusbar)) .fcu-params { margin-top: 12px; }
+.wk-sim:where(:has(.ddcw-statusbar)) .fcu-param-rows { margin-top: 0; gap: 6px 18px; }
+/* The fan coil uses the unit pane itself as its console. In two columns the drawing sits on the left and the
+   parameters on the right. Everything else keeps its reading order across both columns. With the tree folded
+   both units start this layout at the same width. The open tree has separate cutoffs below. */
+@media (min-width: 1180px) {
+    .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) #tab-unit.active:has(> .fcu-graphic) {
+        display: grid; grid-template-columns: minmax(0, 1fr) 240px; column-gap: 10px; align-items: start;
+    }
+    .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) #tab-unit.active:has(> .fcu-graphic) > * { grid-column: 1 / -1; }
+    .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) #tab-unit.active > .fcu-graphic { grid-column: 1; grid-row: 1; width: 100%; }
+    .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) #tab-unit.active > .fcu-params { grid-column: 2; grid-row: 1; margin-top: 0; }
+    .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .fcu-params > h2.subhead { margin: 0; }
+    .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .fcu-param-rows {
+        flex-direction: column; flex-wrap: nowrap; gap: 0; border: 1px solid var(--border); border-top: 0;
+    }
+    .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .fcu-param-row {
+        display: flex; justify-content: space-between; padding: 4px 8px; min-height: 32px; border-bottom: 1px solid var(--border-faint);
+    }
+    .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .fcu-param-row:last-child { border-bottom: 0; }
+    .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .fcu-params > p { margin: 6px 0 0; padding: 0 2px; }
+}
+
+/* With the tree open, keep the narrower layout until the drawing has room. For each unit, measure the
+   graphic's bounding width divided by currentCSSZoom at window heights 600, 720, 768 and 900. Each upper
+   bound below is the first window width that clears the unit spec's minimum at every height. Measure once
+   with the panel below for the short list, then with it alongside for the two-column console. */
+
+/* Restore the plain cells to the grid while the drawing alone is too narrow. */
+@media screen and (900px <= width < 1038px) {
+    html:not([data-tree="shut"]) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-point:not(.ahu-point-btn) {
+        position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: normal;
+    }
+}
+@media screen and (900px <= width < 948px) {
+    html:not([data-tree="shut"]) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .fcu-point:not(.fcu-point-btn) {
+        position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: normal;
+    }
+}
+
+/* Keep the air handler's stacked console and the parameter groups that go with it. */
+@media screen and (1179px < width < 1288px) {
+    html:not([data-tree="shut"]) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-console { grid-template-columns: 1fr; }
+    html:not([data-tree="shut"]) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-params { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+}
+
+/* Restore the fan coil's block flow and its wrapping parameter rows until the side panel fits. */
+@media screen and (1180px <= width < 1198px) {
+    html:not([data-tree="shut"]) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) #tab-unit.active:has(> .fcu-graphic) { display: block; }
+    html:not([data-tree="shut"]) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) #tab-unit.active > .fcu-graphic { width: auto; }
+    html:not([data-tree="shut"]) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) #tab-unit.active > .fcu-params { margin-top: 12px; }
+    html:not([data-tree="shut"]) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .fcu-params > h2.subhead { margin-bottom: 8px; }
+    html:not([data-tree="shut"]) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .fcu-param-rows {
+        flex-flow: row wrap; gap: 6px 18px; border: 0;
+    }
+    html:not([data-tree="shut"]) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .fcu-param-row {
+        display: inline-flex; justify-content: normal; padding: 0; min-height: auto; border-bottom: 0;
+    }
+    html:not([data-tree="shut"]) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .fcu-params > p { margin-top: 0.5rem; padding: 0; }
+    html:not([data-tree="shut"]) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .fcu-params > p.fcu-param-note { margin-top: 0.35rem; }
+}
+
+/* ══ 3. THE WIRESHEET VIEW ═════════════════════════════════════════════
+   The editor's parts are the same on the two workbench pages and on the Function-Block Editor, so their look
+   is not held to the workbench. The Hydronic Loop Builder is built from the same kinds of part under its own
+   names (.hlb-*): its run state, palette, canvas edge and inspector are named beside the editor's. Its canvas
+   keeps its own ruled ground, which is the drawing's elevation. The two rules that ARE held to the workbench
+   (the sheet's height by the window, and the reading note) belong to its own stack. */
+.wk-sim .fbe-simbar { margin: 0 0 8px; gap: 6px; }
+.wk-sim :is(.fbe-status, .hlb-status) {
+    display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; padding: 5px 9px; font-size: 0.7rem; line-height: 1; color: var(--text);
+    background: var(--field-ro); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--sink-soft);
+}
+.wk-sim :is(.fbe-status, .hlb-status)::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.wk-sim .fbe-workspace { gap: 8px; margin: 0 0 8px; }
+.wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .fbe-canvas, .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .fbe-palette { height: clamp(456px, calc(100vh / var(--ui-scale) - 352px), 1120px); max-height: none; }
+.wk-sim :is(.fbe-canvas, .hlb-canvas) { border-color: var(--field-edge); border-radius: 0; box-shadow: var(--sink); scrollbar-width: thin; scrollbar-color: var(--field-edge) var(--chrome-2); }
+.wk-sim .fbe-canvas-inner {
+    background-image: radial-gradient(circle at 1px 1px, var(--grid-dot) 0.9px, transparent 1.4px);
+    background-size: 10px 10px; background-position: 4px 4px;
+}
+.wk-sim :is(.fbe-canvas, .hlb-canvas):focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.wk-sim .tool-card:not(.is-fullscreen) :is(.fbe-palette, .hlb-palette) { padding: 0 0 6px; background: var(--tree-bg); border-color: var(--border); border-radius: 0; scrollbar-width: thin; scrollbar-color: var(--field-edge) var(--chrome-2); }
+.wk-sim .tool-card:not(.is-fullscreen) :is(.fbe-palette-label, .hlb-palette-label) {
+    display: flex; align-items: center; height: 22px; margin: 6px 0 5px; padding: 0 8px;
+    background: var(--surface-2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    font: 700 0.68rem/1 var(--sans); letter-spacing: 0.02em; text-transform: none; color: var(--chrome-text);
+}
+.wk-sim .tool-card:not(.is-fullscreen) :is(.fbe-palette-label, .hlb-palette-label):first-child { margin-top: 0; border-top: 0; }
+.wk-sim .tool-card:not(.is-fullscreen) :is(.fbe-palette-btn, .hlb-palette-btn) { width: calc(100% - 12px); margin: 0 6px 3px; }
+.wk-sim :is(.fbe-palette-btn, .hlb-palette-btn) {
+    padding: 4px 7px; font-size: 0.68rem; color: var(--chrome-text);
+    background: var(--chrome); border: 1px solid var(--chrome-lo); border-radius: var(--r); box-shadow: var(--raise);
+}
+.wk-sim :is(.fbe-palette-btn, .hlb-palette-btn):hover { background: var(--chrome-hi); border-color: var(--chrome-lo); color: var(--chrome-text); }
+.wk-sim :is(.fbe-palette-btn, .hlb-palette-btn):active { box-shadow: var(--sink); }
+.wk-sim :is(.fbe-palette-btn, .hlb-palette-btn):focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.wk-sim :is(.fbe-inspector, .hlb-inspector) { margin: 0 0 8px; padding: 7px 10px; min-height: 3.4rem; background: var(--surface-2); border-color: var(--border); border-radius: 0; }
+.wk-sim :is(.fbe-insp-row, .hlb-insp-row) label { font: 400 0.72rem/1.2 var(--sans); text-transform: none; letter-spacing: 0; color: var(--text-dim); }
+.wk-sim :is(.fbe-insp-check, .hlb-insp-check) label { color: var(--text); }
+.wk-sim :is(.fbe-insp-keys, .hlb-insp-keys) { opacity: 1; }
+.wk-sim :is(.fbe-inspector, .hlb-inspector) p { font-size: 0.8rem; line-height: 1.4; }
+.wk-sim :is(.fbe-inspector, .hlb-inspector) p.fbe-insp-keys { font-size: 0.68rem; }
+.wk-sim :is(.fbe-insp-row, .hlb-insp-row) input[type="number"], .wk-sim :is(.fbe-insp-row, .hlb-insp-row) input[type="text"], .wk-sim :is(.fbe-insp-row, .hlb-insp-row) select {
+    background: var(--field); border: 1px solid var(--field-edge); border-radius: var(--r); box-shadow: var(--sink);
+}
+.wk-sim :is(.fbe-insp-row, .hlb-insp-row) input:focus-visible, .wk-sim :is(.fbe-insp-row, .hlb-insp-row) select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.wk-sim .fbe-legend { margin: 0 0 4px; }
+.wk-sim:where(:has(.ddcw-statusbar)) p.ddcw-sheet-note { font: 400 0.9rem/1.55 var(--sans); max-width: 92ch; margin: 14px 0 8px; }
+
+/* ══ 4. THE SCOPE NOTE: under both views ═══════════════════════════════ */
+.wk-sim:where(:has(.ddcw-statusbar)) .tool-body-row { padding: 10px 12px 12px; }
+.wk-sim:where(:has(.ddcw-statusbar)) .tool-body-row > p.ref-note {
+    width: auto; margin: 0; padding: 9px 12px; font-size: 0.86rem; line-height: 1.55; color: var(--text);
+    background: var(--surface); border: 1px solid var(--border-faint); border-left: 3px solid var(--amber-fill); border-radius: var(--r);
+}
+
+/* ══ 5. WIDE WINDOWS (workbench, from 1760 layout px or 1560 with the tree folded) ═══
+   Keep the selectors at their original specificity. The fan coil has its own grid in section 2. */
+@media (min-width: 1760px) {
+    :where(html:not([data-scale])) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) #tab-unit.active {
+        display: grid; grid-template-columns: minmax(0, 1fr) clamp(400px, 27%, 470px); grid-template-rows: auto 1fr;
+        grid-template-areas: "console points" "console controls"; gap: 12px 14px; align-items: start;
+    }
+    :where(html:not([data-scale])) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-console { grid-area: console; }
+    :where(html:not([data-scale])) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-mirror { grid-area: points; margin-top: 0; }
+    :where(html:not([data-scale])) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-controls { grid-area: controls; margin-top: 0; }
+    :where(html:not([data-scale])) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-knob-grid { grid-template-columns: 1fr; }
+    :where(html:not([data-scale])) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-points { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+}
+@media (min-width: 2200px), print and (min-width: 1760px) {
+    .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) #tab-unit.active {
+        display: grid; grid-template-columns: minmax(0, 1fr) clamp(400px, 27%, 470px); grid-template-rows: auto 1fr;
+        grid-template-areas: "console points" "console controls"; gap: 12px 14px; align-items: start;
+    }
+    .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-console { grid-area: console; }
+    .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-mirror { grid-area: points; margin-top: 0; }
+    .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-controls { grid-area: controls; margin-top: 0; }
+    .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-knob-grid { grid-template-columns: 1fr; }
+    .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-points { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+}
+@media (min-width: 1560px) and (max-width: 1759px) {
+    html[data-tree="shut"]:where(:not([data-scale])) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) #tab-unit.active {
+        display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto 1fr;
+        grid-template-areas: "console points" "console controls"; gap: 12px 14px; align-items: start;
+    }
+    html[data-tree="shut"]:where(:not([data-scale])) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-console { grid-area: console; }
+    html[data-tree="shut"]:where(:not([data-scale])) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-mirror { grid-area: points; margin-top: 0; }
+    html[data-tree="shut"]:where(:not([data-scale])) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-controls { grid-area: controls; margin-top: 0; }
+    html[data-tree="shut"]:where(:not([data-scale])) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-knob-grid { grid-template-columns: 1fr; }
+    html[data-tree="shut"]:where(:not([data-scale])) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-points { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+}
+@media screen and (min-width: 1950px) and (max-width: 2199.98px),
+       print and (min-width: 1560px) and (max-width: 1759px) {
+    html[data-tree="shut"]:where([data-scale]) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) #tab-unit.active {
+        display: grid; grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto 1fr;
+        grid-template-areas: "console points" "console controls"; gap: 12px 14px; align-items: start;
+    }
+    html[data-tree="shut"]:where([data-scale]) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-console { grid-area: console; }
+    html[data-tree="shut"]:where([data-scale]) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-mirror { grid-area: points; margin-top: 0; }
+    html[data-tree="shut"]:where([data-scale]) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-controls { grid-area: controls; margin-top: 0; }
+    html[data-tree="shut"]:where([data-scale]) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-knob-grid { grid-template-columns: 1fr; }
+    html[data-tree="shut"]:where([data-scale]) .wk-sim:where(:has(.ddcw-statusbar)) .tool-card:not(.is-fullscreen) .ahu-points { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+}
+.wk-sim:where(:has(.ddcw-statusbar)) :is(.ahu-controls, .fcu-controls) .copy-btn.active[disabled], .wk-sim:where(:has(.ddcw-statusbar)) :is(.ahu-controls, .fcu-controls) .copy-btn.active[disabled]:hover {
+    opacity: 1; background: var(--field-ro); color: var(--text); border-color: var(--field-edge);
+    box-shadow: inset 0 -3px 0 var(--sel-bg);
+}
+
+/* ══ 6. THE PAGE'S OWN FULLSCREEN ══════════════════════════════════════ */
+.wk-sim:where(:has(.ddcw-statusbar)) .tool-card.is-fullscreen .wk-paneline { margin: 0 -4px; }
+.wk-sim:where(:has(.ddcw-statusbar)) .tool-card.is-fullscreen .ddcw-statusbar { padding-left: 0; padding-right: 0; }
+.wk-sim:where(:has(.ddcw-statusbar)) .tool-card.is-fullscreen .tab-pane { padding: 8px 0 0; }
+.wk-sim:where(:has(.ddcw-statusbar)) .field:is(.ahu-fanen, .fcu-fanen) { margin-top: 0.7rem; }
+
+/* ══ 7. THE WIRESHEET'S PLANE AND THE WIDE-SCREEN SCALE ════════════════ */
+.wk-sim .fbe-canvas-inner { zoom: calc(1 / var(--ui-scale)); }
+.wk-sim .tool-card.is-fullscreen .fbe-workspace { height: calc(100vh / var(--ui-scale) - 23rem); }
+
+/* ══ 8. THE PHONE ══════════════════════════════════════════════════════ */
+@media (max-width: 620px) {
+    /* the live line under the bar: the unit's verdict (frame.css draws the line; this turns it on here) */
+    html:has(.wk-sim .ddcw-statusbar) { --live-h: 30px; }
+    .wk-sim:where(:has(.ddcw-statusbar)) .wk-status { display: flex; }
+    .wk-sim:where(:has(.ddcw-statusbar)) .wk-paneline { flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 0 0 10px; }
+    .wk-sim:where(:has(.ddcw-statusbar)) .wk-paneline .tabs.tabs-flush { flex: 1 1 100%; margin: 0; padding: 0; }
+    .wk-sim:where(:has(.ddcw-statusbar)) .wk-paneline .ddcw-status-right { display: contents; }
+    .wk-sim:where(:has(.ddcw-statusbar)) .wk-paneline .ddcw-unit-sel { order: 1; margin-left: 10px; }
+    .wk-sim:where(:has(.ddcw-statusbar)) .wk-paneline .tool-card-fullscreen-btn { order: 2; margin: 0 10px 0 auto; height: 44px; padding: 0 14px 0 12px; font-size: 0.86rem; }
+    .wk-sim:where(:has(.ddcw-statusbar)) .wk-paneline .ddcw-prog { order: 3; flex: 1 1 100%; display: flex; align-items: center; gap: 10px; margin: 0 10px; }
+    .wk-sim:where(:has(.ddcw-statusbar)) .ddcw-prog select.ps-input { flex: 1; min-width: 0; height: 44px; font-size: 16px; }
+    .wk-sim:where(:has(.ddcw-statusbar)) a.ddcw-unit-link { display: inline-flex; align-items: center; height: 44px; padding: 0 16px; font-size: 0.86rem; }
+    .wk-sim:where(:has(.ddcw-statusbar)) .ddcw-unit-sel-lbl, .wk-sim:where(:has(.ddcw-statusbar)) .ddcw-prog-lbl { font-size: 0.86rem; }
+    .wk-sim:where(:has(.ddcw-statusbar)) details.tool-preamble > summary { font-size: 0.92rem; }
+}
+
+/* ══ 9. ONE PAGE: FIND A FAULT ════════════════════════════════════════
+   The page is signed off, so nothing of its own is restyled here except where its board's panes sit while the
+   open tree leaves them too little room (the two tree-open bands below). It asks for three widths of its own, and
+   the frame's rule for main out-ranks the page's three: they are given back, at the page's own breakpoints.
+   - From 1100 px the board takes a main up to 1680 px wide, and from 1800 layout px one with no cap.
+   - To 480 px its card runs to the screen's edges by pulling out 1rem a side, the page padding it was
+     written against; the frame's phone padding is 14 px, which would leave the card 2 px past each edge.
+   Its board is scrolled to by the page; the mark it stops under is the frame's own (--nav-h), because the
+   page's --nfi-top now also counts the status strip at the foot. */
+@media (min-width: 1100px) {
+    body.wk-sim:where(:has(#nfi-card)) main { max-width: 1680px; }
+}
+@media (min-width: 1800px) {
+    :where(html:not([data-scale])) body.wk-sim:where(:has(#nfi-card)) main { max-width: none; }
+}
+@media (min-width: 2250px), print and (min-width: 1800px) {
+    body.wk-sim:where(:has(#nfi-card)) main { max-width: none; }
+}
+@media (max-width: 480px) {
+    body.wk-sim:where(:has(#nfi-card)) main { padding-left: 1rem; padding-right: 1rem; }
+}
+.wk-sim #nfi-game { scroll-margin-top: var(--nav-h); }
+/* With the tree open, a window from 700 to 929 px leaves the board too narrow for the page's in-between layout
+   (the stage beside the call and the evidence, whose column needs 270 px). There the three panes stack in one
+   column, in the order that layout reads: the stage, the call, the evidence. The page has no one-column grid of
+   its own; this one is the frame's. */
+@media (min-width: 700px) and (max-width: 929.98px) {
+    html:not([data-tree="shut"]) .wk-sim #nfi-game { grid-template-columns: minmax(0, 1fr); }
+    html:not([data-tree="shut"]) .wk-sim .nfi-pane-stage { grid-row: 1; }
+    html:not([data-tree="shut"]) .wk-sim .nfi-pane-nav { grid-column: 1; grid-row: 2; }
+    html:not([data-tree="shut"]) .wk-sim .nfi-pane-ev { grid-column: 1; grid-row: 3; }
+}
+/* With the tree open, a layout from 1280 to 1525 px leaves the board less room than the page's three-column
+   layout was drawn for (it starts at 1216 px of content; the tree takes 206 px more than its rail). There the
+   board takes the page's own two-column layout, the one the page itself uses from 1100 to 1279 px. The lines
+   below are that block of the page's style, restated: if the page's block changes, these follow it. */
+@media (min-width: 1280px) and (max-width: 1525.98px) {
+    html:not([data-tree="shut"]) .wk-sim #nfi-game { grid-template-columns: var(--nfi-nav-w) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+    html:not([data-tree="shut"]) .wk-sim .nfi-pane-nav { grid-column: 1; grid-row: 1 / 3; }
+    html:not([data-tree="shut"]) .wk-sim .nfi-pane-stage { grid-column: 2; grid-row: 1; }
+    html:not([data-tree="shut"]) .wk-sim .nfi-pane-ev {
+        grid-column: 2; grid-row: 2; border-top: 1px solid var(--border);
+        display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px;
+        grid-template-rows: auto auto auto auto auto 1fr; align-content: start;
+        grid-template-areas: "hd hd" "chips chips" "legend lists" "notes lists" "score lists" ". lists";
+    }
+    html:not([data-tree="shut"]) .wk-sim .nfi-pane-ev #nfi-chips-hd { grid-area: hd; }
+    html:not([data-tree="shut"]) .wk-sim .nfi-pane-ev .nfi-chips { grid-area: chips; flex-direction: row; gap: 8px; }
+    html:not([data-tree="shut"]) .wk-sim .nfi-pane-ev .nfi-legend { grid-area: legend; }
+    html:not([data-tree="shut"]) .wk-sim .nfi-pane-ev .nfi-notes { grid-area: notes; }
+    html:not([data-tree="shut"]) .wk-sim .nfi-pane-ev .nfi-score { grid-area: score; }
+    html:not([data-tree="shut"]) .wk-sim .nfi-pane-ev .nfi-lists { grid-area: lists; margin: 8px 0 0; border-top: 0; padding-top: 0; }
+}
+@media screen and (min-width: 1280px) and (max-width: 1907.48px) {
+    html:where([data-scale]):not([data-tree="shut"]) .wk-sim #nfi-game { grid-template-columns: var(--nfi-nav-w) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+    html:where([data-scale]):not([data-tree="shut"]) .wk-sim .nfi-pane-nav { grid-column: 1; grid-row: 1 / 3; }
+    html:where([data-scale]):not([data-tree="shut"]) .wk-sim .nfi-pane-stage { grid-column: 2; grid-row: 1; }
+    html:where([data-scale]):not([data-tree="shut"]) .wk-sim .nfi-pane-ev {
+        grid-column: 2; grid-row: 2; border-top: 1px solid var(--border);
+        display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px;
+        grid-template-rows: auto auto auto auto auto 1fr; align-content: start;
+        grid-template-areas: "hd hd" "chips chips" "legend lists" "notes lists" "score lists" ". lists";
+    }
+    html:where([data-scale]):not([data-tree="shut"]) .wk-sim .nfi-pane-ev #nfi-chips-hd { grid-area: hd; }
+    html:where([data-scale]):not([data-tree="shut"]) .wk-sim .nfi-pane-ev .nfi-chips { grid-area: chips; flex-direction: row; gap: 8px; }
+    html:where([data-scale]):not([data-tree="shut"]) .wk-sim .nfi-pane-ev .nfi-legend { grid-area: legend; }
+    html:where([data-scale]):not([data-tree="shut"]) .wk-sim .nfi-pane-ev .nfi-notes { grid-area: notes; }
+    html:where([data-scale]):not([data-tree="shut"]) .wk-sim .nfi-pane-ev .nfi-score { grid-area: score; }
+    html:where([data-scale]):not([data-tree="shut"]) .wk-sim .nfi-pane-ev .nfi-lists { grid-area: lists; margin: 8px 0 0; border-top: 0; padding-top: 0; }
+}
+
+/* ══ 10. ONE PAGE: FIND A FAULT KEEPS ITS OWN COLOURS ═════════════════
+   The game is signed off in the colours it was drawn in. The site's colour tokens were given new values for the
+   frame, and the game reads those tokens. So the game's card re-declares every colour token the site had before
+   the frame, at the value it had then: the dark set, the light set, and the set the site prints with. The values
+   are html/styles.css's at git revision origin/main (c0ea5a6), written here by a script that read that file.
+   They are the one place this sheet holds colour values of its own; do not retune them with the frame.
+   Only the card is named, and #nfi-card is on no other page. The frame's own tokens (--chrome, --sel-bg, --focus
+   and the rest) are not re-declared, so the card's title strip and everything outside the card keep the frame's
+   palette. Two things the card took from the page are restated with the tokens: its text colour, which the page
+   now holds in the new value, and its scrollbars, which the frame colours and the site before it left alone. */
+.wk-sim #nfi-card {
+    color: var(--text); scrollbar-color: auto;
+    --bg: #13161b; --bg-2: #181c22; --surface: #1e232b; --surface-2: #283038; --surface-3: #181c22; --well: #11141a;
+    --border: #3c4757; --border-faint: #2b333d; --bevel-hi: rgba(170,195,230,0.06); --bevel-lo: rgba(0,0,0,0.45);
+    --accent: #6cb23a; --accent-bright: #86cf4d; --accent-ink: #86cf4d; --accent-dim: rgba(108,178,58,0.14);
+    --accent-glow: rgba(108,178,58,0.24); --accent-soft: rgba(108,178,58,0.07); --text: #c5cdd8; --text-bright: #eef2f8;
+    --text-dim: #919cab; --blue: #4aa3dd; --blue-bright: #74c2f0; --blue-ink: #4aa3dd; --blue-cool: #6f97aa;
+    --blue-dim: rgba(74,163,221,0.16); --blue-glow: rgba(74,163,221,0.24); --red: #e85d4f;
+    --red-dim: rgba(232,93,79,0.14); --red-text: #f07a6d; --heat: #e8884a; --heat-fill: #e8884a; --teal: #46b3ac;
+    --teal-dim: rgba(70,179,172,0.14); --teal-glow: rgba(70,179,172,0.24); --teal-ink: #5bbfb9; --amber: #e0a94a;
+    --amber-dim: rgba(224,169,74,0.14); --amber-glow: rgba(224,169,74,0.26); --amber-ink: #e0a94a; --amber-fill: #e0a94a;
+    --plum: #b783c0; --plum-dim: rgba(183,131,192,0.14); --plum-glow: rgba(183,131,192,0.26); --plum-ink: #c8a0cf;
+    --grid-line-c: var(--border-faint); --grid-wash: rgba(74,163,221,0.05); --dev-face: #16140f; --dev-bezel: #0c0b08;
+    --dev-edge: #2c2a20; --dev-hi: rgba(220,210,170,0.08); --led-run: #6cb23a; --led-comm: #46b3ac; --led-warn: #e0a94a;
+    --led-alarm: #e85d4f; --lcd-bg: #adba4e; --lcd-bg-2: #9aa840; --lcd-ink: #1b2410; --lcd-grid: rgba(18,26,6,0.18);
+}
+html[data-theme="light"] .wk-sim #nfi-card {
+    --bg: #eef1ec; --bg-2: #e8ece4; --surface: #ffffff; --surface-2: #f2f6f1; --surface-3: #e8ece4; --well: #e8ece4;
+    --border: #ccd7c8; --border-faint: #e3e8df; --bevel-hi: rgba(255,255,255,0.8); --bevel-lo: rgba(0,0,0,0.05);
+    --accent: #3a7a14; --accent-bright: #428a16; --accent-ink: #356e12; --accent-dim: rgba(58,122,20,0.10);
+    --accent-glow: rgba(58,122,20,0.22); --accent-soft: rgba(58,122,20,0.06); --text: #38423a; --text-bright: #1d251f;
+    --text-dim: #636b63; --blue: #11679f; --blue-bright: #146ea9; --blue-ink: #0f5c8f; --blue-cool: #4d7286;
+    --blue-dim: rgba(17,103,159,0.10); --blue-glow: rgba(17,103,159,0.22); --red: #c4382f;
+    --red-dim: rgba(196,56,47,0.10); --red-text: #bb352c; --heat: #9c5a14; --heat-fill: #b85400; --teal: #377070;
+    --teal-dim: rgba(55,112,112,0.10); --teal-glow: rgba(55,112,112,0.22); --teal-ink: #346b6b; --amber: #83641f;
+    --amber-dim: rgba(131,100,31,0.10); --amber-glow: rgba(131,100,31,0.22); --amber-ink: #7b5e1d; --amber-fill: #af7b00;
+    --plum: #8a5e7e; --plum-dim: rgba(138,94,126,0.10); --plum-glow: rgba(138,94,126,0.22); --plum-ink: #7f5774;
+    --grid-line-c: var(--border); --grid-wash: transparent;
+}
+@media print {
+    .wk-sim #nfi-card, html[data-theme] .wk-sim #nfi-card {
+        --bg: #eef1ec; --bg-2: #e8ece4; --surface: #ffffff; --surface-2: #f2f6f1; --surface-3: #e8ece4; --well: #e8ece4;
+        --border: #ccd7c8; --border-faint: #e3e8df; --bevel-hi: rgba(255,255,255,0.8); --bevel-lo: rgba(0,0,0,0.05);
+        --accent: #3a7a14; --accent-bright: #428a16; --accent-ink: #356e12; --accent-dim: rgba(58,122,20,0.10);
+        --accent-glow: rgba(58,122,20,0.22); --accent-soft: rgba(58,122,20,0.06); --text: #38423a;
+        --text-bright: #1d251f; --text-dim: #636b63; --blue: #11679f; --blue-bright: #146ea9; --blue-ink: #0f5c8f;
+        --blue-cool: #4d7286; --blue-dim: rgba(17,103,159,0.10); --blue-glow: rgba(17,103,159,0.22); --red: #c4382f;
+        --red-dim: rgba(196,56,47,0.10); --red-text: #bb352c; --heat: #9c5a14; --heat-fill: #b85400; --teal: #377070;
+        --teal-dim: rgba(55,112,112,0.10); --teal-glow: rgba(55,112,112,0.22); --teal-ink: #346b6b; --amber: #83641f;
+        --amber-dim: rgba(131,100,31,0.10); --amber-glow: rgba(131,100,31,0.22); --amber-ink: #7b5e1d;
+        --amber-fill: #af7b00; --plum: #8a5e7e; --plum-dim: rgba(138,94,126,0.10); --plum-glow: rgba(138,94,126,0.22);
+        --plum-ink: #7f5774; --grid-line-c: var(--border); --grid-wash: transparent;
+    }
+}
+
+/* The game draws its own focus marks: the site's ring as it was on its buttons, and on the drawing's buttons a
+   dashed box inside the button, so the selection box still shows through it and no ring crosses a label. The
+   frame's one mark for every control out-ranks them. The three rules below are the page's own, restated with the
+   weight to win inside the card: if the page's rules change, these follow them. */
+.wk-sim #nfi-card :is(.nfi-level-btn, .nfi-name, .nfi-tab, .nfi-chip, .nfi-act, .nfi-next, .nfi-boss, .nfi-shift-btn):focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px;
+}
+.wk-sim #nfi-card :is(.nfi-dev, .nfi-box, .nfi-band):focus-visible { outline: 2px dashed var(--text-bright); outline-offset: -3px; }
+@supports selector(:has(*)) {
+    @media (min-width: 1100px) {
+        .wk-sim #nfi-card .nfi-band:focus-visible { outline: none; }
+    }
+}
+
+/* ══ 11. ONE PAGE: THE DRIVE ══════════════════════════════════════════
+   The page stacks its two columns at 820 px and below; with the tree open its columns run out of room up to
+   955 px, so the stack holds that far. */
+@media (min-width: 821px) and (max-width: 955.98px) {
+    html:not([data-tree="shut"]) .wk-sim .vfdm-grid { grid-template-columns: 1fr; }
+}
