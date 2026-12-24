@@ -22537,10 +22537,74 @@ browser.
   division by the zoom in the lower pane's fixed rows would fail no
   test.
 
+**From a run in a second engine on the final code (2026-12-24).** Eight
+spec files (`landing-trunk`, `frame-sash`, `frame-lesson`, `responsive`,
+`smoke`, `touch-floor`, `touch-floor-frame` and `details-print`) were
+run once in a second browser engine before launch. Nothing on the
+branch changed because of it.
+
+- **Some frame tests assume the test engine's wide-screen scale.** In
+  an engine without `currentCSSZoom`, the script in `head.njk` takes
+  the wide-screen scale off on purpose, and tests that measure with it
+  on fail there: in `tests/frame-sash.spec.js` tests 5a, 5b, 5c and 8;
+  in `tests/frame-lesson.spec.js` "The pane's side (html[data-dockside])
+  turns right from an 1880 px window, before the page script runs and
+  through a resize"; and in `tests/landing-trunk.spec.js` "a window
+  dragged through every number of columns, with no reload; the tree
+  folded and opened". CI runs one engine, so none of them fails there.
+  `tests/frame-lesson.spec.js` "A long opening note moves into the
+  column while a short note stays in the margin" also failed in the
+  second engine, for a reason of its own: it runs at a 1280 x 720
+  window, where the scale is 1 in either engine, and in that engine the
+  short note measured too tall to stay in the margin.
+- **The quiz restart tests can press while the page moves.** In
+  `tests/smoke.spec.js`, "Skip reveals "Skipped." and the question
+  lands in the miss-list (#124)" and "Random order runs to a results
+  card (#124)" set the count to 5 and press "Restart now" straight
+  after the page loads. Under heavy load, with several workers, the
+  press can miss the key and the quiz stays at 10 questions. In the one
+  failing run that was traced, the count was already 5, the key moved
+  between pointer-down and pointer-up, the click went to the quiz's
+  wrapper and the restart never ran. Seen a handful of times, in both
+  engines, and in no run made one at a time. What moved the page was
+  not pinned. If CI shows it, re-run; the hardening is to press only
+  once the key and the page stand still.
+- **A key pressed while a quiz page moves can be lost.** In one traced
+  run in the second engine, a press on Skip soon after "Restart now"
+  began on the key and ended on its row: the page scrolled between the
+  two, and the press did nothing. Whether that scroll was the quiz's
+  own or the test tool's was not settled. The same family as *Next
+  pressed while a quiz page glides* above. Seen once; not reproduced
+  by hand.
+
+**From the first run on `main` after the merge (2026-12-24).** The pull
+request's own run passed with no test retried. The run on `main` after
+the merge passed with five tests that failed their first try and
+passed on a retry (CI retries a failed test twice). None was traced.
+
+- `tests/bus-section-isolation.spec.js` "neither plan's per-layout
+  attribute rules change the other plan": at 701 px, the plan as drawn
+  and the plan measured with the narrow plan's rules stripped had
+  different grid columns.
+- `tests/gloss.spec.js` "a scroll inside the panel does not dismiss
+  it": after the page's scroll event, the panel was still open when
+  the test's 5 s wait ran out.
+- `tests/nav-menu.spec.js` "leaving the phone layout moves sheet or
+  menu focus to the pane fold key": 5 s after the window widened, focus
+  had not reached the fold key.
+- `tests/responsive.spec.js` "/tools/modbus-register-viewer.html fits
+  at 320": "div.tool-card clips 295px into 290px". The same page as
+  *The Modbus Register Viewer clipped once* above.
+- `tests/trend-capacity-planner.spec.js` "dark: nothing scrolls
+  sideways at 360px, in any state": at its large-figures step,
+  "div.tool-card.tcp-card clips 379px into 330px".
+
 **Not checked by anyone.** A real phone or touch tablet, a screen
 reader, printing the print block, and any browser other than Chromium
-apart from one run of a second engine at phone and tablet sizes, whose
-seven failing checks were read (one real fault, fixed; the rest were
-about that engine's test build).
+apart from traced repeats of two quiz tests and two runs of a second
+engine: one run at phone and tablet sizes before the review's fixes,
+whose seven failing checks were read (one real fault, fixed; the rest
+were about that engine's test build), and the run on the final code in
+the second-engine group above.
 
 Open, LOW.
