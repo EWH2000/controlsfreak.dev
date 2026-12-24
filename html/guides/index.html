@@ -3,12 +3,17 @@ title: Guides — Field Reference by Topic — controlsfreak.dev
 description: Field guides by topic — each gathers every tool, lesson, and drill on one subject in one place. BACnet, forced air, hydronics, and refrigeration so far.
 canonical: https://controlsfreak.dev/guides/
 nav: guides
+trunk: true
 ---
 {% extends "layouts/page.njk" %}
 {% from "nav-card.njk" import navCard %}
 
 {% block content %}
 <main id="main">
+
+    {# The bus through the cards: the element scripts/frame-bus.js draws
+       into. Written only when this page's front matter says `trunk: true`. #}
+    {% include "frame-trunk.njk" %}
 
     <div class="section-header">
         <h1 class="section-label">Guides</h1>
@@ -28,7 +33,7 @@ nav: guides
             section:    'reference',
             href:       '/bacnet/',
             titleShort: 'BACnet',
-            titleFull:  'The BACnet reference hub →',
+            titleFull:  'The BACnet reference hub',
             desc:       'Everything BACnet in one place — the lessons run in a start-here reading order (object model, services, networking, MS/TP, bus section isolation, and BACnet vs Modbus), alongside the field tools that decode the units, errors, objects, and priorities a controller reports, and check a device list\'s addressing.',
             pills:      ['Start Here', '6 Lessons', '7 Tools + Sim']
         }) }}
@@ -36,7 +41,7 @@ nav: guides
             section:    'reference',
             href:       '/forced-air/',
             titleShort: 'Forced Air',
-            titleFull:  'The forced-air reference hub →',
+            titleFull:  'The forced-air reference hub',
             desc:       'The whole air side in one place — the lessons run from the air handler out to the VAV box and its commissioning, plus dedicated outdoor air, and the airflow, coil, and fan tools that measure, size, and check the air a system actually moves.',
             pills:      ['Start Here', '9 Lessons', '13 Tools']
         }) }}
@@ -44,7 +49,7 @@ nav: guides
             section:    'reference',
             href:       '/hydronics/',
             titleShort: 'Hydronics',
-            titleFull:  'The hydronics reference hub →',
+            titleFull:  'The hydronics reference hub',
             desc:       'The whole water side in one place — the lessons run from the loop and load piping through pump control and balancing, the valve, flow, and pump tools that size the water a system moves, and a live loop-builder sandbox.',
             pills:      ['Start Here', '5 Lessons', '4 Tools + Sim']
         }) }}
@@ -52,7 +57,7 @@ nav: guides
             section:    'reference',
             href:       '/refrigeration/',
             titleShort: 'Refrigeration',
-            titleFull:  'The refrigeration reference hub →',
+            titleFull:  'The refrigeration reference hub',
             desc:       'The refrigerant circuit in one place — the lessons run from the vapor-compression cycle through superheat and subcooling to the metering devices that hold it, plus the P-T and superheat calculator and a live loop simulator.',
             pills:      ['Start Here', '3 Lessons', '1 Tool + Sim']
         }) }}

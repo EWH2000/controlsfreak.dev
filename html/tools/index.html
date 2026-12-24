@@ -3,12 +3,17 @@ title: Tools — controlsfreak.dev
 description: Free calculators and converters for HVAC controls work — BACnet/IP and Modbus tools, signal scaling, psychrometrics, thermistor curves, and refrigerant P-T.
 canonical: https://controlsfreak.dev/tools/
 nav: tools
+trunk: true
 ---
 {% extends "layouts/page.njk" %}
 {% from "nav-card.njk" import navCard %}
 
 {% block content %}
 <main id="main">
+
+    {# The bus through the cards: the element scripts/frame-bus.js draws
+       into. Written only when this page's front matter says `trunk: true`. #}
+    {% include "frame-trunk.njk" %}
 
     <div class="section-header">
         <h1 class="section-label">Tools</h1>

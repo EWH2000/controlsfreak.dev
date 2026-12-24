@@ -3,12 +3,17 @@ title: Simulators — controlsfreak.dev
 description: Running models for building-controls work — tune a PID loop, drive a VFD keypad, wire a DDC controller, stage a parallel plant, and build a hydronic loop.
 canonical: https://controlsfreak.dev/simulators/
 nav: simulators
+trunk: true
 ---
 {% extends "layouts/page.njk" %}
 {% from "nav-card.njk" import navCard %}
 
 {% block content %}
 <main id="main">
+
+    {# The bus through the cards: the element scripts/frame-bus.js draws
+       into. Written only when this page's front matter says `trunk: true`. #}
+    {% include "frame-trunk.njk" %}
 
     <div class="section-header">
         <h1 class="section-label">Simulators</h1>
