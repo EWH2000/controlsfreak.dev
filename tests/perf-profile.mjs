@@ -224,7 +224,7 @@
 // introduces a NEW animation mechanism, not when it merely has animation.
 //
 // ---------------------------------------------------------------------------
-// BASELINE — MEASURED, NOT GUESSED
+// BASELINE — PRE-FRAME (the old shell included gutter drawings)
 // ---------------------------------------------------------------------------
 //
 // RE-BASELINED 2026-07-24 at commit 5b9c457, after the whole perf arc landed
@@ -437,10 +437,9 @@ const MANIFEST = [
         path: '/tools/signal-scaling.html',
         label: 'tools/signal-scaling.html',
         control: true,
-        motion: 'moving',
-        why: 'THE CONTROL. A plain calculator — no requestAnimationFrame, no setInterval, '
-            + 'no setTimeout in the page source. Whatever it costs is site-wide chrome, '
-            + 'almost all of it the .schematic-bg gutter. Every delta below subtracts it.',
+        motion: 'none',
+        why: 'THE CONTROL. A plain calculator with the shared frame and no flow particles. '
+            + 'Every delta subtracts this row.',
     },
     {
         id: 'ddc-workbench-fcu-unit',
@@ -457,7 +456,7 @@ const MANIFEST = [
         id: 'ddc-workbench-fcu-wiresheet',
         path: '/simulators/ddc-workbench-fcu.html',
         label: 'simulators/ddc-workbench-fcu.html (Wiresheet)',
-        motion: 'moving',
+        motion: 'none',
         action: async (page) => { await page.click('.tabs.tabs-flush [data-tab="wiresheet"]'); },
         assert: async (page) => (await page.locator('#tab-wiresheet').evaluate((el) => el.classList.contains('active'))
             ? null : 'the wiresheet pane never became active — the tab click did not take'),
@@ -465,17 +464,8 @@ const MANIFEST = [
         why: 'Same page, one click away from the row above. The pair is a controlled '
             + 'experiment — identical load, identical chrome, one tab swap — so the '
             + 'DIFFERENCE BETWEEN THESE TWO ROWS is what a wiresheet-side change moved. '
-            + 'NO motionSel, deliberately — same reason as the FBE row below, reached by '
-            + 'a different route. The obvious pick, .fcu-chevron, is WRONG here: every '
-            + 'chevron lives in #fcu-flow inside #tab-unit, the pane this row makes '
-            + 'display:none. It reads alive today only because the chevron rAF loop keeps '
-            + 'writing transforms into a hidden pane — i.e. it certifies liveness of the '
-            + 'pane this row is not about. Once that loop is idle-gated the same selector '
-            + 'reads 0 and prints "expected moving", calling a CORRECT idle gate a broken '
-            + 'animation. Repointing it at the wiresheet pane fails too: nothing inside '
-            + '#tab-wiresheet changes within PROBE_MS (verified — only 2 .fbe-block-val '
-            + 'nodes move, and not until ~4s). This row is watched via CPU, STRUCTURAL '
-            + 'and the gutter scope.',
+            + 'The Unit pane and its chevrons are hidden. With no motionSel or gutter '
+            + 'particles, read CPU and STRUCTURAL for the wiresheet.',
     },
     {
         id: 'ddc-workbench-ahu-unit',
@@ -496,7 +486,7 @@ const MANIFEST = [
         id: 'ddc-workbench-ahu-wiresheet',
         path: '/simulators/ddc-workbench.html',
         label: 'simulators/ddc-workbench.html (Wiresheet)',
-        motion: 'moving',
+        motion: 'none',
         action: async (page) => { await page.click('.tabs.tabs-flush [data-tab="wiresheet"]'); },
         assert: async (page) => (await page.locator('#tab-wiresheet').evaluate((el) => el.classList.contains('active'))
             ? null : 'the wiresheet pane never became active — the tab click did not take'),
@@ -525,16 +515,13 @@ const MANIFEST = [
         id: 'function-block-editor',
         path: '/simulators/function-block-editor.html',
         label: 'simulators/function-block-editor.html',
-        motion: 'moving',
+        motion: 'none',
         why: 'REGRESSION SENTINEL for codebase-issues #110. Its 10 Hz sim loop lives in '
             + 'the shared /scripts/fbe-editor.js (extracted from the page by #196) and '
             + 'carries the #110 document.hidden guard plus a min-width:1000px gate — so '
             + 'the fix now sits in a module several pages could reach, not in one page. '
-            + 'NO motionSel, deliberately: the canned econ sheet CONVERGES, so the tick '
-            + 'writes byte-identical class names and value text forever (verified — 16 '
-            + 'elements, one distinct DOM state across 10s of sampling). Liveness here '
-            + 'can only speak for the gutter; this row is watched via CPU and STRUCTURAL. '
-            + 'Do not add a motionSel to "fix" it — it would fail permanently and falsely.',
+            + 'The canned sheet settles to identical values, so there is no motionSel. '
+            + 'The frame supplies no particles. Read CPU and STRUCTURAL for this row.',
     },
     {
         id: 'hydronic-loops',
@@ -550,7 +537,7 @@ const MANIFEST = [
         id: 'home',
         path: '/',
         label: '/ (home)',
-        motion: 'moving',
+        motion: 'none',
         why: 'Highest-traffic page on the site and the only landing with an interactive '
             + 'hero. Whatever this row says is the first thing a visitor pays.',
     },
@@ -578,14 +565,13 @@ const MANIFEST = [
             + 'full repaint of the trend on every frame that stepped, the equipment '
             + 'scene\'s actuator and flow particles, and the readouts at 5 Hz. Measure '
             + 'it before merging any change to the tuner\'s loop or its flow-density '
-            + 'writer; run it at 390x844 too, where the gutter is hidden and the page '
-            + 'is most of the cost.',
+            + 'writer. Compare the phone viewport too.',
     },
     {
         id: 'pid-tuner-paused',
         path: '/simulators/pid-tuner.html',
         label: 'simulators/pid-tuner.html (paused)',
-        motion: 'moving',
+        motion: 'none',
         action: async (page) => {
             await page.evaluate(() => document.querySelector('.pid-eq-scene-host')
                 .scrollIntoView({ block: 'center', behavior: 'instant' }));
@@ -601,19 +587,9 @@ const MANIFEST = [
             return n0 === n1 ? null : `loop still stepping while paused (data-sample ${n0} → ${n1})`;
         },
         scrollTo: '.pid-eq-scene-host',
-        why: 'The same page after Pause. Its CPU should read like the control row\'s; '
-            + 'its frame rate has not: in this headless browser the paused page drops '
-            + 'frames that cost no main-thread time while the gutter moves beside the '
-            + 'simulator. With the scene in the middle of the screen, as here, hiding '
-            + 'the gutter or the whole simulator brought the frame rate up to the '
-            + 'control\'s; hiding any one part of the simulator did not, nor did '
-            + 'scrolling to the top or the foot of the page (codebase-issues #378). So '
-            + 'read what Pause saves from the CPU, not the fps. 1280 '
-            + 'WIDE ONLY, and motion "moving" only because the gutter shows at 1240 px '
-            + 'and wider. NO motionSel: the page\'s own flow pools are emptied on '
-            + 'purpose while paused. Below 1240 px there would be no particles at all '
-            + '(gutter hidden, pools empty) and the "moving" verdict would read dead '
-            + 'falsely.',
+        why: 'Pause empties the scene flow pools. The frame has no gutter particles, '
+            + 'so the moving probe has nothing to track. The sample counter checks '
+            + 'that the loop has stopped.',
     },
     {
         id: 'pid-tuner-reduced-motion',
@@ -666,7 +642,7 @@ const MANIFEST = [
         id: 'pid-tuner-day-ff',
         path: '/simulators/pid-tuner.html',
         label: 'simulators/pid-tuner.html (day fast-forward)',
-        motion: 'moving',
+        motion: 'none',
         // The day on as above, then Fast-forward, pressed again from the
         // page itself whenever it lands (07:00 and 18:00 each stop it), so
         // the whole window is fast-forward.
@@ -695,10 +671,8 @@ const MANIFEST = [
         scrollTo: '.pid-eq-scene-host',
         why: 'The day\'s fast-forward on the default valve (1,800 samples a second): '
             + 'the stepping plus the day trend at 5 Hz, with the live trend held. The '
-            + 'page\'s own flow pools idle during fast-forward, so below 1240 px (gutter '
-            + 'hidden) the "moving" verdict reads dead falsely, as on the paused row; the '
-            + 'data-sample assert is this row\'s liveness. Compare its fps with the '
-            + 'pid-tuner row IN THE SAME RUN.',
+            + 'flow pools idle and the frame supplies no particles. The data-sample '
+            + 'assertion checks that fast-forward is running.',
     },
     {
         id: 'signal-scaling-reduced-motion',
@@ -706,10 +680,8 @@ const MANIFEST = [
         label: 'tools/signal-scaling.html (reduced-motion)',
         reducedMotion: 'reduce',
         motion: 'none',
-        why: 'The control again under prefers-reduced-motion. flow-engine bails before '
-            + 'injecting anything, so this row should read near zero AND report zero '
-            + 'particles. If it ever reports particles moving, the reduced-motion gate '
-            + 'is broken. Its fps reads available headroom, not delivered animation.',
+        why: 'The control under prefers-reduced-motion. Signal Scaling has no flow '
+            + 'particles in either mode.',
     },
 ];
 

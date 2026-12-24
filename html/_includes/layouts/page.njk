@@ -80,8 +80,9 @@
 
 {# Site search palette — static markup so search.js only reveals/populates
    it (no build-a-DOM flash). role="dialog" + aria-modal; the input is an
-   ARIA combobox driving the listbox of results. Lives at end-of-body so
-   it's outside the frame's fixed strips. See scripts/search.js. #}
+   ARIA combobox driving the listbox of results. Lives at end-of-body,
+   outside the frame's strips. On wide screens the top and view strips
+   are sticky and the status strip is fixed. See scripts/search.js. #}
 <div id="palette" class="palette" role="dialog" aria-modal="true" aria-label="Search the site" hidden>
     <div class="palette-box">
         <div class="palette-field">

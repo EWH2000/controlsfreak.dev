@@ -11,11 +11,12 @@
    selector in a kind sheet names that kind's body class (lessons.css lists its exceptions in its header), and a
    page links one kind sheet only, so two kind sheets can never fight.
 
-   Class prefixes: wk- (frame), nt- (tree rows). The markup is written at build time by the frame-*.njk partials,
-   and the eleventy/frame-facts.js transform fills in the view strip's facts and the lesson pane; at run time
-   scripts/frame.js adds the tool strip's fullscreen key on a page that has one. frame.js also holds the frame's
-   state (folds, the rail, the phone menu, the status strip's read-outs), wires the Print key and makes the one
-   site-wide FlowEngine.init() call (a page may make its own as well). */
+   Class prefixes: wk- (frame), nt- (tree rows). At build time the frame-*.njk partials write the frame's structure
+   and eleventy/frame-facts.js fills in the view strip's facts and the lesson pane. At run time scripts/frame.js
+   creates spans for view-strip facts and the live read-out. On pages with a fullscreen button it adds a key
+   for it to the tool strip. frame.js also holds the frame's state (folds, the rail, the phone menu, the status
+   strip's read-outs), wires the Print key and makes the one site-wide FlowEngine.init() call (a page may make
+   its own as well). */
 
 /* ══ WIDE SCREENS: THE FRAME FILLS OUT, PER PAGE KIND ═══════════════════ */
 /* On a page that carries html[data-scale], a window wider than 1524 px draws the WHOLE frame (tree, strips, type,
@@ -67,6 +68,7 @@ body.wk { min-height: calc(100vh / var(--ui-scale)); }
     --sink-soft: inset 1px 1px 0 rgba(0, 0, 0, 0.18);
     --grid-wash: transparent;
 }
+/* In light and print, --sink uses pure white for its highlight. --raise uses the warmer --chrome-hi. */
 :root[data-theme="light"] {
     --sink: inset 1px 1px 0 rgba(60, 50, 20, 0.30), inset -1px -1px 0 #ffffff;
     --sink-soft: inset 1px 1px 0 rgba(60, 50, 20, 0.16);
@@ -446,7 +448,7 @@ body.wk-has-trunk main { position: relative; }   /* the trunk is laid against <m
 /* about: a property sheet, read-only */
 .wk .about-rebuild .ps-row { padding-left: 14px; padding-right: 14px; }
 .wk .about-prose { background: var(--surface-3); border-color: var(--border-faint); border-left-color: var(--sel-bg); }
-/* footer badges: three small plates, the old way of saying what a site is */
+/* The footer badge plates keep the same ink and background colours in both themes. */
 .wk-badges { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
 .wk-badge {
     width: 88px; height: 31px; display: grid; grid-template-columns: 22px 1fr; align-items: stretch;

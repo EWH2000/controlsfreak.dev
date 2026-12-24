@@ -221,10 +221,8 @@ test('simulator grids fit beside the tree and at the scaled rail boundary', asyn
 });
 
 // tools.css 2f: a pick list whose choices are whole phrases takes the whole
-// row under its label. These are the lists that were cut beside their label
-// and fit on the whole row at the widths below. Two of 2f's other lists, the
-// duct sizer's #dz-r-solve and the PID translator's #ppt-form, are still cut
-// at 1024x768 on the whole row.
+// row under its label. The remaining cuts must match the field and width
+// exactly so a list that starts fitting comes off the exception list.
 // What a list needs is its longest choice's text set in the list's own
 // font, plus the list's padding (the arrow's room) and border. The test
 // browser rounds each glyph's advance to a whole pixel, and the lists are
@@ -233,17 +231,27 @@ test('simulator grids fit beside the tree and at the scaled rail boundary', asyn
 // of 32 characters. So these run in a browser of their own launched with
 // --font-render-hinting=none, checked before they measure.
 const LONG_LISTS = [
+    ['/tools/coil-freeze-risk.html', ['cfr-mat-mode', 'cfr-flow']],
+    ['/tools/duct-sizer.html', ['dz-solve', 'dz-r-solve']],
+    ['/tools/pid-parameter-translator.html', ['ppt-form']],
     ['/tools/minimum-outdoor-air.html', ['vo-occupancy', 'vo-ez']],
     ['/tools/duct-traverse.html', ['tr-t-type', 'tr-a-solve']],
     ['/tools/psychrometric-chart.html', ['oa-mode']],
 ];
+const KNOWN_CUTS = [
+    // The missing-side choice spells out both inputs to the calculation.
+    { id: 'dz-r-solve', widths: [1024, 1280] },
+    // The series form describes the derivative stage in the same choice.
+    { id: 'ppt-form', widths: [1024] },
+];
 for (const width of [1024, 1280, 1366]) {
-    test(`the named long pick lists show their longest choice at ${width}x768`, async ({ playwright, baseURL }) => {
+    test(`the named long pick lists have only the known cuts at ${width}x768`, async ({ playwright, baseURL }) => {
         const browser = await playwright.chromium.launch({ args: ['--font-render-hinting=none'] });
         try {
             const context = await browser.newContext({ baseURL, viewport: { width, height: 768 } });
             const page = await context.newPage();
             const short = [];
+            const cuts = [];
             let checked = false;
             for (const [url, ids] of LONG_LISTS) {
                 await page.goto(url);
@@ -288,10 +296,14 @@ for (const width of [1024, 1280, 1366]) {
                         return { width: sel.getBoundingClientRect().width, need, longest };
                     }, id);
                     expect(r.width, `${url} #${id} is on screen`).toBeGreaterThan(0);
-                    if (r.need > r.width + 0.5) short.push(`${url} #${id}: ${r.width.toFixed(1)} px for "${r.longest}", which needs ${r.need.toFixed(1)}`);
+                    if (r.need > r.width + 0.5) {
+                        cuts.push(id);
+                        short.push(`${url} #${id}: ${r.width.toFixed(1)} px for "${r.longest}", which needs ${r.need.toFixed(1)}`);
+                    }
                 }
             }
-            expect(short).toEqual([]);
+            const expected = KNOWN_CUTS.filter(cut => cut.widths.includes(width)).map(cut => cut.id);
+            expect(cuts.sort(), short.join('\n')).toEqual(expected.sort());
         } finally {
             await browser.close();
         }

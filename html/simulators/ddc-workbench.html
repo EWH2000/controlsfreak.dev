@@ -74,13 +74,9 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
         .ahu-graphic { max-width: 780px; margin: 0.5rem auto 0; }
         .ahu-svg { display: block; width: 100%; height: auto; }
 
-        /* Phone-width header clearance for the fullscreen button lives in
-           styles.css now, beside the button itself, scoped with :has() to
-           cards whose button survives to phone width (#272 — this page and
-           the FCU each carried a copy). This is the page that actually
-           collides: with the rule off, 8.7px of the Air handler tag runs
-           under the button at 375 (the FCU's tag clears by 11.4px).
-           tests/fullscreen-btn-overlap.spec.js measures both. */
+        /* Outside fullscreen, assets/frame/sims.css clips the card header.
+           scripts/frame-sim.js moves the fullscreen button into the pane
+           line, where sims.css places it after the unit switch on a phone. */
 
         /* ══════════════════════════════════════════════════════════════════
            CONSOLE LAYOUT
@@ -1042,15 +1038,10 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
            register's own ink and key tokens. Two colours have no shared
            token, the state word's tripped red and its jumpered amber, and
            one surface has none, the jumper's recess; each is a custom
-           property on .ahu-lls with a dark value and a light one. The
-           contrast sweep skips .device subtrees by documented exclusion,
-           so the pairs are computed by hand from the token values, against
-           the flat face:
-               dark   #cfc8ad on #16140f = 10.97:1   light  #1d1c17 on #d8d1bb = 11.18:1
-               dark   #f07a6d on #16140f =  6.76:1   light  #8f1d12 on #d8d1bb =  5.85:1
-               dark   #e0a94a on #16140f =  8.71:1   light  #6a4d0b on #d8d1bb =  5.13:1
-           A shade that moves in styles.css moves these with it: work them
-           out again.
+           property on .ahu-lls with a dark value and a light one.
+           The general contrast sweep skips .device subtrees.
+           tests/hardware-face.spec.js checks the stat's words and keys
+           in both themes, including the tripped and jumpered state words.
 
            ⚠ THE LAMPS KEEP ONE COLOUR IN BOTH THEMES (--led-alarm,
            --led-warn). They are DRAWN GEOMETRY, so the floor that applies

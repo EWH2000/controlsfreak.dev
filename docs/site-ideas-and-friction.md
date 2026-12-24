@@ -8363,6 +8363,11 @@ forms) is unchanged by this.
 
 ## Redesign — dark-industrial two-register language
 
+> **Historical note.** Phases 1b and 3 describe the original equipment
+> face shared by both themes. The `--dev-*` tokens in `html/styles.css`
+> now give the light theme and print a warm putty face. The dark theme
+> keeps the dark face.
+
 ### Phase 1b — design-language distillation *(shipped 2026-06-06)*
 
 The whole-site redesign (agreed 2026-06-05) commits *harder* to the

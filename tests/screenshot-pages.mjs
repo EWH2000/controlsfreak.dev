@@ -96,6 +96,10 @@ async function capture(browser, out, row, viewport, full) {
             localStorage.setItem('cf_theme', theme);
         }, row.theme);
         const page = await context.newPage();
+        if (row.url === '/contact.html') {
+            await page.route('https://challenges.cloudflare.com/**', route =>
+                route.fulfill({ contentType: 'application/javascript', body: '' }));
+        }
         page.on('console', (message) => {
             if (message.type() === 'error') row.consoleErrors++;
         });

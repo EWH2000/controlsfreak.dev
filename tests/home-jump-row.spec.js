@@ -134,6 +134,28 @@ for (const width of [360, 390, 430]) {
     }
 }
 
+test('Tab and Shift+Tab keep every focused Jump-to key whole', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await expect(page.locator('.hero-qt-wrap')).toHaveClass(/has-more/);
+    await atRest(page);
+    const keys = page.locator('#hero-jump .hero-qt');
+    const names = await keys.allTextContents();
+    expect(names.length).toBeGreaterThan(1);
+    await page.locator('#wk-menu').focus();
+    const step = async (key, index) => {
+        await page.keyboard.press(key);
+        await atRest(page);
+        const name = names[index].trim();
+        await expect(keys.nth(index)).toBeFocused();
+        const s = await look(page);
+        expect(s.whole, `${key} to ${name}`).toContain(name);
+        expect(s.cut, `${key} to ${name}`).toEqual([]);
+    };
+    for (let i = 0; i < names.length; i++) await step('Tab', i);
+    for (let i = names.length - 2; i >= 0; i--) await step('Shift+Tab', i);
+});
+
 test.describe('Jump-to row above the phone band', () => {
     for (const width of [621, 1366]) {
         test(`no arrow key at ${width} px`, async ({ page }) => {

@@ -921,7 +921,7 @@ test.describe('DDC Workbench — the mirror diet', () => {
 
     test('the drawing cap follows the height allowance', async ({ page }) => {
         await page.goto(URL);
-        for (const height of [600, 720, 768, 900]) {
+        for (const height of [500, 600, 720, 768, 900]) {
             await page.setViewportSize({ width: 1280, height });
             const cap = Math.max(660, (height - 284) * 2.44);
             await expect(page.locator('.fcu-graphic')).toHaveCSS('max-width', Number(cap.toFixed(2)) + 'px');
@@ -1015,9 +1015,8 @@ test.describe('DDC Workbench — the mirror diet', () => {
         await page.keyboard.press('Escape');
         expect(await overflow(), 'phone width, normal flow').toEqual({ grid: 0, pane: 0 });
 
-        // The equality the fix rests on: the two values are one quantity
-        // written twice, so a retune of the hit area that leaves the grid
-        // alone reddens here instead of quietly re-opening the scrollbar.
+        // The buttons stay within their tracks, so the grid needs no
+        // compensating padding.
         const m = await page.evaluate(() => ({
             bleed: -parseFloat(getComputedStyle(document.querySelector('.fcu-point-btn')).marginRight),
             pad: parseFloat(getComputedStyle(document.querySelector('.fcu-points')).paddingRight),

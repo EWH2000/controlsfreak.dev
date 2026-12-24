@@ -73,12 +73,14 @@ test('a lesson that leans on the frame\'s init animates even when the frame\'s w
         Object.defineProperty(MediaQueryList.prototype, 'addEventListener', { value: undefined, configurable: true, writable: true });
     });
     const errors = [];
-    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('pageerror', (e) => errors.push(e));
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/education/controller-wiring.html');
     expect(await page.evaluate(() => /FlowEngine\.init\(/.test([...document.scripts].filter((s) => !s.src).map((s) => s.textContent).join('\n'))),
         'the page makes no call of its own').toBe(false);
-    await expect.poll(() => errors.length, { message: 'the frame\'s wiring did throw' }).toBeGreaterThan(0);
+    await expect.poll(() => errors.some(e =>
+        /addEventListener is not a function/.test(e.message) && /\/scripts\/frame\.js[?:]/.test(e.stack)
+    ), { message: 'the frame\'s wiring did throw' }).toBe(true);
     await expect(page.locator('main svg.flow-active').first()).toBeAttached();
     expect(await page.locator('main g.flow-particles circle').count()).toBeGreaterThan(0);
 });

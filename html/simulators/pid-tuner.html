@@ -263,12 +263,10 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
         #pid-day-sub:empty { display: none; }
         p.pid-note#pid-day-note { margin-top: 0.75rem; }
 
-        /* Equipment and Try a Tuning share a row only while each column is
-           as wide as the Equipment list's longest choice (22rem holds it at
-           the list's own type); narrower than two such columns the row
-           stacks, Equipment first, as it does on a phone. Measured on the
-           page's column, not the window, because the frame's tree takes a
-           share of the window that changes with its state. */
+        /* Equipment and Try a Tuning share a row when the row itself, inside
+           .tool-body's padding, fits two 22rem columns and the 1rem gap
+           between them. Otherwise they stack, Equipment first. The tree's
+           state changes how much of the window the page column gets. */
         .form-row:has(> .field > #pid-proc) {
             grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
         }
@@ -302,13 +300,12 @@ keywords: gain reset rate kc ti td overshoot tuning loop deadtime simc lambda bu
                 <strong>New to PID?</strong> <a href="/education/pid-basics.html">Start with the basics →</a>
             </p>
 
-            <!-- Equipment and Try a Tuning share one row where the column
-                 holds two 22rem columns, and stack, Equipment first, where
-                 it does not (a phone, or a narrow column beside the open
-                 tree: see the .form-row rule in the head). Parameter Style
-                 lives in the
-                 Simulator settings fold below the readouts; the three
-                 sliders sit inside #pid-sim, under the trend. -->
+            <!-- Equipment and Try a Tuning share a row when two 22rem
+                 columns and the 1rem gap fit. Otherwise they stack,
+                 Equipment first (see the .form-row rule in the head).
+                 Parameter Style lives in the Simulator settings fold below
+                 the readouts. The three sliders sit inside #pid-sim, under
+                 the trend. -->
             <div class="form-row">
                 <div class="field">
                     <label for="pid-proc">Equipment</label>
