@@ -22549,11 +22549,14 @@ branch changed because of it.
   on fail there: in `tests/frame-sash.spec.js` tests 5a, 5b, 5c and 8;
   in `tests/frame-lesson.spec.js` "The pane's side (html[data-dockside])
   turns right from an 1880 px window, before the page script runs and
-  through a resize" and "A long opening note moves into the column
-  while a short note stays in the margin"; and in
-  `tests/landing-trunk.spec.js` "a window dragged through every number
-  of columns, with no reload; the tree folded and opened". CI runs one
-  engine, so none of them fails there.
+  through a resize"; and in `tests/landing-trunk.spec.js` "a window
+  dragged through every number of columns, with no reload; the tree
+  folded and opened". CI runs one engine, so none of them fails there.
+  `tests/frame-lesson.spec.js` "A long opening note moves into the
+  column while a short note stays in the margin" also failed there, for
+  a reason of its own: it runs at a 1280 x 720 window, where the scale
+  is 1 in either engine, and in that engine the short note measured too
+  tall to stay in the margin.
 - **The quiz restart tests can press while the page moves.** In
   `tests/smoke.spec.js`, "Skip reveals "Skipped." and the question
   lands in the miss-list (#124)" and "Random order runs to a results
@@ -22565,8 +22568,7 @@ branch changed because of it.
   wrapper and the restart never ran. Seen a handful of times, in both
   engines, and in no run made one at a time. What moved the page was
   not pinned. If CI shows it, re-run; the hardening is to press only
-  once the page stands still, as `waitForStillPage` in
-  `tests/quiz-question-in-view.spec.js` does.
+  once the key and the page stand still.
 - **A key pressed while a quiz page moves can be lost.** In one traced
   run in the second engine, a press on Skip soon after "Restart now"
   began on the key and ended on its row: the page scrolled between the
@@ -22577,9 +22579,10 @@ branch changed because of it.
 
 **Not checked by anyone.** A real phone or touch tablet, a screen
 reader, printing the print block, and any browser other than Chromium
-apart from two runs of a second engine: one at phone and tablet sizes
-before the review's fixes, whose seven failing checks were read (one
-real fault, fixed; the rest were about that engine's test build), and
-the run on the final code in the group above.
+apart from two runs of a second engine and traced repeats of two quiz
+tests: one run at phone and tablet sizes before the review's fixes,
+whose seven failing checks were read (one real fault, fixed; the rest
+were about that engine's test build), and the run on the final code in
+the group above.
 
 Open, LOW.
