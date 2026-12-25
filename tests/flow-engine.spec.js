@@ -85,6 +85,40 @@ test('a lesson that leans on the frame\'s init animates even when the frame\'s w
     expect(await page.locator('main g.flow-particles circle').count()).toBeGreaterThan(0);
 });
 
+test('the tree and the Menu key work when the engine\'s init throws', async ({ page }) => {
+    // economizers has a data-pulse wire, and the engine needs
+    // IntersectionObserver for it: without the API every init() throws,
+    // the frame's own call included.
+    await page.addInitScript(() => { delete window.IntersectionObserver; });
+    const thrown = [];
+    page.on('pageerror', (e) => thrown.push(e.message));
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto('/education/economizers.html');
+    expect(thrown.join('\n'), 'the page\'s own init() did throw').toContain('IntersectionObserver is not defined');
+
+    const root = page.locator('html');
+    const fold = page.locator('#wk-pane-fold');
+    await expect(root).not.toHaveAttribute('data-tree', 'shut');
+    await fold.click();
+    await expect(root).toHaveAttribute('data-tree', 'shut');
+    await fold.press('Enter');
+    await expect(root).not.toHaveAttribute('data-tree', 'shut');
+
+    // The phone layout, reached by a resize and then by a load.
+    await page.setViewportSize({ width: 390, height: 844 });
+    const menu = page.locator('#wk-menu');
+    const sheet = page.locator('#wk-sheet');
+    await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await expect(sheet).toBeVisible();
+    await page.reload();
+    await expect(sheet).toBeHidden();
+    await menu.press('Enter');
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await expect(sheet).toBeVisible();
+});
+
 test('reduced motion: zero particles, zero flow-active', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/education/hydronic-loops.html');

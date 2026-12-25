@@ -55,7 +55,8 @@
 //                  chrome built here, because only the page knows it has one.
 //   FlowEngine     the one site-wide FlowEngine.init() call. A page with
 //                  flow markup and no call of its own depends on this one.
-//                  It is the first thing start() does, ahead of the wiring.
+//                  It is the first thing start() does, ahead of the wiring,
+//                  and a throw in it is caught, so the wiring still runs.
 //
 // ── Browser storage (all sessionStorage: each dies with the tab) ─────────
 //   cf_tree_folds   JSON array of the ids of the tree lists left open
@@ -420,8 +421,15 @@
 
     function start() {
         // First, so the diagrams never wait on the frame's wiring: a throw
-        // in any wiring below would end start() before a later call.
-        if (window.FlowEngine && window.FlowEngine.init) window.FlowEngine.init();
+        // in any wiring below would end start() before a later call. Caught,
+        // so the wiring never waits on the diagrams: in a browser without an
+        // API the engine needs, init() throws and the diagrams may stay
+        // still, but the tree and the Menu key work.
+        try {
+            if (window.FlowEngine && window.FlowEngine.init) window.FlowEngine.init();
+        } catch (e) {
+            console.error(e);
+        }
         const phone = window.matchMedia('(max-width: 620px)');
         wireLinkReadout();
         wireCells();
