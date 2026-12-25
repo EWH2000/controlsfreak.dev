@@ -10,7 +10,10 @@
 //   1. while the window is resized in steps, no frame paints a canvas twice,
 //      every step paints it, and its bitmap ends matched to its box;
 //   2. a canvas painted before the web fonts arrived is painted again with
-//      them, and shows what a repaint for the same state shows.
+//      them, and shows what a repaint for the same state shows;
+//   3. the chart's floating state-point chip keeps its place beside its node
+//      when the chart's box changes under a mouse that stays still: the tree
+//      folded or opened with its key, and a window resize.
 // 1. and 2. run with reduced motion, where the staging sequencer stays
 // paused and paints only when something asks it to.
 'use strict';
@@ -98,5 +101,59 @@ for (const [url, id] of CANVASES) {
         const repainted = await picture();
         expect(repainted === without, 'sanity: the web font changes the picture').toBe(false);
         expect(settled === repainted, 'settled, the canvas is painted in the web font').toBe(true);
+    });
+}
+
+// The chip's gaps from the outside-air node: its left edge, and whichever of
+// its foot and its top is nearer (the page puts it under the node where there
+// is no room above, as on a small chart). The node is placed in the
+// chart's own geometry (drawPsychChart's axes, for the seeded state).
+const chipGap = (page) => page.evaluate(() => {
+    const c = document.getElementById('psy-canvas');
+    const chip = document.getElementById('psy-chip');
+    const state = Psychro.solveState('wb', 92, 76, pressFromAltitude(0));
+    const base = Math.round(Math.max(10, Math.min(16, c.clientWidth / 52)));
+    const w = c.clientWidth - 14 - 5 * base;
+    const h = c.clientHeight - 16 - 3 * base;
+    const x = 14 + (state.tdb - 30) / (120 - 30) * w;
+    const y = 16 + h - state.W / 0.025 * h;
+    const nodeY = c.offsetTop + y;
+    return {
+        shown: !chip.hidden,
+        width: c.clientWidth,
+        node: { x: x / c.clientWidth, y: y / c.clientHeight },
+        left: chip.offsetLeft - c.offsetLeft - x,
+        updown: Math.min(Math.abs(nodeY - chip.offsetTop - chip.offsetHeight), Math.abs(chip.offsetTop - nodeY)),
+    };
+});
+
+for (const [name, width, change] of [
+    ['the tree folded with its key at 1366', 1366, (page) => page.keyboard.press('[')],
+    ['the tree folded with its key at 1280', 1280, (page) => page.keyboard.press('[')],
+    ['the tree opened with its key at 1024', 1024, (page) => page.keyboard.press('[')],
+    ['the tree opened with its key at 768', 768, (page) => page.keyboard.press('[')],
+    ['the window narrowed from 1366 to 1290', 1366, (page) => page.setViewportSize({ width: 1290, height: 800 })],
+]) {
+    test(`3. the chart's chip stays beside its node: ${name}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/tools/psychrometric-chart.html');
+        await page.evaluate(() => document.fonts.ready);
+        const canvas = page.locator('#psy-canvas');
+        await canvas.evaluate((c) => c.scrollIntoView({ block: 'center', behavior: 'instant' }));
+        await twoFrames(page);
+        const { node } = await chipGap(page);
+        const box = await canvas.boundingBox();
+        await page.mouse.move(box.x + node.x * box.width, box.y + node.y * box.height);
+        await expect(page.locator('#psy-chip')).toBeVisible();
+        const before = await chipGap(page);
+
+        await change(page);
+        await expect.poll(async () => Math.abs((await chipGap(page)).width - before.width), { message: 'sanity: the chart changes width' })
+            .toBeGreaterThan(20);
+        await twoFrames(page);
+        const after = await chipGap(page);
+        expect(after.shown, 'sanity: the chip is still shown').toBe(true);
+        expect(Math.abs(after.left - before.left), 'its left edge, from the node').toBeLessThanOrEqual(1);
+        expect(Math.abs(after.updown - before.updown), 'its nearer edge above or below, from the node').toBeLessThanOrEqual(1);
     });
 }

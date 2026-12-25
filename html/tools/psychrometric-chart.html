@@ -1410,6 +1410,13 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
             chipEl.style.top  = top  + 'px';
         }
 
+        // After a redraw for a new box: the chip in view goes back beside
+        // its node.
+        function pinChip() {
+            const s = chipKey && lastChain && lastChain.results[chipKey];
+            if (s && s.ok) positionChip(s);
+        }
+
         function hideChip() {
             chipEl.hidden = true;
             chipKey = null;
@@ -1729,6 +1736,7 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
             resizeRaf = requestAnimationFrame(() => {
                 resizeRaf = 0;
                 drawPsychChart(lastChain);
+                pinChip();
             });
         });
         // The canvas's box also changes, or appears, with no window resize:
@@ -1744,6 +1752,7 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
             const box = chartBox(psyCanvas);
             if (!box) return;
             if (!psyBox || box.w !== psyBox.w || box.h !== psyBox.h || box.zoom !== psyBox.zoom) drawPsychChart(lastChain);
+            pinChip();
         }).observe(psyCanvas);
         // The first draw can come before the web font has loaded.
         if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => drawPsychChart(lastChain));
@@ -1756,10 +1765,7 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
         // Redraw at the new canvas size and re-pin the floating chip.
         document.querySelector('.tool-card').addEventListener('fullscreenchange', () => {
             drawPsychChart(lastChain);
-            if (chipKey && lastChain) {
-                const s = lastChain.results[chipKey];
-                if (s && s.ok) positionChip(s);
-            }
+            pinChip();
         });
     })();
 </script>
