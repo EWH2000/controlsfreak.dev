@@ -21,7 +21,9 @@
    Hooks hero-demo.js reads:
      data-hd="<key>"        a text sink: every element with the key shows it
      data-pin / data-from + data-to   a link runs from one pin to another
-     data-chip="<pin>"      the value parked on the link that leaves that pin
+     data-chip="<pin>"      the value parked on the link that leaves that pin;
+                            hidden until the script has drawn that link and
+                            found it long enough to hold the value
      data-hd-step           a step key: -1 or 1 setpoint step
      data-hd-y              a trend grid line: the setpoint's max, mid or min
    The ids (hd-*) are for tests and for the script's single elements.
@@ -73,9 +75,9 @@
                 <div class="wb-f"><span class="k-pv">SA-T</span><span class="k-sp">SA-SP</span><span class="k-end">last <span data-hd="n">22</span> scans</span></div>
             </div>
             <p class="ws-note">The loop block holds supply air at setpoint by moving the cooling valve. Step the setpoint in the AV block and watch the loop chase it.</p>
-            <span class="ws-chip" id="hd-chip-sat" data-chip="ai-out" data-hd="sat-u" aria-hidden="true">55.0 °F</span>
-            <span class="ws-chip" id="hd-chip-sp" data-chip="sp-out" data-hd="sp-u" aria-hidden="true">55.0 °F</span>
-            <span class="ws-chip" id="hd-chip-ao" data-chip="loop-out" data-hd="ao-u" aria-hidden="true">62 %</span>
+            <span class="ws-chip" id="hd-chip-sat" data-chip="ai-out" data-hd="sat-u" aria-hidden="true" hidden>55.0 °F</span>
+            <span class="ws-chip" id="hd-chip-sp" data-chip="sp-out" data-hd="sp-u" aria-hidden="true" hidden>55.0 °F</span>
+            <span class="ws-chip" id="hd-chip-ao" data-chip="loop-out" data-hd="ao-u" aria-hidden="true" hidden>62 %</span>
         </div>
         <div class="hd-foot">
             <p id="hd-hint">Type a setpoint from <span data-hd="sp-min">52.0</span> to <span data-hd="sp-max">58.0</span> <span data-hd="tu">°F</span>, or step it with − and +.</p>

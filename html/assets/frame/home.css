@@ -305,6 +305,8 @@ body.wk-home .hero + main { padding-top: 0; }
        holds more than fits) an arrow key stands at the row's right end over a backing in the strip's own colour:
        the row stops with a key at its left edge, the script makes the arrow key as wide as what is left over, and
        no key is drawn cut off. A strip of the same backing at the left edge covers the tail of the key before.
+       That strip takes no taps itself, so a drag that starts on it still slides the row; at rest the script
+       switches the covered key off instead, so a tap there does not land on a key that cannot be seen.
        The script also sets the row's end padding, which is how far the row can slide. */
     .wk-home .hero-qt-wrap { position: relative; }
     .wk-home .hero-quicktools {
