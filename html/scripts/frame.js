@@ -265,6 +265,10 @@
             if (shut) root.setAttribute('data-tree', 'shut'); else root.removeAttribute('data-tree');
             set('cf_tree', shut ? 'shut' : 'open');
             syncTree();
+            // An open glossary tip is placed against the window, and the
+            // fold moves the word it belongs to. Only a page with such a
+            // word loads gloss.js.
+            if (window.Gloss) window.Gloss.close();
         };
         paneFold.addEventListener('click', () => setTree(!isShut()));
         syncTree();
