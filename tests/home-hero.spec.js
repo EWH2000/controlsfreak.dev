@@ -435,3 +435,50 @@ test('hero value chips each ring once on every scan', async ({ page }) => {
     }), CHIPS);
     expect(rings).toEqual({ 'hd-chip-sat': 5, 'hd-chip-sp': 5, 'hd-chip-ao': 5 });
 });
+
+// ── the setpoint field's arrow keys ───────────────────────────────────────
+test('hero setpoint arrows step from the number typed in the field', async ({ page }) => {
+    await page.goto('/');
+    const field = page.locator('#hd-sp');
+    const loopSp = page.locator('#hd-loop-sp');
+    const from = async (start, typed, key) => {
+        await field.fill(start);
+        await field.press('Enter');
+        await expect(field).toHaveValue(start);
+        await field.fill(typed);
+        await field.press(key);
+    };
+    for (const [typed, key, want] of [
+        ['57', 'ArrowUp', '57.5'],
+        ['57', 'ArrowDown', '56.5'],
+        ['70', 'ArrowDown', '57.5'],    // held to the range first, then stepped
+        ['abc', 'ArrowUp', '55.5'],     // not a number: the step is from the setpoint
+    ]) {
+        await from('55.0', typed, key);
+        await expect(field, `${typed}, ${key}`).toHaveValue(want);
+        await expect(loopSp, `${typed}, ${key}`).toHaveText(want + ' °F');
+    }
+    await page.click('.wk-tool .units-btn[data-units="metric"]');
+    await from('12.8', '14', 'ArrowUp');
+    await expect(field).toHaveValue('14.2');
+    await expect(loopSp).toHaveText('14.2 °C');
+});
+
+test('hero setpoint arrow on an untouched metric field steps from the model', async ({ page }) => {
+    // Reduced motion: no scans run, so the model paints only when it is set.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => localStorage.setItem('cf_units', 'metric'));
+    await page.goto('/');
+    const field = page.locator('#hd-sp');
+    await page.evaluate(() => {
+        window.HeroLoop.setSp(55);
+        window.setpoints = [];
+        window.HeroLoop.onPaint(() => window.setpoints.push(window.HeroLoop.state().sp));
+    });
+    await expect(field).toHaveValue('12.8');
+    await field.focus();
+    await field.press('ArrowUp');
+    await expect(field).toHaveValue('13.1');
+    // one move, from 55: the rounded 12.8 on show was never taken as a setpoint of its own
+    expect(await page.evaluate(() => window.setpoints)).toEqual([55.5]);
+});

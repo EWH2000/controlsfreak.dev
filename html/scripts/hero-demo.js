@@ -24,9 +24,10 @@
 //                       who, sp-min, sp-max, scan, n.
 //   #hd-sp              the setpoint field: type a value and press Enter
 //                       (or leave the field), Escape puts the model's value
-//                       back, Up / Down step it. Its value is in the
-//                       visitor's units; its aria-label starts with the
-//                       point name its block shows, and names unit and range.
+//                       back, Up / Down step from the number in it. Its
+//                       value is in the visitor's units; its aria-label
+//                       starts with the point name its block shows, and
+//                       names unit and range.
 //   [data-hd-step]      the two step keys beside it.
 //   #hd-ao-bar          the valve bar's width.
 //   #hd-trend           the trend's two lines, its area and its grid lines.
@@ -135,15 +136,19 @@
         if (field) field.value = shown();
     }
     if (field) {
-        // Leaving the field takes what was typed. After Enter (or with
-        // nothing typed) the text already matches the model: nothing to do.
-        field.addEventListener('change', () => { if (field.value !== shown()) commit(); });
+        // Takes the number in the field, unless it is the model's setpoint
+        // as shown. That one is left alone because the text is rounded: in °C,
+        // taking it back would move the model off the setpoint it stands for.
+        const take = () => { if (field.value !== shown()) commit(); };
+        // Leaving the field takes what was typed. An arrow key takes it too,
+        // before it steps, so the step starts from the number in the field.
+        field.addEventListener('change', take);
         field.addEventListener('focus', () => field.select());
         field.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') { commit(); field.select(); e.preventDefault(); }
             else if (e.key === 'Escape') { field.value = shown(); field.select(); }
-            else if (e.key === 'ArrowUp') { step(1); field.select(); e.preventDefault(); }
-            else if (e.key === 'ArrowDown') { step(-1); field.select(); e.preventDefault(); }
+            else if (e.key === 'ArrowUp') { take(); step(1); field.select(); e.preventDefault(); }
+            else if (e.key === 'ArrowDown') { take(); step(-1); field.select(); e.preventDefault(); }
         });
     }
     all('button[data-hd-step]', ws).forEach((btn) => {
