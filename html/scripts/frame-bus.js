@@ -65,7 +65,9 @@
 //     scale comes with a window resize. The landing's own filter script
 //     is not touched and nothing about it is known here.
 //   - the window's `resize` and `load` events and document.fonts.ready, as
-//     a second route to the same draw.
+//     a second route to the same draw. In a browser without ResizeObserver
+//     they are the only route, so a filter key or a tree fold leaves the
+//     old wire standing until the next resize.
 // A draw that finds the geometry it last wrote writes nothing. There is no
 // timer, no requestAnimationFrame and no animation: between layout changes
 // this file does not run. The cards watched are the ones in the page when

@@ -55,7 +55,8 @@
 //                  chrome built here, because only the page knows it has one.
 //   FlowEngine     the one site-wide FlowEngine.init() call. A page with
 //                  flow markup and no call of its own depends on this one.
-//                  It is the first thing start() does, ahead of the wiring.
+//                  It is the first thing start() does, ahead of the wiring,
+//                  and a throw in it is caught, so the wiring still runs.
 //
 // ── Browser storage (all sessionStorage: each dies with the tab) ─────────
 //   cf_tree_folds   JSON array of the ids of the tree lists left open
@@ -264,6 +265,10 @@
             if (shut) root.setAttribute('data-tree', 'shut'); else root.removeAttribute('data-tree');
             set('cf_tree', shut ? 'shut' : 'open');
             syncTree();
+            // An open glossary tip is placed against the window, and the
+            // fold moves the word it belongs to. Only a page with such a
+            // word loads gloss.js.
+            if (window.Gloss) window.Gloss.close();
         };
         paneFold.addEventListener('click', () => setTree(!isShut()));
         syncTree();
@@ -373,16 +378,23 @@
         new MutationObserver(() => {
             if (!sheet.hidden && document.body.classList.contains('palette-open')) setMenu(false);
         }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
-        // Remember focus on the menu key or in the sheet in case the browser
-        // drops it before announcing the layout change.
+        // Remember focus on the menu key or in the sheet, and focus in the
+        // parts the phone layout hides (frame.css, THE PHONE), in case the
+        // browser drops it before announcing the layout change.
+        const wideOnly = '#wk-side, .wk-tool, .wk-title-right';
         let navHeld = false;
+        let wideHeld = false;
         document.addEventListener('focusin', (e) => {
             navHeld = e.target === menuBtn || sheet.contains(e.target);
+            wideHeld = !!e.target.closest(wideOnly);
         });
         document.addEventListener('pointerdown', (e) => {
             if (!menuBtn.contains(e.target) && !sheet.contains(e.target)) navHeld = false;
+            if (!e.target.closest(wideOnly)) wideHeld = false;
         });
-        // Leaving the phone layout with the sheet open must not leave the page locked.
+        // Leaving the phone layout with the sheet open must not leave the page
+        // locked. Either way across, focus in a part that goes away moves to
+        // the key that stands for it: the pane's fold key, or the Menu key.
         phone.addEventListener('change', () => {
             const active = document.activeElement;
             const hadFocus = active === menuBtn || sheet.contains(active)
@@ -393,6 +405,9 @@
                 if (paneFold && isSeen(paneFold)) paneFold.focus({ preventScroll: true });
             }
             if (!phone.matches) navHeld = false;
+            else if (wideHeld && (active === document.body || active === null || active.closest(wideOnly))) {
+                menuBtn.focus({ preventScroll: true });
+            }
         });
     }
 
@@ -420,8 +435,15 @@
 
     function start() {
         // First, so the diagrams never wait on the frame's wiring: a throw
-        // in any wiring below would end start() before a later call.
-        if (window.FlowEngine && window.FlowEngine.init) window.FlowEngine.init();
+        // in any wiring below would end start() before a later call. Caught,
+        // so the wiring never waits on the diagrams: in a browser without an
+        // API the engine needs, init() throws and the diagrams may stay
+        // still, but the tree and the Menu key work.
+        try {
+            if (window.FlowEngine && window.FlowEngine.init) window.FlowEngine.init();
+        } catch (e) {
+            console.error(e);
+        }
         const phone = window.matchMedia('(max-width: 620px)');
         wireLinkReadout();
         wireCells();

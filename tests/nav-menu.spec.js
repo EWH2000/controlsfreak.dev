@@ -574,3 +574,54 @@ test('moving focus to another control clears menu focus before widening', async 
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     await expect(page.locator('#wk-pane-fold')).not.toBeFocused();
 });
+
+for (const [from, name, selector] of [
+    [1366, 'a tree row', '#wk-nav a[aria-current="page"]'],
+    [1366, 'the search key', '#nav-search-btn'],
+    [1366, 'a title strip link', '.wk-title-right a'],
+    [1024, 'a rail key', '.wk-rail-btn[data-rail]'],
+    [701, 'the pane fold key', '#wk-pane-fold'],
+]) {
+    test(`entering the phone layout from ${from} moves focus from ${name} to the Menu key`, async ({ page }) => {
+        await page.setViewportSize({ width: from, height: 800 });
+        await page.goto('/tools/signal-scaling.html');
+        const control = page.locator(selector).first();
+        const menu = page.locator('#wk-menu');
+        await control.focus();
+        await expect(control).toBeFocused();
+        await page.setViewportSize({ width: 390, height: 800 });
+        await expect(menu).toBeFocused();
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#wk-sheet')).toBeVisible();
+
+        // The browser may drop the focus before it announces the change.
+        await page.setViewportSize({ width: from, height: 800 });
+        await control.focus();
+        await page.evaluate(() => document.activeElement.blur());
+        expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+        await page.setViewportSize({ width: 390, height: 800 });
+        await expect(menu).toBeFocused();
+    });
+}
+
+test('entering the phone layout leaves focus alone when it had left the tree and strips', async ({ page }) => {
+    const narrow = async () => {
+        await page.setViewportSize({ width: 390, height: 800 });
+        await expect(page.locator('#wk-menu')).toBeVisible();
+        await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    };
+    await page.setViewportSize({ width: 1366, height: 800 });
+    await page.goto('/tools/signal-scaling.html');
+    const row = page.locator('#wk-nav a[aria-current="page"]');
+    await row.focus();
+    await page.locator('h1').click();
+    await narrow();
+    await expect(page.locator('#wk-menu')).not.toBeFocused();
+
+    await page.setViewportSize({ width: 1366, height: 800 });
+    await row.focus();
+    const field = page.locator('main input:visible').first();
+    await field.focus();
+    await narrow();
+    await expect(field).toBeFocused();
+});
