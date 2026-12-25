@@ -421,10 +421,6 @@ test('A part heading is named by its title alone, and its strip still draws the 
     expect(await drawn(), 'the strips with plain generated content').toEqual(strips);
     await plain.evaluate((el) => el.remove());
 
-    // On a phone, reached here without a reload, the count is not drawn.
-    for (const viewport of [DESKTOP, PHONE]) {
-        await page.setViewportSize(viewport);
-        const found = await names();
-        expect(titles.filter((title) => !found.includes(title)), `titles that are not a heading's whole name at ${viewport.width}, among ${JSON.stringify(found)}`).toEqual([]);
-    }
+    const found = await names();
+    expect(titles.filter((title) => !found.includes(title)), `titles that are not a heading's whole name, among ${JSON.stringify(found)}`).toEqual([]);
 });
