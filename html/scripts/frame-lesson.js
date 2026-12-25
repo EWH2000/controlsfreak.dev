@@ -381,6 +381,9 @@
         const queue = () => { if (!queued) { queued = true; window.requestAnimationFrame(paint); } };
         window.addEventListener('scroll', queue, { passive: true });
         window.addEventListener('resize', queue);
+        // The lesson can change length with no scroll and no resize of the
+        // window: folding the tree does it.
+        if (window.ResizeObserver) new ResizeObserver(queue).observe(first.closest('main'));
         paint();
     }
 

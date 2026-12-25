@@ -227,6 +227,134 @@ test('With the pane on the right at 1880 and 1920 px, tree, page and pane stand 
     }
 });
 
+// ── The reading position after a change of layout that is not a scroll ──
+// Folding or unfolding the tree changes the page's width, and with it the
+// length of the lesson, while the window stays at the same scroll offset.
+const LONG_LESSON = '/education/economizers.html';
+
+// Scroll part-way down with the browser's scroll anchoring off, so that no
+// layout change below can send a scroll event of its own, and start
+// counting the scroll events there are.
+async function partWayDown(page, share) {
+    await page.evaluate(async (part) => {
+        document.documentElement.style.overflowAnchor = 'none';
+        document.body.style.overflowAnchor = 'none';
+        const frame = () => new Promise((done) => requestAnimationFrame(done));
+        window.scrollTo({ top: (document.documentElement.scrollHeight - innerHeight) * part, behavior: 'instant' });
+        await frame();
+        await frame();
+        window.__scrolls = 0;
+        window.addEventListener('scroll', () => { window.__scrolls += 1; });
+    }, share);
+}
+
+// What the pane and the status strip show, and what the page's own boxes
+// say they should: the figure, the part, and the length of the page.
+function readingPlace(page) {
+    return page.evaluate(() => {
+        const bodies = [...document.querySelectorAll('main .tool-body')];
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:fixed;height:var(--nav-h)';
+        document.body.appendChild(probe);
+        const offset = probe.getBoundingClientRect().height;
+        probe.remove();
+        const view = innerHeight - offset - 24;
+        const top = bodies[0].getBoundingClientRect().top;
+        const bottom = bodies.at(-1).getBoundingClientRect().bottom;
+        const percent = Math.round(100 * (offset + view * 0.75 - top) / (bottom - top)) + ' %';
+        const parts = [...document.querySelectorAll('main .tool-body > h2.subhead')];
+        const here = parts.filter((h) => h.getBoundingClientRect().top < offset + view * 0.3).length;
+        const row = document.querySelector('#wk-outline a[aria-current="location"]');
+        const text = (id) => document.getElementById(id).textContent;
+        return {
+            shown: { live: text('wk-st-live'), percent: text('wk-read-pct'), row: row && row.getAttribute('href') },
+            due: {
+                live: (here ? `Part ${here} of ${parts.length}: ${parts[here - 1].textContent}` : 'Opening') + ` · ${percent} read`,
+                percent,
+                row: here ? '#' + parts[here - 1].id : null
+            },
+            height: document.documentElement.scrollHeight,
+            scrolls: window.__scrolls
+        };
+    });
+}
+
+// The page has a new length, and what is shown is what is due.
+async function expectTruePlace(page, before, what) {
+    // Any transition the change started has run out.
+    await page.evaluate(() => Promise.all(document.getAnimations()
+        .filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => null))));
+    await expect.poll(async () => (await readingPlace(page)).height, { message: 'the page changes length, ' + what }).not.toBe(before.height);
+    await expect.poll(async () => {
+        const now = await readingPlace(page);
+        return JSON.stringify(now.shown) === JSON.stringify(now.due) ? 'true' : `shown ${JSON.stringify(now.shown)}, due ${JSON.stringify(now.due)}`;
+    }, { message: 'the reading position ' + what }).toBe('true');
+    const after = await readingPlace(page);
+    expect(after.due.live, 'the reading position moved, ' + what).not.toBe(before.due.live);
+    expect(after.scrolls, 'scroll events, ' + what).toBe(0);
+    return after;
+}
+
+for (const width of [701, 1024]) {
+    test(`Folding and unfolding the tree by keyboard at ${width} leaves the reading position true`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 768 });
+        await page.goto(LONG_LESSON);
+        await page.evaluate(() => document.fonts.ready);
+        const html = page.locator('html');
+        // The tree starts folded at these widths.
+        await expect(html).toHaveAttribute('data-tree', 'shut');
+        const fold = page.locator('#wk-pane-fold');
+        await fold.press('Enter');
+        await expect(html).not.toHaveAttribute('data-tree', 'shut');
+        await expect(page.locator('#wk-outline')).toBeVisible();
+        await partWayDown(page, 0.6);
+        const open = await readingPlace(page);
+        expect(open.shown, 'before the fold').toEqual(open.due);
+
+        // Folded, the lesson's pane is not drawn: the live cell says it.
+        await fold.press('Enter');
+        await expect(html).toHaveAttribute('data-tree', 'shut');
+        await expect(page.locator('#wk-st-live')).toBeVisible();
+        const shut = await expectTruePlace(page, open, 'after the fold');
+
+        // Unfolded with the [ key, the pane and its outline are back.
+        await page.keyboard.press('[');
+        await expect(html).not.toHaveAttribute('data-tree', 'shut');
+        await expect(page.locator('#wk-read-pct')).toBeVisible();
+        await expect(page.locator('#wk-outline a[aria-current="location"]')).toBeVisible();
+        await expectTruePlace(page, shut, 'after the unfold');
+    });
+}
+
+test('Folding the tree by mouse at 1920, with motion on, leaves the reading position true in the pane on the right', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 1920, height: 768 });
+    await page.goto(LONG_LESSON);
+    await page.evaluate(() => document.fonts.ready);
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-dockside', 'right');
+    await expect(html).not.toHaveAttribute('data-tree', 'shut');
+    await partWayDown(page, 0.6);
+    const open = await readingPlace(page);
+    expect(open.shown, 'before the fold').toEqual(open.due);
+    await page.locator('#wk-pane-fold').click();
+    await expect(html).toHaveAttribute('data-tree', 'shut');
+    await expect(page.locator('#wk-read-pct')).toBeVisible();
+    await expectTruePlace(page, open, 'after the fold');
+});
+
+test('A window made narrower without a reload, the tree folding with it, leaves the reading position true', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await page.goto(LONG_LESSON);
+    await page.evaluate(() => document.fonts.ready);
+    await partWayDown(page, 0.6);
+    const wide = await readingPlace(page);
+    expect(wide.shown, 'before the resize').toEqual(wide.due);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect(page.locator('html')).toHaveAttribute('data-tree', 'shut');
+    await expectTruePlace(page, wide, 'after the resize');
+});
+
 test('A part heading is named by its title alone, and its strip still draws the number and the count', async ({ page }) => {
     // The browser's own computed name, read over the DevTools protocol.
     const cdp = await page.context().newCDPSession(page);
