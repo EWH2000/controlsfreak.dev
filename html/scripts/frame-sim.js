@@ -34,7 +34,8 @@
 //      its facts are the card's tag, the program picked, the point count
 //      and the editor's run state. The program select can change without
 //      an event (an edit makes it "Custom"), so the facts are re-read on a
-//      slow timer and repainted only when one changed.
+//      slow timer, which skips the work while the tab is hidden, and
+//      repainted only when one changed.
 //
 // On a simulator with neither, this file does nothing at all.
 (function () {
@@ -105,7 +106,8 @@
                 frame.view(now[0] || null, now.slice(1));
             };
             paintFacts();
-            setInterval(paintFacts, 400);
+            // Skipped while the tab is hidden, as the workbench's own tick is.
+            setInterval(() => { if (!document.hidden) paintFacts(); }, 400);
             tabs.addEventListener('click', () => setTimeout(paintFacts, 0));
             tabs.addEventListener('keydown', () => setTimeout(paintFacts, 0));
         }

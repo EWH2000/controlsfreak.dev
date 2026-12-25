@@ -11,6 +11,9 @@
 //   - the control that has focus keeps it when the layout changes;
 //   - paper is laid out from the paper's width, not from the window's.
 // The phone's layout (620 px and below) is not covered here.
+//
+// Last, the view strip's facts: re-read on a timer, and not while the tab is
+// hidden.
 
 const { test, expect } = require('@playwright/test');
 
@@ -159,3 +162,29 @@ for (const [unit, url] of PAGES) {
         });
     });
 }
+
+// The clock is Playwright's, so the timer is run, not waited for. The card's
+// tag stands in for a fact that changes with no event; the Program list would
+// not do, because the page's own tick sets it back.
+test('the view strip is not repainted while the tab is hidden, and catches up after', async ({ page }) => {
+    await page.clock.install();
+    await page.goto(PAGES[0][1]);
+    const strip = page.locator('.wk-view .wk-view-right');
+    const hide = (hidden) => page.evaluate((h) => {
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
+    }, hidden);
+    const retag = (text) => page.evaluate((t) => { document.querySelector('.tool-card-title .tool-tag').textContent = t; }, text);
+
+    await retag('first change');
+    await page.clock.runFor(2000);
+    await expect(strip).toContainText('first change');
+
+    await hide(true);
+    await retag('second change');
+    await page.clock.runFor(2000);
+    expect(await strip.textContent(), 'hidden: the strip is left alone').toContain('first change');
+
+    await hide(false);
+    await page.clock.runFor(2000);
+    await expect(strip).toContainText('second change');
+});
