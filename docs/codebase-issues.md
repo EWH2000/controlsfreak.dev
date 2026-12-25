@@ -22061,7 +22061,9 @@ fixes overtook are left out. Nothing below was changed then.
   glide's first scroll event. Tried in the second engine by Codex at
   four window sizes, four tries each: the next question's prompt ended
   in view in 16 of 16 (on `main` in 12 of 16, and in none of the four at
-  1366 by 768), and the mirror case held in 8 of 8 (7 of 8 on `main`).)*
+  1366 by 768). In its eight tries of the mirror case the verdict ended
+  in view in 8 of 8 (7 of 8 on `main`), though in four of the eight its
+  trace does not show the page moving at the key press.)*
 - **The home page's Jump-to arrow key widens mid-drag, on purpose.** At
   phone width the row ends in an arrow key (`#hero-jump-more`, sized by
   the script at the foot of `html/index.html`). While a finger holds
@@ -22346,8 +22348,9 @@ page or a test does when it runs is marked "by reading".
   result is in front (:253). By reading.
   *(2026-12-25 · PR #798: fixed on the page: the editors not in front
   carry the `hidden` attribute, which `kept()` reads. The blind spot in
-  `kept()` remains for a child hidden by style sheet alone; no tool page
-  has one.)*
+  `kept()` remains for a child hidden by style sheet alone. Two tool
+  pages still have such a child, the Modbus Register Viewer and Air
+  Mixing, and neither holds a field.)*
 - **Focus left behind on the way into the phone layout.** In
   `html/scripts/frame.js` the handler for a change of the phone query
   (:386 to :396) moves focus to the tree's fold key only when the
@@ -22366,13 +22369,13 @@ page or a test does when it runs is marked "by reading".
   before the stage drawn above it. The page's own two-column layout
   (:848 to :850, the stage in the first column) has the same mismatch.
   By reading.
-  *(2026-12-25 · PR #798: nothing built. Measured: only Level 3 has a
-  stop in the call pane, and no one source order serves every layout
-  (the stage is drawn first from 700 to 1099 px, the call first
-  everywhere else). Moving the call pane by script across that whole
-  band makes the page jump back up on the two-column layout a tablet
-  gets by default. Moving it only where the board is stacked (700 to 929
-  px with the tree open) removes the jump there and leaves the
+  *(2026-12-25 · PR #798: nothing built. Measured: below 1100 px only
+  Level 3 has a stop in the call pane, and no one source order serves
+  every layout (the stage is drawn first from 700 to 1099 px, the call
+  first everywhere else). Moving the call pane by script across that
+  whole band makes the page jump back up on the two-column layout a
+  tablet gets by default. Moving it only where the board is stacked (700
+  to 929 px with the tree open) removes the jump there and leaves the
   two-column layout call first. The pick is the owner's.)*
 - **The workbench's pickers above the tabs, with the tree open.** Adds
   to *The workbench's keyboard order at tablet widths* above. On a pane
@@ -22879,18 +22882,21 @@ reads and from Codex's reports. Nothing below was changed.
   px.
 
 **Found while the behaviour notes were worked (2026-12-25, PR #798).**
-Each was met in passing by an agent measuring or building one of the
-notes above, and none was changed.
+Each was met in passing by an agent measuring, building or reading one
+of the notes above, and none was changed.
 
 - **The home demo with scripts off.** It draws no wires and an empty
-  trend plot, on screen and on paper printed from a phone-width page,
-  while the partial's header says the sheet reads true with scripts off
-  (its numbers do).
+  trend plot, while the partial's header says the sheet reads true with
+  scripts off (its numbers do). Paper printed from a phone-width page
+  has no wires either, with scripts on.
 - **The home setpoint field, three small things.** Enter on an untouched
   Metric field commits the rounded number again. Under reduced motion an
   arrow on a typed number records two trend samples. In Metric an arrow
   from a typed number off the half-degree Fahrenheit grid moves less or
-  more than a full step. All three were so before this run.
+  more than a full step. The first and third were so before this run.
+  The second comes with this run's fix: the typed number is taken and
+  then stepped, the same two samples that typing, Enter and an arrow
+  gave before.
 - **A covered Jump-to key takes a tap for a moment.** For the short wait
   before the row is judged at rest, a key under the left cover still
   takes a tap. No test looks at that window.
@@ -22938,7 +22944,7 @@ notes above, and none was changed.
   same phase inside two frames (asking, revealed, asking) would both run
   their scroll. Not reachable by a person at normal speed; a step
   counter in place of the phase would close it. By reading.
-- **Two more observers and two listeners without a guard.**
+- **One more observer and two listeners without a guard.**
   `html/scripts/frame-tool.js` builds its `ResizeObserver` with no check
   that the browser has one, and two listeners in `html/scripts/frame.js`
   call `e.target.closest` with no check that the target is an element.
@@ -22959,6 +22965,18 @@ notes above, and none was changed.
   settings row to land on the snippet, one expects the snippet focused,
   and one builds a `FontFaceSetLoadEvent`, which that engine does not
   have. Whether the page or the test is at fault there was not judged.
+- **The profiler's two day rows can stop its whole run.**
+  `tests/perf-profile.mjs` asks for the PID tuner's day panel in the
+  middle of its 1920 by 1080 window and waits five seconds for the run
+  to start. Sometimes the panel is still below the window when the wait
+  ends, the page is holding the run as it is built to, and the profiler
+  exits with no report. A probe of the same first steps saw the run
+  start in 50 of 60 tries on a build of `main` and in 44 of 60 on a
+  build of this run's branch. The branch does not change the tuner's
+  page or its `pid-` scripts, but it does change shared frame and flow
+  files that the page loads. Why the panel is left below the window was
+  not found, nor whether the gap between the two counts is more than
+  chance. This run's profile of its own build leaves those two rows out.
 - **Limits of this run's new tests.** `tests/canvas-redraws.spec.js` has
   no resize run above 1524 px, where the zoom part of the observers'
   check matters. The part-heading name test cannot see the `::before`
@@ -22966,13 +22984,10 @@ notes above, and none was changed.
   workbench's paper test reads link rectangles from Chromium's PDF. The
   comment "Only quoted literals are resolved" in
   `tests/contrast-sweep.spec.js` is loose now that a `content` value can
-  end in an alternative text. Two of the new tests guard a route that
-  already worked and would pass with their fix removed, by reading: in
-  `tests/frame-lesson.spec.js` the one for a window made narrower
-  without a reload (the window's own resize event already repaints), and
-  in `tests/home-hero.spec.js` the one that the chips are placed at 1366
-  px. The keyboard-fold and mouse-fold tests and the scripts-off test
-  are the ones that hold those two fixes.
+  end in an alternative text. One of the new tests guards a route that
+  already worked and would pass with its fix removed, by reading: in
+  `tests/home-hero.spec.js` the one that the chips are placed at 1366
+  px. The scripts-off test is the one that holds that fix.
 
 **Not checked by anyone.** A real phone or touch tablet, a screen
 reader, printing the print block, and any browser other than Chromium
