@@ -22007,6 +22007,9 @@ fixes overtook are left out. Nothing below was changed then.
   a clipped quarter of each. The partial's header says the sheet
   "reads true before the script runs and with scripts off". Read from
   the code; not looked at in a browser.
+  *(2026-12-25 · PR #798: fixed: the three chips ship with the `hidden`
+  attribute and the script shows each one when it places it.
+  `tests/home-hero.spec.js` opens the page with scripts off.)*
 - **Two value chips may not ring.** Each scan, `hero-demo.js` removes
   `.is-tick` from a chip and adds it back in a `setTimeout`, with a
   delay of 0 for the AI and SP chips. A CSS animation restarts only if
@@ -22014,6 +22017,9 @@ fixes overtook are left out. Nothing below was changed then.
   timeout usually lands before the next frame, so on most scans those
   two chips may not ring. Read from the code; not looked at in a
   browser.
+  *(2026-12-25 · PR #798: fixed: `pulse()` forces a style pass before
+  the class goes back, so every chip rings on every scan. The test
+  counts the rings with the zero-delay timers run in the same task.)*
 - **Simulators lose their eyebrow.** `assets/frame/sims.css` section 0
   hides `main > .section-header` on every simulator, so the eyebrow
   above the card ("Simulators" and the page's name) is no longer
@@ -22037,6 +22043,10 @@ fixes overtook are left out. Nothing below was changed then.
   chart's `ResizeObserver` redraws the canvas and does not call
   `positionChip`). Noted while the canvases were fixed; not re-checked
   on the final code.
+  *(2026-12-25 · PR #798: fixed, in three parts: a `ResizeObserver` on
+  the lesson's `<main>` repaints the reading position, `setTree()`
+  closes an open glossary tip, and the chart pins its chip again after
+  it redraws for a new box.)*
 - **Next pressed while a quiz page glides.** The quiz fix the branch
   took in from main leaves a rare case: pressing Next while the page is
   still gliding can leave the next prompt under the top bar.
@@ -22044,6 +22054,14 @@ fixes overtook are left out. Nothing below was changed then.
   `tests/quiz-reveal-in-view.spec.js` both wait for the page to stand
   still before they read or click, so neither covers it. Noted by that
   fix's reviewers; not re-checked.
+  *(2026-12-25 · PR #798: fixed: both of the engine's timers now stop a
+  running glide and measure two frames later (`whenSettled()`). That
+  also covers the mirror case found in this run, an answer keyed while
+  the page glides to its question. Each has a test that presses on the
+  glide's first scroll event. Tried in the second engine by Codex at
+  four window sizes, four tries each: the next question's prompt ended
+  in view in 16 of 16 (on `main` in 12 of 16, and in none of the four at
+  1366 by 768), and the mirror case held in 8 of 8 (7 of 8 on `main`).)*
 - **The home page's Jump-to arrow key widens mid-drag, on purpose.** At
   phone width the row ends in an arrow key (`#hero-jump-more`, sized by
   the script at the foot of `html/index.html`). While a finger holds
@@ -22063,6 +22081,12 @@ fixes overtook are left out. Nothing below was changed then.
   the reviewer's fix turns on a check with a screen reader, which was
   not run, and the CSS-only alternative would stop long values wrapping
   on a phone, which changes the look.
+  *(2026-12-25 · PR #798: left: it cannot be judged without a screen
+  reader. Measured: the wrap happens only on a read-out too long for its
+  own line, mostly at phone widths. By reasoning, after a key press the
+  wrap lands before the next frame is drawn, which argues against a
+  double announcement. It still wants one hearing with TalkBack or
+  VoiceOver.)*
 - **Lesson part headings read their counter.** In
   `assets/frame/lessons.css` every part heading
   (`.tool-body > h2.subhead`) gets its number from `::before` and "part
@@ -22070,10 +22094,17 @@ fixes overtook are left out. Nothing below was changed then.
   accessible name, so a part heading is announced as, for example, "3
   The Air Ledger part 3 of 6". Read from the code; not checked with a
   screen reader.
+  *(2026-12-25 · PR #798: fixed for the name Chromium computes: both
+  pseudo-elements carry an empty alternative text, so the heading is
+  named by its title alone. The cost: where the outline is not drawn (a
+  phone, or the tree folded under 1600 px) a screen reader gets no part
+  number at the heading. No screen reader was run.)*
 - **Arrow keys in the home setpoint field drop what was typed.** In
   `hero-demo.js` the field's Up and Down step from the model's
   setpoint, not from the text in the field, so a typed value not yet
   committed is thrown away.
+  *(2026-12-25 · PR #798: fixed: an arrow first takes the field's
+  number, by the check that leaving the field uses.)*
 - **The workbench's keyboard order at tablet widths.** On both DDC
   Workbench pages at 701x768 and 768x1024, with the tree shut, the
   pickers sit above the tabs, but focus goes Unit tab, Wiresheet tab,
@@ -22082,6 +22113,12 @@ fixes overtook are left out. Nothing below was changed then.
   line is single and the order matches what is seen. No one DOM order
   serves both layouts, so nothing was changed. Walked on commit
   f379993a and not again on the final code.
+  *(2026-12-25 · PR #798: fixed above the phone: the script seats the
+  pickers before the tabs wherever the sheet draws them above (it reads
+  the sheet's own `order`), moving whichever part does not hold focus,
+  and the sheet now states the wide order too, so paper does not depend
+  on DOM order. The phone layout (620 px and below), where Program takes
+  focus before Fullscreen, is unchanged.)*
 
 **Performance and wake-ups.**
 
@@ -22092,11 +22129,16 @@ fixes overtook are left out. Nothing below was changed then.
   perpetual wake-up the frame adds, and `CLAUDE.md` asks for
   `npm run perf-profile` before merging a change to a `setInterval`
   gate. Two reviewers noted it.
+  *(2026-12-25 · PR #798: in part: the refresh does no work while the
+  tab is hidden. The timer itself still fires.)*
 - **A second layout per scroll frame on lessons.** `paint()` in
   `frame-lesson.js` writes the reading bar's width and the percentage
   text on every rAF-throttled scroll frame, changed or not, and then
   reads each part heading's `getBoundingClientRect()`, which forces a
   second layout. Two reviewers noted it.
+  *(2026-12-25 · PR #798: in part: the two writes are skipped while the
+  figure is unchanged. On a frame where it changes, the write still
+  comes before the heading reads.)*
 - **The idle profiler's baseline predates the frame.** The baseline in
   the header of `tests/perf-profile.mjs` was measured with the old
   shell's gutter drawings on every page, and the frame has none. The
@@ -22195,6 +22237,10 @@ fixes overtook are left out. Nothing below was changed then.
   emptied, hidden choices block is still laid out, though it draws
   nothing. Main has the same rule. Found by a walk of every page at two
   widths for `[hidden]` elements that still have a box.
+  *(2026-12-25 · PR #798: fixed: `.quiz-choices[hidden]` is in the list
+  that hides quiz parts. It was not dead weight only: on a number
+  question the answer box moves up by the one gap the empty block was
+  adding.)*
 - **A design record that reads as current.**
   `docs/site-ideas-and-friction.md` still says, in its dated design
   record, that the equipment register is "Constant across both themes"
@@ -22222,6 +22268,9 @@ page or a test does when it runs is marked "by reading".
   are not finite, so a throw is unlikely today. The reader's fix: wrap
   the call in a try/catch, or give it its own DOMContentLoaded
   listener. By reading.
+  *(2026-12-25 · PR #798: fixed: the call sits in a try / catch that
+  logs. On a browser where `init()` throws, the diagrams may stay
+  still.)*
 - **A hidden key under the Jump-to row's left cover takes taps.** At
   phone width the row's left cover (`.wk-home .has-more::before`,
   `html/assets/frame/home.css:320` to :323) is `pointer-events: none`,
@@ -22233,6 +22282,11 @@ page or a test does when it runs is marked "by reading".
   events off on keys whose left end is left of `PAD - 1` (and back on
   in `moving()`), or accept it and say so in the comment. By reading,
   on key widths the reader estimated.
+  *(2026-12-25 · PR #798: fixed: at rest a key that starts under the
+  left cover takes no pointer events, and the row gives them back when
+  it moves or stops overflowing. Measured in Chromium, the tap made the
+  row jump back and no hidden link was followed. A real phone was not
+  tried.)*
 - **A folded chart prints stale.** In
   `html/tools/psychrometric-chart.html` the draw returns early when the
   canvas has no box (`if (!cssW || !cssH) return;`, :1086). While the
@@ -22243,6 +22297,9 @@ page or a test does when it runs is marked "by reading".
   table with the new figures. On screen the chart's ResizeObserver
   redraws it on unfold. The reader's fix: when the canvas has no box,
   draw at the last CSS size it had. By reading.
+  *(2026-12-25 · PR #798: fixed: the chart remembers its last box, zoom
+  included, and draws for it while folded. A theme or units switch while
+  folded was stale the same way and is covered.)*
 - **Two draws per frame while the window is resized.** The new
   ResizeObservers in `html/tools/psychrometric-chart.html:1727`,
   `html/simulators/staging-sequencer.html:1073` and
@@ -22254,6 +22311,12 @@ page or a test does when it runs is marked "by reading".
   `queueResize`) and `simulators/pid-tuner.html` avoid both. The
   reader's fix: route each observer through the page's existing rAF
   coalescer. By reading.
+  *(2026-12-25 · PR #798: fixed: each observer skips a box already
+  painted, and each of the three pages redraws once when the web fonts
+  are ready, because the observer's draw at load was what repaired a
+  canvas drawn before the font arrived. A running staging sequencer
+  still paints twice in a resize frame (its run loop and the resize
+  listener).)*
 - **Particle colours reset on two lessons' first paint.** On
   `html/education/load-piping.html` the widget's first `render()`
   (:1135) sets the bypass leg's particle colour with
@@ -22266,6 +22329,11 @@ page or a test does when it runs is marked "by reading".
   bypass until a control is touched, and the hydronic lesson's
   particles go back to the default colours. Main had the same order
   through `schematic-bg.js`. By reading.
+  *(2026-12-25 · PR #798: fixed in the engine: a pool remembers the
+  colour `setPathColor` gave it, so a rebuild keeps it. Seen at load: no
+  dots on Load Piping's closed bypass, and Hydronic Loops' primary and
+  supply dots take the pipe's own blue, as they did after the first
+  slider move.)*
 - **A page-hidden child of a folded group counts as kept.** `kept()` in
   `html/scripts/frame-tool.js` (:174 to :183) counts a direct child of
   a folded group that the page hides by its own style sheet as kept, a
@@ -22276,12 +22344,19 @@ page or a test does when it runs is marked "by reading".
   `untouched()` (:213) reads the hidden editors' fields too. The effect
   is only on whether the live cell shows a dash or nothing when no
   result is in front (:253). By reading.
+  *(2026-12-25 · PR #798: fixed on the page: the editors not in front
+  carry the `hidden` attribute, which `kept()` reads. The blind spot in
+  `kept()` remains for a child hidden by style sheet alone; no tool page
+  has one.)*
 - **Focus left behind on the way into the phone layout.** In
   `html/scripts/frame.js` the handler for a change of the phone query
   (:386 to :396) moves focus to the tree's fold key only when the
   window leaves the phone layout. Going the other way, from a desktop
   width to a phone with focus in the tree, still drops focus. It was so
   before the fixes. By reading.
+  *(2026-12-25 · PR #798: fixed, for the tool strip and the title links
+  as well as the tree: focus held in a part the phone layout hides moves
+  to the Menu key.)*
 - **Find a Fault's stacked board: focus order against what is seen.**
   With the tree open, from a 700 to a 929 px window
   (`html/assets/frame/sims.css:390` to :395), the board stacks its
@@ -22291,6 +22366,14 @@ page or a test does when it runs is marked "by reading".
   before the stage drawn above it. The page's own two-column layout
   (:848 to :850, the stage in the first column) has the same mismatch.
   By reading.
+  *(2026-12-25 · PR #798: nothing built. Measured: only Level 3 has a
+  stop in the call pane, and no one source order serves every layout
+  (the stage is drawn first from 700 to 1099 px, the call first
+  everywhere else). Moving the call pane by script across that whole
+  band makes the page jump back up on the two-column layout a tablet
+  gets by default. Moving it only where the board is stacked (700 to 929
+  px with the tree open) removes the jump there and leaves the
+  two-column layout call first. The pick is the owner's.)*
 - **The workbench's pickers above the tabs, with the tree open.** Adds
   to *The workbench's keyboard order at tablet widths* above. On a pane
   line under 820 px (the `@container` rule at
@@ -22302,6 +22385,8 @@ page or a test does when it runs is marked "by reading".
   order follows what you see" (:29). The reader's fix: in that
   container band, move `.ddcw-status-right` before the tab strip in the
   source instead of using `order`. By reading.
+  *(2026-12-25 · PR #798: fixed with the tablet-width note above. The
+  band runs to a 1091 px window, not about 1066.)*
 - **The focus margin also holds controls inside scrolling rails.** The
   rule at `html/assets/frame/frame.css:359` gives every control a
   scroll margin, and the browser applies it for every scrolling box
@@ -22316,6 +22401,10 @@ page or a test does when it runs is marked "by reading".
   `/simulators/function-block-editor.html` at a desktop width, Tab into
   the palette, scroll it, then Shift+Tab upward. The reader's fix:
   leave those rails out, or say so in the comment. By reading.
+  *(2026-12-25 · PR #798: closed by measurement: leaving the rails out
+  puts focused palette buttons under the strips, so the margin stays.
+  The comment now says a scrolling box honours it and why, and
+  `tests/deep-link-offset.spec.js` guards it.)*
 - **The workbench unit switch's inset ring loses.**
   `a.ddcw-unit-link:focus-visible` (`html/styles.css:2154`, an inset
   ring at offset -2px) ties with `.wk a:focus-visible`
@@ -22564,6 +22653,9 @@ browser.
   *(partly fixed 2026-12-24 · PR #797, see the pass below)*
 - **A landing's bus needs `ResizeObserver`.** In a browser without
   it, a filter key leaves the old wire standing.
+  *(2026-12-25 · PR #798: left, with the limit now in the script's
+  header. No code: a fallback for the filter keys alone would still miss
+  a tree fold.)*
 - **`trunkCaption` on a landing would show unstyled.** It would
   render as a plain span at the top left of `<main>`, with scripts on
   or off. No landing sets it.
@@ -22575,6 +22667,10 @@ browser.
   From a default that lies outside the limits, the first pointer
   move snaps the line to the limit and follows from there, and the
   first arrow key can move the line the other way to the limit.
+  *(2026-12-25 · PR #798: in part: no key and no first drag moves the
+  line against its own direction. From a start outside the limits, a
+  move in the asked-for direction still begins at the limit, so it
+  travels further than one step.)*
 - **The divider's floor is tested at zoom 1 only.** Dropping the
   division by the zoom in the lower pane's fixed rows would fail no
   test.
@@ -22620,6 +22716,14 @@ branch changed because of it.
   own or the test tool's was not settled. The same family as *Next
   pressed while a quiz page glides* above. Seen once; not reproduced
   by hand.
+  *(2026-12-25 · PR #798: left. Measured in Chromium: a press within
+  about a quarter of a second of the scroll's start can be lost, and
+  none was lost from 300 ms on. Making the scroll instant still lost
+  presses made at the same moment, and turns the glide into a jump. In
+  the second engine, six presses at each delay: on `main` all six were
+  lost at 0 ms and none at 200 or 400 ms; with this run's quiz change
+  three were lost at 0 ms, three at 200 ms and none at 400 ms. The
+  window moved and did not close. Not judged: a finger on a phone.)*
 
 **From the first run on `main` after the merge (2026-12-24).** The pull
 request's own run passed with no test retried. The run on `main` after
@@ -22773,6 +22877,102 @@ reads and from Codex's reports. Nothing below was changed.
 - `html/_includes/layouts/page.njk`: "On wide screens" can be read as
   the frame's widest band; the strips are sticky and fixed from 620.02
   px.
+
+**Found while the behaviour notes were worked (2026-12-25, PR #798).**
+Each was met in passing by an agent measuring or building one of the
+notes above, and none was changed.
+
+- **The home demo with scripts off.** It draws no wires and an empty
+  trend plot, on screen and on paper printed from a phone-width page,
+  while the partial's header says the sheet reads true with scripts off
+  (its numbers do).
+- **The home setpoint field, three small things.** Enter on an untouched
+  Metric field commits the rounded number again. Under reduced motion an
+  arrow on a typed number records two trend samples. In Metric an arrow
+  from a typed number off the half-degree Fahrenheit grid moves less or
+  more than a full step. All three were so before this run.
+- **A covered Jump-to key takes a tap for a moment.** For the short wait
+  before the row is judged at rest, a key under the left cover still
+  takes a tap. No test looks at that window.
+- **See results pressed while a quiz page glides.** `finish()` does not
+  go through `whenSettled()`, so the old glide runs on under the results
+  card. By reading.
+- **Canvas bitmaps a few pixels off after a stepped narrowing under
+  reduced motion, above 1524 px.** The reduced-motion rule gives every
+  element a near-zero transition, which makes the page zoom a
+  transition, so the resize draw reads the old zoom. Seen on the staging
+  sequencer and the refrigerant loop; a single step did not show it.
+- **The refrigerant loop's plot while hidden.** In the fullscreen System
+  view the observer still draws at the fallback size, and the plot's
+  header list of what redraws it leaves out the fullscreen, box-change
+  and web-font redraws.
+- **`frame-tool.js` holds "FC03 (Read" together.** Its quantity pattern
+  takes "03 (Read" for a number and its unit on the Modbus Register
+  Viewer at phone widths. Harmless.
+- **`ensurePulseIO()` has no check for `IntersectionObserver`,** where
+  `ensureFlowIO()` has one. With the frame's catch the frame works on
+  such a browser, but the diagrams stand still and a lesson's own inline
+  `init()` still throws.
+- **Folding the tree part-way down a lesson loses the reader's place.**
+  The scroll position is kept but the text reflows, so the words in view
+  change. Measured at a 701 px window.
+- **The right-hand divider in a very short wide window.** At 1920 by 500
+  a small mouse drag did not move it, while the keyboard could. Cause
+  not checked.
+- **A lesson's opening note heading is generated content too.** "Before
+  this page" comes from `::before`; its accessible name was not
+  measured.
+- **The DDC Workbench's pane line on a phone.** At 620 px and below
+  Fullscreen is drawn before Program, and focus reaches Program first.
+- **Find a Fault on paper.** Printed from a 1200 px window the footer's
+  version line is missing; from a 650 or 800 px window it prints alone
+  on a last page.
+- **The palette's Escape after the window narrows.** Opened from the
+  tool strip's search key, then the window narrowed to the phone layout:
+  Escape gives focus back to a key that is now hidden, and focus ends on
+  the body.
+- **A path link loses focus between laptop and tablet widths.**
+  Somewhere between 1024 and 701 px a focused path link in the tool
+  strip drops its focus, with no phone layout involved.
+- **`whenSettled()` compares the phase only.** Two steps that end in the
+  same phase inside two frames (asking, revealed, asking) would both run
+  their scroll. Not reachable by a person at normal speed; a step
+  counter in place of the phase would close it. By reading.
+- **Two more observers and two listeners without a guard.**
+  `html/scripts/frame-tool.js` builds its `ResizeObserver` with no check
+  that the browser has one, and two listeners in `html/scripts/frame.js`
+  call `e.target.closest` with no check that the target is an element.
+  No real case was found for either. By reading.
+- **The home setpoint field while the demo runs.** A focused, untouched
+  field keeps its old text, so an arrow steps from the number shown and
+  not from the setpoint the demo has moved to. It agrees with the
+  script's header and has no test.
+- **The new mid-glide test at 1366 by 768 fails its own precondition in
+  the second engine.** `tests/quiz-question-in-view.spec.js` expects the
+  progress row still clear of the strips at the press; there the first
+  scroll event came late, and the check read -143 where it expects more
+  than 0. The page itself ended right in that engine (the note on *Next
+  pressed while a quiz page glides*). The test run on GitHub uses
+  Chromium only.
+- **Six tests of `tests/quiz-look.spec.js` fail in the second engine, on
+  `main` and with this run's change alike.** Four expect a Tab from the
+  settings row to land on the snippet, one expects the snippet focused,
+  and one builds a `FontFaceSetLoadEvent`, which that engine does not
+  have. Whether the page or the test is at fault there was not judged.
+- **Limits of this run's new tests.** `tests/canvas-redraws.spec.js` has
+  no resize run above 1524 px, where the zoom part of the observers'
+  check matters. The part-heading name test cannot see the `::before`
+  half, since Chromium leaves counters out of the name either way. The
+  workbench's paper test reads link rectangles from Chromium's PDF. The
+  comment "Only quoted literals are resolved" in
+  `tests/contrast-sweep.spec.js` is loose now that a `content` value can
+  end in an alternative text. Two of the new tests guard a route that
+  already worked and would pass with their fix removed, by reading: in
+  `tests/frame-lesson.spec.js` the one for a window made narrower
+  without a reload (the window's own resize event already repaints), and
+  in `tests/home-hero.spec.js` the one that the chips are placed at 1366
+  px. The keyboard-fold and mouse-fold tests and the scripts-off test
+  are the ones that hold those two fixes.
 
 **Not checked by anyone.** A real phone or touch tablet, a screen
 reader, printing the print block, and any browser other than Chromium
