@@ -3038,6 +3038,7 @@ p.chip-row-preamble {
    is .quiz-numeric-row, inside it) and stays listed so a display rule
    added to it later cannot unhide it on a non-numeric question. */
 .quiz-dirty-notice[hidden],
+.quiz-choices[hidden],
 .quiz-numeric[hidden] { display: none; }
 
 .quiz-progress {

@@ -311,6 +311,32 @@ test.describe('quiz look — the answer box at 320px', () => {
         expect(r.unit.bottom, 'the unit sits on the box\'s line').toBeLessThanOrEqual(r.box.bottom);
     });
 
+    test('the hidden choices block leaves no box above it, before and after a resize', async ({ page }) => {
+        expect(await mountFixture(page, [NUMERIC])).toBe(true);
+        const read = () => page.evaluate((sel) => {
+            const host = document.querySelector(sel);
+            const choices = host.querySelector('.quiz-choices');
+            const pane = host.querySelector('.quiz-question-pane');
+            return {
+                hidden: choices.hidden,
+                boxes: choices.getClientRects().length,
+                // The prompt is the part above the answer box here, so one
+                // gap of the pane's stands between them.
+                gap: host.querySelector('.quiz-numeric').getBoundingClientRect().top
+                    - host.querySelector('.quiz-prompt').getBoundingClientRect().bottom,
+                paneGap: parseFloat(getComputedStyle(pane).rowGap) * (pane.currentCSSZoom || 1),
+            };
+        }, HOST);
+        for (const width of [320, 768, 1366]) {
+            await page.setViewportSize({ width, height: 800 });
+            const r = await read();
+            expect(r.hidden, `${width}px: the engine hides the choices block`).toBe(true);
+            expect(r.boxes, `${width}px: boxes the hidden choices block draws`).toBe(0);
+            expect(Math.abs(r.gap - r.paneGap), `${width}px: ${r.gap}px from prompt to answer box, the pane's gap is ${r.paneGap}px`)
+                .toBeLessThanOrEqual(0.5);
+        }
+    });
+
     test('the box keeps its compact height under a pointer', async ({ page }) => {
         // (hover: none) does not match here, so the touch floor is off.
         expect(await mountFixture(page, [NUMERIC])).toBe(true);
@@ -344,8 +370,9 @@ const BARS_AT = {
 const NO_BARS = { left: false, right: false };
 
 // Everything that can still move a snippet settles first: the engine's
-// setTimeout(0) after a question appears (it gives the first control focus
-// and, past a mount's first question, may scroll the page), a font face
+// setTimeout(0) after a question appears (it gives the first control focus)
+// and the two frames after it (past a mount's first question, the engine
+// may then scroll the page), a font face
 // the new text is the first to use (it reflows, and changes the scroll
 // width), and the host card's
 // fade-up (styles.css, fadeUp), which repaints every pixel under it while
@@ -353,7 +380,8 @@ const NO_BARS = { left: false, right: false };
 // scrolls smoothly site-wide; a shot taken mid-glide would clip the wrong
 // pixels) and held until it stands still for a frame.
 async function settleSnippet(page, slotSel) {
-    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    await page.evaluate(() => new Promise((resolve) => setTimeout(
+        () => requestAnimationFrame(() => requestAnimationFrame(resolve)), 0)));
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => Promise.all(document.getAnimations()
         .filter((a) => a.effect && a.effect.getComputedTiming().endTime !== Infinity)

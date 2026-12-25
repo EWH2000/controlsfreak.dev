@@ -28,6 +28,9 @@
 // some of the keyboard walks fail (the figure drill's did at all three
 // sizes when this was checked); the mouse walks can pass there,
 // depending on where the page happened to stand.
+//
+// Those walks answer on a page that stands still. The last tests answer
+// while the page still glides to the question.
 
 const { test, expect } = require('@playwright/test');
 
@@ -39,7 +42,7 @@ const SIZES = [
 ];
 
 // Wait until the page has stood still for a moment: the engine moves it
-// on a zero-length timer and the site scrolls smoothly.
+// a few frames after a press, and the site scrolls smoothly.
 async function waitForStillPage(page) {
     await page.evaluate(() => new Promise((done) => {
         let last = window.scrollY;
@@ -72,6 +75,10 @@ async function answerAndLocateVerdict(page, how) {
     }
     await expect(page.locator('#quiz p.quiz-reveal-status')).toBeVisible();
     await waitForStillPage(page);
+    return locateVerdict(page);
+}
+
+async function locateVerdict(page) {
     return page.evaluate(() => {
         const line = document.querySelector('#quiz p.quiz-reveal-status');
         const r = line.getBoundingClientRect();
@@ -121,4 +128,63 @@ for (const path of PAGES) {
             });
         }
     }
+}
+
+// Answered while the page still glides to the question. The bank is this
+// file's own: two questions of one height, each taller than the window. The
+// first answer leaves the page low, with its verdict and key on screen; Next
+// starts a long glide up to the second question's top, and the answer given
+// at the start of that glide opens its reveal where the first one stood. It
+// looks on screen there, and is not once the glide has run its course. The
+// second explanation is the shorter one, so its key has room to spare below
+// it. The answer comes from the glide's own first scroll event, not from a
+// clock.
+const TALL = 'Fixture: read the whole prompt first.' + '<br>One more line of it.'.repeat(40);
+const TWO_TALL = [12, 1].map((lines, i) => ({
+    type: 'tf',
+    id: `qreveal-tall-${i + 1}`,
+    prompt: TALL,
+    explain: Array(lines).fill('Fixture explanation.').join('<br>'),
+    answer: true,
+}));
+
+for (const size of SIZES) {
+    test(`answered by key while the page glides to the question: the verdict is on screen (${size.name})`, async ({ page }) => {
+        await page.setViewportSize({ width: size.width, height: size.height });
+        await page.goto('/practice/modbus-decoding.html', { waitUntil: 'domcontentloaded' });
+        await waitForStillPage(page);
+        // A copy of the page's own mount point, emptied, so the fixture
+        // stands where every shipped quiz does. The room under <main> keeps
+        // the page's end from stopping the glide short.
+        expect(await page.evaluate((bank) => {
+            const own = document.getElementById('quiz');
+            const fresh = own.cloneNode(false);
+            own.replaceWith(fresh);
+            document.getElementById('main').style.paddingBottom = '1500px';
+            return Boolean(window.Quiz.mount(fresh, bank, { slug: 'qreveal-fixture' }));
+        }, TWO_TALL)).toBe(true);
+        await expect(page.locator('#quiz .quiz-choice').first()).toBeFocused();
+        const first = await answerAndLocateVerdict(page, 'keys');
+        expect(first.hitIsReveal, 'the first verdict is on screen').toBe(true);
+
+        await page.evaluate(() => {
+            const start = window.scrollY;
+            window.addEventListener('scroll', function answer() {
+                if (window.scrollY >= start - 1) return;
+                window.removeEventListener('scroll', answer);
+                // Enter on the focused choice picks it and submits it.
+                document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+                const box = document.querySelector('#quiz .quiz-reveal').getBoundingClientRect();
+                window.qrevealAtAnswer = box.top > 0 && box.bottom < window.innerHeight;
+            });
+        });
+        await page.keyboard.press('Enter');
+        await expect(page.locator('#quiz .quiz-progress-text')).toHaveText('Question 2 of 2');
+        await expect(page.locator('#quiz p.quiz-reveal-status')).toHaveText('Correct.');
+        await waitForStillPage(page);
+        expect(await page.evaluate(() => window.qrevealAtAnswer), 'the reveal opened inside the window, mid-glide').toBe(true);
+        const where = await locateVerdict(page);
+        expect(where.inWindow, `verdict at y=${where.y} of ${where.windowHeight}`).toBe(true);
+        expect(where.hitIsReveal, `verdict is covered by ${where.hitTag}`).toBe(true);
+    });
 }
