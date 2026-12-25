@@ -311,6 +311,32 @@ test.describe('quiz look — the answer box at 320px', () => {
         expect(r.unit.bottom, 'the unit sits on the box\'s line').toBeLessThanOrEqual(r.box.bottom);
     });
 
+    test('the hidden choices block leaves no box above it, before and after a resize', async ({ page }) => {
+        expect(await mountFixture(page, [NUMERIC])).toBe(true);
+        const read = () => page.evaluate((sel) => {
+            const host = document.querySelector(sel);
+            const choices = host.querySelector('.quiz-choices');
+            const pane = host.querySelector('.quiz-question-pane');
+            return {
+                hidden: choices.hidden,
+                boxes: choices.getClientRects().length,
+                // The prompt is the part above the answer box here, so one
+                // gap of the pane's stands between them.
+                gap: host.querySelector('.quiz-numeric').getBoundingClientRect().top
+                    - host.querySelector('.quiz-prompt').getBoundingClientRect().bottom,
+                paneGap: parseFloat(getComputedStyle(pane).rowGap) * (pane.currentCSSZoom || 1),
+            };
+        }, HOST);
+        for (const width of [320, 768, 1366]) {
+            await page.setViewportSize({ width, height: 800 });
+            const r = await read();
+            expect(r.hidden, `${width}px: the engine hides the choices block`).toBe(true);
+            expect(r.boxes, `${width}px: boxes the hidden choices block draws`).toBe(0);
+            expect(Math.abs(r.gap - r.paneGap), `${width}px: ${r.gap}px from prompt to answer box, the pane's gap is ${r.paneGap}px`)
+                .toBeLessThanOrEqual(0.5);
+        }
+    });
+
     test('the box keeps its compact height under a pointer', async ({ page }) => {
         // (hover: none) does not match here, so the touch floor is off.
         expect(await mountFixture(page, [NUMERIC])).toBe(true);
