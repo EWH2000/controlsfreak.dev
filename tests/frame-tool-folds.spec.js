@@ -22,7 +22,9 @@
 //      Signal Scaling's live-zero cells keep their text inside yes/no flags;
 //   5. the psychrometric chart, folded, changed and opened again, or with
 //      the tree folded to its rail, shows what the page itself draws for
-//      that state (its picture, and its bitmap matched to its box);
+//      that state (its picture, and its bitmap matched to its box). While
+//      it is folded an edit or a units switch already redraws it, at the
+//      size it had, so that paper gets the current state;
 //   6. two simulators' canvases follow the tree folded to its rail, with
 //      motion reduced (the staging sequencer then stays paused);
 //   7. folding a results group leaves the status strip's live cell
@@ -319,6 +321,45 @@ test('5. the psychrometric chart shows the state after a fold, a change and an u
     expect(Math.abs(shut.now.width - shut.now.box), 'the bitmap matches the wider box').toBeLessThanOrEqual(1);
     expect(shut.now.url === shut.redrawn, 'with the tree folded, the chart is drawn for its box').toBe(true);
 });
+
+// No emulateMedia here: print media give the canvas a box, which redraws it.
+for (const { width, how } of [
+    { width: 390, how: 'mouse' }, { width: 768, how: 'keyboard' },
+    { width: 1280, how: 'mouse' }, { width: 1920, how: 'keyboard' },
+]) {
+    test(`5. folded, the psychrometric chart is redrawn for an edit and a units switch (${width}, ${how})`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/tools/psychrometric-chart.html');
+        await page.evaluate(() => document.fonts.ready);
+        const canvas = page.locator('#psy-canvas');
+        const key = page.locator('main section:has(#psy-canvas) > .ps-section-label > button.wk-grp');
+        const press = async () => {
+            if (how === 'mouse') { await key.click(); return; }
+            await key.focus();
+            await page.keyboard.press('Enter');
+        };
+        const { redrawn: first } = await chartNowAndRedrawn(page);
+        const picture = () => canvas.evaluate((c) => c.toDataURL());
+
+        await press();
+        await expect(canvas).toBeHidden();
+        await page.fill('#oa-tdb', '80');
+        const edited = await picture();
+        expect(edited === first, 'folded, an edit leaves the old picture').toBe(false);
+        // the phone's units switch is in its sheet; its click is all this needs
+        await page.locator('.units-btn[data-units="metric"]').first().evaluate((b) => b.click());
+        const metric = await picture();
+        expect(metric === edited, 'folded, a units switch leaves the old picture').toBe(false);
+        await expect(canvas).toBeHidden();
+
+        // what was drawn while folded is what the page draws for that state open
+        await press();
+        await expect(canvas).toBeVisible();
+        const open = await chartNowAndRedrawn(page);
+        expect(metric === open.redrawn, 'the picture drawn while folded is the one for the open chart').toBe(true);
+        expect(Math.abs(open.now.width - open.now.box), 'the bitmap matches its box').toBeLessThanOrEqual(1);
+    });
+}
 
 test('6. two simulators\' canvases follow the tree folded to its rail', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });

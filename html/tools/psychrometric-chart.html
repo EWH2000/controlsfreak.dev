@@ -1078,13 +1078,25 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
         // chart tracks any palette change.
         // ──────────────────────────────────────────────────────────────────
         let psyGeom = null;  // { padL, padT, w, h, X, Y } from last draw
+        let psyBox  = null;  // the canvas's box at the last draw, from chartBox()
+
+        // The canvas's CSS size with the page zoom on it, or null while it
+        // has no box (its group is folded). The zoom is part of the box: with
+        // no box, currentCSSZoom reads 1 whatever the page's zoom is.
+        function chartBox(canvas) {
+            if (!canvas.clientWidth || !canvas.clientHeight) return null;
+            return { w: canvas.clientWidth, h: canvas.clientHeight, zoom: canvas.currentCSSZoom || 1 };
+        }
 
         function drawPsychChart(chain) {
             const canvas = document.getElementById('psy-canvas');
             if (!canvas) return;
-            const cssW = canvas.clientWidth, cssH = canvas.clientHeight;
-            if (!cssW || !cssH) return;
-            const dpr = (window.devicePixelRatio || 1) * (canvas.currentCSSZoom || 1);
+            // Folded, draw at the last box: a folded group prints open, and
+            // printing redraws nothing, so paper gets the bitmap as it is.
+            psyBox = chartBox(canvas) || psyBox;
+            if (!psyBox) return;
+            const cssW = psyBox.w, cssH = psyBox.h;
+            const dpr = (window.devicePixelRatio || 1) * psyBox.zoom;
             canvas.width  = Math.round(cssW * dpr);
             canvas.height = Math.round(cssH * dpr);
             const ctx = canvas.getContext('2d');
