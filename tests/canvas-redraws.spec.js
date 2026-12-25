@@ -49,7 +49,7 @@ for (const [url, id] of CANVASES) {
         await page.setViewportSize({ width: 1366, height: 800 });
         await page.goto(url);
         await page.evaluate(() => document.fonts.ready);
-        // one run of steps in each layout band
+        // four runs of steps, all below the widths where the page is zoomed
         for (const [from, to] of [[1366, 1326], [1000, 920], [768, 728], [420, 360]]) {
             await page.setViewportSize({ width: from, height: 800 });
             await twoFrames(page);
