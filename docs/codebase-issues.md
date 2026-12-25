@@ -22977,6 +22977,28 @@ of the notes above, and none was changed.
   files that the page loads. Why the panel is left below the window was
   not found, nor whether the gap between the two counts is more than
   chance. This run's profile of its own build leaves those two rows out.
+- **A control focused while its card is still rising lands that rise
+  short.** In the first moment after a page loads, `fadeUp` holds a
+  card low by `--fade-rise`. A focus scroll the browser works out then
+  leaves the control that much higher once the card has risen, which can
+  be under the top strips. `:target` adds the rise to its margin for
+  this reason; the controls' focus margin does not. Seen on the Function
+  Block Editor's palette with Shift+Tab pressed straight after load: in
+  4 of 24 tries the button ended 5.5 px under the view strip, and in
+  none of 24 after a wait of a second and a half. This is what failed a
+  new test of `tests/deep-link-offset.spec.js` on its first two tries in
+  the test run of PR #798; the test now waits for the cards (PR #799).
+- **A new lesson test read the reading position before the repaint.** In
+  the test run of PR #798 the keyboard fold test at 701 px in
+  `tests/frame-lesson.spec.js` failed a first try and passed on the
+  retry. It showed 67 % where 51 % was due: the lesson had grown longer
+  after the position was painted. By reading, not traced: under reduced
+  motion the width an unfold gives the page reaches the layout some
+  frames later, and the position is painted again a frame after that.
+  Not reproduced here in 50 tries, 25 of them with the CPU slowed six
+  times, but those ran without reduced motion, which the test has on.
+  The three first readings in that file now wait for the transitions,
+  and until what is shown is what is due (PR #799).
 - **Limits of this run's new tests.** `tests/canvas-redraws.spec.js` has
   no resize run above 1524 px, where the zoom part of the observers'
   check matters. The part-heading name test cannot see the `::before`

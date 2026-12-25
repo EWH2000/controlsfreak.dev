@@ -279,6 +279,22 @@ function readingPlace(page) {
     });
 }
 
+// The reading place once what is shown is what is due. Under reduced motion
+// every property has a 0.01 ms transition (styles.css), so the width an
+// unfold gives the page reaches the layout some frames later, and the
+// position is painted again a frame after that.
+async function truePlace(page, what) {
+    // Any transition an earlier change started has run out.
+    await page.evaluate(() => Promise.all(document.getAnimations()
+        .filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => null))));
+    let place;
+    await expect.poll(async () => {
+        place = await readingPlace(page);
+        return JSON.stringify(place.shown) === JSON.stringify(place.due) ? 'true' : `shown ${JSON.stringify(place.shown)}, due ${JSON.stringify(place.due)}`;
+    }, { message: 'the reading position ' + what }).toBe('true');
+    return place;
+}
+
 // The page has a new length, and what is shown is what is due.
 async function expectTruePlace(page, before, what) {
     // Any transition the change started has run out.
@@ -308,8 +324,7 @@ for (const width of [701, 1024]) {
         await expect(html).not.toHaveAttribute('data-tree', 'shut');
         await expect(page.locator('#wk-outline')).toBeVisible();
         await partWayDown(page, 0.6);
-        const open = await readingPlace(page);
-        expect(open.shown, 'before the fold').toEqual(open.due);
+        const open = await truePlace(page, 'before the fold');
 
         // Folded, the lesson's pane is not drawn: the live cell says it.
         await fold.press('Enter');
@@ -335,8 +350,7 @@ test('Folding the tree by mouse at 1920, with motion on, leaves the reading posi
     await expect(html).toHaveAttribute('data-dockside', 'right');
     await expect(html).not.toHaveAttribute('data-tree', 'shut');
     await partWayDown(page, 0.6);
-    const open = await readingPlace(page);
-    expect(open.shown, 'before the fold').toEqual(open.due);
+    const open = await truePlace(page, 'before the fold');
     await page.locator('#wk-pane-fold').click();
     await expect(html).toHaveAttribute('data-tree', 'shut');
     await expect(page.locator('#wk-read-pct')).toBeVisible();
@@ -348,8 +362,7 @@ test('A window made narrower without a reload, the tree folding with it, leaves 
     await page.goto(LONG_LESSON);
     await page.evaluate(() => document.fonts.ready);
     await partWayDown(page, 0.6);
-    const wide = await readingPlace(page);
-    expect(wide.shown, 'before the resize').toEqual(wide.due);
+    const wide = await truePlace(page, 'before the resize');
     await page.setViewportSize({ width: 1024, height: 768 });
     await expect(page.locator('html')).toHaveAttribute('data-tree', 'shut');
     await expectTruePlace(page, wide, 'after the resize');
