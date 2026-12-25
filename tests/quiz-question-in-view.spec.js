@@ -141,7 +141,7 @@ const LONG_THEN_SHORT = [
     },
     { type: 'tf', id: 'qview-short', prompt: 'Fixture: a command is proof.', explain: 'Fixture explanation.', answer: false },
 ];
-const ROOM = 100;   // how far below its margin the progress row starts: the glide has not covered it at its first event
+const ROOM = 100;   // the most the progress row starts below its margin (less where the page's top is nearer): the glide has not covered it at its first event
 
 for (const size of SIZES) {
     test(`Next pressed while the page glides to the answer: the next question starts in view (${size.width}x${size.height})`, async ({ page }) => {
