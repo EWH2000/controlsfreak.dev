@@ -58,7 +58,11 @@ body.wk-sim:where(:has(.ddcw-statusbar)) footer { max-width: none; }
     background: var(--surface-2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
 }
 .wk-sim:where(:has(.ddcw-statusbar)) .wk-paneline .tabs.tabs-flush { flex: none; position: relative; z-index: 1; margin: 0 0 -1px; padding: 7px 10px 0; background: transparent; border: 0; }
-.wk-sim:where(:has(.ddcw-statusbar)) .wk-paneline .ddcw-status-right { margin-left: auto; align-self: center; flex-wrap: nowrap; gap: 14px; min-width: 0; }
+/* The pickers and the Fullscreen key are given their places after the tabs here, so the drawing never rests on the
+   document's order: frame-sim.js seats the pickers in the document for the window's layout, and paper is laid out
+   at its own width. */
+.wk-sim:where(:has(.ddcw-statusbar)) .wk-paneline .ddcw-status-right { order: 1; margin-left: auto; align-self: center; flex-wrap: nowrap; gap: 14px; min-width: 0; }
+.wk-sim:where(:has(.ddcw-statusbar)) .wk-paneline .tool-card-fullscreen-btn { order: 2; }
 .wk-sim:where(:has(.ddcw-statusbar)) .ddcw-unit-sel-lbl, .wk-sim:where(:has(.ddcw-statusbar)) .ddcw-prog-lbl { font: 400 12px/1 var(--sans); text-transform: none; letter-spacing: 0; color: var(--chrome-dim); }
 .wk-sim:where(:has(.ddcw-statusbar)) .ddcw-unit-pill { border: 0; background: transparent; }
 .wk-sim:where(:has(.ddcw-statusbar)) a.ddcw-unit-link {
@@ -76,7 +80,8 @@ body.wk-sim:where(:has(.ddcw-statusbar)) footer { max-width: none; }
    line below, the tabs still joined to the pane under them. The width below is the air handler's: a little more
    than the line its longest program needs beside the tabs and the key. The fan coil's programs are shorter, and
    its line changes shape at the same width, so the two unit pages keep one shape at any one window. The line
-   measures itself, because how much room it has depends on the tree as well as the window. Only a tool strip
+   measures itself, because how much room it has depends on the tree as well as the window. The order of -1 is
+   also what frame-sim.js reads to seat the pickers before the tabs in the document. Only a tool strip
    narrower than the list itself (a narrow window with the tree open) still narrows it, and then its text is
    cut. Wrapping changes nothing on a line that fits. The phone lays the line out its own way (8): there the
    list takes the rest of its own line, and a list as wide as its longest program would run off the screen. */

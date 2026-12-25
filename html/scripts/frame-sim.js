@@ -23,7 +23,10 @@
 //      in that order, into one new div.wk-paneline placed where the tab
 //      strip was. (Beside the tab strip, not inside it: ui.js makes the
 //      strip a tablist, and a tablist holds tabs only.) The elements are
-//      MOVED, so their ids, listeners and state travel with them.
+//      MOVED, so their ids, listeners and state travel with them. Where
+//      the sheet draws the pickers above the tabs, they also go before the
+//      tabs in the document, and back again when the line has room for one
+//      row, so there too the tab order follows what you see.
 //   2. The wiresheet pane (#tab-wiresheet). The live sheet (.fbe-live),
 //      and the desktop-only notice where there is one, are moved above the
 //      pane's first reading note, so the tab order follows what you see.
@@ -31,7 +34,8 @@
 //      its facts are the card's tag, the program picked, the point count
 //      and the editor's run state. The program select can change without
 //      an event (an edit makes it "Custom"), so the facts are re-read on a
-//      slow timer and repainted only when one changed.
+//      slow timer, which skips the work while the tab is hidden, and
+//      repainted only when one changed.
 //
 // On a simulator with neither, this file does nothing at all.
 (function () {
@@ -52,6 +56,24 @@
             line.appendChild(tabs);
             if (pick) line.appendChild(pick);
             if (fsBtn) line.appendChild(fsBtn);
+            if (pick) {
+                // The sheet decides where the pickers are drawn; its answer
+                // is read back from the order it gives them. Moving an
+                // element takes the focus off it, so of the two parts the
+                // one that does not hold the focus is the one moved.
+                const seat = () => {
+                    const above = getComputedStyle(pick).order === '-1';
+                    if (above === (line.firstElementChild === pick)) return;
+                    const held = pick.contains(document.activeElement);
+                    if (above) {
+                        if (held) pick.after(tabs); else tabs.before(pick);
+                    } else if (held) pick.before(tabs); else tabs.after(pick);
+                };
+                seat();
+                // The line and not the window: folding the tree resizes the
+                // line too.
+                new ResizeObserver(seat).observe(line);
+            }
         }
 
         const sheet = document.getElementById('tab-wiresheet');
@@ -84,7 +106,8 @@
                 frame.view(now[0] || null, now.slice(1));
             };
             paintFacts();
-            setInterval(paintFacts, 400);
+            // Skipped while the tab is hidden, as the workbench's own tick is.
+            setInterval(() => { if (!document.hidden) paintFacts(); }, 400);
             tabs.addEventListener('click', () => setTimeout(paintFacts, 0));
             tabs.addEventListener('keydown', () => setTimeout(paintFacts, 0));
         }
