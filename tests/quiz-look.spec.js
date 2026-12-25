@@ -344,8 +344,9 @@ const BARS_AT = {
 const NO_BARS = { left: false, right: false };
 
 // Everything that can still move a snippet settles first: the engine's
-// setTimeout(0) after a question appears (it gives the first control focus
-// and, past a mount's first question, may scroll the page), a font face
+// setTimeout(0) after a question appears (it gives the first control focus)
+// and the two frames after it (past a mount's first question, the engine
+// may then scroll the page), a font face
 // the new text is the first to use (it reflows, and changes the scroll
 // width), and the host card's
 // fade-up (styles.css, fadeUp), which repaints every pixel under it while
@@ -353,7 +354,8 @@ const NO_BARS = { left: false, right: false };
 // scrolls smoothly site-wide; a shot taken mid-glide would clip the wrong
 // pixels) and held until it stands still for a frame.
 async function settleSnippet(page, slotSel) {
-    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    await page.evaluate(() => new Promise((resolve) => setTimeout(
+        () => requestAnimationFrame(() => requestAnimationFrame(resolve)), 0)));
     await page.evaluate(() => document.fonts.ready);
     await page.evaluate(() => Promise.all(document.getAnimations()
         .filter((a) => a.effect && a.effect.getComputedTiming().endTime !== Infinity)
