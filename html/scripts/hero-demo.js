@@ -222,7 +222,13 @@
             ], { duration: 520, delay: k.late ? LATE_MS : 0, easing: 'linear' });
             if (k.chip) {
                 k.chip.classList.remove('is-tick');
-                setTimeout(() => k.chip.classList.add('is-tick'), k.late ? LATE_MS : 0);
+                setTimeout(() => {
+                    // The ring starts again only if the browser has worked out the
+                    // chip's style without the class. Reading a size makes it do so
+                    // now: a short timeout can end before the next frame would.
+                    void k.chip.offsetWidth;
+                    k.chip.classList.add('is-tick');
+                }, k.late ? LATE_MS : 0);
             }
         });
     }

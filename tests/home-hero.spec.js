@@ -406,3 +406,32 @@ for (const from of [1366, 390]) {
         }
     });
 }
+
+test('hero value chips each ring once on every scan', async ({ page }) => {
+    // A zero-delay timeout is run before the browser can draw a frame, so a
+    // ring that needs a frame to fall between two lines of the script is
+    // missed on every run and not only on some.
+    await page.addInitScript(() => {
+        const later = window.setTimeout;
+        window.setTimeout = (fn, ms, ...args) => (ms ? later(fn, ms, ...args) : queueMicrotask(() => fn(...args)));
+    });
+    await page.setViewportSize({ width: 1366, height: 800 });
+    await page.goto('/');
+    await expect(page.locator('#hd-chip-ao')).toBeVisible();
+    // Counting starts inside a scan, before that scan's rings, and stops
+    // inside the sixth, before its rings: five whole scans, late ring included.
+    const rings = await page.evaluate((ids) => new Promise((resolve) => {
+        const count = Object.fromEntries(ids.map((id) => [id, 0]));
+        let scans = 0;
+        window.HeroLoop.onTick(() => {
+            scans += 1;
+            if (scans === 1) {
+                document.addEventListener('animationstart', (e) => {
+                    if (e.animationName === 'wk-home-tick' && e.target.id in count) count[e.target.id] += 1;
+                });
+            }
+            if (scans === 6) resolve({ ...count });
+        });
+    }), CHIPS);
+    expect(rings).toEqual({ 'hd-chip-sat': 5, 'hd-chip-sp': 5, 'hd-chip-ao': 5 });
+});
