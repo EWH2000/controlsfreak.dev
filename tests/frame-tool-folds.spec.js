@@ -33,7 +33,10 @@
 //      rail and, at 1920 px, the lesson pane folded on the right. The open
 //      pane leaves room for the full column at 2000 px. The PID
 //      tuner's trend and its day chart, paused under reduced motion, follow
-//      the tree folded to its rail.
+//      the tree folded to its rail;
+//   9. the live cell reads the psychrometric chart's empty sheet the same
+//      with its Air handler group open or folded: the editors of the stages
+//      not in front do not count, and each stage button shows its own.
 // page.emulateMedia({ media: 'print' }) applies the print style sheets
 // and fires no beforeprint event, so 3. holds the style sheets alone.
 'use strict';
@@ -469,3 +472,39 @@ test('8. PID lesson and paused tuner charts follow pane folds', async ({ page })
     await expect(sim).toHaveAttribute('data-run', 'paused');
     await checkFold(tree, ['#pid-day-canvas']);
 });
+
+for (const { width, how } of [{ width: 1366, how: 'mouse' }, { width: 768, how: 'keyboard' }, { width: 390, how: 'mouse' }]) {
+    test(`9. an emptied psychrometric sheet leaves the live cell blank, open or folded (${width}, ${how})`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/tools/psychrometric-chart.html');
+        const live = page.locator('#wk-st-live');
+        await expect(live).toContainText('Dry-bulb');
+        for (const id of ['#psy-alt', '#psy-cfm', '#oa-tdb', '#oa-second']) await page.fill(id, '');
+        await expect(live).toHaveText('');
+
+        const key = page.locator('main button.wk-grp', { hasText: 'Air handler' });
+        const press = async () => {
+            if (how === 'mouse') { await key.click(); return; }
+            await key.focus();
+            await page.keyboard.press('Enter');
+        };
+        await press();
+        await expect(key).toHaveAttribute('aria-expanded', 'false');
+        await expect(page.locator('#oa-tdb')).toBeHidden();
+        await twoFrames(page);
+        expect(await live.textContent(), 'folded, the cell stays blank').toBe('');
+        // a value typed before the fold still counts
+        await press();
+        await page.fill('#psy-alt', '0');
+        await press();
+        await expect(live).toHaveText('—');
+        await press();
+
+        const shownEditors = () => page.locator('.psy-editor').evaluateAll((nodes) =>
+            nodes.filter((n) => n.getClientRects().length > 0).map((n) => n.dataset.step));
+        for (const step of ['ra', 'ma', 'cc', 'hc', 'hum', 'sa', 'oa']) {
+            await page.locator(`.psy-pill[data-step="${step}"]`).click();
+            expect(await shownEditors(), step + ' shows its own editor').toEqual([step]);
+        }
+    });
+}
