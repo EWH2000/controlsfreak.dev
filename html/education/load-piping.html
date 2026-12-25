@@ -922,8 +922,8 @@ keywords: 2-way 3-way valve coil bypass diverting mixing tee
     //
     // Bypass-leg particle visibility uses FlowEngine.setPathColor(el,
     // 'transparent' | 'var(--blue)') rather than data-flow attribute
-    // removal: the engine's refreshPath returns early for un-annotated
-    // elements (flow-engine.js:178) and the existing particle pool isn't
+    // removal: refreshPath() in flow-engine.js returns early for
+    // un-annotated elements and the existing particle pool isn't
     // torn down, so removal leaves ghost particles. Recolouring to
     // transparent keeps the bypass pipe visible as a fixture while
     // toggling whether water is shown flowing through it. The MIN-FLOW

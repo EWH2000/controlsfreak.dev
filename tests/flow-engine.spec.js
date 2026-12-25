@@ -119,6 +119,81 @@ test('the tree and the Menu key work when the engine\'s init throws', async ({ p
     await expect(sheet).toBeVisible();
 });
 
+// Finds each named path's own circles and keeps them on window.__dots, so
+// a later read is of the same nodes. A full init() appends the pools in
+// document order, floor(length / spacing) circles each; that every circle
+// picked lies on its path is checked, so a wrong pick cannot pass.
+async function holdDots(page, ids) {
+    return page.evaluate(({ ids, SPACING }) => {
+        window.__dots = {};
+        const svg = document.getElementById(ids[0]).ownerSVGElement;
+        const circles = [...svg.querySelectorAll('g.flow-particles circle')];
+        let next = 0;
+        let strays = 0;
+        svg.querySelectorAll('[data-flow]').forEach((el) => {
+            let density = parseFloat(el.getAttribute('data-flow-density'));
+            if (!isFinite(density) || density <= 0 || density > 1) density = 1;
+            const length = el.getTotalLength();
+            const count = Math.floor(length / (SPACING / density));
+            const own = circles.slice(next, next + count);
+            next += count;
+            if (!ids.includes(el.id)) return;
+            window.__dots[el.id] = own;
+            own.forEach((c) => {
+                let near = Infinity;
+                for (let d = 0; d <= length; d += 0.5) {
+                    const p = el.getPointAtLength(d);
+                    near = Math.min(near, Math.hypot(p.x - c.cx.baseVal.value, p.y - c.cy.baseVal.value));
+                }
+                if (near > 0.5) strays++;
+            });
+        });
+        return { strays, unclaimed: circles.length - next };
+    }, { ids, SPACING });
+}
+const dotFills = (page) => page.evaluate(() => Object.fromEntries(Object.entries(window.__dots)
+    .map(([id, own]) => [id, own.map((c) => (c.isConnected ? c.getAttribute('fill') : 'gone'))])));
+
+test('load-piping: the closed bypass draws no dots at load, while its read-out says 0', async ({ page }) => {
+    const ids = ['lp-w-svg-bypass-up', 'lp-w-svg-bypass-down'];
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/education/load-piping.html');
+    expect(await holdDots(page, ids)).toEqual({ strays: 0, unclaimed: 0 });
+    await expect(page.locator('#lp-w-bypass-flow')).toHaveText('0');
+    const atLoad = await dotFills(page);
+    for (const id of ids) {
+        expect(atLoad[id].length, id + ' has dots').toBeGreaterThan(0);
+        expect(new Set(atLoad[id]), id).toEqual(new Set(['transparent']));
+    }
+
+    // Water through the bypass brings the same dots back.
+    await page.locator('[data-bypass="on"]').click();
+    await page.locator('#lp-w-demand-slider').press('Home');
+    await expect(page.locator('#lp-w-bypass-flow')).not.toHaveText('0');
+    const flowing = await dotFills(page);
+    for (const id of ids) expect(new Set(flowing[id]), id).toEqual(new Set(['var(--blue)']));
+});
+
+test('hydronic-loops: the primary and supply dots have the pipe\'s colour from load', async ({ page }) => {
+    const ids = ['d3-primary-loop', 'd3-system-supply', 'd3-load-a-supply', 'd3-load-b-supply'];
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/education/hydronic-loops.html');
+    expect(await holdDots(page, ids)).toEqual({ strays: 0, unclaimed: 0 });
+    const atLoad = await dotFills(page);
+    for (const id of ids) {
+        expect(atLoad[id].length, id + ' has dots').toBeGreaterThan(0);
+        expect(new Set(atLoad[id]), id).toEqual(new Set([await page.locator('#' + id).getAttribute('stroke')]));
+    }
+    // There and back, so the page colours the dots again for the same speed.
+    const slider = page.locator('#d3-w-slider');
+    const hz = await slider.inputValue();
+    await slider.press('ArrowRight');
+    expect(await slider.inputValue()).not.toBe(hz);
+    await slider.press('ArrowLeft');
+    expect(await slider.inputValue()).toBe(hz);
+    expect(await dotFills(page)).toEqual(atLoad);
+});
+
 test('reduced motion: zero particles, zero flow-active', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/education/hydronic-loops.html');
