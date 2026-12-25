@@ -5346,11 +5346,11 @@ page invents its own variant.
   `--text-dim` live in the markup, and a pool rebuild reproduces
   them by construction (structurally immune to the #96 recolor-wipe
   class — no `setPathColor` needed for static stream colors; a page
-  that recolors air ducts dynamically layers `setPathColor` on top
-  and owns the rebuild caveat — the refrigerant-loop sim does this
-  since PR #354: its indoor-exit lanes frost-recolor on the freeze
-  latch, the recolor re-applied every solve so a density rebuild
-  can't wipe it; the economizers page (buildout PR 2) kept its
+  that recolors air ducts dynamically layers `setPathColor` on top,
+  and the pool remembers that fill across a rebuild — the
+  refrigerant-loop sim does this since PR #354: its indoor-exit
+  lanes frost-recolor on the freeze latch, the recolor re-applied
+  every solve; the economizers page (buildout PR 2) kept its
   modulating diagram static and let `data-flow-density` carry the
   recipe instead). Falls back to `SUPPLY_FILL` with no stroke.
   Dashed exhaust/relief ducts drop their dashes while animated
@@ -5359,14 +5359,12 @@ page invents its own variant.
   One more accepted color-string form *(added 2026-07-17, the
   refrigerant-loop serpentines)*: `setPathColor` passes strings
   through verbatim, so `url(#…)` gradient references work as
-  particle fills. Two-part contract: the gradient must declare
+  particle fills. The gradient must declare
   `gradientUnits="userSpaceOnUse"` — the engine's particles are
   `<circle>`s placed by cx/cy in root user space, so only a
-  user-space ramp samples at each particle's true position — and
-  the page must re-apply the fill after every `refreshPath`, since
-  a pool rebuild resets particle color to the `data-flow` default
-  (for a gradient consumer that rebuild IS the wipe class the
-  static air-stream rule above is immune to).
+  user-space ramp samples at each particle's true position. The
+  pool remembers the fill, so a `refreshPath` or a second `init()`
+  keeps it.
 - `data-flow-reverse="true"` — optional, default false. Walks the
   path end-to-start instead of start-to-end. Use when a path is
   drawn against flow direction and rewriting the `d` /

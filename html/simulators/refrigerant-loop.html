@@ -1881,8 +1881,8 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
         // the ramp at its true position). Coarse density bands encode
         // mass flow (compressor stage, thinned when the coil ices) and —
         // on the airside lanes — each coil face's CFM knob. refreshPath
-        // rebuilds a pool (and resets particle color to the data-flow
-        // default), so density changes are throttled to band crossings and
+        // rebuilds a pool (and puts its particles back at their starting
+        // offsets), so density changes are throttled to band crossings;
         // the colors are re-applied every render. No-ops safely before the
         // engine has initialized (setPathColor/refreshPath guard on that).
         // ─────────────────────────────────────────────────────────────
@@ -2143,7 +2143,7 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
                     if (FlowEngine.refreshPath) FlowEngine.refreshPath(el);
                 });
             }
-            // State colors (cheap; also restores color after a refresh).
+            // State colors (cheap, so re-applied on every render).
             // Four pipe inks + the two serpentine gradient fills (url()
             // strings pass through setPathColor verbatim). The ice
             // override claims the low-side EXIT elements — suction +
