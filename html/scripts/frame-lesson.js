@@ -344,6 +344,7 @@
         document.body.appendChild(probe);
 
         let lastHere = -2;
+        let lastPercent = -1;
         let queued = false;
         const paint = () => {
             queued = false;
@@ -358,8 +359,13 @@
             if (window.scrollY < 4) done = 0;
             else if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4) done = 1;
             const percent = Math.round(done * 100);
-            if (fill) fill.style.width = percent + '%';
-            if (pct) pct.textContent = percent + ' %';
+            // Written only when the figure changes: a write, even of the same
+            // figure, makes the boxes read below cost another layout.
+            if (percent !== lastPercent) {
+                lastPercent = percent;
+                if (fill) fill.style.width = percent + '%';
+                if (pct) pct.textContent = percent + ' %';
+            }
 
             let here = -1;
             heads.forEach((head, i) => { if (head && head.getBoundingClientRect().top < top + view * 0.3) here = i; });

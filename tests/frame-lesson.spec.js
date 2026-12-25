@@ -355,6 +355,35 @@ test('A window made narrower without a reload, the tree folding with it, leaves 
     await expectTruePlace(page, wide, 'after the resize');
 });
 
+test('Scrolling inside one step of the reading percentage does not rewrite it', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await page.goto(LONG_LESSON);
+    await page.evaluate(() => document.fonts.ready);
+    await partWayDown(page, 0.3);
+    const seen = await page.evaluate(async () => {
+        const frame = () => new Promise((done) => requestAnimationFrame(done));
+        const pct = document.getElementById('wk-read-pct');
+        const start = pct.textContent;
+        const written = [];
+        const note = (records) => records.forEach((r) => r.addedNodes.forEach((n) => written.push(n.data)));
+        const observer = new MutationObserver(note);
+        observer.observe(pct, { childList: true });
+        for (let i = 0; i < 60; i += 1) {
+            window.scrollBy({ top: 4, behavior: 'instant' });
+            await frame();
+        }
+        await frame();
+        note(observer.takeRecords());
+        return { start, written, scrolls: window.__scrolls };
+    });
+    // Each write is of a new figure, and there were many more scroll events
+    // than figures, so most of them fell inside a step.
+    expect(seen.written.length, 'the figure changed on the way').toBeGreaterThan(0);
+    const steps = new Set([seen.start, ...seen.written]).size - 1;
+    expect(seen.scrolls, 'scroll events against steps').toBeGreaterThan(steps * 2);
+    expect(seen.written.length, 'writes of the figure against changes of it').toBe(steps);
+});
+
 test('A part heading is named by its title alone, and its strip still draws the number and the count', async ({ page }) => {
     // The browser's own computed name, read over the DevTools protocol.
     const cdp = await page.context().newCDPSession(page);
