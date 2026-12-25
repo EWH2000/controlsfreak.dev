@@ -72,7 +72,7 @@
                 seat();
                 // The line and not the window: folding the tree resizes the
                 // line too.
-                new ResizeObserver(seat).observe(line);
+                if (window.ResizeObserver) new ResizeObserver(seat).observe(line);
             }
         }
 
