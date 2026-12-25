@@ -236,6 +236,11 @@ const LONG_LESSON = '/education/economizers.html';
 // layout change below can send a scroll event of its own, and start
 // counting the scroll events there are.
 async function partWayDown(page, share) {
+    // The card has risen into place (fadeUp). The rise is no scroll and no
+    // resize, so a position painted during it is not painted again after it.
+    await page.evaluate(() => Promise.all(document.getAnimations()
+        .filter((a) => a instanceof CSSAnimation && a.effect.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished.catch(() => null))));
     await page.evaluate(async (part) => {
         document.documentElement.style.overflowAnchor = 'none';
         document.body.style.overflowAnchor = 'none';
@@ -408,6 +413,11 @@ test('A part heading is named by its title alone, and its strip still draws the 
     await page.setViewportSize(DESKTOP);
     await page.goto(LESSON);
     await page.evaluate(() => document.fonts.ready);
+    // The card has risen into place (fadeUp): the boxes below are compared
+    // between two readings.
+    await page.evaluate(() => Promise.all(document.getAnimations()
+        .filter((a) => a instanceof CSSAnimation && a.effect.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished.catch(() => null))));
     const parts = page.locator('main .tool-body > h2.subhead');
     const titles = await parts.allTextContents();
     expect(titles.length).toBeGreaterThan(1);

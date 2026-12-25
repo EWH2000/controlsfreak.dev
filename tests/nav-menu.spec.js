@@ -596,7 +596,11 @@ for (const [from, name, selector] of [
 
         // The browser may drop the focus before it announces the change.
         await page.setViewportSize({ width: from, height: 800 });
+        // The Menu key had the focus, so frame.js moves it to the pane's fold
+        // key on the media query's change event, which comes after the resize.
+        await expect(page.locator('#wk-pane-fold')).toBeFocused();
         await control.focus();
+        await expect(control).toBeFocused();
         await page.evaluate(() => document.activeElement.blur());
         expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
         await page.setViewportSize({ width: 390, height: 800 });

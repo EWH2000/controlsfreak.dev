@@ -96,7 +96,10 @@ for (const [unit, url] of PAGES) {
             await expectOrder(page, STACKED);
 
             await page.setViewportSize({ width: 1366, height: 768 });
-            if (!await treeShut(page)) await page.click('#wk-pane-fold');
+            // Leaving the middle band unfolds the tree (frame.js, midBand), on
+            // the media query's change event, which comes after the resize.
+            await expect.poll(() => treeShut(page), { message: 'the wide window unfolds the tree' }).toBe(false);
+            await page.click('#wk-pane-fold');
             expect(await treeShut(page)).toBe(true);
             await expectOrder(page, WIDE);
 

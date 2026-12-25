@@ -8,7 +8,7 @@
      the assistant's read, and a line per task given to Codex, newest first. -->
 
 **Week:** Dec 19 – Dec 26
-**Run:** done — Dec 25, 2:44 AM: version 4.0.3 is live (#798). The launch review left 24 notes about what a page does; each was measured on a build of the site, 16 are fixed and 3 more in part. One was closed by measurement, three are left with the reason, and Find a Fault's was not built: see *Your turn*. A small follow-up (#799) made two of the new tests wait for the page to settle; both had failed at first on #798's test run and passed when it tried them again. Nothing is open: no pull request, and nothing waiting to merge.
+**Run:** done — Dec 25, 3:54 AM: version 4.0.3 is live (#798). The launch review left 24 notes about what a page does; each was measured on a build of the site, 16 are fixed and 3 more in part. One was closed by measurement, three are left with the reason, and Find a Fault's was not built: see *Your turn*. A small follow-up (#799) made two of the new tests wait for the page to settle; both had failed at first on #798's test run and passed when it tried them again. A second (#800) did the same for five more places in the new tests: one had failed a first try on `main`, and a reader found four by reading. Nothing is open: no pull request, and nothing waiting to merge.
 
 ## The five
 
