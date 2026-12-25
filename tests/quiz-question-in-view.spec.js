@@ -148,6 +148,11 @@ for (const size of SIZES) {
         await page.setViewportSize(size);
         await page.goto('/practice/modbus-decoding.html');
         await waitForStillPage(page);
+        // The card has risen into place (fadeUp): a scroll worked out while it
+        // is still low lands the row that much too high.
+        await page.evaluate(() => Promise.all(document.getAnimations()
+            .filter((a) => a instanceof CSSAnimation && a.effect.getComputedTiming().endTime !== Infinity)
+            .map((a) => a.finished.catch(() => null))));
         // A copy of the page's own mount point, emptied, so the fixture
         // stands where every shipped quiz does. The room under <main> keeps
         // the page's end from stopping the glide short.

@@ -22999,6 +22999,21 @@ of the notes above, and none was changed.
   times, but those ran without reduced motion, which the test has on.
   The three first readings in that file now wait for the transitions,
   and until what is shown is what is due (PR #799).
+- **Five more places where a new test could read the page too early.**
+  In the test run on `main` after PR #799 the first workbench pane-line
+  test of `tests/ddcw-pane-line.spec.js` failed a first try and passed
+  on the retry: it read `html[data-tree]` straight after a resize,
+  before the media query's change event had unfolded the tree
+  (`frame.js`, `midBand`). It now waits for the unfold. A reader then
+  went through every test the two pull requests added, by reading, and
+  named four more, none of them seen to fail: the part-heading test and
+  `partWayDown()` in `tests/frame-lesson.spec.js` and the mid-glide
+  test in `tests/quiz-question-in-view.spec.js` now wait for the card's
+  entry animation, and the phone-layout focus test in
+  `tests/nav-menu.spec.js` waits for the focus hand-over after its
+  resize (PR #800). A local run of the fourteen changed test files,
+  four times over with more workers than cores, had failed none of
+  them, so a clean local run does not show such a test is safe.
 - **Limits of this run's new tests.** `tests/canvas-redraws.spec.js` has
   no resize run above 1524 px, where the zoom part of the observers'
   check matters. The part-heading name test cannot see the `::before`
