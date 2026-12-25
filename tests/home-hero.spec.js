@@ -371,3 +371,38 @@ test('hero coil snaps to either setpoint limit under reduced motion', async ({ p
         expect(await page.evaluate(() => window.HeroLoop.state().sat)).toBe(sp);
     }
 });
+
+// ── the live demo's value chips, scripts/hero-demo.js ─────────────────────
+const CHIPS = ['hd-chip-sat', 'hd-chip-sp', 'hd-chip-ao'];
+
+test('hero value chips are not drawn with scripts off', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1366, height: 800 }, baseURL });
+    const page = await context.newPage();
+    await page.goto('/');
+    for (const width of [1366, 1024]) {
+        await page.setViewportSize({ width, height: 800 });
+        // the drawn sheet, not the stacked one, where the style sheet hides the chips anyway
+        await expect(page.locator('.ws-links'), `${width} px: the sheet is the drawn one`).toBeVisible();
+        await expect(page.locator('#hd-ai-out')).toBeVisible();
+        for (const id of CHIPS) await expect(page.locator('#' + id), `${width} px: ${id}`).toBeHidden();
+    }
+    await context.close();
+});
+
+for (const from of [1366, 390]) {
+    // 1366 px: a width where the link to the AO block is long enough to hold its chip
+    test(`hero value chips are placed on the sheet at 1366 px, loaded at ${from} px`, async ({ page }) => {
+        await page.setViewportSize({ width: from, height: 800 });
+        await page.goto('/');
+        await expect(page.locator('#wk-st-live')).toContainText('supply air');     // the script has run
+        await page.setViewportSize({ width: 1366, height: 800 });
+        for (const id of CHIPS) {
+            await expect(page.locator('#' + id), id).toBeVisible();
+            await expect.poll(() => page.evaluate((chip) => {
+                const c = document.getElementById(chip).getBoundingClientRect();
+                const s = document.getElementById('hd-ws').getBoundingClientRect();
+                return c.width > 0 && c.left >= s.left && c.right <= s.right && c.top >= s.top && c.bottom <= s.bottom;
+            }, id), { message: `${id} is wholly inside the sheet` }).toBe(true);
+        }
+    });
+}
