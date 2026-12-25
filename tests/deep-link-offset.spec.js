@@ -122,6 +122,11 @@ test('Shift+Tab up a block palette that is partly under the strips keeps each bu
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/simulators/function-block-editor.html');
     await page.evaluate(() => document.fonts.ready);
+    // The cards have risen into place (fadeUp). A scroll the browser works
+    // out while a card is still held low lands the button that rise short.
+    await page.evaluate(() => Promise.all(document.getAnimations()
+        .filter((a) => a instanceof CSSAnimation && a.effect.getComputedTiming().endTime !== Infinity)
+        .map((a) => a.finished.catch(() => null))));
     await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; }' });
     const buttons = page.locator('#fbe-palette button');
     await buttons.nth(9).evaluate((el) => el.focus({ preventScroll: true }));
