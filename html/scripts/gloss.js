@@ -52,6 +52,8 @@
 //   Escape                  close, without moving pointer or focus
 //   pointerdown outside     close
 //   scroll / resize         close — but NOT a scroll inside the panel
+//   tree folds or unfolds   close (setTree() in frame.js calls
+//                           Gloss.close())
 //   another gloss opens     close
 //
 // WCAG 1.4.13 (Content on Hover or Focus), all three prongs explicit:

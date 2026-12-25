@@ -949,12 +949,13 @@
             // Focus management. The focus itself never scrolls. The first
             // question of a mount leaves the page where it opened; every
             // later one (a restart's first question included) calls
-            // showQuestionTop(), which scrolls only when part of the
-            // question's block is off screen or under the frame's top strips.
+            // showQuestionTop() once the page stands still (whenSettled),
+            // and that scrolls only when part of the question's block is
+            // off screen or under the frame's top strips.
             const first = q.type === 'numeric' ? numericInput : choicesEl.querySelector('.quiz-choice');
             setTimeout(function () {
                 if (first) first.focus({ preventScroll: true });
-                if (!firstOnMount) showQuestionTop();
+                if (!firstOnMount) whenSettled('asking', showQuestionTop);
             }, 0);
         }
 
@@ -993,6 +994,23 @@
         // Measured boxes are in window pixels and margins in layout pixels.
         function margin(node, side, zoom) {
             return (parseFloat(window.getComputedStyle(node)['scrollMargin' + side]) || 0) * zoom;
+        }
+
+        // The site scrolls smoothly, so a key pressed soon after the last
+        // one finds the page still gliding to its old target. A measurement
+        // taken then can find everything on screen and ask for no scroll,
+        // and the old glide carries it off. So stop the glide where it is,
+        // give the stop two frames to show in scrollY and the measured
+        // boxes, and only then measure and scroll. `phase` is the one the
+        // scroll belongs to: if the reader has moved on within those
+        // frames, the newer step makes its own scroll.
+        function whenSettled(phase, scroll) {
+            window.scrollTo({ top: window.scrollY, behavior: 'instant' });
+            requestAnimationFrame(function () {
+                requestAnimationFrame(function () {
+                    if (state.phase === phase) scroll();
+                });
+            });
         }
 
         function showQuestionTop() {
@@ -1253,7 +1271,7 @@
             // Focus the action button so screen-readers announce reveal then button.
             setTimeout(function () {
                 submitBtn.focus({ preventScroll: true });
-                showReveal();
+                whenSettled('revealed', showReveal);
             }, 0);
 
             // Update progress bar to include the just-answered question.

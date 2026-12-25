@@ -226,3 +226,201 @@ test('With the pane on the right at 1880 and 1920 px, tree, page and pane stand 
         expect(wide[1], 'the margin column at ' + width).toBeGreaterThanOrEqual(narrow[1] - 0.5);
     }
 });
+
+// ── The reading position after a change of layout that is not a scroll ──
+// Folding or unfolding the tree changes the page's width, and with it the
+// length of the lesson, while the window stays at the same scroll offset.
+const LONG_LESSON = '/education/economizers.html';
+
+// Scroll part-way down with the browser's scroll anchoring off, so that no
+// layout change below can send a scroll event of its own, and start
+// counting the scroll events there are.
+async function partWayDown(page, share) {
+    await page.evaluate(async (part) => {
+        document.documentElement.style.overflowAnchor = 'none';
+        document.body.style.overflowAnchor = 'none';
+        const frame = () => new Promise((done) => requestAnimationFrame(done));
+        window.scrollTo({ top: (document.documentElement.scrollHeight - innerHeight) * part, behavior: 'instant' });
+        await frame();
+        await frame();
+        window.__scrolls = 0;
+        window.addEventListener('scroll', () => { window.__scrolls += 1; });
+    }, share);
+}
+
+// What the pane and the status strip show, and what the page's own boxes
+// say they should: the figure, the part, and the length of the page.
+function readingPlace(page) {
+    return page.evaluate(() => {
+        const bodies = [...document.querySelectorAll('main .tool-body')];
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:fixed;height:var(--nav-h)';
+        document.body.appendChild(probe);
+        const offset = probe.getBoundingClientRect().height;
+        probe.remove();
+        const view = innerHeight - offset - 24;
+        const top = bodies[0].getBoundingClientRect().top;
+        const bottom = bodies.at(-1).getBoundingClientRect().bottom;
+        const percent = Math.round(100 * (offset + view * 0.75 - top) / (bottom - top)) + ' %';
+        const parts = [...document.querySelectorAll('main .tool-body > h2.subhead')];
+        const here = parts.filter((h) => h.getBoundingClientRect().top < offset + view * 0.3).length;
+        const row = document.querySelector('#wk-outline a[aria-current="location"]');
+        const text = (id) => document.getElementById(id).textContent;
+        return {
+            shown: { live: text('wk-st-live'), percent: text('wk-read-pct'), row: row && row.getAttribute('href') },
+            due: {
+                live: (here ? `Part ${here} of ${parts.length}: ${parts[here - 1].textContent}` : 'Opening') + ` · ${percent} read`,
+                percent,
+                row: here ? '#' + parts[here - 1].id : null
+            },
+            height: document.documentElement.scrollHeight,
+            scrolls: window.__scrolls
+        };
+    });
+}
+
+// The page has a new length, and what is shown is what is due.
+async function expectTruePlace(page, before, what) {
+    // Any transition the change started has run out.
+    await page.evaluate(() => Promise.all(document.getAnimations()
+        .filter((a) => a instanceof CSSTransition).map((a) => a.finished.catch(() => null))));
+    await expect.poll(async () => (await readingPlace(page)).height, { message: 'the page changes length, ' + what }).not.toBe(before.height);
+    await expect.poll(async () => {
+        const now = await readingPlace(page);
+        return JSON.stringify(now.shown) === JSON.stringify(now.due) ? 'true' : `shown ${JSON.stringify(now.shown)}, due ${JSON.stringify(now.due)}`;
+    }, { message: 'the reading position ' + what }).toBe('true');
+    const after = await readingPlace(page);
+    expect(after.due.live, 'the reading position moved, ' + what).not.toBe(before.due.live);
+    expect(after.scrolls, 'scroll events, ' + what).toBe(0);
+    return after;
+}
+
+for (const width of [701, 1024]) {
+    test(`Folding and unfolding the tree by keyboard at ${width} leaves the reading position true`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 768 });
+        await page.goto(LONG_LESSON);
+        await page.evaluate(() => document.fonts.ready);
+        const html = page.locator('html');
+        // The tree starts folded at these widths.
+        await expect(html).toHaveAttribute('data-tree', 'shut');
+        const fold = page.locator('#wk-pane-fold');
+        await fold.press('Enter');
+        await expect(html).not.toHaveAttribute('data-tree', 'shut');
+        await expect(page.locator('#wk-outline')).toBeVisible();
+        await partWayDown(page, 0.6);
+        const open = await readingPlace(page);
+        expect(open.shown, 'before the fold').toEqual(open.due);
+
+        // Folded, the lesson's pane is not drawn: the live cell says it.
+        await fold.press('Enter');
+        await expect(html).toHaveAttribute('data-tree', 'shut');
+        await expect(page.locator('#wk-st-live')).toBeVisible();
+        const shut = await expectTruePlace(page, open, 'after the fold');
+
+        // Unfolded with the [ key, the pane and its outline are back.
+        await page.keyboard.press('[');
+        await expect(html).not.toHaveAttribute('data-tree', 'shut');
+        await expect(page.locator('#wk-read-pct')).toBeVisible();
+        await expect(page.locator('#wk-outline a[aria-current="location"]')).toBeVisible();
+        await expectTruePlace(page, shut, 'after the unfold');
+    });
+}
+
+test('Folding the tree by mouse at 1920, with motion on, leaves the reading position true in the pane on the right', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 1920, height: 768 });
+    await page.goto(LONG_LESSON);
+    await page.evaluate(() => document.fonts.ready);
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-dockside', 'right');
+    await expect(html).not.toHaveAttribute('data-tree', 'shut');
+    await partWayDown(page, 0.6);
+    const open = await readingPlace(page);
+    expect(open.shown, 'before the fold').toEqual(open.due);
+    await page.locator('#wk-pane-fold').click();
+    await expect(html).toHaveAttribute('data-tree', 'shut');
+    await expect(page.locator('#wk-read-pct')).toBeVisible();
+    await expectTruePlace(page, open, 'after the fold');
+});
+
+test('A window made narrower without a reload, the tree folding with it, leaves the reading position true', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await page.goto(LONG_LESSON);
+    await page.evaluate(() => document.fonts.ready);
+    await partWayDown(page, 0.6);
+    const wide = await readingPlace(page);
+    expect(wide.shown, 'before the resize').toEqual(wide.due);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect(page.locator('html')).toHaveAttribute('data-tree', 'shut');
+    await expectTruePlace(page, wide, 'after the resize');
+});
+
+test('Scrolling inside one step of the reading percentage does not rewrite it', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    await page.goto(LONG_LESSON);
+    await page.evaluate(() => document.fonts.ready);
+    await partWayDown(page, 0.3);
+    const seen = await page.evaluate(async () => {
+        const frame = () => new Promise((done) => requestAnimationFrame(done));
+        const pct = document.getElementById('wk-read-pct');
+        const start = pct.textContent;
+        const written = [];
+        const note = (records) => records.forEach((r) => r.addedNodes.forEach((n) => written.push(n.data)));
+        const observer = new MutationObserver(note);
+        observer.observe(pct, { childList: true });
+        for (let i = 0; i < 60; i += 1) {
+            window.scrollBy({ top: 4, behavior: 'instant' });
+            await frame();
+        }
+        await frame();
+        note(observer.takeRecords());
+        return { start, written, scrolls: window.__scrolls };
+    });
+    // Each write is of a new figure, and there were many more scroll events
+    // than figures, so most of them fell inside a step.
+    expect(seen.written.length, 'the figure changed on the way').toBeGreaterThan(0);
+    const steps = new Set([seen.start, ...seen.written]).size - 1;
+    expect(seen.scrolls, 'scroll events against steps').toBeGreaterThan(steps * 2);
+    expect(seen.written.length, 'writes of the figure against changes of it').toBe(steps);
+});
+
+test('A part heading is named by its title alone, and its strip still draws the number and the count', async ({ page }) => {
+    // The browser's own computed name, read over the DevTools protocol.
+    const cdp = await page.context().newCDPSession(page);
+    const names = async () => {
+        const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+        return nodes.filter((n) => !n.ignored && n.role && n.role.value === 'heading'
+            && (n.properties || []).some((p) => p.name === 'level' && p.value.value === 2)).map((n) => n.name.value);
+    };
+    await page.setViewportSize(DESKTOP);
+    await page.goto(LESSON);
+    await page.evaluate(() => document.fonts.ready);
+    const parts = page.locator('main .tool-body > h2.subhead');
+    const titles = await parts.allTextContents();
+    expect(titles.length).toBeGreaterThan(1);
+
+    // The strip as drawn, then with the generated content written plainly,
+    // without an alternative text: the same boxes.
+    const drawn = () => parts.evaluateAll((els) => els.map((el) => {
+        const r = el.getBoundingClientRect();
+        const before = getComputedStyle(el, '::before');
+        const after = getComputedStyle(el, '::after');
+        return {
+            box: [r.left, r.top, r.width, r.height], number: before.width, count: after.width,
+            counters: [before.content.includes('counter(wkpart)'), after.content.includes('counter(wkpart)'), after.content.includes('counter(wktotal)')]
+        };
+    }));
+    const strips = await drawn();
+    for (const strip of strips) {
+        expect(strip.counters, 'the number, and the count').toEqual([true, true, true]);
+        expect(parseFloat(strip.count), 'the count line has a width').toBeGreaterThan(0);
+    }
+    const plain = await page.addStyleTag({ content: `
+        .wk-lesson main .tool-body > h2.subhead::before { content: counter(wkpart); }
+        .wk-lesson main .tool-body > h2.subhead::after { content: "part " counter(wkpart) " of " counter(wktotal); }` });
+    expect(await drawn(), 'the strips with plain generated content').toEqual(strips);
+    await plain.evaluate((el) => el.remove());
+
+    const found = await names();
+    expect(titles.filter((title) => !found.includes(title)), `titles that are not a heading's whole name, among ${JSON.stringify(found)}`).toEqual([]);
+});

@@ -95,7 +95,7 @@
 // html/_includes partial, carries a `data-flow` element without it.
 // A lesson whose geometry really is rewritten live declares
 // `flowGeometryLive: true` in its frontmatter; a partial that needs
-// the same gets an EXEMPT_INCLUDES entry. Simulators are deliberately
+// the same gets an EXEMPT_TEMPLATES entry. Simulators are deliberately
 // out of the guard's scope — see its header for why.
 //
 // Per-path density: `data-flow-density="<float>"` is an optional
@@ -168,7 +168,11 @@
 //                                    where the slider mutates pipe stroke
 //                                    AND wants the dots on those pipes to
 //                                    track. Call after each state change;
-//                                    idempotent. No-op under reduced-motion.
+//                                    idempotent. The pool remembers the
+//                                    colour, so a rebuild (init() again, or
+//                                    refreshPath) keeps it. No-op under
+//                                    reduced-motion, or before init() has
+//                                    built the element's pool.
 //   FlowEngine.pulse(el)           — fire a single pulse on a pulse-
 //                                    annotated element right now,
 //                                    regardless of its auto-fire interval
@@ -363,7 +367,8 @@
         }
 
         // Keep the gutter listener scoped to .schematic-bg. A full init()
-        // would reset particle offsets and page colors on resize (#96).
+        // would put every particle back at its starting offset on resize
+        // (#96); colours set through setPathColor would survive it.
         if (!gutterMql && window.matchMedia) {
             gutterMql = window.matchMedia(GUTTER_MQ);
             const onGutterChange = function () {
@@ -482,6 +487,7 @@
         if (!frameStarted) return;
         const pool = poolsByEl.get(el);
         if (!pool) return;
+        pool.color = color;     // for the next rebuild (buildPoolForEl)
         for (let i = 0; i < pool.particles.length; i++) {
             pool.particles[i].circle.setAttribute('fill', color);
         }
@@ -489,7 +495,8 @@
 
     // Build (or rebuild in place) the particle pool for one annotated
     // element. Reads all current attribute values; tears down any
-    // existing circles for that element before recreating them.
+    // existing circles for that element before recreating them. A colour
+    // the page set through setPathColor outlives the rebuild.
     function buildPoolForEl(el) {
         // <path>, <line>, <polyline> etc. all expose getPointAtLength —
         // any SVGGeometryElement works. Anything else is silently
@@ -536,7 +543,7 @@
                 pool.particles[i].circle.remove();
             }
         } else {
-            pool = { el: el, length: length, reverse: reverse, particles: [], gutter: false, table: null };
+            pool = { el: el, length: length, reverse: reverse, particles: [], gutter: false, table: null, color: null };
             poolsByEl.set(el, pool);
             pools.push(pool);
         }
@@ -553,7 +560,7 @@
         for (let i = 0; i < count; i++) {
             const circle = document.createElementNS(SVG_NS, 'circle');
             circle.setAttribute('r', RADIUS);
-            circle.setAttribute('fill', fill);
+            circle.setAttribute('fill', pool.color || fill);
             layer.appendChild(circle);
             // lx / ly are the last coordinates written, so an unchanged
             // axis can skip its write. Undefined until the first place.

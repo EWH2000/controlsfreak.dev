@@ -1069,8 +1069,14 @@ keywords: lead lag rotation runtime stage up down chiller boiler pump
             });
             // The canvas's box also changes with no window resize (the tree
             // beside the page folded to its rail): a ResizeObserver repaints
-            // then, which matters while the run is paused.
-            new ResizeObserver(() => drawChart()).observe($('stg-canvas'));
+            // then, which matters while the run is paused. It skips a box
+            // already painted, as after a window resize.
+            const chart = $('stg-canvas');
+            new ResizeObserver(() => {
+                const dpr = (window.devicePixelRatio || 1) * (chart.currentCSSZoom || 1);
+                if (chart.width === Math.round(chart.clientWidth * dpr) && chart.height === Math.round(chart.clientHeight * dpr)) return;
+                drawChart();
+            }).observe(chart);
         }
 
         // ── Init ──
@@ -1082,6 +1088,9 @@ keywords: lead lag rotation runtime stage up down chiller boiler pump
         } else {
             play();                   // auto-run the day
         }
+        // The first paint can come before the web font has loaded, and a
+        // paused run paints nothing by itself.
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(drawChart);
     })();
 </script>
 {% endblock %}

@@ -54,6 +54,9 @@
 //                   that does not move changes nothing; ArrowUp / ArrowDown
 //                   move it STEP px, Home / End to the limits, and Enter
 //                   or a double-click puts the column's own layout back.
+//                   The column's own layout can leave the line outside the
+//                   limits; a key, or the start of a drag, that would then
+//                   take it the other way from the one asked for does nothing.
 //                   Neither pane goes under its floor: FLOOR px, but under
 //                   the tree the lesson pane's head, reading bar and links
 //                   do not shrink, so its floor is those plus FLOOR px for
@@ -197,6 +200,9 @@
             return { free, now: up / free, lo, hi };
         };
         const clampTo = (f, m) => Math.min(m.hi, Math.max(m.lo, f));
+        // Would putting the split at f, clamped, move the line from `at` the
+        // other way from the one asked for (down, or else up)?
+        const against = (down, f, at, m) => (down ? clampTo(f, m) < at : clampTo(f, m) > at);
         const percent = (f) => String(Math.round(f * 100));
         // Put a split on screen (null: the column's own layout) and say so.
         const show = (f, m) => {
@@ -241,8 +247,9 @@
         sash.addEventListener('pointerdown', (e) => {
             if (e.button !== 0 || !e.isPrimary) return;
             const m = measure();
+            const at = shown === null ? m.now : shown;
             sash.setPointerCapture(e.pointerId);
-            drag = { id: e.pointerId, y: e.clientY, from: clampTo(shown === null ? m.now : shown, m), m, moved: false };
+            drag = { id: e.pointerId, y: e.clientY, at, from: clampTo(at, m), m, moved: false };
             sash.classList.add('is-dragging');
             document.addEventListener('selectstart', refuse);
             document.addEventListener('dragstart', refuse);
@@ -251,8 +258,12 @@
             if (!drag || e.pointerId !== drag.id) return;
             const travel = (e.clientY - drag.y) / zoomOf();
             if (!travel && !drag.moved) return;
+            const f = drag.from + travel / drag.m.free;
+            // From outside the limits the nearest limit can lie against the
+            // pointer's direction: the drag has not begun until it does not.
+            if (!drag.moved && against(travel > 0, f, drag.at, drag.m)) return;
             drag.moved = true;
-            choose(drag.from + travel / drag.m.free, drag.m, false);
+            choose(f, drag.m, false);
         });
         const stop = (e) => {
             if (!drag || e.pointerId !== drag.id) return;
@@ -274,7 +285,8 @@
                 return;
             }
             const m = measure();
-            const from = clampTo(shown === null ? m.now : shown, m);
+            const at = shown === null ? m.now : shown;
+            const from = clampTo(at, m);
             let f;
             if (e.key === 'ArrowUp') f = from - STEP / m.free;
             else if (e.key === 'ArrowDown') f = from + STEP / m.free;
@@ -282,6 +294,7 @@
             else if (e.key === 'End') f = m.hi;
             else return;
             e.preventDefault();
+            if (against(e.key === 'ArrowDown' || e.key === 'End', f, at, m)) return;
             choose(f, m, true);
         });
         sash.hidden = false;
@@ -331,6 +344,7 @@
         document.body.appendChild(probe);
 
         let lastHere = -2;
+        let lastPercent = -1;
         let queued = false;
         const paint = () => {
             queued = false;
@@ -345,8 +359,13 @@
             if (window.scrollY < 4) done = 0;
             else if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 4) done = 1;
             const percent = Math.round(done * 100);
-            if (fill) fill.style.width = percent + '%';
-            if (pct) pct.textContent = percent + ' %';
+            // Written only when the figure changes: a write, even of the same
+            // figure, makes the boxes read below cost another layout.
+            if (percent !== lastPercent) {
+                lastPercent = percent;
+                if (fill) fill.style.width = percent + '%';
+                if (pct) pct.textContent = percent + ' %';
+            }
 
             let here = -1;
             heads.forEach((head, i) => { if (head && head.getBoundingClientRect().top < top + view * 0.3) here = i; });
@@ -368,6 +387,9 @@
         const queue = () => { if (!queued) { queued = true; window.requestAnimationFrame(paint); } };
         window.addEventListener('scroll', queue, { passive: true });
         window.addEventListener('resize', queue);
+        // The lesson can change length with no scroll and no resize of the
+        // window: folding the tree does it.
+        if (window.ResizeObserver) new ResizeObserver(queue).observe(first.closest('main'));
         paint();
     }
 

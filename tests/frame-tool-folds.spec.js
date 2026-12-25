@@ -22,7 +22,9 @@
 //      Signal Scaling's live-zero cells keep their text inside yes/no flags;
 //   5. the psychrometric chart, folded, changed and opened again, or with
 //      the tree folded to its rail, shows what the page itself draws for
-//      that state (its picture, and its bitmap matched to its box);
+//      that state (its picture, and its bitmap matched to its box). While
+//      it is folded an edit or a units switch already redraws it, at the
+//      size it had, so that paper gets the current state;
 //   6. two simulators' canvases follow the tree folded to its rail, with
 //      motion reduced (the staging sequencer then stays paused);
 //   7. folding a results group leaves the status strip's live cell
@@ -31,7 +33,10 @@
 //      rail and, at 1920 px, the lesson pane folded on the right. The open
 //      pane leaves room for the full column at 2000 px. The PID
 //      tuner's trend and its day chart, paused under reduced motion, follow
-//      the tree folded to its rail.
+//      the tree folded to its rail;
+//   9. the live cell reads the psychrometric chart's empty sheet the same
+//      with its Air handler group open or folded: the editors of the stages
+//      not in front do not count, and each stage button shows its own.
 // page.emulateMedia({ media: 'print' }) applies the print style sheets
 // and fires no beforeprint event, so 3. holds the style sheets alone.
 'use strict';
@@ -320,6 +325,45 @@ test('5. the psychrometric chart shows the state after a fold, a change and an u
     expect(shut.now.url === shut.redrawn, 'with the tree folded, the chart is drawn for its box').toBe(true);
 });
 
+// No emulateMedia here: print media give the canvas a box, which redraws it.
+for (const { width, how } of [
+    { width: 390, how: 'mouse' }, { width: 768, how: 'keyboard' },
+    { width: 1280, how: 'mouse' }, { width: 1920, how: 'keyboard' },
+]) {
+    test(`5. folded, the psychrometric chart is redrawn for an edit and a units switch (${width}, ${how})`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/tools/psychrometric-chart.html');
+        await page.evaluate(() => document.fonts.ready);
+        const canvas = page.locator('#psy-canvas');
+        const key = page.locator('main section:has(#psy-canvas) > .ps-section-label > button.wk-grp');
+        const press = async () => {
+            if (how === 'mouse') { await key.click(); return; }
+            await key.focus();
+            await page.keyboard.press('Enter');
+        };
+        const { redrawn: first } = await chartNowAndRedrawn(page);
+        const picture = () => canvas.evaluate((c) => c.toDataURL());
+
+        await press();
+        await expect(canvas).toBeHidden();
+        await page.fill('#oa-tdb', '80');
+        const edited = await picture();
+        expect(edited === first, 'folded, an edit leaves the old picture').toBe(false);
+        // the phone's units switch is in its sheet; its click is all this needs
+        await page.locator('.units-btn[data-units="metric"]').first().evaluate((b) => b.click());
+        const metric = await picture();
+        expect(metric === edited, 'folded, a units switch leaves the old picture').toBe(false);
+        await expect(canvas).toBeHidden();
+
+        // what was drawn while folded is what the page draws for that state open
+        await press();
+        await expect(canvas).toBeVisible();
+        const open = await chartNowAndRedrawn(page);
+        expect(metric === open.redrawn, 'the picture drawn while folded is the one for the open chart').toBe(true);
+        expect(Math.abs(open.now.width - open.now.box), 'the bitmap matches its box').toBeLessThanOrEqual(1);
+    });
+}
+
 test('6. two simulators\' canvases follow the tree folded to its rail', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -428,3 +472,39 @@ test('8. PID lesson and paused tuner charts follow pane folds', async ({ page })
     await expect(sim).toHaveAttribute('data-run', 'paused');
     await checkFold(tree, ['#pid-day-canvas']);
 });
+
+for (const { width, how } of [{ width: 1366, how: 'mouse' }, { width: 768, how: 'keyboard' }, { width: 390, how: 'mouse' }]) {
+    test(`9. an emptied psychrometric sheet leaves the live cell blank, open or folded (${width}, ${how})`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/tools/psychrometric-chart.html');
+        const live = page.locator('#wk-st-live');
+        await expect(live).toContainText('Dry-bulb');
+        for (const id of ['#psy-alt', '#psy-cfm', '#oa-tdb', '#oa-second']) await page.fill(id, '');
+        await expect(live).toHaveText('');
+
+        const key = page.locator('main button.wk-grp', { hasText: 'Air handler' });
+        const press = async () => {
+            if (how === 'mouse') { await key.click(); return; }
+            await key.focus();
+            await page.keyboard.press('Enter');
+        };
+        await press();
+        await expect(key).toHaveAttribute('aria-expanded', 'false');
+        await expect(page.locator('#oa-tdb')).toBeHidden();
+        await twoFrames(page);
+        expect(await live.textContent(), 'folded, the cell stays blank').toBe('');
+        // a value typed before the fold still counts
+        await press();
+        await page.fill('#psy-alt', '0');
+        await press();
+        await expect(live).toHaveText('—');
+        await press();
+
+        const shownEditors = () => page.locator('.psy-editor').evaluateAll((nodes) =>
+            nodes.filter((n) => n.getClientRects().length > 0).map((n) => n.dataset.step));
+        for (const step of ['ra', 'ma', 'cc', 'hc', 'hum', 'sa', 'oa']) {
+            await page.locator(`.psy-pill[data-step="${step}"]`).click();
+            expect(await shownEditors(), step + ' shows its own editor').toEqual([step]);
+        }
+    });
+}

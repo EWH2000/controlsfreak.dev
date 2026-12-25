@@ -1857,9 +1857,9 @@ parent has merged.
 
 ## Roadmap
 
-Near-term work — new tools, psych chart *floating state-point chip*,
-more Education pages — lives in `site-ideas-and-friction.md`
-(feature ideas) and `codebase-issues.md` (code-quality holds).
+Near-term work — new tools, more Education pages — lives in
+`site-ideas-and-friction.md` (feature ideas) and `codebase-issues.md`
+(code-quality holds).
 
 **Session start:** `git pull --ff-only`, then read `docs/board.md` — the
 week's five, what shipped, what is waiting on the owner. `npm run board`

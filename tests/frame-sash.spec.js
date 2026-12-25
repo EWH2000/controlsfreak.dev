@@ -30,7 +30,9 @@
 //      (zoom 1.25) and under the tree at 1728 x 972 (zoom about 1.13); in
 //      a short window on the right, where the default layout leaves the
 //      Related pane under its floor, aria-valuenow is within -min..-max
-//      before any press and a drag has no dead zone
+//      before any press and a drag has no dead zone; from a start like
+//      that, on either divider, ArrowDown, End and a drag down leave the
+//      line where it is, and ArrowUp and a drag up move it up
 //   6. aria-valuenow (and -min, -max) follow the split
 //   7. no divider is drawn on a phone, on a tool page, with the pane folded,
 //      with the tree folded to its rail (under the tree), in print or on a
@@ -310,6 +312,59 @@ test('5c. Docked on the right in a short window, aria-valuenow starts within ran
     await page.mouse.up();
     near(two - one, -15, 2, 'the line between two points of one drag');
 });
+
+// Where the lower pane starts under its floor, the line starts below the
+// lowest place a split may put it: every clamped split is above it.
+const LOW_STARTS = [
+    { name: 'on the right at 1920 x 600', place: DOCK, view: SHORT_WIDE },
+    { name: 'on the right at 1920 x 600, made short without a reload', place: DOCK, view: WIDE, then: SHORT_WIDE },
+    { name: 'under the tree at 1366 x 420', place: SIDE, view: { width: 1366, height: 420 } },
+];
+for (const { name, place, view, then } of LOW_STARTS) {
+    test(`5d. With the lower pane under its floor, no key and no drag moves the line against its own direction: ${name}`, async ({ page }) => {
+        await open(page, LESSON, view);
+        const sash = page.locator(place.sash);
+        await expect(sash).toBeVisible();
+        if (then) {
+            await page.setViewportSize(then);
+            await expect.poll(async () => {
+                const box = await panes(page, place);
+                return Math.abs((await aria(page, place)).now - 100 * box.upper / (box.upper + box.lower));
+            }, { message: 'aria-valuenow against the panes after the resize' }).toBeLessThanOrEqual(1);
+        }
+        const start = await panes(page, place);
+        const floor = place === DOCK ? FLOOR * start.zoom : await paneFloor(page);
+        expect(floor - start.lower, 'how far the lower pane starts under its floor, in window px').toBeGreaterThan(20);
+        const first = await aria(page, place);
+
+        const unmoved = async (what) => {
+            near((await panes(page, place)).line, start.line, 0, 'the line after ' + what);
+            expect((await aria(page, place)).now, 'aria-valuenow after ' + what).toBe(first.now);
+            expect(await stored(page, place), 'nothing stored after ' + what).toBeNull();
+        };
+        await sash.focus();
+        for (const key of ['ArrowDown', 'End']) {
+            await page.keyboard.press(key);
+            await unmoved(key);
+        }
+        // Down by 5 px: nothing. On up past the start, in the same press:
+        // the line goes up.
+        const at = await middle(page, place);
+        await page.mouse.move(at.x, at.y);
+        await page.mouse.down();
+        await page.mouse.move(at.x, at.y + 5, { steps: 5 });
+        await unmoved('a drag down');
+        await page.mouse.move(at.x, at.y - 5, { steps: 5 });
+        expect((await panes(page, place)).line, 'the line after a drag up').toBeLessThan(start.line);
+        await page.mouse.up();
+        await sash.press('Enter');
+        await unmoved('Enter');
+
+        await page.keyboard.press('ArrowUp');
+        expect((await panes(page, place)).line, 'the line after ArrowUp').toBeLessThan(start.line);
+        expect(await stored(page, place), 'ArrowUp is kept').not.toBeNull();
+    });
+}
 
 test('6. aria-valuenow, -min and -max follow the split, in whole per cent', async ({ page }) => {
     await open(page, LESSON, LAPTOP);

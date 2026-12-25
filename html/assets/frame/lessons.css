@@ -132,13 +132,19 @@ html[data-tree="shut"] .wk-dock { display: none; }
 }
 /* a part strip that opens its sheet sits flush at the sheet's top, where a pane's head would be */
 .wk-lesson .tool-body > h2.subhead:first-child { margin-top: -22px; border-top: 0; }
+/* The number, and the count after the title, are drawn and not part of the heading's name: each has an empty
+   alternative text. The plain line before it is for a browser that does not know that syntax, which would
+   otherwise draw nothing */
 .wk-lesson .tool-body > h2.subhead::before {
-    content: counter(wkpart); flex: none; width: 22px; height: 20px; display: inline-flex; align-items: center; justify-content: center;
+    content: counter(wkpart); content: counter(wkpart) / ""; flex: none; width: 22px; height: 20px; display: inline-flex; align-items: center; justify-content: center;
     font: 700 0.74rem/1 var(--mono); color: var(--block-head-text); background: var(--block-head); border: 1px solid var(--border); border-radius: var(--r);
 }
 /* "part N of M": M is the lesson's part count, which the build writes on the page's main twice, as the counter
    wktotal and as data-parts. A lesson with one part keeps its numbered strip and drops the line */
-.wk-lesson .tool-body > h2.subhead::after { content: "part " counter(wkpart) " of " counter(wktotal); flex: none; margin-left: auto; font: 500 0.66rem/1 var(--mono); color: var(--text-dim); }
+.wk-lesson .tool-body > h2.subhead::after {
+    content: "part " counter(wkpart) " of " counter(wktotal); content: "part " counter(wkpart) " of " counter(wktotal) / "";
+    flex: none; margin-left: auto; font: 500 0.66rem/1 var(--mono); color: var(--text-dim);
+}
 .wk-lesson main[data-parts="1"] .tool-body > h2.subhead::after { content: none; }
 
 /* ── CALLOUTS ──

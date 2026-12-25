@@ -350,14 +350,16 @@ html[data-tree="shut"] .wk-rail {
 }
 .wk .skip-link:focus { z-index: 400; outline: 2px solid var(--focus); }
 /* When a control on the page takes focus (by Tab, or by a script's focus() or scrollIntoView()), the browser
-   judges what is in view by the window's edges alone: a control under the top strips or the status strip counts
-   as in view and is not moved, and one brought in from outside can stop flush with an edge, under a strip. The
-   margin below makes the strips count as outside, so a focused control comes to rest clear of them, its focus
-   ring included (--foot-h is 0 on a phone, where no strip is drawn at the window's foot). It is a margin on the
-   page's controls and not a scroll-padding on <html>: the top strips are sticky, and with that padding a key IN
-   them taking focus on a scrolled page scrolls the page by hundreds of px. Zero specificity, so any margin a page
-   sets on purpose (a deep link's target, the quiz's keys) wins; a card in fullscreen covers the strips and is
-   left out. */
+   judges what is in view by the window's edges, and by those of any box it scrolls in, and knows nothing of the
+   strips: a control under the top strips or the status strip counts as in view and is not moved, and one brought
+   in from outside can stop flush with an edge, under a strip. The margin below makes the strips count as
+   outside, so a focused control comes to rest clear of them, its focus ring included (--foot-h is 0 on a phone,
+   where no strip is drawn at the window's foot). It is a margin on the page's controls and not a scroll-padding
+   on <html>: the top strips are sticky, and with that padding a key IN them taking focus on a scrolled page
+   scrolls the page by hundreds of px. A box that scrolls inside the page (a block palette) honours the margin
+   too, so it starts to scroll before the focus reaches its edge. That is kept: without the margin, a control in
+   a box that is partly under a strip can stop under the strip. Zero specificity, so any margin a page sets on
+   purpose (a deep link's target, the quiz's keys) wins; a card in fullscreen covers the strips and is left out. */
 :where(body.wk > main, body.wk > .hero, body.wk > .lesson-seq, body.wk > footer) :where(a[href], button, input, select, textarea, summary, [tabindex]):not(:where(.is-fullscreen *)) {
     scroll-margin: calc(var(--nav-h) + 8px) 0 calc(var(--foot-h) + 8px);
 }

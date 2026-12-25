@@ -212,6 +212,31 @@ test('focus opens a gloss and Escape dismisses it in place', async ({ page }) =>
     expect(stillFocused, 'Escape leaves focus on the trigger').toBe(true);
 });
 
+// The panel is placed against the window, so a tree fold, which moves the
+// page's words sideways, would leave it standing beside nothing. Not every
+// lesson shows this: where the refolded text also makes the browser scroll,
+// the scroll closes the panel by itself.
+for (const width of [1024, 1366]) {
+    test(`folding the tree by its key closes an open gloss at ${width}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 768 });
+        await page.goto('/education/economizers.html');
+        const trigger = page.locator('button[data-gloss]').first();
+        const panel = page.locator('#gloss-tip-' + await trigger.getAttribute('data-gloss'));
+        const isShut = () => page.evaluate(() => document.documentElement.getAttribute('data-tree') === 'shut');
+        for (const way of ['first press', 'press back']) {
+            await park(trigger);
+            await trigger.focus();
+            if (await panel.isHidden()) await page.keyboard.press('Enter');
+            await expect(panel, way).toBeVisible();
+            const before = await isShut();
+            await page.keyboard.press('[');
+            expect(await isShut(), way + ' moved the tree').toBe(!before);
+            await expect(panel, way).toBeHidden();
+            await expect(trigger, way).toBeFocused();
+        }
+    });
+}
+
 // The toggle is asserted on a TOUCH context, deliberately. Tap is the
 // whole touch story for this component, and a touch device emits no
 // mouseover at all — so there is no hover-intent timer in play and the

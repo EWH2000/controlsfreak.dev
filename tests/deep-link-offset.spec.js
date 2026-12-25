@@ -116,3 +116,26 @@ for (const path of [LESSON, '/tools/signal-scaling.html', '/']) {
         }
     });
 }
+
+test('Shift+Tab up a block palette that is partly under the strips keeps each button clear of them', async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/simulators/function-block-editor.html');
+    await page.evaluate(() => document.fonts.ready);
+    await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; }' });
+    const buttons = page.locator('#fbe-palette button');
+    await buttons.nth(9).evaluate((el) => el.focus({ preventScroll: true }));
+    const rail = await page.locator('#fbe-palette').evaluate((el) => {
+        el.scrollTop = 0;
+        window.scrollBy(0, el.getBoundingClientRect().top + 200);
+        return { top: Math.round(el.getBoundingClientRect().top), scrolls: el.scrollHeight > el.clientHeight };
+    });
+    expect(rail).toEqual({ top: -200, scrolls: true });
+    for (let i = 8; i >= 0; i--) {
+        await page.keyboard.press('Shift+Tab');
+        await expect(buttons.nth(i)).toBeFocused();
+        const gap = await buttons.nth(i).evaluate((el) =>
+            el.getBoundingClientRect().top - document.querySelector('.wk-view').getBoundingClientRect().bottom);
+        expect(gap, 'button ' + (i + 1)).toBeGreaterThanOrEqual(0);
+    }
+});

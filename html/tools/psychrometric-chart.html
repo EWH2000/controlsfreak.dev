@@ -89,9 +89,6 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
         .psy-pill.off { opacity: 0.45; }
         .psy-pill.off.active { opacity: 0.78; }
 
-        .psy-editor { display: none; }
-        .psy-editor.shown { display: block; }
-
         /* The on/off checkbox that sits inline with the .ps-row label for CC/HC/HUM.
            The label text is generated content driven by :has(:checked) so it
            reads "On" when checked and "Off" when not — no static text in the
@@ -322,7 +319,7 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
                 </div>
 
                 <!-- OA editor -->
-                <div class="psy-editor shown" data-step="oa">
+                <div class="psy-editor" data-step="oa">
                     <div class="ps-row">
                         <label class="ps-label" data-us="Dry-bulb (°F)" data-metric="Dry-bulb (°C)" for="oa-tdb">Dry-bulb (°F)</label>
                         <input class="ps-input" type="number" id="oa-tdb" step="0.5" min="-50" max="200" value="92">
@@ -345,7 +342,7 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
                 </div>
 
                 <!-- RA editor -->
-                <div class="psy-editor" data-step="ra">
+                <div class="psy-editor" data-step="ra" hidden>
                     <div class="ps-row">
                         <label class="ps-label" data-us="Dry-bulb (°F)" data-metric="Dry-bulb (°C)" for="ra-tdb">Dry-bulb (°F)</label>
                         <input class="ps-input" type="number" id="ra-tdb" step="0.5" min="-50" max="200" value="75">
@@ -368,7 +365,7 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
                 </div>
 
                 <!-- MA editor -->
-                <div class="psy-editor" data-step="ma">
+                <div class="psy-editor" data-step="ma" hidden>
                     <div class="ps-row">
                         <label class="ps-label" for="ma-pct">Outdoor air (% by mass)</label>
                         <input class="ps-input" type="number" id="ma-pct" step="1" min="0" max="100" value="20">
@@ -380,7 +377,7 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
                 </div>
 
                 <!-- CC editor -->
-                <div class="psy-editor" data-step="cc">
+                <div class="psy-editor" data-step="cc" hidden>
                     <div class="ps-row" role="group" aria-labelledby="cc-toggle-label">
                         <span class="ps-label" id="cc-toggle-label">Cooling coil</span>
                         <label class="psy-toggle"><input type="checkbox" id="cc-on" checked></label>
@@ -407,7 +404,7 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
                 </div>
 
                 <!-- HC editor -->
-                <div class="psy-editor" data-step="hc">
+                <div class="psy-editor" data-step="hc" hidden>
                     <div class="ps-row" role="group" aria-labelledby="hc-toggle-label">
                         <span class="ps-label" id="hc-toggle-label">Heating coil</span>
                         <label class="psy-toggle"><input type="checkbox" id="hc-on"></label>
@@ -427,7 +424,7 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
                 </div>
 
                 <!-- HUM editor -->
-                <div class="psy-editor" data-step="hum">
+                <div class="psy-editor" data-step="hum" hidden>
                     <div class="ps-row" role="group" aria-labelledby="hum-toggle-label">
                         <span class="ps-label" id="hum-toggle-label">Humidifier</span>
                         <label class="psy-toggle"><input type="checkbox" id="hum-on"></label>
@@ -440,7 +437,7 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
                 </div>
 
                 <!-- SA editor (read-only) -->
-                <div class="psy-editor" data-step="sa">
+                <div class="psy-editor" data-step="sa" hidden>
                     <p class="ref-note" style="margin-top:0.6rem;">Supply air is the leaving state of the last enabled stage in the chain. Full property table at right.</p>
                 </div>
 
@@ -838,7 +835,10 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
                 p.classList.toggle('active', active);
                 p.setAttribute('aria-pressed', active ? 'true' : 'false');
             });
-            document.querySelectorAll('.psy-editor').forEach(ed => ed.classList.toggle('shown', ed.dataset.step === key));
+            // The hidden attribute, not a class of the page's own: with the
+            // group folded, frame-tool.js reads it to leave out the fields of
+            // the editors not in front.
+            document.querySelectorAll('.psy-editor').forEach(ed => { ed.hidden = ed.dataset.step !== key; });
             document.getElementById('psy-copy-state').textContent = `Copy ${STEP_SHORT[key]} properties`;
             psyRecompute();
         }
@@ -1078,13 +1078,25 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
         // chart tracks any palette change.
         // ──────────────────────────────────────────────────────────────────
         let psyGeom = null;  // { padL, padT, w, h, X, Y } from last draw
+        let psyBox  = null;  // the canvas's box at the last draw, from chartBox()
+
+        // The canvas's CSS size with the page zoom on it, or null while it
+        // has no box (its group is folded). The zoom is part of the box: with
+        // no box, currentCSSZoom reads 1 whatever the page's zoom is.
+        function chartBox(canvas) {
+            if (!canvas.clientWidth || !canvas.clientHeight) return null;
+            return { w: canvas.clientWidth, h: canvas.clientHeight, zoom: canvas.currentCSSZoom || 1 };
+        }
 
         function drawPsychChart(chain) {
             const canvas = document.getElementById('psy-canvas');
             if (!canvas) return;
-            const cssW = canvas.clientWidth, cssH = canvas.clientHeight;
-            if (!cssW || !cssH) return;
-            const dpr = (window.devicePixelRatio || 1) * (canvas.currentCSSZoom || 1);
+            // Folded, draw at the last box: a folded group prints open, and
+            // printing redraws nothing, so paper gets the bitmap as it is.
+            psyBox = chartBox(canvas) || psyBox;
+            if (!psyBox) return;
+            const cssW = psyBox.w, cssH = psyBox.h;
+            const dpr = (window.devicePixelRatio || 1) * psyBox.zoom;
             canvas.width  = Math.round(cssW * dpr);
             canvas.height = Math.round(cssH * dpr);
             const ctx = canvas.getContext('2d');
@@ -1396,6 +1408,13 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
             if (top < 4)                            top  = py + OFF;
             chipEl.style.left = left + 'px';
             chipEl.style.top  = top  + 'px';
+        }
+
+        // After a redraw for a new box: the chip in view goes back beside
+        // its node.
+        function pinChip() {
+            const s = chipKey && lastChain && lastChain.results[chipKey];
+            if (s && s.ok) positionChip(s);
         }
 
         function hideChip() {
@@ -1717,14 +1736,26 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
             resizeRaf = requestAnimationFrame(() => {
                 resizeRaf = 0;
                 drawPsychChart(lastChain);
+                pinChip();
             });
         });
         // The canvas's box also changes, or appears, with no window resize:
         // its group folded and opened again (the fold key in the group's
         // title strip), or the tree beside the page folded to its rail. A
-        // ResizeObserver redraws then; the window listener above stays, as
-        // a change of zoom alone can leave the box's CSS size as it was.
-        new ResizeObserver(() => drawPsychChart(lastChain)).observe(document.getElementById('psy-canvas'));
+        // ResizeObserver redraws then, in the same frame, unless the box is
+        // the one last drawn: the window listener above has usually just
+        // drawn it, and a group opened again was kept drawn while folded.
+        // That listener stays, as a change of zoom alone can leave the
+        // box's CSS size as it was.
+        const psyCanvas = document.getElementById('psy-canvas');
+        new ResizeObserver(() => {
+            const box = chartBox(psyCanvas);
+            if (!box) return;
+            if (!psyBox || box.w !== psyBox.w || box.h !== psyBox.h || box.zoom !== psyBox.zoom) drawPsychChart(lastChain);
+            pinChip();
+        }).observe(psyCanvas);
+        // The first draw can come before the web font has loaded.
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => drawPsychChart(lastChain));
         // The canvas reads theme tokens (var(--*)) at draw time, so a theme
         // flip needs an explicit redraw — theme.js broadcasts 'themechange'.
         document.addEventListener('themechange', () => drawPsychChart(lastChain));
@@ -1734,10 +1765,7 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
         // Redraw at the new canvas size and re-pin the floating chip.
         document.querySelector('.tool-card').addEventListener('fullscreenchange', () => {
             drawPsychChart(lastChain);
-            if (chipKey && lastChain) {
-                const s = lastChain.results[chipKey];
-                if (s && s.ok) positionChip(s);
-            }
+            pinChip();
         });
     })();
 </script>
