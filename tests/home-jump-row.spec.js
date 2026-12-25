@@ -11,6 +11,8 @@
 //   - a tap moves on to keys that were not in view, the last stop points
 //     the arrow back, and a tap there returns to the start;
 //   - a key that takes focus is wholly in view;
+//   - a key under the left cover takes no tap or click, and every key
+//     does again while the row moves and above the phone band;
 //   - above the phone band no arrow key is drawn.
 //
 // "At rest" is read off the page, never slept for: the row's position
@@ -154,6 +156,75 @@ test('Tab and Shift+Tab keep every focused Jump-to key whole', async ({ page }) 
     };
     for (let i = 0; i < names.length; i++) await step('Tab', i);
     for (let i = names.length - 2; i >= 0; i--) await step('Shift+Tab', i);
+});
+
+test.describe('Jump-to row on a touch screen', () => {
+    test.use({ viewport: { width: 360, height: 844 }, hasTouch: true, isMobile: true });
+
+    test('a key under the left cover takes no tap, and only at rest', async ({ page }) => {
+        await page.goto('/');
+        const strip = page.locator('#hero-jump');
+        const wrap = page.locator('.hero-qt-wrap');
+        const more = page.locator('#hero-jump-more');
+        await expect(wrap).toHaveClass(/has-more/);
+        await atRest(page);
+        // each key: does it start under the cover (or further left), and does it take a tap?
+        const keys = () => page.evaluate((cover) => {
+            const left = document.querySelector('.hero-qt-wrap').getBoundingClientRect().left + cover;
+            return Array.from(document.querySelectorAll('#hero-jump .hero-qt')).map((el) => ({
+                name: el.textContent.trim(),
+                covered: el.getBoundingClientRect().left < left - 1,
+                takes: getComputedStyle(el).pointerEvents,
+            }));
+        }, COVER);
+        const wanted = (list) => list.map((k) => ({ ...k, takes: k.covered ? 'none' : 'auto' }));
+
+        // On every scroll event, after the page's own listener: the keys that take no tap.
+        await strip.evaluate((el) => {
+            window.moves = { events: 0, dead: [] };
+            el.addEventListener('scroll', () => {
+                window.moves.events += 1;
+                el.querySelectorAll('.hero-qt').forEach((k) => {
+                    if (getComputedStyle(k).pointerEvents !== 'auto') window.moves.dead.push(k.textContent.trim());
+                });
+            });
+        });
+
+        let list = await keys();
+        expect(list.filter((k) => k.covered), 'nothing is covered at the start').toEqual([]);
+        expect(list).toEqual(wanted(list));
+        for (const stop of [1, 2]) {
+            const before = await strip.evaluate((el) => el.scrollLeft);
+            await more.tap();
+            await expect.poll(() => strip.evaluate((el) => el.scrollLeft)).toBeGreaterThan(before);
+            await atRest(page);
+            list = await keys();
+            expect(list.filter((k) => k.covered).length, `stop ${stop}: a key is under the cover`).toBeGreaterThan(0);
+            expect(list, `stop ${stop}`).toEqual(wanted(list));
+
+            // the far left of the row: no key is hit, and a click there leaves the row where it is
+            const at = await strip.evaluate((el) => el.scrollLeft);
+            const box = await wrap.boundingBox();
+            const y = box.y + box.height / 2;
+            const hit = await page.evaluate(([x, top]) => [1, 2, 3].map((dx) => {
+                const key = document.elementFromPoint(x + dx, top).closest('.hero-qt');
+                return key && key.textContent.trim();
+            }), [box.x, y]);
+            expect(hit, `stop ${stop}: keys hit at the row's far left`).toEqual([null, null, null]);
+            await page.mouse.click(box.x + 2, y);
+            await atRest(page);
+            expect(await strip.evaluate((el) => el.scrollLeft), `stop ${stop}: the row stays`).toBe(at);
+        }
+        const moves = await page.evaluate(() => window.moves);
+        expect(moves.events).toBeGreaterThan(0);
+        expect(moves.dead, 'keys that take no tap while the row moves').toEqual([]);
+
+        // wider than a phone, without a reload, from a stop with a covered key
+        await page.setViewportSize({ width: 768, height: 844 });
+        await expect(wrap).not.toHaveClass(/has-more/);
+        list = await keys();
+        expect(list.map((k) => k.takes), 'every key at 768 px').toEqual(list.map(() => 'auto'));
+    });
 });
 
 test.describe('Jump-to row above the phone band', () => {

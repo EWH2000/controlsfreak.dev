@@ -429,6 +429,12 @@ trunkCaption: 120 ohm, both ends
         let timer = 0;
 
         // At rest: size the arrow key to what is left over, and point it.
+        // A key that starts under the row's left cover, or further left, also
+        // stops taking taps and clicks: the cover lets them through, so that a
+        // drag can start on it, and they would land on a key nobody can see.
+        // moving() and fit() give every key its taps back. Both must: a key is
+        // in view again while the row slides, and where the row is no slider
+        // nothing else would do it.
         function settle() {
             timer = 0;
             if (!wrap.classList.contains('has-more')) return;
@@ -438,6 +444,7 @@ trunkCaption: 120 ohm, both ends
             let hidden = false;         // is anything still out of view to the right?
             items().forEach((el) => {
                 const k = along(el);
+                el.style.pointerEvents = k.l - at < PAD - 1 ? 'none' : '';
                 if (k.l - at >= PAD - 1 && k.r - at <= limit) edge = Math.max(edge, k.r - at);
                 else if (k.r - at > limit) hidden = true;
             });
@@ -451,6 +458,7 @@ trunkCaption: 120 ohm, both ends
             if (!wrap.classList.contains('has-more')) return;
             more.style.width = '';
             more.classList.remove('is-wide');
+            items().forEach((el) => { el.style.pointerEvents = ''; });
             window.clearTimeout(timer);
             timer = window.setTimeout(settle, 140);
         }
@@ -466,6 +474,7 @@ trunkCaption: 120 ohm, both ends
                 strip.style.paddingRight = '';
                 more.style.width = '';
                 more.classList.remove('is-wide', 'is-back');
+                kids.forEach((el) => { el.style.pointerEvents = ''; });
                 return;
             }
             const limit = room();
