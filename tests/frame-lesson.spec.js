@@ -226,3 +226,48 @@ test('With the pane on the right at 1880 and 1920 px, tree, page and pane stand 
         expect(wide[1], 'the margin column at ' + width).toBeGreaterThanOrEqual(narrow[1] - 0.5);
     }
 });
+
+test('A part heading is named by its title alone, and its strip still draws the number and the count', async ({ page }) => {
+    // The browser's own computed name, read over the DevTools protocol.
+    const cdp = await page.context().newCDPSession(page);
+    const names = async () => {
+        const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+        return nodes.filter((n) => !n.ignored && n.role && n.role.value === 'heading'
+            && (n.properties || []).some((p) => p.name === 'level' && p.value.value === 2)).map((n) => n.name.value);
+    };
+    await page.setViewportSize(DESKTOP);
+    await page.goto(LESSON);
+    await page.evaluate(() => document.fonts.ready);
+    const parts = page.locator('main .tool-body > h2.subhead');
+    const titles = await parts.allTextContents();
+    expect(titles.length).toBeGreaterThan(1);
+
+    // The strip as drawn, then with the generated content written plainly,
+    // without an alternative text: the same boxes.
+    const drawn = () => parts.evaluateAll((els) => els.map((el) => {
+        const r = el.getBoundingClientRect();
+        const before = getComputedStyle(el, '::before');
+        const after = getComputedStyle(el, '::after');
+        return {
+            box: [r.left, r.top, r.width, r.height], number: before.width, count: after.width,
+            counters: [before.content.includes('counter(wkpart)'), after.content.includes('counter(wkpart)'), after.content.includes('counter(wktotal)')]
+        };
+    }));
+    const strips = await drawn();
+    for (const strip of strips) {
+        expect(strip.counters, 'the number, and the count').toEqual([true, true, true]);
+        expect(parseFloat(strip.count), 'the count line has a width').toBeGreaterThan(0);
+    }
+    const plain = await page.addStyleTag({ content: `
+        .wk-lesson main .tool-body > h2.subhead::before { content: counter(wkpart); }
+        .wk-lesson main .tool-body > h2.subhead::after { content: "part " counter(wkpart) " of " counter(wktotal); }` });
+    expect(await drawn(), 'the strips with plain generated content').toEqual(strips);
+    await plain.evaluate((el) => el.remove());
+
+    // On a phone, reached here without a reload, the count is not drawn.
+    for (const viewport of [DESKTOP, PHONE]) {
+        await page.setViewportSize(viewport);
+        const found = await names();
+        expect(titles.filter((title) => !found.includes(title)), `titles that are not a heading's whole name at ${viewport.width}, among ${JSON.stringify(found)}`).toEqual([]);
+    }
+});
