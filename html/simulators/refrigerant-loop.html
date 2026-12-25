@@ -2775,11 +2775,18 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
         });
         // The canvas's box also changes with no window resize (the tree
         // beside the page folded to its rail): a ResizeObserver repaints then.
-        new ResizeObserver(() => { if (lastState) drawPlot(lastState); }).observe($('rl-plot'));
+        // It skips a box already painted, as after a window resize.
+        const plotCanvas = $('rl-plot');
+        new ResizeObserver(() => {
+            const dpr = (window.devicePixelRatio || 1) * (plotCanvas.currentCSSZoom || 1);
+            if (plotCanvas.width === Math.round(plotCanvas.clientWidth * dpr)
+                && plotCanvas.height === Math.round(plotCanvas.clientHeight * dpr)) return;
+            if (lastState) drawPlot(lastState);
+        }).observe(plotCanvas);
 
         // Theme flip → repaint the P-T strip with the new tokens. drawPlot
-        // reads the theme vars at draw time, but only a solve / resize (never a
-        // pure theme toggle) triggered a redraw, so subscribe to theme.js's
+        // reads the theme vars at draw time, but a pure theme toggle is no solve
+        // and no resize, so nothing else would redraw it: subscribe to theme.js's
         // 'themechange' broadcast — the same hook pid-tuner / staging-sequencer
         // / hydronic-loop-builder / psychrometric-chart use. The SVG gauges
         // recolor for free via the CSS cascade.
@@ -2841,6 +2848,10 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
         // ── Initial paint ─────────────────────────────────────────────
         renderControls();
         applyRefrigerant();
+        // The plot's first paint can come before the web font has loaded.
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => { if (lastState) drawPlot(lastState); });
+        }
         if (!reduceMotion) requestAnimationFrame(frame);
 
         // Let frame.js build the pools before applying loop colors and density.

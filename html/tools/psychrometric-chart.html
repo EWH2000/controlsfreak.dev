@@ -1734,9 +1734,19 @@ keywords: humidity enthalpy wet bulb dew point dewpoint grains mixing coil AHU O
         // The canvas's box also changes, or appears, with no window resize:
         // its group folded and opened again (the fold key in the group's
         // title strip), or the tree beside the page folded to its rail. A
-        // ResizeObserver redraws then; the window listener above stays, as
-        // a change of zoom alone can leave the box's CSS size as it was.
-        new ResizeObserver(() => drawPsychChart(lastChain)).observe(document.getElementById('psy-canvas'));
+        // ResizeObserver redraws then, in the same frame, unless the box is
+        // the one last drawn: the window listener above has usually just
+        // drawn it, and a group opened again was kept drawn while folded.
+        // That listener stays, as a change of zoom alone can leave the
+        // box's CSS size as it was.
+        const psyCanvas = document.getElementById('psy-canvas');
+        new ResizeObserver(() => {
+            const box = chartBox(psyCanvas);
+            if (!box) return;
+            if (!psyBox || box.w !== psyBox.w || box.h !== psyBox.h || box.zoom !== psyBox.zoom) drawPsychChart(lastChain);
+        }).observe(psyCanvas);
+        // The first draw can come before the web font has loaded.
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => drawPsychChart(lastChain));
         // The canvas reads theme tokens (var(--*)) at draw time, so a theme
         // flip needs an explicit redraw — theme.js broadcasts 'themechange'.
         document.addEventListener('themechange', () => drawPsychChart(lastChain));
