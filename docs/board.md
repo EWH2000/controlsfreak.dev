@@ -8,7 +8,7 @@
      the assistant's read, and a line per task given to Codex, newest first. -->
 
 **Week:** Dec 19 – Dec 26
-**Run:** running — Dec 26, 4:20 PM: next is your idea that the Controller Wiring Simulator's controller should run a program. I picked it before hearing your pick, and it was yours too. Your three answers are in: it ships programmed, since the page is for the installer; a room that responds and timing in the program, the room first if both is too much at once; and the faceplate first, with a read-only sheet of the program on a key. The code is being read now, and a rough playable mock-up comes to this hub before anything is built. Nothing on the simulator's page changes until you have played it: version 4.0.4 is still the live one.
+**Run:** done — Dec 26, 6:26 PM: the mock-up of the Controller Wiring Simulator running a program is ready for you to play, on the LAN preview. Both of your picks are in it, the room that responds and timing in the program, and nothing was cut. The controller arrives programmed for one job on every panel; a card on the bench says what it is doing in installer's words; the blocks stay hidden until a key is pressed, and the sheet is look-only. Two blind reviews found one thing to fix, which is fixed, and I then played it myself by mouse and keyboard. Nothing on the simulator's page changed: version 4.0.4 is still the live one.
 
 ## The five
 
@@ -19,6 +19,8 @@
 - [x] Numbers the simulators and tools print. In (#745): settling times on the PID tuner and the PID Basics lesson, checked over a longer run. In (#747): the Mixed Air tool's fog case, with the psychrometric engine's bad-input guards. In (#749): words on the tuner's read-outs for a loop that has not come to rest. In (#751): the wet-bulb the psychrometric tools print near 32 °F.
 
 ## Your turn
+
+- **Play the wiring simulator's mock-up, then say: build it, change it, or stop.** [The cover page](/cfboard/wiring-program/) has the link to play it, pictures, the rough edges I know about, and fifteen questions only you can answer, with my pick where I have one.
 
 ## Codex
 
