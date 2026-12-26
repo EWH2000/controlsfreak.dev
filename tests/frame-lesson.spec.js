@@ -26,8 +26,14 @@ for (const viewport of [DESKTOP, PHONE]) {
         await expect(page.locator('#wk-outline .wk-ol-sub')).toHaveCount(figures);
         await expect(page.locator('#wk-view')).toContainText(titles.length + ' parts');
         await expect(page.locator('#wk-view')).toContainText(figures + ' diagrams');
+        // A figure without the mark keeps its name in its strip.
+        const name = (await page.locator('#asn-lz > title').textContent()).trim();
+        expect(name).not.toBe('');
+        const named = page.locator('.wk-fig-head:has(+ #asn-lz) > span');
+        await expect(named).toBeVisible();
+        await expect(named).toHaveText(name);
         const numbered = page.locator('.wk-fig-head:has(+ svg[data-wk-caption="number"])');
-        await expect(numbered).toHaveCount(2);
+        await expect(numbered).toHaveCount(1);
         await expect(numbered.locator('span')).toHaveCount(0);
 
         await page.locator('#live-zero').evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
