@@ -23161,15 +23161,15 @@ owner's call on it.
   Selection is by pointer only (`controller-wiring.html:832`, `:697`).
   A wire can be made by keyboard. Read from the code and tried in a
   headless browser.
-- **On the AHU panel both thermistor wires have no clickable spot.**
-  They run under device cards, so removing one means dragging a card
-  first. Measured in a headless browser at 1366 by 768.
-- **A repaint costs about 53 ms with 11 wires, and a click that
-  straddles one is lost.** Each wire's pins are measured after the
+- **On the AHU panel both thermistor wires have no clickable spot**,
+  so neither can be selected as the panel loads. Measured in a headless
+  browser at 1366 by 768.
+- **A repaint costs about 53 ms with 11 wires, and a click on a wire
+  that straddles one is lost.** Each wire's pins are measured after the
   previous wire is appended (`controller-wiring.html:821-840`), which
   forces a layout per wire, and every path is rebuilt. Measured on this
-  box in a headless browser; today a repaint follows only an edit or
-  the 2.5-second drift.
+  box in a headless browser; today a repaint follows only something the
+  visitor does or the 2.5-second drift.
 - **A device added after a panel is loaded lands on top of the
   transformer.** `nextSlot()` counts from zero after a load
   (`controller-wiring.html:708-714`). Read from the code, not tried.
@@ -23180,8 +23180,8 @@ owner's call on it.
   blows "every point drops dead"; on a VA overload the points with
   nothing landed keep their text.
 - **Two links are missing.** The simulator's related links do not list
-  its own paired quiz, `/practice/controller-wiring.html`, which links
-  to it; and the Function-Block Editor does not link to the simulator,
+  the Controller Wiring quiz, `/practice/controller-wiring.html`, which
+  links to it; and the Function-Block Editor does not link to the simulator,
   which links to the editor. Checked by search.
 
 **The DDC Workbench (MEDIUM if it reproduces)**
