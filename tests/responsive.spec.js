@@ -238,6 +238,54 @@ const LONG_LISTS = [
     ['/tools/duct-traverse.html', ['tr-t-type', 'tr-a-solve']],
     ['/tools/psychrometric-chart.html', ['oa-mode']],
 ];
+const LONG_LIST_ARGS = ['--font-render-hinting=none'];
+
+// The browser really does leave glyph advances unrounded (above).
+async function expectUnroundedGlyphs(page) {
+    const w = await page.evaluate(() => {
+        const s = document.createElement('span');
+        s.style.cssText = 'position: absolute; white-space: pre; font-family: var(--mono); font-size: 14px;';
+        s.textContent = 'MMMMMMMMMM';
+        document.body.appendChild(s);
+        const r = s.getBoundingClientRect().width;
+        s.remove();
+        return r;
+    });
+    expect(w, 'ten mono glyphs at 14px, advances not rounded').toBeCloseTo(84, 1);
+}
+
+// A list in a tab that is not in front: bring its tab forward first.
+async function bringListForward(page, id) {
+    await page.evaluate((id) => {
+        const pane = document.getElementById(id).closest('.tab-pane');
+        if (pane && !pane.classList.contains('active')) {
+            pane.closest('.tool-card').querySelector(`[data-tab="${pane.id.replace(/^tab-/, '')}"]`).click();
+        }
+    }, id);
+}
+
+// The list's own width, and the width its longest choice needs.
+function measureList(page, id) {
+    return page.evaluate((id) => {
+        const sel = document.getElementById(id);
+        const cs = getComputedStyle(sel);
+        const probe = document.createElement('span');
+        probe.style.cssText = 'position:absolute;left:-9999px;top:0;white-space:pre;';
+        for (const p of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'textTransform', 'wordSpacing']) probe.style[p] = cs[p];
+        document.body.appendChild(probe);
+        let need = 0, longest = '';
+        for (const o of sel.options) {
+            probe.textContent = o.textContent;
+            const w = probe.getBoundingClientRect().width;
+            if (w > need) { need = w; longest = o.textContent; }
+        }
+        probe.remove();
+        const px = (v) => parseFloat(v) || 0;
+        need += px(cs.paddingLeft) + px(cs.paddingRight) + px(cs.borderLeftWidth) + px(cs.borderRightWidth);
+        return { width: sel.getBoundingClientRect().width, need, longest };
+    }, id);
+}
+
 const KNOWN_CUTS = [
     // The missing-side choice spells out both inputs to the calculation.
     { id: 'dz-r-solve', widths: [1024, 1280] },
@@ -246,7 +294,7 @@ const KNOWN_CUTS = [
 ];
 for (const width of [1024, 1280, 1366]) {
     test(`the named long pick lists have only the known cuts at ${width}x768`, async ({ playwright, baseURL }) => {
-        const browser = await playwright.chromium.launch({ args: ['--font-render-hinting=none'] });
+        const browser = await playwright.chromium.launch({ args: LONG_LIST_ARGS });
         try {
             const context = await browser.newContext({ baseURL, viewport: { width, height: 768 } });
             const page = await context.newPage();
@@ -257,44 +305,12 @@ for (const width of [1024, 1280, 1366]) {
                 await page.goto(url);
                 await page.evaluate(() => document.fonts.ready);
                 if (!checked) {
-                    const w = await page.evaluate(() => {
-                        const s = document.createElement('span');
-                        s.style.cssText = 'position: absolute; white-space: pre; font-family: var(--mono); font-size: 14px;';
-                        s.textContent = 'MMMMMMMMMM';
-                        document.body.appendChild(s);
-                        const r = s.getBoundingClientRect().width;
-                        s.remove();
-                        return r;
-                    });
-                    expect(w, 'ten mono glyphs at 14px, advances not rounded').toBeCloseTo(84, 1);
+                    await expectUnroundedGlyphs(page);
                     checked = true;
                 }
                 for (const id of ids) {
-                    // a list in a tab that is not in front: bring its tab forward first
-                    await page.evaluate((id) => {
-                        const pane = document.getElementById(id).closest('.tab-pane');
-                        if (pane && !pane.classList.contains('active')) {
-                            pane.closest('.tool-card').querySelector(`[data-tab="${pane.id.replace(/^tab-/, '')}"]`).click();
-                        }
-                    }, id);
-                    const r = await page.evaluate((id) => {
-                        const sel = document.getElementById(id);
-                        const cs = getComputedStyle(sel);
-                        const probe = document.createElement('span');
-                        probe.style.cssText = 'position:absolute;left:-9999px;top:0;white-space:pre;';
-                        for (const p of ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'textTransform', 'wordSpacing']) probe.style[p] = cs[p];
-                        document.body.appendChild(probe);
-                        let need = 0, longest = '';
-                        for (const o of sel.options) {
-                            probe.textContent = o.textContent;
-                            const w = probe.getBoundingClientRect().width;
-                            if (w > need) { need = w; longest = o.textContent; }
-                        }
-                        probe.remove();
-                        const px = (v) => parseFloat(v) || 0;
-                        need += px(cs.paddingLeft) + px(cs.paddingRight) + px(cs.borderLeftWidth) + px(cs.borderRightWidth);
-                        return { width: sel.getBoundingClientRect().width, need, longest };
-                    }, id);
+                    await bringListForward(page, id);
+                    const r = await measureList(page, id);
                     expect(r.width, `${url} #${id} is on screen`).toBeGreaterThan(0);
                     if (r.need > r.width + 0.5) {
                         cuts.push(id);
@@ -306,6 +322,89 @@ for (const width of [1024, 1280, 1366]) {
             expect(cuts.sort(), short.join('\n')).toEqual(expected.sort());
         } finally {
             await browser.close();
+        }
+    });
+}
+
+// tools.css 2g: on a phone these lists take the whole row under their label
+// as well, and above phone width they sit beside it. Measured as above.
+const PHONE_LISTS = [
+    ['/tools/modbus-register-viewer.html', ['mod-signed', 'mod-table']],
+    ['/tools/economizer-ratio.html', ['er-h-oa-mode', 'er-h-ra-mode']],
+    ['/tools/air-mixing.html', ['am-flow-s1-mode', 'am-flow-s2-mode', 'am-flow-s3-mode', 'am-frac-s1-mode', 'am-frac-s2-mode', 'am-frac-s3-mode']],
+    ['/tools/coil-sizing.html', ['cs-cap-ent-mode', 'cs-cap-lvg-mode', 'cs-lvg-ent-mode']],
+    ['/tools/coil-freeze-risk.html', ['cfr-service', 'cfr-fluid']],
+    ['/tools/power-energy-converter.html', ['pe-conv-unit', 'pe-br-solve']],
+    ['/tools/valve-cv.html', ['cv-solve']],
+    ['/tools/airflow.html', ['vp-k-solve']],
+    ['/tools/equipment-airflow.html', ['ea-dx-stage-mode', 'ea-gx-mode']],
+    ['/tools/voltage-drop.html', ['vd-type']],
+    ['/tools/electrical-quick-calc.html', ['eq-ac-phase', 'eq-motor-phase']],
+];
+
+// The cards rise in on load: wait for that to end before reading a box.
+function cardsSettled(page) {
+    return page.evaluate(() => Promise.all(document.getAnimations()
+        .filter((a) => a instanceof CSSAnimation && Number.isFinite(a.effect.getComputedTiming().endTime))
+        .map((a) => a.finished.catch(() => {}))));
+}
+
+// Where the list stands: 'under' its label across the whole row, or 'beside'
+// it on one line. Anything else comes back as the boxes themselves.
+function listPlace(page, id) {
+    return page.evaluate((id) => {
+        const sel = document.getElementById(id);
+        const row = sel.closest('.ps-row');
+        const cs = getComputedStyle(row);
+        const s = sel.getBoundingClientRect(), r = row.getBoundingClientRect();
+        const l = row.querySelector(':scope > .ps-label').getBoundingClientRect();
+        const inner = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        if (s.width > 0 && s.top >= l.bottom && Math.abs(s.width - inner) < 1) return 'under';
+        if (l.width > 0 && s.left >= l.right && s.top < l.bottom && l.top < s.bottom) return 'beside';
+        return JSON.stringify({ list: s, label: l, row: r });
+    }, id);
+}
+
+for (const width of [360, 390]) {
+    test(`the phone's own-line pick lists show their longest choice at ${width}px`, async ({ playwright, baseURL }) => {
+        const browser = await playwright.chromium.launch({ args: LONG_LIST_ARGS });
+        try {
+            const context = await browser.newContext({ baseURL, viewport: { width, height: 844 } });
+            const page = await context.newPage();
+            const short = [];
+            for (const [url, ids] of PHONE_LISTS) {
+                await page.goto(url);
+                await page.evaluate(() => document.fonts.ready);
+                if (url === PHONE_LISTS[0][0]) await expectUnroundedGlyphs(page);
+                for (const id of ids) {
+                    await bringListForward(page, id);
+                    await cardsSettled(page);
+                    const r = await measureList(page, id);
+                    expect(r.width, `${url} #${id} is on screen`).toBeGreaterThan(0);
+                    if (r.need > r.width + 0.5) short.push(`${url} #${id}: ${r.width.toFixed(1)} px for "${r.longest}", which needs ${r.need.toFixed(1)}`);
+                }
+            }
+            expect(short, short.join('\n')).toEqual([]);
+        } finally {
+            await browser.close();
+        }
+    });
+}
+
+for (const [from, to, before, after] of [[768, 390, 'beside', 'under'], [390, 621, 'under', 'beside']]) {
+    test(`the phone's own-line pick lists change shape from ${from}px to ${to}px without a reload`, async ({ page }) => {
+        for (const [url, ids] of PHONE_LISTS) {
+            await page.setViewportSize({ width: from, height: 844 });
+            await page.goto(url);
+            await page.evaluate(() => document.fonts.ready);
+            for (const id of ids) {
+                await page.setViewportSize({ width: from, height: 844 });
+                await bringListForward(page, id);
+                await cardsSettled(page);
+                await expect.poll(() => listPlace(page, id), `${url} #${id} at ${from}px`).toBe(before);
+                await page.setViewportSize({ width: to, height: 844 });
+                await expect.poll(() => listPlace(page, id), `${url} #${id} at ${to}px`).toBe(after);
+            }
         }
     });
 }

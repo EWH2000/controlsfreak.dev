@@ -137,6 +137,22 @@
 }
 .wk-toolpage .tool-card .ps-row > select:is(#cfr-mat-mode, #cfr-flow, #cfr-steam-mode, #dz-solve, #dz-r-solve, #ppt-form, #vo-occupancy, #vo-ez, #tr-t-type, #tr-a-solve, #oa-mode, #ra-mode, #cc-mode) { grid-column: 1 / -1; }
 
+/* 2g. A pick list whose choices are a few words does not sit beside its label on a phone: on the narrower
+       phones the field there is narrower than the list's longest choice.
+       At phone width its row takes 2f's shape, the label on the first
+       line and the list across the whole row under it. This holds at phone width only: a wider window usually
+       has room for these choices beside the label, so the row stays on one line there. The lists are named for
+       2f's reason: the register viewer's signed or unsigned and table lists, the economizer's, air mixing's and
+       coil sizing's Define by lists, the coil freeze page's service and fluid, the power and energy page's unit
+       and Solve for, the valve Cv and airflow pages' Solve for, the equipment airflow page's staging and heat
+       output, the voltage drop page's signal type, and the electrical page's two phase lists. */
+@media (max-width: 620px) {
+    .wk-toolpage .tool-card .ps-row:has(> select:is(#mod-signed, #mod-table, #er-h-oa-mode, #er-h-ra-mode, #am-flow-s1-mode, #am-flow-s2-mode, #am-flow-s3-mode, #am-frac-s1-mode, #am-frac-s2-mode, #am-frac-s3-mode, #cs-cap-ent-mode, #cs-cap-lvg-mode, #cs-lvg-ent-mode, #cfr-service, #cfr-fluid, #pe-conv-unit, #pe-br-solve, #cv-solve, #vp-k-solve, #ea-dx-stage-mode, #ea-gx-mode, #vd-type, #eq-ac-phase, #eq-motor-phase)) {
+        grid-template-columns: 16px minmax(0, 1fr); row-gap: 6px; max-height: none; flex-grow: 0; padding-top: 8px; padding-bottom: 8px;
+    }
+    .wk-toolpage .tool-card .ps-row > select:is(#mod-signed, #mod-table, #er-h-oa-mode, #er-h-ra-mode, #am-flow-s1-mode, #am-flow-s2-mode, #am-flow-s3-mode, #am-frac-s1-mode, #am-frac-s2-mode, #am-frac-s3-mode, #cs-cap-ent-mode, #cs-cap-lvg-mode, #cs-lvg-ent-mode, #cfr-service, #cfr-fluid, #pe-conv-unit, #pe-br-solve, #cv-solve, #vp-k-solve, #ea-dx-stage-mode, #ea-gx-mode, #vd-type, #eq-ac-phase, #eq-motor-phase) { grid-column: 1 / -1; }
+}
+
 /* 3. A value with no row of its own (a sentence a decoder writes under its results) reads as text: no leader,
       set from the left, on the group's inset. */
 .wk-toolpage :is(.tool-body-2col, .tool-body-3col) :not(.ps-row) > .ps-value { display: block; text-align: left; }
