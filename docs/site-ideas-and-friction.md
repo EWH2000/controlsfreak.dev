@@ -2640,6 +2640,18 @@ visitor who never opens the sheet. Not built: a rough playable mock-up
 comes first, and nothing on the live page changes until he has played
 it. Which sequences the shipped programs are has not been asked of him.
 
+**Mock-up built 2026-12-26**, the same day, as a hidden page beside the
+live one on a local branch that is not pushed or merged, and put in
+front of him on the LAN preview with a cover page of pictures and
+questions on his hub. In it the controller arrives programmed for one
+job on every panel: a fan and an outdoor-air damper cooling an
+equipment room. A simulated room answers whatever is really wired, the
+program has two ten-second delays, a card on the bench says what the
+controller is doing, two outputs have AUTO / HAND keys, and a key opens
+a look-only sheet of the blocks. The job, its numbers and every visible
+word are the assistant's drafts and wait for his answers. Whether it is
+built for real is his call after playing it; the live page is unchanged.
+
 [future: a program running on the wiring simulator's controller]
 
 ### Panel hieroglyphics — a paragraph in a lesson *(shipped 2026-12-21)*

@@ -23132,3 +23132,69 @@ were about that engine's test build), and the run on the final code in
 the second-engine group above.
 
 Open, LOW.
+
+### 421. Notes from reading the Controller Wiring Simulator for its program mock-up, collected *(noticed 2026-12-26 by the agents that read and played the page, and the assistant; each LOW unless marked)*
+
+Found on `main` while the wiring simulator and the function block
+engine were read, and the live page played, before a mock-up of the
+controller running a program was built. None is fixed. Each says how it
+was checked. Most sit in `html/scripts/wiring-engine.js` or
+`html/simulators/controller-wiring.html`, the two files a real build of
+that idea would change, so they are left for that build or for the
+owner's call on it.
+
+**The wiring simulator**
+
+- **Sparks are promised and never drawn (visible words; MEDIUM).** The
+  solver makes `cues.spark` as an empty list
+  (`wiring-engine.js:254`) and no line adds to it, so the page's spark
+  code cannot run. The page's description (`controller-wiring.html:3`,
+  "fail with sparks and a popped fuse"), its card on the Simulators
+  landing (`simulators/index.html:105`) and `README.md:483` all say it
+  sparks. Checked by search and by a headless run that counted no
+  spark. Either the solver fills the list or the three sentences drop
+  the word; the sentences are visible wording.
+- **A thermistor with its two leads swapped reads as no sensor.** A
+  thermistor has no polarity. Read from the solver and seen in a Node
+  run; the mock-up's copy of the solver reads it either way round.
+- **A wire or a device cannot be selected or removed by keyboard.**
+  Selection is by pointer only (`controller-wiring.html:832`, `:697`).
+  A wire can be made by keyboard. Read from the code and tried in a
+  headless browser.
+- **On the AHU panel both thermistor wires have no clickable spot.**
+  They run under device cards, so removing one means dragging a card
+  first. Measured in a headless browser at 1366 by 768.
+- **A repaint costs about 53 ms with 11 wires, and a click that
+  straddles one is lost.** Each wire's pins are measured after the
+  previous wire is appended (`controller-wiring.html:821-840`), which
+  forces a layout per wire, and every path is rebuilt. Measured on this
+  box in a headless browser; today a repaint follows only an edit or
+  the 2.5-second drift.
+- **A device added after a panel is loaded lands on top of the
+  transformer.** `nextSlot()` counts from zero after a load
+  (`controller-wiring.html:708-714`). Read from the code, not tried.
+- **Two comments in the solver are untrue.** `wiring-engine.js:291`
+  says a controller with its power leads reversed "powers up and reads
+  live"; in a Node run its thermistor read OPEN, its actuator DEAD and
+  its contactor NO PWR. `wiring-engine.js:524` says that when the fuse
+  blows "every point drops dead"; on a VA overload the points with
+  nothing landed keep their text.
+- **Two links are missing.** The simulator's related links do not list
+  its own paired quiz, `/practice/controller-wiring.html`, which links
+  to it; and the Function-Block Editor does not link to the simulator,
+  which links to the editor. Checked by search.
+
+**The DDC Workbench (MEDIUM if it reproduces)**
+
+- **The first opening of the Wiresheet tab may reset the running
+  program.** The shell hands the editor the graph that is already
+  running (`ddcw-shell.js:675`), and the editor's set-up passes it
+  through `makeGraph` and `resetSim` (`fbe-editor.js:801-806`,
+  `:821-841`), which empty every block's state: latches drop, timers
+  restart and the PID integral zeroes, including state a session
+  restore had just put back. Read from the code and reproduced in Node
+  on a copy of the graph. Not yet tried on the page in a browser, which
+  is the first step.
+
+Open.
+
