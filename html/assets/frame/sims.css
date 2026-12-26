@@ -73,6 +73,11 @@ body.wk-sim:where(:has(.ddcw-statusbar)) footer { max-width: none; }
 .wk-sim:where(:has(.ddcw-statusbar)) a.ddcw-unit-link + a.ddcw-unit-link { border-left: 0; border-radius: 0 var(--r) var(--r) 0; }
 .wk-sim:where(:has(.ddcw-statusbar)) a.ddcw-unit-link:hover { background: var(--chrome-hi); color: var(--chrome-text); }
 .wk-sim:where(:has(.ddcw-statusbar)) a.ddcw-unit-link[aria-current="page"] { background: var(--sel-bg); color: var(--sel-text); font-weight: 600; box-shadow: var(--sink); }
+/* focus: a full ring INSIDE the key. The two keys share a seam and the second is painted over the first, so a ring
+   outside the first would lose its right side. On the current unit's key the ring takes the key's text colour,
+   which reads on the selection blue. */
+.wk-sim:where(:has(.ddcw-statusbar)) a.ddcw-unit-link:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.wk-sim:where(:has(.ddcw-statusbar)) a.ddcw-unit-link[aria-current="page"]:focus-visible { outline-color: var(--sel-text); }
 .wk-sim:where(:has(.ddcw-statusbar)) .ddcw-prog select.ps-input { height: 26px; min-width: 15rem; padding-top: 2px; padding-bottom: 2px; font-size: 0.76rem; }
 /* Above the phone the Program list is at least as wide as its longest program, so no program's name is cut. On
    a tab line too short to hold it beside the tabs and the Fullscreen key, the two pickers (Unit, Program) take
