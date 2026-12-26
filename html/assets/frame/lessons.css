@@ -254,7 +254,10 @@ html[data-tree="shut"] .wk-dock { display: none; }
         - from an 1880 px window on a page with the wide-screen scale. The layout there is
           still 1524 px wide (frame.css, WIDE SCREENS), which the tree, the page column and the pane do not all
           fit. --page-pad counts the pane (frame.css), so the column's side margins go to 12 px first and the
-          column gives up the rest; from a 2000 px window it has its width back. ── */
+          column gives up the rest; from a 2000 px window it has its width back.
+      What this says of the column's width holds without a classic scrollbar. --page-pad works from 100vw, which
+      counts one, so where a scrollbar takes room the column can be narrower by up to the scrollbar's width, and it
+      has its full width back only in a somewhat wider window. ── */
 html[data-dockside="right"] { --dock-w: 264px; }
 html[data-dockside="right"] .wk-rail-dock, html[data-dockside="right"] .wk-rail-dock:has(+ *), html[data-dockside="right"] .wk-rail-sep:has(+ .wk-rail-dock) { display: none; }
 html[data-dockside="right"] body.wk { padding-right: var(--dock-w); }
