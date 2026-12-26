@@ -22429,6 +22429,14 @@ page or a test does when it runs is marked "by reading".
   tablet gets by default. Moving it only where the board is stacked (700
   to 929 px with the tree open) removes the jump there and leaves the
   two-column layout call first. The pick is the owner's.)*
+  *(2026-12-26: left as built, on the owner's word (rulings §94), and
+  not to be raised again unless he raises it. A redraw that put the
+  call above the stage in the stacked layout was built on a branch and
+  deleted unmerged: it removed the jump, and in play by mouse it put
+  the reply to a named problem about 700 px below a 768 by 1024 px
+  window, where the live page has it on screen. Codex, given the
+  measured history and a written bar as a second opinion, answered
+  that no fix met the bar.)*
 - **The workbench's pickers above the tabs, with the tree open.** Adds
   to *The workbench's keyboard order at tablet widths* above. On a pane
   line under 820 px (the `@container` rule at

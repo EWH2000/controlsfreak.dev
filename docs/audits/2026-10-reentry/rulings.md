@@ -8135,3 +8135,59 @@ that the fix did not aim at; which 24 lists take their own line, from
 its measurement at a 390 px window, and that the rule covers the whole
 phone layout; and, from here on, putting a decision that is his on the
 board under *Your turn* and not only in the ledger.
+
+## 94. Find a Fault's Tab order is left as it is *(2026-12-26)*
+
+**How it came up.** Ledger #420 holds a note on Find a Fault's stacked
+board. With the site tree opened by hand in a window from 700 to 929 px
+wide, the board's panes stack in one column, and on Level 3 the Tab key
+reaches the five names first, which are drawn under the plan; the next
+Tab goes to the floor tabs and the page scrolls back up by about a
+screen. On Dec 24 he picked "Fix it in this run" for a reorder the
+assistant had offered without measuring the layouts. It could not be
+done, and pull request #798 built nothing for it. On Dec 25 the
+assistant showed him three options on a page of his hub: A, leave it;
+B, a script that moves the call pane while the board is stacked; C,
+draw the call above the plan in that layout. Its pick was C.
+
+**His words, Dec 25.** "I like your pick here, go for it"
+
+**What happened next.** The assistant built C on a branch and had it
+played through before merging. With the call drawn on top, the reply to
+a named problem landed about 700 px below the window at 768 by 1024 px
+and at 820 by 1180 px, where the live page has it on screen, and after
+"Next call" the new call's names were above the window. Before offering
+C the assistant had measured its Tab order, its pictures and its print,
+and had not played it. It held the merge, told him, and changed its
+pick to A.
+
+**His words, Dec 26.** "Drop C and leave as is, and for a small problem
+it's worth dropping completely. The only final recommendation would be
+to spin up Astra on high effort and present it our issues, but I don't
+want that to turn into a ton more guessing and planning. However for us
+to take that solution it needs to be very clean and almost guaranteed
+to work. Otherwise it's not worth the time, and if you've already done
+this, I'm ready to move on from it."
+
+**What was done.** The branch was deleted unmerged. Codex had sorted
+this note with the launch review's others on Dec 24 and had not been
+asked to solve it, so it got one research task, on its default model at
+high effort: the fault, what the attempts had measured, and a bar of
+seven lines, with the answer to be one fix that met every line by its
+own runs in two browser engines, or the word NONE. The seven lines: no
+jump back up the page; the names before the act bar that waits for
+them; play by mouse no worse than the live page; nothing else on the
+page moving; the page's tests passing; a small, plain change; paper
+unchanged. After about 36 minutes it answered NONE. By its report, its
+closest candidate drew the Level 3 call first, wrote the naming reply
+above the floor tabs and scrolled the new call into view; that removed
+the jump and kept a playable order, and it failed the line on play by
+mouse. Nothing was built, and the page stays as he signed it off.
+
+Past his words, these are the assistant's: reading "Astra" as Codex's
+default model; the seven lines of the bar, as its reading of "very
+clean and almost guaranteed to work"; taking NONE as the end, without
+running Codex's candidate itself; taking the question off the board
+and marking the ledger's note as left; and reading "dropping
+completely" to mean the note is not brought back to him unless he
+raises it.
