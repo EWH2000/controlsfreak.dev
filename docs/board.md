@@ -8,7 +8,7 @@
      the assistant's read, and a line per task given to Codex, newest first. -->
 
 **Week:** Dec 19 – Dec 26
-**Run:** running — Dec 26, 4:20 PM: next is your idea that the Controller Wiring Simulator's controller should run a program. I picked it before hearing your pick, and it was yours too. Your three answers are in: it ships programmed, since the page is for the installer; a room that responds and timed steps in the program, the room first if both is too much at once; and the faceplate first, with a read-only sheet of the program on a key. The code is being read now, and a rough playable mock-up comes to this hub before anything is built. Nothing on the site changes until you have played it: version 4.0.4 is still the live one.
+**Run:** running — Dec 26, 4:20 PM: next is your idea that the Controller Wiring Simulator's controller should run a program. I picked it before hearing your pick, and it was yours too. Your three answers are in: it ships programmed, since the page is for the installer; a room that responds and timing in the program, the room first if both is too much at once; and the faceplate first, with a read-only sheet of the program on a key. The code is being read now, and a rough playable mock-up comes to this hub before anything is built. Nothing on the simulator's page changes until you have played it: version 4.0.4 is still the live one.
 
 ## The five
 
@@ -434,7 +434,7 @@ Below, apart from the two paragraphs at the top, is each call I made without you
 
 ### Menu for the next five
 
-- Your idea that the Controller Wiring Simulator should run a program on its own; Find a Fault's next level, "On the clock"; an optimal start lesson; an Air Balancing quiz.
+- Find a Fault's next level, "On the clock"; an optimal start lesson; an Air Balancing quiz.
 - Schedules, calendars and exceptions (lesson, drill, and a "which entry won" simulator)
 - The MS/TP bus simulator: wiring a trunk (polarity, termination, addressing) and watching its token ring re-form and degrade. As I see it, a different thing from the bigger dead-trunk game, which has no wiring and no meter in it.
 - A public "What's new" page
