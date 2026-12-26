@@ -8,7 +8,7 @@
      the assistant's read, and a line per task given to Codex, newest first. -->
 
 **Week:** Dec 19 – Dec 26
-**Run:** done — Dec 26, 10:17 AM: Find a Fault's Tab order is settled. On your word it stays as it is, and it is off this board. The redraw I built is deleted unmerged, and the second opinion you asked for, Codex on its default model at high effort, answered that no fix met the bar. Nothing on the site changed: version 4.0.4 is still the live one, no pull request is open, and nothing is waiting to merge.
+**Run:** running — Dec 26, 4:20 PM: next is your idea that the Controller Wiring Simulator's controller should run a program. I picked it before hearing your pick, and it was yours too. Your three answers are in: it ships programmed, since the page is for the installer; a room that responds and timing in the program, the room first if both is too much at once; and the faceplate first, with a read-only sheet of the program on a key. The code is being read now, and a rough playable mock-up comes to this hub before anything is built. Nothing on the simulator's page changes until you have played it: version 4.0.4 is still the live one.
 
 ## The five
 
@@ -19,9 +19,6 @@
 - [x] Numbers the simulators and tools print. In (#745): settling times on the PID tuner and the PID Basics lesson, checked over a longer run. In (#747): the Mixed Air tool's fog case, with the psychrometric engine's bad-input guards. In (#749): words on the tuner's read-outs for a loop that has not come to rest. In (#751): the wet-bulb the psychrometric tools print near 32 °F.
 
 ## Your turn
-
-- **Use it, and tell me what rubs.** Anything you notice in real use becomes a fix in the next run. The review's notes still open in the ledger (#420) are small and none waits on you; you made the calls on its eleven look notes on Dec 25.
-- **Pick what comes next,** whenever you like. On the list: your idea that the Controller Wiring Simulator should run a program on its own; Find a Fault's next level, "On the clock"; a lesson on optimal start; an Air Balancing quiz.
 
 ## Codex
 
@@ -437,7 +434,7 @@ Below, apart from the two paragraphs at the top, is each call I made without you
 
 ### Menu for the next five
 
-- Your idea that the Controller Wiring Simulator should run a program on its own; Find a Fault's next level, "On the clock"; an optimal start lesson; an Air Balancing quiz.
+- Find a Fault's next level, "On the clock"; an optimal start lesson; an Air Balancing quiz.
 - Schedules, calendars and exceptions (lesson, drill, and a "which entry won" simulator)
 - The MS/TP bus simulator: wiring a trunk (polarity, termination, addressing) and watching its token ring re-form and degrade. As I see it, a different thing from the bigger dead-trunk game, which has no wiring and no meter in it.
 - A public "What's new" page
