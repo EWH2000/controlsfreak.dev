@@ -8169,9 +8169,10 @@ to take that solution it needs to be very clean and almost guaranteed
 to work. Otherwise it's not worth the time, and if you've already done
 this, I'm ready to move on from it."
 
-**What was done.** The branch was deleted unmerged. Codex had not been
-given this problem, so it got one research task, on its default model
-at high effort: the fault, what the attempts had measured, and a bar of
+**What was done.** The branch was deleted unmerged. Codex had sorted
+this note with the launch review's others on Dec 24 and had not been
+asked to solve it, so it got one research task, on its default model at
+high effort: the fault, what the attempts had measured, and a bar of
 seven lines, with the answer to be one fix that met every line by its
 own runs in two browser engines, or the word NONE. The seven lines: no
 jump back up the page; the names before the act bar that waits for
