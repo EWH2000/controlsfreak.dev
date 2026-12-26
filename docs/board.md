@@ -20,7 +20,6 @@
 
 ## Your turn
 
-- **Use it, and tell me what rubs.** Anything you notice in real use becomes a fix in the next run. The review's notes still open in the ledger (#420) are small and none waits on you; you made the calls on its eleven look notes on Dec 25.
 - **Pick what comes next,** whenever you like. On the list: your idea that the Controller Wiring Simulator should run a program on its own; Find a Fault's next level, "On the clock"; a lesson on optimal start; an Air Balancing quiz.
 
 ## Codex
