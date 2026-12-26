@@ -190,7 +190,9 @@ Frontmatter:
   `og:description`. **140–160 chars**, human-written, never reused.
   `descriptionLengthGuard` in `.eleventy.js` enforces **length and
   presence only** — 140–160 for any page with a string `description`,
-  and a `description` on every page carrying a `canonical`. It does
+  and a `description` on every page carrying a `canonical`. It walks
+  the collections, so it does not reach `html/404.html`, which
+  `eleventyExcludeFromCollections` keeps out of them. It does
   **not** check uniqueness: a lane proved that by shipping a
   byte-identical description on two pages through a green build.
   "Never reused" is therefore authorial convention, not a build gate —
@@ -1054,9 +1056,12 @@ registers in both themes) and read `styles.css` for the full catalog
   every `a`, `button`, `summary`, `[tabindex]` and property-sheet field
   in `--focus`, except where a more specific rule wins: `#fbe-canvas`,
   `#th-rt-scroll` and `details.prose-fold > summary` in `styles.css`,
-  and Find a Fault's own marks in `#nfi-card` (`sims.css` section 10);
-  on a current row of the tree, the rail, the outline or the phone
-  sheet the ring takes the row's text colour (`--sel-text`).
+  Find a Fault's own marks in `#nfi-card` (`sims.css` section 10),
+  and the DDC Workbench's unit switch, whose ring is drawn inside
+  the focused key (`sims.css`); on a current row of the tree, the
+  rail, the outline or the phone sheet, and on the current unit's
+  key of that switch, the ring takes the row's or the key's text
+  colour (`--sel-text`).
 - **Touch-target floor** lives in one consolidated `TOUCH-TARGET
   FLOOR` block in `styles.css` (right after `FOCUS INDICATORS`),
   scoped to `@media (hover: none)`. On touch devices the chrome-level

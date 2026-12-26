@@ -90,7 +90,7 @@ module.exports = function(eleventyConfig) {
         // A *missing* description used to pass silently (the typeof
         // filter skipped it) — any page real enough to carry a canonical
         // must also carry a description (audit-2026-06 polish; the
-        // noindex 404 has neither and stays exempt).
+        // noindex 404 has no canonical and stays exempt).
         const missing = collectionApi.getAll()
             .filter((item) => typeof item.data.canonical === "string"
                 && typeof item.data.description !== "string")

@@ -21953,6 +21953,21 @@ fixes overtook are left out. Nothing below was changed then.
   `#vo-occupancy` and `#vo-ez` (still 5.2 px short on the full row),
   and the PID Tuner's `#pid-proc`. Left as it is because no list's box
   is narrower than on main. Not measured again on the final code.
+  *(2026-12-25 · PR #801: fixed for 24 lists, on the owner's call
+  (rulings §93). At 620 px and below their rows take section 2f's
+  two-line shape, the label on the first line and the list across the
+  row under it (`assets/frame/tools.css` section 2g), and
+  `tests/responsive.spec.js` holds each one's longest choice whole at
+  360 and 390 px. The list above was incomplete: `#er-h-oa-mode`,
+  `#er-h-ra-mode`, `#eq-ac-phase` and `#eq-motor-phase` are among the
+  24, and "Not measured again on the final code" no longer stands.
+  Measured on the final code at 390 px, over 44 tool and simulator
+  pages: the lists that cut the choice they open with went from 15 to 6.
+  The six, left: `#cfr-flow`, `#ppt-form`, `#dz-solve` and
+  `#dz-r-solve`, which section 2f already gives the whole row, and the
+  Workbench's `#ddcw-program` and `#ahu-ovr-select`. At 360 px
+  `#cfr-mat-mode`, `#vo-ez`, `#eq-motor-pmode` and `#pid-proc` open cut
+  as well.)*
 - **Two whole-row lists still cut at a laptop width.** Duct Sizer's
   `#dz-r-solve` and the PID Parameter Translator's `#ppt-form` already
   take the whole row (section 2f) and still cut their longest choice
@@ -21963,12 +21978,23 @@ fixes overtook are left out. Nothing below was changed then.
   `tests/responsive.spec.js`. The other lists that were in section 2f
   before the fixes were not measured that way at laptop widths.
   *(2026-12-24 · PR #797: both are in that test now, as known cuts)*
+  *(2026-12-25 · PR #801: left as it is, on the owner's call (rulings
+  §93); he did not ask for shorter wording. Measured that day, and not
+  in the note: at a 1024 px window with the site tree open, more lists
+  than these two cut their longest choice.)*
 - **Refrigerant Loop at 320 px.** At a 320 px window the device, the
   high-side gauge and the freeze legend of
   `simulators/refrigerant-loop.html` run past the card's edge. Main
   cuts the same way: measured on commit f379993a and on main, 21
   elements were cut on the branch and 22 on main, and 375, 390 and
   414 px were uncut on both. Not measured again on the final code.
+  *(2026-12-25 · PR #801: in part, on the owner's call (rulings §93):
+  the legend under the plot may wrap, so at 320 px every label reads
+  whole, held by `tests/refrigerant-loop-legend.spec.js`. Measured on
+  the final code: two rows at each phone width tried from 320 to 480 px,
+  and the same one-row box as before at 600, 768 and 1366 px. At 480 px
+  the legend is 6.4 px taller than it was. The device and the high-side
+  gauge still run past the card at 320 px, left.)*
 - **A quiz card's last pixel row.** Where a question's card ends on a
   fraction of a pixel, the last pixel row of the sticky foot strip
   sometimes shows the colour beside it instead of its own: in 28 of
@@ -21979,6 +22005,16 @@ fixes overtook are left out. Nothing below was changed then.
   rasterised, not as a move. The cause was not found. At 1905 px the
   row under a number question's end rule is crisp where that commit's
   was half-tone (5 captures). Not re-checked on the final code.
+  *(2026-12-25 · PR #801: left, under the owner's rule for this note
+  (rulings §93: if the fix "has any fiction" it is left, which the
+  assistant read as friction). One declaration was tried once,
+  `box-shadow: 0 1px 0 var(--surface-2)` on `.wk-quiz .quiz-card >
+  .quiz-actions`. By the builder's measurement it cleared
+  the card-coloured line in every capture and left the pinned strip
+  pixel for pixel the same, but at a 1905 px window one question showed
+  two more pixel rows changed inside the strip, by one colour level, on
+  each load of the changed build and on neither load of the baseline.
+  The cause was not found, so nothing was built.)*
 - **The tree's page count.** The Nav pane's head, the status strip and
   the home page's view strip print the `frameTreeCount` filter
   (`.eleventy.js`) as a bare "N pages", which reads as the site's page
@@ -21987,10 +22023,17 @@ fixes overtook are left out. Nothing below was changed then.
   number is derived from the nav collections, so a new page cannot
   make it stale, but its `7 +` for Home, Contact and the five landings
   is a hand count.
+  *(2026-12-25 · PR #801: left as built, on the owner's call (rulings
+  §93).)*
 - **The 404 page's description names the tree.** The `description` of
   `html/404.html`, and so its Open Graph and Twitter text, says to try
   the sections "in the navigation tree". On a desktop that is right; a
   phone has no tree, only the Menu sheet.
+  *(2026-12-25 · PR #801: fixed, on the owner's call (rulings §93): the
+  four words are gone. The description is now 135 characters, under the
+  140 to 160 house length; the build's guard does not reach this page,
+  which `eleventyExcludeFromCollections` keeps out of the list it
+  walks.)*
 - **No trailing arrows.** The branch drops the trailing arrow from
   every link label on the home page (the hero's two buttons, "All
   tools", the Featured link, the card titles, the link to the full PID
@@ -21998,6 +22041,8 @@ fixes overtook are left out. Nothing below was changed then.
   hero's legend sentence on main gives way to the demo's own note
   (`p.ws-note` in `html/_includes/hero-wiresheet.njk`). A reviewer
   noted the change of visible words.
+  *(2026-12-25 · PR #801: left as built, on the owner's call: "the
+  current look better fits the theme" (rulings §93).)*
 - **The home demo's value chips before its script runs.** The three
   `.ws-chip` spans in `hero-wiresheet.njk` are `position: absolute`
   with `transform: translate(-50%, -50%)` (`assets/frame/home.css`) and
@@ -22025,6 +22070,8 @@ fixes overtook are left out. Nothing below was changed then.
   above the card ("Simulators" and the page's name) is no longer
   painted, on the signed-off Find a Fault page too. The same words are
   in the path field and the view strip, and the page's h1 stays.
+  *(2026-12-25 · PR #801: left as built, on the owner's call: "no need
+  to repeat" (rulings §93).)*
 - **A figure that keeps only its number.** In
   `education/analog-sensing.html` the figure `#asn-lz` carries
   `data-wk-caption="number"`, so its caption strip shows its number
@@ -22034,6 +22081,11 @@ fixes overtook are left out. Nothing below was changed then.
   on a 0 to 10 volt scale versus a 4 to 20 milliamp scale") uses volts
   and milliamps, which the units switch never changes, so the strip
   loses the name for nothing.
+  *(2026-12-25 · PR #801: fixed, on the owner's call (rulings §93): the
+  mark is off `#asn-lz`, its strip shows the name, and
+  `tests/frame-lesson.spec.js` holds that. Measured on the final code:
+  the name is on one line at 768 and 1366 px and on two at 390 and 621
+  px, with nothing cut.)*
 - **What a keyboard fold of the tree leaves stale.** When the tree is
   folded or unfolded by keyboard, a lesson's reading percentage and
   outline (`frame-lesson.js` repaints them on scroll and window resize)
@@ -22414,6 +22466,17 @@ page or a test does when it runs is marked "by reading".
   (`html/assets/frame/frame.css:342`) at (0,2,1) and loses on order, so
   on the workbench unit switch the outset ring is drawn over the
   sibling link. By reading.
+  *(2026-12-25 · PR #801: fixed, on the owner's call (rulings §93).
+  Measured first, the note had the effect the wrong way round for FCU:
+  the outside ring won, and AHU, painted over FCU, hid the right side of
+  FCU's ring. The ring is now drawn inside the focused key by two rules
+  in `assets/frame/sims.css` that outrank the frame's: `--focus` on the
+  other unit's key and `--sel-text` on the current unit's. The rule in
+  `styles.css` that lost to the frame's is gone.
+  `tests/ddcw-unit-switch-focus.spec.js` holds it on both pages, in both
+  themes, at three widths. Measured on the final code, the lowest
+  contrast of a ring against its key's fill is 3.60 to 1, on the other
+  unit's key in the light theme.)*
 - **The long pick list test leaves out three pages.** `LONG_LISTS` in
   `tests/responsive.spec.js` (:235 to :239) holds the outdoor air, duct
   traverse and psychrometric chart lists only. Commit c8050525 took out
@@ -22588,6 +22651,12 @@ numbers are at af85ad79.
   which counts a classic scrollbar, so with one the lesson column's
   "keeps its width" at 1600 px and "from a 2000 px window it has its
   width back" fall short by about the scrollbar's width. By reading.
+  *(2026-12-25 · PR #801: the page is left as it is and the comment is
+  corrected, on the owner's call (rulings §93). Measured first: the two
+  quoted claims are in `assets/frame/lessons.css`, not `frame.css`, and
+  with a classic scrollbar the column is narrower by the scrollbar's
+  width at ordinary laptop widths too. The comment now says that what it
+  gives for the column's width holds without a classic scrollbar.)*
 - **The pane-side test reads only the attribute.**
   `tests/frame-lesson.spec.js` (:117) would not catch `lessons.css`
   no longer placing the pane from `data-dockside`, and it never
@@ -23025,6 +23094,26 @@ of the notes above, and none was changed.
   already worked and would pass with its fix removed, by reading: in
   `tests/home-hero.spec.js` the one that the chips are placed at 1366
   px. The scripts-off test is the one that holds that fix.
+
+**Found while the look notes were worked (2026-12-25, PR #801).**
+
+- **Limits of this run's new tests.** The 24 list ids are written twice
+  in section 2g of `assets/frame/tools.css` and again in `PHONE_LISTS`
+  in `tests/responsive.spec.js`, so a list added to one place and not
+  the others is not caught. The phone test measures the 24 only, not
+  the section 2f lists or the simulator lists that still cut at 360 and
+  390 px. The comment "Measured as above" over `PHONE_LISTS` fits the
+  longest-choice test only; the two shape tests compare boxes in the
+  ordinary browser. In `tests/ddcw-unit-switch-focus.spec.js` the
+  contrast check reads the ring against the key's fill, not against the
+  key's border, its bevel or the strip outside the key. In
+  `tests/refrigerant-loop-legend.spec.js` the wide-window test passes
+  without the fix; the two phone tests are the ones that hold it.
+- **A comment in `html/styles.css` says more than is so.** The comment
+  above `.fbe-palette-btn:focus-visible` says every `:focus-visible`
+  rule in the sheet lives in the FOCUS INDICATORS block, but the
+  `.ddcw-sensor:focus-visible` rules sit in the workbench's part of the
+  same sheet. Untrue before this run. By reading.
 
 **Not checked by anyone.** A real phone or touch tablet, a screen
 reader, printing the print block, and any browser other than Chromium

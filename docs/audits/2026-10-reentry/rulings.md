@@ -8081,3 +8081,57 @@ Past his words, the choices that day are the assistant's: a run of the
 tests in a second browser engine before the launch, and its reading of
 one test that failed there once as a matter of the test's timing and
 not of the page (ledger #420).
+
+## 93. His calls on the launch review's eleven look notes *(2026-12-25)*
+
+**How it came up.** The launch review left eleven notes in ledger #420
+about how a page looks. The assistant had kept them in the ledger and
+off the board, and he wrote that he wanted to go over them "but can't
+find them on the board". The assistant measured each one again on the
+live build, put pictures and the options for each on a page of his hub,
+and gave him one pick per note.
+
+**His words.** "I agree to put tool lists on their own line under the
+label. I also agree with your pick for 2. I also agree with your pick
+for 3. For 4, I agree, but if the fix has any fiction, stop trying to
+fix and leave as is since it's so small. Agreed for 5, leave it. Agreed
+to get rid of the 4 words for 6. Leave 7 as well, the current look
+better fits the theme. Agreed 8 can be left as is, no need to repeat.
+Agreed to show the name for 9. Agreed with your pick for 10. Also
+agreed with 11, good picks"
+
+**What each number was.** His numbers are those of the list he was
+shown, not the ledger's. With the pick he was answering:
+
+1. Tool pick lists that cut a choice on a phone: the lists that cut
+   take their own line under the label, at phone width only.
+2. Two lists that cut at a laptop width, on the Duct Sizer and the PID
+   Parameter Translator: leave them. The assistant offered to draft
+   shorter wording for them, and he did not ask for it.
+3. The Refrigerant Loop at a 320 px window: fix the legend only.
+4. The one-pixel line under a quiz card's foot strip: a one-line fix.
+5. The tree's "139 pages": leave it.
+6. The 404 page's description: delete "in the navigation tree".
+7. No trailing arrows on link labels: leave them off.
+8. The simulators' hidden eyebrow: leave it hidden, since the same
+   words are in the path field and the view strip.
+9. Diagram 2 of the Analog Sensing lesson: show its name in the strip
+   above it.
+10. The DDC Workbench's FCU / AHU switch: a focus ring inside the key,
+    in the site's ring colours.
+11. A classic scrollbar counted in a lesson's side margins: leave the
+    page and correct the code comment.
+
+**What was built** (pull request #801): 1, 3, 6, 9 and 10, and the
+comment of 11. Number 4 was tried once and not built, under his own
+rule for it: the one line cleared the pixel line, and on one question
+at a 1905 px window it also changed two pixel rows inside the strip by
+one colour level, for a reason that was not found. Numbers 2, 5, 7 and
+8 stay as built.
+
+Past his words, the choices that day are the assistant's: reading
+"fiction" as friction; the bar for it, which was any pixel changing
+that the fix did not aim at; which 24 lists take their own line, from
+its measurement at a 390 px window, and that the rule covers the whole
+phone layout; and, from here on, putting a decision that is his on the
+board under *Your turn* and not only in the ledger.
