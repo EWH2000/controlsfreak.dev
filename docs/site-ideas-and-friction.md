@@ -2612,9 +2612,33 @@ words unrelated to it: "The controller wiring simulator always felt like
 it was missing something, and I figured out what I think it is. It only
 responds to user action, the controller doesn't do anything on its own.
 If it could run a program, which ties in great to the other sims, I
-think that would be major improvement." Banked only. What program the
-controller would run, and where it would come from, has not been asked
-of him. Not scoped, scheduled or drafted.
+think that would be major improvement." Banked that day.
+
+**Picked 2026-12-26.** Asked what should come next, the assistant named
+this idea before hearing his pick; his reply: "That was also my pick, so
+if we both picked it without bias, I'd say that's an obvious one." He
+then answered three questions, each with options written by the
+assistant:
+
+- *Where the program comes from* (ships programmed / built in the
+  Function Block Editor / both). He chose the first: "A, and the reason
+  is because this page is aimed at the installer, so while it should
+  call out the program and let you explore it, but an installer should
+  not be scared away from the page because they need to understand the
+  logic side".
+- *What makes the controller move with the visitor's hands off* (a room
+  that responds / timing in the program / both): "I'd like both, but if
+  going straight for that feels too ambitious, I'm happy to make A a
+  checkpoint." A was the room that responds.
+- *How much of the running program the visitor sees.* He chose
+  "Faceplate, sheet on a key": only the controller's outputs and lamps
+  move at first, and a key opens a read-only sheet of the blocks with
+  live values.
+
+The assistant's reading, not his words: the page has to work whole for a
+visitor who never opens the sheet. Not built: a rough playable mock-up
+comes first, and nothing on the live page changes until he has played
+it. Which sequences the shipped programs are has not been asked of him.
 
 [future: a program running on the wiring simulator's controller]
 
