@@ -286,13 +286,16 @@ const Wiring = (function () {
         let powered = false;
 
         if (reversed) {
-            // A lone reversed controller on its own transformer just runs: 24 VAC
-            // has no fixed polarity, so swapping 24V~/24COM crosses the panel
-            // *convention*, not the circuit. It powers up and reads live. The real
-            // hazard is sharing — a common tied back to a correctly-phased device
-            // bridges the two secondary legs — and THAT is already caught as a dead
-            // short (short-xfmr) by the power pass above. So: powered, a warn
-            // advisory, and no spark on the isolated case.
+            // A lone reversed controller on its own transformer still powers up:
+            // 24 VAC has no fixed polarity, so swapping 24V~/24COM crosses the
+            // panel *convention*, not the controller's own supply. Its points are
+            // another matter: HOT and COM follow the transformer's legs, so the
+            // controller's COM terminals are now on the HOT net, and a thermistor
+            // or dry-contact return landed on one is not on COM: that point reads
+            // OPEN. The real hazard is sharing — a common tied back to a
+            // correctly-phased device bridges the two secondary legs — and THAT is
+            // already caught as a dead short (short-xfmr) by the power pass above.
+            // So: powered, a warn advisory, and no spark on the isolated case.
             powered = true;
             addFault('reversed', '24v', 'warn',
                 'Power leads reversed — 24V~ and 24COM are swapped. On its own transformer it still ' +
@@ -521,7 +524,10 @@ const Wiring = (function () {
         }
         if (shorted) cues.blownFuse = true;
 
-        // When the fuse blows, every point drops dead.
+        // When the fuse blows, every point is listed in cues.dead, and every
+        // point that is not idle has its reading replaced with the dead one.
+        // On a short the passes above have already made every point dead; on
+        // an overload an idle point (no device found on it) keeps its text.
         if (cues.blownFuse) {
             Object.keys(points).forEach((p) => {
                 if (points[p].state !== 'idle') { points[p] = { state: 'dead', display: '———', led: 'off' }; }
