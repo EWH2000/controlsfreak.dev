@@ -2701,6 +2701,24 @@ one job, then levels, each as a mock-up he plays. On the day this was
 written the wiring page had no meter and its solver traced connections
 without working out a voltage at a point.
 
+**Layout mock-up built 2026-12-26**, the first of those steps, as a
+second hidden page on the same local branch, put in front of him on the
+LAN preview with its own cover page on his hub. The controller is a
+wide bar with inputs on its top edge and power and outputs on its
+bottom edge. Device cards sit on a rail above it and a rail below it
+with their terminals facing the bar, and wires run in the two channels
+between, placed by a small router. The job card, the two commissioning
+keys, the status line and the Faults list are in a column beside the
+bench, and the site tree opens folded. Measured in a 1366 x 768 window
+with a panel of eight devices: every pin, every card and both keys on
+screen and nothing scrolled. The commissioning keys and a meter are
+placed and switched off. Three layouts were measured first; the one
+with every terminal on one edge lost on wire crossings. Among the limits
+known: a short window needs the page's fullscreen key, and after cards
+have been dragged about a good deal two unrelated wires can share a
+line. Whether the layout is kept is his call after playing it; the
+mock-up changes nothing on the live page.
+
 [future: a program running on the wiring simulator's controller]
 
 ### Panel hieroglyphics — a paragraph in a lesson *(shipped 2026-12-21)*
