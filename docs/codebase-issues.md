@@ -19567,7 +19567,7 @@ Hand-Off-Auto switch and software overrides, so that explanation stands.
 question's MAX HOLD record now reads 75 CFM (130 m³/h) at the box and at
 the hood, the owner's figure for the leakage through the shut damper.
 
-### 370. The PID tuner's continuous-graph mockup: what it measured, and a duration bug in `fmtDur` *(noticed 2026-12-15 while building the mockup for rulings section 47; the mockup is not in the repository)*
+### 370. The PID tuner's continuous-graph mockup: what it measured, and a duration bug in `fmtDur` *(noticed 2026-12-15 while building the mockup for rulings section 47; the mockup is not in the repository)* *(resolved 2026-12-16 · the fan-scene point is #340's)*
 
 On the owner's word that the PID tuner is next, a rough mockup of
 his idea (a continuous graph instead of the looping replay, with a
@@ -19731,7 +19731,7 @@ Open. The `fmtDur` fix is LOW and can ride with the tuner's rework.
 
 Resolved 2026-12-16 except the fan-scene point, which #340 carries.
 
-### 371. Three comments called `details.prose-fold` a DDC Workbench idiom after Find a Fault adopted it *(noticed 2026-12-16 while building the continuous PID tuner; LOW, comment-only, fixed in the same change)*
+### 371. Three comments called `details.prose-fold` a DDC Workbench idiom after Find a Fault adopted it *(noticed 2026-12-16 while building the continuous PID tuner; LOW, comment-only, fixed in the same change)* *(resolved 2026-12-16)*
 
 `html/scripts/details-print.js:23-25` said the fold was used "on the
 two DDC Workbench pages", `tests/details-print.spec.js:11-14` listed
@@ -20090,7 +20090,7 @@ reload, or a Back visit that runs the page again, every field starts on
 the page's default; a browser that restored form fields before the
 page's script ran used to keep some of them.
 
-### 381. The shared step-error formatter prints a negative with an ASCII hyphen *(noticed 2026-12-18 by a blind reviewer of the tuner's Summer / Winter switch; LOW, older than that change)*
+### 381. The shared step-error formatter prints a negative with an ASCII hyphen *(noticed 2026-12-18 by a blind reviewer of the tuner's Summer / Winter switch; LOW, older than that change)* *(resolved 2026-12-26 · PR #806)*
 
 `scripts/pid-chart.js`, `formatPidDelta`. It writes the sign as `+` or
 nothing and leaves a negative to `toFixed`, which prints the keyboard
@@ -20104,12 +20104,20 @@ Before the season switch a negative step error was uncommon on the
 tuner. In Summer the 2-way valve's error is negative wherever Winter's
 is positive ("-7.7 °F" at gain 2 with reset off, "-0.3 °F" on Too
 Hot), so the hyphen is now routine there. `tests/pid-tuner-live.spec.js`
-pins "-7.7 °F" as the page prints it today.
+pinned "-7.7 °F" as the page printed it then.
 
 **Why it matters:** two minus signs on one page; nothing is wrong with
 the number. **Fix shape:** print U+2212 in `formatPidDelta` and update
 the pins that expect the hyphen. The script is shared by the two pages
-above, so both want checking. Open, LOW.
+above, so both want checking.
+
+**2026-12-26: fixed (PR #806).** `formatPidDelta` writes the sign
+itself: `+`, a true minus (U+2212), or nothing on a zero. No code reads
+the printed text back as a number; the tuner copies it into its step
+summary and its screen-reader wording, which now carry the true minus
+too. Four pins moved from the hyphen to U+2212, in
+`tests/pid-chart.spec.js`, `tests/pid-tuner-live.spec.js` and
+`tests/smoke.spec.js`. Resolved.
 
 ### 382. README's list of shared scripts has no entry for `pid-season.js` *(noticed 2026-12-18 while adding `pid-day.js` to that list; LOW, older than the day)* *(resolved 2026-12-20 · PR #748)*
 
@@ -21898,7 +21906,7 @@ nothing.
 
 Open, each LOW.
 
-### 419. Keyboard focus in the Tools menu's open category shows as one line between two rows *(noticed 2026-12-22 by Codex's outside read of the site; LOW; seen in a screenshot, cause not traced)*
+### 419. Keyboard focus in the Tools menu's open category shows as one line between two rows *(noticed 2026-12-22 by Codex's outside read of the site; LOW; seen in a screenshot, cause not traced)* *(resolved 2026-12-23)*
 
 Codex's review of the site in use (rulings section 82) walked the top
 menu by keyboard at a 1366 px window in the dark theme. With the Tools
@@ -23137,8 +23145,9 @@ Open, LOW.
 
 Found on `main` while the wiring simulator and the function block
 engine were read, and the live page played, before a mock-up of the
-controller running a program was built. None is fixed. Each says how it
-was checked. Most sit in `html/scripts/wiring-engine.js` or
+controller running a program was built. None was fixed when this was
+written; a dated note under a bullet says what has happened since. Each
+says how it was checked. Most sit in `html/scripts/wiring-engine.js` or
 `html/simulators/controller-wiring.html`, the two files a real build of
 that idea would change, so they are left for that build or for the
 owner's call on it.
@@ -23179,10 +23188,21 @@ owner's call on it.
   its contactor NO PWR. `wiring-engine.js:524` says that when the fuse
   blows "every point drops dead"; on a VA overload the points with
   nothing landed keep their text.
+  *(2026-12-26, PR #806: both comments rewritten to say what the code
+  does, comments only. The builder's Node runs add one thing to the
+  first: the OPEN reading comes with a return landed on the
+  controller's own COM terminals; the same thermistor returned to the
+  transformer's common read a normal temperature. The visible advisory
+  for reversed power still says the controller "still runs" beside
+  inputs that read OPEN. That is a sentence a visitor reads and a
+  question of field behaviour, so it is left for the owner's call with
+  the rest of this page.)*
 - **Two links are missing.** The simulator's related links do not list
   the Controller Wiring quiz, `/practice/controller-wiring.html`, which
   links to it; and the Function-Block Editor does not link to the simulator,
   which links to the editor. Checked by search.
+  *(2026-12-26, PR #806: the quiz is listed. The editor's link is not
+  added and stays open.)*
 
 **The DDC Workbench (MEDIUM if it reproduces)**
 
@@ -23195,6 +23215,20 @@ owner's call on it.
   restore had just put back. Read from the code and reproduced in Node
   on a copy of the graph. Not yet tried on the page in a browser, which
   is the first step.
+  *(2026-12-26: closed as a duplicate of #260. That last sentence was
+  untrue when written: `tests/ddc-workbench-session.spec.js` already
+  drives this in a browser, and the owner ruled the reset deliberate on
+  2026-12-19 (rulings section 61, D3). Two agents then measured it on
+  both Workbench pages, by mouse and by keyboard, fresh and after a
+  return to the page: each first opening of the tab cleared the
+  blocks' state, and no run that left the tab shut did. One case they
+  measured is not in #260's text: on the FCU page's "2-stage +
+  safeties" sample the first opening drops a running cooling stage,
+  which then waits out its 120 s minimum off time; that page explains a
+  stop for selecting the sample, not for opening the tab. Nothing was
+  changed.)*
 
-Open.
+Open: the notes above that carry no dated note, and what a dated note
+says is left: the reversed-power advisory's wording and the
+Function-Block Editor's link to the simulator.
 

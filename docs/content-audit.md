@@ -3585,7 +3585,7 @@ merges. **Addressed 2026-11-27 (PR #665):** the hint reads *"this tool
 starts at 38 °F (3.3 °C)"* — what the page does, and no field default.
 The input's starting value is 38 in US units and 3.3 in metric.
 
-### 103. air-handlers.html's sensor-strip widget models a mixed-air low-limit but labels it freeze-stat territory *(flagged 2026-10-06, Batch A air-handlers refuter; owner glance)* *(ruled 2026-11-26 — keep the meaning; the label stays)*
+### 103. air-handlers.html's sensor-strip widget models a mixed-air low-limit but labels it freeze-stat territory *(flagged 2026-10-06, Batch A air-handlers refuter; owner glance)* *(ruled 2026-11-26 — keep the meaning; the label stays)* *(resolved 2026-11-26)*
 
 **Location:** `html/education/air-handlers.html:759-761` — the fault
 branch keys off MA-T < 38 °F (the coil-entering mix) and the failure
@@ -4706,7 +4706,7 @@ saw these and changed none of them.
 
 Open, each LOW.
 
-### 120. The BACnet guide's intro says "Jump to the tools" and gives nothing to jump with *(flagged 2026-12-22 by Codex's outside read of the site; LOW)*
+### 120. The BACnet guide's intro says "Jump to the tools" and gives nothing to jump with *(flagged 2026-12-22 by Codex's outside read of the site; LOW)* *(resolved 2026-12-26 · PR #806)*
 
 `html/bacnet/index.html`, the intro paragraph: "Already have a device on
 the bench? Jump to the tools: paste the number a controller reported and
@@ -4719,4 +4719,8 @@ the tools or wording that does not promise a jump. It is a sentence a
 visitor reads, so it is not a Codex task, and its fix gets a fresh
 reader.
 
-Open, LOW.
+**2026-12-26: fixed (PR #806).** The words "Jump to the tools" are an
+in-page link to the heading "The tools", which gained the id
+`the-tools`. No word changed. `tests/deep-link-offset.spec.js` holds
+the link, its target and where it lands at a phone and a desktop width.
+Resolved.
