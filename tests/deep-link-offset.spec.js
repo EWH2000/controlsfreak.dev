@@ -54,6 +54,28 @@ for (const [width, height, reduce] of [
     });
 }
 
+for (const [width, height] of [[390, 844], [1440, 900]]) {
+    test(`The BACnet guide's "Jump to the tools" lands on the tools heading at ${width}×${height}`, async ({ page }) => {
+        await page.setViewportSize({ width, height });
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.goto('/bacnet/');
+        const link = page.locator('main .landing-intro a', { hasText: /^Jump to the tools$/ });
+        await expect(link).toHaveCount(1);
+        const href = await link.getAttribute('href');
+        expect(href).toMatch(/^#[a-z0-9-]+$/);
+        const target = page.locator(href);
+        await expect(target).toHaveCount(1);
+        await expect(target).toHaveText('The tools');
+        expect(await target.evaluate((el) => el.matches('h2.hub-group'))).toBe(true);
+
+        await link.click();
+        const bottom = await frameBottom(page);
+        const gap = () => target.evaluate((el, b) => el.getBoundingClientRect().top - b, bottom);
+        await expect.poll(gap).toBeLessThanOrEqual(48);
+        expect(await gap()).toBeGreaterThanOrEqual(0);
+    });
+}
+
 test('Find a Fault reserves its own space for the frame', async ({ page }) => {
     await page.goto('/simulators/find-a-fault.html#main');
     await expect(page.locator('main')).toHaveCSS('scroll-margin-top', '0px');

@@ -23,7 +23,8 @@
 //   formatPidDelta(canonicalValue, sim, procKey)
 //       Format a delta in canonical units (°F for med/slow, in. w.c. for
 //       fast) as a display-ready string with unit, respecting the global
-//       US/metric toggle. Sign is preserved. The engine's step errors
+//       US/metric toggle. The sign is printed: '+', or a true minus
+//       (U+2212), or nothing on a zero. The engine's step errors
 //       (simulatePid's ssErr, pidStepRead's err) are SP − PV (positive =
 //       PV below SP): the tuner shows that directly and passes +err, or
 //       −err on its summer 2-way valve, which it shows reflected (still
@@ -217,11 +218,11 @@ function formatPidDelta(canonicalValue, sim, procKey) {
     const isMetric = !!(window.Units && window.Units.current() === 'metric');
     const dec = (procKey === 'fast' && isMetric) ? 0 : sim.dec;
     // Round to the display precision FIRST, then pick the sign — otherwise a
-    // small-negative delta (e.g. ssErr ≈ -0.0003) keeps its minus through
-    // toFixed and prints a contradictory '-0.0'. `+x.toFixed(dec)` collapses
-    // such a value to -0, and Number(-0).toFixed() renders '0.0' unsigned.
-    // (codebase-issues #101)
+    // small-negative delta (e.g. ssErr ≈ -0.0003) prints a minus on a zero,
+    // a contradictory '−0.0'. `+x.toFixed(dec)` collapses such a value to
+    // -0, which is not below 0, so it takes no sign. (codebase-issues #101)
+    // The minus is U+2212, not toFixed's hyphen. (codebase-issues #381)
     const rounded = +display.toFixed(dec);
-    const sign = rounded > 0 ? '+' : '';
-    return `${sign}${rounded.toFixed(dec)} ${pidUnit(procKey)}`;
+    const sign = rounded > 0 ? '+' : rounded < 0 ? '−' : '';
+    return `${sign}${Math.abs(rounded).toFixed(dec)} ${pidUnit(procKey)}`;
 }

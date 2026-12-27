@@ -33,10 +33,10 @@ test.describe('pid-chart: formatPidDelta sign', () => {
         expect(formatPidDelta(-0.0003, { dec: 1 }, 'med')).toBe('0.0 °F');
     });
 
-    test('genuine signed deltas keep their sign', () => {
+    test('genuine signed deltas keep their sign, a negative with the true minus U+2212 (#381)', () => {
         const formatPidDelta = loadFormatPidDelta();
         expect(formatPidDelta(2.34,  { dec: 1 }, 'med')).toBe('+2.3 °F');
-        expect(formatPidDelta(-2.34, { dec: 1 }, 'med')).toBe('-2.3 °F');
+        expect(formatPidDelta(-2.34, { dec: 1 }, 'med')).toBe('−2.3 °F');
         expect(formatPidDelta(0,     { dec: 1 }, 'med')).toBe('0.0 °F');
     });
 });

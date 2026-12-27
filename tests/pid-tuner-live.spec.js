@@ -1077,7 +1077,7 @@ test('Summer on the 2-way valve: 55 °F, and Add load warms the air so the outpu
     // and the resting error, past 5 % of the step, is red.
     await page.locator('#pid-ki').evaluate((el) => { el.value = '0'; el.dispatchEvent(new Event('input', { bubbles: true })); });
     await page.locator('#pid-kc').evaluate((el) => { el.value = '2'; el.dispatchEvent(new Event('input', { bubbles: true })); });
-    await expect(page.locator('#pid-err')).toHaveText('-7.7 °F');
+    await expect(page.locator('#pid-err')).toHaveText('−7.7 °F');
     await expect(page.locator('#pid-settle')).toHaveText('never');
     await expect(page.locator('#pid-err')).toHaveClass(/warn/);
     await setSeason(page, 'winter');
