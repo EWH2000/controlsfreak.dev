@@ -8,7 +8,7 @@
      the assistant's read, and a line per task given to Codex, newest first. -->
 
 **Week:** Dec 19 – Dec 26
-**Run:** done — Dec 26, 6:26 PM: the mock-up of the Controller Wiring Simulator running a program is ready for you to play, on the LAN preview. Both of your picks are in it, the room that responds and timing in the program, and nothing was cut. The controller arrives programmed for one job on every panel; a card on the bench says what it is doing in installer's words; the blocks stay hidden until a key is pressed, and the sheet is look-only. Two blind reviews found one thing to fix, which is fixed, and I then played it myself by mouse and keyboard. Nothing on the simulator's page changed: version 4.0.4 is still the live one.
+**Run:** running — Dec 26, 9:35 PM: you played the wiring simulator's mock-up and asked for three changes: a "Ready for commissioning" key that applies power only when pressed, jobs that grow harder as levels, and the controller's inputs and outputs along its top or bottom, or both, because scrolling to wire was inconvenient. Step 1 is the layout, sized for the biggest job (eight field devices and a meter); three layouts are being measured against a 1366 × 768 window, and one that holds, if any does, comes to you as a second mock-up on the LAN preview. Beside it, a small maintenance run: three ledger fixes and a browser check of a possible reset on the DDC Workbench. Nothing on the live simulator changes.
 
 ## The five
 
@@ -19,8 +19,6 @@
 - [x] Numbers the simulators and tools print. In (#745): settling times on the PID tuner and the PID Basics lesson, checked over a longer run. In (#747): the Mixed Air tool's fog case, with the psychrometric engine's bad-input guards. In (#749): words on the tuner's read-outs for a loop that has not come to rest. In (#751): the wet-bulb the psychrometric tools print near 32 °F.
 
 ## Your turn
-
-- **Play the wiring simulator's mock-up, then say: build it, change it, or stop.** [The cover page](/cfboard/wiring-program/) has the link to play it, pictures, the rough edges I know about, and fifteen questions only you can answer, with my pick where I have one.
 
 ## Codex
 
