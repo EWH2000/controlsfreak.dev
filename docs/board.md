@@ -8,7 +8,7 @@
      the assistant's read, and a line per task given to Codex, newest first. -->
 
 **Week:** Dec 19 – Dec 26
-**Run:** running — Dec 26, 9:35 PM: you played the wiring simulator's mock-up and asked for three changes: a "Ready for commissioning" key that applies power only when pressed, jobs that grow harder as levels, and the controller's inputs and outputs along its top or bottom, or both, because scrolling to wire was inconvenient. Step 1 is the layout, sized for the biggest job (eight field devices and a meter); three layouts are being measured against a 1366 × 768 window, and one that holds, if any does, comes to you as a second mock-up on the LAN preview. Beside it, a small maintenance run: three ledger fixes and a browser check of a possible reset on the DDC Workbench. Nothing on the live simulator changes.
+**Run:** done — Dec 26, 11:35 PM: the layout mock-up of the Controller Wiring Simulator is ready for you to play, on the LAN preview. The controller is a wide bar with inputs on its top edge and power and outputs on its bottom edge; devices sit in a row above and a row below; the job card, the two commissioning keys and the faults are in a column beside the bench. In a 1366 × 768 window, with a panel of eight devices, every terminal, every device and both keys are on screen and nothing needs scrolling. The commissioning keys and a meter are placed and switched off: they are the next steps. Two blind reviews found seven things to fix: six are fixed, and the seventh, wires drawn on top of each other after a lot of dragging, is better but not cured. I then played it myself by mouse and keyboard. Beside it, three small ledger fixes went live (#806). The mock-up changed nothing on the live simulator; its one visible change today is a link to its own quiz, from #806. The live version is still 4.0.4.
 
 ## The five
 
@@ -19,6 +19,8 @@
 - [x] Numbers the simulators and tools print. In (#745): settling times on the PID tuner and the PID Basics lesson, checked over a longer run. In (#747): the Mixed Air tool's fog case, with the psychrometric engine's bad-input guards. In (#749): words on the tuner's read-outs for a loop that has not come to rest. In (#751): the wet-bulb the psychrometric tools print near 32 °F.
 
 ## Your turn
+
+- **Play the wiring simulator's layout mock-up, then say: keep this layout, change it, or go back.** [The cover page](/cfboard/wiring-layout/) has the link to play it, pictures, the rough edges I know about, and seven questions only you can answer, with my pick where I have one.
 
 ## Codex
 
