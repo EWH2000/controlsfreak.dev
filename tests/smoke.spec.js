@@ -1603,7 +1603,7 @@ test('PID Basics Sim 3 shows a settling time only if the loop keeps it, after a 
 test('PID Basics offsets: a figure, ≈ 0 or N/A, after a units flip too', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/education/pid-basics.html');
-    await expect(page.locator('#m1-offset')).toHaveText('-7.7 °F');   // the opening screen: Medium, gain 2
+    await expect(page.locator('#m1-offset')).toHaveText('−7.7 °F');   // the opening screen: Medium, gain 2
     await expect(page.locator('#m2-offset')).toHaveText('≈ 0 °F');    // Medium, reset 1.00
     const fastChip = page.locator('#sim2 .btn-row .copy-btn').filter({ hasText: 'Fast' });
     await fastChip.click();
@@ -1611,7 +1611,7 @@ test('PID Basics offsets: a figure, ≈ 0 or N/A, after a units flip too', async
     await expect(page.locator('#m2-val')).toHaveText('1.00');
     await expect(page.locator('#m2-offset')).toHaveText('N/A');
     await page.click('.wk-tool .units-btn[data-units="metric"]');
-    await expect(page.locator('#m1-offset')).toHaveText('-4.3 °C');
+    await expect(page.locator('#m1-offset')).toHaveText('−4.3 °C');
     await expect(page.locator('#m2-offset')).toHaveText('N/A');
     await page.locator('#sim2 .btn-row .copy-btn').filter({ hasText: 'Medium' }).click();
     await expect(page.locator('#m2-offset')).toHaveText('≈ 0 °C');
