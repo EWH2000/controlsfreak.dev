@@ -22,8 +22,8 @@
 // evaluator), conductors here are *undirected*: a wire is a length of
 // copper between two terminals, and evaluation is circuit-level —
 // union-find the terminals into nets, classify nets as HOT / COM off the
-// transformer, then walk each field device to decide what its controller
-// point reads (or how it fails). 24 VAC is abstracted as a DC-style
+// transformer, then walk each controller point to decide what it reads (or
+// how it fails) from what is landed on it. 24 VAC is abstracted as a DC-style
 // +24 / 0 reference so "short", "reversed", and "open common" fall out of
 // simple net math; this is a teaching model, not SPICE. The controller also
 // exposes a DC LOOP+ terminal (its own loop-power supply) that sources 2-wire
@@ -217,25 +217,47 @@ const Wiring = (function () {
         const ao = state.ao || {};
         const bo = state.bo || {};
 
-        const uf = makeUF();
-
-        // 1. user wires
-        wires.forEach((w) => uf.union(key(w.a[0], w.a[1]), key(w.b[0], w.b[1])));
-
-        // 2. controller internal bonds: all coms are one net.
-        COM_TERMS.forEach((t) => uf.union(key('ctlr', '24com'), key('ctlr', t)));
-
-        // 3. BO relays: a commanded-ON relay bonds BO-C to its BOn.
-        BO_TERMS.forEach((t) => { if (bo[t]) uf.union(key('ctlr', 'boc'), key('ctlr', t)); });
-
-        // 4. closed dry contacts bond their two leads.
-        devices.forEach((d) => {
-            if (d.type === 'dryContact' && d.field && d.field.closed) {
-                uf.union(key(d.id, 'a'), key(d.id, 'b'));
+        // ── nets ────────────────────────────────────────────────────
+        // A net is what the user's wires join, plus whichever bonds are
+        // asked for. Each call returns a root(node, term) lookup of its own.
+        const contactClosed = (d) => !!(d.field && d.field.closed);
+        function buildNets(bonds) {
+            const uf = makeUF();
+            // 1. user wires
+            wires.forEach((w) => uf.union(key(w.a[0], w.a[1]), key(w.b[0], w.b[1])));
+            // 2. controller internal bonds: all coms are one net.
+            if (bonds.coms) COM_TERMS.forEach((t) => uf.union(key('ctlr', '24com'), key('ctlr', t)));
+            // 3. BO relays: a commanded-ON relay bonds BO-C to its BOn.
+            if (bonds.relays) BO_TERMS.forEach((t) => { if (bo[t]) uf.union(key('ctlr', 'boc'), key('ctlr', t)); });
+            // 4. dry contacts that `bonds.contact` counts as made bond
+            //    their two leads.
+            if (bonds.contact) {
+                devices.forEach((d) => {
+                    if (d.type === 'dryContact' && bonds.contact(d)) uf.union(key(d.id, 'a'), key(d.id, 'b'));
+                });
             }
-        });
+            return (node, term) => uf.find(key(node, term));
+        }
 
-        const root = (node, term) => uf.find(key(node, term));
+        // The panel as it stands: every bond that is made right now. The
+        // passes below use this one unless they name another.
+        const root = buildNets({ coms: true, relays: true, contact: contactClosed });
+        // A bond puts two points on one net: two closed contacts share COM,
+        // two relays that are ON share BO-C. So "which device is this
+        // point's?" can't always be asked of `root`. The BI and BO passes
+        // ask it of a net that leaves the shared bond out:
+        //   copperRoot   wires alone: is a contact landed on this input, is a
+        //                load landed on this output?
+        //   loadRoot     every bond but the relays: asked only when no load is
+        //                wired straight to the output, to find one behind a
+        //                closed contact in series with it. A relay fed at
+        //                its own terminal passes power out of BO-C, so while
+        //                it is ON a load on BO-C in this net is its output's.
+        const copperRoot = buildNets({});
+        const loadRoot = buildNets({ coms: true, contact: contactClosed });
+        // Every contact closed at once, relays as commanded: could contacts
+        // join this input to COM?
+        const madeRoot = buildNets({ coms: true, relays: true, contact: () => true });
         const same = (n1, t1, n2, t2) => root(n1, t1) === root(n2, t2);
 
         // ── classify nets as HOT / COM off the transformer(s) ───────
@@ -335,15 +357,16 @@ const Wiring = (function () {
 
         const points = {};
 
-        // Find a device terminal that shares a net with a controller terminal.
-        function deviceOn(ctlrTerm) {
+        // Find the device terminals that share a net with a controller
+        // terminal, in the nets `rootOf` looks up.
+        function deviceOn(ctlrTerm, rootOf) {
             // returns array of {device, term} whose net == ctlrTerm's net
-            const r = root('ctlr', ctlrTerm);
+            const r = rootOf('ctlr', ctlrTerm);
             const hits = [];
             devices.forEach((d) => {
                 const def = DEVICES[d.type];
                 def.terminals.forEach((t) => {
-                    if (root(d.id, t.id) === r) hits.push({ device: d, term: t.id });
+                    if (rootOf(d.id, t.id) === r) hits.push({ device: d, term: t.id });
                 });
             });
             return hits;
@@ -442,31 +465,33 @@ const Wiring = (function () {
         });
 
         // ── INPUT PASS: BI ──────────────────────────────────────────
+        // An input reads the path from its own terminal to COM, not the state
+        // of a device: contacts in series, in parallel, or on the other input
+        // each count for exactly what they join.
         BI_TERMS.forEach((bi) => {
-            const hits = deviceOn(bi).filter((h) => h.device.type === 'dryContact');
             if (!live) { points[bi] = deadPoint(bi); return; }
-            if (hits.length === 0) { points[bi] = { state: 'idle', display: 'no input', led: 'off' }; return; }
-            const dev = hits[0].device;
-            const retOk = isCom(dev.id, 'a') || isCom(dev.id, 'b');
-            if (!retOk) {
+            const landed = deviceOn(bi, copperRoot).some((h) => h.device.type === 'dryContact');
+            if (!landed) { points[bi] = { state: 'idle', display: 'no input', led: 'off' }; return; }
+            const canMake = xfmrs.some((x) => madeRoot(x.id, 'com') === madeRoot('ctlr', bi));
+            if (!canMake) {
                 addFault('bi-open-' + bi, bi, 'fault',
                     bi.toUpperCase() + ': contact return not landed on COM — the input can never make. Stuck OPEN.');
                 points[bi] = { state: 'open', display: 'OPEN', led: 'warn' };
                 return;
             }
-            const closed = dev.field && dev.field.closed;
+            const closed = isCom('ctlr', bi);
             points[bi] = { state: 'ok', display: closed ? 'CLOSED' : 'OPEN', led: closed ? 'run' : 'off' };
         });
 
         // ── OUTPUT PASS: AO ─────────────────────────────────────────
         AO_TERMS.forEach((aoT) => {
             const cmd = clampPct(ao[aoT]);
-            const hits = deviceOn(aoT).filter((h) => h.device.type === 'act010');
+            // The actuator whose SIGNAL lead is on this output, as in the UI
+            // pass: another actuator's lead landed here by mistake isn't it.
+            const hits = deviceOn(aoT, root).filter((h) => h.device.type === 'act010' && h.term === 'sig');
             if (!live) { points[aoT] = deadPoint(aoT); return; }
             if (hits.length === 0) { points[aoT] = { state: 'idle', display: cmd + '%', led: 'off' }; return; }
             const dev = hits[0].device;
-            const sigOk = root(dev.id, 'sig') === root('ctlr', aoT);
-            if (!sigOk) { points[aoT] = { state: 'idle', display: cmd + '%', led: 'off' }; return; }
             const pwrOk = isHot(dev.id, 'pwr') && isCom(dev.id, 'com');
             const scomOk = isCom(dev.id, 'scom');
             if (!pwrOk) {
@@ -488,7 +513,15 @@ const Wiring = (function () {
         // ── OUTPUT PASS: BO ─────────────────────────────────────────
         BO_TERMS.forEach((boT) => {
             const on = !!bo[boT];
-            const hits = deviceOn(boT).filter((h) => h.device.type === 'relayFan');
+            const loadsIn = (rootOf) => deviceOn(boT, rootOf).filter((h) => h.device.type === 'relayFan');
+            const wired = loadsIn(copperRoot);
+            let hits = wired.length ? wired : loadsIn(loadRoot);
+            // A relay fed at its own terminal passes power out of BO-C, so a
+            // load on BO-C is this output's while the relay is ON.
+            const fedHot = (term) => xfmrs.some((x) => loadRoot(x.id, 'hot') === loadRoot('ctlr', term));
+            if (!hits.length && on && fedHot(boT) && !fedHot('boc')) {
+                hits = deviceOn('boc', loadRoot).filter((h) => h.device.type === 'relayFan');
+            }
             if (!live) { points[boT] = deadPoint(boT); return; }
             if (hits.length === 0) { points[boT] = { state: 'idle', display: on ? 'ON' : 'OFF', led: on ? 'run' : 'off' }; return; }
             const dev = hits[0].device;
@@ -508,7 +541,7 @@ const Wiring = (function () {
                 points[boT] = { state: 'fault', display: on ? 'NO PWR' : 'OFF', led: 'alarm' };
                 return;
             }
-            // energized only when relay closed (on) — BO-C bonds to BOn in step 3,
+            // energized only when relay closed (on) — the relay bonds BO-C to BOn,
             // putting the load across hot↔com.
             const running = on;
             if (running) vaUsed += DEVICES.relayFan.va;

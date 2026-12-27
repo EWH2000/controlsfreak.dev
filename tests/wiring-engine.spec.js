@@ -339,6 +339,246 @@ test.describe('wiring-engine: VA budget', () => {
     });
 });
 
+// ── points that share a net ─────────────────────────────────────────
+// A closed contact ties its input to COM, and a relay that is ON ties its
+// output to BO-C, so two points can end up on one net. Each still answers
+// for its own landing.
+
+// A powered controller, plus the given devices and wires.
+function poweredPanel(Wiring, devices, wires) {
+    return {
+        devices: [Wiring.createDevice('xfmr', 'x1'), ...devices],
+        wires: [
+            W(['x1', 'hot'], ['ctlr', '24v']),
+            W(['x1', 'com'], ['ctlr', '24com']),
+            ...wires,
+        ],
+    };
+}
+
+function contact(Wiring, id, closed) {
+    const d = Wiring.createDevice('dryContact', id);
+    d.field.closed = closed;
+    return d;
+}
+
+test.describe('wiring-engine: binary inputs read their own path to COM', () => {
+
+    test('two contacts sharing COM each read their own state, in either order', () => {
+        const Wiring = loadEngine();
+        const wires = [
+            W(['k1', 'a'], ['ctlr', 'bi1']), W(['k1', 'b'], ['ctlr', 'com-a']),
+            W(['k2', 'a'], ['ctlr', 'bi2']), W(['k2', 'b'], ['ctlr', 'com-b']),
+        ];
+        for (const c1 of [true, false]) {
+            for (const c2 of [true, false]) {
+                const pair = [contact(Wiring, 'k1', c1), contact(Wiring, 'k2', c2)];
+                for (const devices of [pair, pair.slice().reverse()]) {
+                    const r = Wiring.evaluate(poweredPanel(Wiring, devices, wires), {});
+                    const at = devices.map((d) => d.id + (d.field.closed ? ' closed' : ' open')).join(', ');
+                    expect(r.points.bi1, 'BI1 with ' + at).toEqual(
+                        { state: 'ok', display: c1 ? 'CLOSED' : 'OPEN', led: c1 ? 'run' : 'off' });
+                    expect(r.points.bi2, 'BI2 with ' + at).toEqual(
+                        { state: 'ok', display: c2 ? 'CLOSED' : 'OPEN', led: c2 ? 'run' : 'off' });
+                    expect(faultIds(r), at).toEqual([]);
+                }
+            }
+        }
+    });
+
+    test('contacts in series make only when both are closed, and an open one is not a landing fault', () => {
+        const Wiring = loadEngine();
+        const wires = [
+            W(['k1', 'a'], ['ctlr', 'bi1']), W(['k1', 'b'], ['k2', 'a']), W(['k2', 'b'], ['ctlr', 'com-a']),
+        ];
+        for (const c1 of [true, false]) {
+            for (const c2 of [true, false]) {
+                const pair = [contact(Wiring, 'k1', c1), contact(Wiring, 'k2', c2)];
+                for (const devices of [pair, pair.slice().reverse()]) {
+                    const r = Wiring.evaluate(poweredPanel(Wiring, devices, wires), {});
+                    const at = 'k1 ' + c1 + ', k2 ' + c2 + ', first ' + devices[0].id;
+                    expect(r.points.bi1.display, at).toBe(c1 && c2 ? 'CLOSED' : 'OPEN');
+                    expect(r.points.bi1.state, at).toBe('ok');
+                    expect(faultIds(r), at).toEqual([]);
+                }
+            }
+        }
+    });
+
+    test('contacts in parallel make when either is closed', () => {
+        const Wiring = loadEngine();
+        const wires = [
+            W(['k1', 'a'], ['ctlr', 'bi1']), W(['k1', 'b'], ['ctlr', 'com-a']),
+            W(['k2', 'a'], ['ctlr', 'bi1']), W(['k2', 'b'], ['ctlr', 'com-a']),
+        ];
+        for (const [c1, c2] of [[true, false], [false, true], [false, false]]) {
+            const devices = [contact(Wiring, 'k1', c1), contact(Wiring, 'k2', c2)];
+            const r = Wiring.evaluate(poweredPanel(Wiring, devices, wires), {});
+            expect(r.points.bi1.display, 'k1 ' + c1 + ', k2 ' + c2).toBe(c1 || c2 ? 'CLOSED' : 'OPEN');
+        }
+    });
+
+    test('"no input" is about what is landed: another input\'s contact on COM does not count', () => {
+        const Wiring = loadEngine();
+        // BI1 is jumpered to COM with no contact on it; k2 belongs to BI2.
+        const r = Wiring.evaluate(poweredPanel(Wiring, [contact(Wiring, 'k2', false)], [
+            W(['ctlr', 'bi1'], ['ctlr', 'com-a']),
+            W(['k2', 'a'], ['ctlr', 'bi2']), W(['k2', 'b'], ['ctlr', 'com-b']),
+        ]), {});
+        expect(r.points.bi1).toEqual({ state: 'idle', display: 'no input', led: 'off' });
+        expect(r.points.bi2).toEqual({ state: 'ok', display: 'OPEN', led: 'off' });
+    });
+
+    test('a contact with no return is the bi-open fault, open or closed, beside a good one', () => {
+        const Wiring = loadEngine();
+        for (const c1 of [true, false]) {
+            const r = Wiring.evaluate(poweredPanel(Wiring,
+                [contact(Wiring, 'k2', true), contact(Wiring, 'k1', c1)], [
+                    W(['k1', 'a'], ['ctlr', 'bi1']),
+                    W(['k2', 'a'], ['ctlr', 'bi2']), W(['k2', 'b'], ['ctlr', 'com-a']),
+                ]), {});
+            expect(r.points.bi1).toEqual({ state: 'open', display: 'OPEN', led: 'warn' });
+            expect(r.points.bi2.display).toBe('CLOSED');
+            expect(r.faults).toEqual([{
+                id: 'bi-open-bi1', term: 'bi1', severity: 'fault',
+                text: 'BI1: contact return not landed on COM — the input can never make. Stuck OPEN.',
+            }]);
+        }
+    });
+
+    test('on a reversed controller a return on its COM terminal is on the hot leg: OPEN, with the fault', () => {
+        const Wiring = loadEngine();
+        const r = Wiring.evaluate({
+            devices: [Wiring.createDevice('xfmr', 'x1'), contact(Wiring, 'k1', true)],
+            wires: [
+                W(['x1', 'com'], ['ctlr', '24v']), W(['x1', 'hot'], ['ctlr', '24com']),
+                W(['k1', 'a'], ['ctlr', 'bi1']), W(['k1', 'b'], ['ctlr', 'com-a']),
+            ],
+        }, {});
+        expect(r.points.bi1).toEqual({ state: 'open', display: 'OPEN', led: 'warn' });
+        expect(faultIds(r)).toEqual(['reversed', 'bi-open-bi1']);
+    });
+});
+
+test.describe('wiring-engine: outputs answer for their own load', () => {
+
+    // One contactor per output, BO-C fed hot unless told otherwise.
+    function twoFans(Wiring, opts) {
+        const devices = ['f1', 'f2'].map((id) => Wiring.createDevice('relayFan', id));
+        if (opts.reverse) devices.reverse();
+        const wires = [W(['f1', 'l1'], ['ctlr', 'bo1']), W(['f2', 'l1'], ['ctlr', 'bo2'])];
+        if (opts.feed) wires.push(W(['ctlr', 'boc'], ['ctlr', '24v']));
+        if (opts.ret1) wires.push(W(['f1', 'l2'], ['ctlr', '24com']));
+        if (opts.ret2) wires.push(W(['f2', 'l2'], ['ctlr', '24com']));
+        return poweredPanel(Wiring, devices, wires);
+    }
+
+    test('with both relays on, each output is what it is when it is on alone', () => {
+        const Wiring = loadEngine();
+        const flags = [true, false];
+        for (const feed of flags) for (const ret1 of flags) for (const ret2 of flags) for (const reverse of flags) {
+            const panel = twoFans(Wiring, { feed, ret1, ret2, reverse });
+            const at = JSON.stringify({ feed, ret1, ret2, reverse });
+            const none = Wiring.evaluate(panel, {});
+            const one = Wiring.evaluate(panel, { bo: { bo1: true } });
+            const two = Wiring.evaluate(panel, { bo: { bo2: true } });
+            const both = Wiring.evaluate(panel, { bo: { bo1: true, bo2: true } });
+            const faultOn = (r, term) => r.faults.filter((f) => f.term === term);
+            expect(both.points.bo1, 'BO1 ' + at).toEqual(one.points.bo1);
+            expect(both.points.bo2, 'BO2 ' + at).toEqual(two.points.bo2);
+            expect(faultOn(both, 'bo1'), 'BO1 faults ' + at).toEqual(faultOn(one, 'bo1'));
+            expect(faultOn(both, 'bo2'), 'BO2 faults ' + at).toEqual(faultOn(two, 'bo2'));
+            expect(both.power.vaUsed - none.power.vaUsed, 'VA ' + at).toBe(
+                (one.power.vaUsed - none.power.vaUsed) + (two.power.vaUsed - none.power.vaUsed));
+        }
+    });
+
+    test('a load with no return stays faulted when the other output comes on', () => {
+        const Wiring = loadEngine();
+        const r = Wiring.evaluate(twoFans(Wiring, { feed: true, ret1: true, ret2: false }),
+            { bo: { bo1: true, bo2: true } });
+        expect(r.points.bo1.display).toBe('ON');
+        expect(r.points.bo2).toEqual({ state: 'fault', display: 'DEAD', led: 'warn' });
+        expect(faultIds(r)).toEqual(['bo-noret-bo2']);
+        expect(r.power.vaUsed).toBe(18);          // the controller's 8 and one contactor's 10
+    });
+
+    test('closed contacts across both relays do not swap the outputs\' loads, in either order', () => {
+        const Wiring = loadEngine();
+        for (const ids of [['f1', 'f2'], ['f2', 'f1']]) {
+            const devices = ids.map((id) => Wiring.createDevice('relayFan', id));
+            devices.push(contact(Wiring, 'k1', true), contact(Wiring, 'k2', true));
+            const r = Wiring.evaluate(poweredPanel(Wiring, devices, [
+                W(['ctlr', 'boc'], ['ctlr', '24v']),
+                W(['f1', 'l1'], ['ctlr', 'bo1']), W(['f1', 'l2'], ['ctlr', '24com']),
+                W(['f2', 'l1'], ['ctlr', 'bo2']),     // no return
+                W(['k1', 'a'], ['ctlr', 'boc']), W(['k1', 'b'], ['ctlr', 'bo1']),
+                W(['k2', 'a'], ['ctlr', 'boc']), W(['k2', 'b'], ['ctlr', 'bo2']),
+            ]), { bo: { bo1: true, bo2: true } });
+            const at = 'first ' + ids[0];
+            expect.soft(r.points.bo1.display, at).toBe('ON');
+            expect.soft(r.points.bo2, at).toEqual({ state: 'fault', display: 'DEAD', led: 'warn' });
+            expect.soft(faultIds(r), at).toEqual(['bo-noret-bo2']);
+            expect.soft(r.power.vaUsed, at).toBe(18);
+        }
+    });
+
+    test('an output with nothing landed does not borrow the other output\'s load', () => {
+        const Wiring = loadEngine();
+        const r = Wiring.evaluate(poweredPanel(Wiring, [Wiring.createDevice('relayFan', 'f1')], [
+            W(['ctlr', 'boc'], ['ctlr', '24v']),
+            W(['f1', 'l1'], ['ctlr', 'bo1']), W(['f1', 'l2'], ['ctlr', '24com']),
+        ]), { bo: { bo1: true, bo2: true } });
+        expect(r.points.bo1.state).toBe('ok');
+        expect(r.points.bo2.state).toBe('idle');
+        expect(r.power.vaUsed).toBe(18);          // one contactor, counted once
+    });
+
+    test('a load behind a closed contact is still the output\'s load', () => {
+        const Wiring = loadEngine();
+        for (const closed of [true, false]) {
+            const r = Wiring.evaluate(poweredPanel(Wiring,
+                [contact(Wiring, 'k1', closed), Wiring.createDevice('relayFan', 'f1')], [
+                    W(['ctlr', 'boc'], ['ctlr', '24v']),
+                    W(['ctlr', 'bo1'], ['k1', 'a']), W(['k1', 'b'], ['f1', 'l1']),
+                    W(['f1', 'l2'], ['ctlr', '24com']),
+                ]), { bo: { bo1: true } });
+            expect(r.points.bo1.state, 'contact closed: ' + closed).toBe(closed ? 'ok' : 'idle');
+            expect(r.power.vaUsed, 'contact closed: ' + closed).toBe(closed ? 18 : 8);
+        }
+    });
+
+    test('a relay fed at its own terminal answers for the load on BO-C', () => {
+        const Wiring = loadEngine();
+        const feed = [W(['ctlr', 'bo1'], ['ctlr', '24v']), W(['ctlr', 'boc'], ['f1', 'l1'])];
+        const read = (wires) => Wiring.evaluate(
+            poweredPanel(Wiring, [Wiring.createDevice('relayFan', 'f1')], wires), { bo: { bo1: true } });
+        const good = read([...feed, W(['f1', 'l2'], ['ctlr', '24com'])]);
+        expect.soft(good.points.bo1).toEqual({ state: 'ok', display: 'ON', led: 'run' });
+        expect.soft(good.power.vaUsed).toBe(18);
+        expect.soft(faultIds(good)).toEqual([]);
+        const noReturn = read(feed);
+        expect.soft(noReturn.points.bo1).toEqual({ state: 'fault', display: 'DEAD', led: 'warn' });
+        expect.soft(faultIds(noReturn)).toEqual(['bo-noret-bo1']);
+    });
+
+    test('an analog output answers for the actuator whose signal lands on it, in either order', () => {
+        const Wiring = loadEngine();
+        // a2's signal common is landed on AO1 by mistake; a1 is landed right.
+        const land = (id, sig, scom) => [
+            W([id, 'pwr'], ['ctlr', '24v']), W([id, 'com'], ['ctlr', '24com']),
+            W([id, 'sig'], ['ctlr', sig]), W([id, 'scom'], ['ctlr', scom]),
+        ];
+        const wires = land('a1', 'ao1', 'com-a').concat(land('a2', 'ao2', 'ao1'));
+        for (const ids of [['a1', 'a2'], ['a2', 'a1']]) {
+            const devices = ids.map((id) => Wiring.createDevice('act010', id));
+            const r = Wiring.evaluate(poweredPanel(Wiring, devices, wires), { ao: { ao1: 50, ao2: 50 } });
+            expect(r.points.ao1, 'first ' + ids[0]).toEqual({ state: 'ok', display: '50%', led: 'run', drive: 50 });
+            expect(faultIds(r), 'first ' + ids[0]).toEqual(['ao-scom-ao2']);
+        }
+    });
+});
+
 test.describe('wiring-engine: malformed-input guards', () => {
 
     test('an unknown device type is skipped, not crashed on (#99)', () => {
