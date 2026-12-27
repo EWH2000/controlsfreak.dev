@@ -1245,8 +1245,8 @@ from now will still run it.
     wins; the command-arbitration core both workbench pages load.
   - `wiring-engine.js` — pure circuit solver behind the Controller
     Wiring Simulator: union-find the wired terminals into nets,
-    classify them HOT / COM off the transformer, then walk each field
-    device to a live reading or a named fault. Unlike `fbe-engine.js`'s
+    classify them HOT / COM off the transformer, then walk each
+    controller point to a live reading or a named fault. Unlike `fbe-engine.js`'s
     directional dataflow tick, conductors here are undirected and
     validation is circuit-level.
   - `flow-engine.js` — animation engine for SVG schematics with

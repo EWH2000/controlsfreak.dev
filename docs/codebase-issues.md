@@ -23232,3 +23232,69 @@ Open: the notes above that carry no dated note, and what a dated note
 says is left: the reversed-power advisory's wording and the
 Function-Block Editor's link to the simulator.
 
+
+### 422. The wiring solver read the first device on a joined net, not the point's own *(noticed 2026-12-27 by the assistant while probing the solver for the wiring mock-up; MEDIUM, a live page showed a wrong reading)* *(resolved 2026-12-27; four notes left open below)*
+
+`html/scripts/wiring-engine.js` joins a closed dry contact's two leads,
+and a commanded-on relay output to BO-C, into one net, and its input and
+output passes then took the first device found on a point's net. Once a
+bond had joined two points' nets, that could be the other point's
+device. Two cases were measured on the live page's solver before the
+fix:
+
+- **Binary inputs.** Two dry contacts, one on BI1 and one on BI2, each
+  returned to a COM terminal, which is the ordinary way to land two
+  contacts. With the first-added contact open and the other closed, BI2
+  read OPEN.
+- **Relay outputs.** Two fan contactors, one on BO1 and one on BO2, the
+  second with no return wire. With BO2 on alone its missing return was
+  reported; with BO1 on as well the report went and BO2 read ON.
+
+**Fixed 2026-12-27.** A binary input reads the path from its own
+terminal to COM: CLOSED when that terminal is joined to a transformer's
+common through wires and closed contacts, "no input" when no contact
+lead is wired to it, and the "contact return not landed on COM" fault
+when no state of the contacts could join it to COM. A relay output takes
+the load wired to its own terminal, and only when there is none looks in
+the nets with the relay bonds left out, so a load behind a closed series
+contact still counts. An analog output takes the actuator whose signal
+lead is on it, a third case of the same shape that the builder showed
+failing with a test. `tests/wiring-engine.spec.js` holds the cases; the
+page was driven before and after with two contacts and the first one
+opened, and BI2 read OPEN before and CLOSED after.
+
+Other readings change by the same rules. Contacts in series on one input
+no longer raise the missing-return fault when one of them is only open,
+and contacts in parallel read CLOSED when either is closed. An input
+jumpered straight to COM with an open contact also landed on it read
+OPEN and now reads CLOSED, since the input is joined to COM; jumpered to
+COM with no contact of its own, it reads "no input" where it could read
+another input's contact. An output with nothing landed no longer takes
+the other output's load when both relays are on. A contactor wired
+between BO-C and COM, with nothing on BO1, no longer makes BO1 read as
+if it had a load; with 24V~ landed on BO1 it still counts, since the
+relay then feeds it. An input wired to a relay output or to BO-C, with
+its contact on another relay terminal, was read through the relays while
+they joined the two and now reads "no input".
+
+**Left open (each LOW, found by the builder and the reviewer of the fix;
+none is new):**
+
+- **Two contactors on one output are judged on the first one added.**
+  Two good ones count one load's VA, and if one has no return the
+  output's reading depends on the order they were added. A fix has to
+  decide what one read-out shows when one load runs and the other
+  cannot.
+- **An open contact in a load's path reads as a wiring fault or as
+  nothing.** In the load's return the output says the load has no return
+  to COM; between the output and the load the output reads ON with no
+  load found. This is the case a safety circuit makes, and the wiring
+  mock-up is where its wording is being tried.
+- **The universal-input pass can still take another point's sensor.** A
+  closed contact from one input to COM, or one joining two inputs, can
+  put a thermistor that belongs to another input first. Looking sensors
+  up by wires alone would break a sensor read through a closed series
+  contact, which works today. The same is true of two analog outputs
+  whose signal terminals are joined by a closed contact.
+- **A shorted analog output has no fault.** A closed contact from an
+  output's signal terminal to COM leaves the output reading its command.
