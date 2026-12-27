@@ -2652,6 +2652,55 @@ a look-only sheet of the blocks. The job, its numbers and every visible
 word are the assistant's drafts and wait for his answers. Whether it is
 built for real is his call after playing it; the live page is unchanged.
 
+**He played it 2026-12-26** and asked for more, verbatim: *"So I checked
+out the live preview and I like it, I think we could make it even better
+by gameifying it a bit more. First, instead of power being applied as
+soon as you hook up the transformer, what if we had a "ready for
+commissioning" button you can press, only then do you see if you have
+issues and power gets applied. I also think creating increasingly
+complex levels with more "gotchas" as you go could be a good addition.
+Oh, and I find scrolling to wire inconvenient, we should take advantage
+of aspect ratio and have the IO be on the top and/or bottom, not the
+right side."* [words left out]
+
+His rulings the same evening, to four questions from the assistant:
+
+- May a wire be changed with power on? *"I don't think it should be able
+  to be changed, while 24 volts is safe to work with live for the most
+  part, the idea is the power on is a check of work, and being able to
+  see if a fuse will blow or if a output will work doesn't allow for
+  checking in the same way."*
+- Does a free bench stay beside the jobs? *"Yes, I see no reason why
+  not."*
+- Symptoms only, or named faults? *"Let it name the faults."*
+- His wiring gotchas: *"The biggest one is power from multiple
+  transformers and commons being mixed up, leading to outputs not
+  working, inputs reading weird, and voltages on the meter being all
+  over. Also,* [words left out] *a 4-20mA loop, so that's a good one.*
+  [words left out] *safety circuits, so components that can change state
+  themselves like a duct smoke and LLS would be needed for that. I know
+  those aren't specific things that trip you up, more like whole levels,
+  but thinking about it more, the "gotchas" as I was thinking really
+  apply more to service, which could be a third mode, but let's think
+  one step at a time for now."*
+
+And on what a badly landed input reads: *"I hesitate to give a confident
+answer to the field question because different controller brands respond
+differently I assume due to difference in low level internal processing
+methods. However for a fault like a short or high voltage, you'll
+generally see it pinned high or low, while missing or incorrect commons
+look more like a jumping number."* [words left out]
+
+The assistant's reading, not his words: on a job the wiring locks while
+power is on; today's free bench stays; the jobs are whole jobs of
+growing size (the mock-up's job, a 4-20 mA loop, two transformers and
+their commons, a safety circuit); a service mode could come later and is
+not started. The page is to say that brands differ in what a bad input reads.
+The order, the assistant's, which he cleared to start: the layout first, then the commissioning key on the
+one job, then levels, each as a mock-up he plays. On the day this was
+written the wiring page had no meter and its solver traced connections
+without working out a voltage at a point.
+
 [future: a program running on the wiring simulator's controller]
 
 ### Panel hieroglyphics — a paragraph in a lesson *(shipped 2026-12-21)*
