@@ -86,6 +86,26 @@ for (const url of CAPTIONED) {
     });
 }
 
+// This caption is a heading, and the keys share their line with the clock.
+for (const width of [1366, 390]) {
+    test(`the staging sequencer's Run keys start on their heading's edge at ${width} wide`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await open(page, '/simulators/staging-sequencer.html');
+        const m = await page.evaluate(() => {
+            const bar = document.querySelector('.stg-runbar');
+            const box = (el) => el.getBoundingClientRect();
+            return {
+                heading: box(bar.previousElementSibling).left,
+                key: box(document.getElementById('stg-play')).left,
+                clockEnd: box(bar.querySelector('.stg-clock')).right,
+                barEnd: box(bar).right,
+            };
+        });
+        expect(Math.abs(m.key - m.heading), `key ${m.key}, heading ${m.heading}`).toBeLessThanOrEqual(1);
+        expect(Math.abs(m.clockEnd - m.barEnd), 'the clock stays at the right end').toBeLessThanOrEqual(1);
+    });
+}
+
 for (const [unit, url] of WORKBENCH) {
     test(`${unit}: the row that forces a sensor is one line, its number box short`, async ({ page }) => {
         await open(page, url);

@@ -31,8 +31,8 @@
     .wk-sim .widget-try button:hover { border-bottom-color: transparent; text-decoration-color: var(--accent); }
 }
 /* the frame insets every key row by 12 px, for a property sheet; a row directly under its own caption starts on the
-   caption's edge instead */
-.wk-sim .field > .field-label + .btn-row { margin-left: 0; margin-right: 0; }
+   caption's edge instead, and so does the staging sequencer's Run row, whose caption is a heading */
+.wk-sim .field > .field-label + .btn-row, .wk-sim .stg-runbar > .btn-row { margin-left: 0; margin-right: 0; }
 /* A selected block takes the frame's selection bar, the way a selected row of the tree does: the head is
    filled with the selection blue and carries the bar's light leading edge, and the block's edge is doubled
    by a ring outside it. COLOUR AND SHADOW ONLY: no size, border width or padding changes, so no pin and no
