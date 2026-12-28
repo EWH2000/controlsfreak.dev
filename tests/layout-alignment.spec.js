@@ -126,6 +126,9 @@ for (const [unit, url] of WORKBENCH) {
     });
 }
 
+// A guard on the fix, not a fault that was seen: the air handler's select is
+// sized to its longest option, which is wider than this row, and its
+// max-width is what keeps it inside. The fan coil's row is held the same way.
 test.describe('on a phone', () => {
     test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
