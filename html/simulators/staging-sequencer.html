@@ -222,10 +222,13 @@ keywords: lead lag rotation runtime stage up down chiller boiler pump
             </h1>
         </div>
         <!-- Custom stacked layout on purpose (like the PID tuner / VFD mock):
-             a running plant — config, clock controls, a live demand-vs-capacity
-             chart, per-unit cells, and an event log — doesn't fit the
-             Input / Output / Reference column pattern. Only the "what each knob
-             does" table at the bottom is reference content. -->
+             a running plant — clock and demand controls, a live
+             demand-vs-capacity chart, per-unit cells, read-outs, config, and an
+             event log — doesn't fit the Input / Output / Reference column
+             pattern. The running part comes first, in the source as on screen:
+             the keys and sliders a visitor moves while it runs, then what they
+             move. The setup fields follow it. Only the "what each knob does"
+             table at the bottom is reference content. -->
         <div class="tool-body">
 
             <p class="tool-preamble" style="margin-bottom:1.5rem;">
@@ -233,72 +236,8 @@ keywords: lead lag rotation runtime stage up down chiller boiler pump
                 <strong>New to staging?</strong> <a href="/education/equipment-staging.html">Start with the explainer →</a>
             </p>
 
-            <!-- ── Plant configuration ─────────────────────────────────── -->
-            <h2 class="subhead">Plant Configuration</h2>
-
-            <div class="form-row">
-                <div class="field" role="group" aria-labelledby="stg-count-lbl">
-                    <span id="stg-count-lbl" class="field-label">Units in plant</span>
-                    <div class="btn-row">
-                        <button type="button" class="copy-btn"        id="stg-count-2" data-count="2" aria-pressed="false">2</button>
-                        <button type="button" class="copy-btn active" id="stg-count-3" data-count="3" aria-pressed="true">3</button>
-                        <button type="button" class="copy-btn"        id="stg-count-4" data-count="4" aria-pressed="false">4</button>
-                    </div>
-                </div>
-                <div class="field">
-                    <label for="stg-type">Unit type</label>
-                    <select id="stg-type">
-                        <option value="pump" selected>Pumps</option>
-                        <option value="boiler">Boilers</option>
-                        <option value="chiller">Chillers</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="form-row">
-                <div class="field">
-                    <label for="stg-strategy">Lead/lag strategy</label>
-                    <select id="stg-strategy">
-                        <option value="fixed" selected>Fixed lead</option>
-                        <option value="equalized">Runtime-equalized</option>
-                        <option value="scheduled">Scheduled rotation</option>
-                    </select>
-                </div>
-                <div class="field stg-sched-field" id="stg-sched-field" hidden>
-                    <label for="stg-sched-days">Rotate lead every (days)</label>
-                    <input type="number" id="stg-sched-days" min="1" max="30" step="1" value="7">
-                </div>
-            </div>
-
-            <div class="form-row">
-                <div class="field">
-                    <label for="stg-up">Stage up above (% unit load)</label>
-                    <input type="number" id="stg-up" min="50" max="100" step="1" value="90">
-                </div>
-                <div class="field">
-                    <!-- "post-drop": the sequence drops a unit when the load
-                         the REMAINING units would carry stays below this line
-                         — not when the current per-unit readout crosses it.
-                         The math is the documented hunting-proof design; the
-                         label carries the semantics (audit-2026-06 #48). -->
-                    <label for="stg-down">Stage down below (% post-drop unit load)</label>
-                    <input type="number" id="stg-down" min="5" max="95" step="1" value="45">
-                </div>
-            </div>
-
-            <div class="form-row">
-                <div class="field">
-                    <label for="stg-delay">Stage delay (s)</label>
-                    <input type="number" id="stg-delay" min="0" max="900" step="5" value="120">
-                </div>
-                <div class="field">
-                    <label for="stg-min">Minimum stage time (s)</label>
-                    <input type="number" id="stg-min" min="0" max="3600" step="5" value="300">
-                </div>
-            </div>
-
             <!-- ── Run controls ────────────────────────────────────────── -->
-            <h2 class="subhead" style="margin-top:1.75rem;">Run</h2>
+            <h2 class="subhead">Run</h2>
 
             <div class="stg-runbar">
                 <div class="btn-row" style="margin-top:0;">
@@ -382,6 +321,70 @@ keywords: lead lag rotation runtime stage up down chiller boiler pump
                 <div class="readout">
                     <div class="readout-label">Runtime spread</div>
                     <div class="readout-value"><span id="stg-spread">0</span> h</div>
+                </div>
+            </div>
+
+            <!-- ── Plant configuration ─────────────────────────────────── -->
+            <h2 class="subhead" style="margin-top:1.75rem;">Plant Configuration</h2>
+
+            <div class="form-row">
+                <div class="field" role="group" aria-labelledby="stg-count-lbl">
+                    <span id="stg-count-lbl" class="field-label">Units in plant</span>
+                    <div class="btn-row">
+                        <button type="button" class="copy-btn"        id="stg-count-2" data-count="2" aria-pressed="false">2</button>
+                        <button type="button" class="copy-btn active" id="stg-count-3" data-count="3" aria-pressed="true">3</button>
+                        <button type="button" class="copy-btn"        id="stg-count-4" data-count="4" aria-pressed="false">4</button>
+                    </div>
+                </div>
+                <div class="field">
+                    <label for="stg-type">Unit type</label>
+                    <select id="stg-type">
+                        <option value="pump" selected>Pumps</option>
+                        <option value="boiler">Boilers</option>
+                        <option value="chiller">Chillers</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="field">
+                    <label for="stg-strategy">Lead/lag strategy</label>
+                    <select id="stg-strategy">
+                        <option value="fixed" selected>Fixed lead</option>
+                        <option value="equalized">Runtime-equalized</option>
+                        <option value="scheduled">Scheduled rotation</option>
+                    </select>
+                </div>
+                <div class="field stg-sched-field" id="stg-sched-field" hidden>
+                    <label for="stg-sched-days">Rotate lead every (days)</label>
+                    <input type="number" id="stg-sched-days" min="1" max="30" step="1" value="7">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="field">
+                    <label for="stg-up">Stage up above (% unit load)</label>
+                    <input type="number" id="stg-up" min="50" max="100" step="1" value="90">
+                </div>
+                <div class="field">
+                    <!-- "post-drop": the sequence drops a unit when the load
+                         the REMAINING units would carry stays below this line
+                         — not when the current per-unit readout crosses it.
+                         The math is the documented hunting-proof design; the
+                         label carries the semantics (audit-2026-06 #48). -->
+                    <label for="stg-down">Stage down below (% post-drop unit load)</label>
+                    <input type="number" id="stg-down" min="5" max="95" step="1" value="45">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="field">
+                    <label for="stg-delay">Stage delay (s)</label>
+                    <input type="number" id="stg-delay" min="0" max="900" step="5" value="120">
+                </div>
+                <div class="field">
+                    <label for="stg-min">Minimum stage time (s)</label>
+                    <input type="number" id="stg-min" min="0" max="3600" step="5" value="300">
                 </div>
             </div>
 
