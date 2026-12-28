@@ -23353,3 +23353,45 @@ not a reorder. By the assistant's reading of his rule (§95), each is
 built for his look before it merges. The tools were looked at
 in one window size only by the looking sweep; Codex's measuring sweep
 covered six window sizes.
+
+**Alignment faults the same sweep found, fixed 2026-12-27.** Three were
+exact and merged together:
+
+- **A card's title and its Fullscreen key were not level**, the second
+  fault in the owner's report. `assets/frame/frame.css` now pads the
+  title strip `6px 12px 4px` and sets the key's `top` to `4px`. The
+  strip's height is unchanged in the ordinary page. A title sits 1 px
+  lower in every card, and in fullscreen the strip is taller by about
+  1 px on the Refrigerant Loop page and the two Workbench pages, which
+  set their own bottom padding there.
+- **A simulator's row of keys sat 12 px inside the caption above it.**
+  The frame insets every `.btn-row`; `assets/frame/sims.css` now undoes
+  that for a row that follows a field caption, and for the Staging
+  Sequencer's Run keys under their heading.
+- **The Workbench's row that forces a sensor broke across lines.** Each
+  unit page's own width rules for that row lost to `styles.css`'s
+  `width: 100%` on a property-sheet field. The page rules now name the
+  element and both classes. The Air Handler's select also takes
+  `max-width: 100%`, and its one-column fullscreen track is
+  `minmax(0, 1fr)`, so the select's longest option cannot widen the
+  pane on a phone.
+
+`tests/layout-alignment.spec.js` holds all three.
+
+**Left from that sweep:**
+
+- **The Workbench's parameter fields are drawn as a box inside a box.**
+  The page's own rule for them, which its comment calls chromeless,
+  loses to `styles.css`'s rule for a number input. Raising the page
+  rule removes the inner box and gives the number the accent ink, which
+  changes how a known page looks, so it was built and then taken back
+  out of the merge for the owner's look.
+- On a Workbench parameter field, `styles.css`'s focus glow is still
+  drawn round the bare input inside the cell's own ring.
+- The Workbench's pane-line key and its tabs differ in height at a
+  wide window; no one-property fix was verified.
+- The capitals of the tag beside a card's title centre a little lower
+  than the title's.
+- Small spacing notes on the tools (the related cards close under the
+  FAQ on some, a formula strip flush on its pane's bottom edge on
+  some) were seen and not tried.
