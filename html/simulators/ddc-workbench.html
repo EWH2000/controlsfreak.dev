@@ -1275,8 +1275,10 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
             gap: 0.5rem;
             margin-top: 0.5rem;
         }
-        .ahu-ovr-input { width: 6rem; font-family: var(--mono); }
-        .ahu-ovr-select { width: auto; }
+        /* Two classes and the element: styles.css sets width: 100% on
+           input.ps-input and select.ps-input, which a bare class loses to. */
+        input.ps-input.ahu-ovr-input { width: 6rem; font-family: var(--mono); }
+        select.ps-input.ahu-ovr-select { width: auto; max-width: 100%; }   /* its longest option is wider than a phone */
         .ahu-ovr-unit {
             font-family: var(--mono);
             font-size: 0.8rem;
@@ -1391,7 +1393,9 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
 
         @media (max-width: 900px), (max-aspect-ratio: 1/1) {
             .tool-card.is-fullscreen #tab-unit.active {
-                grid-template-columns: 1fr;
+                /* minmax(0, …): a bare 1fr grows to the longest option of
+                   the sensor select and scrolls the pane sideways. */
+                grid-template-columns: minmax(0, 1fr);
                 grid-template-rows: auto auto auto;
                 grid-template-areas:
                     "console"

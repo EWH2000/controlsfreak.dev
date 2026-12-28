@@ -593,7 +593,9 @@ keywords: FCU fan coil DX cooling DDC graphic wiresheet supervisory
             gap: 0.5rem;
             margin-top: 0.5rem;
         }
-        .fcu-ovr-input { width: 6rem; font-family: var(--mono); }
+        /* Two classes and the element: styles.css sets width: 100% on
+           input.ps-input, which a bare class loses to. */
+        input.ps-input.fcu-ovr-input { width: 6rem; font-family: var(--mono); }
         .fcu-ovr-unit {
             font-family: var(--mono);
             font-size: 0.8rem;
