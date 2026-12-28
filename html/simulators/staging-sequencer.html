@@ -999,6 +999,7 @@ keywords: lead lag rotation runtime stage up down chiller boiler pump
             // unit-count buttons
             document.querySelectorAll('[data-count]').forEach(btn => {
                 btn.addEventListener('click', e => {
+                    const top = btn.getBoundingClientRect().top;
                     document.querySelectorAll('[data-count]').forEach(b => {
                         b.classList.remove('active');
                         b.setAttribute('aria-pressed', 'false');
@@ -1007,6 +1008,12 @@ keywords: lead lag rotation runtime stage up down chiller boiler pump
                     e.currentTarget.setAttribute('aria-pressed', 'true');
                     cfg.N = parseInt(e.currentTarget.dataset.count, 10);
                     resetPlant();
+                    // On a narrow window the unit cells above these keys
+                    // take more or fewer rows with the count. Scroll by the
+                    // difference, before the next paint, so the pressed key
+                    // stays where it was.
+                    const moved = btn.getBoundingClientRect().top - top;
+                    if (Math.abs(moved) >= 1) window.scrollBy({ top: moved, behavior: 'instant' });
                 });
             });
             $('stg-type').addEventListener('change', e => {

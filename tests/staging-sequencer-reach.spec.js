@@ -109,3 +109,36 @@ for (const [width, height] of [[1920, 1080], [1366, 768], [390, 844]]) {
         expect(seen.filter((id) => known.includes(id))).toEqual(known);
     });
 }
+
+// The unit cells sit above the "Units in plant" keys and stack on a phone,
+// so a new count changes the height above the key just tapped.
+test.describe('on a touch phone', () => {
+    test.use({ hasTouch: true, isMobile: true });
+
+    test('a tapped "Units in plant" key stays where it was at 390x844', async ({ page }) => {
+        await open(page, 390, 844);
+        await page.evaluate(() => {
+            const box = document.getElementById('stg-count-3').getBoundingClientRect();
+            window.scrollBy({ top: box.top - window.innerHeight / 2, behavior: 'instant' });
+        });
+        // The cards' own entrance has to finish before a position means anything.
+        await page.evaluate(() => Promise.all(document.getAnimations()
+            .filter((a) => a.effect.getComputedTiming().endTime !== Infinity)
+            .map((a) => a.finished.catch(() => {}))));
+
+        const stack = () => page.evaluate(() => document.getElementById('stg-units').offsetHeight);
+        for (const count of [4, 2, 3]) {
+            const key = page.locator(`#stg-count-${count}`);
+            const top = () => key.evaluate((el) => el.getBoundingClientRect().top);
+            const before = await top();
+            const height = await stack();
+            await key.tap();
+            await expect(key).toHaveAttribute('aria-pressed', 'true');
+            expect(await stack(), `the cells above changed height for ${count}`).not.toBe(height);
+            // Two frames on, so the browser's own scroll anchoring has had its turn.
+            await page.evaluate(() => new Promise((done) =>
+                requestAnimationFrame(() => requestAnimationFrame(done))));
+            expect(Math.abs(await top() - before), `the ${count} key moved`).toBeLessThan(1);
+        }
+    });
+});
