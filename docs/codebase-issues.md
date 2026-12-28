@@ -23298,3 +23298,58 @@ none is new):**
   whose signal terminals are joined by a closed contact.
 - **A shorted analog output has no fault.** A closed contact from an
   output's signal terminal to COM leaves the output reading its command.
+
+### 423. Controls a screen or more away from what they change *(noticed 2026-12-27 by the owner on the Refrigerant Loop Simulator; the same fault swept for that evening by two agents, one of them Codex; MEDIUM on the pages named)* *(Refrigerant Loop resolved 2026-12-27; the other pages open below)*
+
+The owner's report, on `simulators/refrigerant-loop.html`: *"The
+refrigerant loop sim is very hard to use not in fullscreen mode since
+the controls are so far away from the loop and gauges. Especially when
+it's past the PT chart, I feel like it looses the early hook of the page
+at the least and makes it a huge pain at the worst."* The page's blocks
+ran loop, gauges and read-outs, the P-T chart, then the controls.
+Measured on the live page in a 1366 x 768 window, the loop ended 895 px
+down the page and the controls began at 2197 px; in a 1609 x 795
+window the top of the controls was 2.68 usable screens below the top of
+the loop.
+
+**Fixed on that page.** The `.rl-controls` block now follows the loop in
+the page's source, and the page draws it two ways, both his picks
+(`docs/audits/2026-10-reentry/rulings.md` §95). In a wide window the
+controls are a side bar at the right of the loop that stays on screen
+while the gauges and the chart scroll past; everywhere else, and on
+paper, they sit directly under the loop. In 1920 x 1080 and 1609 x 795
+windows every control was on screen together with the whole loop, then
+with the dials, then with the chart, by the builder's script and again
+by the assistant's own. `tests/refrigerant-loop-reach.spec.js` holds the
+source order, both layouts, a resize across the bound, the Tab walk,
+fullscreen and print. Fullscreen's pictures and every read-out for the
+same settings were compared with the live page and matched.
+Fullscreen's one-column fallback, for a card resized under 1000 px
+wide, follows the source, so there the controls now come before the
+gauges.
+
+**Left as they are on that page, each known when it merged:**
+
+- **The side bar ends with the working part.** It cannot follow past the
+  chart's legend, so with the chart parked at the very top of the window
+  the refrigerant picker scrolls away first. With the chart centred
+  every control was on screen in both windows measured.
+- **A 1366 px laptop gets the under-the-loop layout.** At 1366 x 768 the lowest
+  sliders and the top of the loop do not fit together. The builder's
+  note says the side bar would fit there too; it was not built or
+  measured, and where the side bar starts is the owner's to move.
+- **A phone cannot show the last sliders with the loop** in one stacked
+  column.
+- **Mode and Try this stay above the loop**, by his word.
+
+**The same fault on other pages, open.** Both sweeps named the DDC
+Workbench's Air Handler page: its scenario keys, load sliders and
+sensor overrides sit below the drawing they drive, with prose and the
+live points between. The Fan Coil page has the pattern in a milder
+form. On the Equipment Staging Sequencer the first screen is the setup
+form and the chart is below it. The Hydronic Loop Builder's two views
+show part of the sheet, so the starting loop is cut off; that one is
+not a reorder. By the assistant's reading of his rule (§95), each is
+built for his look before it merges. The tools were looked at
+in one window size only by the looking sweep; Codex's measuring sweep
+covered six window sizes.
