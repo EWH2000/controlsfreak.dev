@@ -92,8 +92,8 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
         .rl-loop-svg.rl-heating .rl-dir-heat { display: inline; }
 
         /* ── Register layout — gauges beside the LCD/LED/verdict stack ──
-           A two-column grid at wide widths (gauges | readouts), stacking
-           below 720px. Sits inside the plain .tool-body. */
+           A two-column grid (gauges | readouts), stacking below 720px and
+           beside the side bar (SIDE BAR, below). Sits inside the plain .tool-body. */
         .rl-register {
             display: grid;
             grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
@@ -105,8 +105,8 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
             .rl-register { grid-template-columns: 1fr; }
         }
         /* Verdict pill tops the right column — kill the shared base's 1rem
-           top margin so it aligns with the device's top edge. (Stacked
-           ≤720px layout is safe: the register grid's row-gap spaces it.) */
+           top margin so it aligns with the device's top edge. (The stacked
+           layouts are safe: the register grid's row-gap spaces it.) */
         .rl-register .status-pill { margin-top: 0; }
 
         /* Two manifold gauges side by side inside their equipment-register
@@ -227,7 +227,7 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
         .rl-cfm-val.mid { color: var(--amber); }
         .rl-cfm-val.bad { color: var(--red); }
 
-        /* Controls — a compact grid of slider-fields under the register.
+        /* Controls — a compact grid of slider-fields, next after the loop.
            The wrapper carries the section's top margin because its subhead
            is a :first-child (margin-top zeroed by the shared rule); 2rem
            matches the subhead rhythm everywhere else on the page. */
@@ -241,6 +241,73 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
             .rl-knob-grid { grid-template-columns: 1fr; }
         }
         .rl-slider-sub .cfm { color: var(--text); }
+
+        /* SIDE BAR: wide windows put the controls beside the loop and hold
+           them on screen while the gauges and the P-T chart scroll past. The
+           cockpit becomes a two-column grid: the controls take the second
+           column from the loop's heading down, everything else keeps the
+           first in source order, so Tab still follows what is drawn. In
+           every other window the controls simply come next after the loop.
+           The bounds are window px. At 1440 the open site tree, the full
+           page column and the bar all have room. The rest is height, since
+           the whole bar has to stand between the frame's strips: above
+           1524px the frame enlarges the page with the window's width (WIDE
+           SCREENS in frame.css), so there the height the bar needs follows
+           the width, a ratio, until the scale stops growing. A touch screen's
+           taller strips and sliders leave the bar no such room, hence
+           `hover`; `screen` keeps paper in one column. */
+        @media screen and (hover: hover) and (min-width: 1440px) and (min-height: 680px) and ((max-aspect-ratio: 2.2) or (min-height: 860px)) {
+            /* the card's own `hidden` would make it the bar's scroll box */
+            .tool-card:not(.is-fullscreen) { overflow: clip; }
+            .tool-card:not(.is-fullscreen) .rl-cockpit {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 17rem;
+                column-gap: 2.5rem;
+            }
+            /* .rl-fs-plot is `display: contents`, so its two children are the
+               grid's own items */
+            .tool-card:not(.is-fullscreen) .rl-cockpit > *,
+            .tool-card:not(.is-fullscreen) .rl-fs-plot > * { grid-column: 1; min-width: 0; }
+            .tool-card:not(.is-fullscreen) .rl-cockpit > .rl-mode,
+            .tool-card:not(.is-fullscreen) .rl-cockpit > .rl-presets { grid-column: 1 / -1; }
+            /* Rows 1 and 2 are the mode and preset keys. The span only has to
+               reach past the last block; rows it does not use are empty. */
+            .tool-card:not(.is-fullscreen) .rl-cockpit > .rl-controls {
+                grid-column: 2;
+                grid-row: 3 / span 12;
+                align-self: start;
+                position: sticky;
+                top: calc(var(--nav-h) + 0.75rem);
+            }
+            /* the bar's edge, drawn the full height of the working part */
+            .tool-card:not(.is-fullscreen) .rl-cockpit::before {
+                content: '';
+                grid-column: 2;
+                grid-row: 3 / span 12;
+                margin: 2rem 0 0 -1.25rem;
+                border-left: 1px solid var(--border);
+            }
+            /* Grid margins do not collapse into the heading's, and a grid item
+               with auto side margins shrinks to its content. */
+            .tool-card:not(.is-fullscreen) .rl-loop { width: 100%; margin-top: 0; }
+            /* The bar's width comes off the register, so the readouts go under
+               the dials instead of beside them, four across, and the dials
+               stay about as large as they are in the full-width register. */
+            .tool-card:not(.is-fullscreen) .rl-register { grid-template-columns: minmax(0, 1fr); gap: 1rem; margin-top: 0; }
+            .tool-card:not(.is-fullscreen) .rl-gauges { max-width: 36rem; margin: 0 auto; }
+            .tool-card:not(.is-fullscreen) .rl-lcds { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+            .tool-card:not(.is-fullscreen) .rl-lcds .lcd .k { letter-spacing: 0.02em; }
+            .tool-card:not(.is-fullscreen) .rl-register > div:last-child {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 1rem;
+                align-items: start;
+            }
+            .tool-card:not(.is-fullscreen) .rl-cfm { margin-top: 0; }
+            .tool-card:not(.is-fullscreen) .rl-controls .form-row,
+            .tool-card:not(.is-fullscreen) .rl-knob-grid { grid-template-columns: minmax(0, 1fr); }
+            .tool-card:not(.is-fullscreen) .rl-controls .btn-row { margin: 0; }
+        }
 
         /* ── Cool / Heat mode toggle ── the reversing valve's own control,
            styled like the compressor-stage button pair. Sits first in the
@@ -300,9 +367,10 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
            fs-desktop-only). The shared mechanism (fullscreen-toggle.js) pins
            .tool-card to the viewport via .is-fullscreen; here we reflow the
            interactive cockpit into a grid that fills one screen with no scroll.
-           MOBILE + NORMAL DESKTOP FLOW ARE UNTOUCHED — .rl-cockpit / .rl-fs-plot
-           are `display: contents` (transparent) until .is-fullscreen. Two
-           regimes:
+           NOTHING HERE REACHES THE PAGE OUTSIDE FULLSCREEN — there .rl-cockpit
+           and .rl-fs-plot are `display: contents` (transparent), save for the
+           two-column grid SIDE BAR (above) gives .rl-cockpit in a wide
+           window. Two regimes:
              • short / landscape (the BASE — any fullscreen viewport, e.g.
                1920×1080, 1440×900, 2560×1440): too short for the loop AND the
                P-T plot at once, so a System/Curve toggle swaps loop↔plot in
@@ -504,10 +572,11 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
             </p>
 
             <!-- ── Interactive cockpit ─────────────────────────────────────
-                 Everything below (presets, loop, gauges, P-T plot, controls) is
+                 Everything below (presets, loop, controls, gauges, P-T plot) is
                  the live model. In normal + mobile flow .rl-cockpit is
-                 `display: contents` — a transparent wrapper, so the stacked
-                 layout is exactly as before. In DESKTOP fullscreen it becomes a
+                 `display: contents` — a transparent wrapper; a wide window
+                 makes it two columns, the controls in the second (see the
+                 SIDE BAR block). In DESKTOP fullscreen it becomes a
                  grid that fills one viewport with no scrolling (see the
                  FULLSCREEN COCKPIT block). The reading-only prose (the preamble
                  above and "About this model" below) stays OUTSIDE this wrapper
@@ -1059,6 +1128,93 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
                 </svg>
             </div>
 
+            <!-- ── Controls (knobs) ─────────────────────────────────────────
+                 Slider min/max/step mirror RefrigLoop.CLAMPS exactly (single
+                 source of truth). Temp / ΔT sliders stay in canonical °F so the
+                 engine reads them unchanged; only the readout converts on a unit
+                 flip (U.onChange re-renders). They stand next after the loop in
+                 the source, so Tab and a screen reader reach them there. -->
+            <div class="rl-controls">
+                <h2 class="subhead">Controls</h2>
+
+                <div class="form-row">
+                    <div class="field">
+                        <label for="rl-refrigerant">Refrigerant</label>
+                        <select id="rl-refrigerant">
+                            <option value="r410a" selected>R-410A</option>
+                            <option value="r22">R-22</option>
+                            <option value="r134a">R-134a</option>
+                            <option value="r407c">R-407C</option>
+                            <option value="r404a">R-404A</option>
+                            <option value="r454b">R-454B</option>
+                        </select>
+                    </div>
+                    <div class="field" role="group" aria-labelledby="rl-stage-lbl">
+                        <span id="rl-stage-lbl" class="field-label">Compressor stage</span>
+                        <div class="btn-row">
+                            <button type="button" class="copy-btn"        id="rl-stage-1" aria-pressed="false">Stage 1</button>
+                            <button type="button" class="copy-btn active" id="rl-stage-2" aria-pressed="true">Stage 2</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="rl-knob-grid">
+                    <div class="slider-field">
+                        <div class="slider-head">
+                            <label id="rl-airflow-lbl" for="rl-airflow">Indoor coil airflow</label>
+                            <span class="slider-val" id="rl-airflow-val">100%</span>
+                        </div>
+                        <input type="range" id="rl-airflow" min="0.40" max="1.20" step="0.05" value="1.00">
+                        <span class="slider-sub rl-slider-sub" id="rl-airflow-sub"></span>
+                    </div>
+
+                    <div class="slider-field">
+                        <div class="slider-head">
+                            <label id="rl-charge-lbl" for="rl-charge">Refrigerant charge</label>
+                            <span class="slider-val" id="rl-charge-val">100%</span>
+                        </div>
+                        <input type="range" id="rl-charge" min="0.60" max="1.20" step="0.05" value="1.00">
+                        <span class="slider-sub rl-slider-sub" id="rl-charge-sub"></span>
+                    </div>
+
+                    <div class="slider-field">
+                        <div class="slider-head">
+                            <label id="rl-returnt-lbl" for="rl-returnt">Indoor return-air temp</label>
+                            <span class="slider-val" id="rl-returnt-val">75 °F</span>
+                        </div>
+                        <input type="range" id="rl-returnt" min="65" max="85" step="1" value="75">
+                        <span class="slider-sub rl-slider-sub" id="rl-returnt-sub"></span>
+                    </div>
+
+                    <div class="slider-field">
+                        <div class="slider-head">
+                            <label id="rl-shtarget-lbl" for="rl-shtarget">Metering target superheat</label>
+                            <span class="slider-val" id="rl-shtarget-val">10 °F</span>
+                        </div>
+                        <input type="range" id="rl-shtarget" min="4" max="25" step="1" value="10">
+                        <span class="slider-sub rl-slider-sub" id="rl-shtarget-sub"></span>
+                    </div>
+
+                    <div class="slider-field">
+                        <div class="slider-head">
+                            <label id="rl-ambient-lbl" for="rl-ambient">Outdoor ambient temp</label>
+                            <span class="slider-val" id="rl-ambient-val">90 °F</span>
+                        </div>
+                        <input type="range" id="rl-ambient" min="55" max="115" step="1" value="90">
+                        <span class="slider-sub rl-slider-sub" id="rl-ambient-sub"></span>
+                    </div>
+
+                    <div class="slider-field">
+                        <div class="slider-head">
+                            <label id="rl-condair-lbl" for="rl-condair">Outdoor coil airflow</label>
+                            <span class="slider-val" id="rl-condair-val">100%</span>
+                        </div>
+                        <input type="range" id="rl-condair" min="0.40" max="1.20" step="0.05" value="1.00">
+                        <span class="slider-sub rl-slider-sub" id="rl-condair-sub"></span>
+                    </div>
+                </div>
+            </div>
+
             <!-- ── Equipment register: manifold gauges + LCDs + LEDs + verdict ──
                  The sim depicts real hardware, so everything here uses the
                  equipment register (warm device face, dot-matrix LCDs, glowing
@@ -1241,92 +1397,6 @@ keywords: vapor compression suction discharge head pressure superheat subcooling
                     <span><span class="swatch sh"></span>Superheat</span>
                     <span><span class="swatch sc"></span>Subcooling</span>
                     <span><span class="swatch freeze"></span><span data-us="32 °F" data-metric="0 °C">32&nbsp;°F</span> <span id="rl-plot-freeze-word">freeze</span></span>
-                </div>
-            </div>
-
-            <!-- ── Controls (knobs) ─────────────────────────────────────────
-                 Slider min/max/step mirror RefrigLoop.CLAMPS exactly (single
-                 source of truth). Temp / ΔT sliders stay in canonical °F so the
-                 engine reads them unchanged; only the readout converts on a unit
-                 flip (U.onChange re-renders). -->
-            <div class="rl-controls">
-                <h2 class="subhead">Controls</h2>
-
-                <div class="form-row">
-                    <div class="field">
-                        <label for="rl-refrigerant">Refrigerant</label>
-                        <select id="rl-refrigerant">
-                            <option value="r410a" selected>R-410A</option>
-                            <option value="r22">R-22</option>
-                            <option value="r134a">R-134a</option>
-                            <option value="r407c">R-407C</option>
-                            <option value="r404a">R-404A</option>
-                            <option value="r454b">R-454B</option>
-                        </select>
-                    </div>
-                    <div class="field" role="group" aria-labelledby="rl-stage-lbl">
-                        <span id="rl-stage-lbl" class="field-label">Compressor stage</span>
-                        <div class="btn-row">
-                            <button type="button" class="copy-btn"        id="rl-stage-1" aria-pressed="false">Stage 1</button>
-                            <button type="button" class="copy-btn active" id="rl-stage-2" aria-pressed="true">Stage 2</button>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="rl-knob-grid">
-                    <div class="slider-field">
-                        <div class="slider-head">
-                            <label id="rl-airflow-lbl" for="rl-airflow">Indoor coil airflow</label>
-                            <span class="slider-val" id="rl-airflow-val">100%</span>
-                        </div>
-                        <input type="range" id="rl-airflow" min="0.40" max="1.20" step="0.05" value="1.00">
-                        <span class="slider-sub rl-slider-sub" id="rl-airflow-sub"></span>
-                    </div>
-
-                    <div class="slider-field">
-                        <div class="slider-head">
-                            <label id="rl-charge-lbl" for="rl-charge">Refrigerant charge</label>
-                            <span class="slider-val" id="rl-charge-val">100%</span>
-                        </div>
-                        <input type="range" id="rl-charge" min="0.60" max="1.20" step="0.05" value="1.00">
-                        <span class="slider-sub rl-slider-sub" id="rl-charge-sub"></span>
-                    </div>
-
-                    <div class="slider-field">
-                        <div class="slider-head">
-                            <label id="rl-returnt-lbl" for="rl-returnt">Indoor return-air temp</label>
-                            <span class="slider-val" id="rl-returnt-val">75 °F</span>
-                        </div>
-                        <input type="range" id="rl-returnt" min="65" max="85" step="1" value="75">
-                        <span class="slider-sub rl-slider-sub" id="rl-returnt-sub"></span>
-                    </div>
-
-                    <div class="slider-field">
-                        <div class="slider-head">
-                            <label id="rl-shtarget-lbl" for="rl-shtarget">Metering target superheat</label>
-                            <span class="slider-val" id="rl-shtarget-val">10 °F</span>
-                        </div>
-                        <input type="range" id="rl-shtarget" min="4" max="25" step="1" value="10">
-                        <span class="slider-sub rl-slider-sub" id="rl-shtarget-sub"></span>
-                    </div>
-
-                    <div class="slider-field">
-                        <div class="slider-head">
-                            <label id="rl-ambient-lbl" for="rl-ambient">Outdoor ambient temp</label>
-                            <span class="slider-val" id="rl-ambient-val">90 °F</span>
-                        </div>
-                        <input type="range" id="rl-ambient" min="55" max="115" step="1" value="90">
-                        <span class="slider-sub rl-slider-sub" id="rl-ambient-sub"></span>
-                    </div>
-
-                    <div class="slider-field">
-                        <div class="slider-head">
-                            <label id="rl-condair-lbl" for="rl-condair">Outdoor coil airflow</label>
-                            <span class="slider-val" id="rl-condair-val">100%</span>
-                        </div>
-                        <input type="range" id="rl-condair" min="0.40" max="1.20" step="0.05" value="1.00">
-                        <span class="slider-sub rl-slider-sub" id="rl-condair-sub"></span>
-                    </div>
                 </div>
             </div>
 
