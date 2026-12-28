@@ -396,8 +396,20 @@ keywords: FCU fan coil DX cooling DDC graphic wiresheet supervisory
         .fcu-key-well.is-cmd { color: var(--accent-ink); }
         .fcu-key-well.is-calc { border-color: var(--blue); color: var(--blue-ink); }
 
-        /* Verdict pill sits under the key, which sits under the points. */
+        /* The verdict pill sits directly under the drawing; the controls
+           follow it, and the points and their key follow the controls. */
         .fcu-verdict { margin-top: 1rem; }
+
+        /* The note that introduces the point list. The frame's sheet gives
+           it this measure and drops the shared note's rule and padding where
+           it stands directly after the drawing (sims.css section 2); it
+           stands after the controls now, so the same is said here by class. */
+        p.ref-note.fcu-points-note {
+            max-width: 96ch;
+            margin-top: 14px;
+            padding-top: 0;
+            border-top: 0;
+        }
 
         /* ── the parameter rail (mini) — the operator-adjustable surface.
            Chrome duplicated from the AHU page's rail (page-local CSS, per
@@ -685,6 +697,10 @@ keywords: FCU fan coil DX cooling DDC graphic wiresheet supervisory
             gap: 0.6rem 1.5rem;
             align-content: start;
         }
+        /* The document has the verdict, the parameters and the controls
+           ahead of the points and their key, and the cockpit draws the
+           points and the key first. Tab takes the document's order, so in
+           the cockpit it reaches the point keys last. */
         /* The graphic is sticky: same dead-space symptom as the AHU cockpit
            (the readouts + controls column outruns the scrollport — at
            1280×720 only 246px of the 390px graphic survived a scroll to the
@@ -1232,121 +1248,6 @@ keywords: FCU fan coil DX cooling DDC graphic wiresheet supervisory
                 </svg>
             </div>
 
-            <!-- Point readouts (the legible mirror), the register key and the
-                 verdict. Above the cutoff (a 900px window with the site tree
-                 folded, 948px with it open) the PLAIN cells go visually hidden —
-                 still in the DOM, still painted by renderUnit, still
-                 announced — while the buttons stay at every width. The
-                 selector is :not(.fcu-point-btn), so a cell promoted to a
-                 button later keeps its place on the desktop row without a
-                 second edit. See THE MIRROR DIET in the head block. -->
-            <p class="ref-note">
-                The three points with a sensing device on the drawing are
-                buttons — press one to flag its live-value chip in the
-                statusbar. On a narrow window the list fills out with the
-                rest of the drawing's values — the reading copy for where
-                the drawing's own text runs too small.
-            </p>
-            <!-- ⚠ THE PROVENANCE CHANNELS (codebase-issues #269, then #298).
-                 Every caption tags its point's KIND in an .sr-only span and
-                 every value carries the matching register ink — the AHU's
-                 pair of channels, which this page now spends in full.
-                 It did not always. #269 shipped the glosses ALONE, and on a
-                 page that had no commanded register they were not a redundant
-                 channel but the only one: the sole colour here was --blue on
-                 ΔT, so `Supply fan` and `Compressor` — genuinely commanded
-                 outputs — rendered in exactly the ink `RAT · return` does, and
-                 a sighted reader could not tell a command from a measurement.
-                 #298 closed that half: green .is-cmd on the commanded values,
-                 --blue-ink on the calculated one, plain on the measured, and
-                 the .fcu-key legend below so the code is learnable here rather
-                 than only after a reader has met the AHU.
-                 Kinds derive from ddcw-fcu-unit.js: rat / dat / space-temp are
-                 `ai` sensors, fan-speed / fan-enable / y1 / y2 are actuators
-                 (and fcuRenderUnit's own comment pins the fan cell as the
-                 COMMAND, the peer of the compressor beside it — proof is the
-                 separate `fan-status` claim, which this list does not carry),
-                 cooling-setpoint is a `param`, which the AHU glosses
-                 commanded. ΔT is arithmetic over the two displayed operands,
-                 so it is calculated and owns no roster row at all.
-                 The word rides in the CAPTION, ahead of the live value, so a
-                 button's accessible name stays stable across repaints.
-                 ⚠ ZONE AND SETPOINT ARE TWO ROWS, not one cell with two
-                 glosses. #269 had to double-gloss "Zone / setpoint" because
-                 one cell printed a sensed temperature beside the param it
-                 answers to — two points of two different kinds, where a single
-                 word would have been false about half the cell. Ink cannot be
-                 split that way at all: one span takes one colour. So the pair
-                 separated the way the AHU's always was, and each row now
-                 carries one gloss and one register. The zone row keeps the
-                 button (it is the space-temp glyph's keyboard path); the
-                 setpoint row is a plain div because a param has no sensing
-                 device on the drawing to flag. -->
-            <div class="fcu-points">
-                <button type="button" class="fcu-point fcu-point-btn" data-point="rat" aria-pressed="false">
-                    <span class="fcu-point-cap">RAT · return<span class="sr-only"> (measured)</span></span>
-                    <span class="fcu-point-val" id="fcu-rat-r">76.0 °F</span>
-                </button>
-                <button type="button" class="fcu-point fcu-point-btn" data-point="dat" aria-pressed="false">
-                    <span class="fcu-point-cap">DAT · discharge<span class="sr-only"> (measured)</span></span>
-                    <span class="fcu-point-val" id="fcu-dat-r">58.4 °F</span>
-                </button>
-                <div class="fcu-point">
-                    <span class="fcu-point-cap">ΔT across coil<span class="sr-only"> (calculated)</span></span>
-                    <span class="fcu-point-val accent" id="fcu-dt-r">-17.6 °F</span>
-                </div>
-                <button type="button" class="fcu-point fcu-point-btn" data-point="space-temp" aria-pressed="false">
-                    <span class="fcu-point-cap">Zone<span class="sr-only"> (measured)</span></span>
-                    <span class="fcu-point-val" id="fcu-zone-r">76.0 °F</span>
-                </button>
-                <div class="fcu-point">
-                    <span class="fcu-point-cap">Cooling setpoint<span class="sr-only"> (commanded)</span></span>
-                    <span class="fcu-point-val is-cmd" id="fcu-csp-r">72.0 °F</span>
-                </div>
-                <div class="fcu-point">
-                    <span class="fcu-point-cap">Supply fan<span class="sr-only"> (commanded)</span></span>
-                    <span class="fcu-point-val is-cmd" id="fcu-fan-r">60% · ON</span>
-                </div>
-                <div class="fcu-point">
-                    <span class="fcu-point-cap">Compressor<span class="sr-only"> (commanded)</span></span>
-                    <span class="fcu-point-val is-cmd" id="fcu-comp-r">Stage 1 · ON</span>
-                </div>
-            </div>
-
-            <!-- ── The register key (codebase-issues #298) ───────────────────
-                 The legend for the ink the mirror above and the drawing both
-                 spend. role="group" + aria-label rather than a heading, the
-                 AHU's call: a one-row key does not earn a heading and a bare
-                 div with aria-label would be ignored.
-                 REGISTER ROW ONLY — the AHU's first row keys its component
-                 identity colours, which this drawing does not spend, and a
-                 legend for a code the page never uses is the same defect #298
-                 was about, pointing the other way.
-                 The three sample values are this page's own static seed (RAT,
-                 fan command, ΔT), so the legend shows the ink on values the
-                 reader is looking at rather than on invented ones.
-                 ⚠ THESE THREE WELLS ARE THE ONLY STATICS ON THIS PAGE A
-                 READER ACTUALLY SEES (codebase-issues #219). Every other
-                 authored value here — the SVG text, the mirror cells, the
-                 fan slider — is overwritten by the shell's boot hostTick
-                 before the first frame, so a stale one is invisible except
-                 to a no-JS render. These wells carry no id and renderUnit
-                 never touches them, so they sit on screen unrepainted
-                 BESIDE the live mirror they are keyed to: when #205 restaged
-                 the fan reference, the legend went on printing `100%` and
-                 `-19.4 °F` next to a mirror reading `60% · ON` and
-                 `-17.6 °F`. Re-derive all three whenever the arrival state
-                 moves — the values below are the frame the boot tick paints
-                 (zone 76.0, stage 1, fan 60 %), which is what makes them the
-                 same numbers the mirror shows a reader on arrival. -->
-            <div class="fcu-key" role="group" aria-label="Colour key">
-                <div class="fcu-key-row">
-                    <span class="fcu-key-item"><span class="fcu-key-well" data-us="76.0 °F" data-metric="24.4 °C">76.0 °F</span>Measured</span>
-                    <span class="fcu-key-item"><span class="fcu-key-well is-cmd">60%</span>Commanded</span>
-                    <span class="fcu-key-item"><span class="fcu-key-well is-calc" data-us="-17.6 °F" data-metric="-9.8 °C">-17.6 °F</span>Calculated</span>
-                </div>
-            </div>
-
             <!-- No aria-live here, and no role="status" either: this pill is
                  inside #tab-unit, which is display:none whenever the Wiresheet
                  is up, so a live region on it announces nothing on that tab
@@ -1546,7 +1447,7 @@ keywords: FCU fan coil DX cooling DDC graphic wiresheet supervisory
                          10 Hz at the same time, so the two jobs were split —
                          announcements ride the #fcu-ovr-state-sr mirror above,
                          outside both panes, on a change-of-value increment
-                         (codebase-issues #229). Contrast the verdict pill below,
+                         (codebase-issues #229). Contrast the verdict pill above,
                          which is silent for the OPPOSITE reason: it is silent
                          because it is inside a pane that goes display:none. -->
                     <p class="fcu-ovr-state" id="fcu-ovr-state"></p>
@@ -1589,6 +1490,127 @@ keywords: FCU fan coil DX cooling DDC graphic wiresheet supervisory
                         </p>
                     </div>
                 </details>
+            </div>
+
+            <!-- Point readouts (the legible mirror) and the register key.
+                 Above the cutoff (a 900px window with the site tree
+                 folded, 948px with it open) the PLAIN cells go visually hidden —
+                 still in the DOM, still painted by renderUnit, still
+                 announced — while the buttons stay at every width. The
+                 selector is :not(.fcu-point-btn), so a cell promoted to a
+                 button later keeps its place on the desktop row without a
+                 second edit. See THE MIRROR DIET in the head block.
+                 The note, the list and the key come after the controls, so
+                 that the controls stand next after the drawing they change
+                 (the verdict and the parameters, which answer for the drawing,
+                 stay ahead of them). The note's class is the hook for its
+                 page rule: the frame's sheet styles the note by its place
+                 directly after the drawing, which it no longer has. -->
+            <p class="ref-note fcu-points-note">
+                The three points with a sensing device on the drawing are
+                buttons — press one to flag its live-value chip in the
+                statusbar. On a narrow window the list fills out with the
+                rest of the drawing's values — the reading copy for where
+                the drawing's own text runs too small.
+            </p>
+            <!-- ⚠ THE PROVENANCE CHANNELS (codebase-issues #269, then #298).
+                 Every caption tags its point's KIND in an .sr-only span and
+                 every value carries the matching register ink — the AHU's
+                 pair of channels, which this page now spends in full.
+                 It did not always. #269 shipped the glosses ALONE, and on a
+                 page that had no commanded register they were not a redundant
+                 channel but the only one: the sole colour here was --blue on
+                 ΔT, so `Supply fan` and `Compressor` — genuinely commanded
+                 outputs — rendered in exactly the ink `RAT · return` does, and
+                 a sighted reader could not tell a command from a measurement.
+                 #298 closed that half: green .is-cmd on the commanded values,
+                 --blue-ink on the calculated one, plain on the measured, and
+                 the .fcu-key legend below so the code is learnable here rather
+                 than only after a reader has met the AHU.
+                 Kinds derive from ddcw-fcu-unit.js: rat / dat / space-temp are
+                 `ai` sensors, fan-speed / fan-enable / y1 / y2 are actuators
+                 (and fcuRenderUnit's own comment pins the fan cell as the
+                 COMMAND, the peer of the compressor beside it — proof is the
+                 separate `fan-status` claim, which this list does not carry),
+                 cooling-setpoint is a `param`, which the AHU glosses
+                 commanded. ΔT is arithmetic over the two displayed operands,
+                 so it is calculated and owns no roster row at all.
+                 The word rides in the CAPTION, ahead of the live value, so a
+                 button's accessible name stays stable across repaints.
+                 ⚠ ZONE AND SETPOINT ARE TWO ROWS, not one cell with two
+                 glosses. #269 had to double-gloss "Zone / setpoint" because
+                 one cell printed a sensed temperature beside the param it
+                 answers to — two points of two different kinds, where a single
+                 word would have been false about half the cell. Ink cannot be
+                 split that way at all: one span takes one colour. So the pair
+                 separated the way the AHU's always was, and each row now
+                 carries one gloss and one register. The zone row keeps the
+                 button (it is the space-temp glyph's keyboard path); the
+                 setpoint row is a plain div because a param has no sensing
+                 device on the drawing to flag. -->
+            <div class="fcu-points">
+                <button type="button" class="fcu-point fcu-point-btn" data-point="rat" aria-pressed="false">
+                    <span class="fcu-point-cap">RAT · return<span class="sr-only"> (measured)</span></span>
+                    <span class="fcu-point-val" id="fcu-rat-r">76.0 °F</span>
+                </button>
+                <button type="button" class="fcu-point fcu-point-btn" data-point="dat" aria-pressed="false">
+                    <span class="fcu-point-cap">DAT · discharge<span class="sr-only"> (measured)</span></span>
+                    <span class="fcu-point-val" id="fcu-dat-r">58.4 °F</span>
+                </button>
+                <div class="fcu-point">
+                    <span class="fcu-point-cap">ΔT across coil<span class="sr-only"> (calculated)</span></span>
+                    <span class="fcu-point-val accent" id="fcu-dt-r">-17.6 °F</span>
+                </div>
+                <button type="button" class="fcu-point fcu-point-btn" data-point="space-temp" aria-pressed="false">
+                    <span class="fcu-point-cap">Zone<span class="sr-only"> (measured)</span></span>
+                    <span class="fcu-point-val" id="fcu-zone-r">76.0 °F</span>
+                </button>
+                <div class="fcu-point">
+                    <span class="fcu-point-cap">Cooling setpoint<span class="sr-only"> (commanded)</span></span>
+                    <span class="fcu-point-val is-cmd" id="fcu-csp-r">72.0 °F</span>
+                </div>
+                <div class="fcu-point">
+                    <span class="fcu-point-cap">Supply fan<span class="sr-only"> (commanded)</span></span>
+                    <span class="fcu-point-val is-cmd" id="fcu-fan-r">60% · ON</span>
+                </div>
+                <div class="fcu-point">
+                    <span class="fcu-point-cap">Compressor<span class="sr-only"> (commanded)</span></span>
+                    <span class="fcu-point-val is-cmd" id="fcu-comp-r">Stage 1 · ON</span>
+                </div>
+            </div>
+
+            <!-- ── The register key (codebase-issues #298) ───────────────────
+                 The legend for the ink the mirror above and the drawing both
+                 spend. role="group" + aria-label rather than a heading, the
+                 AHU's call: a one-row key does not earn a heading and a bare
+                 div with aria-label would be ignored.
+                 REGISTER ROW ONLY — the AHU's first row keys its component
+                 identity colours, which this drawing does not spend, and a
+                 legend for a code the page never uses is the same defect #298
+                 was about, pointing the other way.
+                 The three sample values are this page's own static seed (RAT,
+                 fan command, ΔT), so the legend shows the ink on values the
+                 reader is looking at rather than on invented ones.
+                 ⚠ THESE THREE WELLS ARE THE ONLY STATICS ON THIS PAGE A
+                 READER ACTUALLY SEES (codebase-issues #219). Every other
+                 authored value here — the SVG text, the mirror cells, the
+                 fan slider — is overwritten by the shell's boot hostTick
+                 before the first frame, so a stale one is invisible except
+                 to a no-JS render. These wells carry no id and renderUnit
+                 never touches them, so they sit on screen unrepainted
+                 BESIDE the live mirror they are keyed to: when #205 restaged
+                 the fan reference, the legend went on printing `100%` and
+                 `-19.4 °F` next to a mirror reading `60% · ON` and
+                 `-17.6 °F`. Re-derive all three whenever the arrival state
+                 moves — the values below are the frame the boot tick paints
+                 (zone 76.0, stage 1, fan 60 %), which is what makes them the
+                 same numbers the mirror shows a reader on arrival. -->
+            <div class="fcu-key" role="group" aria-label="Colour key">
+                <div class="fcu-key-row">
+                    <span class="fcu-key-item"><span class="fcu-key-well" data-us="76.0 °F" data-metric="24.4 °C">76.0 °F</span>Measured</span>
+                    <span class="fcu-key-item"><span class="fcu-key-well is-cmd">60%</span>Commanded</span>
+                    <span class="fcu-key-item"><span class="fcu-key-well is-calc" data-us="-17.6 °F" data-metric="-9.8 °C">-17.6 °F</span>Calculated</span>
+                </div>
             </div>
 
             <!-- Folded (glossary arc, fold-widening pass 2026-08-11): which
