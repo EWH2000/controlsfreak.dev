@@ -3,9 +3,9 @@
 //   - a card's title and its Fullscreen key (assets/frame/frame.css);
 //   - a simulator's row of keys and the caption above it
 //     (assets/frame/sims.css);
-//   - the DDC Workbench's row that forces a sensor, on one line (each unit
-//     page's own head, which has to outrank styles.css's rules for a bare
-//     input).
+//   - the DDC Workbench's row that forces a sensor, on one line, and its
+//     parameter fields, drawn without a box of their own (each unit page's
+//     own head, which has to outrank styles.css's rules for a bare input).
 
 const { test, expect } = require('@playwright/test');
 
@@ -124,6 +124,20 @@ for (const [unit, url] of WORKBENCH) {
         expect(Math.max(...m.middles) - Math.min(...m.middles), 'the controls share a line').toBeLessThanOrEqual(3);
         expect(m.box, 'the number box does not stretch across the row').toBeLessThan(m.row / 4);
     });
+
+    test(`${unit}: a parameter field has no box of its own`, async ({ page }) => {
+        await open(page, url);
+        const fields = await page.locator(`.${unit}-param-input`).evaluateAll((els) => els.map((el) => ({
+            id: el.id,
+            height: el.getBoundingClientRect().height,
+            border: getComputedStyle(el).borderTopWidth,
+        })));
+        expect(fields.length).toBeGreaterThan(0);
+        for (const f of fields) {
+            expect(f.height, `${f.id} height`).toBeLessThan(32);
+            expect(f.border, `${f.id} border`).toBe('0px');
+        }
+    });
 }
 
 // A guard on the fix, not a fault that was seen: the air handler's select is
@@ -133,13 +147,24 @@ test.describe('on a phone', () => {
     test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
     for (const [unit, url] of WORKBENCH) {
-        test(`${unit}: the row that forces a sensor stays in its pane`, async ({ page }) => {
+        test(`${unit}: the parameter fields keep the touch floor, the sensor row its pane`, async ({ page }) => {
             await open(page, url);
             expect(await page.evaluate(() => matchMedia('(hover: none)').matches), 'a touch screen is emulated').toBe(true);
             const m = await page.evaluate((u) => {
                 const row = document.querySelector(`.${u}-ovr-row`);
-                return { over: row.scrollWidth - row.clientWidth };
+                return {
+                    fields: [...document.querySelectorAll(`.${u}-param-input`)].map((el) => ({
+                        height: el.getBoundingClientRect().height,
+                        border: getComputedStyle(el).borderTopWidth,
+                    })),
+                    over: row.scrollWidth - row.clientWidth,
+                };
             }, unit);
+            expect(m.fields.length).toBeGreaterThan(0);
+            for (const f of m.fields) {
+                expect(f.height).toBeGreaterThanOrEqual(44);
+                expect(f.border).toBe('0px');
+            }
             expect(m.over, 'the row does not run out of its pane').toBe(0);
         });
     }
