@@ -8191,3 +8191,69 @@ running Codex's candidate itself; taking the question off the board
 and marking the ledger's note as left; and reading "dropping
 completely" to mean the note is not brought back to him unless he
 raises it.
+
+## 95. The Refrigerant Loop's controls move into reach, and what a sweep for the same fault may do *(2026-12-27)*
+
+**His report, Dec 27, with a picture of the page's title strip.** "I
+found a pretty big layout issue on another sim while I was poking
+around. The refrigerant loop sim is very hard to use not in fullscreen
+mode since the controls are so far away from the loop and gauges.
+Especially when it's past the PT chart, I feel like it looses the early
+hook of the page at the least and makes it a huge pain at the worst.
+Also the header text and fullscreen button are not aligned properly
+vertically. I will do a better job checking this sort of thing, but I'd
+like you to send out 2 high level subagents to do a broader cleanup
+check for these sorts of issues. One from your family and one Codex."
+[words left out] "Not mad or anything, but when I find one thing we
+missed, I like to check for similar. This should run parallel to what
+we're doing, but still bring questions and results to me just the same.
+Thoughts and questions welcome."
+
+**His screen.** [words left out] He said the page is rough at the
+window size he uses.
+
+**His picks for the fix.** For a wide screen: "I would say the fix on
+wide screen may be a side bar on the right side with the controls, it
+would work on my display for sure." For smaller ones, first: "On smaller
+displays I'm having a bit harder of a time figuring out the best idea."
+Then: "I think they should be moved directly under, the hook of the page
+is a reactive loop so that should come first, it may not be perfect but
+it would be a big improvement"
+
+**May it go live without his look?** Asked with two options, he picked
+"Merge if clean (Recommended)": it goes live behind the full gate, and
+is reverted or adjusted if he dislikes the look when he sees it.
+
+**The same fault on other pages.** Asked what may be done about them
+before he next looks, in his own words: "Build to preview, unless issue
+is a major fault to user experience, if it's anything close to an
+"emergency" tier fix, you're clear to merge"
+
+**Three follow-ups, answered together.** Asked whether the Mode and Try
+this keys should stay above the loop, whether "emergency tier" means a
+visitor cannot use the page as it opens without hunting, and a third
+thing about another page: "1. They can stay there for now, it helps with
+the hook like I mentioned so no problem. 2. Yes basically that, if it
+severely hinders function or comprehension of the page. If it's a hard
+fix and requires trade offs and you want to wait to ask, that's fine,
+not worth making things worse." [words left out]
+
+**What was done.** The page's controls follow the loop in its source and
+are drawn as a side bar in a wide window and directly under the loop
+elsewhere (`docs/codebase-issues.md` #423). Two sweeps ran the same
+evening, one by an agent that looked at and operated the pages and one
+by Codex, which measured them with a script; neither changed the
+repository.
+
+Past his words, these are the assistant's: where the side bar starts
+(a window 1440 px wide and tall enough for the whole bar, with a pointer
+that hovers); keeping the side bar on screen while the gauges and the
+chart scroll past; moving the block in the page's source so that Tab
+follows what is drawn; putting the read-outs four across under the
+dials in the side bar layout; leaving fullscreen's two grid layouts as
+they were; reading
+"clean" as two blind reviews with nothing to fix and its own play at
+1920 x 1080 and 1609 x 795; and reading the rule for other pages as:
+an alignment-only fix merges, a layout move is built for his look, and
+only a fault that severely hinders using or understanding a page, with
+a clean fix, merges without it.
