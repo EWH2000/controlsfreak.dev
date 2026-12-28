@@ -2719,6 +2719,55 @@ have been dragged about a good deal two unrelated wires can share a
 line. Whether the layout is kept is his call after playing it; the
 mock-up changes nothing on the live page.
 
+**His answers to its questions, 2026-12-27:** *"So the top and bottom do
+split like a real controller, power/comm/etc are oriented slightly
+different than any brand I use, but each brand is different and that
+keeps it neutral there. A saftey should have 2 sets so one could go to a
+controller input, while the other can cut power to the fan/damper/coil
+for them to go into fail position. The saftey trip text should simply
+say what saftey is in alarm and what the contacts are doing. The rest of
+your questions I trust/like your picks for. I still have to give it a
+solid playthrough so I'll let you know what comes of that once I do
+so."* The picks he went with were the assistant's: the page's fullscreen
+key for a short window, cards on two rows, the site tree folded when the
+page opens, and the size of the Faults list left for the commissioning
+step.
+
+While playing it the same day: *"I'm playing it now, sliding components
+along the invisible rail feels a lot like DIN rail, what if instead of
+making it invisible we had a DIN rail drawing the components "snap" on
+to."* Asked whether field devices such as a duct detector belong on rail
+beside the panel parts: *"Let's accept the training board look for now,
+if it gets more complex and ambitious my fix would be a second tab
+linked via a "conduit to unit/panel" corner, but even if we do that, it
+can come later."*
+
+**Built on the mock-up the same evening**, on the same local branch and
+published to the LAN preview. The low limit stat and the duct smoke
+detector each have four terminals in two pairs, and one TRIP key drives
+both sets. A trip is reported as one line naming the safety and what its
+two sets are doing, in the status line and the Faults list; it is not
+listed as a wiring fault, and a real wiring fault still shows while a
+safety is in alarm. On the eight-device panel one set of each safety
+lands on its own binary input and the other sets are in series in the
+feed to the fan relay and the actuator. Both rows are drawn as slotted
+DIN rail behind the cards, and each card shows clip hooks and a release
+tab. Cards still slide freely along a rail; a short clip-on plays when a
+card joins a rail and never on a slide. A card that has the keyboard
+focus can be moved with the arrow keys, Home and End.
+
+The assistant's, not his: both contact sets are drawn closed when normal
+and open in alarm. He has not said whether a set opens or closes on
+alarm, and no sentence on the page presents it as how real devices are
+built; it is a question to him. The "snap" is read as the clip-on with
+the free slide kept, not as fixed places along the rail; that reading is
+also a question to him. The second tab behind a conduit corner is his
+later idea and is not started. Whether the layout is kept is still his
+call.
+
+[future: a second tab on the wiring simulator, reached through a
+conduit corner, for the unit or the panel]
+
 [future: a program running on the wiring simulator's controller]
 
 ### Panel hieroglyphics — a paragraph in a lesson *(shipped 2026-12-21)*
