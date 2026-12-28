@@ -23354,6 +23354,43 @@ built for his look before it merges. The tools were looked at
 in one window size only by the looking sweep; Codex's measuring sweep
 covered six window sizes.
 
+**Built for his look, 2026-12-28, none merged.** Three pages on two local
+branches, shown to him together on the LAN preview with before and
+after pictures; each page waits for his yes or no.
+
+- **Equipment Staging Sequencer** (`preview/staging-reach`). The running
+  part comes first: run controls, status line, chart, unit cards and
+  read-outs, then the setup fields, then the event log. As the page
+  opens, every run control is on screen at each desktop size the
+  builder measured, with part of the chart. The setup fields end up
+  further from the chart than today. On a phone the reorder made a
+  tapped "Units in plant" key jump from under the finger, because the
+  card stack above it changes height; the page's handler for those keys
+  now scrolls by the difference, and a test holds it at one phone size.
+  Not covered by a spec: the key hold by keyboard or at other phone
+  widths, and reach in the 1609 x 795 window.
+- **DDC Workbench, both units** (`preview/workbench-reach`). The hand
+  controls follow the drawing and its parameter rail in the source. On
+  the Air Handler, in a window where the rail stands beside the
+  drawing, the scenario and stage keys sit under the drawing; a
+  scenario key then shares the window with most of the drawing, the
+  sliders with less, and the row that forces a sensor and the low-limit
+  stat with almost none. The live points, "Reading this screen" and the
+  stat's face moved, and the live-point keys lost the drawing they mark.
+  Two things stand between this branch and a merge, whatever he says:
+  `tests/frame-scale.spec.js` fails one test of the very wide layout
+  (the console's height); and fullscreen's Tab order follows the drawn
+  order through CSS `reading-flow`, so a browser without it takes the
+  source order. An earlier build of the branch had reported Tab stops
+  dropped under `reading-flow`; a later check walked both pages in
+  fullscreen and outside it and found no stop dropped or repeated, in
+  Chromium only. The Fan Coil's colour key now sits flush on the fold
+  below it and needs a gap. The branch also carries the parameter-field
+  restyle held out of the alignment fix below.
+- **Hydronic Loop Builder** and the **PID Tuning Helper**: not built.
+  The first needs a choice between layouts, the second is mild (its
+  convention, noise and season controls cannot be seen with the chart).
+
 **Alignment faults the same sweep found, fixed 2026-12-27.** Three were
 exact and merged together:
 
