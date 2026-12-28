@@ -26,6 +26,8 @@ const UNITS = [
         lastSlider: '#ahu-load-slider',
         // the least share of the drawing on screen with the control as low as it goes
         share: { keys: 0.8, lastSlider: 0.15 },
+        // stops the fullscreen walk must meet, in the order they are drawn
+        fullscreen: ['ahu-p-cool-sp', 'oat', 'rat', 'mat', 'dat', 'space-temp', 'ahu-lls-reset', 'ahu-lls-jumper', 'cooling', 'belt', 'ahu-null-oad', 'ahu-load-slider', 'ahu-ovr-toggle'],
     },
     {
         name: 'fan coil',
@@ -35,9 +37,13 @@ const UNITS = [
         keys: '.fcu-presets .copy-btn',
         lastSlider: '#fcu-load-slider',
         share: { keys: 0.99, lastSlider: 0.6 },
+        fullscreen: ['rat', 'dat', 'space-temp', 'fcu-p-cool-sp', 'healthy', 'belt', 'fcu-load-slider', 'fcu-ovr-toggle'],
     },
 ];
 const WINDOWS = [[1366, 768], [1920, 1080]];
+// The last two are the frame's own wide layout (assets/frame/sims.css), which
+// starts at a narrower window with the tree folded.
+const WALKED = [[1366, 768, 'open'], [1920, 1080, 'open'], [2100, 1100, 'shut'], [2560, 1300, 'open']];
 
 async function open(page, url, width, height) {
     await page.setViewportSize({ width, height });
@@ -60,6 +66,39 @@ const shareWithControlLow = (page, control, drawing) => page.evaluate(([sel, wor
         share: Math.max(0, Math.min(g.bottom, foot) - Math.max(g.top, strip)) / g.height,
     };
 }, [control, drawing]);
+
+// Tab through the card from its title, and say where each stop stands: its
+// height in the page, or in the pane where that is what scrolls (fullscreen).
+async function walk(page) {
+    await page.evaluate(() => {
+        const title = document.querySelector('.tool-card-title');
+        title.tabIndex = -1;
+        title.focus({ preventScroll: true });
+    });
+    const stops = [];
+    for (let i = 0; i < 90; i++) {
+        await page.keyboard.press('Tab');
+        const stop = await page.evaluate(() => {
+            const el = document.activeElement;
+            if (!el || !el.closest('.tool-card')) return null;
+            const strip = document.getElementById('wk-view').getBoundingClientRect().bottom;
+            const foot = document.getElementById('wk-status').getBoundingClientRect().top;
+            const box = el.getBoundingClientRect();
+            return {
+                name: el.id || el.dataset.preset || el.dataset.point || el.textContent.trim().slice(0, 24),
+                y: box.top + window.scrollY + document.getElementById('tab-unit').scrollTop,
+                left: box.left,
+                right: box.right,
+                inConsole: !!el.closest('.ahu-console'),
+                scrollY: window.scrollY,
+                onScreen: box.top >= strip - 1 && box.bottom <= foot + 1,
+            };
+        });
+        if (!stop) break;
+        stops.push(stop);
+    }
+    return stops;
+}
 
 for (const unit of UNITS) {
     test(`${unit.name}: the controls follow the drawing and its rail in the document, ahead of the live points`, async ({ page }) => {
@@ -100,45 +139,45 @@ for (const unit of UNITS) {
             expect(await page.evaluate(() => window.scrollY), 'the page stayed put').toBe(before);
         });
 
-        test(`${unit.name} at ${width}x${height}: Tab walks down the page`, async ({ page }) => {
+    }
+
+    for (const [width, height, tree] of WALKED) {
+        test(`${unit.name} at ${width}x${height}, tree ${tree}: Tab walks down the page`, async ({ page }) => {
+            await page.addInitScript((t) => sessionStorage.setItem('cf_tree', t), tree);
             await open(page, unit.url, width, height);
-            await page.evaluate(() => {
-                const title = document.querySelector('.tool-card-title');
-                title.tabIndex = -1;
-                title.focus({ preventScroll: true });
-            });
-            const stops = [];
-            for (let i = 0; i < 90; i++) {
-                await page.keyboard.press('Tab');
-                const stop = await page.evaluate(() => {
-                    const el = document.activeElement;
-                    if (!el || !el.closest('.tool-card')) return null;
-                    const strip = document.getElementById('wk-view').getBoundingClientRect().bottom;
-                    const foot = document.getElementById('wk-status').getBoundingClientRect().top;
-                    const box = el.getBoundingClientRect();
-                    return {
-                        name: el.id || el.dataset.preset || el.dataset.point || el.textContent.trim().slice(0, 24),
-                        y: box.top + window.scrollY,
-                        scrollY: window.scrollY,
-                        onScreen: box.top >= strip - 1 && box.bottom <= foot + 1,
-                    };
-                });
-                if (!stop) break;
-                stops.push(stop);
-            }
+            const stops = await walk(page);
             expect(stops.length, 'the walk reached the controls').toBeGreaterThan(20);
 
             // A step back up is a move between two columns of one row (the
             // drawing's last link to the rail's first field); a jump back
-            // past a block is far larger than that.
+            // past a block is far larger than that. In the frame's wide
+            // layout the step from the air handler's rail to the controls is
+            // a longer one, to the top of the column at its right.
             const limit = height * 0.3;
             const jumps = [];
             for (let i = 1; i < stops.length; i++) {
-                if (stops[i - 1].y - stops[i].y > limit) jumps.push(`${stops[i - 1].name} -> ${stops[i].name}: ${Math.round(stops[i - 1].y - stops[i].y)} px up`);
+                const nextColumn = width > 1920 && stops[i - 1].inConsole && !stops[i].inConsole && stops[i].left > stops[i - 1].right;
+                if (stops[i - 1].y - stops[i].y > limit && !nextColumn) jumps.push(`${stops[i - 1].name} -> ${stops[i].name}: ${Math.round(stops[i - 1].y - stops[i].y)} px up`);
                 if (stops[i - 1].scrollY - stops[i].scrollY > 100) jumps.push(`${stops[i - 1].name} -> ${stops[i].name}: the page scrolled back`);
             }
             expect(jumps).toEqual([]);
             expect(stops.filter((s) => !s.onScreen).map((s) => s.name), 'stops under a strip').toEqual([]);
+        });
+    }
+}
+
+// Fullscreen draws the live points (and the air handler's stat) ahead of
+// controls the document puts first; the page's reading-flow rules have Tab
+// take the drawn order. This holds in the suite's Chromium. A browser without
+// reading-flow takes the document's order there.
+for (const unit of UNITS) {
+    for (const [width, height] of [[1366, 768], [390, 844]]) {
+        test(`${unit.name} in fullscreen at ${width}x${height}: Tab takes the drawn order`, async ({ page }) => {
+            await open(page, unit.url, width, height);
+            await page.locator('.tool-card-fullscreen-btn').click();
+            await expect(page.locator('.tool-card')).toHaveClass(/is-fullscreen/);
+            const names = (await walk(page)).map((s) => s.name);
+            expect(names.filter((n) => unit.fullscreen.includes(n))).toEqual(unit.fullscreen);
         });
     }
 }

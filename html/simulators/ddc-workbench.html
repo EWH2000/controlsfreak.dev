@@ -154,22 +154,25 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
            With the rail BESIDE the screen there is more, because the rail
            is the taller of the two and a block that waited for the rail's
            foot would start well below the verdict. There the unit pane is
-           a grid and the console shares its first two rows (a subgrid in
+           a grid and the console shares its first three rows (a subgrid in
            rows only, so the console stays the two-column grid the unit
-           spec reads): the screen takes row 1 and the rail both rows. The
-           controls' wrapper steps aside (display: contents) and its two
-           halves are the pane's own items: the heading, the scenario keys
-           and the stage keys take row 2, under the screen and beside the
-           rail's foot; the sliders and the rest run the full width below.
-           Row 2 is the flexible one, so whatever the rail needs beyond the
+           spec reads): the screen takes row 1 and the rail all three. The
+           controls' wrapper steps aside (display: contents) and its parts
+           are the pane's own items: the heading takes row 2 and the
+           scenario keys and the stage keys row 3, under the screen and
+           beside the rail's foot; the sliders and the rest run the full
+           width below.
+           Row 3 is the flexible one, so whatever the rail needs beyond the
            screen lands under the stage keys and never between the verdict
            and the heading.
 
            ⚠ THE BAND IS THE TWO-COLUMN CONSOLE'S, LESS THE FRAME'S OWN WIDE
            LAYOUT. assets/frame/sims.css stacks the console up to 1288px
            with the tree open, and from 1950px with the tree folded (2200px
-           with it open) it lays this pane out itself with the controls in
-           a column at the right. The three bounds below follow those; move
+           with it open) it lays this pane out itself, by named area, with
+           the controls in a column at the right. The rule after the bands
+           gives that column the document's order, the controls over the live
+           points. The three bounds below follow those; move
            them together. They ask for html[data-scale] because without it
            the frame's wide layout starts at other widths; a browser
            without the scale, or without subgrid, keeps the plain order
@@ -178,7 +181,7 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
            The six values are custom properties, set once per bound and
            read by the rules after them with the plain layout's value as
            the fallback, so the rules themselves are written once. (The
-           rail's is its whole area, rows 1 to 2 of column 2: an item
+           rail's is its whole area, rows 1 to 3 of column 2: an item
            with a row but no column is placed before the screen and would
            take the first column.) The other
            placements need no such switch: outside a grid they do nothing,
@@ -189,16 +192,16 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
            (240px here, the 10px gap in sims.css). The console keeps its
            10px row gap, and a subgrid whose gap is wider than its
            parent's gives half the difference to each side, so the screen
-           ends 5px short of the line between the rows. The first half's
-           9px margin, set in this layout only, is the rest of its
-           stand-off from the screen. */
+           ends 5px short of the line between the rows. The heading's 9px
+           margin, set in this layout only, is the rest of its stand-off
+           from the screen. */
         @supports (grid-template-rows: subgrid) {
             @media (min-width: 1180px) and (max-width: 1287.98px) {
                 html[data-scale][data-tree="shut"] .tool-card:not(.is-fullscreen) {
                     --ahu-wrap-pane: grid;
                     --ahu-wrap-rows: subgrid;
-                    --ahu-wrap-span: 1 / span 2;
-                    --ahu-wrap-rail: 1 / 2 / span 2 / auto;
+                    --ahu-wrap-span: 1 / span 3;
+                    --ahu-wrap-rail: 1 / 2 / span 3 / auto;
                     --ahu-wrap-controls: contents;
                     --ahu-wrap-lead: 9px;
                 }
@@ -207,8 +210,8 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
                 html[data-scale] .tool-card:not(.is-fullscreen) {
                     --ahu-wrap-pane: grid;
                     --ahu-wrap-rows: subgrid;
-                    --ahu-wrap-span: 1 / span 2;
-                    --ahu-wrap-rail: 1 / 2 / span 2 / auto;
+                    --ahu-wrap-span: 1 / span 3;
+                    --ahu-wrap-rail: 1 / 2 / span 3 / auto;
                     --ahu-wrap-controls: contents;
                     --ahu-wrap-lead: 9px;
                 }
@@ -217,8 +220,8 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
                 html[data-scale]:not([data-tree="shut"]) .tool-card:not(.is-fullscreen) {
                     --ahu-wrap-pane: grid;
                     --ahu-wrap-rows: subgrid;
-                    --ahu-wrap-span: 1 / span 2;
-                    --ahu-wrap-rail: 1 / 2 / span 2 / auto;
+                    --ahu-wrap-span: 1 / span 3;
+                    --ahu-wrap-rail: 1 / 2 / span 3 / auto;
                     --ahu-wrap-controls: contents;
                     --ahu-wrap-lead: 9px;
                 }
@@ -227,9 +230,18 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
         .tool-card:not(.is-fullscreen) #tab-unit.active {
             display: var(--ahu-wrap-pane, block);
             grid-template-columns: minmax(0, 1fr) 240px;
-            grid-template-rows: auto 1fr;
+            grid-template-rows: auto auto 1fr;
             column-gap: 10px;
             align-items: start;
+        }
+        /* The frame's wide layout puts the live points over the controls;
+           the document has the controls first. Only the areas change, and
+           only that layout places anything by them, so this needs no
+           bounds of its own. (Its selector weighs what sims.css's does.) */
+        body.wk.wk-sim .tool-card:not(.is-fullscreen) #tab-unit.active {
+            grid-template-areas:
+                "console controls"
+                "console points";
         }
         .ahu-console {
             grid-column: 1 / -1;
@@ -238,8 +250,11 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
         }
         .ahu-params { grid-area: var(--ahu-wrap-rail, auto); }
         .ahu-controls { display: var(--ahu-wrap-controls, block); }
-        .ahu-controls-lead { grid-column: 1; grid-row: 2; min-width: 0; margin-top: var(--ahu-wrap-lead, 0); }
+        .ahu-controls > h2 { grid-column: 1; grid-row: 2; min-width: 0; }
+        .tool-card:not(.is-fullscreen) .ahu-controls > h2.subhead { margin-top: var(--ahu-wrap-lead, 0); }
+        .ahu-controls-lead { grid-column: 1; grid-row: 3; min-width: 0; }
         .ahu-controls-rest,
+        .ahu-controls-stat,
         .ahu-mirror,
         .ahu-teach { grid-column: 1 / -1; min-width: 0; }
 
@@ -1159,7 +1174,10 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
            the word is what actually carries the state either way.
            ══════════════════════════════════════════════════════════════ */
         /* The face closes the controls, after the overrides note: the top
-           margin is its stand-off from that fold. */
+           margin is its stand-off from that fold. The fold gives up its own
+           bottom margin, which would add to this one where the wide layout
+           places the two as separate items. */
+        #ddcw-fold-overrides { margin-bottom: 0; }
         .ahu-lls {
             margin: 1.25rem 0 1rem;
             max-width: 26rem;
@@ -1462,6 +1480,7 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
                 "console controls";
             gap: 0.6rem 1.5rem;
             align-content: start;
+            reading-flow: source-order;   /* see THE COCKPIT'S TAB ORDER below */
         }
         /* ⚠ THE CONSOLE IS STICKY, AND TALLER-THAN-SCROLLPORT IS ITS NORMAL
            CASE, NOT AN EDGE CASE. The pane is the single scroller and the
@@ -1490,23 +1509,30 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
            needs one). */
         .tool-card.is-fullscreen .ahu-console {
             grid-area: console;
+            reading-order: -2;
             align-self: start;
             position: sticky;
             top: 0;
         }
-        .tool-card.is-fullscreen .ahu-mirror { grid-area: points; margin: 0; }
+        .tool-card.is-fullscreen .ahu-mirror { grid-area: points; reading-order: -1; margin: 0; }
         .tool-card.is-fullscreen .ahu-controls { grid-area: controls; margin-top: 0.5rem; }
         /* The cockpit keeps the stat's face where it has always drawn it,
            under the heading and over the scenario keys, though the
-           document now closes the controls with it: the two wrappers
-           dissolve and the heading and the face are ordered first. Tab
-           takes the document's order, so here it reaches the face after
-           the force row and the point keys after that. */
-        .tool-card.is-fullscreen .ahu-controls { display: flex; flex-direction: column; }
+           document now closes the controls with it: the wrappers dissolve
+           and the heading and the face are ordered first.
+
+           THE COCKPIT'S TAB ORDER. The points and the face are drawn ahead
+           of controls the document puts first, so reading-flow, here and on
+           the pane, has Tab take the drawn order (on the pane by the
+           reading-order each area carries). A browser without
+           reading-flow takes the document's: the face after the force row,
+           and the point keys after that. */
+        .tool-card.is-fullscreen .ahu-controls { display: flex; flex-direction: column; reading-flow: flex-visual; }
         .tool-card.is-fullscreen .ahu-controls-lead,
         .tool-card.is-fullscreen .ahu-controls-rest { display: contents; }
-        .tool-card.is-fullscreen .ahu-controls-lead > h2 { order: -2; }
-        .tool-card.is-fullscreen .ahu-lls { order: -1; margin-top: 0; }
+        .tool-card.is-fullscreen .ahu-controls > h2 { order: -2; }
+        .tool-card.is-fullscreen .ahu-controls-stat { order: -1; }
+        .tool-card.is-fullscreen .ahu-lls { margin-top: 0; }
 
         @media (max-width: 900px), (max-aspect-ratio: 1/1) {
             .tool-card.is-fullscreen #tab-unit.active {
@@ -2694,16 +2720,18 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
             <!-- ── Controls ──────────────────────────────────────────────────
                  Next after the console, ahead of the live points and the
                  reading prose, and led by the scenario keys: the controls
-                 that change the drawing stand directly under it. The two
-                 wrappers carry no meaning of their own. They are the two
-                 halves the wide layout places separately, the first beside
-                 the rail's foot and the second across the full width (THE
-                 CONTROLS UNDER THE DRAWING in the head block). Everywhere
-                 else they are plain blocks, one after the other. -->
+                 that change the drawing stand directly under it. The three
+                 wrappers carry no meaning of their own. They are what the
+                 wide layout places separately, the first (with the heading
+                 over it) beside the rail's foot and the rest across the full
+                 width (THE CONTROLS UNDER THE DRAWING in the head block).
+                 The heading and the stat stand outside the other two so that
+                 fullscreen can draw the stat between them. Everywhere else
+                 they are plain blocks, one after the other. -->
             <div class="ahu-controls">
-                <div class="ahu-controls-lead">
-                    <h2 class="subhead">Controls</h2>
+                <h2 class="subhead">Controls</h2>
 
+                <div class="ahu-controls-lead">
                     <!-- Scenario buttons carry NO `aria-pressed` — deliberately
                          (#245). A scenario is a one-shot COMMAND, not a mode:
                          clicking "Broken belt" seeds the plant, releases the
@@ -2923,6 +2951,9 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
                         </div>
                     </details>
 
+                </div>
+
+                <div class="ahu-controls-stat">
                     <!-- ══ THE LOW-LIMIT STAT'S DEVICE FACE ═══════════════════
                          The one EQUIPMENT-register widget on this page, and the
                          register switch is the whole point. The drawing is the

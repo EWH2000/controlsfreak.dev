@@ -696,11 +696,14 @@ keywords: FCU fan coil DX cooling DDC graphic wiresheet supervisory
                 "graphic controls";
             gap: 0.6rem 1.5rem;
             align-content: start;
+            reading-flow: source-order;
         }
         /* The document has the verdict, the parameters and the controls
            ahead of the points and their key, and the cockpit draws the
-           points and the key first. Tab takes the document's order, so in
-           the cockpit it reaches the point keys last. */
+           points and the key first. reading-flow has Tab take the drawn
+           order, by the reading-order the graphic, the points and the key
+           carry. A browser without it takes the document's, and reaches
+           the point keys last. */
         /* The graphic is sticky: same dead-space symptom as the AHU cockpit
            (the readouts + controls column outruns the scrollport — at
            1280×720 only 246px of the 390px graphic survived a scroll to the
@@ -717,6 +720,7 @@ keywords: FCU fan coil DX cooling DDC graphic wiresheet supervisory
            whenever it already fits. */
         .tool-card.is-fullscreen .fcu-graphic {
             grid-area: graphic;
+            reading-order: -2;
             max-width: none;
             margin: 0;
             align-self: center;
@@ -724,7 +728,7 @@ keywords: FCU fan coil DX cooling DDC graphic wiresheet supervisory
             top: 0;
             bottom: 0;
         }
-        .tool-card.is-fullscreen .fcu-points { grid-area: points; margin: 0; align-content: start; }
+        .tool-card.is-fullscreen .fcu-points { grid-area: points; reading-order: -1; margin: 0; align-content: start; }
         /* The key STAYS in the cockpit rather than dropping with the reading
            prose above (#298). It is not prose: the instrument view is where
            the coded values are, and a legend that only exists in the scrolled
@@ -735,7 +739,7 @@ keywords: FCU fan coil DX cooling DDC graphic wiresheet supervisory
            and a direct child with no `grid-area` is auto-placed into an
            implicit cell, which is a broken cockpit rather than a misplaced
            legend. */
-        .tool-card.is-fullscreen .fcu-key { grid-area: key; margin: 0; }
+        .tool-card.is-fullscreen .fcu-key { grid-area: key; reading-order: -1; margin: 0; }
         .tool-card.is-fullscreen .fcu-verdict { grid-area: verdict; margin: 0; }
         /* The rail keeps its hint (an announcement is instrument, not
            prose) — only its note paragraph drops with the reading prose. */
