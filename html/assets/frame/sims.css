@@ -3,8 +3,8 @@
 
    Three sets of rules:
    - EVERY SIMULATOR (section 0): the eyebrow above the card is not drawn (the path field and the view strip
-     say it), the view strip's kind word, the card's fullscreen key as one of the frame's raised keys, and the
-     selection bar on a selected block or component. A wiresheet editor's own parts (.fbe-*, sections 3 and 7)
+     say it), the view strip's kind word, the card's fullscreen key as one of the frame's raised keys, a
+     captioned row of keys flush with its caption, and the selection bar on a selected block or component. A wiresheet editor's own parts (.fbe-*, sections 3 and 7)
      take the drawn look on every page that mounts one.
    - THE WORKBENCH (sections 1 to 6 and 8): the drawn page. Its rules are held to the pages that carry the
      workbench's shell by one test, .wk-sim:where(:has(.ddcw-statusbar)). The :where() adds no weight, so each
@@ -30,6 +30,9 @@
     .wk-sim .widget-try button { min-height: 44px; border-bottom-color: transparent; text-decoration: underline dashed var(--accent-dim); text-decoration-thickness: 1px; text-underline-offset: 3px; }
     .wk-sim .widget-try button:hover { border-bottom-color: transparent; text-decoration-color: var(--accent); }
 }
+/* the frame insets every key row by 12 px, for a property sheet; a row directly under its own caption starts on the
+   caption's edge instead */
+.wk-sim .field > .field-label + .btn-row { margin-left: 0; margin-right: 0; }
 /* A selected block takes the frame's selection bar, the way a selected row of the tree does: the head is
    filled with the selection blue and carries the bar's light leading edge, and the block's edge is doubled
    by a ring outside it. COLOUR AND SHADOW ONLY: no size, border width or padding changes, so no pin and no
