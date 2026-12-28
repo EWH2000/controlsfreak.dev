@@ -7,8 +7,8 @@
      "Shipped" lines go at the TOP, in plain language. "Codex" holds a tally,
      the assistant's read, and a line per task given to Codex, newest first. -->
 
-**Week:** Dec 19 – Dec 26
-**Run:** done — Dec 26, 11:35 PM: the layout mock-up of the Controller Wiring Simulator is ready for you to play, on the LAN preview. The controller is a wide bar with inputs on its top edge and power and outputs on its bottom edge; devices sit in a row above and a row below; the job card, the two commissioning keys and the faults are in a column beside the bench. In a 1366 × 768 window, with a panel of eight devices, every terminal, every device and both keys are on screen and nothing needs scrolling. The commissioning keys and a meter are placed and switched off: they are the next steps. Two blind reviews found seven things to fix: six are fixed, and the seventh, wires drawn on top of each other after a lot of dragging, is better but not cured. I then played it myself by mouse and keyboard. Beside it, three small ledger fixes went live (#806). The mock-up changed nothing on the live simulator; its one visible change today is a link to its own quiz, from #806. The live version is still 4.0.4.
+**Week:** Dec 20 – Dec 27
+**Run:** done — Dec 27, 7:15 PM: the wiring simulator's layout mock-up has your Dec 27 answers built in, on the LAN preview. The low limit stat and the duct smoke detector have two contact sets each, a trip is reported as one line saying which safety is in alarm and what its contacts are doing, and both rows are drawn as DIN rail that cards clip on to. Cards still slide freely, and a card can now be moved by keyboard. I played it by mouse and keyboard in a 1366 × 768 window: with the eight-device panel loaded nothing is off screen and nothing scrolls. Separately, two wrong readings found on the live simulator while this was built are fixed and live (v4.0.5, in *Shipped* below). The live simulator's layout is unchanged; steps 2 and 3 wait for your word.
 
 ## The five
 
@@ -20,7 +20,7 @@
 
 ## Your turn
 
-- **Play the wiring simulator's layout mock-up, then say: keep this layout, change it, or go back.** [The cover page](/cfboard/wiring-layout/) has the link to play it, pictures, the rough edges I know about, and seven questions only you can answer, with my pick where I have one.
+- **Play the wiring simulator's layout mock-up, then say: keep this layout, change it, or go back.** It now has the two-contact safeties and the DIN rail. [The cover page](/cfboard/wiring-layout/) has the link to play it, new pictures, the rough edges I know about, and four questions only you can answer: whether a safety's contact set opens or closes on alarm (the mock-up assumes both open, and that assumption is mine), and three on the rail, with my pick for each.
 
 ## Codex
 
