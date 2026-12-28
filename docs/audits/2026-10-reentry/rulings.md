@@ -8257,3 +8257,64 @@ they were; reading
 an alignment-only fix merges, a layout move is built for his look, and
 only a fault that severely hinders using or understanding a page, with
 a clean fix, merges without it.
+
+## 96. The wiring mock-up: his first play-through, the layout kept, and the commissioning key built as a mock-up *(2026-12-27)*
+
+**On the controller.** "First small change, the controller should be on
+DIN rail too, without it the controller looks like it's floating with
+everything else on a rail. I'll give more input and answer questions,
+I'm just starting to review the mock up and then I'll check questions."
+
+**On the cover page's four questions.** They were: whether a safety's
+contact set opens or closes on alarm; whether a card that slides freely
+still counts as clipped on; whether the release tab stays mirrored
+between the two rails; and whether the rail keeps an end stop at the
+left only. "On the questions: 1. The contact opens upon alarm, sometimes
+it's run through a relay before it hits the BI which changes said
+polarity but that feels like unneeded complexity here with size
+constraints. 2. I agree with you, keep the free slide. 3. Yes, keep it
+mirrored. 4. Agreed, although the look gives the impression there may be
+more controller to the right, but that's not a bad thing to keep in the
+back pocket for future expansion to this."
+
+**On the layout.** "Layout as a whole is a keep for the most part. My
+only concern is a new user may not see how to add components easily, I
+think the change may be as subtle as making ADD: bold, or maybe a better
+idea is putting a box around the component selection, plus that way if
+we add more scrolling becomes much more intuitive with how it's already
+set up."
+
+**May the commissioning step be built before he next looks?** Asked
+with three options, he picked the one that builds the "Ready for
+commissioning" and "Kill power" keys on the one job as a mock-up on the
+private branch, with nothing live. He did not pick the option that
+added a first level, so no level was built.
+
+**Should the job keep a score?** Asked with three options, he picked
+"Count the checks (Recommended)": one quiet line, and no timer.
+
+**Asked whether anything else on the mock-up bothered him:** [words
+left out] "3. Nothing else is really bothering me on it."
+
+**What stands from this.** The layout is kept. A safety's contacts open
+on alarm. The relay that can turn a contact's sense round before the
+input is left out of the mock-up. Cards slide freely along a rail and
+the release tab stays mirrored. More of the controller to the right of
+what is drawn is a later idea, kept and not started.
+
+**What was done.** The controller's rail, the boxed Add keys and the
+commissioning step are built on the hidden mock-up page, on a local
+branch, and shown to him on the LAN preview; the account is in
+`docs/site-ideas-and-friction.md`. Nothing on the live simulator
+changed.
+
+Past his words, these are the assistant's: the arrow at the Add box's
+edge scrolling the row; the mock-up opening on the job and not on the
+free bench; a pass that waits for the damper and the fan; the last
+check's faults staying listed after "Kill power"; the input type locked
+with the wires; and every sentence the page says in the commissioning
+step. Four defaults were put to him beforehand and drew no objection,
+which is not the same as his ruling: the free bench keeps power as you
+wire; a blown fuse is replaced when power is killed, and that check
+counts; a terminal clicked with power on says to kill power first; and
+the meter stays off until the levels.

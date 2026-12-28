@@ -2756,17 +2756,81 @@ tab. Cards still slide freely along a rail; a short clip-on plays when a
 card joins a rail and never on a slide. A card that has the keyboard
 focus can be moved with the arrow keys, Home and End.
 
-The assistant's, not his: both contact sets are drawn closed when normal
-and open in alarm. He has not said whether a set opens or closes on
-alarm, and no sentence on the page presents it as how real devices are
-built; it is a question to him. The "snap" is read as the clip-on with
-the free slide kept, not as fixed places along the rail; that reading is
-also a question to him. The second tab behind a conduit corner is his
-later idea and is not started. Whether the layout is kept is still his
-call.
+The assistant's, not his, when that was built: both contact sets drawn
+closed when normal and open in alarm, and the "snap" read as the clip-on
+with the free slide kept, not as fixed places along the rail. Both were
+put to him as questions, and he answered them the same evening (below).
+The second tab behind a conduit corner is his later idea and is not
+started.
+
+**His first play-through, the same evening.** *"First small change, the
+controller should be on DIN rail too, without it the controller looks
+like it's floating with everything else on a rail. I'll give more input
+and answer questions, I'm just starting to review the mock up and then
+I'll check questions."* The cover page had asked him four things:
+whether a safety's contact set opens or closes on alarm; whether a card
+that slides freely still counts as clipped on; whether the release tab
+stays mirrored between the two rails; and whether the rail keeps an end
+stop at the left only. *"On the questions: 1. The contact opens upon
+alarm, sometimes it's run through a relay before it hits the BI which
+changes said polarity but that feels like unneeded complexity here with
+size constraints. 2. I agree with you, keep the free slide. 3. Yes, keep
+it mirrored. 4. Agreed, although the look gives the impression there may
+be more controller to the right, but that's not a bad thing to keep in
+the back pocket for future expansion to this."* And on the layout:
+*"Layout as a whole is a keep for the most part. My only concern is a
+new user may not see how to add components easily, I think the change
+may be as subtle as making ADD: bold, or maybe a better idea is putting
+a box around the component selection, plus that way if we add more
+scrolling becomes much more intuitive with how it's already set up."*
+
+So the layout is kept, a safety's contacts open on alarm on his word,
+the free slide and the mirrored tab stay, and the relay that can turn a
+contact's sense round before the input is left out on his word.
+
+**Built from those answers, 2026-12-27**, on the same local branch. The
+controller sits on a rail of its own, drawn like the two device rails.
+The Add keys are in a box of their own with a bold "ADD:" label, on one
+line; where the window is too narrow for all nine, the row scrolls
+sideways inside the box. The arrow at the box's edge scrolling the row
+when pressed is the assistant's addition, not his. Four agents were each
+shown only a picture, two of the page before the box and two after, and
+asked what they would click to put a device on the bench; all four
+picked an Add key. So the box rests on his eye, not on a measured gain.
+
+**The commissioning key, built as a mock-up 2026-12-28**, the second of
+the three steps, on the same hidden page and local branch. Asked whether
+it should be built before he next looked, he picked the option that
+builds the two keys on the one job as a mock-up with nothing live, and
+not the one that added a first level; asked whether the job should keep
+a score, he picked "Count the checks (Recommended)". The page opens on
+"Job: AHU-1" with an empty bench and the power off. While the power is
+off nothing on screen depends on whether a wire is right. "Ready for
+commissioning" applies power, numbers the check and names the faults.
+Until "Kill power" the wires, the devices and the input types are
+locked, each refusal says why in one sentence, and a blown fuse stays
+blown. A check passes when the damper has opened and the fan runs with
+no fault named, about ten seconds after the key with this program. One
+line under the keys counts the checks and keeps the first pass; there is
+no timer. The free-bench entries of the Panel list behave as before, and
+the job is kept while one of them is open. The meter still does nothing.
+
+Past his words, these are the assistant's: the page opening on the job
+and not on the free bench; a pass that waits for the fan where it could
+come at the key press; the last check's faults staying listed after
+"Kill power"; the input type locked along with the wires; and every
+sentence the page says in this step. The middle three are put to him as
+questions on the cover page, built as described. Known and left: in a
+window where the side column sits under the bench, a refused press of
+"Ready for commissioning" changes nothing on the first screen; and
+Delete on a terminal just clicked lifts its wire but leaves the wire
+that click started still pending.
 
 [future: a second tab on the wiring simulator, reached through a
 conduit corner, for the unit or the panel]
+
+[future: more of the wiring simulator's controller to the right of the
+part drawn today]
 
 [future: a program running on the wiring simulator's controller]
 
