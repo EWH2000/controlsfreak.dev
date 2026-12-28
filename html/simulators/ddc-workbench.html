@@ -709,7 +709,9 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
             outline: 2px solid var(--accent);
             outline-offset: 1px;
         }
-        .ahu-param-input {
+        /* `input` is part of the selector so it ties styles.css's
+           input[type="number"] on weight and wins by coming later. */
+        input.ahu-param-input {
             font-family: var(--mono);
             font-size: 0.78rem;
             font-weight: 700;
@@ -722,19 +724,19 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
         }
         /* The frame's focus-within ring carries the indicator — a second
            ring on the input inside it would draw a box in a box. */
-        .ahu-param-input:focus-visible { outline: none; }
+        input.ahu-param-input:focus-visible { outline: none; }
         /* Disabled = the running sheet carries no block for the param
            (post-Clear). Dim ink; WCAG exempts inactive controls, and the
            title says why it is off. */
-        .ahu-param-input:disabled { color: var(--text-dim); }
-        /* Touch floor (page-local, the vfds-selects idiom): the rail
-           inputs measure 39px tall natively, under the 44px floor every
+        input.ahu-param-input:disabled { color: var(--text-dim); }
+        /* Touch floor (page-local, the vfds-selects idiom): a chromeless
+           rail input is one line of type tall, under the 44px floor every
            other control on this page clears. The floor rides the INPUT,
            not the editwell frame — the frame is a span, so a tap on the
            suffix or the padding focuses nothing; the input IS the whole
-           target. Width already clears (58–67px measured). */
+           target. The width above already clears it. */
         @media (hover: none) {
-            .ahu-param-input { min-height: 44px; }
+            input.ahu-param-input { min-height: 44px; }
         }
         .ahu-param-unit {
             font-family: var(--mono);
@@ -1275,8 +1277,10 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
             gap: 0.5rem;
             margin-top: 0.5rem;
         }
-        .ahu-ovr-input { width: 6rem; font-family: var(--mono); }
-        .ahu-ovr-select { width: auto; }
+        /* Two classes and the element: styles.css sets width: 100% on
+           input.ps-input and select.ps-input, which a bare class loses to. */
+        input.ps-input.ahu-ovr-input { width: 6rem; font-family: var(--mono); }
+        select.ps-input.ahu-ovr-select { width: auto; max-width: 100%; }   /* its longest option is wider than a phone */
         .ahu-ovr-unit {
             font-family: var(--mono);
             font-size: 0.8rem;
@@ -1391,7 +1395,9 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
 
         @media (max-width: 900px), (max-aspect-ratio: 1/1) {
             .tool-card.is-fullscreen #tab-unit.active {
-                grid-template-columns: 1fr;
+                /* minmax(0, …): a bare 1fr grows to the longest option of
+                   the sensor select and scrolls the pane sideways. */
+                grid-template-columns: minmax(0, 1fr);
                 grid-template-rows: auto auto auto;
                 grid-template-areas:
                     "console"
