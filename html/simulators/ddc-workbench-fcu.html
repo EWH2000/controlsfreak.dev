@@ -441,9 +441,7 @@ keywords: FCU fan coil DX cooling DDC graphic wiresheet supervisory
             outline: 2px solid var(--accent);
             outline-offset: 1px;
         }
-        /* `input` is part of the selector so it ties styles.css's
-           input[type="number"] on weight and wins by coming later. */
-        input.fcu-param-input {
+        .fcu-param-input {
             font-family: var(--mono);
             font-size: 0.78rem;
             font-weight: 700;
@@ -456,19 +454,19 @@ keywords: FCU fan coil DX cooling DDC graphic wiresheet supervisory
         }
         /* The frame's focus-within ring carries the indicator — a second
            ring on the input inside it would draw a box in a box. */
-        input.fcu-param-input:focus-visible { outline: none; }
+        .fcu-param-input:focus-visible { outline: none; }
         /* Disabled = the running sheet carries no block for the param
            (post-Clear). Dim ink; WCAG exempts inactive controls, and the
            title says why it is off. */
-        input.fcu-param-input:disabled { color: var(--text-dim); }
-        /* Touch floor (page-local, the vfds-selects idiom): a chromeless
-           rail input is one line of type tall, under the 44px floor every
+        .fcu-param-input:disabled { color: var(--text-dim); }
+        /* Touch floor (page-local, the vfds-selects idiom): the rail
+           inputs measure 39px tall natively, under the 44px floor every
            other control on this page clears. The floor rides the INPUT,
            not the editwell frame — the frame is a span, so a tap on the
            suffix or the padding focuses nothing; the input IS the whole
-           target. The width above already clears it. */
+           target. Width already clears (58–67px measured). */
         @media (hover: none) {
-            input.fcu-param-input { min-height: 44px; }
+            .fcu-param-input { min-height: 44px; }
         }
         .fcu-param-unit {
             font-family: var(--mono);
