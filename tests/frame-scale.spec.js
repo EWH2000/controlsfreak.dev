@@ -220,7 +220,8 @@ async function readLayout(page) {
         const elements = [
             ...frame.map(sel => document.querySelector(sel)),
             ...document.querySelectorAll('main > *, main > * > *, main svg, main canvas, ' +
-                '#nfi-game, .nfi-pane, #tab-unit, .ahu-console, .ahu-controls, .fcu-controls, .fbe-workspace, .fbe-canvas')
+                '#nfi-game, .nfi-pane, #tab-unit, .ahu-console, .ahu-controls, .ahu-controls-lead, .ahu-controls-rest, ' +
+                '.fcu-controls, .fbe-workspace, .fbe-canvas')
         ];
         const boxes = elements.filter(el => !el.closest('.fbe-canvas-inner')).map(el => {
             const { left, top, width, height } = el.getBoundingClientRect();
