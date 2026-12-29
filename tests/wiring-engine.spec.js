@@ -579,6 +579,423 @@ test.describe('wiring-engine: outputs answer for their own load', () => {
     });
 });
 
+// ── contact sets and the two safeties ───────────────────────────────
+
+function safety(Wiring, type, id, alarm) {
+    const d = Wiring.createDevice(type, id);
+    d.field.alarm = alarm;
+    return d;
+}
+
+const FED = [W(['ctlr', 'boc'], ['ctlr', '24v'])];      // BO-C fed hot
+const fan = (Wiring, id) => Wiring.createDevice('relayFan', id);
+
+test.describe('wiring-engine: contact sets and the two safeties', () => {
+
+    test('the two safeties are in the catalog, and contactSets says how each set stands', () => {
+        const Wiring = loadEngine();
+        for (const type of ['lowLimit', 'ductSmoke']) {
+            expect(Array.from(Wiring.CATALOG_ORDER)).toContain(type);
+            expect(Wiring.DEVICES[type].terminals.map((t) => t.label), type).toEqual(['1', '2', '3', '4']);
+            expect(Wiring.DEVICES[type].sets, type).toHaveLength(2);
+            for (const alarm of [false, true]) {
+                expect(Wiring.contactSets(safety(Wiring, type, 's1', alarm)), type + ', alarm ' + alarm).toEqual([
+                    { a: 'a', b: 'b', label: '1-2', closed: !alarm },
+                    { a: 'c', b: 'd', label: '3-4', closed: !alarm },
+                ]);
+            }
+        }
+        for (const closed of [true, false]) {
+            expect(Wiring.contactSets(contact(Wiring, 'k1', closed))).toEqual([
+                { a: 'a', b: 'b', label: '1-2', closed },
+            ]);
+        }
+        expect(Wiring.contactSets(fan(Wiring, 'f1'))).toEqual([]);
+    });
+
+    test('a safety\'s first set on an input reads CLOSED while normal and OPEN in alarm, with no fault', () => {
+        const Wiring = loadEngine();
+        for (const type of ['lowLimit', 'ductSmoke']) {
+            for (const [alarm, display, led] of [[false, 'CLOSED', 'run'], [true, 'OPEN', 'off']]) {
+                const r = Wiring.evaluate(poweredPanel(Wiring, [safety(Wiring, type, 's1', alarm)], [
+                    W(['s1', 'a'], ['ctlr', 'bi1']), W(['s1', 'b'], ['ctlr', 'com-a']),
+                ]), {});
+                expect(r.points.bi1, type + ', alarm ' + alarm).toEqual({ state: 'ok', display, led });
+                expect(faultIds(r), type + ', alarm ' + alarm).toEqual([]);
+            }
+        }
+    });
+
+    test('a safety\'s second set in a contactor\'s feed cuts it in alarm', () => {
+        const Wiring = loadEngine();
+        for (const type of ['lowLimit', 'ductSmoke']) {
+            for (const alarm of [false, true]) {
+                const r = Wiring.evaluate(poweredPanel(Wiring, [safety(Wiring, type, 's1', alarm), fan(Wiring, 'f1')], [
+                    W(['x1', 'hot'], ['s1', 'c']), W(['s1', 'd'], ['ctlr', 'boc']),
+                    W(['f1', 'l1'], ['ctlr', 'bo1']), W(['f1', 'l2'], ['ctlr', '24com']),
+                ]), { bo: { bo1: true } });
+                expect(r.driven.f1.energized, type + ', alarm ' + alarm).toBe(!alarm);
+            }
+        }
+    });
+
+    test('a safety\'s two sets are not joined to each other', () => {
+        const Wiring = loadEngine();
+        // In on terminal 1, out on terminal 4: no path, though both sets are closed.
+        const r = Wiring.evaluate(poweredPanel(Wiring, [safety(Wiring, 'lowLimit', 's1', false)], [
+            W(['s1', 'a'], ['ctlr', 'bi1']), W(['s1', 'd'], ['ctlr', 'com-a']),
+        ]), {});
+        expect(r.points.bi1).toEqual({ state: 'open', display: 'OPEN', led: 'warn' });
+        expect(faultIds(r)).toEqual(['bi-open-bi1']);
+    });
+});
+
+// ── a thermistor has no polarity ────────────────────────────────────
+
+test.describe('wiring-engine: a thermistor has no polarity', () => {
+
+    const therm = (Wiring) => Wiring.createDevice('therm10k', 't1');
+    const NONE = { state: 'idle', display: 'no sensor', led: 'off' };
+
+    test('turned round it reads exactly as the right way round, whatever else joins an input to COM', () => {
+        const Wiring = loadEngine();
+        const benches = {
+            'on its own': [[], []],
+            'beside a closed contact from UI2 to COM': [[contact(Wiring, 'k1', true)],
+                [W(['k1', 'a'], ['ctlr', 'ui2']), W(['k1', 'b'], ['ctlr', 'com-b'])]],
+            'beside a jumper from UI2 to COM': [[], [W(['ctlr', 'ui2'], ['ctlr', 'com-b'])]],
+        };
+        for (const [at, [devices, wires]] of Object.entries(benches)) {
+            const read = (onUi, onCom) => Wiring.evaluate(poweredPanel(Wiring, [...devices, therm(Wiring)], [
+                ...wires, W(['t1', onUi], ['ctlr', 'ui1']), W(['t1', onCom], ['ctlr', 'com-a']),
+            ]), {});
+            const right = read('l1', 'l2');
+            const turned = read('l2', 'l1');
+            expect(right.points.ui1, 'sanity, ' + at).toEqual({ state: 'ok', display: '72.4°F', led: 'run' });
+            expect.soft(turned.points, at).toEqual(right.points);
+            expect.soft(turned.faults, at).toEqual(right.faults);
+            expect.soft(turned.power, at).toEqual(right.power);
+        }
+    });
+
+    test('one lead on an input and nothing on the other is OPEN with its fault, whichever lead it is', () => {
+        const Wiring = loadEngine();
+        for (const lead of ['l1', 'l2']) {
+            const r = Wiring.evaluate(poweredPanel(Wiring, [therm(Wiring)], [W(['t1', lead], ['ctlr', 'ui1'])]), {});
+            expect(r.points.ui1, 'lead ' + lead).toEqual({ state: 'open', display: 'OPEN', led: 'alarm' });
+            expect(faultIds(r), 'lead ' + lead).toEqual(['ui-open-ui1']);
+        }
+    });
+
+    test('an input joined to COM by a closed contact does not make a return on COM a sensor', () => {
+        const Wiring = loadEngine();
+        const r = Wiring.evaluate(poweredPanel(Wiring, [contact(Wiring, 'k1', true), therm(Wiring)], [
+            W(['k1', 'a'], ['ctlr', 'ui1']), W(['k1', 'b'], ['ctlr', 'com-b']),
+            W(['t1', 'l2'], ['ctlr', 'com-a']),          // S not landed
+        ]), {});
+        expect(r.points.ui1).toEqual(NONE);
+        expect(faultIds(r)).toEqual([]);
+    });
+
+    // A good transmitter on UI1, with a thermistor ahead of it in the list.
+    const VOLTS = [W(['v1', 'pwr'], ['ctlr', '24v']), W(['v1', 'com'], ['ctlr', '24com']), W(['v1', 'sig'], ['ctlr', 'ui1'])];
+    const LOOP = [W(['m1', 'plus'], ['ctlr', 'loop']), W(['m1', 'minus'], ['ctlr', 'ui1'])];
+
+    test('a thermistor with only its C lead on an input does not hide the sensor that is home there', () => {
+        const Wiring = loadEngine();
+        const loose = [W(['t1', 'l2'], ['ctlr', 'ui1'])];
+        const volts = Wiring.evaluate(poweredPanel(Wiring,
+            [therm(Wiring), Wiring.createDevice('xmtr010', 'v1')], [...loose, ...VOLTS]), { uiMode: { ui1: 'v' } });
+        expect.soft(volts.points.ui1).toEqual({ state: 'ok', display: '4.6 V', led: 'run' });
+        expect.soft(faultIds(volts)).toEqual([]);
+        const loop = Wiring.evaluate(poweredPanel(Wiring,
+            [therm(Wiring), Wiring.createDevice('xmtr420', 'm1')], [...loose, ...LOOP]), { uiMode: { ui1: 'ma' } });
+        expect.soft(loop.points.ui1).toEqual({ state: 'ok', display: '13.9 mA', led: 'run' });
+        expect.soft(faultIds(loop)).toEqual([]);
+    });
+
+    // Known behaviour, not a rule to defend: where two sensors are home on
+    // one input, the first in the device list answers for it. A thermistor
+    // counts as home there by its S lead alone, or wholly landed either way
+    // round.
+    test('two sensors on one input: the first in the list answers', () => {
+        const Wiring = loadEngine();
+        const read = (wires) => Wiring.evaluate(poweredPanel(Wiring,
+            [therm(Wiring), Wiring.createDevice('xmtr010', 'v1')], [...wires, ...VOLTS]), { uiMode: { ui1: 'v' } });
+        const half = read([W(['t1', 'l1'], ['ctlr', 'ui1'])]);
+        expect.soft(half.points.ui1.display).toBe('OPEN');
+        expect.soft(faultIds(half)).toEqual(['ui-open-ui1']);
+        const turned = read([W(['t1', 'l2'], ['ctlr', 'ui1']), W(['t1', 'l1'], ['ctlr', 'com-a'])]);
+        expect.soft(turned.points.ui1.state).toBe('fault');
+        expect.soft(faultIds(turned)).toEqual(['ui-mode-ui1']);
+    });
+});
+
+// ── a relay is a dry contact between BO-C and its BO terminal ────────
+
+test.describe('wiring-engine: an output is a dry contact, fed from either side and either leg', () => {
+
+    const OFF = { state: 'ok', display: 'OFF', led: 'off' };
+    const ON = { state: 'ok', display: 'ON', led: 'run' };
+
+    // One contactor f1, solved with BO1 OFF and then ON.
+    function both(Wiring, wires, more) {
+        const panel = poweredPanel(Wiring, [...(more || []), fan(Wiring, 'f1')], wires);
+        return [false, true].map((on) => Wiring.evaluate(panel, { bo: { bo1: on } }));
+    }
+
+    function expectSwitched(Wiring, wires, at, more) {
+        const [off, on] = both(Wiring, wires, more);
+        expect.soft(off.points.bo1, at + ', OFF').toEqual(OFF);
+        expect.soft(on.points.bo1, at + ', ON').toEqual(ON);
+        expect.soft(faultIds(off).concat(faultIds(on)), at).toEqual([]);
+        expect.soft([off.power.vaUsed, on.power.vaUsed], at + ', VA').toEqual([8, 18]);
+        expect.soft([off.driven.f1.energized, on.driven.f1.energized], at + ', energized').toEqual([false, true]);
+    }
+
+    test('a contactor switched on its common side reads right, and runs only while the output is ON', () => {
+        const Wiring = loadEngine();
+        expectSwitched(Wiring, [
+            W(['ctlr', 'boc'], ['ctlr', '24com']), W(['f1', 'l1'], ['ctlr', 'bo1']), W(['f1', 'l2'], ['ctlr', '24v']),
+        ], 'BO-C on 24COM, contactor from BO1 to 24V~');
+    });
+
+    test('a relay fed at its own terminal, from either leg, reads OFF and ON and never idle', () => {
+        const Wiring = loadEngine();
+        for (const [leg, back] of [['24v', 'com-a'], ['24com', '24v']]) {
+            expectSwitched(Wiring, [
+                W(['ctlr', 'bo1'], ['ctlr', leg]), W(['f1', 'l1'], ['ctlr', 'boc']), W(['f1', 'l2'], ['ctlr', back]),
+            ], 'BO1 on ' + leg + ', contactor from BO-C to ' + back);
+        }
+    });
+
+    test('a circuit that cannot complete is a fault in both commands', () => {
+        const Wiring = loadEngine();
+        const second = () => [Wiring.createDevice('xfmr', 'x2')];
+        const onBo1 = W(['f1', 'l1'], ['ctlr', 'bo1']);
+        const benches = [
+            ['BO-C not landed', ['bo-unpwr-bo1', 'bo-unpwr-bo1'], [onBo1, W(['f1', 'l2'], ['ctlr', 'com-a'])]],
+            ['both sides on common', ['bo-unpwr-bo1', 'bo-unpwr-bo1'],
+                [W(['ctlr', 'boc'], ['ctlr', '24com']), onBo1, W(['f1', 'l2'], ['ctlr', 'com-a'])]],
+            ['BO-C on an untied second common, contactor to the first 24V~', ['bo-noret-bo1', 'bo-unpwr-bo1'],
+                [W(['ctlr', 'boc'], ['x2', 'com']), onBo1, W(['f1', 'l2'], ['ctlr', '24v'])], second()],
+            ['BO-C on 24COM, contactor to a floating second hot', ['bo-noret-bo1', 'bo-unpwr-bo1'],
+                [W(['ctlr', 'boc'], ['ctlr', '24com']), onBo1, W(['f1', 'l2'], ['x2', 'hot'])], second()],
+        ];
+        for (const [at, ids, wires, more] of benches) {
+            const [off, on] = both(Wiring, wires, more);
+            expect.soft([off.points.bo1.state, on.points.bo1.state], at).toEqual(['fault', 'fault']);
+            expect.soft([...faultIds(off), ...faultIds(on)], at).toEqual(ids);
+            expect.soft([off.power.vaUsed, on.power.vaUsed], at + ', VA').toEqual([8, 8]);
+            expect.soft([off.driven.f1.energized, on.driven.f1.energized], at).toEqual([false, false]);
+        }
+        // Both contactor leads on one net is no circuit, however BO-C is fed.
+        // (ON, this bench shorts the transformer, so only OFF is asked.)
+        const [off] = both(Wiring, [
+            W(['ctlr', 'boc'], ['ctlr', '24com']), W(['ctlr', 'bo1'], ['ctlr', '24v']),
+            onBo1, W(['f1', 'l2'], ['ctlr', 'bo1']),
+        ]);
+        expect.soft(off.points.bo1).toEqual({ state: 'fault', display: 'DEAD', led: 'warn' });
+        expect.soft(faultIds(off)).toEqual(['bo-noret-bo1']);
+    });
+
+    test('two transformers with their commons tied switch a common side like one', () => {
+        const Wiring = loadEngine();
+        expectSwitched(Wiring, [
+            W(['ctlr', 'boc'], ['x2', 'com']), W(['x2', 'com'], ['ctlr', '24com']),
+            W(['f1', 'l1'], ['ctlr', 'bo1']), W(['f1', 'l2'], ['x2', 'hot']),
+        ], 'BO-C on the tied commons, contactor to the second hot', [Wiring.createDevice('xfmr', 'x2')]);
+    });
+
+    test('a coil that has power is never told it has none', () => {
+        const Wiring = loadEngine();
+        for (const [leg, back] of [['24v', 'com-a'], ['24com', '24v']]) {
+            const at = 'BO1 on ' + leg + ', contactor from BO1 to ' + back + ', BO-C empty';
+            const [off, on] = both(Wiring, [
+                W(['ctlr', 'bo1'], ['ctlr', leg]), W(['f1', 'l1'], ['ctlr', 'bo1']), W(['f1', 'l2'], ['ctlr', back]),
+            ]);
+            expect.soft([off.points.bo1, on.points.bo1], at).toEqual([OFF, ON]);
+            expect.soft(faultIds(off).concat(faultIds(on)), at).toEqual([]);
+            expect.soft([off.driven.f1.energized, on.driven.f1.energized], at).toEqual([true, true]);
+        }
+    });
+
+    test('a contactor between the two outputs, one of them fed, runs when the other comes ON', () => {
+        const Wiring = loadEngine();
+        const r = Wiring.evaluate(poweredPanel(Wiring, [fan(Wiring, 'f1'), contact(Wiring, 'k1', true)], [
+            W(['ctlr', 'boc'], ['ctlr', '24com']), W(['f1', 'l1'], ['ctlr', 'bo1']), W(['f1', 'l2'], ['ctlr', 'bo2']),
+            W(['k1', 'a'], ['ctlr', 'bo1']), W(['k1', 'b'], ['ctlr', '24v']),
+        ]), { bo: { bo2: true } });
+        expect.soft(r.points.bo2).toEqual(ON);
+        expect.soft(faultIds(r)).toEqual([]);
+        expect.soft(r.driven.f1).toEqual({ energized: true });
+    });
+
+    // Known behaviour, the first open note of codebase-issues #422: the first
+    // contactor in the device list answers for the output.
+    test('two contactors on one output: the first in the list answers, and each says what it does', () => {
+        const Wiring = loadEngine();
+        const r = Wiring.evaluate(poweredPanel(Wiring, [fan(Wiring, 'bad'), fan(Wiring, 'good')], [
+            ...FED, W(['bad', 'l1'], ['ctlr', 'bo1']),           // no return
+            W(['good', 'l1'], ['ctlr', 'bo1']), W(['good', 'l2'], ['ctlr', '24com']),
+        ]), { bo: { bo1: true } });
+        expect(r.points.bo1).toEqual({ state: 'fault', display: 'DEAD', led: 'warn' });
+        expect(faultIds(r)).toEqual(['bo-noret-bo1']);
+        expect(r.driven).toEqual({ bad: { energized: false }, good: { energized: true } });
+    });
+});
+
+// ── what each load gets ─────────────────────────────────────────────
+
+test.describe('wiring-engine: `driven` says what each load gets', () => {
+
+    const LANDS = { pwr: '24v', com: '24com', sig: 'ao1', scom: 'com-b' };
+
+    // An actuator landed right, less the leads in `not`.
+    function actuator(Wiring, not, more) {
+        const wires = Object.keys(LANDS).filter((t) => t !== not).map((t) => W(['a1', t], ['ctlr', LANDS[t]]));
+        const panel = poweredPanel(Wiring, [Wiring.createDevice('act010', 'a1')], [...wires, ...(more || [])]);
+        return Wiring.evaluate(panel, { ao: { ao1: 40 } }).driven.a1;
+    }
+
+    test('an actuator: its 24 VAC, the output its Y lead is on, and its signal common', () => {
+        const Wiring = loadEngine();
+        const good = { powered: true, ao: 'ao1', refOk: true };
+        expect.soft(actuator(Wiring)).toEqual(good);
+        expect.soft(actuator(Wiring, 'pwr'), 'no 24V~').toEqual({ ...good, powered: false });
+        expect.soft(actuator(Wiring, 'com'), 'no 24COM').toEqual({ ...good, powered: false });
+        expect.soft(actuator(Wiring, 'sig'), 'Y not landed').toEqual({ ...good, ao: null });
+        expect.soft(actuator(Wiring, 'sig', [W(['a1', 'sig'], ['ctlr', 'ao2'])]), 'Y on AO2').toEqual({ ...good, ao: 'ao2' });
+        expect.soft(actuator(Wiring, 'scom'), 'signal common not landed').toEqual({ ...good, refOk: false });
+    });
+
+    test('a blown fuse powers nothing', () => {
+        const Wiring = loadEngine();
+        const r = Wiring.evaluate(poweredPanel(Wiring, [
+            Wiring.createDevice('xfmr', 'x2'), Wiring.createDevice('act010', 'a1'), fan(Wiring, 'f1'),
+        ], [
+            ...Object.keys(LANDS).map((t) => W(['a1', t], ['ctlr', LANDS[t]])),
+            W(['f1', 'l1'], ['x1', 'hot']), W(['f1', 'l2'], ['x1', 'com']),
+            W(['x2', 'hot'], ['x2', 'com']),         // the short is on the second transformer
+        ]), {});
+        expect(r.power.blownFuse, 'sanity').toBe(true);
+        expect(r.driven.a1.powered).toBe(false);
+        expect(r.driven.f1.energized).toBe(false);
+    });
+
+    test('a dead controller\'s relays are open: it runs no contactor, and one across the transformer runs', () => {
+        const Wiring = loadEngine();
+        const r = Wiring.evaluate({
+            devices: [Wiring.createDevice('xfmr', 'x1'), fan(Wiring, 'f1'), fan(Wiring, 'f2')],
+            wires: [
+                W(['x1', 'com'], ['ctlr', '24com']),     // 24V~ not landed
+                W(['x1', 'hot'], ['ctlr', 'boc']),
+                W(['f1', 'l1'], ['ctlr', 'bo1']), W(['f1', 'l2'], ['ctlr', '24com']),
+                W(['f2', 'l1'], ['x1', 'hot']), W(['f2', 'l2'], ['x1', 'com']),
+            ],
+        }, { bo: { bo1: true } });
+        expect(r.power.powered, 'sanity').toBe(false);
+        expect(r.driven).toEqual({ f1: { energized: false }, f2: { energized: true } });
+    });
+});
+
+// ── the outputs against the circuit itself ──────────────────────────
+// Random benches of one or two contactors, checked against nets this spec
+// works out for itself: nothing of the solver's is used to say what runs.
+
+test.describe('wiring-engine: outputs against an independent circuit check', () => {
+
+    const at = (end) => end.join('|');
+
+    // Which net each terminal is on: wires, the COM terminals bonded to
+    // 24COM, and BO-C bonded to each output in `closed`.
+    function netsOf(wires, closed) {
+        const up = {};
+        const find = (x) => { while (up[x] !== undefined) x = up[x]; return x; };
+        const join = (a, b) => { const p = find(a), q = find(b); if (p !== q) up[p] = q; };
+        wires.forEach((w) => join(at(w.a), at(w.b)));
+        ['com-a', 'com-b'].forEach((t) => join('ctlr|24com', 'ctlr|' + t));
+        closed.forEach((t) => join('ctlr|boc', 'ctlr|' + t));
+        return find;
+    }
+
+    // A coil runs when one transformer's hot and common are on its two leads.
+    function runs(find, xfmrs, id) {
+        const leads = [find(id + '|l1'), find(id + '|l2')];
+        return xfmrs.some((x) => {
+            const legs = [find(x + '|hot'), find(x + '|com')];
+            return (leads[0] === legs[0] && leads[1] === legs[1]) || (leads[0] === legs[1] && leads[1] === legs[0]);
+        });
+    }
+
+    test('a contactor is energized exactly when its circuit is complete, and its point never argues with that', () => {
+        const Wiring = loadEngine();
+        let seed = 20261229;
+        const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+        const pick = (list) => list[Math.floor(rnd() * list.length)];
+
+        const bad = { circuit: [], command: [], reading: [] };
+        const seen = { energized: 0, stopped: 0, oneSupply: 0, on: 0, fault: 0 };
+        for (let n = 0; n < 5000; n++) {
+            const xfmrs = rnd() < 0.25 ? ['x1', 'x2'] : ['x1'];
+            const fans = rnd() < 0.75 ? ['f1'] : ['f1', 'f2'];
+            const legs = [['ctlr', '24v'], ['ctlr', '24com'], ['ctlr', 'com-a']];
+            const wires = [W(['x1', 'hot'], ['ctlr', '24v']), W(['x1', 'com'], ['ctlr', '24com'])];
+            if (xfmrs.length > 1) {
+                legs.push(['x2', 'hot'], ['x2', 'com']);
+                if (rnd() < 0.5) wires.push(W(['x2', 'com'], ['ctlr', '24com']));
+            }
+            const outs = [['ctlr', 'boc'], ['ctlr', 'bo1'], ['ctlr', 'bo2']];
+            outs.forEach((o) => { if (rnd() < 0.5) wires.push(W(o, pick(legs))); });
+            fans.forEach((id) => ['l1', 'l2'].forEach((t) => {
+                const r = rnd();
+                if (r < 0.9) wires.push(W([id, t], pick(r < 0.45 ? outs : legs)));
+            }));
+            const panel = {
+                devices: xfmrs.map((id) => Wiring.createDevice('xfmr', id)).concat(fans.map((id) => fan(Wiring, id))),
+                wires,
+            };
+            const bench = wires.slice(2).map((w) => at(w.a) + '=' + at(w.b)).join(' ');
+
+            const results = [false, true].map((on) => {
+                const r = Wiring.evaluate(panel, { bo: { bo1: on } });
+                const find = netsOf(wires, on && r.power.powered ? ['bo1'] : []);
+                fans.forEach((id) => {
+                    const want = !r.power.blownFuse && runs(find, xfmrs, id);
+                    seen[want ? 'energized' : 'stopped'] += 1;
+                    if (r.driven[id].energized !== want) bad.circuit.push(id + ' with BO1 ' + on + ': ' + bench);
+                });
+                return r;
+            });
+            if (xfmrs.length > 1 || results.some((r) => !r.power.powered)) continue;
+
+            seen.oneSupply += 1;
+            const [off, on] = results;
+            if (off.points.bo1.state !== on.points.bo1.state) {
+                bad.command.push(off.points.bo1.state + ' then ' + on.points.bo1.state + ': ' + bench);
+            }
+            if (fans.length > 1) continue;
+            results.forEach((r) => ['bo1', 'bo2'].forEach((t) => {
+                const p = r.points[t];
+                if (p.state === 'ok' && p.display === 'ON') {
+                    seen.on += 1;
+                    if (!r.driven.f1.energized) bad.reading.push(t + ' ON, contactor stopped: ' + bench);
+                } else if (p.state === 'fault') {
+                    seen.fault += 1;
+                    if (r.driven.f1.energized) bad.reading.push(t + ' in fault, contactor running: ' + bench);
+                }
+            }));
+        }
+        for (const [what, count] of Object.entries(seen)) {
+            expect(count, 'sanity: the benches reach "' + what + '"').toBeGreaterThan(100);
+        }
+        const first = (list) => [list.length, ...list.slice(0, 3)];
+        expect.soft(first(bad.circuit), 'energized is what the circuit says').toEqual([0]);
+        expect.soft(first(bad.command), 'one transformer: BO1\'s state does not change with its own command').toEqual([0]);
+        expect.soft(first(bad.reading), 'one contactor: ON means it runs, a fault means it does not').toEqual([0]);
+    });
+});
+
 test.describe('wiring-engine: malformed-input guards', () => {
 
     test('an unknown device type is skipped, not crashed on (#99)', () => {
