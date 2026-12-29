@@ -475,7 +475,7 @@ keywords: FCU fan coil DX cooling DDC graphic wiresheet supervisory
         }
         /* The frame's focus-within ring carries the indicator — a second
            ring on the input inside it would draw a box in a box. */
-        input.fcu-param-input:focus-visible { outline: none; }
+        input.fcu-param-input:focus { outline: none; box-shadow: none; }
         /* Disabled = the running sheet carries no block for the param
            (post-Clear). Dim ink; WCAG exempts inactive controls, and the
            title says why it is off. */

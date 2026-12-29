@@ -139,7 +139,7 @@ for (const [unit, url] of WORKBENCH) {
         }
     });
 
-    test(`${unit}: a press anywhere in a parameter field's box lands in it`, async ({ page }) => {
+    test(`${unit}: a press anywhere in a parameter field's box lands in it, and focus draws one mark`, async ({ page }) => {
         await open(page, url);
         const inputs = page.locator(`.${unit}-param-input`);
         const count = await inputs.count();
@@ -155,6 +155,7 @@ for (const [unit, url] of WORKBENCH) {
                 await page.mouse.click(box.x + x, box.y + y);
                 await expect(input, `${id} pressed at ${Math.round(x)}, ${Math.round(y)}`).toBeFocused();
             }
+            await expect(input, `${id} has no second mark`).toHaveCSS('box-shadow', 'none');
         }
     });
 }
