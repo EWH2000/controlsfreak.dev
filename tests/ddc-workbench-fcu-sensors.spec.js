@@ -104,6 +104,12 @@ test.describe('DDC Workbench — visible sensor glyphs', () => {
         for (const g of GLYPHED) {
             await page.click(glyphSel(g.point));
             await waitForChipLit(page, g.chip, true);
+            // The class has to PAINT. A later sheet once set the chip's
+            // border at the same weight, and the class alone stayed green.
+            const resting = await page.locator('#ddcw-io .ddcw-chip:not(.ddcw-chip-hilite)').first()
+                .evaluate((el) => getComputedStyle(el).borderTopColor);
+            await expect(page.locator('#ddcw-io .ddcw-chip-hilite'),
+                `${g.chip}'s mark is drawn`).not.toHaveCSS('border-top-color', resting);
             // Only the matching chip is lit.
             for (const other of GLYPHED) {
                 if (other.chip === g.chip) continue;

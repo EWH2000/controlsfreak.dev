@@ -766,6 +766,10 @@ test.describe('AHU workbench page: the activation affordance (#227b)', () => {
         // of five.
         await expect(page.locator('[data-callout-for="mat"]')).toHaveClass(/is-hilite/);
         await expect(page.locator('#ddcw-io .ddcw-chip-hilite')).toHaveCount(1);
+        // The class has to PAINT (see ddc-workbench-fcu-sensors.spec.js).
+        const resting = await page.locator('#ddcw-io .ddcw-chip:not(.ddcw-chip-hilite)').first()
+            .evaluate((el) => getComputedStyle(el).borderTopColor);
+        await expect(page.locator('#ddcw-io .ddcw-chip-hilite')).not.toHaveCSS('border-top-color', resting);
         // One at a time — a second press steals the mark.
         await page.locator('.ahu-point-btn[data-point="dat"]').click();
         await expect(page.locator('[data-callout-for="mat"]')).not.toHaveClass(/is-hilite/);
