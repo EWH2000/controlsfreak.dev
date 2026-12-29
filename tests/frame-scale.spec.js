@@ -629,7 +629,12 @@ for (const name of workbenches) {
         await openAtScale(page, name, WIDE, 1.25);
         await toggleFullscreen(page, true);
         const pane = page.locator('.tool-card.is-fullscreen #tab-unit');
-        const last = pane.locator(':is(.ahu-controls, .fcu-controls) :is(button, input, select)').last();
+        // The control drawn lowest: fullscreen does not draw them all in the document's order.
+        const controls = pane.locator(':is(.ahu-controls, .fcu-controls) :is(button, input, select)');
+        const last = controls.nth(await controls.evaluateAll((els) => {
+            const bottoms = els.map((el) => el.getBoundingClientRect().bottom);
+            return bottoms.indexOf(Math.max(...bottoms));
+        }));
         for (const target of [pane.locator('.status-pill'), last]) {
             await expect(target).toBeVisible();
             await target.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
