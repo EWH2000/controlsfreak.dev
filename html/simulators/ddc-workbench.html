@@ -814,10 +814,9 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
         .ahu-param-editwell {
             display: inline-flex;
             align-items: baseline;
-            gap: 0.3rem;
             background: var(--well);
             border: 1px solid var(--border);
-            padding: 0.12rem 0.5rem;
+            padding: 0 0.5rem 0 0;
             white-space: nowrap;
         }
         .ahu-param-editwell:focus-within {
@@ -825,18 +824,27 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
             outline-offset: 1px;
         }
         /* `input` is part of the selector so it ties styles.css's
-           input[type="number"] on weight and wins by coming later. */
+           input[type="number"] on weight and wins by coming later.
+           The input reaches under the suffix and out over the frame's
+           border, so a press anywhere in the drawn box lands in the field.
+           --unit-w is the suffix's width: the padding keeps the number
+           clear of it, the negative margin draws it back over the input. */
         input.ahu-param-input {
+            --unit-w: 0.792rem;
+            box-sizing: content-box;
             font-family: var(--mono);
             font-size: 0.78rem;
             font-weight: 700;
             color: var(--accent-ink);
             background: transparent;
             border: 0;
-            padding: 0;
+            margin: -1px calc(-0.5rem - 1px - var(--unit-w)) -1px -1px;
+            padding: 0 calc(0.8rem + 1px + var(--unit-w)) 0 calc(0.5rem + 1px);
             width: 4.2rem;
+            min-height: 1.5rem;
             text-align: right;
         }
+        #ahu-p-min-oa { --unit-w: 0.396rem; }   /* its suffix is one character */
         /* The frame's focus-within ring carries the indicator — a second
            ring on the input inside it would draw a box in a box. */
         input.ahu-param-input:focus-visible { outline: none; }
@@ -847,13 +855,14 @@ keywords: AHU air handler economizer damper DX cooling DDC graphic supervisory
         /* Touch floor (page-local, the vfds-selects idiom): a chromeless
            rail input is one line of type tall, under the 44px floor every
            other control on this page clears. The floor rides the INPUT,
-           not the editwell frame — the frame is a span, so a tap on the
-           suffix or the padding focuses nothing; the input IS the whole
-           target. The width above already clears it. */
+           not the editwell frame — the frame is a span and takes no focus;
+           the input IS the whole target. The width above already clears
+           it. */
         @media (hover: none) {
             input.ahu-param-input { min-height: 44px; }
         }
         .ahu-param-unit {
+            pointer-events: none;           /* a press goes to the input under it */
             font-family: var(--mono);
             font-size: 0.66rem;
             font-weight: 700;

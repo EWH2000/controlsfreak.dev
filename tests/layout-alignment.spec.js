@@ -138,6 +138,25 @@ for (const [unit, url] of WORKBENCH) {
             expect(f.border, `${f.id} border`).toBe('0px');
         }
     });
+
+    test(`${unit}: a press anywhere in a parameter field's box lands in it`, async ({ page }) => {
+        await open(page, url);
+        const inputs = page.locator(`.${unit}-param-input`);
+        const count = await inputs.count();
+        expect(count).toBeGreaterThan(0);
+        for (let i = 0; i < count; i++) {
+            const input = inputs.nth(i);
+            await input.scrollIntoViewIfNeeded();
+            const id = await input.getAttribute('id');
+            const box = await input.locator('..').boundingBox();
+            expect(box.height, `${id} target height`).toBeGreaterThanOrEqual(24);
+            for (const [x, y] of [[2, 2], [box.width - 2, 2], [2, box.height - 2], [box.width - 2, box.height - 2], [box.width - 12, box.height / 2]]) {
+                await page.evaluate(() => document.activeElement.blur());
+                await page.mouse.click(box.x + x, box.y + y);
+                await expect(input, `${id} pressed at ${Math.round(x)}, ${Math.round(y)}`).toBeFocused();
+            }
+        }
+    });
 }
 
 // A guard on the fix, not a fault that was seen: the air handler's select is
