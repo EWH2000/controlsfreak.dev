@@ -67,6 +67,7 @@ test('no page keeps its own copy of tidy or snap', () => {
 // Files that keep their own clamp, each with the reason.
 const ALLOWED_CLAMP = {
     [path.join('index.html')]: 'the home page: one helper is not worth another script request there',
+    [path.join('scripts', 'cw-program-host.js')]: 'an engine script: its spec evaluates it in a vm, where Util does not exist',
     [path.join('scripts', 'fbe-editor.js')]: 'a shared script three pages load: taking Util.clamp would make each of them load util.js first',
     [path.join('scripts', 'fbe-engine.js')]: 'an engine script: its spec evaluates it in a vm, where Util does not exist',
     [path.join('scripts', 'hydronic-engine.js')]: 'an engine script: its spec evaluates it in a vm, where Util does not exist',
