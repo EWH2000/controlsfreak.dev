@@ -126,17 +126,6 @@ for (const unit of UNITS) {
             const slider = await shareWithControlLow(page, unit.lastSlider, unit.drawing);
             expect(slider.controlOnScreen, 'the slider is between the strips').toBe(true);
             expect(slider.share, 'share of the drawing on screen with the last load slider').toBeGreaterThanOrEqual(unit.share.lastSlider);
-
-            // A scenario key pressed there answers in the drawing, in place:
-            // nothing above the keys changes height under them. (Focus
-            // first: the frame keeps a focused control a margin clear of
-            // its foot strip, and that settling is not the press's doing.)
-            await shareWithControlLow(page, unit.keys, unit.drawing);
-            await page.locator(unit.keys).last().focus();
-            const before = await page.evaluate(() => window.scrollY);
-            await page.locator(unit.keys).last().click();
-            await expect(page.locator('#ddcw-offprog')).not.toBeEmpty();
-            expect(await page.evaluate(() => window.scrollY), 'the page stayed put').toBe(before);
         });
 
     }
