@@ -23477,12 +23477,13 @@ names another file, the line numbers are
    cure clears them all. See #421's note on the same advisory.
 4. **Four wrong landings raise no fault:** the 4-20 mA transmitter's two
    leads exchanged, UI2 on 24V~, AO1 on 24V~, and LOOP+ on COM. Each was
-   solved on a sample panel; the Faults list stayed empty.
+   solved on a sample panel; no fault was raised and the box showed its
+   tick.
 5. **At 1280 by 800 the status line and the Faults box start below the
    first screen**, as they do in a narrower window and at 1366 with the
    site tree open. The line that says how to make a wire is under the
    bench at every size.
-6. **At 1000 by 800 the bench scrolls sideways by 6 px**, which trims
+6. **At 1000 by 800 the bench scrolls sideways by a few px**, which trims
    the controller's right edge and the last card of a full rail.
 7. **The status line keeps its old message after some actions:** BO2,
    AO2, an input-type change and the dry contact's key say nothing.
@@ -23577,3 +23578,36 @@ beside it, commons not tied. The first four raised no fault.
     nothing; with + on the second transformer's hot leg or common it
     reads 0 mA with its fault; with − on the second common the input
     reads "no sensor".
+
+**Found by the readers of the second round of fixes**
+
+31. **Two contactors on one output: the first one placed answers for
+    it.** With one fed and returned across the controller's transformer
+    and the other returned to an untied second transformer's common,
+    BO1 reads DEAD with the split-circuit sentence when the second was
+    placed first, beside a contactor that runs, and ON with no fault
+    when the first was (`wiring-engine.js:621`, `const hit = hits[0];`).
+    The rule is older than the sentence: with one transformer and one
+    far lead loose the reading already went by order. Naming every
+    faulted load on the output would change one-transformer benches too.
+32. **"The circuit never completes" is the model's rule, not copper's,
+    when two transformers stand in series.** With the second
+    transformer's hot leg on 24COM, a load fed from the first and
+    returned to the second's common has a path through both windings.
+    The solver holds a power circuit to one transformer, as its header
+    says.
+33. **The split-circuit sentence also shows where tying the commons
+    would not cure the bench:** BO-C on the second transformer's hot
+    leg, BO1 landed on that transformer's common, the load from BO1 to
+    24COM, BO1 OFF. The sentence is true of it, but the mistake is BO1
+    on a common, and BO1 ON blows the fuse. No test holds this case.
+34. **Two transformers tied nose to tail raise no short.** One's hot leg
+    on the other's common and the reverse reads only "Power leads
+    reversed" and the fuse stays whole; the paralleled-transformer test
+    runs only when two hot legs or two commons share a net. The live
+    page did the same before this change.
+35. **The Panel list's arrow keys are checked in Chromium only.** The
+    handler opens a shut list in place of loading each entry the key
+    passes, and leaves the browser's own handling alone where it cannot
+    tell the list is shut or cannot open it. Firefox and Safari were not
+    run.

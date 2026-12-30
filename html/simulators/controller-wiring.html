@@ -1307,7 +1307,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         }
 
         function addDevice(type) {
-            cancelWire();       // the cards are built afresh, and the mark with them
+            cancelWire();       // a new card rebuilds the others, so a half-made wire is let go
             const rail = HOME[type];
             const at = freeSlot(rail);
             if (at === null) { setStatus(railFull(rail) + ' Nothing added.'); return; }

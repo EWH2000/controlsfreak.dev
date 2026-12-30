@@ -900,8 +900,9 @@ test.describe('wiring-engine: `driven` says what each load gets', () => {
 });
 
 // ── two transformers ────────────────────────────────────────────────
-// x1 powers the controller. x2 stands beside it, its common tied to x1's or
-// not. One transformer has to be across a load for the load to have power.
+// x1 powers the controller, except in the last test. x2 stands beside it,
+// its common tied to x1's or not. One transformer has to be across a load for
+// the load to have power.
 
 test.describe('wiring-engine: a power circuit is complete only across one transformer', () => {
 
@@ -1100,7 +1101,7 @@ test.describe('wiring-engine: outputs against an independent circuit check', () 
         const first = (list) => [list.length, ...list.slice(0, 3)];
         expect.soft(first(bad.circuit), 'power is what the circuit says').toEqual([0]);
         expect.soft(first(bad.command), 'BO1\'s state does not change with its own command').toEqual([0]);
-        expect.soft(first(bad.reading), 'ON means it runs, a fault means it does not').toEqual([0]);
+        expect.soft(first(bad.reading), 'one contactor: ON means it runs, a fault means it does not').toEqual([0]);
     });
 });
 
