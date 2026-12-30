@@ -215,18 +215,18 @@ test('staging sequencer — Fixed leads unit 1; tripping the lead hands it off (
 test('controller wiring — a correct panel reads live; a short pops the fuse', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/simulators/controller-wiring.html');
-    // The AHU preset lands every point correctly; the thermistor on UI1
+    // The AHU sample lands every point correctly; the thermistor on UI1
     // should read a live temperature and the FAULTS panel should clear.
-    await page.click('[data-preset="ahu"]');
+    await page.selectOption('#cw-panel', 'ahu');
     await expect(page.locator('[data-readout="ui1"]')).toContainText('°F');
     await expect(page.locator('#cw-faults-list')).toContainText('All landings check out');
     // A healthy fuse names the shared run modifier.
     const fuseLed = page.locator('#cw-fuse .led');
     await expect(fuseLed).toHaveClass('led led--run');
     const litFill = await fuseLed.evaluate((el) => getComputedStyle(el).backgroundColor);
-    // The broken-fuse preset dead-shorts the transformer — the fuse pops
+    // The broken-fuse sample dead-shorts the transformer — the fuse pops
     // and the engine names the short. This is the obvious-failure path.
-    await page.click('[data-preset="broken-fuse"]');
+    await page.selectOption('#cw-panel', 'broken-fuse');
     await expect(page.locator('#cw-fuse .tag')).toHaveText('FUSE BLOWN');
     await expect(page.locator('#cw-faults-list')).toContainText('Dead short');
     await expect(page.locator('[data-readout="ui1"]')).toHaveText('———');

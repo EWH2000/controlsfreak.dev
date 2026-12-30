@@ -541,10 +541,11 @@ test.describe('fbe-engine: catalog coverage (#123)', () => {
 
 // ── canned-program registries (consumer pages) ──────────────────────
 // The EXAMPLES / FCU_PROGRAMS registries live in each consumer page's
-// inline script, not the engine — extract the object literal from the
-// page source and evaluate it in a vm, so these tests exercise the
-// exact shipped graphs (no hand-copied twin to drift). Both literals
-// sit at 8-space depth; the first `};` back at that depth closes them
+// inline script, not the engine (CW_PROGRAMS, the wiring simulator's,
+// lives in its program host) — extract the object literal from the
+// source and evaluate it in a vm, so these tests exercise the exact
+// shipped graphs (no hand-copied twin to drift). Every literal sits at
+// 8-space depth; the first `};` back at that depth closes it
 // (everything inside is nested deeper). tests/fbe-geometry.spec.js
 // reuses this loader shape for its placement assertions.
 function loadLiteral(fileRelPath, literalName) {
@@ -742,6 +743,20 @@ test.describe('fbe-engine: AHU sample programs (workbench page)', () => {
     });
 });
 
+test.describe('fbe-engine: the wiring simulator\'s program', () => {
+
+    // The one program inside the controller on
+    // simulators/controller-wiring.html. Bounds are the host's SHEET, the
+    // read-only sheet the page draws it on.
+    test('the program wires existing blocks through compatible pins', () => {
+        const CW_PROGRAMS = sweepLiteral(
+            'html/scripts/cw-program-host.js', 'CW_PROGRAMS',
+            { w: 1140, h: 400 });
+
+        expect(Object.keys(CW_PROGRAMS)).toEqual(['ahu-1']);
+    });
+});
+
 test.describe('fbe-engine: value-named consts tell the truth', () => {
 
     // The 2026-08-03 name pass renamed the pure reference constants to
@@ -762,6 +777,10 @@ test.describe('fbe-engine: value-named consts tell the truth', () => {
         ['html/simulators/function-block-editor.html', 'EXAMPLES'],
         ['html/simulators/ddc-workbench-fcu.html', 'FCU_PROGRAMS'],
         ['html/simulators/ddc-workbench.html', 'AHU_PROGRAMS'],
+        // Asserts nothing today: this program names its two constants
+        // 'Start At' and 'Stop At'. It is here for a value-named one
+        // added later.
+        ['html/scripts/cw-program-host.js', 'CW_PROGRAMS'],
     ];
 
     test('every %-named const carries params.value equal to its name', () => {

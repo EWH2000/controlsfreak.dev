@@ -700,7 +700,9 @@ page disagree on the Tools, Education or Practice landing.
   ddc-workbench (simulator —
   joined 2026-08-09 when the low-limit stat gained a jumper; its note is
   the canonical `.tool-body-row`-sibling case, since a note living in one
-  pane would be absent from half the material it is about). Rationale +
+  pane would be absent from half the material it is about),
+  controller-wiring (simulator — joined when the two safeties and their
+  sample panel went live). Rationale +
   tiering in the friction file under "Damage-stakes scope notes."
 
 ### Gotchas

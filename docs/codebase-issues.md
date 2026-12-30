@@ -23141,7 +23141,7 @@ the second-engine group above.
 
 Open, LOW.
 
-### 421. Notes from reading the Controller Wiring Simulator for its program mock-up, collected *(noticed 2026-12-26 by the agents that read and played the page, and the assistant; each LOW unless marked)*
+### 421. Notes from reading the Controller Wiring Simulator for its program mock-up, collected *(noticed 2026-12-26 by the agents that read and played the page, and the assistant; each LOW unless marked)* *(the simulator's notes resolved by 2026-12-29 but for the two named at the end)*
 
 Found on `main` while the wiring simulator and the function block
 engine were read, and the live page played, before a mock-up of the
@@ -23163,25 +23163,39 @@ owner's call on it.
   sparks. Checked by search and by a headless run that counted no
   spark. Either the solver fills the list or the three sentences drop
   the word; the sentences are visible wording.
+  *(Resolved 2026-12-29: the three sentences no longer say it sparks.
+  The page's unused spark code is #424, note 1.)*
 - **A thermistor with its two leads swapped reads as no sensor.** A
   thermistor has no polarity. Read from the solver and seen in a Node
   run; the mock-up's copy of the solver reads it either way round.
+  *(Resolved 2026-12-29: the solver reads it either way round, and
+  `tests/wiring-engine.spec.js` holds it.)*
 - **A wire or a device cannot be selected or removed by keyboard.**
   Selection is by pointer only (`controller-wiring.html:832`, `:697`).
   A wire can be made by keyboard. Read from the code and tried in a
   headless browser.
+  *(Resolved 2026-12-29: a card takes the focus and Delete removes it,
+  and Delete on a terminal lifts the last wire landed there.)*
 - **On the AHU panel both thermistor wires have no clickable spot**,
   so neither can be selected as the panel loads. Measured in a headless
   browser at 1366 by 768.
+  *(Resolved 2026-12-29: the wires now run in lanes of their own, and
+  every wire of that panel answered a point on its path in the same
+  window.)*
 - **A repaint costs about 53 ms with 11 wires, and a click on a wire
   that straddles one is lost.** Each wire's pins are measured after the
   previous wire is appended (`controller-wiring.html:821-840`), which
   forces a layout per wire, and every path is rebuilt. Measured on this
   box in a headless browser; today a repaint follows only something the
   visitor does or the 2.5-second drift.
+  *(Resolved 2026-12-29: every end is measured before any wire is
+  drawn, and the clock paints words and classes only. The same wire
+  elements were still on the page after three of its ticks.)*
 - **A device added after a panel is loaded lands on top of the
   transformer.** `nextSlot()` counts from zero after a load
   (`controller-wiring.html:708-714`). Read from the code, not tried.
+  *(Resolved 2026-12-29: a new card takes the first open place on its
+  rail, and a test adds one to a sample panel.)*
 - **Two comments in the solver are untrue.** `wiring-engine.js:291`
   says a controller with its power leads reversed "powers up and reads
   live"; in a Node run its thermistor read OPEN, its actuator DEAD and
@@ -23228,9 +23242,8 @@ owner's call on it.
   stop for selecting the sample, not for opening the tab. Nothing was
   changed.)*
 
-Open: the notes above that carry no dated note, and what a dated note
-says is left: the reversed-power advisory's wording and the
-Function-Block Editor's link to the simulator.
+Open: what a dated note says is left, the reversed-power advisory's
+wording and the Function-Block Editor's link to the simulator.
 
 
 ### 422. The wiring solver read the first device on a joined net, not the point's own *(noticed 2026-12-27 by the assistant while probing the solver for the wiring mock-up; MEDIUM, a live page showed a wrong reading)* *(resolved 2026-12-27; four notes left open below)*
@@ -23290,6 +23303,10 @@ none is new):**
   to COM; between the output and the load the output reads ON with no
   load found. This is the case a safety circuit makes, and the wiring
   mock-up is where its wording is being tried.
+  *(2026-12-29: settled for the two safeties. One in alarm is listed as
+  an alarm, with what its contacts are doing, and adds no fault for the
+  load it cuts. An open dry contact in the same place still reads as
+  above, so the note stays open for it.)*
 - **The universal-input pass can still take another point's sensor.** A
   closed contact from one input to COM, or one joining two inputs, can
   put a thermistor that belongs to another input first. Looking sensors
@@ -23432,3 +23449,165 @@ exact and merged together:
 - Small spacing notes on the tools (the related cards close under the
   FAQ on some, a formula strip flush on its pane's bottom edge on
   some) were seen and not tried.
+
+### 424. Notes from the review of the Controller Wiring Simulator's rail bench, collected *(noticed 2026-12-29 by the agents that read and played the branch; each LOW)*
+
+Four agents read or played the rail bench before it merged, and a fifth
+read the first round of fixes. What they named and was not fixed is
+below. Each says where it is or what was done and seen. Unless a note
+names another file, the line numbers are
+`html/simulators/controller-wiring.html`'s.
+
+**What a visitor meets**
+
+1. **The page carries spark code that cannot run.** The solver makes
+   `cues.spark` empty and no line adds to it (`wiring-engine.js:347`),
+   so `fireSpark` (`:2004`), its styles (`:645`) and the paint that
+   calls it (`:1754`) do nothing.
+2. **A tripped safety hides the damper's travel.** With the low limit
+   tripped on the safeties sample the actuator's caption goes at once to
+   "no power: fail position" while the damper is still moving, and does
+   not say which position that is (`cw-program-host.js:514`). Lifting
+   its 24V~ lead counts the damper down to closed instead.
+3. **Reversed power leads bring follow-on faults that are untrue as
+   written.** With the AHU sample's transformer leads swapped, UI1 says
+   its return is not landed on COM, though the wire is on COM, and AO1
+   says the actuator has no 24 VAC power, beside a first fault that says
+   the controller still runs. The first fault names the cure, and the
+   cure clears them all. See #421's note on the same advisory.
+4. **Four wrong landings raise no fault:** the 4-20 mA transmitter's two
+   leads exchanged, UI2 on 24V~, AO1 on 24V~, and LOOP+ on COM. Each was
+   solved on a sample panel; no fault was raised and the box showed its
+   tick.
+5. **At 1280 by 800 the status line and the Faults box start below the
+   first screen**, as they do in a narrower window and at 1366 with the
+   site tree open. The line that says how to make a wire is under the
+   bench at every size.
+6. **At 1000 by 800 the bench scrolls sideways by a few px**, which trims
+   the controller's right edge and the last card of a full rail.
+7. **The status line keeps its old message after some actions:** BO2,
+   AO2, an input-type change and the dry contact's key say nothing.
+8. **The right arrow on AO1's slider at 100 % does not take HAND**,
+   because the value does not change (`:1034`). The left arrow and the
+   AUTO / HAND key do.
+9. **A sample cannot be reloaded by picking it again after a trip, a
+   HAND key or a moved card** (`:2223`): the list still shows its name,
+   so no change is sent. A test holds that on purpose for the first
+   two. Clear, then pick, reloads it.
+10. **Wiring two terminals that are already wired drops the panel's name
+    from the list** (`:1517`), though nothing on the bench changed.
+11. **Two wires can look like one.** In fullscreen at 1280 px, on the
+    safeties sample, UI1's wire and the red wire from the smoke
+    detector's terminal 4 ran about 3 px apart for a short stretch.
+12. **Tab runs are long.** From the transformer's add key to that card's
+    first terminal took 37 Tabs on a nearly empty bench and more on a
+    full one; from Show the program back to the Panel list took 56.
+13. **Temperatures stay in °F** under the Units switch, on the bench,
+    the program card and the WHAT IT DOES list.
+14. **Paper narrower than 1000 px prints the "Desktop tool" panel in
+    place of the bench**, which takes in Letter portrait and Letter
+    landscape with default margins. The Add keys and Clear print too.
+15. **With the program sheet open, its last block is cut at the right
+    edge** in a print-media picture at A4 landscape width. Not checked
+    in a PDF.
+16. **Keys sent to the Panel list straight after jumping up the page
+    loaded nothing in two runs** at 1000 by 800; with a second's wait
+    the same keys loaded the panel. The reader put it down to the speed
+    of the script and did not prove it.
+17. **The scope note has no `<strong>` lead-in** (`:839`), the shape
+    `docs/site-ideas-and-friction.md` gives for the damage-stakes notes.
+
+**In the code and the tests**
+
+18. **Small leftovers in the page.** `status.textContent = r.status`
+    (`:1800`) cannot run, since every row has an id; `.cw-faults-top`
+    (`:575`) spreads one child; `.cw-faults:focus-visible` (`:571`)
+    loses to the frame's own ring.
+19. **A reading can depend on the order devices were added.** A good
+    0-10 V transmitter and a thermistor landed C on UI1 and S on COM,
+    both on UI1 set to V: with the transmitter first the input reads
+    4.6 V, with the thermistor first a wrong-type fault
+    (`wiring-engine.js:467`). A thermistor the usual way round did this
+    before.
+20. **VA counts only the loads a point answers for.** Five contactors
+    straight across one transformer all run and add nothing to the VA,
+    so nothing overloads (`wiring-engine.js:657`).
+21. **For one tick the host can say it is live with no power.** With the
+    controller fed only through its own BO2, pressing BO2 OFF leaves the
+    phase live until the next tick; `runProgram` checks the fuse again
+    after sending, not the power (`cw-program-host.js:375`).
+22. **`jobLines` is worked out on every snapshot and the page does not
+    use it** (`cw-program-host.js:526`). Its one test sees an empty
+    bench, and its fan line shares the id `fan-fed` with the line the
+    page does show, in other words.
+23. **The router can hold the page up on an extreme bench.** Thirty
+    random wires took up to 6.4 s for one added wire on a loaded
+    machine, in `solveAll` (`cw-wire-router.js:242`, `:254`). A full
+    bench wired sensibly took milliseconds.
+24. **Three tests hold less than they seem to.**
+    `tests/controller-wiring.spec.js:175` names ids that were never on
+    the live page. The `CW_PROGRAMS` row at `tests/fbe-engine.spec.js:783`
+    asserts nothing today, as its comment says. The print test at
+    `tests/controller-wiring.spec.js:838` checks a computed style, not a
+    PDF, so another layer that blanks words would pass.
+25. **`tests/cw-samples.js` is a hand copy of the page's samples.** A
+    changed wire fails the page's spec; a changed place on a rail, unless
+    it puts wires together, or a changed input type may not.
+
+**Signal returns on a second transformer whose common is not tied**
+
+A power circuit is held to one transformer. A signal's return is not:
+the solver takes any transformer's common as COM. Each bench below was
+solved in Node with the controller on one transformer and a second one
+beside it, commons not tied. The first four raised no fault.
+
+26. **A thermistor from UI1 to the second common** reads its
+    temperature. Not true of the circuit: no path leads back to the
+    controller, so the input is open.
+27. **A closed contact from BI1 to the second common** reads CLOSED. Not
+    true, for the same reason: it should read OPEN.
+28. **An actuator with its signal common on the second common** reads
+    its command, whichever transformer powers it. Not true of the bench
+    as drawn, where the signal common is a terminal of its own: the
+    0-10 V signal has no way back to the controller.
+29. **A 0-10 V transmitter powered wholly by the second transformer**
+    reads its volts on UI1. Not true: its COM is its signal's return
+    too, and nothing ties it to the controller's.
+30. **A 4-20 mA loop** is read right. From LOOP+ to the input it reads
+    its current, and joining that input to the second common changes
+    nothing; with + on the second transformer's hot leg or common it
+    reads 0 mA with its fault; with − on the second common the input
+    reads "no sensor".
+
+**Found by the readers of the second round of fixes**
+
+31. **Two contactors on one output: the first one placed answers for
+    it.** With one fed and returned across the controller's transformer
+    and the other returned to an untied second transformer's common,
+    BO1 reads DEAD with the split-circuit sentence when the second was
+    placed first, beside a contactor that runs, and ON with no fault
+    when the first was (`wiring-engine.js:621`, `const hit = hits[0];`).
+    The rule is older than the sentence: with one transformer and one
+    far lead loose the reading already went by order. Naming every
+    faulted load on the output would change one-transformer benches too.
+32. **"The circuit never completes" is the model's rule, not copper's,
+    when two transformers stand in series.** With the second
+    transformer's hot leg on 24COM, a load fed from the first and
+    returned to the second's common has a path through both windings.
+    The solver holds a power circuit to one transformer, as its header
+    says.
+33. **The split-circuit sentence also shows where tying the commons
+    would not cure the bench:** BO-C on the second transformer's hot
+    leg, BO1 landed on that transformer's common, the load from BO1 to
+    24COM, BO1 OFF. The sentence is true of it, but the mistake is BO1
+    on a common, and BO1 ON blows the fuse. No test holds this case.
+34. **Two transformers tied nose to tail raise no short.** One's hot leg
+    on the other's common and the reverse reads only "Power leads
+    reversed" and the fuse stays whole; the paralleled-transformer test
+    runs only when two hot legs or two commons share a net. The live
+    page did the same before this change.
+35. **The Panel list's arrow keys are checked in Chromium only.** The
+    handler opens a shut list in place of loading each entry the key
+    passes, and leaves the browser's own handling alone where it cannot
+    tell the list is shut or cannot open it. Firefox and Safari were not
+    run.

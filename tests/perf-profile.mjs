@@ -502,6 +502,24 @@ const MANIFEST = [
             + 'lives inside the pane this row makes display:none.',
     },
     {
+        id: 'controller-wiring',
+        path: '/simulators/controller-wiring.html',
+        label: 'simulators/controller-wiring.html (AHU sample, program running)',
+        motion: 'none',
+        action: async (page) => { await page.selectOption('#cw-panel', 'ahu'); },
+        assert: async (page) => {
+            const captions = () => page.locator('.cw-dev [data-cap]').allTextContents();
+            const ui1 = await page.locator('[data-readout="ui1"]').textContent();
+            if (!/^\d+\.\d°F$/.test(ui1)) return `UI1 should read a temperature, read "${ui1}"`;
+            const before = String(await captions());
+            await sleep(page, 1500);
+            return String(await captions()) !== before
+                ? null : `no card caption changed in 1.5 s, the program is not running: "${before}"`;
+        },
+        scrollTo: '#cw-canvas',
+        why: 'A 500 ms program clock repaints words and classes for as long as the page is open.',
+    },
+    {
         id: 'refrigerant-loop',
         path: '/simulators/refrigerant-loop.html',
         label: 'simulators/refrigerant-loop.html',

@@ -167,13 +167,14 @@ async function checkInk(page, selector, state) {
         }
     });
     const samples = await page.locator(selector).evaluateAll((nodes, state) => nodes.map(el => {
-        const face = el.closest('.device-inner');
+        // The wiring simulator's controller is a .device with no .device-inner.
+        const face = el.closest('.device-inner') || el.closest('.device');
         // Read transient status words synchronously, before the simulator
         // can repaint its live state.
         const device = el.closest('.ahu-lls, .cw-fuse');
         if (state) device.classList.add(state);
         const dial = el.closest('.rl-gauge');
-        const cap = el.closest('.vfdm-key, .ahu-lls-btn, .ahu-lls-jumper, .cw-mode, .cw-bo-toggle');
+        const cap = el.closest('.vfdm-key, .ahu-lls-btn, .ahu-lls-jumper, .cw-mode, .cw-bo-toggle, .cw-hand-key');
         const onDial = dial && !el.matches('.rl-gauge-side');
         const surface = getComputedStyle(onDial ? dial.querySelector('.rl-gauge-face') : cap || face);
         const matrix = dial && el.getScreenCTM();
@@ -223,7 +224,7 @@ for (const theme of ['dark', 'light']) {
         await load(page, theme, '/simulators/controller-wiring.html');
         await checkInk(page, '.cw-group-label');
         await checkInk(page, '.cw-term:not(.cw-term--disabled) .cw-term-label');
-        await checkInk(page, '.cw-mode, .cw-bo-toggle');
+        await checkInk(page, '.cw-mode, .cw-bo-toggle, .cw-hand-key');
         await checkInk(page, '.cw-fuse .tag');
         await checkInk(page, '.cw-fuse .tag', 'cw-fuse--blown');
     });

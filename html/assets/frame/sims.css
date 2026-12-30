@@ -16,8 +16,8 @@
      its two columns while the open tree leaves them too little room (11).
    scripts/frame-sim.js builds the pane's line (.wk-paneline) these rules place.
 
-   Find a Fault starts with the tree folded to its rail (html[data-tree="shut"]). The other simulators follow
-   the frame's default. The wide breakpoints below use window px at the frame's maximum scale. The unscaled
+   Find a Fault and Controller Wiring start with the tree folded to its rail (html[data-tree="shut"]). The
+   other simulators follow the frame's default. The wide breakpoints below use window px at the frame's maximum scale. The unscaled
    rules keep the original bounds in print and on pages without data-scale. */
 
 /* The card's own fullscreen key is drawn by frame.css (FULLSCREEN KEY), for every kind that carries one. */

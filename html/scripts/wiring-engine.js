@@ -29,12 +29,28 @@
 // exposes a DC LOOP+ terminal (its own loop-power supply) that sources 2-wire
 // 4-20 mA current loops — DC by nature, kept distinct from the AC hot leg.
 //
+// A power circuit is complete only across ONE transformer, its hot leg on one
+// side and its common on the other: the controller's own supply, a 0-10 V
+// transmitter's, an actuator's, and a relay's load. Two transformers whose
+// commons are not tied complete nothing between them; tied commons are one
+// net, so a tied pair passes. Signal returns are read more loosely: a
+// sensor's or a contact's return and an actuator's signal common count as
+// landed on ANY transformer's common.
+//
 // API (window.Wiring):
 //
 //   Wiring.CONTROLLER          the DDC-8 terminal model { id, label, terminals[] }
 //   Wiring.DEVICES             field-device catalog: type → definition
 //   Wiring.createDevice(type, id)   fresh instance (copies default field value)
-//   Wiring.evaluate(panel, state) → { power, points, faults, cues }
+//   Wiring.contactSets(device)      each set of contacts on a device, as it
+//                              stands: [{ a, b, label, closed }]. a and b are
+//                              terminal ids, label is the two printed numbers
+//                              ('1-2'). Empty for a device with no contacts.
+//   Wiring.evaluate(panel, state) → { driven, power, points, faults, cues }
+//
+// Two of the devices are safeties (lowLimit, ductSmoke). Each has two sets of
+// contacts, 1-2 and 3-4, both closed while it is normal and both open while
+// field.alarm is true. The two sets are not joined to each other.
 //
 // A panel is { devices:[{type,id,field}], wires:[{a:[node,term], b:[node,term]}] }
 // where `node` is 'ctlr' or a device id, and `term` is a terminal id on
@@ -42,6 +58,9 @@
 //   { uiMode:{ui1:'r'|'v'|'ma',…}, ao:{ao1:0..100,…}, bo:{bo1:bool,…} }
 //
 // evaluate() returns:
+//   driven { <deviceId>: … }   what each load gets, off the same nets as the points
+//            a contactor   { energized }
+//            an actuator   { powered, ao:'ao1'|'ao2'|null, refOk }
 //   power  { powered, reversed, shorted, openCommon, overload, vaUsed, vaBudget, hasXfmr }
 //   points { <termId>: { state, display, led } }   one per UI/BI/AO/BO
 //   faults [ { id, term, severity:'short'|'fault'|'warn', text } ]
@@ -98,6 +117,8 @@ const Wiring = (function () {
     // Each device declares its terminals and a small physical model.
     // `va` is the VA it pulls from the transformer *when energized*.
     // `field` is the default sensed/true value the page can override.
+    // `sets` marks a contact device: the terminal pair of each set of
+    // contacts. `safety` marks one whose sets follow field.alarm.
     const DEVICES = {
         xfmr: {
             label: '24 VAC XFMR',
@@ -148,9 +169,38 @@ const Wiring = (function () {
             blurb: 'Status / proof (BI)',
             va: 0,
             field: { closed: true },
+            sets: [['a', 'b']],
             terminals: [
                 { id: 'a', label: '1', kind: 'dc' },
                 { id: 'b', label: '2', kind: 'dc' },
+            ],
+        },
+        lowLimit: {
+            label: 'LOW LIMIT STAT',
+            blurb: 'Safety, two sets of contacts',
+            va: 0,
+            safety: true,
+            field: { alarm: false },
+            sets: [['a', 'b'], ['c', 'd']],
+            terminals: [
+                { id: 'a', label: '1', kind: 'dc' },
+                { id: 'b', label: '2', kind: 'dc' },
+                { id: 'c', label: '3', kind: 'dc' },
+                { id: 'd', label: '4', kind: 'dc' },
+            ],
+        },
+        ductSmoke: {
+            label: 'DUCT SMOKE DET',
+            blurb: 'Safety, two sets of contacts',
+            va: 0,
+            safety: true,
+            field: { alarm: false },
+            sets: [['a', 'b'], ['c', 'd']],
+            terminals: [
+                { id: 'a', label: '1', kind: 'dc' },
+                { id: 'b', label: '2', kind: 'dc' },
+                { id: 'c', label: '3', kind: 'dc' },
+                { id: 'd', label: '4', kind: 'dc' },
             ],
         },
         act010: {
@@ -175,7 +225,22 @@ const Wiring = (function () {
         },
     };
 
-    const CATALOG_ORDER = ['xfmr', 'therm10k', 'xmtr010', 'xmtr420', 'dryContact', 'act010', 'relayFan'];
+    const CATALOG_ORDER = ['xfmr', 'therm10k', 'xmtr010', 'xmtr420', 'dryContact', 'act010', 'relayFan',
+        'lowLimit', 'ductSmoke'];
+
+    // A contact device is one whose catalog entry has `sets`.
+    const isContact = (d) => !!(DEVICES[d.type] && DEVICES[d.type].sets);
+    // Every set of contacts on one device, as it stands:
+    // [{ a, b, label, closed }]. A safety's sets follow its alarm (closed
+    // while normal, open in alarm, both sets together); the dry contact's
+    // one set follows field.closed.
+    function contactSets(d) {
+        const def = DEVICES[d.type];
+        if (!def || !def.sets) return [];
+        const closed = def.safety ? !(d.field && d.field.alarm) : !!(d.field && d.field.closed);
+        const printed = (id) => def.terminals.find((t) => t.id === id).label;
+        return def.sets.map((x) => ({ a: x[0], b: x[1], label: printed(x[0]) + '-' + printed(x[1]), closed: closed }));
+    }
 
     function createDevice(type, id) {
         const def = DEVICES[type];
@@ -220,7 +285,7 @@ const Wiring = (function () {
         // ── nets ────────────────────────────────────────────────────
         // A net is what the user's wires join, plus whichever bonds are
         // asked for. Each call returns a root(node, term) lookup of its own.
-        const contactClosed = (d) => !!(d.field && d.field.closed);
+        const contactClosed = (d, set) => set.closed;
         function buildNets(bonds) {
             const uf = makeUF();
             // 1. user wires
@@ -229,11 +294,13 @@ const Wiring = (function () {
             if (bonds.coms) COM_TERMS.forEach((t) => uf.union(key('ctlr', '24com'), key('ctlr', t)));
             // 3. BO relays: a commanded-ON relay bonds BO-C to its BOn.
             if (bonds.relays) BO_TERMS.forEach((t) => { if (bo[t]) uf.union(key('ctlr', 'boc'), key('ctlr', t)); });
-            // 4. dry contacts that `bonds.contact` counts as made bond
-            //    their two leads.
+            // 4. each set of contacts that `bonds.contact` counts as made
+            //    bonds its own two leads.
             if (bonds.contact) {
                 devices.forEach((d) => {
-                    if (d.type === 'dryContact' && bonds.contact(d)) uf.union(key(d.id, 'a'), key(d.id, 'b'));
+                    contactSets(d).forEach((set) => {
+                        if (bonds.contact(d, set)) uf.union(key(d.id, set.a), key(d.id, set.b));
+                    });
                 });
             }
             return (node, term) => uf.find(key(node, term));
@@ -251,8 +318,8 @@ const Wiring = (function () {
         //   loadRoot     every bond but the relays: asked only when no load is
         //                wired straight to the output, to find one behind a
         //                closed contact in series with it. A relay fed at
-        //                its own terminal passes power out of BO-C, so while
-        //                it is ON a load on BO-C in this net is its output's.
+        //                its own terminal, with BO-C not fed, passes power out
+        //                of BO-C, so a load on BO-C in this net is its output's.
         const copperRoot = buildNets({});
         const loadRoot = buildNets({ coms: true, contact: contactClosed });
         // Every contact closed at once, relays as commanded: could contacts
@@ -271,6 +338,10 @@ const Wiring = (function () {
         });
         const isHot = (node, term) => hotRoots.has(root(node, term));
         const isCom = (node, term) => comRoots.has(root(node, term));
+        // Is one and the same transformer across these two terminals, its hot
+        // leg on the first and its common on the second?
+        const isAcross = (rootOf, node, hotTerm, comTerm) => xfmrs.some((x) =>
+            rootOf(x.id, 'hot') === rootOf(node, hotTerm) && rootOf(x.id, 'com') === rootOf(node, comTerm));
 
         const faults = [];
         const cues = { blownFuse: false, spark: [], dead: [] };
@@ -300,10 +371,10 @@ const Wiring = (function () {
         }
 
         const ctlrHotOn24v = isHot('ctlr', '24v');
-        const ctlrComOn24com = isCom('ctlr', '24com');
+        const ctlrFed = isAcross(root, 'ctlr', '24v', '24com');
         // A short ties hot+com into one net, which would also read as
         // "reversed"; let the short own that case.
-        const reversed = !shorted && hasXfmr && isCom('ctlr', '24v') && isHot('ctlr', '24com');
+        const reversed = !shorted && isAcross(root, 'ctlr', '24com', '24v');
         let openCommon = false;
         let powered = false;
 
@@ -324,9 +395,9 @@ const Wiring = (function () {
                 'runs (24 VAC has no fixed polarity), but it breaks the R/C convention every other tech ' +
                 'expects, and the moment 24COM is shared with a correctly-phased device it dead-shorts ' +
                 'the secondary. Swap the leads: 24V~ on the hot leg, 24COM on common.');
-        } else if (ctlrHotOn24v && ctlrComOn24com && !shorted) {
+        } else if (ctlrFed && !shorted) {
             powered = true;
-        } else if (ctlrHotOn24v && !ctlrComOn24com && hasXfmr) {
+        } else if (ctlrHotOn24v && !ctlrFed) {
             openCommon = true;
             addFault('open-common', '24com', 'fault',
                 '24COM is not landed back to the transformer — the controller has no common reference. Nothing reads.');
@@ -375,13 +446,25 @@ const Wiring = (function () {
         // ── INPUT PASS: UI ──────────────────────────────────────────
         // A sensor is "home" on the UI its SIGNAL lead lands on (not its
         // return) — so a return miswired to another input doesn't make a
-        // phantom second sensor.
+        // phantom second sensor. A thermistor is a resistor and has no
+        // polarity: with its S lead on no input it is home on the input
+        // its C lead is on, and S is then its return.
         const SIG_TERM = { therm10k: 'l1', xmtr010: 'sig', xmtr420: 'minus' };
+        // A lead counts as on an input only where that input's net is not COM
+        // too (an input jumpered or switched to COM is a common, not a signal).
+        const onUi = (d, t) => !isCom(d.id, t) && UI_TERMS.some((u) => root(d.id, t) === root('ctlr', u));
+        const byC = (d) => d.type === 'therm10k' && !onUi(d, 'l1') && onUi(d, 'l2');
+        const homeTerm = (d) => (byC(d) ? 'l2' : SIG_TERM[d.type]);
+        // One loose lead: home by its C lead with its S lead not on COM. It
+        // answers for an input only where no other sensor is home there, so
+        // it cannot turn another sensor's reading into OPEN.
+        const loose = (d) => byC(d) && !isCom(d.id, 'l1');
         UI_TERMS.forEach((ui) => {
             const mode = uiMode[ui] || 'r';
             if (!live) { points[ui] = deadPoint(ui); return; }
-            const dev = devices.find((d) =>
-                SIG_TERM[d.type] && root(d.id, SIG_TERM[d.type]) === root('ctlr', ui));
+            const home = devices.filter((d) =>
+                SIG_TERM[d.type] && root(d.id, homeTerm(d)) === root('ctlr', ui));
+            const dev = home.find((d) => !loose(d)) || home[0];
             if (!dev) { points[ui] = { state: 'idle', display: 'no sensor', led: 'off' }; return; }
             const ddef = DEVICES[dev.type];
 
@@ -396,7 +479,7 @@ const Wiring = (function () {
             }
 
             if (dev.type === 'therm10k') {
-                const retOk = ddef.terminals.some((t) => t.id === 'l2' && isCom(dev.id, 'l2'));
+                const retOk = isCom(dev.id, homeTerm(dev) === 'l1' ? 'l2' : 'l1');
                 if (!retOk) {
                     addFault('ui-open-' + ui, ui, 'fault',
                         ui.toUpperCase() + ': thermistor return not landed on COM — open circuit, reads full-scale cold.');
@@ -414,9 +497,7 @@ const Wiring = (function () {
             }
 
             if (dev.type === 'xmtr010') {
-                const pwrOk = isHot(dev.id, 'pwr');
-                const comOk = isCom(dev.id, 'com');
-                if (!pwrOk || !comOk) {
+                if (!isAcross(root, dev.id, 'pwr', 'com')) {
                     addFault('ui-unpwr-' + ui, ui, 'fault',
                         ui.toUpperCase() + ': 0-10V transmitter has no power — land +24 to the hot leg and COM to the common. Reads 0.');
                     points[ui] = { state: 'fault', display: '0.0 V', led: 'alarm' };
@@ -470,7 +551,7 @@ const Wiring = (function () {
         // each count for exactly what they join.
         BI_TERMS.forEach((bi) => {
             if (!live) { points[bi] = deadPoint(bi); return; }
-            const landed = deviceOn(bi, copperRoot).some((h) => h.device.type === 'dryContact');
+            const landed = deviceOn(bi, copperRoot).some((h) => isContact(h.device));
             if (!landed) { points[bi] = { state: 'idle', display: 'no input', led: 'off' }; return; }
             const canMake = xfmrs.some((x) => madeRoot(x.id, 'com') === madeRoot('ctlr', bi));
             if (!canMake) {
@@ -492,11 +573,11 @@ const Wiring = (function () {
             if (!live) { points[aoT] = deadPoint(aoT); return; }
             if (hits.length === 0) { points[aoT] = { state: 'idle', display: cmd + '%', led: 'off' }; return; }
             const dev = hits[0].device;
-            const pwrOk = isHot(dev.id, 'pwr') && isCom(dev.id, 'com');
+            const pwrOk = isAcross(root, dev.id, 'pwr', 'com');
             const scomOk = isCom(dev.id, 'scom');
             if (!pwrOk) {
                 addFault('ao-unpwr-' + aoT, aoT, 'fault',
-                    aoT.toUpperCase() + ': actuator has no 24 VAC power — it sees the signal but can\'t drive. Dead at 0%.');
+                    aoT.toUpperCase() + ': actuator has no 24 VAC power — it sees the signal but can\'t drive.');
                 points[aoT] = { state: 'fault', display: 'DEAD', led: 'alarm' };
                 return;
             }
@@ -510,39 +591,68 @@ const Wiring = (function () {
             points[aoT] = { state: 'ok', display: cmd + '%', led: cmd > 0 ? 'run' : 'off', drive: cmd };
         });
 
+        // A coil has no polarity: it is across a transformer either way round.
+        const wiredAcross = (rootOf, d) => isAcross(rootOf, d.id, 'l1', 'l2') || isAcross(rootOf, d.id, 'l2', 'l1');
+
         // ── OUTPUT PASS: BO ─────────────────────────────────────────
+        // A relay is a dry contact between BO-C and its BO terminal. Whichever
+        // side is fed, and from whichever leg, the load on the other side is
+        // this output's, and it runs when its far lead is on the opposite leg of
+        // the same transformer. Fed hot, with its far lead on the common of a
+        // transformer that does not feed it, it has no return.
         BO_TERMS.forEach((boT) => {
             const on = !!bo[boT];
             const loadsIn = (rootOf) => deviceOn(boT, rootOf).filter((h) => h.device.type === 'relayFan');
             const wired = loadsIn(copperRoot);
             let hits = wired.length ? wired : loadsIn(loadRoot);
-            // A relay fed at its own terminal passes power out of BO-C, so a
-            // load on BO-C is this output's while the relay is ON.
+            // A relay fed at its own terminal, with BO-C not fed, passes power
+            // out of BO-C: a load on BO-C is then this output's, ON or OFF, and
+            // the terminal is the fed side.
             const fedHot = (term) => xfmrs.some((x) => loadRoot(x.id, 'hot') === loadRoot('ctlr', term));
-            if (!hits.length && on && fedHot(boT) && !fedHot('boc')) {
+            const fedCom = (term) => xfmrs.some((x) => loadRoot(x.id, 'com') === loadRoot('ctlr', term));
+            const fed = (term) => fedHot(term) || fedCom(term);
+            let src = 'boc';        // the side of the relay that is fed
+            if (!hits.length && fed(boT) && !fed('boc')) {
+                src = boT;
                 hits = deviceOn('boc', loadRoot).filter((h) => h.device.type === 'relayFan');
             }
             if (!live) { points[boT] = deadPoint(boT); return; }
             if (hits.length === 0) { points[boT] = { state: 'idle', display: on ? 'ON' : 'OFF', led: on ? 'run' : 'off' }; return; }
-            const dev = hits[0].device;
-            // load other leg must return to COM
-            const otherCom = isCom(dev.id, 'l1') || isCom(dev.id, 'l2');
-            // BO-C must be fed from the hot leg for the relay to pass power
-            const bocHot = isHot('ctlr', 'boc');
-            if (!otherCom) {
-                addFault('bo-noret-' + boT, boT, 'fault',
-                    boT.toUpperCase() + ': the load has no return to COM — the circuit never completes.');
+            const hit = hits[0];
+            const dev = hit.device;
+            const far = hit.term === 'l1' ? 'l2' : 'l1';
+            // the fed side must be on a hot leg for the relay to pass power
+            const srcHot = isHot('ctlr', src);
+            // ... or the relay switches the load's common side: the fed side on
+            // one transformer's common, the load's far lead on that same
+            // transformer's hot leg (a net of its own).
+            const loSide = root(dev.id, 'l1') !== root(dev.id, 'l2') && xfmrs.some((x) =>
+                root(x.id, 'com') === root('ctlr', src) && root(x.id, 'hot') === root(dev.id, far));
+            // The load's other leg must return to COM: fed hot, to the common
+            // of a transformer that feeds it.
+            const returns = (term) => (srcHot
+                ? xfmrs.some((x) => root(x.id, 'hot') === root('ctlr', src) && root(x.id, 'com') === root(dev.id, term))
+                : isCom(dev.id, term));
+            const otherCom = returns('l1') || returns('l2');
+            // Fed hot from one transformer, its far lead on another's common.
+            const split = srcHot && isCom(dev.id, far) && !returns(far);
+            // A coil that is across one transformer as the panel stands has
+            // power, whatever this relay does: no fault says it has none. The
+            // point reads its command, and `driven` says the coil is energized.
+            const hasPower = wiredAcross(root, dev);
+            if (!loSide && !hasPower && (split || !otherCom)) {
+                addFault('bo-noret-' + boT, boT, 'fault', boT.toUpperCase() + (split
+                    ? ': the load is fed from one transformer and returns to another — their commons are not tied, so the circuit never completes.'
+                    : ': the load has no return to COM — the circuit never completes.'));
                 points[boT] = { state: 'fault', display: 'DEAD', led: 'warn' };
                 return;
             }
-            if (!bocHot) {
+            if (!loSide && !srcHot && !hasPower) {
                 addFault('bo-unpwr-' + boT, boT, 'fault',
                     boT.toUpperCase() + ': BO-C is not fed from 24V~ — the relay clicks but no power reaches the load. Commands but stays dead.');
                 points[boT] = { state: 'fault', display: on ? 'NO PWR' : 'OFF', led: 'alarm' };
                 return;
             }
-            // energized only when relay closed (on) — the relay bonds BO-C to BOn,
-            // putting the load across hot↔com.
             const running = on;
             if (running) vaUsed += DEVICES.relayFan.va;
             points[boT] = { state: 'ok', display: running ? 'ON' : 'OFF', led: running ? 'run' : 'off' };
@@ -568,7 +678,29 @@ const Wiring = (function () {
             cues.dead = Object.keys(points);
         }
 
+        // ── what each load is really driven by ──────────────────────
+        // Read off the same nets as the points. A contactor: { energized },
+        // true when its coil is across one transformer as the panel stands.
+        // An actuator: { powered (one transformer is across its supply
+        // leads), ao (the AO its Y lead is on, or null), refOk (its signal
+        // common is on COM) }. A dead controller's relays are open, so its
+        // loads are read on the nets without the relays.
+        const netOf = live ? root : loadRoot;
+        const driven = {};
+        devices.forEach((d) => {
+            if (d.type === 'relayFan') {
+                driven[d.id] = { energized: !cues.blownFuse && wiredAcross(netOf, d) };
+            } else if (d.type === 'act010') {
+                driven[d.id] = {
+                    powered: !cues.blownFuse && isAcross(netOf, d.id, 'pwr', 'com'),
+                    ao: AO_TERMS.find((t) => root(d.id, 'sig') === root('ctlr', t)) || null,
+                    refOk: isCom(d.id, 'scom'),
+                };
+            }
+        });
+
         return {
+            driven: driven,
             power: {
                 powered: powered && !cues.blownFuse,
                 reversed: reversed,
@@ -609,6 +741,7 @@ const Wiring = (function () {
         DEVICES: DEVICES,
         CATALOG_ORDER: CATALOG_ORDER,
         createDevice: createDevice,
+        contactSets: contactSets,
         evaluate: evaluate,
     };
 })();

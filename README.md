@@ -476,12 +476,14 @@ paired with an Education explainer for the underlying concepts.
   trend. Pairs with the Equipment Staging explainer.
 - **Controller Wiring Simulator** — wire a generic DDC controller the
   way you would in the field: power it from a 24 VAC transformer, drop
-  sensors (10K thermistor, 0-10 V / 4-20 mA transmitters, dry contact)
-  and outputs (0-10 V actuator, relay-driven fan), and click
-  terminal-to-terminal. Points read live when landed right; a bad wire
-  fails the way real hardware does — an open sensor, a dead actuator,
-  a spark, a popped fuse — with every fault named in plain terms.
-  Pairs with the Controller Wiring explainer.
+  sensors (10K thermistor, 0-10 V / 4-20 mA transmitters, dry contact),
+  outputs (0-10 V actuator, relay-driven fan) and safeties (low limit
+  stat, duct smoke detector), and click terminal-to-terminal. The
+  controller runs a program as you wire: a simulated room answers what
+  is landed, a card says what the program is doing, and a key shows its
+  blocks. A bad wire fails the way real hardware does — an open sensor,
+  a dead actuator, a popped fuse — with every fault named in plain
+  terms. Pairs with the Controller Wiring explainer.
 - **Hydronic Loop Builder** — a 3D piping sandbox with a real solver:
   drop a plant, pump, coils, and valves onto two synced elevation views
   (north and east share the height axis, so the loop routes in true 3D),
@@ -1248,7 +1250,15 @@ from now will still run it.
     classify them HOT / COM off the transformer, then walk each
     controller point to a live reading or a named fault. Unlike `fbe-engine.js`'s
     directional dataflow tick, conductors here are undirected and
-    validation is circuit-level.
+    validation is circuit-level. A device's contact sets
+    (`contactSets`) join the nets they close, and `driven` says which
+    fans and actuators the circuit really feeds.
+  - `cw-program-host.js` — the program the Controller Wiring
+    Simulator's controller runs, and the simulated room that answers
+    it: each tick solves the bench with `wiring-engine.js`, runs the
+    blocks with `fbe-engine.js`, and returns what the page shows.
+  - `cw-wire-router.js` — picks the path of each wire on the Controller
+    Wiring Simulator's bench so that no two run along one line.
   - `flow-engine.js` — animation engine for SVG schematics with
     two modes: continuous particle flow on `data-flow` paths
     (hydronic supply / return), and discrete pulses on

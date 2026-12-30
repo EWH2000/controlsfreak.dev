@@ -1,69 +1,333 @@
 ---
 title: Controller Wiring Simulator — controlsfreak.dev
-description: Wire a generic DDC controller — 24 VAC power, universal/binary inputs, analog/binary outputs — then watch it read live or fail with sparks and a popped fuse.
+description: "Wire a generic DDC controller: 24 VAC power, sensors, an actuator, a fan contactor and two safeties. Its program runs as you wire, and faults are named."
 canonical: https://controlsfreak.dev/simulators/controller-wiring.html
 nav: simulators
-keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals fuse
+frameTree: rail
+keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals fuse low limit freezestat duct smoke safety contacts din rail hand auto program
 ---
 {% extends "layouts/page.njk" %}
 {% from "related-links.njk" import relatedLinks %}
 
 {% block head %}
     <style>
-        /* Page-specific — the controller wiring simulator. A canvas with a
-           fixed controller terminal strip (equipment register) plus dropped
-           field devices, wired click-to-click on an SVG overlay; a FAULTS
-           panel below. Custom stacked layout, same precedent as the other
-           simulators. Class prefix cw-. The controller face uses the shared
-           .device / .lcd / .led equipment vocabulary — it's real hardware. */
+        /* Page-specific — the controller wiring simulator. The controller is a
+           wide bar with inputs on its top edge and power and outputs on its
+           bottom edge, field devices sit on a rail above and a rail below it,
+           and the whole bench fits one screen. Class prefix cw-. The
+           controller uses the equipment register: it is real hardware. */
 
-        .cw-bar {
-            font-family: var(--mono);
-            font-size: 0.7rem;
-            color: var(--text-dim);
-            margin: 0.5rem 0;
-            line-height: 1.9;
+        /* ── Room: this page alone lifts main's width cap and side margins,
+           the way sims.css does for Find a Fault. ── */
+        @media (min-width: 1000px) {
+            body.wk.wk-sim main { max-width: 1560px; padding: 6px 8px 36px; }
         }
-        .cw-bar .lbl { letter-spacing: 0.05em; text-transform: uppercase; margin-right: 0.6rem; }
-        .cw-bar button {
-            font-family: var(--mono);
-            font-size: 0.68rem;
+        .tool-card.cw-card { background: none; border: 0; box-shadow: none; margin: 0; overflow: visible; animation: none; }
+        .tool-card.cw-card.is-fullscreen { background: var(--bg); padding: 6px 8px; overflow: auto; }
+        .cw-room { container: cw / inline-size; }
+
+        /* ── The stage: bench left, column right, as tall as the window
+           leaves. The frame zooms on wide screens, so vh is divided. ── */
+        .cw-stage {
+            --cw-h: min(calc(100vh / var(--ui-scale) - var(--nav-h) - var(--foot-h) - 12px), 760px);
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) clamp(262px, calc(100% - 966px), 328px);
+            grid-template-rows: auto auto auto auto minmax(60px, 1fr);
+            grid-template-areas:
+                "pick pick" "bench head" "bench job" "bench status" "bench faults";
+            gap: 6px 8px;
+            height: max(var(--cw-h), 550px);
+        }
+        .is-fullscreen .cw-stage { --cw-h: min(calc(100vh / var(--ui-scale) - 12px), 760px); }
+        .cw-pick { grid-area: pick; }
+        .cw-canvas { grid-area: bench; }
+        .cw-head { grid-area: head; }
+        .cw-job { grid-area: job; }
+        .cw-status { grid-area: status; }
+        .cw-faults { grid-area: faults; }
+        /* One column where bench (958) + gap (8) + column (262) do not fit:
+           the tree open on a small window. Picker and bench fill the first
+           screen (the ::before holds that height); the rest follows. */
+        @container cw (max-width: 1227.98px) {
+            .cw-stage {
+                height: auto;
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: auto 1fr auto auto auto auto;
+                grid-template-areas: "pick" "bench" "head" "job" "status" "faults";
+            }
+            .cw-stage::before { content: ""; grid-area: 1 / 1 / 3 / 2; height: var(--cw-h); }
+        }
+
+        /* ── Picker row ── */
+        .cw-pick {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 4px 5px;
+            font: 0.7rem/1 var(--mono);
+            color: var(--text-dim);
+        }
+        .cw-pick .lbl { font: inherit; color: inherit; letter-spacing: 0.05em; text-transform: uppercase; margin: 0; }
+        .cw-pick button:not(.tool-card-fullscreen-btn), .cw-pick select {
+            font: 0.68rem/1.35 var(--mono);
             color: var(--text-bright);
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: 3px;
-            padding: 0.3rem 0.55rem;
-            margin: 0 0.35rem 0.35rem 0;
+            padding: 0.3rem 0.42rem;
             cursor: pointer;
         }
-        .cw-bar button:hover { border-color: var(--accent); color: var(--accent); }
-        .cw-bar button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-        .cw-bar .cw-preset { color: var(--blue); }
-        .cw-bar .cw-preset:hover { border-color: var(--blue); color: var(--text-bright); }
+        .cw-pick select { width: 252px; appearance: auto; color: var(--blue-ink); text-overflow: ellipsis; }
+        .cw-pick button:not(.tool-card-fullscreen-btn):hover, .cw-pick select:hover { border-color: var(--accent); }
+        .cw-pick select:focus-visible, .cw-mode:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+        .wk .cw-pick .tool-card-fullscreen-btn { margin-left: auto; width: 26px; height: 26px; padding: 0; justify-content: center; }
 
-        /* ── Canvas ── */
+        /* ── The parts tray: the Add keys in one box, on one line ──
+           On paper the two wrappers are not boxes: the keys sit in the row and wrap
+           with it, so none is cut off. On a screen the row is one line. Panel, Clear
+           and the fullscreen key keep their size, and the tray takes what is left:
+           where the keys do not fit it, they scroll sideways inside it. */
+        .cw-parts, .cw-parts-keys { display: contents; }
+        .cw-parts > .lbl { margin-left: 13px; }
+        .cw-pick .cw-parts > .cw-more { display: none; }
+        @media screen {
+            .cw-pick { flex-wrap: nowrap; }
+            .cw-pick > * { flex: none; }
+            .cw-pick > .cw-parts {
+                flex: 0 1 auto;
+                align-self: stretch;
+                display: flex;
+                align-items: stretch;
+                min-width: 0;
+                margin-left: 8px;
+                background: var(--tree-bg);
+                border: 1px solid var(--field-edge);
+                border-radius: var(--r);
+                position: relative;
+            }
+            .cw-parts > .lbl {
+                flex: none;
+                display: flex;
+                align-items: center;
+                margin: 0;
+                padding: 0 7px;
+                font-weight: 700;
+                color: var(--text-bright);
+                background: var(--chrome);
+                border-right: 1px solid var(--field-edge);
+            }
+            /* The scroller is 5px taller than the tray's inside at the top and at the
+               bottom, and the margin gives that back: a key's focus ring needs the room,
+               the row does not grow. The row's gap to the bench is 6px. */
+            .cw-parts-keys {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+                min-width: 0;
+                margin: -5px 0;
+                padding: 5px;
+                overflow: auto hidden;
+                overscroll-behavior-x: contain;
+                scrollbar-width: none;
+            }
+            .cw-parts-keys > button { flex: none; white-space: nowrap; }
+            /* More this way: a chevron on a fade, at each edge that has keys past it (the
+               script sets the class). The fade alone went blank where the cut fell
+               between two keys. A press anywhere on it scrolls the tray that way, and
+               never adds the key it covers. Its margin gives its width back, so the
+               keys do not move when it comes and goes. */
+            .cw-pick .cw-parts > .cw-more {
+                flex: none;
+                width: 32px;
+                padding: 0;
+                border: 0;
+                border-radius: 0;
+                position: relative;
+                --ink: var(--text-bright);
+                --down: linear-gradient(to top right, transparent 40%, var(--ink) 42% 58%, transparent 60%);
+                --up: linear-gradient(to bottom right, transparent 40%, var(--ink) 42% 58%, transparent 60%);
+            }
+            .cw-pick .cw-parts > .cw-more:hover { --ink: var(--accent-ink); }
+            .cw-pick .cw-parts--left > .cw-more--left, .cw-pick .cw-parts--right > .cw-more--right { display: block; }
+            .cw-pick .cw-parts > .cw-more--left {
+                margin-right: -32px;
+                background:
+                    var(--up) 5px calc(50% - 3px) / 6px 6px no-repeat, var(--down) 5px calc(50% + 3px) / 6px 6px no-repeat,
+                    linear-gradient(270deg, transparent, var(--tree-bg) 50%);
+            }
+            .cw-pick .cw-parts > .cw-more--right {
+                margin-left: -32px;
+                background:
+                    var(--down) calc(100% - 5px) calc(50% - 3px) / 6px 6px no-repeat, var(--up) calc(100% - 5px) calc(50% + 3px) / 6px 6px no-repeat,
+                    linear-gradient(90deg, transparent, var(--tree-bg) 50%);
+            }
+        }
+        /* The tray's edge takes 2px of the row's height, and these keys give it up. */
+        @media screen and (hover: hover) {
+            .cw-pick .cw-parts-keys > button { padding-block: calc(0.3rem - 1px); }
+        }
+
+        /* ── Bench: rail, channel, controller, channel, rail ── */
         .cw-canvas {
-            position: relative;
             background: var(--surface-3);
             border: 1px solid var(--border);
             border-radius: 3px;
-            height: 680px;
-            overflow: auto;
-            margin: 0.6rem 0;
+            min-width: 0;
+            overflow: auto hidden;
         }
         .cw-canvas-inner {
             position: relative;
-            width: 940px;
-            height: 660px;
+            isolation: isolate;          /* the controller's rail lies behind it, at z-index -1 */
+            box-sizing: border-box;
+            height: 100%;
+            min-width: 934px;            /* six cards on a rail */
+            padding: 4px 8px;
+            display: grid;
+            grid-template-rows: auto minmax(58px, 1fr) auto minmax(66px, 1.3fr) auto;
         }
-        .cw-wire-layer {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 940px;
-            height: 660px;
-            pointer-events: none;
+        /* The bench while the page prints (the script sets the class): one size on
+           any paper that shows it, so that the wires it draws for paper land. */
+        .cw-canvas-inner.cw-paper { width: 956px; height: 540px; }
+        /* The 44px at the left is the gutter: wires from one channel to the
+           other pass the controller there. */
+        .cw-rail { display: grid; margin-left: 44px; }
+        .cw-rail > * { grid-area: 1 / 1; justify-self: start; }
+        /* Taller than any card, so the controller and the wires do not move
+           when the first card lands. */
+        .cw-rail--top { grid-row: 1; min-height: 126px; }
+        .cw-rail--top > * { align-self: end; }
+        .cw-rail--bottom { grid-row: 5; min-height: 75px; }
+        .cw-rail--bottom > * { align-self: start; }
+
+        /* ── DIN rail: both rows are 35 mm slotted top-hat rail, seen from the front ──
+           Paint only. Each rail is a pseudo-element of its row, placed absolutely, so
+           no row, card or bench box changes size. It lies 18px in from the edge every
+           card in the row shares (the terminal edge) and is 40px tall, so the
+           shortest card (74px) hides it whole and no wire channel reaches it. The
+           controller's rail shares these rules, but lies centred behind the
+           controller's middle instead of 18px in from an edge. */
+        .cw-rail, .cw-controller {
+            --rail-h: 40px;
+            --rail-in: 18px;
+            --rail-end: 0px;                    /* what the right end gives up */
+            --rail-web: var(--border);
+            --rail-lip: var(--field-edge);
+            --rail-hi: var(--ico-2);
+            --rail-lo: var(--chrome-lo);
+            --clip: var(--ico-2);
+            position: relative;
         }
+        :root[data-theme="light"] :is(.cw-rail, .cw-controller) {
+            --rail-web: var(--border-faint);
+            --rail-lip: var(--chrome-lo);
+            --rail-hi: var(--surface);
+            --rail-lo: var(--field-edge);
+        }
+        :is(.cw-rail, .cw-controller)::before, :is(.cw-rail, .cw-controller)::after { content: ""; position: absolute; pointer-events: none; }
+        .cw-rail--top::before, .cw-rail--top::after { bottom: var(--rail-in); }
+        .cw-rail--bottom::before, .cw-rail--bottom::after { top: var(--rail-in); }
+        :is(.cw-rail, .cw-controller)::before {
+            left: -36px;                        /* a tail in the gutter */
+            right: var(--rail-end);
+            height: var(--rail-h);
+            box-sizing: border-box;
+            border-radius: 1px;
+            background:
+                /* mounting slots: 16 x 6 with a 1px rim, round ends, every 28px, painted in the well colour */
+                linear-gradient(90deg, transparent 9px, var(--well) 9px 19px, transparent 19px) 0 17px / 28px 6px repeat-x,
+                radial-gradient(circle at 50% 50%, var(--well) 3px, var(--rail-lo) 3.4px 4px, transparent 4.4px) -5px 16px / 28px 8px repeat-x,
+                radial-gradient(circle at 50% 50%, var(--well) 3px, var(--rail-lo) 3.4px 4px, transparent 4.4px) 5px 16px / 28px 8px repeat-x,
+                linear-gradient(90deg, transparent 9px, var(--rail-lo) 9px 19px, transparent 19px) 0 16px / 28px 8px repeat-x,
+                /* the profile: lip, fold, web, fold, lip */
+                linear-gradient(180deg,
+                    var(--rail-hi) 0 1px, var(--rail-lip) 1px 6px, var(--rail-lo) 6px 8px,
+                    var(--rail-web) 8px 32px,
+                    var(--rail-hi) 32px 33px, var(--rail-lip) 33px 39px, var(--rail-lo) 39px 40px);
+        }
+        /* The end stop: a clamp across the rail in the gutter, where a card's travel
+           ends. The right ends are cut ends. It paints over the cards, so it
+           stops 4px short of them: the reach of a focused card's ring. */
+        :is(.cw-rail, .cw-controller)::after {
+            left: -15px;
+            width: 11px;
+            height: calc(var(--rail-h) + 8px);
+            margin: -4px 0;
+            background:
+                linear-gradient(180deg, transparent 21px, var(--rail-lo) 21px 27px, transparent 27px) 3px 0 / 5px 100% no-repeat,
+                linear-gradient(90deg, var(--rail-hi) 0 1px, var(--chrome) 1px 10px, var(--rail-lo) 10px 11px);
+        }
+
+        /* The controller's own rail: the same drawing, behind its middle. What shows
+           is the tail, in line with the other two, and a 6px stub past the right
+           end, inside the bench's 8px margin where the bench has one. The 1px in
+           each offset is the controller's border. Wires in the gutter cross this
+           tail, in front of it. */
+        .cw-controller::before, .cw-controller::after { top: calc(50% - var(--rail-h) / 2); }
+        .cw-controller::before { left: -37px; right: -7px; z-index: -1; }
+        .cw-controller::after { left: -16px; }
+
+        /* ── the clip: what says a card is on the rail ──
+           Four hooks at the card's sides, over the rail's two lips, and a release tab
+           on the edge away from the controller. The tab is outside the card and the
+           hooks cover no more of it than its 1px border: no text lies under them.
+           The hooks reach 2px past the card, and two cards stand up to 6px apart. */
+        .cw-dev::before, .cw-dev::after { content: ""; position: absolute; pointer-events: none; }
+        .cw-dev::before, .cw-strip::before {
+            left: -3px;
+            right: -3px;
+            height: 44px;
+            --hook: linear-gradient(var(--clip), var(--clip));
+            background:
+                var(--hook) 0 0 / 3px 9px no-repeat, var(--hook) 100% 0 / 3px 9px no-repeat,
+                var(--hook) 0 100% / 3px 9px no-repeat, var(--hook) 100% 100% / 3px 9px no-repeat;
+            /* Paper without background graphics turns a background into a solid
+               white box, and this box lies over the card's words. */
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        /* 15 = the rail's 18 less the hooks' 2px overhang and the card's 1px border */
+        .cw-rail--top .cw-dev::before { bottom: 15px; }
+        .cw-rail--bottom .cw-dev::before { top: 15px; }
+        /* The controller's four hooks hang on its title strip, which has no position
+           of its own, so they sit at the controller's sides. One px further out: its
+           face has a bezel ring. No release tab: both its long edges are terminals. */
+        .cw-strip::before { content: ""; position: absolute; pointer-events: none; left: -4px; right: -4px; top: calc(50% - 22px); }
+        /* A bench under 956px has less than its 8px margin past the controller's right end:
+           the stub and the right-hand hooks stop at its edge, so they add no scroll. */
+        @container cw (max-width: 957.98px) {
+            .cw-controller::before, .cw-strip::before { right: -1px; }
+        }
+        .cw-dev::after {
+            left: 50%;
+            width: 30px;
+            height: 3px;
+            margin-left: -15px;
+            background: linear-gradient(90deg, transparent 10px, var(--rail-lo) 10px 20px, transparent 20px) 0 1px / 100% 1px no-repeat, var(--clip);
+        }
+        .cw-rail--top .cw-dev::after { bottom: 100%; margin-bottom: 1px; border-radius: 2px 2px 0 0; }
+        .cw-rail--bottom .cw-dev::after { top: 100%; margin-top: 1px; border-radius: 0 0 2px 2px; }
+
+        /* The snap: played once when a card JOINS a rail (added, or brought over from
+           the other rail). The hooks close, the tab seats and the card's shadow drops
+           to rest. Nothing in it moves a box, so the wire ends stay on their screws.
+           Sliding along a rail plays nothing: a part on a rail slides clipped. */
+        @media (prefers-reduced-motion: no-preference) {
+            .cw-dev--clip { animation: cw-seat 0.16s ease-out; }
+            .cw-dev--clip::before { animation: cw-hook 0.16s ease-out; }
+            .cw-dev--clip::after { animation: cw-tab 0.16s ease-out; }
+            @keyframes cw-seat { from { box-shadow: 0 6px 0 var(--rail-lo), 0 0 0 2px var(--accent); } }
+            @keyframes cw-hook { from { opacity: 0; transform: scaleX(1.08); } }
+            @keyframes cw-tab { from { background-color: var(--accent); transform: scaleY(2.4); } }
+        }
+        .cw-rail--top .cw-dev--clip::after { transform-origin: 50% 100%; }
+        .cw-rail--bottom .cw-dev--clip::after { transform-origin: 50% 0; }
+
+        /* A card is a Tab stop. Its ring is the frame's own, 2px wide and 2px
+           out: just past the hooks, inside the bench's edge, clear of the next
+           card. No z-index on a focused card: that would put its screws under
+           the wires, and a click on a wired terminal would take the wire. */
+
+        .cw-wire-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
         .cw-wire { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
         .cw-wire-sig { stroke: var(--text-dim); }
         .cw-wire-hot { stroke: var(--red); }
@@ -73,93 +337,46 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         .cw-wire-sel { stroke: var(--text-bright) !important; stroke-dasharray: 6 3; }
 
         /* ── Controller (equipment register) ── */
-        .cw-controller {
-            position: absolute;
-            left: 16px;
-            top: 16px;
-            width: 330px;
-        }
-        .cw-ctrl-tb { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.55rem; }
-        .cw-ctrl-tb .title {
-            font-family: var(--mono);
-            font-size: 0.74rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: var(--dev-title);
-        }
-        .cw-fuse {
-            margin-left: auto;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.35rem;
-            font-family: var(--mono);
-            font-size: 0.56rem;
-            letter-spacing: 0.08em;
-            color: var(--dev-label);
-        }
-        .cw-fuse .tag { color: var(--dev-ok-ink); }
-        .cw-fuse.cw-fuse--blown .tag { color: var(--dev-alarm-ink); }
-        /* The blown lamp is this panel's fault ANNUNCIATOR, so it goes red
-           rather than dark — the ten terminal LEDs already carry the
-           dark/unpowered story (wiring-engine returns led:'off' for every
-           dead point). The modifier is named on the element by refresh()
-           rather than inherited from the parent's .cw-fuse--blown, so the
-           JS line says out loud which state it paints: keying it on the
-           parent left refresh() emitting a bare `class="led"` that reads
-           as the green .led default it silently out-specified
-           (codebase-issues #289). */
-        .led.cw-fuse-led--blown { --c: var(--red); }
-
+        .cw-controller { grid-row: 3; margin-left: 44px; padding: 0 8px; }
+        .cw-edge { display: flex; justify-content: space-between; gap: 10px; }
+        .cw-edge--top { align-items: flex-start; padding-top: 9px; }
+        .cw-edge--bottom { align-items: flex-end; padding-bottom: 9px; }
+        .cw-group { display: flex; flex-direction: column; }
+        .cw-edge--top .cw-group { flex-direction: column-reverse; }
         .cw-group-label {
-            font-family: var(--mono);
-            font-size: 0.6rem;
-            font-weight: 600;
+            font: 600 0.6rem/1.6 var(--mono);
             text-transform: uppercase;
             letter-spacing: 0.12em;
             color: var(--dev-caption);
-            margin: 0.5rem 0 0.18rem;
+            white-space: nowrap;
         }
-        .cw-group-label:first-child { margin-top: 0; }
-
-        /* a terminal row: [label] [readout] [led] [control] [pin] */
-        .cw-term {
-            position: relative;
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
-            padding: 0.12rem 0.55rem 0.12rem 0;
-            min-height: 1.45rem;
-        }
-        .cw-term-label {
-            font-family: var(--mono);
-            font-size: 0.74rem;
-            font-weight: 600;
-            color: var(--dev-ink);
-            width: 3.2em;
-            flex: none;
-        }
+        .cw-cells { display: flex; gap: 12px; }
+        .cw-edge--bottom .cw-cells { align-items: flex-end; }
+        /* one terminal: the edge line (name, read-out, lamp) by its pin, its
+           control on the line inside */
+        .cw-term { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 44px; }
+        .cw-edge--bottom .cw-term { flex-direction: column-reverse; }
+        .cw-line { display: flex; align-items: center; gap: 5px; min-height: 19px; }
+        .cw-term-label { font: 600 0.74rem/1.6 var(--mono); color: var(--dev-ink); }
         .cw-readout {
-            font-family: var(--mono);
-            font-size: 0.74rem;
-            font-weight: 700;
+            font: 700 0.74rem/1.6 var(--mono);
             color: var(--lcd-ink);
             background: linear-gradient(180deg, var(--lcd-bg), var(--lcd-bg-2));
             border: 1px solid #20240f;
             border-radius: 2px;
             padding: 0.05rem 0.3rem;
-            min-width: 4.4em;
             text-align: right;
             letter-spacing: 0.02em;
             white-space: nowrap;
-            flex: none;
         }
+        /* each as wide as its longest word, so no reading moves a terminal */
+        .cw-readout[data-readout^="ui"] { min-width: 77.6px; }
+        .cw-readout[data-readout^="bi"] { min-width: 70.3px; }
+        .cw-readout[data-readout^="ao"], .cw-readout[data-readout^="bo"] { min-width: 55.6px; }
         .cw-readout.cw-readout--idle { color: rgba(27,36,16,0.5); font-weight: 400; }
         .cw-readout.cw-readout--alarm { color: #7a1d12; }
-        .cw-term .led { flex: none; }
-        .cw-mode, .cw-bo-toggle {
-            font-family: var(--mono);
-            font-size: 0.64rem;
+        .cw-mode, .cw-bo-toggle, .cw-hand-key {
+            font: 0.64rem/1.45 var(--mono);
             color: var(--dev-key-ink);
             background: var(--dev-key-bottom);
             border: 1px solid var(--dev-key-edge);
@@ -167,27 +384,51 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             padding: 0.1rem 0.2rem;
             cursor: pointer;
         }
+        .cw-mode { appearance: auto; }
+        .cw-bo-toggle { min-width: 2.6em; }
         .cw-bo-toggle.cw-on { color: var(--dev-go-ink); background: linear-gradient(180deg, var(--accent-bright), var(--accent)); border-color: #3f6e1d; }
-        /* width selector is element-qualified to outrank the global
-           input[type="range"] { width: 100% } reset in styles.css. */
+        .cw-hand-key { min-width: 3.1em; }
+        .cw-hand-key.cw-in-hand { border-color: var(--dev-key-ink); font-weight: 700; }
+        /* element-qualified to outrank the global input[type="range"] width */
         input[type="range"].cw-ao-slider { width: 84px; flex: none; }
-        .cw-spacer { flex: 1; }
+        .cw-strip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 3px 0;
+            border: solid var(--dev-edge);
+            border-width: 1px 0;
+        }
+        .cw-strip .title { font: 600 0.74rem/1.6 var(--mono); text-transform: uppercase; letter-spacing: 0.1em; color: var(--dev-title); }
+        .cw-fuse {
+            margin-left: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font: 0.56rem/1.6 var(--mono);
+            letter-spacing: 0.08em;
+            color: var(--dev-label);
+        }
+        .cw-fuse .tag { color: var(--dev-ok-ink); }
+        .cw-fuse.cw-fuse--blown .tag { color: var(--dev-alarm-ink); }
+        /* the blown lamp is the fault annunciator: red, not dark */
+        .led.cw-fuse-led--blown { --c: var(--red); }
 
-        /* terminal pin — wire anchor on the right edge of the controller,
-           left edge of a device. A real-ish screw terminal. */
+        /* ── Terminal pins: a screw, on the edge that faces a channel ── */
         .cw-pin {
             position: absolute;
-            top: 50%;
-            transform: translateY(-50%);
+            left: 50%;
+            margin-left: -7.5px;
             width: 15px;
             height: 15px;
             padding: 0;
             border: 0;
             background: transparent;
             cursor: crosshair;
+            z-index: 3;
         }
-        .cw-pin--term { right: -7px; }
-        .cw-pin--dev  { left: -7px; }
+        .cw-edge--top .cw-pin { top: -17px; }
+        .cw-edge--bottom .cw-pin { bottom: -17px; }
         .cw-pin-dot {
             display: block;
             width: 11px;
@@ -201,69 +442,204 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         .cw-pin:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 50%; }
         .cw-pin.cw-pin--pending .cw-pin-dot { background: radial-gradient(circle at 35% 30%, #bfe39a, var(--accent) 60%, #2c5710); box-shadow: 0 0 0 1px var(--accent), 0 0 7px var(--accent); }
         .cw-term.cw-term--disabled { opacity: 0.4; }
-        .cw-term--disabled .cw-pin { display: none; }
 
         /* ── Field device cards ── */
         .cw-dev {
-            position: absolute;
+            position: relative;
+            box-sizing: border-box;
             width: 144px;
+            display: flex;
+            flex-direction: column;
             background: var(--surface);
             border: 1px solid var(--border);
             border-radius: 3px;
             box-shadow: 0 1px 0 var(--bevel-lo);
             user-select: none;
             cursor: move;
+            /* The wires are measured as soon as a card is placed. Under reduced
+               motion the site gives every element a very short transition, and a
+               card still in one measures at its old place. */
+            transition: none;
         }
         .cw-dev.cw-dev--sel { border-color: var(--accent); }
         .cw-dev-head {
-            font-family: var(--mono);
-            font-size: 0.66rem;
-            font-weight: 600;
+            font: 600 0.66rem/1.5 var(--mono);
             letter-spacing: 0.03em;
             color: var(--text-bright);
             background: var(--surface-2);
             border-bottom: 1px solid var(--border);
             padding: 0.22rem 0.45rem;
-            border-radius: 2px 2px 0 0;
-            cursor: move;
-            display: flex;
-            align-items: center;
-            gap: 0.35rem;
         }
-        .cw-dev--sel .cw-dev-head { background: var(--accent-dim); color: var(--accent); }
-        .cw-dev-body { padding: 0.3rem 0.1rem 0.35rem; }
-        .cw-dev-term {
-            position: relative;
-            display: flex;
-            align-items: center;
-            min-height: 1.35rem;
-            padding-left: 0.7rem;
-        }
-        .cw-dev-term .cw-dt-label {
-            font-family: var(--mono);
-            font-size: 0.68rem;
-            color: var(--text-dim);
-        }
-        .cw-dev-cap {
-            font-family: var(--mono);
-            font-size: 0.6rem;
-            color: var(--text-dim);
-            padding: 0.1rem 0.5rem 0.05rem;
-            line-height: 1.4;
-        }
+        .cw-dev--sel .cw-dev-head { background: var(--accent-dim); color: var(--accent-ink); }
+        .cw-dev-mid { flex: 1; }
+        .cw-dev-cap { font: 0.6rem/1.4 var(--mono); color: var(--text-dim); padding: 0.1rem 0.5rem 0.05rem; }
+        /* A live caption is one line whatever it says, so that no change of
+           words can make its card, and with it the rail, taller. The longest
+           needs the right-hand padding as well. */
+        .cw-dev-cap[data-cap] { white-space: nowrap; padding-right: 0; }
+        .cw-dev-keys { display: flex; gap: 5px; margin: 0.1rem 0.5rem; }
         .cw-dev-toggle {
-            font-family: var(--mono);
-            font-size: 0.55rem;
+            font: 0.55rem/1.5 var(--mono);
             color: var(--text-bright);
             background: var(--surface-2);
             border: 1px solid var(--border);
             border-radius: 2px;
-            margin: 0.1rem 0.5rem 0.3rem;
             padding: 0.12rem 0.3rem;
             cursor: pointer;
         }
-        .cw-dev-toggle:hover { border-color: var(--accent); color: var(--accent); }
+        .cw-dev-toggle:hover { border-color: var(--accent); color: var(--accent-ink); }
         .cw-dev-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+        /* the terminal row lies along the edge that faces the controller */
+        .cw-dev-terms { display: flex; }
+        .cw-dev-term { position: relative; flex: 1; text-align: center; }
+        .cw-dt-label { display: block; font: 0.68rem/1.35rem var(--mono); color: var(--text-dim); }
+        .cw-rail--top .cw-dev-terms { padding-bottom: 11px; }
+        .cw-rail--top .cw-dev-term .cw-pin { bottom: -10px; }
+        .cw-rail--bottom .cw-dev-terms { order: -1; padding-top: 11px; }
+        .cw-rail--bottom .cw-dev-term .cw-pin { top: -10px; }
+        /* A safety: two sets of contacts. Each pair of terminals sits under
+           its own bracket and its own state word; an open set breaks the
+           bracket. */
+        .cw-dev-terms.cw-dev-terms--sets { gap: 14px; padding-left: 4px; padding-right: 4px; }
+        .cw-set { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+        .cw-rail--bottom .cw-set { flex-direction: column-reverse; }
+        .cw-set-state { font: 0.6rem/1.4 var(--mono); color: var(--text-dim); text-align: center; }
+        .cw-set-pair { position: relative; display: flex; padding-top: 5px; }
+        .cw-rail--bottom .cw-set-pair { padding: 0 0 5px; }
+        .cw-set-pair::before, .cw-set-pair::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            width: 25%;
+            height: 4px;
+            border: 0 solid var(--text-dim);
+            border-top-width: 1px;
+        }
+        .cw-set-pair::before { left: 25%; border-left-width: 1px; }
+        .cw-set-pair::after { right: 25%; border-right-width: 1px; }
+        .cw-rail--bottom .cw-set-pair::before, .cw-rail--bottom .cw-set-pair::after {
+            top: auto;
+            bottom: 0;
+            border-top-width: 0;
+            border-bottom-width: 1px;
+        }
+        .cw-set--open .cw-set-pair::before, .cw-set--open .cw-set-pair::after { width: calc(25% - 5px); border-color: var(--red); }
+        .cw-set--open .cw-set-state { color: var(--red-text); }
+        .cw-dev.cw-dev--alarm { border-color: var(--red); }
+
+        /* ── The column ── */
+        .cw-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; }
+        .cw-title { font: 600 1rem/1.3 var(--sans); color: var(--text-bright); margin: 0; }
+
+        /* Fixed line counts for NOW, so no line of it can move the card. */
+        .cw-job {
+            padding: 7px 8px 8px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            font: 0.7rem/1.3 var(--sans);
+            color: var(--text);
+        }
+        .cw-job-title { margin: 0 0 2px; font: 600 0.78rem/1.3 var(--sans); color: var(--text-bright); }
+        .cw-job-label { margin: 6px 0 1px; font: 600 0.66rem/1.3 var(--sans); letter-spacing: 0.06em; color: var(--text-dim); }
+        .cw-job-now { height: 3.9em; overflow: hidden; color: var(--text-bright); }
+        .cw-job-points { list-style: none; margin: 0; padding: 0; }
+        /* the state shares its point's line while both fit */
+        .cw-job-points li { display: flex; flex-wrap: wrap; gap: 0 0.4em; white-space: nowrap; }
+        .cw-job-points b { width: 2.4em; color: var(--text-bright); }
+        .cw-job-points span { margin-left: auto; color: var(--text-bright); }
+        .cw-key {
+            font: 600 0.72rem/1.2 var(--sans);
+            color: var(--text-bright);
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            padding: 0.35rem 0.6rem;
+            cursor: pointer;
+        }
+        .cw-key:hover { border-color: var(--accent); color: var(--accent-ink); }
+        .cw-job .cw-key { display: block; width: 100%; margin-top: 7px; }
+        .cw-status { font: 0.95rem/1.35 var(--mono); min-height: 2.7em; color: var(--text); margin: 0; }
+        .cw-faults {
+            overflow: auto;
+            background: var(--surface-3);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--accent);
+            border-radius: 3px;
+            padding: 6px 8px;
+        }
+        .cw-faults:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+        .cw-faults.cw-faults--bad { border-left-color: var(--red); }
+        .cw-faults.cw-faults--warn { border-left-color: var(--amber); }
+        .cw-faults.cw-faults--off { border-left-color: var(--border); }   /* an empty bench */
+        .cw-faults-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.6rem; }
+        .cw-faults-head { font: 600 0.66rem/1.5 var(--mono); text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-dim); margin: 0; }
+        .cw-faults ul { list-style: none; margin: 0; padding: 0; }
+        .cw-faults li {
+            font-family: var(--mono);
+            font-size: 0.78rem;
+            line-height: 1.5;
+            color: var(--text);
+            padding: 0.18rem 0 0.18rem 1.1rem;
+            position: relative;
+        }
+        .cw-faults li::before { content: "▸"; position: absolute; left: 0; color: var(--red); }
+        .cw-faults li.cw-sev-short::before { content: "✖"; }
+        .cw-faults li.cw-sev-warn::before { content: "▸"; color: var(--amber); }
+        /* a safety in alarm: its own mark, not a fault's */
+        .cw-faults li.cw-alarm { color: var(--text-bright); }
+        .cw-faults li.cw-alarm::before { content: "▲"; color: var(--amber); font-size: 0.62rem; top: 0.42rem; }
+        .cw-faults .cw-ok { color: var(--accent); padding-left: 0; }
+        .cw-faults .cw-see-card { padding-left: 0; }
+        .cw-faults .cw-ok::before,
+        .cw-faults .cw-see-card::before { content: none; }
+
+
+        /* ── Below the fold ── */
+        .cw-card .tool-body { padding: 12px 0 0; }
+        .cw-hint { font: 0.78rem/1.6 var(--mono); color: var(--text); }
+        .tool-body p.cw-hint { font-size: 0.78rem; line-height: 1.6; max-width: 110ch; margin: 0 0 0.8rem; }
+        .cw-card p.tool-preamble { max-width: 110ch; margin-top: 1rem; }
+        .cw-card p.ref-note { margin-bottom: 1rem; }
+
+        /* ── What it does, below the bench and its hint ── */
+        .cw-does {
+            margin-top: 0.6rem;
+            padding: 0.7rem 0.9rem;
+            background: var(--surface-3);
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            font-family: var(--sans);
+            font-size: 0.85rem;
+            line-height: 1.5;
+            color: var(--text);
+        }
+        .cw-does h2 { margin: 0 0 0.3rem; font: 600 0.8rem/1.4 var(--sans); letter-spacing: 0.06em; color: var(--text-bright); }
+        .cw-does ol { margin: 0; padding-left: 1.4rem; }
+        .tool-body .cw-does p { margin-top: 0.5rem; font-size: 0.78rem; color: var(--text-dim); }
+
+        /* ── The program sheet: shared .fbe-* blocks and wires, look only.
+           Sizes and cursors are all this page adds to them. ── */
+        .cw-sheet { margin-top: 0.6rem; }
+        .cw-sheet[hidden] { display: none; }
+        .cw-sheet-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.3rem 1.2rem;
+            padding: 0.4rem 0.7rem;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-bottom: 0;
+            font-family: var(--sans);
+            font-size: 0.85rem;
+            color: var(--text);
+        }
+        .cw-sheet-bar strong { color: var(--text-bright); }
+        .cw-sheet-bar .cw-key { margin-left: auto; }
+        .cw-sheet .fbe-canvas { height: auto; }
+        .cw-sheet .fbe-block, .cw-sheet .fbe-block-head, .cw-sheet .fbe-pin { cursor: default; }
+        .tool-body .cw-sheet-note { margin-top: 0.35rem; font-family: var(--sans); font-size: 0.78rem; color: var(--text-dim); }
 
         /* spark — a quick flash at a faulted terminal */
         .cw-spark {
@@ -289,61 +665,14 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         }
         .cw-fuse--blown .led.cw-fuse-flash { animation: cw-fuse-flash 0.5s steps(2) 3; }
 
-        /* ── Status + faults ── */
-        .cw-status {
-            font-family: var(--mono);
-            font-size: 0.78rem;
-            color: var(--text);
-            margin: 0.3rem 0 0.5rem;
-            min-height: 1.1rem;
-        }
-        .cw-faults {
-            background: var(--surface-3);
-            border: 1px solid var(--border);
-            border-left: 3px solid var(--accent);
-            border-radius: 3px;
-            padding: 0.7rem 0.9rem;
-        }
-        .cw-faults.cw-faults--bad { border-left-color: var(--red); }
-        .cw-faults.cw-faults--warn { border-left-color: var(--amber); }
-        .cw-faults-head {
-            font-family: var(--mono);
-            font-size: 0.66rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.09em;
-            color: var(--text-dim);
-            margin-bottom: 0.4rem;
-        }
-        .cw-faults ul { list-style: none; margin: 0; padding: 0; }
-        .cw-faults li {
-            font-family: var(--mono);
-            font-size: 0.78rem;
-            line-height: 1.5;
-            color: var(--text);
-            padding: 0.18rem 0 0.18rem 1.1rem;
-            position: relative;
-        }
-        .cw-faults li::before { content: "▸"; position: absolute; left: 0; color: var(--red); }
-        .cw-faults li.cw-sev-short::before { content: "✖"; }
-        .cw-faults li.cw-sev-warn::before { content: "▸"; color: var(--amber); }
-        .cw-faults .cw-ok { color: var(--accent); padding-left: 0; }
-        .cw-faults .cw-ok::before { content: none; }
-
-        .cw-hint {
-            font-family: var(--mono);
-            font-size: 0.78rem;
-            color: var(--text);
-            margin-top: 0.5rem;
-        }
-
-        /* Desktop-only by design: wiring is click-to-wire + drag-to-place,
-           and on touch a finger can't both drag a device and pan the canvas.
-           Below 1000px OR on a touch-primary device the live bench is hidden
-           and the shared .desktop-only-sim tips panel takes its place — same
-           gate the function-block editor uses. */
+        /* Desktop-only by design: wiring is click-to-wire + drag-to-place.
+           Below 1000px OR on a touch-primary device the bench and its column
+           are hidden and the shared .desktop-only-sim panel takes their place.
+           The title stays. */
         @media (max-width: 999px), (hover: none) and (pointer: coarse) {
-            .cw-live { display: none; }
+            .cw-stage { display: block; height: auto; }
+            .cw-stage::before { display: none; }
+            .cw-card .cw-live.cw-live { display: none; }
             .desktop-only-sim { display: block; }
         }
         @media (prefers-reduced-motion: reduce) {
@@ -361,23 +690,99 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         <div class="section-line"></div>
     </div>
 
-    <div class="tool-card">
-        <div class="tool-card-header">
-            <h1 class="tool-card-title">
-                Controller Wiring Simulator
-                <span class="tool-tag">Wiring</span>
-            </h1>
-        </div>
-        <!-- Custom stacked layout on purpose (like the other simulators): a
-             generic controller terminal strip, a tray of field devices, and a
-             wiring canvas don't fit the Input / Output / Reference columns.
-             Network terminals are greyed "future" — the bus simulator will own
-             RS-485 daisy-chains, termination, and addressing. -->
-        <div class="tool-body">
+    <div class="tool-card cw-card">
+        <!-- Custom layout on purpose: one screen holds the whole bench. In the
+             document the parts come in reading order; .cw-stage places them.
+             Network terminals are greyed: nothing lands on them here. -->
+        <div class="cw-room">
+            <div class="cw-stage">
 
-            <p class="tool-preamble" style="margin-bottom:1rem;">
-                Land a generic DDC controller the way you would in the field — power it from a transformer, drop sensors and outputs, and click terminal-to-terminal to run the wire. Get it right and the points read live; get it wrong and it fails the way real hardware fails — a sensor goes open, an actuator sits dead, the fuse pops. The 4–20 mA transmitter is DC loop-powered: land its <strong>+</strong> on the controller's <strong>LOOP+</strong> terminal (its internal 24 VDC loop supply), not the 24 VAC hot leg — put it on the hot leg and the point faults, the same way real hardware won't drive a loop off AC. <strong>Desktop tool</strong> — wiring wants a mouse and room. <strong>New to landing a controller?</strong> <a href="/education/controller-wiring.html">Start with the explainer →</a>
-            </p>
+                <div class="cw-pick cw-live">
+                    <label class="lbl" for="cw-panel">Panel:</label>
+                    <select id="cw-panel" autocomplete="off">
+                        <option value="" disabled selected>Pick a panel</option>
+                        <option value="ahu">AHU: sensor · damper · fan</option>
+                        <option value="loop">4-20 mA loop + status</option>
+                        <option value="safeties">Safeties: low limit · duct smoke</option>
+                        <option value="broken-fuse">Broken: blown fuse</option>
+                        <option value="broken-sensor">Broken: dead sensor</option>
+                        <option value="broken-cool">Broken: room won't cool</option>
+                    </select>
+                    <button type="button" id="cw-clear">Clear</button>
+                    <div class="cw-parts" id="cw-parts" role="group" aria-labelledby="cw-parts-label">
+                        <span class="lbl" id="cw-parts-label">Add:</span>
+                        <button type="button" class="cw-more cw-more--left" tabindex="-1" aria-hidden="true"></button>
+                        <div class="cw-parts-keys" id="cw-parts-keys" tabindex="-1">
+                            <button type="button" data-device="xfmr">24 VAC Xfmr</button>
+                            <button type="button" data-device="therm10k">10K Thermistor</button>
+                            <button type="button" data-device="xmtr010">0-10V Xmtr</button>
+                            <button type="button" data-device="xmtr420">4-20mA Xmtr</button>
+                            <button type="button" data-device="dryContact">Dry Contact</button>
+                            <button type="button" data-device="act010">0-10V Actuator</button>
+                            <button type="button" data-device="relayFan">Fan Contactor</button>
+                            <button type="button" data-device="lowLimit">Low Limit</button>
+                            <button type="button" data-device="ductSmoke">Duct Smoke</button>
+                        </div>
+                        <button type="button" class="cw-more cw-more--right" tabindex="-1" aria-hidden="true"></button>
+                    </div>
+                    <button type="button" class="tool-card-fullscreen-btn fs-desktop-only"
+                            data-fullscreen-target=".tool-card"
+                            aria-pressed="false" aria-label="Enter fullscreen"
+                            title="Toggle fullscreen — Esc to exit">
+                        <svg class="fs-icon-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="15 3 21 3 21 9"/>
+                            <polyline points="9 21 3 21 3 15"/>
+                            <line x1="21" y1="3" x2="14" y2="10"/>
+                            <line x1="3" y1="21" x2="10" y2="14"/>
+                        </svg>
+                        <svg class="fs-icon-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="4 14 10 14 10 20"/>
+                            <polyline points="20 10 14 10 14 4"/>
+                            <line x1="14" y1="10" x2="21" y2="3"/>
+                            <line x1="3" y1="21" x2="10" y2="14"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="cw-canvas cw-live" id="cw-canvas">
+                    <div class="cw-canvas-inner" id="cw-inner">
+                        <div class="cw-rail cw-rail--top" id="cw-rail-top"></div>
+                        <!-- the controller goes between the rails -->
+                        <div class="cw-rail cw-rail--bottom" id="cw-rail-bottom"></div>
+                        <!-- aria-hidden: the wire layer is informationally
+                             redundant to the live status line. -->
+                        <svg class="cw-wire-layer" id="cw-wires" aria-hidden="true"></svg>
+                    </div>
+                </div>
+
+                <div class="cw-head">
+                    <h1 class="cw-title">Controller Wiring Simulator</h1>
+                    <span class="tool-tag">Wiring</span>
+                </div>
+
+                <div class="cw-job cw-live" id="cw-job" role="region" aria-labelledby="cw-job-title">
+                    <h2 class="cw-job-title" id="cw-job-title">PROGRAMMED FOR: AHU-1</h2>
+                    <p>Cools an equipment room with outdoor air. The room and every number here are this simulator's.</p>
+                    <h3 class="cw-job-label">NOW</h3>
+                    <div class="cw-job-now" id="cw-now"></div>
+                    <h3 class="cw-job-label">IT USES</h3>
+                    <ul class="cw-job-points" id="cw-job-points"></ul>
+                    <button type="button" class="cw-key" id="cw-sheet-key" aria-expanded="false" aria-controls="cw-sheet">Show the program</button>
+                </div>
+
+                <p class="cw-status cw-live" id="cw-status" role="status" aria-live="polite"></p>
+
+                <div class="cw-faults cw-live" id="cw-faults" role="region" aria-labelledby="cw-faults-head" tabindex="0">
+                    <div class="cw-faults-top">
+                        <h2 class="cw-faults-head" id="cw-faults-head">Faults</h2>
+                    </div>
+                    <ul id="cw-faults-list"></ul>
+                </div>
+
+            </div><!-- .cw-stage -->
+        </div>
+
+        <div class="tool-body">
 
             <div class="desktop-only-sim">
                 <h2 class="dos-label">Desktop tool</h2>
@@ -397,47 +802,43 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             </div>
 
             <div class="cw-live">
-                <div class="cw-bar">
-                    <span class="lbl">Load a panel:</span>
-                    <button type="button" class="cw-preset" data-preset="ahu">AHU: sensor · damper · fan</button>
-                    <button type="button" class="cw-preset" data-preset="loop">4-20 mA loop + status</button>
-                    <button type="button" class="cw-preset" data-preset="broken-fuse">Broken: blown fuse</button>
-                    <button type="button" class="cw-preset" data-preset="broken-sensor">Broken: dead sensor</button>
-                    <button type="button" data-preset="clear">Clear</button>
-                </div>
-
-                <div class="cw-bar">
-                    <span class="lbl">Add a field device:</span>
-                    <button type="button" data-device="xfmr">24 VAC Xfmr</button>
-                    <button type="button" data-device="therm10k">10K Thermistor</button>
-                    <button type="button" data-device="xmtr010">0-10V Xmtr</button>
-                    <button type="button" data-device="xmtr420">4-20mA Xmtr</button>
-                    <button type="button" data-device="dryContact">Dry Contact</button>
-                    <button type="button" data-device="act010">0-10V Actuator</button>
-                    <button type="button" data-device="relayFan">Fan Contactor</button>
-                </div>
-
-                <div class="cw-canvas" id="cw-canvas">
-                    <div class="cw-canvas-inner" id="cw-inner">
-                        <!-- aria-hidden: the wire layer is informationally
-                             redundant to the live status line; an unnamed
-                             dynamic SVG is noise for AT (audit-2026-06 polish). -->
-                        <svg class="cw-wire-layer" id="cw-wires" viewBox="0 0 940 660" preserveAspectRatio="none" aria-hidden="true"></svg>
-                        <!-- controller + devices injected here by the IIFE -->
-                    </div>
-                </div>
-
-                <p class="cw-status" id="cw-status" role="status" aria-live="polite"></p>
-
-                <div class="cw-faults" id="cw-faults">
-                    <div class="cw-faults-head">Faults</div>
-                    <ul id="cw-faults-list"></ul>
-                </div>
-
                 <p class="cw-hint">
-                    Click a terminal, then a second terminal, to run a wire between them. Click a wire to select it, then press <strong>Delete</strong> to remove it. <strong>Esc</strong> cancels a half-made wire. Drag a device by its title bar; select it and press Delete to remove it.
+                    Click a terminal, then a second terminal, to run a wire between them. Click a wire to select it, then press <strong>Delete</strong> to remove it. <strong>Esc</strong> cancels a half-made wire. Drag a card along its rail, or to the other rail; select it and press Delete to remove it. By keyboard, Tab to a card: the left and right arrows slide it along its rail, up and down send it to the upper or lower rail, and Home and End take it to the ends of its rail. By keyboard, Delete on a terminal lifts the last wire landed on it.
                 </p>
+
+                <div class="cw-does" id="cw-does">
+                    <h2>WHAT IT DOES</h2>
+                    <ol>
+                        <li>Room above 78 °F: opens the outdoor air damper.</li>
+                        <li>Ten seconds later: starts the fan.</li>
+                        <li>The warmer the room, the wider the damper, never under 30 % while the fan runs.</li>
+                        <li>Room below 74 °F: stops the fan. Ten seconds later: closes the damper.</li>
+                        <li>No reading from the room sensor: stops the fan, and ten seconds later closes the damper. When the reading comes back it carries on where it was.</li>
+                    </ol>
+                    <p>Outdoor air is 55 °F here. The delays are real seconds; the room is far faster than a real one. Every sensor, actuator and contactor on this bench is in the same room.</p>
+                </div>
+
+                <div class="cw-sheet" id="cw-sheet" role="region" aria-labelledby="cw-sheet-title" hidden>
+                    <div class="cw-sheet-bar" id="cw-sheet-bar" tabindex="-1">
+                        <span id="cw-sheet-title">Program in this controller. Look only.</span>
+                        <strong id="cw-sheet-state"></strong>
+                        <button type="button" class="cw-key" id="cw-sheet-hide">Hide the program</button>
+                    </div>
+                    <div class="fbe-canvas" id="cw-sheet-scroll" tabindex="0" role="group" aria-label="Program blocks, scrolls sideways">
+                        <div class="fbe-canvas-inner" id="cw-sheet-inner" aria-hidden="true"></div>
+                    </div>
+                    <p class="cw-sheet-note">Sensor OK is the controller's own check on UI1, not a terminal.</p>
+                </div>
+
             </div><!-- .cw-live -->
+
+            <p class="tool-preamble" style="margin-bottom:1rem;">
+                Land a generic DDC controller the way you would in the field — power it from a transformer, drop sensors and outputs, and click terminal-to-terminal to run the wire. Get it right and the points read live; get it wrong and it fails the way real hardware fails — a sensor goes open, an actuator sits dead, the fuse pops. The 4–20 mA transmitter is DC loop-powered: land its <strong>+</strong> on the controller's <strong>LOOP+</strong> terminal (its internal 24 VDC loop supply), not the 24 VAC hot leg — put it on the hot leg and the point faults, the same way real hardware won't drive a loop off AC. <strong>Desktop tool</strong> — wiring wants a mouse and room. <strong>New to landing a controller?</strong> <a href="/education/controller-wiring.html">Start with the explainer →</a>
+            </p>
+
+            <p class="ref-note">
+                A learning aid and a theory check, not a wiring diagram to build from. The safeties, the fuse and the loads on the bench, and other circuits, are simplified. In the field, the equipment's drawings and the manufacturer's data govern.
+            </p>
 
         </div>
     </div>
@@ -466,19 +867,27 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
 {% endblock %}
 
 {% block scripts %}
+<script src="/scripts/fbe-engine.js"></script>
 <script src="/scripts/wiring-engine.js"></script>
+<script src="/scripts/cw-program-host.js"></script>
+<script src="/scripts/cw-wire-router.js"></script>
 <script src="/scripts/util.js"></script>
 <script>
     // ─────────────────────────────────────────────────────────────────
     // Controller Wiring Simulator
     //
-    // The page owns the canvas, the click-to-wire UI, the controller
-    // faceplate, and the fault/animation rendering. wiring-engine.js owns
-    // the terminal model, the device catalog, and the circuit solver
-    // (window.Wiring). After any wire/device/control change — and on a slow
-    // cosmetic tick — we call Wiring.evaluate(panel, state) and paint the
-    // result: live readouts + LEDs, the FUSE state, the FAULTS list, wire
-    // colours, and the spark / blown-fuse cues on a fresh failure.
+    // The page owns the bench, the cards on its two rails, the click-to-wire
+    // UI, the faceplate, the program card and the read-only sheet.
+    // wiring-engine.js owns the terminals, the devices and the circuit
+    // solver; cw-wire-router.js owns the path each wire takes.
+    // cw-program-host.js owns the program, the room and the ONE step that
+    // ties them: every visitor edit and every 500 ms tick goes through the
+    // host and paints the snapshot it returns, never a bare Wiring.evaluate().
+    // Power comes on as a transformer is wired.
+    //
+    // Painting is split. paint() writes words and classes that changed and
+    // never touches a wire; drawWires() rebuilds the wires and runs only
+    // after a visitor's edit, so a tick cannot swallow a click on a wire.
     // ─────────────────────────────────────────────────────────────────
     (function () {
         'use strict';
@@ -489,81 +898,99 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
         const inner = document.getElementById('cw-inner');
+        const bench = document.getElementById('cw-canvas');
         const svg = document.getElementById('cw-wires');
         const statusEl = document.getElementById('cw-status');
         const faultsBox = document.getElementById('cw-faults');
         const faultsList = document.getElementById('cw-faults-list');
 
         const SVGNS = 'http://www.w3.org/2000/svg';
-        const NUM = { width: 940, height: 660 };
+        const host = CWProgram.create({ FBE: FBE, Wiring: W });
 
         // ── live model ──────────────────────────────────────────────
-        // panel.devices: { type, id, field, x, y }   panel.wires: { id, a:[node,term], b:[node,term] }
-        let panel = { devices: [], wires: [] };
-        const state = {
-            uiMode: { ui1: 'r', ui2: 'r', ui3: 'r', ui4: 'r' },
-            ao: { ao1: 0, ao2: 0 },
-            bo: { bo1: false, bo2: false },
-        };
+        // panel.devices: { type, id, field, rail, at }   panel.wires: { id, a:[node,term], b:[node,term] }
+        // The host holds the same object; it also holds the commands and UI types.
+        let panel = host.panel();
         let pending = null;        // { node, term } half-made wire
         let selected = null;       // { kind:'wire', id } | { kind:'device', id }
-        let devSeq = 0;
         let wireSeq = 0;
         let lastBlown = false;     // edge-detect the fuse for the cue
         let lastSpark = [];        // edge-detect the spark cue too (#107)
+        let lastFaults = null;     // the Faults list is rebuilt only when it changes
 
-        // Controller faceplate layout — display order + group headers.
-        const GROUPS = [
-            { label: 'Power', terms: ['24v', '24com'] },
-            { label: 'Loop Power', terms: ['loop'] },
-            { label: 'Signal Common', terms: ['com-a', 'com-b'] },
-            { label: 'Universal Inputs', terms: ['ui1', 'ui2', 'ui3', 'ui4'] },
-            { label: 'Binary Inputs', terms: ['bi1', 'bi2'] },
-            { label: 'Analog Outputs', terms: ['ao1', 'ao2'] },
-            { label: 'Binary Outputs', terms: ['boc', 'bo1', 'bo2'] },
-            { label: 'Network', terms: ['net+', 'net-', 'ref'] },
-        ];
+        // ── the controller's face ───────────────────────────────────
+        // Inputs on the top edge, power and outputs on the bottom edge.
+        const EDGES = {
+            top: [
+                { label: 'Binary Inputs', terms: ['bi1', 'bi2'] },
+                { label: 'Universal Inputs', terms: ['ui1', 'ui2', 'ui3', 'ui4'] },
+                { label: 'Common', terms: ['com-a'] },
+                { label: 'Loop Power', terms: ['loop'] },
+            ],
+            bottom: [
+                { label: 'Power', terms: ['24v', '24com'] },
+                { label: 'Binary Outputs', terms: ['boc', 'bo1', 'bo2'] },
+                { label: 'Analog Outputs', terms: ['ao1', 'ao2'] },
+                { label: 'Common', terms: ['com-b'] },
+                { label: 'Network', terms: ['net+', 'net-', 'ref'] },
+            ],
+        };
+        // Two terminals are printed COM: the spoken name says which edge.
+        const SIDE = { 'com-a': ', input side', 'com-b': ', output side' };
         const TERM = {};
         W.CONTROLLER.terminals.forEach((t) => { TERM[t.id] = t; });
 
-        // ── build the controller object (once) ──────────────────────
+        const railEl = {
+            top: document.getElementById('cw-rail-top'),
+            bottom: document.getElementById('cw-rail-bottom'),
+        };
+        let ctlrEl = null;
+
         function buildController() {
             const root = document.createElement('div');
             root.className = 'cw-controller device';
             root.dataset.node = 'ctlr';
-
-            const dinner = document.createElement('div');
-            dinner.className = 'device-inner';
-            root.appendChild(dinner);
-
-            const tb = document.createElement('div');
-            tb.className = 'cw-ctrl-tb';
-            tb.innerHTML = '<span class="title">' + W.CONTROLLER.label + '</span>' +
+            const strip = document.createElement('div');
+            strip.className = 'cw-strip';
+            strip.innerHTML = '<span class="title">' + W.CONTROLLER.label + '</span>' +
                 '<span class="cw-fuse" id="cw-fuse"><span class="led led--run"></span>' +
                 '<span class="tag">FUSE OK</span></span>';
-            dinner.appendChild(tb);
+            root.append(buildEdge('top'), strip, buildEdge('bottom'));
+            inner.insertBefore(root, railEl.bottom);
+            ctlrEl = root;
+        }
 
-            GROUPS.forEach((g) => {
+        function buildEdge(side) {
+            const edge = document.createElement('div');
+            edge.className = 'cw-edge cw-edge--' + side;
+            EDGES[side].forEach((g) => {
+                const group = document.createElement('div');
+                group.className = 'cw-group';
                 const gl = document.createElement('div');
                 gl.className = 'cw-group-label';
                 gl.textContent = g.label;
-                dinner.appendChild(gl);
-                g.terms.forEach((tid) => dinner.appendChild(buildTermRow(tid)));
+                const cells = document.createElement('div');
+                cells.className = 'cw-cells';
+                g.terms.forEach((tid) => cells.appendChild(buildTerm(tid)));
+                group.append(gl, cells);
+                edge.appendChild(group);
             });
-
-            inner.appendChild(root);
+            return edge;
         }
 
-        function buildTermRow(tid) {
+        function buildTerm(tid) {
             const def = TERM[tid];
-            const row = document.createElement('div');
-            row.className = 'cw-term';
-            if (def.disabled) row.classList.add('cw-term--disabled');
+            const cell = document.createElement('div');
+            cell.className = 'cw-term';
+            if (def.disabled) cell.classList.add('cw-term--disabled');
+            const line = document.createElement('div');
+            line.className = 'cw-line';
+            cell.appendChild(line);
 
             const lbl = document.createElement('span');
             lbl.className = 'cw-term-label';
             lbl.textContent = def.label;
-            row.appendChild(lbl);
+            line.appendChild(lbl);
 
             const group = def.group;
             if (group === 'ui' || group === 'bi' || group === 'ao' || group === 'bo') {
@@ -571,14 +998,16 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
                 ro.className = 'cw-readout cw-readout--idle';
                 ro.dataset.readout = tid;
                 ro.textContent = '—';
-                row.appendChild(ro);
+                line.appendChild(ro);
 
                 const led = document.createElement('span');
                 led.className = 'led led--off';
                 led.dataset.led = tid;
-                row.appendChild(led);
+                line.appendChild(led);
             }
 
+            const ctl = document.createElement('div');
+            ctl.className = 'cw-line';
             if (group === 'ui') {
                 const sel = document.createElement('select');
                 sel.className = 'cw-mode';
@@ -589,58 +1018,81 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
                     op.value = o[0]; op.textContent = o[1];
                     sel.appendChild(op);
                 });
-                sel.value = state.uiMode[tid];
-                sel.addEventListener('change', () => { state.uiMode[tid] = sel.value; refresh(); });
-                row.appendChild(sel);
+                sel.addEventListener('change', () => {
+                    picker.value = '';     // no longer the sample as loaded
+                    act(host.setUiMode(tid, sel.value));
+                });
+                ctl.appendChild(sel);
             } else if (group === 'ao') {
                 const sld = document.createElement('input');
                 sld.type = 'range'; sld.min = '0'; sld.max = '100'; sld.value = '0';
                 sld.className = 'cw-ao-slider';
                 sld.dataset.ao = tid;
                 sld.setAttribute('aria-label', def.label + ' command');
-                sld.addEventListener('input', () => { state.ao[tid] = +sld.value; refresh(); });
-                row.appendChild(sld);
+                const take = () => act(host.setHand(tid, +sld.value));
+                sld.addEventListener('pointerdown', (e) => { if (e.button === 0) take(); });
+                sld.addEventListener('input', take);
+                ctl.appendChild(sld);
+                if (tid === 'ao1') {
+                    // HAND is announced where the slider was taken; say again
+                    // where it was left.
+                    sld.addEventListener('change', () => setStatus('AO1 in HAND, ' + sld.value + ' %.'));
+                    ctl.appendChild(handKey(tid));
+                }
             } else if (group === 'bo') {
                 const btn = document.createElement('button');
                 btn.type = 'button';
                 btn.className = 'cw-bo-toggle';
                 btn.dataset.bo = tid;
-                btn.textContent = 'OFF';
-                btn.addEventListener('click', () => {
-                    state.bo[tid] = !state.bo[tid];
-                    btn.textContent = state.bo[tid] ? 'ON' : 'OFF';
-                    btn.classList.toggle('cw-on', state.bo[tid]);
-                    refresh();
-                });
-                row.appendChild(btn);
-            } else {
-                row.appendChild(spacer());
+                btn.addEventListener('click', () => act(host.press(tid)));
+                ctl.appendChild(btn);
+                if (tid === 'bo1') ctl.appendChild(handKey(tid));
             }
+            if (ctl.firstChild) cell.appendChild(ctl);
 
-            if (!def.disabled) row.appendChild(makePin('ctlr', tid, 'term'));
-            return row;
+            if (!def.disabled) cell.appendChild(makePin('ctlr', tid, 'Controller terminal ' + def.label + (SIDE[tid] || '')));
+            return cell;
         }
 
-        function spacer() { const s = document.createElement('span'); s.className = 'cw-spacer'; return s; }
+        function handKey(tid) {
+            const key = document.createElement('button');
+            key.type = 'button';
+            key.className = 'cw-hand-key';
+            key.dataset.handKey = tid;
+            key.addEventListener('click', () => act(host.toggleMode(tid)));
+            return key;
+        }
 
-        function makePin(node, term, side) {
+        function makePin(node, term, spoken) {
             const pin = document.createElement('button');
             pin.type = 'button';
-            pin.className = 'cw-pin cw-pin--' + side;
+            pin.className = 'cw-pin';
             pin.dataset.node = node;
             pin.dataset.term = term;
-            pin.setAttribute('aria-label', 'terminal ' + term);
+            pin.setAttribute('aria-label', spoken);
             const dot = document.createElement('span');
             dot.className = 'cw-pin-dot';
             pin.appendChild(dot);
             pin.addEventListener('click', (e) => { e.stopPropagation(); onPinClick(node, term, pin); });
+            // Delete lifts this terminal's last wire, never something that is
+            // selected elsewhere: the page's own Delete key does not hear it.
+            // One wire per press: a held key does not strip the terminal.
+            pin.addEventListener('keydown', (e) => {
+                if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+                e.preventDefault();
+                e.stopPropagation();
+                if (!e.repeat) liftWire(node, term);
+            });
             return pin;
         }
 
         // ── field devices ───────────────────────────────────────────
         function renderDevices() {
             inner.querySelectorAll('.cw-dev').forEach((el) => el.remove());
-            panel.devices.forEach((d) => inner.appendChild(buildDevice(d)));
+            panel.devices.forEach((d) => railEl[d.rail].appendChild(buildDevice(d)));
+            placeCards();
+            sortCards();
+            labelCards();
         }
 
         function buildDevice(d) {
@@ -649,110 +1101,398 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             el.className = 'cw-dev';
             if (selected && selected.kind === 'device' && selected.id === d.id) el.classList.add('cw-dev--sel');
             el.dataset.node = d.id;
-            el.style.left = d.x + 'px';
-            el.style.top = d.y + 'px';
+            el.dataset.type = d.type;
 
             const head = document.createElement('div');
             head.className = 'cw-dev-head';
             head.textContent = def.label;
-            el.appendChild(head);
-
-            const body = document.createElement('div');
-            body.className = 'cw-dev-body';
-            def.terminals.forEach((t) => {
-                const row = document.createElement('div');
-                row.className = 'cw-dev-term';
-                row.appendChild(makePin(d.id, t.id, 'dev'));
+            const mid = document.createElement('div');
+            mid.className = 'cw-dev-mid';
+            const terms = document.createElement('div');
+            terms.className = 'cw-dev-terms';
+            const termCell = (t, spoken) => {
+                const cell = document.createElement('div');
+                cell.className = 'cw-dev-term';
                 const lab = document.createElement('span');
                 lab.className = 'cw-dt-label';
                 lab.textContent = t.label;
-                row.appendChild(lab);
-                body.appendChild(row);
-            });
-            el.appendChild(body);
-
-            // device caption + any field control
-            if (d.type === 'therm10k') addCap(el, 'sensing ' + d.field.tempF.toFixed(1) + '°F');
-            else if (d.type === 'xmtr010') addCap(el, '3-wire · ' + d.field.pct + '% of range');
-            else if (d.type === 'xmtr420') addCap(el, '2-wire loop · ' + d.field.pct + '% of range');
-            else if (d.type === 'act010') addCap(el, 'needs 24 VAC + signal');
-            else if (d.type === 'relayFan') addCap(el, 'switched by a BO');
-            else if (d.type === 'xfmr') addCap(el, '40 VA · hot + common');
-            else if (d.type === 'dryContact') {
-                const tgl = document.createElement('button');
-                tgl.type = 'button';
-                tgl.className = 'cw-dev-toggle';
-                tgl.textContent = d.field.closed ? 'contact: CLOSED' : 'contact: OPEN';
-                tgl.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    d.field.closed = !d.field.closed;
-                    tgl.textContent = d.field.closed ? 'contact: CLOSED' : 'contact: OPEN';
-                    refresh();
+                cell.append(lab, makePin(d.id, t.id, spoken));
+                return cell;
+            };
+            if (def.safety) {
+                // two pairs: each set of contacts with its own state word
+                terms.classList.add('cw-dev-terms--sets');
+                W.contactSets(d).forEach((s) => {
+                    const set = document.createElement('div');
+                    set.className = 'cw-set';
+                    set.setAttribute('role', 'group');
+                    const word = document.createElement('div');
+                    word.className = 'cw-set-state';
+                    const pair = document.createElement('div');
+                    pair.className = 'cw-set-pair';
+                    [s.a, s.b].forEach((id) => {
+                        const t = def.terminals.find((x) => x.id === id);
+                        pair.appendChild(termCell(t, def.label + ' terminal ' + t.label + ', contacts ' + s.label));
+                    });
+                    set.append(word, pair);
+                    terms.appendChild(set);
                 });
-                el.appendChild(tgl);
+            } else def.terminals.forEach((t) => terms.appendChild(termCell(t, def.label + ' terminal ' + t.label)));
+            el.append(head, mid, terms);
+
+            // device caption + any field control. The three live captions are
+            // written by paint(), which follows every rebuild.
+            if (d.type === 'therm10k') addCap(mid, '', d.id);
+            else if (d.type === 'xmtr010') addCap(mid, '3-wire · ' + d.field.pct + '% of range');
+            else if (d.type === 'xmtr420') addCap(mid, '2-wire loop · ' + d.field.pct + '% of range');
+            else if (d.type === 'act010') addCap(mid, '', d.id);
+            else if (d.type === 'relayFan') addCap(mid, '', d.id);
+            else if (d.type === 'xfmr') addCap(mid, '40 VA · hot + common');
+            else if (d.type === 'dryContact') {
+                addKeys(mid, [[contactWords(d), (key) => {
+                    d.field.closed = !d.field.closed;
+                    key.textContent = contactWords(d);
+                }]]);
+            } else if (def.safety) {
+                // One state drives both sets; the status line says what the
+                // key did, in the words the Faults box uses for an alarm.
+                const set = (alarm) => () => {
+                    d.field.alarm = alarm;
+                    paintSets(el, d);
+                    return host.safetyLine(d);
+                };
+                addKeys(mid, [['TRIP', set(true)], ['RESET', set(false)]], def.label + ', ');
+                paintSets(el, d);
             }
 
             // Drag the whole card (not just the title bar) — but never when
-            // the press starts on a pin or a device toggle, so wiring and the
-            // contact switch still work.
+            // the press starts on a pin or a device key, so wiring and the
+            // contact keys still work.
             el.addEventListener('pointerdown', (e) => onDevicePointerDown(e, d, el));
+            // The card itself is a Tab stop and moves by keyboard too.
+            el.tabIndex = 0;
+            el.setAttribute('role', 'group');
+            el.addEventListener('keydown', (e) => onDeviceKeyDown(e, d, el));
             return el;
         }
 
-        function addCap(el, text) {
+        const contactWords = (d) => (d.field.closed ? 'contact: CLOSED' : 'contact: OPEN');
+
+        // A safety's card: each set's state word, its bracket, its spoken name.
+        function paintSets(el, d) {
+            const sets = W.contactSets(d);
+            el.querySelectorAll('.cw-set').forEach((set, i) => {
+                const word = sets[i].closed ? 'CLOSED' : 'OPEN';
+                set.classList.toggle('cw-set--open', !sets[i].closed);
+                set.setAttribute('aria-label', 'contacts ' + sets[i].label + ': ' + word);
+                set.querySelector('.cw-set-state').textContent = word;
+            });
+            el.classList.toggle('cw-dev--alarm', d.field.alarm === true);
+        }
+
+        function addCap(parent, text, liveId) {
             const cap = document.createElement('div');
             cap.className = 'cw-dev-cap';
             cap.textContent = text;
-            el.appendChild(cap);
+            if (liveId) cap.dataset.cap = liveId;
+            parent.appendChild(cap);
+            return cap;
         }
 
-        function nextSlot() {
-            // tidy auto-place to the right of the controller
-            const n = devSeq++;
-            const col = n % 3;
-            const rowN = Math.floor(n / 3);
-            return { x: 360 + col * 188, y: 16 + rowN * 150 };
+        // keys: [words, what it does to the device]; the solver follows. What
+        // the second returns, if anything, is said on the status line.
+        function addKeys(parent, keys, spoken) {
+            const row = document.createElement('div');
+            row.className = 'cw-dev-keys';
+            keys.forEach((k) => {
+                const key = document.createElement('button');
+                key.type = 'button';
+                key.className = 'cw-dev-toggle';
+                key.textContent = k[0];
+                if (spoken) key.setAttribute('aria-label', spoken + k[0]);
+                key.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const said = k[1](key);
+                    act(host.step(0), said);
+                });
+                row.appendChild(key);
+            });
+            parent.appendChild(row);
+        }
+
+        // ── the rails ───────────────────────────────────────────────
+        // A card's place is d.rail ('top' | 'bottom') and d.at, 0 at the left
+        // end of the rail and 1 at the right end, so a wider bench spreads
+        // the same panel. Cards on one rail never overlap.
+        const CARD = 144;
+        const ROOM = { top: 6, bottom: 6 };        // cards a rail holds
+        const HOME = {                             // where a new card goes
+            xfmr: 'bottom', act010: 'bottom', relayFan: 'bottom',
+            therm10k: 'top', xmtr010: 'top', xmtr420: 'top', dryContact: 'top', lowLimit: 'top', ductSmoke: 'top',
+        };
+        const zoomOf = () => inner.currentCSSZoom || 1;
+        const cardEl = (d) => inner.querySelector('.cw-dev[data-node="' + cssEsc(d.id) + '"]');
+        const onRail = (rail) => panel.devices.filter((d) => d.rail === rail);
+        const railFull = (rail) => (rail === 'top' ? 'The upper' : 'The lower') + ' rail is full.';
+
+        // How far a card can travel along a rail.
+        function railSpan(rail) {
+            const wide = railEl[rail].getBoundingClientRect().width / zoomOf();
+            return wide - CARD;
+        }
+
+        // Left edge to left edge of two cards that touch: up to 6px of air
+        // where the rail has it.
+        const railStep = (span, n) => CARD + clamp((span - CARD * (n - 1)) / Math.max(1, n - 1), 0, 6);
+
+        // Settle the cards of one rail at the px in `x` (id -> left), moving
+        // each no more than it must. `lead` keeps its place first: the card
+        // being moved.
+        function pack(rail, x, lead) {
+            const span = railSpan(rail);
+            const list = onRail(rail).sort((a, b) => x[a.id] - x[b.id]);
+            const n = list.length;
+            const step = railStep(span, n);
+            const from = Math.max(0, list.indexOf(lead));
+            for (let i = from - 1; i >= 0; i--) x[list[i].id] = Math.min(x[list[i].id], x[list[i + 1].id] - step);
+            for (let i = from + 1; i < n; i++) x[list[i].id] = Math.max(x[list[i].id], x[list[i - 1].id] + step);
+            list.forEach((d, i) => { x[d.id] = Math.max(x[d.id], i * step); });
+            list.forEach((d, i) => { x[d.id] = Math.min(x[d.id], span - (n - 1 - i) * step); });
+            list.forEach((d) => {
+                d.at = span > 0 ? x[d.id] / span : 0;
+                cardEl(d).style.left = x[d.id] + 'px';
+            });
+        }
+
+        // Every card to the px its place means at this width.
+        function placeCards() {
+            ['top', 'bottom'].forEach((rail) => {
+                const span = railSpan(rail);
+                if (span <= 0) return;             // the bench is hidden
+                const x = {};
+                onRail(rail).forEach((d) => { x[d.id] = d.at * span; });
+                pack(rail, x);
+            });
+        }
+
+        // Tab order follows the rail, left to right. The card that holds the
+        // focus is never re-inserted (that would drop the focus): the others
+        // are moved round it.
+        function sortCards() {
+            ['top', 'bottom'].forEach((rail) => {
+                const want = onRail(rail).sort((a, b) => a.at - b.at).map(cardEl);
+                const have = Array.from(railEl[rail].querySelectorAll('.cw-dev'));
+                if (want.every((el, i) => el === have[i])) return;
+                const keep = want.find((el) => el.contains(document.activeElement)) || want[0];
+                const k = want.indexOf(keep);
+                want.slice(0, k).forEach((el) => keep.before(el));
+                want.slice(k + 1).reverse().forEach((el) => keep.after(el));
+            });
+        }
+
+        // The first slot with room for a card, or, where cards have been slid
+        // about so that none is wholly open, the one that disturbs least.
+        function freeSlot(rail) {
+            const others = onRail(rail);
+            if (others.length >= ROOM[rail]) return null;
+            const span = railSpan(rail);
+            let best = null;
+            for (let k = 0; k < ROOM[rail]; k++) {
+                const at = k / (ROOM[rail] - 1);
+                const cover = others.reduce((sum, d) => sum + Math.max(0, CARD - Math.abs(d.at - at) * span), 0);
+                if (cover === 0) return at;
+                if (!best || cover < best.cover) best = { at: at, cover: cover };
+            }
+            return best.at;
         }
 
         function addDevice(type) {
+            cancelWire();       // a new card rebuilds the others, so a half-made wire is let go
+            const rail = HOME[type];
+            const at = freeSlot(rail);
+            if (at === null) { setStatus(railFull(rail) + ' Nothing added.'); return; }
             const d = W.createDevice(type, 'd' + (++wireSeq) + '-' + type);
-            const slot = nextSlot();
-            d.x = slot.x; d.y = slot.y;
+            d.rail = rail;
+            d.at = at;
             panel.devices.push(d);
             renderDevices();
-            drawWires();
-            refresh();
-            setStatus('Added ' + W.DEVICES[type].label + ' — wire its terminals to the controller.');
+            clipOn(cardEl(d));
+            edited('Added ' + W.DEVICES[type].label + ' — wire its terminals to the controller.');
         }
+
+        // ── on the rail ─────────────────────────────────────────────
+        const RAIL_NAME = { top: 'upper', bottom: 'lower' };
+        const KEY_STEP = 28;           // px per arrow key: one slot of the drawn rail
+        const nameOf = (d) => W.DEVICES[d.type].label;
+        const lefts = (rail) => {
+            const x = {};
+            const span = railSpan(rail);
+            onRail(rail).forEach((o) => { x[o.id] = o.at * span; });
+            return x;
+        };
+        const standing = () => {
+            const s = {};
+            panel.devices.forEach((o) => { s[o.id] = { rail: o.rail, at: o.at }; });
+            return s;
+        };
+        const wiresMoved = (was) => {
+            const ids = panel.devices.filter((o) => o.rail !== was[o.id].rail ||
+                Math.abs(o.at - was[o.id].at) > 1e-4).map((o) => o.id);
+            return panel.wires.filter((w) => ids.indexOf(w.a[0]) !== -1 || ids.indexOf(w.b[0]) !== -1).map((w) => w.id);
+        };
+
+        // The snap: a card has just joined a rail. CSS plays it once and only
+        // where motion is allowed; nothing in it moves a box.
+        function clipOn(el) {
+            if (reduceMotion || !el) return;
+            el.classList.remove('cw-dev--clip');
+            void el.offsetWidth;
+            el.classList.add('cw-dev--clip');
+            window.clearTimeout(el.clipTimer);
+            el.clipTimer = window.setTimeout(() => el.classList.remove('cw-dev--clip'), 220);
+        }
+
+        // What a card is called when it takes the focus.
+        function labelCards() {
+            ['top', 'bottom'].forEach((rail) => {
+                const list = onRail(rail).sort((a, b) => a.at - b.at);
+                list.forEach((d, i) => setLabel(cardEl(d),
+                    nameOf(d) + ', ' + RAIL_NAME[rail] + ' rail, ' + (i + 1) + ' of ' + list.length));
+            });
+        }
+        const placeWords = (d) => {
+            const list = onRail(d.rail).sort((a, b) => a.at - b.at);
+            return nameOf(d) + ': ' + RAIL_NAME[d.rail] + ' rail, ' + (list.indexOf(d) + 1) + ' of ' + list.length + '.';
+        };
+
+        // The same moves by keyboard. Only when the card itself has the
+        // focus: its keys and terminals keep their own keys.
+        function onDeviceKeyDown(e, d, el) {
+            if (e.target !== el || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                select({ kind: 'device', id: d.id });
+                setStatus(nameOf(d) + ' selected. Delete removes it.');
+                return;
+            }
+            // Delete on a focused card removes that card, not another one
+            // selected earlier: select it here, and the page's own Delete
+            // key (below) does the rest.
+            if (e.key === 'Delete' || e.key === 'Backspace') { select({ kind: 'device', id: d.id }); return; }
+            const dir = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+            const end = e.key === 'Home' ? -1 : e.key === 'End' ? 1 : 0;
+            const to = e.key === 'ArrowUp' ? 'top' : e.key === 'ArrowDown' ? 'bottom' : null;
+            if (!dir && !end && !to) return;
+            e.preventDefault();
+            if (!selected || selected.kind !== 'device' || selected.id !== d.id) select({ kind: 'device', id: d.id });
+            const was = standing();
+            const from = d.rail;
+            let also = '';
+            if (to) {
+                if (to === from) { setStatus(nameOf(d) + ' is already on the ' + RAIL_NAME[from] + ' rail.'); return; }
+                if (onRail(to).length >= ROOM[to]) {
+                    setStatus(railFull(to) + ' ' + nameOf(d) + ' stays on the ' + RAIL_NAME[from] + ' rail.');
+                    return;
+                }
+                const px = d.at * railSpan(from);
+                d.rail = to;
+                railEl[to].prepend(el);
+                el.focus({ preventScroll: true });
+                const x = lefts(to);
+                x[d.id] = clamp(px, 0, railSpan(to));
+                pack(to, x, d);
+                clipOn(el);
+            } else {
+                const span = railSpan(from);
+                const x = lefts(from);
+                const list = onRail(from).sort((a, b) => x[a.id] - x[b.id]);
+                const i = list.indexOf(d);
+                if (end) {
+                    if (i === (end < 0 ? 0 : list.length - 1) && Math.abs(x[d.id] - (end < 0 ? 0 : span)) < 0.5) {
+                        setStatus('End of the ' + RAIL_NAME[from] + ' rail.');
+                        return;
+                    }
+                    x[d.id] = end < 0 ? -1 : span + 1;      // ahead of every card, as a drag to the end is
+                } else {
+                    const nb = list[i + dir];
+                    const stop = nb ? x[nb.id] - dir * railStep(span, list.length) : dir < 0 ? 0 : span;
+                    const room = (stop - x[d.id]) * dir;
+                    if (room > 0.5) x[d.id] += dir * Math.min(KEY_STEP, room);
+                    else if (nb) {
+                        // hard against a neighbour: the two trade places, and no other card moves
+                        const mine = x[d.id];
+                        x[d.id] = x[nb.id];
+                        x[nb.id] = mine;
+                        also = ' Traded places with ' + nameOf(nb) + '.';
+                    } else {
+                        setStatus('End of the ' + RAIL_NAME[from] + ' rail.');
+                        return;
+                    }
+                }
+                pack(from, x, d);
+            }
+            sortCards();
+            labelCards();
+            drawWires({ retouch: wiresMoved(was) });
+            setStatus(placeWords(d) + also);
+        }
+
+        let swallowClick = false;      // the click that ends a drag
 
         function onDevicePointerDown(e, d, el) {
             if (e.button !== 0) return;
             if (e.target.closest('.cw-pin') || e.target.closest('.cw-dev-toggle')) return;
             select({ kind: 'device', id: d.id });
-            const startX = e.clientX, startY = e.clientY, ox = d.x, oy = d.y;
-            // Measure the card's real height once at drag start: cards grow
-            // with terminal count + caption (a 0-10V actuator is ~136px), so
-            // the old fixed 40px reservation let a tall card be dragged until
-            // only its top edge stayed on the canvas (codebase-issues #108).
-            const ch = el.offsetHeight;
-            el.setPointerCapture(e.pointerId);
+            const zoom = zoomOf();
+            const grip = (e.clientX - el.getBoundingClientRect().left) / zoom;
+            const home = standing();   // where every card was: they return as the drag goes on
+            let dragging = false;
+
             function move(ev) {
-                const zoom = inner.currentCSSZoom || 1;
-                d.x = clamp(ox + (ev.clientX - startX) / zoom, 0, NUM.width - 146);
-                d.y = clamp(oy + (ev.clientY - startY) / zoom, 0, NUM.height - ch);
-                el.style.left = d.x + 'px';
-                el.style.top = d.y + 'px';
-                drawWires();
+                if (!ev.buttons) { up(); return; }
+                if (!dragging) {
+                    if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 4) return;
+                    dragging = true;
+                    // The bench takes the pointer, not the card: a card that
+                    // changes rail changes parent, which would drop it.
+                    inner.setPointerCapture(ev.pointerId);
+                }
+                const bar = ctlrEl.getBoundingClientRect();
+                const rail = ev.clientY < bar.top ? 'top' : ev.clientY > bar.bottom ? 'bottom' : d.rail;
+                if (rail !== d.rail) {
+                    if (onRail(rail).length >= ROOM[rail]) setStatus(railFull(rail));
+                    else {
+                        d.rail = rail;
+                        railEl[rail].prepend(el);
+                        el.focus({ preventScroll: true });
+                        clipOn(el);
+                    }
+                }
+                ['top', 'bottom'].forEach((r) => {
+                    const span = railSpan(r);
+                    const x = {};
+                    onRail(r).forEach((o) => { x[o.id] = home[o.id].at * span; });
+                    if (r === d.rail) {
+                        x[d.id] = clamp((ev.clientX - railEl[r].getBoundingClientRect().left) / zoom - grip, -1, span + 1);
+                    }
+                    pack(r, x, r === d.rail ? d : null);
+                });
+                drawWires({ movable: wiresMoved(home) });
             }
-            function up(ev) {
-                if (el.releasePointerCapture) el.releasePointerCapture(ev.pointerId);
-                el.removeEventListener('pointermove', move);
-                el.removeEventListener('pointerup', up);
-                el.removeEventListener('pointercancel', up);
+            function up() {
+                window.removeEventListener('pointermove', move);
+                window.removeEventListener('pointerup', up);
+                window.removeEventListener('pointercancel', up);
+                if (!dragging) return;
+                swallowClick = true;
+                window.setTimeout(() => { swallowClick = false; }, 0);
+                sortCards();
+                labelCards();
+                drawWires({ retouch: wiresMoved(home) });
             }
-            el.addEventListener('pointermove', move);
-            el.addEventListener('pointerup', up);
-            el.addEventListener('pointercancel', up);
+            window.addEventListener('pointermove', move);
+            window.addEventListener('pointerup', up);
+            window.addEventListener('pointercancel', up);
         }
 
         // ── wiring ──────────────────────────────────────────────────
@@ -774,9 +1514,17 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             }
             const from = termName(pending.node, pending.term);
             cancelWire();
-            drawWires();
-            refresh();
-            setStatus(dup ? 'Those terminals are already wired.' : 'Wired ' + from + ' → ' + termName(node, term) + '.');
+            edited(dup ? 'Those terminals are already wired.' : 'Wired ' + from + ' → ' + termName(node, term) + '.');
+        }
+
+        // By keyboard: the wire landed on this terminal last comes off.
+        function liftWire(node, term) {
+            const here = { node: node, term: term };
+            const w = panel.wires.findLast((x) => sameEnd(x.a, here) || sameEnd(x.b, here));
+            if (!w) { setStatus('No wire on this terminal.'); return; }
+            panel.wires = panel.wires.filter((x) => x !== w);
+            if (selected && selected.kind === 'wire' && selected.id === w.id) selected = null;
+            edited('Removed ' + termName(w.a[0], w.a[1]) + ' → ' + termName(w.b[0], w.b[1]) + '.');
         }
 
         function sameEnd(arr, o) { return arr[0] === o.node && arr[1] === o.term; }
@@ -808,42 +1556,82 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             };
         }
 
-        // Orthogonal (Manhattan) route: horizontal stub out of pin a, a
-        // vertical run in the gap, horizontal stub into pin b. Both the
-        // controller and device pins sit on vertical edges, so horizontal
-        // stubs at each end land square on the terminal. Same-edge pairs
-        // (e.g. a BO-C → 24V jumper) bow out past the wider pin.
-        function wirePath(a, b) {
-            const dx = b.x - a.x;
-            const mx = Math.abs(dx) < 28 ? Math.max(a.x, b.x) + 22 : a.x + dx * 0.5;
-            return 'M ' + a.x + ' ' + a.y + ' H ' + mx + ' V ' + b.y + ' H ' + b.x;
+        // cw-wire-router.js picks the path; this measures the bench for it.
+        const router = CWRouter.create();
+        let routes = [];
+
+        function wireEnd(end) {
+            const c = pinCenter(end[0], end[1]);
+            if (!c) return null;
+            const d = panel.devices.find((x) => x.id === end[0]);
+            const side = d ? d.rail
+                : EDGES.top.some((g) => g.terms.indexOf(end[1]) !== -1) ? 'top' : 'bottom';
+            return { x: c.x, y: c.y, side: side, key: end[0] + '|' + end[1] };
         }
 
-        function drawWires() {
-            // rebuild the layer each pass — cheap for this wire count
+        function drawWires(opts) {
+            // rebuilds the layer: after a visitor's edit or a resize, never on a tick
             while (svg.firstChild) svg.removeChild(svg.firstChild);
-            panel.wires.forEach((w) => {
-                const a = pinCenter(w.a[0], w.a[1]);
-                const b = pinCenter(w.b[0], w.b[1]);
-                if (!a || !b) return;
-                const d = wirePath(a, b);
+            const zoom = zoomOf();
+            const base = inner.getBoundingClientRect();
+            if (!base.width) return;               // the bench is hidden
+            const y = (v) => (v - base.top) / zoom;
+            const bar = ctlrEl.getBoundingClientRect();
+            const geo = {
+                top: [y(railEl.top.getBoundingClientRect().bottom), y(bar.top)],
+                bottom: [y(bar.bottom), y(railEl.bottom.getBoundingClientRect().top)],
+                gutterX: (bar.left - base.left) / zoom,
+            };
+            const ends = panel.wires
+                .map((w) => ({ id: w.id, a: wireEnd(w.a), b: wireEnd(w.b) }))
+                .filter((w) => w.a && w.b);
+            routes = router.route(geo, ends, opts);
+            routes.forEach((r) => {
+                const w = panel.wires.find((x) => x.id === r.id);
+                const d = r.points.map((p, i) => (i === 0 ? 'M ' + p[0] + ' ' + p[1]
+                    : i % 2 ? 'V ' + p[1] : 'H ' + p[0])).join(' ');
                 const hit = document.createElementNS(SVGNS, 'path');
                 hit.setAttribute('class', 'cw-wire-hit');
                 hit.setAttribute('d', d);
-                hit.addEventListener('click', (e) => { e.stopPropagation(); select({ kind: 'wire', id: w.id }); });
+                hit.dataset.wire = r.id;
+                hit.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (!swallowClick) select({ kind: 'wire', id: nearestWire(e) });
+                });
                 const vis = document.createElementNS(SVGNS, 'path');
                 let cls = 'cw-wire cw-wire-' + wireRole(w);
                 if (selected && selected.kind === 'wire' && selected.id === w.id) cls += ' cw-wire-sel';
                 vis.setAttribute('class', cls);
                 vis.setAttribute('d', d);
+                vis.dataset.wire = r.id;
                 svg.appendChild(hit);
                 svg.appendChild(vis);
             });
         }
 
+        // Lanes can lie closer than a click area is wide: the wire nearest
+        // the pointer is the one meant, whichever hit path is on top.
+        function nearestWire(e) {
+            const zoom = zoomOf();
+            const base = inner.getBoundingClientRect();
+            const x = (e.clientX - base.left) / zoom;
+            const y = (e.clientY - base.top) / zoom;
+            return routes.reduce((best, r) => {
+                const far = CWRouter.distance(r.points, x, y);
+                return far < best.far ? { id: r.id, far: far } : best;
+            }, { id: null, far: Infinity }).id;
+        }
+
         // Colour a wire by the role of whichever end is most telling.
         function wireRole(w) {
             const ends = [w.a, w.b];
+            const at = (e, node, terms) => e[0] === node && terms.indexOf(e[1]) !== -1;
+            const typeOf = (e) => (panel.devices.find((x) => x.id === e[0]) || {}).type;
+            // BO-C takes its colour from what feeds it: jumpered to a common, it is a common.
+            const isCommon = (e) => at(e, 'ctlr', ['24com', 'com-a', 'com-b']) || (typeOf(e) === 'xfmr' && e[1] === 'com');
+            if (ends.some((e) => at(e, 'ctlr', ['boc'])) && ends.some(isCommon)) return 'com';
+            // A thermistor has no polarity: either lead landed on an input is the signal.
+            if (ends.some((e) => at(e, 'ctlr', ['ui1', 'ui2', 'ui3', 'ui4'])) && ends.some((e) => typeOf(e) === 'therm10k')) return 'sig';
             let hot = false, com = false, loop = false;
             ends.forEach((e) => {
                 const r = endRole(e[0], e[1]);
@@ -891,57 +1679,77 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
                 panel.wires = panel.wires.filter((w) => w.id !== selected.id);
             } else if (selected.kind === 'device') {
                 panel.wires = panel.wires.filter((w) => w.a[0] !== selected.id && w.b[0] !== selected.id);
-                panel.devices = panel.devices.filter((d) => d.id !== selected.id);
+                // every card is rebuilt: the one that held the focus gets it back,
+                // and if that is the card removed, it hands the focus on
+                const gone = panel.devices.find((d) => d.id === selected.id);
+                const held = panel.devices.find((o) => cardEl(o).contains(document.activeElement));
+                panel.devices = panel.devices.filter((d) => d !== gone);
                 renderDevices();
+                const next = held !== gone ? held
+                    : onRail(gone.rail).sort((a, b) => a.at - b.at).concat(panel.devices)[0];
+                if (held) (next ? cardEl(next) : picker).focus({ preventScroll: true });
             }
             selected = null;
-            drawWires();
-            refresh();
-            setStatus('Removed.');
+            edited('Removed.');
         }
 
-        // ── evaluation + paint ──────────────────────────────────────
-        function refresh() {
-            const res = W.evaluate(panel, state);
+        // ── paint ───────────────────────────────────────────────────
+        const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+        const setClass = (el, c) => { if (el.className !== c) el.className = c; };
+        const setLabel = (el, t) => { if (el.getAttribute('aria-label') !== t) el.setAttribute('aria-label', t); };
+
+        // After a visitor's change to the panel itself. The list lets go of the
+        // sample's name, so that the same sample can be picked again.
+        function edited(msg) {
+            picker.value = '';
+            drawWires();
+            act(host.step(0), msg);
+        }
+        // After any step: paint it, then say what the visitor did and what the
+        // program made of it, on the one live line.
+        function act(snap, msg) {
+            paint(snap);
+            const said = (msg ? [msg] : []).concat(host.takeEvents().map((e) => e.text));
+            if (said.length) setStatus(said.join(' '));
+        }
+
+        // Words and classes only, each written when it differs. No wire.
+        function paint(snap) {
+            const res = snap.result;
 
             // per-point readouts + LEDs
             inner.querySelectorAll('[data-readout]').forEach((ro) => {
                 const p = res.points[ro.dataset.readout];
-                ro.classList.remove('cw-readout--idle', 'cw-readout--alarm');
-                if (!p) { ro.textContent = '—'; ro.classList.add('cw-readout--idle'); return; }
-                ro.textContent = p.display;
-                if (p.state === 'idle') ro.classList.add('cw-readout--idle');
-                if (p.led === 'alarm') ro.classList.add('cw-readout--alarm');
+                setText(ro, p ? p.display : '—');
+                setClass(ro, 'cw-readout' + (!p || p.state === 'idle' ? ' cw-readout--idle' : '') +
+                    (p && p.led === 'alarm' ? ' cw-readout--alarm' : ''));
             });
             inner.querySelectorAll('[data-led]').forEach((led) => {
                 const p = res.points[led.dataset.led];
-                led.className = 'led led--' + (p ? p.led : 'off');
-                led.dataset.led = led.dataset.led;
+                setClass(led, 'led led--' + (p ? p.led : 'off'));
             });
 
             // fuse
             const fuse = document.getElementById('cw-fuse');
-            const blown = res.power.blownFuse;
+            const blown = snap.fuse.blown;
             fuse.classList.toggle('cw-fuse--blown', blown);
-            fuse.querySelector('.tag').textContent = blown ? 'FUSE BLOWN' : 'FUSE OK';
-            // the lamp's two states by toggle, not by a whole className, so
+            setText(fuse.querySelector('.tag'), snap.fuse.text);
+            // the lamp's states by toggle, not by a whole className, so
             // a repaint inside the blown-fuse flash leaves cw-fuse-flash for
             // its own timer to take off (codebase-issues #293)
             const fuseLed = fuse.querySelector('.led');
             fuseLed.classList.toggle('cw-fuse-led--blown', blown);
             fuseLed.classList.toggle('led--run', !blown);
 
-            // faults
-            paintFaults(res.faults);
+            paintControls(snap);
+            inner.querySelectorAll('[data-cap]').forEach((c) => {
+                if (c.dataset.cap in snap.captions) setText(c, snap.captions[c.dataset.cap]);
+            });
+            paintJob(snap);
+            paintFaults(snap);
+            if (!sheet.hidden) paintSheet(snap);
 
-            // wire colours (role may shift as power lands)
-            drawWires();
-
-            // cues — fire only on a fresh failure. The spark is edge-detected
-            // like the fuse: a persistently reversed-power panel that also
-            // holds a thermistor used to re-spark every refresh() — including
-            // the 2.5s cosmetic-drift tick — so only terminals NEWLY in the
-            // spark set fire (codebase-issues #107).
+            // cues — fire only on a fresh failure (codebase-issues #107)
             if (blown && !lastBlown) fireBlownFuse(fuse);
             const sparkNow = res.cues.spark || [];
             if (!reduceMotion) {
@@ -953,29 +1761,243 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             lastBlown = blown;
         }
 
-        function paintFaults(faults) {
-            faultsList.innerHTML = '';
-            const anyWired = panel.wires.length > 0 || panel.devices.length > 0;
-            // Red only for a genuine failure (short/fault); a warn-level advisory
-            // (e.g. reversed leads that still run) gets an amber rail instead.
-            const hasFailure = faults.some((f) => f.severity === 'short' || f.severity === 'fault');
-            faultsBox.classList.toggle('cw-faults--bad', hasFailure);
-            faultsBox.classList.toggle('cw-faults--warn', !hasFailure && faults.length > 0);
-            if (faults.length === 0) {
-                const li = document.createElement('li');
-                li.className = 'cw-ok';
-                li.textContent = anyWired
-                    ? '✓ All landings check out — nothing faulted.'
-                    : 'Drop a transformer and a sensor, then wire them up. Faults show here.';
-                faultsList.appendChild(li);
-                return;
-            }
-            faults.forEach((f) => {
-                const li = document.createElement('li');
-                li.className = 'cw-sev-' + f.severity;
-                li.textContent = f.text;
-                faultsList.appendChild(li);
+        // The faceplate's own controls. In AUTO they follow the program; in
+        // HAND the painted value IS the control's value, so nothing is written.
+        function paintControls(snap) {
+            inner.querySelectorAll('.cw-mode').forEach((s) => {
+                if (s.value !== snap.uiMode[s.dataset.ui]) s.value = snap.uiMode[s.dataset.ui];
             });
+            inner.querySelectorAll('.cw-ao-slider').forEach((s) => {
+                const v = String(snap.outputs[s.dataset.ao].painted);
+                if (s.value !== v) s.value = v;
+            });
+            inner.querySelectorAll('.cw-bo-toggle').forEach((b) => {
+                const on = snap.outputs[b.dataset.bo].painted;
+                setText(b, on ? 'ON' : 'OFF');
+                setLabel(b, b.dataset.bo.toUpperCase() + ' command, ' + (on ? 'ON' : 'OFF'));
+                b.classList.toggle('cw-on', on);
+            });
+            inner.querySelectorAll('.cw-hand-key').forEach((k) => {
+                const id = k.dataset.handKey;
+                const mode = snap.outputs[id].mode;
+                setText(k, mode);
+                setLabel(k, id.toUpperCase() + (id === 'ao1' ? ' damper: ' : ' fan: ') + mode +
+                    '. Press for ' + (mode === 'AUTO' ? 'HAND' : 'AUTO') + '.');
+                k.classList.toggle('cw-in-hand', mode === 'HAND');
+            });
+        }
+
+        // ── program card ────────────────────────────────────────────
+        const nowBox = document.getElementById('cw-now');
+        const pointList = document.getElementById('cw-job-points');
+        for (let i = 0; i < 3; i++) nowBox.appendChild(document.createElement('p'));
+        function addPoint(r) {
+            const li = document.createElement('li');
+            const term = document.createElement('b');
+            term.textContent = r.label;
+            const status = document.createElement('span');
+            if (r.id) status.dataset.point = r.id;
+            else status.textContent = r.status;
+            li.append(term, r.name, status);
+            pointList.appendChild(li);
+        }
+
+        const faultsHead = document.getElementById('cw-faults-head');
+        host.snapshot().rows.forEach(addPoint);
+
+        function paintJob(snap) {
+            Array.from(nowBox.children).forEach((p, i) => setText(p, snap.now[i] || ''));
+            snap.rows.forEach((r) => setText(pointList.querySelector('[data-point="' + r.id + '"]'), r.status));
+        }
+
+        // ── the program sheet, read only ────────────────────────────
+        // Shape from the host's fixed literal, values from its running graph
+        // (null when the program is stopped: every value is then a dash). The
+        // markup, the wire route and the number format follow fbe-editor.js.
+        const sheet = document.getElementById('cw-sheet');
+        const sheetInner = document.getElementById('cw-sheet-inner');
+        const sheetKey = document.getElementById('cw-sheet-key');
+        let sheetBlocks = {};      // block id -> { b, val, pins }
+        let sheetWires = [];       // { w, path, kind }
+
+        const make = (cls, parent, tag) => {
+            const el = document.createElement(tag || 'div');
+            el.className = cls;
+            parent.appendChild(el);
+            return el;
+        };
+        const fmt = (v) => (typeof v !== 'number' || !isFinite(v) ? '—'
+            : Math.abs(v) >= 100 || v === Math.round(v) ? String(Math.round(v)) : v.toFixed(1));
+
+        function buildSheet() {
+            const size = CWProgram.SHEET;
+            sheetInner.textContent = '';
+            sheetBlocks = {};
+            sheetInner.style.width = size.w + 'px';
+            sheetInner.style.height = size.h + 'px';
+            const layer = document.createElementNS(SVGNS, 'svg');
+            layer.setAttribute('class', 'fbe-wire-layer');
+            layer.setAttribute('viewBox', '0 0 ' + size.w + ' ' + size.h);
+            layer.style.width = size.w + 'px';
+            layer.style.height = size.h + 'px';
+            sheetInner.appendChild(layer);
+
+            host.program.blocks.forEach((b) => {
+                const def = FBE.BLOCKS[b.type];
+                const el = make('fbe-block', sheetInner);
+                el.style.left = b.x + 'px';
+                el.style.top = b.y + 'px';
+                el.dataset.id = b.id;
+                const head = make('fbe-block-head', el);
+                make('fbe-block-tag', head, 'span').textContent = def.tag;
+                make('fbe-block-name', head, 'span').textContent = b.name;
+                const body = make('fbe-block-body', el);
+                const pins = [];
+                ['in', 'out'].forEach((dir) => {
+                    const col = make('fbe-pins fbe-pins-' + dir, body);
+                    (dir === 'in' ? def.inputs : def.outputs).forEach((p) => {
+                        const pin = make('fbe-pin fbe-pin-' + dir, col);
+                        pin.dataset.kind = p.kind;
+                        const dot = make('fbe-pin-dot', pin, 'span');
+                        const label = make('fbe-pin-label', pin, 'span');
+                        label.textContent = p.name;
+                        if (dir === 'out') pin.appendChild(dot);
+                        pins.push({ el: pin, dot: dot, dir: dir, name: p.name, kind: p.kind });
+                    });
+                });
+                sheetBlocks[b.id] = { val: make('fbe-block-val', el), pins: pins, def: def };
+            });
+            sheetWires = host.program.wires.map((w) => {
+                const path = document.createElementNS(SVGNS, 'path');
+                layer.appendChild(path);
+                const out = sheetBlocks[w.from[0]].def.outputs.find((p) => p.name === w.from[1]);
+                return { w: w, path: path, kind: out.kind };
+            });
+            layoutSheet();
+        }
+
+        function sheetPin(end, dir) {
+            const pin = sheetBlocks[end[0]].pins.find((p) => p.dir === dir && p.name === end[1]);
+            const r = pin.dot.getBoundingClientRect();
+            const base = sheetInner.getBoundingClientRect();
+            const zoom = sheetInner.currentCSSZoom || 1;
+            return { x: (r.left + r.width / 2 - base.left) / zoom, y: (r.top + r.height / 2 - base.top) / zoom };
+        }
+        // Every wire of this program runs left to right, so the editor's
+        // one-step route is the only one needed.
+        function layoutSheet() {
+            sheetWires.forEach((s) => {
+                const a = sheetPin(s.w.from, 'out');
+                const b = sheetPin(s.w.to, 'in');
+                s.path.setAttribute('d', 'M ' + a.x + ' ' + a.y + ' H ' + (a.x + b.x) / 2 + ' V ' + b.y + ' H ' + b.x);
+            });
+        }
+
+        function paintSheet(snap) {
+            setText(document.getElementById('cw-sheet-state'), snap.bar);
+            const graph = snap.getGraph();
+            const live = {};
+            if (graph) graph.blocks.forEach((b) => { live[b.id] = b; });
+            const read = (id, dir, name) => (live[id] && live[id][dir] ? live[id][dir][name] : undefined);
+
+            Object.keys(sheetBlocks).forEach((id) => {
+                const s = sheetBlocks[id];
+                s.pins.forEach((p) => {
+                    const v = read(id, p.dir, p.name);
+                    p.el.classList.toggle('fbe-on', p.kind === 'bool' ? v === true : v !== undefined);
+                });
+                const first = s.pins.find((p) => p.dir === (s.def.outputs.length ? 'out' : 'in'));
+                let v = read(id, first.dir, first.name);
+                let text = '—';
+                let cls = 'fbe-block-val';
+                if (graph) {
+                    // an output block shows the command the program gives, in whole percent
+                    const cmd = snap.outputs[id];
+                    if (cmd) v = cmd.program;
+                    if (first.kind === 'bool') {
+                        text = v ? 'TRUE' : 'FALSE';
+                        cls += v ? ' fbe-val-on' : ' fbe-val-off';
+                    } else text = fmt(v);
+                    // a timer that is counting says how far it has got
+                    const et = read(id, 'out', 'ET');
+                    const counting = live[id].type === 'ton' ? !v : v === true;
+                    if (et > 0 && counting) text += ' · ' + fmt(et) + ' s';
+                    if (cmd && cmd.mode === 'HAND') text += ' in HAND';
+                }
+                setText(s.val, text);
+                setClass(s.val, cls);
+            });
+            sheetWires.forEach((s) => {
+                const cls = 'fbe-wire ' + (s.kind !== 'bool' ? 'fbe-wire-num'
+                    : read(s.w.from[0], 'out', s.w.from[1]) === true ? 'fbe-wire-bool-on' : 'fbe-wire-bool-off');
+                if (s.path.getAttribute('class') !== cls) s.path.setAttribute('class', cls);
+            });
+        }
+
+        function showSheet(open) {
+            sheet.hidden = !open;
+            sheetKey.setAttribute('aria-expanded', String(open));
+            sheetKey.textContent = open ? 'Hide the program' : 'Show the program';
+            if (open) {
+                select(null);      // Delete in the sheet must not remove a wire out of view
+                buildSheet();
+                paintSheet(host.snapshot());
+                const bar = document.getElementById('cw-sheet-bar');
+                bar.focus({ preventScroll: true });
+                bar.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'auto' : 'smooth' });
+            } else {
+                sheetInner.textContent = '';
+                sheetKey.focus();
+            }
+            setStatus(open ? 'Program sheet open.' : 'Program sheet closed.');
+        }
+
+        // A safety in alarm is said first, one line each, and is not a fault:
+        // the count is of wiring faults, and snap.faults leaves out whatever
+        // is there only because of the alarm. The host's own line for a fan no
+        // output switches is listed with the faults. A bench with nothing on it
+        // has no fault to name.
+        function paintFaults(snap) {
+            const bare = !panel.devices.length && !panel.wires.length;
+            const faults = bare ? [] : snap.faults.concat(snap.fedLines);
+            const alarms = snap.alarms;
+            const empty = faults.length ? null : emptyLine(snap, bare);
+            const head = 'Faults' + (faults.length ? ' (' + faults.length + ')' : '');
+            const key = JSON.stringify([head, empty, alarms, faults.map((f) => [f.id, f.severity, f.text])]);
+            if (key === lastFaults) return;
+            lastFaults = key;
+            faultsHead.textContent = head;
+            faultsList.innerHTML = '';
+            // Red only for a genuine failure (short/fault); a warn-level advisory
+            // (e.g. reversed leads that still run) gets an amber rail instead,
+            // and so does an alarm with no fault under it. An empty bench has a
+            // neutral edge.
+            const hasFailure = faults.some((f) => f.severity === 'short' || f.severity === 'fault');
+            const any = faults.length + alarms.length > 0;
+            faultsBox.classList.toggle('cw-faults--bad', hasFailure);
+            faultsBox.classList.toggle('cw-faults--warn', !hasFailure && any);
+            faultsBox.classList.toggle('cw-faults--off', bare);
+            alarms.forEach((a) => listLine('cw-alarm', a.text));
+            if (empty) listLine(empty[0], empty[1]);
+            listFaults(faults);
+        }
+        // What the box says with no fault to list: [class, words], or null
+        // where an alarm's line already stands alone.
+        function emptyLine(snap, bare) {
+            if (snap.alarms.length) return null;
+            if (bare) return ['cw-see-card', 'Drop a transformer and a sensor, then wire them up. Faults show here.'];
+            // No tick while the program has a point that is not landed.
+            return snap.jobLanded ? ['cw-ok', '✓ All landings check out — nothing faulted.']
+                : ['cw-see-card', 'No electrical fault found. The program is missing a point: see the PROGRAMMED FOR card.'];
+        }
+        function listLine(cls, text) {
+            const li = document.createElement('li');
+            li.className = cls;
+            li.textContent = text;
+            faultsList.appendChild(li);
+        }
+        function listFaults(faults) {
+            faults.forEach((f) => listLine('cw-sev-' + f.severity, f.text));
         }
 
         // ── cues ────────────────────────────────────────────────────
@@ -1003,50 +2025,32 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         function setStatus(msg) { statusEl.textContent = msg; }
 
         // ── presets ─────────────────────────────────────────────────
+        // Each is a wired panel; 'clear' is the empty bench. The program sheet is
+        // left as it is, open or closed.
         function loadPreset(key) {
-            resetState();
-            panel = PRESETS[key] ? clonePanel(PRESETS[key]) : { devices: [], wires: [] };
-            // sync controller config controls from the preset's state
-            if (PRESETS[key] && PRESETS[key].state) Object.assign(state, deepClone(PRESETS[key].state));
-            syncControls();
-            selected = null;
-            renderDevices();
-            drawWires();
-            refresh();
-            const cv = document.getElementById('cw-canvas');
-            cv.scrollLeft = 0; cv.scrollTop = 0;
-            // Echo the preset button's visible label, not the internal
-            // slug ("Loaded: broken-fuse." — audit-2026-06 polish).
-            const btn = document.querySelector('[data-preset="' + key + '"]');
-            const name = btn ? btn.textContent.trim() : key;
-            setStatus(key === 'clear' ? 'Cleared.' : 'Loaded: ' + name + '. Trace it — what reads, what fails?');
-        }
-
-        function resetState() {
-            state.uiMode = { ui1: 'r', ui2: 'r', ui3: 'r', ui4: 'r' };
-            state.ao = { ao1: 0, ao2: 0 };
-            state.bo = { bo1: false, bo2: false };
+            const preset = PRESETS[key];
             lastBlown = false;
             lastSpark = [];
-        }
-
-        // mirror state into the on-faceplate controls
-        function syncControls() {
-            inner.querySelectorAll('.cw-mode').forEach((s) => { s.value = state.uiMode[s.dataset.ui]; });
-            inner.querySelectorAll('.cw-ao-slider').forEach((s) => { s.value = state.ao[s.dataset.ao]; });
-            inner.querySelectorAll('.cw-bo-toggle').forEach((b) => {
-                const on = state.bo[b.dataset.bo];
-                b.textContent = on ? 'ON' : 'OFF';
-                b.classList.toggle('cw-on', on);
-            });
+            lastFaults = null;
+            selected = null;
+            cancelWire();
+            router.forget();       // presets reuse wire ids
+            panel = clonePanel(preset);
+            const snap = host.load(panel, preset.uiMode);
+            renderDevices();
+            drawWires();
+            bench.scrollLeft = 0;
+            // The picker's visible words, not the internal slug.
+            picker.value = key === 'clear' ? '' : key;
+            act(snap, key === 'clear' ? 'Cleared.'
+                : 'Loaded: ' + picker.selectedOptions[0].textContent.trim() + '. Trace it — what reads, what fails?');
         }
 
         function clonePanel(p) {
-            devSeq = 0;
             const devices = p.devices.map((d, i) => {
                 const inst = W.createDevice(d.type, 'p' + i + '-' + d.type);
                 if (d.field) inst.field = deepClone(d.field);
-                inst.x = d.x; inst.y = d.y;
+                inst.rail = d.rail; inst.at = d.at;
                 return inst;
             });
             // remap preset wire device refs (by index "Dn") to real ids
@@ -1062,74 +2066,89 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         }
         function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
 
-        // Preset panels. Device refs in wires use "Dn" = the nth device.
+        // The sample panels: one AHU on most of them, landed right, landed with
+        // extras, or landed with one fault. Device refs in wires use "Dn" =
+        // the nth device. `at` is the card's place along its rail, 0 to 1.
+        // tests/cw-samples.js holds the same panels: change both together.
+        const AHU = [
+            { type: 'xfmr', rail: 'bottom', at: 0 },
+            { type: 'therm10k', rail: 'top', at: 0.38 },
+            { type: 'act010', rail: 'bottom', at: 0.72 },
+            { type: 'relayFan', rail: 'bottom', at: 0.34 },
+        ];
+        // `swap` moves one end of one wire: { 'D1.l2': 'ui4' } lands it on UI4.
+        // The fan's B lead lands on 24COM, not on the COM of the top edge: the
+        // same net, without a trip round the gutter.
+        const landed = (swap) => [
+            ['D0', 'hot', '24v'], ['D0', 'com', '24com'],
+            ['D1', 'l1', 'ui1'], ['D1', 'l2', 'com-a'],
+            ['D2', 'pwr', '24v'], ['D2', 'com', '24com'], ['D2', 'sig', 'ao1'], ['D2', 'scom', 'com-b'],
+            ['ctlr', 'boc', '24v'],
+            ['D3', 'l1', 'bo1'], ['D3', 'l2', '24com'],
+        ].map((w) => ({ a: [w[0], w[1]], b: ['ctlr', (swap && swap[w[0] + '.' + w[1]]) || w[2]] }));
         const PRESETS = {
-            ahu: {
-                devices: [
-                    { type: 'xfmr', x: 360, y: 16 },
-                    { type: 'therm10k', x: 360, y: 150 },
-                    { type: 'act010', x: 580, y: 16 },
-                    { type: 'relayFan', x: 580, y: 230 },
-                ],
-                wires: [
-                    { a: ['D0', 'hot'], b: ['ctlr', '24v'] },
-                    { a: ['D0', 'com'], b: ['ctlr', '24com'] },
-                    { a: ['D1', 'l1'], b: ['ctlr', 'ui1'] },
-                    { a: ['D1', 'l2'], b: ['ctlr', 'com-a'] },
-                    { a: ['D2', 'pwr'], b: ['ctlr', '24v'] },
-                    { a: ['D2', 'com'], b: ['ctlr', '24com'] },
-                    { a: ['D2', 'sig'], b: ['ctlr', 'ao1'] },
-                    { a: ['D2', 'scom'], b: ['ctlr', 'com-b'] },
-                    { a: ['ctlr', 'boc'], b: ['ctlr', '24v'] },
-                    { a: ['D3', 'l1'], b: ['ctlr', 'bo1'] },
-                    { a: ['D3', 'l2'], b: ['ctlr', 'com-a'] },
-                ],
-                state: { uiMode: { ui1: 'r', ui2: 'r', ui3: 'r', ui4: 'r' }, ao: { ao1: 55, ao2: 0 }, bo: { bo1: true, bo2: false } },
-            },
+            ahu: { devices: AHU, wires: landed() },
             loop: {
-                devices: [
-                    { type: 'xfmr', x: 360, y: 16 },
-                    { type: 'xmtr420', x: 360, y: 150 },
-                    { type: 'dryContact', x: 580, y: 150 },
-                ],
-                wires: [
-                    { a: ['D0', 'hot'], b: ['ctlr', '24v'] },
-                    { a: ['D0', 'com'], b: ['ctlr', '24com'] },
-                    { a: ['D1', 'plus'], b: ['ctlr', 'loop'] },
-                    { a: ['D1', 'minus'], b: ['ctlr', 'ui2'] },
-                    { a: ['D2', 'a'], b: ['ctlr', 'bi1'] },
-                    { a: ['D2', 'b'], b: ['ctlr', 'com-a'] },
-                ],
-                state: { uiMode: { ui1: 'r', ui2: 'ma', ui3: 'r', ui4: 'r' }, ao: { ao1: 0, ao2: 0 }, bo: { bo1: false, bo2: false } },
+                devices: AHU.concat([
+                    { type: 'xmtr420', rail: 'top', at: 0.64 },
+                    { type: 'dryContact', rail: 'top', at: 0.08 },
+                ]),
+                wires: landed().concat([
+                    { a: ['D4', 'plus'], b: ['ctlr', 'loop'] },
+                    { a: ['D4', 'minus'], b: ['ctlr', 'ui2'] },
+                    { a: ['D5', 'a'], b: ['ctlr', 'bi1'] },
+                    { a: ['D5', 'b'], b: ['ctlr', 'com-a'] },
+                ]),
+                uiMode: { ui2: 'ma' },
             },
             // a transformer dead-shorted across hot↔com — fuse pops on load.
             'broken-fuse': {
-                devices: [
-                    { type: 'xfmr', x: 360, y: 16 },
-                    { type: 'therm10k', x: 360, y: 170 },
-                ],
-                wires: [
-                    { a: ['D0', 'hot'], b: ['ctlr', '24v'] },
-                    { a: ['D0', 'com'], b: ['ctlr', '24com'] },
-                    { a: ['D0', 'hot'], b: ['D0', 'com'] },
-                    { a: ['D1', 'l1'], b: ['ctlr', 'ui1'] },
-                    { a: ['D1', 'l2'], b: ['ctlr', 'com-a'] },
-                ],
-                state: { uiMode: { ui1: 'r', ui2: 'r', ui3: 'r', ui4: 'r' }, ao: { ao1: 0, ao2: 0 }, bo: { bo1: false, bo2: false } },
+                devices: AHU,
+                wires: landed().concat([{ a: ['D0', 'hot'], b: ['D0', 'com'] }]),
             },
             // thermistor return parked on the wrong terminal — reads OPEN.
-            'broken-sensor': {
+            'broken-sensor': { devices: AHU, wires: landed({ 'D1.l2': 'ui4' }) },
+            // the actuator's signal lands on the spare output — nothing faults.
+            'broken-cool': { devices: AHU, wires: landed({ 'D2.sig': 'ao2' }) },
+            // Transformer A runs the controller alone. Each safety's contacts
+            // 1-2 go to a binary input of their own, with the return on COM.
+            // Transformer B feeds the loads: its hot leg runs through contacts
+            // 3-4 of both safeties in series to BO-C, and BO-C feeds the
+            // actuator's 24V~ as well, so either safety in alarm stops the fan
+            // and takes power off the actuator.
+            safeties: {
                 devices: [
-                    { type: 'xfmr', x: 360, y: 16 },
-                    { type: 'therm10k', x: 360, y: 170 },
+                    { type: 'xfmr', rail: 'bottom', at: 0 },
+                    { type: 'xfmr', rail: 'bottom', at: 0.2 },
+                    { type: 'therm10k', rail: 'top', at: 0.5 },
+                    { type: 'xmtr420', rail: 'top', at: 0.76 },
+                    { type: 'act010', rail: 'bottom', at: 0.8 },
+                    { type: 'relayFan', rail: 'bottom', at: 0.5 },
+                    { type: 'lowLimit', rail: 'top', at: 0 },
+                    { type: 'ductSmoke', rail: 'top', at: 0.25 },
                 ],
                 wires: [
                     { a: ['D0', 'hot'], b: ['ctlr', '24v'] },
                     { a: ['D0', 'com'], b: ['ctlr', '24com'] },
-                    { a: ['D1', 'l1'], b: ['ctlr', 'ui1'] },
-                    { a: ['D1', 'l2'], b: ['ctlr', 'ui4'] },
+                    { a: ['D2', 'l1'], b: ['ctlr', 'ui1'] },
+                    { a: ['D2', 'l2'], b: ['ctlr', 'com-a'] },
+                    { a: ['D3', 'plus'], b: ['ctlr', 'loop'] },
+                    { a: ['D3', 'minus'], b: ['ctlr', 'ui2'] },
+                    { a: ['D4', 'sig'], b: ['ctlr', 'ao1'] },
+                    { a: ['D4', 'scom'], b: ['ctlr', 'com-b'] },
+                    { a: ['D6', 'a'], b: ['ctlr', 'bi1'] },
+                    { a: ['D6', 'b'], b: ['ctlr', 'com-a'] },
+                    { a: ['D7', 'a'], b: ['ctlr', 'bi2'] },
+                    { a: ['D7', 'b'], b: ['ctlr', 'com-a'] },
+                    { a: ['D1', 'hot'], b: ['D6', 'c'] },
+                    { a: ['D6', 'd'], b: ['D7', 'c'] },
+                    { a: ['D7', 'd'], b: ['ctlr', 'boc'] },
+                    { a: ['ctlr', 'boc'], b: ['D4', 'pwr'] },
+                    { a: ['D4', 'com'], b: ['D1', 'com'] },
+                    { a: ['ctlr', 'bo1'], b: ['D5', 'l1'] },
+                    { a: ['D5', 'l2'], b: ['D1', 'com'] },
                 ],
-                state: { uiMode: { ui1: 'r', ui2: 'r', ui3: 'r', ui4: 'r' }, ao: { ao1: 0, ao2: 0 }, bo: { bo1: false, bo2: false } },
+                uiMode: { ui2: 'ma' },
             },
             clear: { devices: [], wires: [] },
         };
@@ -1141,16 +2160,103 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
 
         document.querySelectorAll('[data-device]').forEach((b) =>
             b.addEventListener('click', () => addDevice(b.dataset.device)));
-        document.querySelectorAll('[data-preset]').forEach((b) =>
-            b.addEventListener('click', () => loadPreset(b.dataset.preset)));
 
-        document.getElementById('cw-canvas').addEventListener('click', (e) => {
-            if (e.target.closest('.cw-pin') || e.target.closest('.cw-wire-hit') ||
+        // The parts tray: say which edge has more keys past it, and let a plain
+        // mouse wheel move the keys. At either end the wheel is the page's again.
+        const parts = document.getElementById('cw-parts');
+        const partKeys = document.getElementById('cw-parts-keys');
+        function markParts() {
+            const left = partKeys.scrollLeft;
+            parts.classList.toggle('cw-parts--left', left > 1);
+            parts.classList.toggle('cw-parts--right', partKeys.scrollWidth - partKeys.clientWidth - left > 1);
+        }
+        partKeys.addEventListener('scroll', markParts, { passive: true });
+        // A key reached by Tab comes clear of the chevron too, ring and all: 38 is
+        // the chevron's 32 and room for the ring. Not on a press: a key that moved
+        // under the pointer would lose its click.
+        partKeys.addEventListener('focusin', (e) => {
+            if (!e.target.matches('button:focus-visible')) return;
+            const x = e.target.offsetLeft - partKeys.offsetLeft;
+            const most = x - 38;
+            const least = x + e.target.offsetWidth + 38 - partKeys.clientWidth;
+            partKeys.scrollLeft = Math.min(most, Math.max(least, partKeys.scrollLeft));
+        });
+        parts.addEventListener('wheel', (e) => {
+            if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+            const from = partKeys.scrollLeft;
+            partKeys.scrollLeft += e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? partKeys.clientWidth : 1);
+            if (partKeys.scrollLeft !== from) e.preventDefault();
+        }, { passive: false });
+        // A press on an edge's chevron brings the first key it cuts to the far side,
+        // clear of the chevron there. For mouse and touch only: Tab already reaches
+        // every key, so a press leaves the focus where it was.
+        function slideParts(right) {
+            const view = partKeys.clientWidth;
+            const from = partKeys.scrollLeft;
+            const keys = Array.from(partKeys.children, (k) => {
+                const x = k.offsetLeft - partKeys.offsetLeft;
+                return { x, end: x + k.offsetWidth };
+            });
+            const cut = right ? keys.find((k) => k.end > from + view - 32) : keys.findLast((k) => k.x < from + 32);
+            if (!cut) return;
+            partKeys.scrollTo({
+                left: right ? cut.x - 38 : cut.end + 38 - view,
+                behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+            });
+        }
+        parts.querySelectorAll('.cw-more').forEach((b) => {
+            b.addEventListener('mousedown', (e) => e.preventDefault());
+            b.addEventListener('click', () => slideParts(b.classList.contains('cw-more--right')));
+        });
+        // At the end of the run the chevron goes and a key is under the pointer: the
+        // second press of a double press that began on the chevron does not add it.
+        let slid = false;
+        parts.addEventListener('click', (e) => {
+            if (e.target.matches('.cw-more')) slid = true;
+            else if (slid && e.detail > 1) e.stopPropagation();
+            else slid = false;
+        }, true);
+        new ResizeObserver(markParts).observe(partKeys);
+        document.fonts.ready.then(markParts);
+
+        const picker = document.getElementById('cw-panel');
+        picker.addEventListener('change', () => loadPreset(picker.value));
+        // On a closed list some browsers load every entry an arrow key passes.
+        // Where the browser can say the list is shut and can open it, the key
+        // opens it and one entry is then picked; elsewhere the browser's own
+        // handling stands. Never on an open list: the keys move through it.
+        const listShut = () => { try { return !picker.matches(':open'); } catch (e) { return false; } };
+        picker.addEventListener('keydown', (e) => {
+            if (!/^(ArrowUp|ArrowDown|Home|End|PageUp|PageDown)$/.test(e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
+            if (typeof picker.showPicker !== 'function' || !listShut()) return;
+            try { picker.showPicker(); e.preventDefault(); } catch (err) { /* the browser's own handling stands */ }
+        });
+        document.getElementById('cw-clear').addEventListener('click', () => loadPreset('clear'));
+
+        bench.addEventListener('click', (e) => {
+            if (swallowClick || e.target.closest('.cw-pin') || e.target.closest('.cw-wire-hit') ||
                 e.target.closest('.cw-dev') || e.target.closest('.cw-controller')) return;
             cancelWire();
             clearSelection();
             setStatus('');
         });
+
+        sheetKey.addEventListener('click', () => showSheet(sheet.hidden));
+        document.getElementById('cw-sheet-hide').addEventListener('click', () => showSheet(false));
+        sheet.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') { e.stopPropagation(); showSheet(false); }
+            else if (e.key === 'Delete' || e.key === 'Backspace') e.stopPropagation();
+        });
+        window.addEventListener('resize', () => { if (!sheet.hidden) layoutSheet(); });
+        // The bench takes its size from the window, the tree and fullscreen.
+        const benchSize = new ResizeObserver(() => { placeCards(); drawWires(); });
+        [inner, railEl.top, railEl.bottom].forEach((el) => benchSize.observe(el));
+        document.fonts.ready.then(() => { placeCards(); drawWires(); });
+        // No observer runs between the screen's layout and the paper's, so the
+        // wires are drawn for the paper's bench before printing starts.
+        const forPaper = (on) => { inner.classList.toggle('cw-paper', on); placeCards(); drawWires(); };
+        window.addEventListener('beforeprint', () => forPaper(true));
+        window.addEventListener('afterprint', () => forPaper(false));
 
         document.addEventListener('keydown', (e) => {
             const t = e.target;
@@ -1164,35 +2270,30 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             }
         });
 
-        // gentle cosmetic drift so live readings feel alive (not motion).
-        // Pause while the tab is hidden — a backgrounded DESKTOP tab with a
-        // thermistor placed otherwise keeps running a full evaluate() +
-        // drawWires() every 2.5s for no visible payoff (codebase-issues
-        // #109). Mirrors the function-block-editor's visibilitychange
-        // posture; the mobile case is a documented non-issue (bench hidden,
-        // no devices). Don't start while initially hidden (background-tab
-        // open) — the first visibilitychange to visible arms it.
-        if (!reduceMotion) {
-            let driftTimer = null;
-            const driftTick = () => {
-                let touched = false;
-                panel.devices.forEach((d) => {
-                    if (d.type === 'therm10k') { d.field.tempF += (Math.random() - 0.5) * 0.2; touched = true; }
-                });
-                if (touched) refresh();
-            };
-            const startDrift = () => { if (driftTimer == null) driftTimer = window.setInterval(driftTick, 2500); };
-            const stopDrift = () => { if (driftTimer != null) { window.clearInterval(driftTimer); driftTimer = null; } };
-            document.addEventListener('visibilitychange', () => {
-                if (document.hidden) stopDrift(); else startDrift();
-            });
-            if (!document.hidden) startDrift();
+        // ── the clock ───────────────────────────────────────────────
+        // One 500 ms tick runs the program and the room. It runs under
+        // reduced motion too (this is the controller working, not decoration),
+        // stops in a hidden tab with no catch-up, and does not run where the
+        // bench itself is hidden: the same query as the CSS gate above.
+        const noBench = window.matchMedia('(max-width: 999px), (hover: none) and (pointer: coarse)');
+        let clock = null;
+        function setClock() {
+            const run = !document.hidden && !noBench.matches;
+            if (run && clock === null) {
+                clock = window.setInterval(() => act(host.step(CWProgram.TICK)), CWProgram.TICK * 1000);
+            } else if (!run && clock !== null) {
+                window.clearInterval(clock);
+                clock = null;
+            }
         }
+        document.addEventListener('visibilitychange', setClock);
+        noBench.addEventListener('change', setClock);
 
-        // first paint
-        renderDevices();
-        drawWires();
-        refresh();
+        // first paint: an empty bench. The list is set here so that a browser's
+        // form restore cannot show another entry.
+        picker.value = '';
+        paint(host.snapshot());
+        setClock();
         setStatus('Empty panel — add a 24 VAC transformer and land it on 24V~ / 24COM to start.');
     })();
 </script>

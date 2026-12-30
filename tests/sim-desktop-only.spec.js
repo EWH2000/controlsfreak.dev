@@ -7,16 +7,24 @@
 
 const { test, expect } = require('@playwright/test');
 
+// `live` is every part the gate hides: all of them are held hidden. `shown`
+// is the part whose presence says the sim itself is on screen.
 const PAGES = [
-    { name: 'controller wiring',      url: '/simulators/controller-wiring.html',      live: '.cw-live' },
-    { name: 'function-block editor',  url: '/simulators/function-block-editor.html',  live: '.fbe-live' },
+    { name: 'controller wiring',      url: '/simulators/controller-wiring.html',      live: '.cw-live',  parts: 6, shown: '#cw-canvas' },
+    { name: 'function-block editor',  url: '/simulators/function-block-editor.html',  live: '.fbe-live', parts: 1, shown: '.fbe-live' },
 ];
+
+async function expectLiveHidden(page, p) {
+    await expect(page.locator(p.live), 'sanity: the live parts are in the page').toHaveCount(p.parts);
+    await expect(page.locator(p.live + ':visible'), 'live parts on screen').toHaveCount(0);
+    await expect(page.locator('.desktop-only-sim')).toBeVisible();
+}
 
 test.describe('desktop pointer (default 1280-wide viewport)', () => {
     for (const p of PAGES) {
         test(`${p.name}: live sim shown, tips panel hidden`, async ({ page }) => {
             await page.goto(p.url);
-            await expect(page.locator(p.live)).toBeVisible();
+            await expect(page.locator(p.shown)).toBeVisible();
             await expect(page.locator('.desktop-only-sim')).toBeHidden();
         });
     }
@@ -29,8 +37,7 @@ test.describe('touch tablet, wide (hover:none, 1280×800)', () => {
     for (const p of PAGES) {
         test(`${p.name}: live sim hidden for touch even when wide`, async ({ page }) => {
             await page.goto(p.url);
-            await expect(page.locator(p.live)).toBeHidden();
-            await expect(page.locator('.desktop-only-sim')).toBeVisible();
+            await expectLiveHidden(page, p);
         });
     }
 });
@@ -40,8 +47,7 @@ test.describe('phone (412×883)', () => {
     for (const p of PAGES) {
         test(`${p.name}: live sim hidden, tips panel shown`, async ({ page }) => {
             await page.goto(p.url);
-            await expect(page.locator(p.live)).toBeHidden();
-            await expect(page.locator('.desktop-only-sim')).toBeVisible();
+            await expectLiveHidden(page, p);
         });
     }
 });

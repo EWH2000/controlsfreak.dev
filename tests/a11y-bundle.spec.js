@@ -147,15 +147,24 @@ test('mutually-exclusive chip rows keep aria-pressed in sync (#143)', async ({ p
     expect(errors, 'chip-row aria sync should log no errors').toEqual([]);
 });
 
-test('controller-wiring presets are momentary actions, not aria-pressed toggles (#142)', async ({ page }) => {
+test('controller-wiring: the sample panels are a labelled list, and no picker key is an aria-pressed toggle (#142)', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto('/simulators/controller-wiring.html');
-    // These "Load a panel" buttons have no persistent selection, so they
-    // deliberately carry no aria-pressed (the #142 miscategorization call).
-    await expect(page.locator('.cw-preset[aria-pressed]')).toHaveCount(0);
-    await page.click('.cw-preset[data-preset="ahu"]');
-    await expect(page.locator('.cw-preset[aria-pressed]')).toHaveCount(0);
-    expect(errors, 'cw presets should log no errors').toEqual([]);
+    // The samples are entries of a <select> named by its own label. Clear and
+    // the Add keys act once and hold no state, so they carry no aria-pressed
+    // (the #142 miscategorization call); Fullscreen is the one true toggle.
+    const list = page.getByLabel('Panel:', { exact: true });
+    await expect(list).toHaveId('cw-panel');
+    expect(await list.evaluate((el) => el.tagName)).toBe('SELECT');
+    const keys = page.locator('.cw-pick button');
+    expect(await keys.count(), 'sanity: the row has Clear and the Add keys').toBeGreaterThan(9);
+    const pressed = () => page.locator('.cw-pick [aria-pressed]').evaluateAll((els) => els.map((el) => el.className));
+    const only = ['tool-card-fullscreen-btn fs-desktop-only'];
+    expect(await pressed(), 'before a sample is loaded').toEqual(only);
+    await list.selectOption('ahu');
+    await page.click('[data-device="dryContact"]');
+    expect(await pressed(), 'after a sample is loaded and a device added').toEqual(only);
+    expect(errors, 'the picker row should log no errors').toEqual([]);
 });
 
 test('workbench scenario presets are one-shot commands, not aria-pressed toggles (#245)', async ({ page }) => {

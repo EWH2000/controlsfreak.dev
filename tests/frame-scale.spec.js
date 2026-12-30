@@ -276,7 +276,10 @@ for (const name of scaledSims) {
 }
 
 // The visible path and its wider hit target must both end on the same pin dots.
-async function checkConnections(plane, pathSelector, pinSelector, wireCount) {
+// `fan` is for the wiring simulator, which sets the wires landed on one
+// terminal side by side on it: the px (unzoomed) between two of them, and the
+// width a wider fan is squeezed into. Each end is then held to its own place.
+async function checkConnections(plane, pathSelector, pinSelector, wireCount, fan) {
     const paths = await plane.evaluate((el, { pathSelector, pinSelector }) => {
         const pins = [...el.querySelectorAll(pinSelector)].filter(pin => pin.getClientRects().length)
             .map(pin => pin.getBoundingClientRect());
@@ -287,14 +290,18 @@ async function checkConnections(plane, pathSelector, pinSelector, wireCount) {
             const matrix = path.getScreenCTM();
             return [0, path.getTotalLength()].map(length => {
                 const pt = path.getPointAtLength(length).matrixTransform(matrix);
-                const distances = pins.map(pin => {
-                    const dx = Math.abs(pt.x - pin.left - pin.width / 2);
-                    const dy = Math.abs(pt.y - pin.top - pin.height / 2);
+                const off = pins.map(pin => ({
+                    x: pt.x - pin.left - pin.width / 2, y: pt.y - pin.top - pin.height / 2
+                }));
+                const distances = off.map(({ x, y }) => {
+                    const dx = Math.abs(x);
+                    const dy = Math.abs(y);
                     // The loop's control ports are inset by the component border on both axes.
                     return pinSelector === '.hlb-port' ? Math.max(dx, dy) : Math.hypot(dx, dy);
                 });
                 const gap = Math.min(...distances);
-                return { gap, pin: distances.indexOf(gap) };
+                const pin = distances.indexOf(gap);
+                return { gap, pin, off: off[pin] };
             });
         });
     }, { pathSelector, pinSelector });
@@ -303,7 +310,18 @@ async function checkConnections(plane, pathSelector, pinSelector, wireCount) {
     for (let i = 0; i < paths.length; i += 2) {
         expect.soft(paths[i].map(end => end.pin)).toEqual(paths[i + 1].map(end => end.pin));
     }
-    const gaps = paths.flat().map(end => end.gap);
+    let gaps = paths.flat().map(end => end.gap);
+    if (fan) {
+        const zoom = await plane.evaluate(el => el.currentCSSZoom);
+        gaps = [0, 1].flatMap(kind => {
+            const ends = paths.filter((path, i) => i % 2 === kind).flat();
+            return [...new Set(ends.map(end => end.pin))].flatMap(pin => {
+                const here = ends.filter(end => end.pin === pin).sort((a, b) => a.off.x - b.off.x);
+                const step = Math.min(fan.step, fan.widest / Math.max(1, here.length - 1)) * zoom;
+                return here.map((end, i) => Math.hypot(end.off.x - (i - (here.length - 1) / 2) * step, end.off.y));
+            });
+        });
+    }
     expect(gaps).toHaveLength(wireCount * 2 * 2);
     expect.soft(Math.max(...gaps), pathSelector).toBeLessThanOrEqual(1.5);
 }
@@ -332,6 +350,24 @@ async function dragBox(page, box, handle, dx, dy, tolerance, otherView) {
         expect(otherAfter.y).not.toBe(otherBefore.y);
         expect.soft(Math.abs(otherAfter.y - otherBefore.y - dy)).toBeLessThanOrEqual(tolerance);
     }
+}
+
+// A wiring card slides along its DIN rail: a drag of dx, dy moves it dx along
+// the rail and leaves it on the rail's line.
+async function dragCard(page, card, dx, dy, tolerance) {
+    const head = card.locator('.cw-dev-head');
+    await head.evaluate(el => el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }));
+    const before = await card.boundingBox();
+    const r = await head.boundingBox();
+    const x = Math.round(r.x + r.width / 2);
+    const y = Math.round(r.y + r.height / 2);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + dx, y + dy, { steps: 5 });
+    await page.mouse.up();
+    const after = await card.boundingBox();
+    expect.soft(Math.abs(after.x - before.x - dx), 'along the rail').toBeLessThanOrEqual(tolerance);
+    expect.soft(after.y, 'across the rail').toBe(before.y);
 }
 
 async function checkFullscreenPlane(plane, layer, retainedHeight = 0) {
@@ -388,11 +424,12 @@ for (const [mode, viewport, zoom] of [['control', CONTROL, 1], ['zoomed', WIDE, 
 
     test(`Simulator controller wires follow a dragged device (${mode})`, async ({ page }) => {
         await openSim(page, 'controller-wiring', viewport);
-        await page.locator('[data-preset="ahu"]').click();
+        await page.selectOption('#cw-panel', 'ahu');
         const plane = page.locator('#cw-inner');
-        const wires = () => checkConnections(plane, '.cw-wire, .cw-wire-hit', '.cw-pin-dot', 11);
+        const wires = () => checkConnections(plane, '.cw-wire, .cw-wire-hit', '.cw-pin-dot', 11,
+            { step: 6, widest: 12 });
         await wires();
-        await dragBox(page, plane.locator('.cw-dev').first(), '.cw-dev-head', 60, 40, 1.5);
+        await dragCard(page, plane.locator('.cw-dev').first(), 60, 40, 1.5);
         await wires();
     });
 

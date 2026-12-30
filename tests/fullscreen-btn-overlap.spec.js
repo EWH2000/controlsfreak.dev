@@ -128,6 +128,7 @@ test.describe('fullscreen button clearance from the view title and unit selector
 });
 
 const DESKTOP_ONLY = [
+    '/simulators/controller-wiring.html',
     '/tools/psychrometric-chart.html',
     '/simulators/function-block-editor.html',
     '/simulators/hydronic-loop-builder.html',
