@@ -452,6 +452,10 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             box-shadow: 0 1px 0 var(--bevel-lo);
             user-select: none;
             cursor: move;
+            /* The wires are measured as soon as a card is placed. Under reduced
+               motion the site gives every element a very short transition, and a
+               card still in one measures at its old place. */
+            transition: none;
         }
         .cw-dev.cw-dev--sel { border-color: var(--accent); }
         .cw-dev-head {

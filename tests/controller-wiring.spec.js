@@ -559,6 +559,30 @@ const drawn = (page) => page.evaluate(() => {
     return { pins, paths: Array.from(inner.querySelectorAll('.cw-wire'), (p) => ({ id: p.dataset.wire, d: p.getAttribute('d') })) };
 });
 
+// Each end against the terminal the sample lands it on (the page
+// numbers a sample's wires w0, w1 … in the sample's order). Wires
+// on one terminal stand side by side on it, 6 px apart, 12 px at
+// most: each end is held to its own place.
+function expectOnPins(routes, pins, key, at) {
+    const want = SAMPLES[key].wires.map(wire);
+    const landed = {};
+    routes.forEach((r) => {
+        const w = want[+r.id.slice(1)];
+        [[w.a, r.points[0]], [w.b, r.points[r.points.length - 1]]].forEach(([[n, term], end]) => {
+            const pinId = (n === 'ctlr' ? n : 'p' + n.slice(1) + '-' + SAMPLES[key].devices[+n.slice(1)].type) + '.' + term;
+            (landed[pinId] = landed[pinId] || []).push(end);
+        });
+    });
+    for (const pinId of Object.keys(landed)) {
+        const ends = landed[pinId].sort((p, q) => p[0] - q[0]);
+        const step = Math.min(6, 12 / Math.max(1, ends.length - 1));
+        ends.forEach(([x, y], i) => {
+            const off = Math.hypot(x - pins[pinId][0] - (i - (ends.length - 1) / 2) * step, y - pins[pinId][1]);
+            expect(off, `${at}: an end on ${pinId}`).toBeLessThanOrEqual(1.5);
+        });
+    }
+}
+
 for (const [width, height] of [[1280, 800], [1310, 737], [1366, 768], [1905, 1000]]) {
     test(`no two wires run together and each ends on its own pins, every sample, at ${width} x ${height}`, async ({ page }) => {
         const errors = watchErrors(page);
@@ -569,35 +593,35 @@ for (const [width, height] of [[1280, 800], [1310, 737], [1366, 768], [1905, 100
             await load(page, key);
             const at = key + ', ' + layout;
             const { pins, paths } = await drawn(page);
-            const want = SAMPLES[key].wires.map(wire);
-            expect(paths.length, at).toBe(want.length);
+            expect(paths.length, at).toBe(SAMPLES[key].wires.length);
             const routes = paths.map((p) => ({ id: p.id, points: corners(p.d) }));
             expect(wiresTogether(routes), at).toEqual([]);
-
-            // Each end against the terminal the sample lands it on (the page
-            // numbers a sample's wires w0, w1 … in the sample's order). Wires
-            // on one terminal stand side by side on it, 6 px apart, 12 px at
-            // most: each end is held to its own place.
-            const landed = {};
-            routes.forEach((r) => {
-                const w = want[+r.id.slice(1)];
-                [[w.a, r.points[0]], [w.b, r.points[r.points.length - 1]]].forEach(([[n, term], end]) => {
-                    const pinId = (n === 'ctlr' ? n : 'p' + n.slice(1) + '-' + SAMPLES[key].devices[+n.slice(1)].type) + '.' + term;
-                    (landed[pinId] = landed[pinId] || []).push(end);
-                });
-            });
-            for (const pinId of Object.keys(landed)) {
-                const ends = landed[pinId].sort((p, q) => p[0] - q[0]);
-                const step = Math.min(6, 12 / Math.max(1, ends.length - 1));
-                ends.forEach(([x, y], i) => {
-                    const off = Math.hypot(x - pins[pinId][0] - (i - (ends.length - 1) / 2) * step, y - pins[pinId][1]);
-                    expect(off, `${at}: an end on ${pinId}`).toBeLessThanOrEqual(1.5);
-                });
-            }
+            expectOnPins(routes, pins, key, at);
         }
         expect(errors).toEqual([]);
     });
 }
+
+test('under reduced motion the wires follow a card moved by keyboard and a resized bench', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await open(page);
+    await load(page, 'ahu');
+    const check = async (at) => {
+        const { pins, paths } = await drawn(page);
+        expect(paths.length, at).toBe(SAMPLES.ahu.wires.length);
+        expectOnPins(paths.map((p) => ({ id: p.id, points: corners(p.d) })), pins, 'ahu', at);
+    };
+    const act = card(page, 'act010');
+    const from = await act.boundingBox();
+    await act.focus();
+    await page.keyboard.press('End');
+    await expect.poll(async () => (await act.boundingBox()).x, 'sanity: End moves the card').toBeGreaterThan(from.x + 20);
+    await check('End on the actuator');
+    const sent = await act.boundingBox();
+    await page.setViewportSize({ width: 1905, height: 1000 });
+    await expect.poll(async () => (await act.boundingBox()).x, 'sanity: the resize moves the card').not.toBe(sent.x);
+    await expect(() => check('the bench resized')).toPass({ timeout: 5000 });
+});
 
 test('a wire takes the colour of what it carries', async ({ page }) => {
     await open(page);
