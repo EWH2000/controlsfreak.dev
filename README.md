@@ -403,7 +403,7 @@ paired with an Education explainer for the underlying concepts.
   setpoints on a clamped parameter rail, scenario presets, sensor
   forcing, and per-point overrides through a real three-level BACnet
   priority array; the Wiresheet tab is the function-block program
-  running it. The teach block under the graphic reads the screen the
+  running it. The teach block on the Unit tab reads the screen the
   way a working tech reads it — including what happens when a
   customer puts the heating setpoint above the cooling setpoint.
 - **DDC Workbench — Fan Coil** — the same workbench on a DX fan
