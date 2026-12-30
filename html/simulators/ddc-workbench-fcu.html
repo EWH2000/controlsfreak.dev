@@ -601,9 +601,11 @@ keywords: FCU fan coil DX cooling DDC graphic wiresheet supervisory
             font-size: 0.8rem;
             color: var(--text-dim);
         }
+        /* The border alone carries the amber. The frame fills a held key
+           with the selection colour and sets its label to match; an amber
+           label on that fill could not be read. */
         .fcu-override.is-forcing #fcu-ovr-toggle {
             border-color: var(--amber);
-            color: var(--amber-ink);
         }
         p.fcu-ovr-state {
             font-family: var(--mono);
