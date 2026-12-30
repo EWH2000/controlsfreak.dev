@@ -175,11 +175,16 @@ test('air handler in fullscreen: the stat\'s face keeps its drawn place over the
     await open(page, UNITS[0].url, 1366, 768);
     await page.locator('.tool-card-fullscreen-btn').click();
     await expect(page.locator('.tool-card')).toHaveClass(/is-fullscreen/);
-    const tops = await page.evaluate(() => ({
-        face: document.querySelector('#ahu-lls').getBoundingClientRect().top,
-        keys: document.querySelector('.ahu-presets').getBoundingClientRect().top,
-        points: document.querySelector('.ahu-mirror').getBoundingClientRect().top,
-    }));
-    expect(tops.points, 'the live points are drawn over the stat\'s face').toBeLessThan(tops.face);
-    expect(tops.face, 'the stat\'s face is drawn over the scenario keys').toBeLessThan(tops.keys);
+    // Retried: under reduced motion the site gives every property a
+    // transition that ends on the next frame, so until that frame is drawn
+    // the layout still reads the order it had before the press.
+    await expect(async () => {
+        const tops = await page.evaluate(() => ({
+            face: document.querySelector('#ahu-lls').getBoundingClientRect().top,
+            keys: document.querySelector('.ahu-presets').getBoundingClientRect().top,
+            points: document.querySelector('.ahu-mirror').getBoundingClientRect().top,
+        }));
+        expect(tops.points, 'the live points are drawn over the stat\'s face').toBeLessThan(tops.face);
+        expect(tops.face, 'the stat\'s face is drawn over the scenario keys').toBeLessThan(tops.keys);
+    }).toPass({ timeout: 5000 });
 });
