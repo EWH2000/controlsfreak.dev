@@ -23611,6 +23611,24 @@ beside it, commons not tied. The first four raised no fault.
     passes, and leaves the browser's own handling alone where it cannot
     tell the list is shut or cannot open it. Firefox and Safari were not
     run.
+36. **The fuse line names a wire that may not be there.** A short
+    that runs through a closed output relay (BO-C on 24V~, BO1 landed
+    on COM, BO1 ON) blows the fuse with "Dead short across the
+    transformer — 24V~ tied straight to COM." (`wiring-engine.js:357`).
+    Nothing ties them straight: the path is through the relay. Noticed
+    2026-12-30 by the agents that read the next level's mock-up, whose
+    solver began as a copy of this one; the assistant then ran the
+    bench on the live page's files and read the line.
+37. **A fan switched on its common side, with its other lead loose,
+    gets two lines that each point the wrong way.** BO-C on COM, the
+    contactor's A on BO1, B landed nowhere: with BO1 OFF the page says
+    the load has "no return to COM" (`wiring-engine.js:646`), and with
+    BO1 ON it says "BO-C is not fed from 24V~" (`wiring-engine.js:652`).
+    The missing lead is the one to 24V~. The mock-up's solver names it
+    in one sentence; that sentence is the assistant's and has not been
+    before the owner. Same source and date as note 36, and run the
+    same way: BO1 read DEAD with the first line, then NO PWR with the
+    second.
 
 ### 425. Notes from the reviews of the three pages rebuilt for reach, collected *(noticed 2026-12-29 by the agents that read the Staging Sequencer and DDC Workbench changes, and the assistant; each LOW)*
 
