@@ -1854,6 +1854,16 @@ and the manufacturer's charging chart). Same spine, sim-flavoured:
 don't diagnose a charge or a freeze off a directional toy. Added to
 the CLAUDE.md "Current set" list.
 
+*Extended to the Controller Wiring Simulator (2026-12-29):*
+`/simulators/controller-wiring.html` carries the note since its bench
+runs a program and holds two safeties and a fuse. A panel wired from it
+could leave a coil or a fan without the protection its own drawings
+call for, so the card ends with a page-tailored `p.ref-note`: a learning
+aid and a theory check, not a wiring diagram to build from, with the
+equipment's drawings and the manufacturer's data governing. The note
+stays on screen where the bench itself is hidden, on a phone. In the
+CLAUDE.md "Current set" list.
+
 ### Coil Freeze Risk Checker *(shipped 2026-07-11)*
 
 Tool #4 of the airflow buildout (`/tools/coil-freeze-risk.html`,
