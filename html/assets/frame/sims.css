@@ -110,6 +110,10 @@ body.wk-sim:where(:has(.ddcw-statusbar)) footer { max-width: none; }
     align-items: center; gap: 6px; padding: 3px 7px 3px 6px; font-size: 0.7rem; line-height: 1.25;
     background: var(--field-ro); border: 1px solid var(--border); border-radius: var(--r); box-shadow: var(--sink-soft);
 }
+/* The chip's mark (styles.css, .ddcw-chip.ddcw-chip-hilite) repeated at this
+   sheet's weight: the rule above sets the border and the shadow at the same
+   specificity and loads later, so without this the class painted nothing. */
+.wk-sim:where(:has(.ddcw-statusbar)) .ddcw-chip.ddcw-chip-hilite { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .wk-sim:where(:has(.ddcw-statusbar)) .ddcw-chip-cap { font: 400 0.7rem/1.25 var(--sans); text-transform: none; letter-spacing: 0; color: var(--text-dim); }
 .wk-sim:where(:has(.ddcw-statusbar)) .ddcw-chip-val { font-weight: 600; }
 .wk-sim:where(:has(.ddcw-statusbar)) .ddcw-chip-val.on::before, .wk-sim:where(:has(.ddcw-statusbar)) .ddcw-chip-val.off::before {
