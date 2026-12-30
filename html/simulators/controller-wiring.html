@@ -79,7 +79,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         }
         .cw-pick select { width: 252px; appearance: auto; color: var(--blue-ink); text-overflow: ellipsis; }
         .cw-pick button:not(.tool-card-fullscreen-btn):hover, .cw-pick select:hover { border-color: var(--accent); }
-        .cw-pick select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+        .cw-pick select:focus-visible, .cw-mode:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
         .wk .cw-pick .tool-card-fullscreen-btn { margin-left: auto; width: 26px; height: 26px; padding: 0; justify-content: center; }
 
         /* ── The parts tray: the Add keys in one box, on one line ──
@@ -602,7 +602,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         .cw-card p.tool-preamble { max-width: 110ch; margin-top: 1rem; }
         .cw-card p.ref-note { margin-bottom: 1rem; }
 
-        /* ── What it does, under the Faults box ── */
+        /* ── What it does, below the bench and its hint ── */
         .cw-does {
             margin-top: 0.6rem;
             padding: 0.7rem 0.9rem;
@@ -693,7 +693,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
     <div class="tool-card cw-card">
         <!-- Custom layout on purpose: one screen holds the whole bench. In the
              document the parts come in reading order; .cw-stage places them.
-             Network terminals are greyed: the bus simulator owns them. -->
+             Network terminals are greyed: nothing lands on them here. -->
         <div class="cw-room">
             <div class="cw-stage">
 
@@ -1307,6 +1307,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         }
 
         function addDevice(type) {
+            cancelWire();       // the cards are built afresh, and the mark with them
             const rail = HOME[type];
             const at = freeSlot(rail);
             if (at === null) { setStatus(railFull(rail) + ' Nothing added.'); return; }

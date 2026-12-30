@@ -494,6 +494,23 @@ test('a device added to a sample panel lands clear of every card', async ({ page
     }
 });
 
+test('adding a device lets go of a half-made wire', async ({ page }) => {
+    await open(page);
+    const xfmr = await add(page, 'xfmr');
+    const marked = page.locator('.cw-pin--pending');
+    for (const [node, term] of [[xfmr, 'hot'], ['ctlr', '24v']]) {
+        await pin(page, node, term).click();
+        await expect(marked).toHaveCount(1);
+        await add(page, 'therm10k');
+        await expect(marked).toHaveCount(0);
+        // The next terminal starts a wire of its own.
+        await pin(page, 'ctlr', '24com').click();
+        await expect(page.locator('.cw-wire-hit')).toHaveCount(0);
+        await expect(marked).toHaveAttribute('data-term', '24com');
+        await page.keyboard.press('Escape');
+    }
+});
+
 test('a card moves by keyboard and by mouse, and Delete takes it off', async ({ page }) => {
     const errors = watchErrors(page);
     await open(page);

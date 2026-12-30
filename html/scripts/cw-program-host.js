@@ -325,7 +325,7 @@ const CWProgram = (function () {
             }
 
             if (!result.power.blownFuse) {
-                // Whatever was held has done its job.
+                // Whatever was held is no longer needed.
                 if (phase === 'blown') zeroProgram();
                 if (!result.power.powered) {
                     // A dead controller drives nothing, HAND included: this

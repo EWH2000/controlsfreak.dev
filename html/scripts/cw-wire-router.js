@@ -38,6 +38,15 @@
 //            that a clash would otherwise start.
 //   returns  [{ id, points: [[x, y], …] }] in the order given
 //
+//     router.forget()
+//
+//   Drops every lane and the last answer, so the next route() starts from
+//   nothing. For a panel whose wires use ids this router has already seen.
+//
+//     CWRouter.distance(points, x, y)
+//
+//   How far the point (x, y) is from a route, given that route's `points`.
+//
 // A drawn wire KEEPS its lane from call to call. Lanes are numbers, not
 // heights, so a taller window spreads them and changes no choice. The wires
 // just added or retouched and the movable ones shift first; others are moved
