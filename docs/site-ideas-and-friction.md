@@ -2605,7 +2605,7 @@ names optimal start in `education/timers-and-delays.html` and its quiz.
 
 [future: an optimal start lesson]
 
-### Controller Wiring Simulator — the controller runs a program *(idea, owner 2026-12-23; not built)*
+### Controller Wiring Simulator — the controller runs a program *(idea, owner 2026-12-23; shipped 2026-12-29)*
 
 After his pass over the redesign he added an idea to the pool, in his
 words unrelated to it: "The controller wiring simulator always felt like
@@ -2636,9 +2636,9 @@ assistant:
   live values.
 
 The assistant's reading, not his words: the page has to work whole for a
-visitor who never opens the sheet. Not built: a rough playable mock-up
-comes first, and nothing on the live page changes until he has played
-it. Which sequences the shipped programs are has not been asked of him.
+visitor who never opens the sheet. A rough playable mock-up came first,
+and nothing on the live page changed until he had played it. Which
+sequences the shipped programs are has not been asked of him.
 
 **Mock-up built 2026-12-26**, the same day, as a hidden page beside the
 live one on a local branch that is not pushed or merged, and put in
@@ -2650,7 +2650,7 @@ program has two ten-second delays, a card on the bench says what the
 controller is doing, two outputs have AUTO / HAND keys, and a key opens
 a look-only sheet of the blocks. The job, its numbers and every visible
 word are the assistant's drafts and wait for his answers. Whether it is
-built for real is his call after playing it; the live page is unchanged.
+built for real was left as his call after playing it.
 
 **He played it 2026-12-26** and asked for more, verbatim: *"So I checked
 out the live preview and I like it, I think we could make it even better
@@ -2716,8 +2716,7 @@ placed and switched off. Three layouts were measured first; the one
 with every terminal on one edge lost on wire crossings. Among the limits
 known: a short window needs the page's fullscreen key, and after cards
 have been dragged about a good deal two unrelated wires can share a
-line. Whether the layout is kept is his call after playing it; the
-mock-up changes nothing on the live page.
+line. Whether the layout is kept was left as his call after playing it.
 
 **His answers to its questions, 2026-12-27:** *"So the top and bottom do
 split like a real controller, power/comm/etc are oriented slightly
@@ -2826,6 +2825,13 @@ window where the side column sits under the bench, a refused press of
 Delete on a terminal just clicked lifts its wire but leaves the wire
 that click started still pending.
 
+**On the live page, 2026-12-29.** The mock-up's free bench replaced the
+page: the rails, the running program and its sheet, the AUTO / HAND keys,
+the two safeties and the sample panels. Power comes on as the transformer
+is wired. The job, its two keys, the count of checks, the lock and the
+meter did not come across. The solver behind it reads a relay as a dry
+contact and no longer minds which way round a thermistor is landed.
+
 [future: a second tab on the wiring simulator, reached through a
 conduit corner, for the unit or the panel]
 
@@ -2833,6 +2839,7 @@ conduit corner, for the unit or the panel]
 part drawn today]
 
 [future: a program running on the wiring simulator's controller]
+*(shipped 2026-12-29)*
 
 ### Panel hieroglyphics — a paragraph in a lesson *(shipped 2026-12-21)*
 
