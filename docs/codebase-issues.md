@@ -23625,8 +23625,9 @@ beside it, commons not tied. The first four raised no fault.
     the load has "no return to COM" (`wiring-engine.js:646`), and with
     BO1 ON it says "BO-C is not fed from 24V~" (`wiring-engine.js:652`).
     The missing lead is the one to 24V~. The mock-up's solver names it
-    in one sentence; that sentence is the assistant's and has not been
-    before the owner. Same source and date as note 36, and run the
+    in one sentence; that sentence is the assistant's; it is on the
+    mock-up's cover page for the owner to read, and he had not answered
+    on it as of 2026-12-30. Same source and date as note 36, and run the
     same way: BO1 read DEAD with the first line, then NO PWR with the
     second.
 

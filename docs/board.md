@@ -8,7 +8,7 @@
      the assistant's read, and a line per task given to Codex, newest first. -->
 
 **Week:** Dec 27 – Jan 2
-**Run:** done — Dec 30, 2:15 AM: everything you picked on Dec 29 is live, and the wiring simulator's next level is ready for you to play as a mock-up. Live: the wiring simulator's rail bench with a controller that runs a program (v4.1.0), both DDC Workbench pages and the Staging Sequencer with their controls by what they change; each was checked on the live site after its merge. Mock-up, on your LAN preview only: a second job, AHU-2, built round a 4-20 mA loop, with your three Dec 29 answers built into both jobs. Nothing of it is live, and the next level waits for your word.
+**Run:** done — Dec 30, 2:15 AM: everything you picked on Dec 29 is live, and the wiring simulator's next level is ready for you to play as a mock-up. Live: the wiring simulator's rail bench with a controller that runs a program (v4.1.0), both DDC Workbench pages and the Staging Sequencer with their controls by what they change; each was checked on the live site after its merge. Mock-up, on your LAN preview only: a second job, AHU-2, built round a 4-20 mA loop, with your three answers from playing the first job built into both jobs. Nothing of it is live, and the next level waits for your word.
 
 ## The five
 
