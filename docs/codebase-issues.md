@@ -23655,10 +23655,11 @@ readers named and was not fixed is below.
    flex `order` set by a class keeps its old value until the next
    frame. Any test that reads layout straight after a class change
    under reduced motion can lose the same race.
-6. **A frame sheet can outrank an older rule that paints a state.**
+6. **One sheet's rule can outrank another's paint of a state.**
    #815 fixed two cases: the statusbar chip's mark, where a rule in
    `html/assets/frame/sims.css` tied the older rule's weight and came
-   later, and the held force key's label. The tests had checked the
+   later, and the held force key's label, where the page's own id rule
+   outranked the frame's label colour. The tests had checked the
    class and not the paint. No sweep for other members of the family
    has been made.
 7. **In the light theme the held force key's amber border is close to
@@ -23683,7 +23684,7 @@ readers named and was not fixed is below.
 11. **At a window exactly 900 px wide the fullscreen cockpit is one
     column.** It works; the two-column layout starts a pixel wider.
 12. **`playwright.local.config.js` files in the lane worktrees are
-    untracked and one of them fixes its port in the file**, so a
-    `CF_PORT` given on the command line is ignored there. A reader
+    git-ignored and most of them fix their port in the file**, so a
+    `CF_PORT` given on the command line is ignored in those. A reader
     worked round it with a config of its own.
 
