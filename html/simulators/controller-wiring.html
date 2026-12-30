@@ -280,6 +280,10 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             background:
                 var(--hook) 0 0 / 3px 9px no-repeat, var(--hook) 100% 0 / 3px 9px no-repeat,
                 var(--hook) 0 100% / 3px 9px no-repeat, var(--hook) 100% 100% / 3px 9px no-repeat;
+            /* Paper without background graphics turns a background into a solid
+               white box, and this box lies over the card's words. */
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
         }
         /* 15 = the rail's 18 less the hooks' 2px overhang and the card's 1px border */
         .cw-rail--top .cw-dev::before { bottom: 15px; }

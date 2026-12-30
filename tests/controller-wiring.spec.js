@@ -813,3 +813,19 @@ test('the scope note closes the card on a phone and on a desktop', async ({ page
         await expect(note, width + ' px').toBeVisible();
     }
 });
+
+// Printed without background graphics, a background becomes a solid white box
+// unless its element asks for exact colours. The clips lie over the cards' and
+// the controller's words. Only a real PDF shows the box: a print-media
+// screenshot does not.
+test('the rail clips blank no words on paper printed without backgrounds', async ({ page }) => {
+    await open(page);
+    await load(page, 'safeties');
+    await page.emulateMedia({ media: 'print' });
+    const clips = await page.locator('.cw-dev, .cw-strip').evaluateAll((els) => els.map((el) => {
+        const css = getComputedStyle(el, '::before');
+        return { name: el.dataset.node || el.className, paints: css.backgroundImage !== 'none', adjust: css.printColorAdjust };
+    }));
+    expect(clips.length, 'sanity: every card and the controller').toBe(SAMPLES.safeties.devices.length + 1);
+    expect(clips.filter((c) => c.paints && c.adjust !== 'exact')).toEqual([]);
+});
