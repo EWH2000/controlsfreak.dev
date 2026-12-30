@@ -180,14 +180,48 @@ async function simLayout(page, name, viewport) {
     return readLayout(page);
 }
 
+// The one part of a layout that cannot scale: a border is drawn in whole
+// device px, so a 1px one is still one device px at 1.25, and takes a fifth
+// of a layout px off everything around and below it. How many hairlines a
+// box holds is the page's design and not its scaling, so while the boxes are
+// read each border across the page is given as padding of the same width,
+// which does scale. That leaves the layout as it was, but for a table whose
+// cells share their borders, which shifts a little, alike at both sizes.
+async function swapHairlines(page, swap) {
+    await page.evaluate(swap => {
+        if (!swap) {
+            for (const [el, style] of window.hairlineStyles) {
+                if (style === null) el.removeAttribute('style'); else el.setAttribute('style', style);
+            }
+            return;
+        }
+        const found = [...document.body.querySelectorAll('*')].filter(el => el instanceof HTMLElement).map(el => {
+            const css = getComputedStyle(el);
+            // Read back under the zoom a 1px border is 0.8: take the px it was written as.
+            const sides = ['Top', 'Bottom'].map(side => [side, Math.ceil(parseFloat(css['border' + side + 'Width'])), parseFloat(css['padding' + side])]);
+            return { el, sides: sides.filter(([, border]) => border) };
+        }).filter(({ sides }) => sides.length);
+        window.hairlineStyles = found.map(({ el }) => [el, el.getAttribute('style')]);
+        for (const { el, sides } of found) {
+            for (const [side, border, padding] of sides) {
+                el.style.setProperty('border-' + side.toLowerCase() + '-width', '0', 'important');
+                el.style.setProperty('padding-' + side.toLowerCase(), padding + border + 'px', 'important');
+            }
+        }
+    }, swap);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+}
+
 async function readLayout(page) {
+    await swapHairlines(page, true);
     const layout = await page.evaluate(() => {
         const root = document.documentElement;
         const frame = ['#wk-top', '#wk-side', '#wk-view', '#wk-status', 'main'];
         const elements = [
             ...frame.map(sel => document.querySelector(sel)),
             ...document.querySelectorAll('main > *, main > * > *, main svg, main canvas, ' +
-                '#nfi-game, .nfi-pane, #tab-unit, .ahu-console, .ahu-controls, .fcu-controls, .fbe-workspace, .fbe-canvas')
+                '#nfi-game, .nfi-pane, #tab-unit, .ahu-console, .ahu-controls, .ahu-controls-lead, .ahu-controls-rest, ' +
+                '.fcu-controls, .fbe-workspace, .fbe-canvas')
         ];
         const boxes = elements.filter(el => !el.closest('.fbe-canvas-inner')).map(el => {
             const { left, top, width, height } = el.getBoundingClientRect();
@@ -210,6 +244,7 @@ async function readLayout(page) {
         }
         return { boxes, overflow, scroll: root.scrollWidth - Math.min(root.clientWidth, innerWidth) };
     });
+    await swapHairlines(page, false);
     expect.soft(layout.scroll).toBeLessThanOrEqual(0);
     expect.soft(layout.overflow).toEqual([]);
     return layout.boxes;
@@ -219,15 +254,14 @@ function compareLayout(control, wide) {
     expect(wide.map(box => box.key)).toEqual(control.map(box => box.key));
     control.forEach((box, i) => {
         for (const prop of ['left', 'width', 'top', 'height']) {
-            // Down the page the scale is not exact. A 1px border is drawn one
-            // device px under the zoom, not 1.25, so each hairline above a
-            // box lifts it a fifth of a layout px. Three px allows fifteen
-            // hairlines near the top of a page; further down, a box is held
-            // to 0.6 % of its offset. A viewport unit or a breakpoint left
-            // unconverted moves a box by far more than either.
+            // With the hairlines swapped out (swapHairlines), what is left down the page
+            // is rounding, in the lines of text and the browser's own form
+            // controls. It does not grow with a box's size or its offset, so
+            // the allowance does not either: a viewport unit, a length or a
+            // breakpoint left unconverted has to stay inside three px.
             // Keep short boxes on the tighter horizontal tolerance.
             const short = prop === 'height' && box.height <= 12;
-            const limit = prop === 'left' || prop === 'width' || short ? 1.5 : Math.max(3, Math.abs(box[prop]) * 0.006);
+            const limit = prop === 'left' || prop === 'width' || short ? 1.5 : 3;
             expect.soft(Math.abs(wide[i][prop] / 1.25 - box[prop]), box.key + ' ' + prop).toBeLessThanOrEqual(limit);
         }
     });
@@ -633,7 +667,12 @@ for (const name of workbenches) {
         await openAtScale(page, name, WIDE, 1.25);
         await toggleFullscreen(page, true);
         const pane = page.locator('.tool-card.is-fullscreen #tab-unit');
-        const last = pane.locator(':is(.ahu-controls, .fcu-controls) :is(button, input, select)').last();
+        // The control drawn lowest: fullscreen does not draw them all in the document's order.
+        const controls = pane.locator(':is(.ahu-controls, .fcu-controls) :is(button, input, select)');
+        const last = controls.nth(await controls.evaluateAll((els) => {
+            const bottoms = els.map((el) => el.getBoundingClientRect().bottom);
+            return bottoms.indexOf(Math.max(...bottoms));
+        }));
         for (const target of [pane.locator('.status-pill'), last]) {
             await expect(target).toBeVisible();
             await target.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
