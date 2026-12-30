@@ -23611,3 +23611,80 @@ beside it, commons not tied. The first four raised no fault.
     passes, and leaves the browser's own handling alone where it cannot
     tell the list is shut or cannot open it. Firefox and Safari were not
     run.
+
+### 425. Notes from the reviews of the three pages rebuilt for reach, collected *(noticed 2026-12-29 by the agents that read the Staging Sequencer and DDC Workbench changes, and the assistant; each LOW)*
+
+The Staging Sequencer (#813) and the two DDC Workbench pages (#814,
+with #815 before it) were each read blind before they merged. What the
+readers named and was not fixed is below.
+
+**Staging Sequencer**
+
+1. **The tap test sits close to a layout boundary.**
+   `tests/staging-sequencer-reach.spec.js:137` needs the unit cells to
+   change height between two counts at a 390 px window, and by the
+   reader's arithmetic the cells are within two pixels of fitting two
+   to a row there. A small padding trim would make the test fail with
+   nothing wrong on the page. It would fail loudly. A 360 px window
+   would give it room.
+2. **On a phone the setup fields can shift by a few pixels while the
+   plant runs.** The status line's `min-height: 3.1rem`
+   (`html/simulators/staging-sequencer.html:94`) holds one line of
+   text; a message that wraps to two makes the line taller, and the
+   setup fields now sit below it. Read from the code, not measured.
+   Browsers that anchor scrolling hide it. The reader's fix is a taller
+   minimum.
+
+**DDC Workbench**
+
+3. **On the Fan Coil, the first scenario pressed moves the scenario
+   keys.** The "Points not following the program" strip opens above the
+   drawing and pushes the page down by its height. It did so before the
+   controls moved; the keys are now on the first screen at 1366 by 768
+   and 1920 by 1080, so it shows. No clean fix was found.
+4. **The retried check allows more time than its race takes.**
+   `tests/ddc-workbench-reach.spec.js:189` retries for up to five
+   seconds a reading that is wrong for a frame or two under reduced
+   motion. A page whose order stayed wrong for a few seconds after the
+   fullscreen press and then came right would pass. A wrong settled
+   order is always caught. The comment above it says the transition
+   ends "on the next frame"; it is a frame or two.
+5. **Under reduced motion the fullscreen press shows a mixed layout for
+   a frame or two.** The site gives every property a transition of
+   0.01ms there (`html/styles.css`, the reduced-motion block), so a
+   flex `order` set by a class keeps its old value until the next
+   frame. Any test that reads layout straight after a class change
+   under reduced motion can lose the same race.
+6. **One sheet's rule can outrank another's paint of a state.**
+   #815 fixed two cases: the statusbar chip's mark, where a rule in
+   `html/assets/frame/sims.css` tied the older rule's weight and came
+   later, and the held force key's label, where the page's own id rule
+   outranked the frame's label colour. The tests had checked the
+   class and not the paint. No sweep for other members of the family
+   has been made.
+7. **In the light theme the held force key's amber border is close to
+   the key's own fill.** It shows against the panel round the key. The
+   fill and the label carry the state.
+8. **A comment in `html/scripts/ddcw-shell.js:579` says the chip's
+   rule is "page-inline for now"**; it is in the shared sheets.
+9. **A failing chip check reports "element(s) not found"** where the
+   mark is missing, which does not say that the paint is what failed
+   (`tests/ddc-workbench-fcu-sensors.spec.js`,
+   `tests/ddc-workbench-ahu-page.spec.js`).
+10. **Three smaller things in the Air Handler's layout rules.** Three
+    width bands in the page's own style block are not limited to the
+    screen (`html/simulators/ddc-workbench.html`,
+    `@media (min-width: 1288px) and (max-width: 1949.98px)` is one), so
+    on paper at least 1560 CSS px wide they would meet the frame
+    sheet's wide print layout; not rendered. The grid areas
+    `html/assets/frame/sims.css` names for the wide layout are all
+    overridden by the page. The rule `.fcu-graphic + p.ref-note` in
+    that sheet matches nothing now that the verdict follows the
+    drawing.
+11. **At a window exactly 900 px wide the fullscreen cockpit is one
+    column.** It works; the two-column layout starts a pixel wider.
+12. **`playwright.local.config.js` files in the lane worktrees are
+    git-ignored and most of them fix their port in the file**, so a
+    `CF_PORT` given on the command line is ignored in those. A reader
+    worked round it with a config of its own.
+

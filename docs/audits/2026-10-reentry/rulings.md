@@ -8318,3 +8318,69 @@ which is not the same as his ruling: the free bench keeps power as you
 wire; a blown fuse is replaced when power is killed, and that check
 counts; a terminal clicked with power on says to kill power first; and
 the meter stays off until the levels.
+
+## 97. The wiring mock-up's second play-through, the rail bench goes live, and three reach pages picked *(2026-12-29)*
+
+**On the mock-up's commissioning step.** "I just played through it and
+it worked great, no big issues. I agree the sequence should complete
+before it passes. The faults can stay as well after power is killed. Let
+signal type be changed whenever, it can be done without killing power
+most of the time. I'll keep an eye on the wording but I don't have any
+issues with it so far."
+
+**His go.** "Clear to build the next level and bring the new look to the
+site, but wait on the levels until we make at least one or two more,
+and let me know if there's anything you need answered that I missed."
+
+**What goes live from the mock-up.** Asked with three options, he picked
+"Free bench as played (Recommended)": the rail layout with the two
+safeties, and the program running in the controller with its card, its
+AUTO / HAND keys and the sheet that shows it. The job, the two
+commissioning keys and the meter stay off the live page until two or
+three levels exist.
+
+**The three pages rebuilt so controls sit by what they change.** The
+Staging Sequencer: "Yes". The two DDC Workbench pages: "Both". The
+Workbench's parameter fields, boxes or flat: "Flat".
+
+**Three questions from the live page's spec.** They were: whether a fan
+switched on its common side should draw a caution; whether a fan that
+neither output switches is a fault or an advisory on a free bench; and
+whether the scope note should also say the interposing relay is left
+out. "1. Common side is fine, I've seen it both ways in the field,
+[words left out] but others may differ. 2. That should be a fault 3. can
+we change it to "loads on the bench, and other circuits, are simplified"
+that way it's generic enough to cover any concern."
+
+**What stands from this.** A job passes when its sequence has run, not
+at a key press. A check's faults stay listed after "Kill power". An
+input type can be changed with power on. A fan switched on its common
+side reads as a working circuit and the page says nothing about it. A
+fan no output switches is listed as a fault. The scope note's middle
+sentence reads: "The safeties, the fuse and the loads on the bench, and
+other circuits, are simplified." Levels are built as mock-ups and none
+goes live until there are two or three.
+
+**What was done.** The Staging Sequencer (#813), the two Workbench
+pages (#814) and the wiring simulator's rail bench (#816) are live. The
+second job, AHU-2, is being built as a mock-up on a local branch, for
+the LAN preview only.
+
+Past his words, these are the assistant's. On the live page: every
+sentence it says; the two sample panels added to the list; and a rule
+the spec had left the other way, that a power circuit is complete only
+across one transformer, so a load fed from one transformer and returned
+to another whose common is not tied reads as a fault, with one new
+sentence for it. Two readers found that the shipped Safeties sample
+reaches that bench with one wire. On the Workbench: two faults found on
+the live pages while the change was read, fixed first on their own
+(#815): the statusbar chip's mark had drawn nothing since the frame
+went live, and the held force key's label could not be read in the
+light theme. On the second job: its story, its program and its
+numbers, and five questions put to him that he has not yet answered
+(whether a fan start that waits on a good pressure reading is a real
+sequence; whether a job the same size as the first is enough of a
+step; what a wrong input type costs a check; the moment the second job
+passes; and what a mA input reads with a reversed transmitter or with
+24 VAC landed on it). The mock-up is being built on the design's own
+picks for each.
