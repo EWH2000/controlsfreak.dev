@@ -107,6 +107,37 @@ test.describe('cw-program-host: loading', () => {
     });
 });
 
+// The safeties sample is two transformers whose commons are not tied. Its
+// actuator and its fan are fed from the second one, and one lead landed on the
+// controller's 24COM instead leaves the circuit open.
+test.describe('cw-program-host: a load returned to the wrong transformer', () => {
+
+    const moved = (lead) => {
+        const { host } = bench('safeties', (p) => { lift(p, lead); run(p, [lead, '24com']); });
+        return steps(host, 60 / TICK);
+    };
+
+    test('the actuator: a fault, a closed damper and no "landed" row', () => {
+        const s = moved('D4.com');
+        expect(Array.from(s.faults, (f) => f.id)).toEqual(['ao-unpwr-ao1']);
+        expect(s.captions.D4).toBe('no 24 VAC: closed');
+        expect(s.room.damper).toBe(0);
+        expect(s.rows[1]).toMatchObject({ id: 'ao1', status: 'check wiring: see Faults below' });
+        expect(s.jobLanded).toBe(false);
+    });
+
+    test('the fan: a fault, a stopped fan and no "landed" row', () => {
+        const s = moved('D5.l2');
+        expect(fanTold(s), 'sanity: the program calls for it').toBe(true);
+        expect(Array.from(s.faults, (f) => f.id)).toEqual(['bo-noret-bo1']);
+        expect(s.faults[0].text).toContain('returns to another');
+        expect(s.captions.D5).toBe('fan stopped');
+        expect(s.room.fan).toBe(false);
+        expect(s.rows[2]).toMatchObject({ id: 'bo1', status: 'check wiring: see Faults below' });
+        expect(s.jobLanded).toBe(false);
+    });
+});
+
 // One test per sentence of the page's WHAT IT DOES.
 test.describe('cw-program-host: the program does what the page says', () => {
 

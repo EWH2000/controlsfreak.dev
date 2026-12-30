@@ -899,9 +899,110 @@ test.describe('wiring-engine: `driven` says what each load gets', () => {
     });
 });
 
+// ── two transformers ────────────────────────────────────────────────
+// x1 powers the controller. x2 stands beside it, its common tied to x1's or
+// not. One transformer has to be across a load for the load to have power.
+
+test.describe('wiring-engine: a power circuit is complete only across one transformer', () => {
+
+    const TIE = W(['x2', 'com'], ['x1', 'com']);
+    const second = (Wiring, devices, wires, tied) => poweredPanel(Wiring,
+        [Wiring.createDevice('xfmr', 'x2'), ...devices], tied ? [...wires, TIE] : wires);
+    // A load's hot and common leads on two transformers, one way and the other.
+    const SPLITS = [[['x2', 'hot'], ['ctlr', '24com']], [['ctlr', '24v'], ['x2', 'com']]];
+
+    test('an actuator with its supply leads on two transformers has no power, and its point says so', () => {
+        const Wiring = loadEngine();
+        for (const [hot, com] of SPLITS) {
+            const read = (tied) => Wiring.evaluate(second(Wiring, [Wiring.createDevice('act010', 'a1')], [
+                W(['a1', 'pwr'], hot), W(['a1', 'com'], com),
+                W(['a1', 'sig'], ['ctlr', 'ao1']), W(['a1', 'scom'], ['ctlr', 'com-a']),
+            ], tied), { ao: { ao1: 40 } });
+            const at = hot.join(' ') + ' and ' + com.join(' ');
+            const apart = read(false);
+            expect.soft(apart.driven.a1.powered, at).toBe(false);
+            expect.soft(apart.points.ao1, at).toEqual({ state: 'fault', display: 'DEAD', led: 'alarm' });
+            expect.soft(faultIds(apart), at).toEqual(['ao-unpwr-ao1']);
+            const tied = read(true);
+            expect.soft(tied.driven.a1.powered, at + ', commons tied').toBe(true);
+            expect.soft(tied.points.ao1.state, at + ', commons tied').toBe('ok');
+            expect.soft(faultIds(tied), at + ', commons tied').toEqual([]);
+        }
+    });
+
+    test('a contactor fed from one transformer and returned to another is a fault in both commands', () => {
+        const Wiring = loadEngine();
+        const SPLIT = 'BO1: the load is fed from one transformer and returns to another — ' +
+            'their commons are not tied, so the circuit never completes.';
+        const NO_RETURN = 'BO1: the load has no return to COM — the circuit never completes.';
+        const read = (wires, on, tied) => Wiring.evaluate(second(Wiring, [fan(Wiring, 'f1')], wires, tied), { bo: { bo1: on } });
+        const BO1 = ['ctlr', 'bo1'], BOC = ['ctlr', 'boc'];
+        const benches = SPLITS.flatMap(([hot, com]) => [
+            // fed at BO-C, contactor on BO1; and fed at BO1, contactor on BO-C
+            [SPLIT, [W(BOC, hot), W(['f1', 'l1'], BO1), W(['f1', 'l2'], com)]],
+            [SPLIT, [W(BO1, hot), W(['f1', 'l1'], BOC), W(['f1', 'l2'], com)]],
+        ]);
+        // x2's hot on 24COM: that net is hot and a common at once.
+        const SERIES = [W(['x2', 'hot'], ['ctlr', '24com']), W(BOC, ['ctlr', '24com']), W(['f1', 'l1'], BO1)];
+        benches.push([SPLIT, [...SERIES, W(['f1', 'l2'], ['ctlr', 'com-a'])]]);
+        benches.push([NO_RETURN, SERIES]);
+        benches.push([NO_RETURN, [W(BOC, ['x2', 'hot']), W(['f1', 'l1'], BO1)]]);
+        for (const [text, wires] of benches) {
+            const at = wires.map((w) => w.a.join('.') + '=' + w.b.join('.')).join(' ');
+            for (const on of [false, true]) {
+                const r = read(wires, on);
+                expect.soft(r.points.bo1, at + ', ' + on).toEqual({ state: 'fault', display: 'DEAD', led: 'warn' });
+                expect.soft(r.faults.map((f) => [f.id, f.text]), at + ', ' + on).toEqual([['bo-noret-bo1', text]]);
+                expect.soft([r.driven.f1.energized, r.power.vaUsed], at + ', ' + on).toEqual([false, 8]);
+            }
+        }
+        for (const [, wires] of benches.slice(0, 4)) {
+            const r = read(wires, true, true);
+            expect.soft(faultIds(r), 'commons tied').toEqual([]);
+            expect.soft([r.points.bo1.display, r.driven.f1.energized], 'commons tied').toEqual(['ON', true]);
+        }
+        // A coil across x2 as it stands has power, whatever feeds BO-C.
+        const has = read([W(BOC, ['ctlr', '24v']), W(BO1, ['x2', 'hot']), W(['f1', 'l1'], BO1), W(['f1', 'l2'], ['x2', 'com'])], false);
+        expect.soft([faultIds(has), has.driven.f1.energized], 'coil with power').toEqual([[], true]);
+    });
+
+    test('a 0-10 V transmitter with its supply leads on two transformers has no power', () => {
+        const Wiring = loadEngine();
+        for (const [hot, com] of SPLITS) {
+            const read = (tied) => Wiring.evaluate(second(Wiring, [Wiring.createDevice('xmtr010', 'v1')], [
+                W(['v1', 'pwr'], hot), W(['v1', 'com'], com), W(['v1', 'sig'], ['ctlr', 'ui1']),
+            ], tied), { uiMode: { ui1: 'v' } });
+            const at = hot.join(' ') + ' and ' + com.join(' ');
+            expect.soft(read(false).points.ui1, at).toEqual({ state: 'fault', display: '0.0 V', led: 'alarm' });
+            expect.soft(faultIds(read(false)), at).toEqual(['ui-unpwr-ui1']);
+            expect.soft(read(true).points.ui1, at + ', commons tied').toEqual({ state: 'ok', display: '4.6 V', led: 'run' });
+            expect.soft(faultIds(read(true)), at + ', commons tied').toEqual([]);
+        }
+    });
+
+    test('a controller with its supply leads on two transformers is not powered', () => {
+        const Wiring = loadEngine();
+        const read = (on24v, on24com, tied) => Wiring.evaluate({
+            devices: ['x1', 'x2'].map((id) => Wiring.createDevice('xfmr', id)),
+            wires: [W(['x1', on24v], ['ctlr', '24v']), W(['x2', on24com], ['ctlr', '24com']), ...(tied ? [TIE] : [])],
+        }, {});
+        const right = read('hot', 'com');
+        expect.soft([right.power.powered, right.power.openCommon]).toEqual([false, true]);
+        expect.soft(faultIds(right)).toEqual(['open-common']);
+        const reversed = read('com', 'hot');
+        expect.soft([reversed.power.powered, reversed.power.reversed], 'leads swapped').toEqual([false, false]);
+        expect.soft(faultIds(reversed), 'leads swapped').toEqual(['no-hot']);
+        expect.soft([read('hot', 'com', true), read('com', 'hot', true)].map((r) => [r.power.powered, faultIds(r)]),
+            'commons tied').toEqual([[true, []], [true, ['reversed']]]);
+    });
+});
+
 // ── the outputs against the circuit itself ──────────────────────────
-// Random benches of one or two contactors, checked against nets this spec
-// works out for itself: nothing of the solver's is used to say what runs.
+// Random benches of one actuator and one or two contactors, on one or two
+// transformers. The nets, and which of them a transformer is across, are
+// worked out here. Two things are taken from the solver: whether the
+// controller has power, so that its relays can close, and whether the fuse
+// is whole.
 
 test.describe('wiring-engine: outputs against an independent circuit check', () => {
 
@@ -919,23 +1020,20 @@ test.describe('wiring-engine: outputs against an independent circuit check', () 
         return find;
     }
 
-    // A coil runs when one transformer's hot and common are on its two leads.
-    function runs(find, xfmrs, id) {
-        const leads = [find(id + '|l1'), find(id + '|l2')];
-        return xfmrs.some((x) => {
-            const legs = [find(x + '|hot'), find(x + '|com')];
-            return (leads[0] === legs[0] && leads[1] === legs[1]) || (leads[0] === legs[1] && leads[1] === legs[0]);
-        });
-    }
+    // One transformer's hot is on the first lead and its common on the second.
+    const across = (find, xfmrs, id, hot, com) => xfmrs.some((x) =>
+        find(x + '|hot') === find(id + '|' + hot) && find(x + '|com') === find(id + '|' + com));
+    // A coil runs either way round.
+    const runs = (find, xfmrs, id) => across(find, xfmrs, id, 'l1', 'l2') || across(find, xfmrs, id, 'l2', 'l1');
 
-    test('a contactor is energized exactly when its circuit is complete, and its point never argues with that', () => {
+    test('a contactor or an actuator has power exactly when its circuit is complete, and its point never argues with that', () => {
         const Wiring = loadEngine();
         let seed = 20261229;
         const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
         const pick = (list) => list[Math.floor(rnd() * list.length)];
 
         const bad = { circuit: [], command: [], reading: [] };
-        const seen = { energized: 0, stopped: 0, oneSupply: 0, on: 0, fault: 0 };
+        const seen = { energized: 0, stopped: 0, powered: 0, unpowered: 0, live: 0, two: 0, on: 0, fault: 0 };
         for (let n = 0; n < 5000; n++) {
             const xfmrs = rnd() < 0.25 ? ['x1', 'x2'] : ['x1'];
             const fans = rnd() < 0.75 ? ['f1'] : ['f1', 'f2'];
@@ -951,8 +1049,11 @@ test.describe('wiring-engine: outputs against an independent circuit check', () 
                 const r = rnd();
                 if (r < 0.9) wires.push(W([id, t], pick(r < 0.45 ? outs : legs)));
             }));
+            wires.push(W(['a1', 'pwr'], pick(legs)), W(['a1', 'com'], pick(legs)),
+                W(['a1', 'sig'], ['ctlr', 'ao1']), W(['a1', 'scom'], ['ctlr', 'com-a']));
             const panel = {
-                devices: xfmrs.map((id) => Wiring.createDevice('xfmr', id)).concat(fans.map((id) => fan(Wiring, id))),
+                devices: xfmrs.map((id) => Wiring.createDevice('xfmr', id))
+                    .concat(fans.map((id) => fan(Wiring, id)), Wiring.createDevice('act010', 'a1')),
                 wires,
             };
             const bench = wires.slice(2).map((w) => at(w.a) + '=' + at(w.b)).join(' ');
@@ -965,11 +1066,18 @@ test.describe('wiring-engine: outputs against an independent circuit check', () 
                     seen[want ? 'energized' : 'stopped'] += 1;
                     if (r.driven[id].energized !== want) bad.circuit.push(id + ' with BO1 ' + on + ': ' + bench);
                 });
+                const fed = !r.power.blownFuse && across(find, xfmrs, 'a1', 'pwr', 'com');
+                seen[fed ? 'powered' : 'unpowered'] += 1;
+                if (r.driven.a1.powered !== fed) bad.circuit.push('a1 with BO1 ' + on + ': ' + bench);
+                if (r.power.powered && (r.points.ao1.state === 'ok') !== fed) {
+                    bad.reading.push('AO1 ' + r.points.ao1.state + ', actuator ' + (fed ? 'fed' : 'dead') + ': ' + bench);
+                }
                 return r;
             });
-            if (xfmrs.length > 1 || results.some((r) => !r.power.powered)) continue;
+            if (results.some((r) => !r.power.powered)) continue;
 
-            seen.oneSupply += 1;
+            seen.live += 1;
+            if (xfmrs.length > 1) seen.two += 1;
             const [off, on] = results;
             if (off.points.bo1.state !== on.points.bo1.state) {
                 bad.command.push(off.points.bo1.state + ' then ' + on.points.bo1.state + ': ' + bench);
@@ -990,9 +1098,9 @@ test.describe('wiring-engine: outputs against an independent circuit check', () 
             expect(count, 'sanity: the benches reach "' + what + '"').toBeGreaterThan(100);
         }
         const first = (list) => [list.length, ...list.slice(0, 3)];
-        expect.soft(first(bad.circuit), 'energized is what the circuit says').toEqual([0]);
-        expect.soft(first(bad.command), 'one transformer: BO1\'s state does not change with its own command').toEqual([0]);
-        expect.soft(first(bad.reading), 'one contactor: ON means it runs, a fault means it does not').toEqual([0]);
+        expect.soft(first(bad.circuit), 'power is what the circuit says').toEqual([0]);
+        expect.soft(first(bad.command), 'BO1\'s state does not change with its own command').toEqual([0]);
+        expect.soft(first(bad.reading), 'ON means it runs, a fault means it does not').toEqual([0]);
     });
 });
 

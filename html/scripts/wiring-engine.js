@@ -29,6 +29,14 @@
 // exposes a DC LOOP+ terminal (its own loop-power supply) that sources 2-wire
 // 4-20 mA current loops — DC by nature, kept distinct from the AC hot leg.
 //
+// A power circuit is complete only across ONE transformer, its hot leg on one
+// side and its common on the other: the controller's own supply, a 0-10 V
+// transmitter's, an actuator's, and a relay's load. Two transformers whose
+// commons are not tied complete nothing between them; tied commons are one
+// net, so a tied pair passes. Signal returns are read more loosely: a
+// sensor's or a contact's return and an actuator's signal common count as
+// landed on ANY transformer's common.
+//
 // API (window.Wiring):
 //
 //   Wiring.CONTROLLER          the DDC-8 terminal model { id, label, terminals[] }
@@ -330,6 +338,10 @@ const Wiring = (function () {
         });
         const isHot = (node, term) => hotRoots.has(root(node, term));
         const isCom = (node, term) => comRoots.has(root(node, term));
+        // Is one and the same transformer across these two terminals, its hot
+        // leg on the first and its common on the second?
+        const isAcross = (rootOf, node, hotTerm, comTerm) => xfmrs.some((x) =>
+            rootOf(x.id, 'hot') === rootOf(node, hotTerm) && rootOf(x.id, 'com') === rootOf(node, comTerm));
 
         const faults = [];
         const cues = { blownFuse: false, spark: [], dead: [] };
@@ -359,10 +371,10 @@ const Wiring = (function () {
         }
 
         const ctlrHotOn24v = isHot('ctlr', '24v');
-        const ctlrComOn24com = isCom('ctlr', '24com');
+        const ctlrFed = isAcross(root, 'ctlr', '24v', '24com');
         // A short ties hot+com into one net, which would also read as
         // "reversed"; let the short own that case.
-        const reversed = !shorted && hasXfmr && isCom('ctlr', '24v') && isHot('ctlr', '24com');
+        const reversed = !shorted && isAcross(root, 'ctlr', '24com', '24v');
         let openCommon = false;
         let powered = false;
 
@@ -383,9 +395,9 @@ const Wiring = (function () {
                 'runs (24 VAC has no fixed polarity), but it breaks the R/C convention every other tech ' +
                 'expects, and the moment 24COM is shared with a correctly-phased device it dead-shorts ' +
                 'the secondary. Swap the leads: 24V~ on the hot leg, 24COM on common.');
-        } else if (ctlrHotOn24v && ctlrComOn24com && !shorted) {
+        } else if (ctlrFed && !shorted) {
             powered = true;
-        } else if (ctlrHotOn24v && !ctlrComOn24com && hasXfmr) {
+        } else if (ctlrHotOn24v && !ctlrFed) {
             openCommon = true;
             addFault('open-common', '24com', 'fault',
                 '24COM is not landed back to the transformer — the controller has no common reference. Nothing reads.');
@@ -485,9 +497,7 @@ const Wiring = (function () {
             }
 
             if (dev.type === 'xmtr010') {
-                const pwrOk = isHot(dev.id, 'pwr');
-                const comOk = isCom(dev.id, 'com');
-                if (!pwrOk || !comOk) {
+                if (!isAcross(root, dev.id, 'pwr', 'com')) {
                     addFault('ui-unpwr-' + ui, ui, 'fault',
                         ui.toUpperCase() + ': 0-10V transmitter has no power — land +24 to the hot leg and COM to the common. Reads 0.');
                     points[ui] = { state: 'fault', display: '0.0 V', led: 'alarm' };
@@ -563,7 +573,7 @@ const Wiring = (function () {
             if (!live) { points[aoT] = deadPoint(aoT); return; }
             if (hits.length === 0) { points[aoT] = { state: 'idle', display: cmd + '%', led: 'off' }; return; }
             const dev = hits[0].device;
-            const pwrOk = isHot(dev.id, 'pwr') && isCom(dev.id, 'com');
+            const pwrOk = isAcross(root, dev.id, 'pwr', 'com');
             const scomOk = isCom(dev.id, 'scom');
             if (!pwrOk) {
                 addFault('ao-unpwr-' + aoT, aoT, 'fault',
@@ -581,16 +591,15 @@ const Wiring = (function () {
             points[aoT] = { state: 'ok', display: cmd + '%', led: cmd > 0 ? 'run' : 'off', drive: cmd };
         });
 
-        // A coil is across a transformer when one and the same transformer
-        // has its hot leg on one coil lead and its common on the other.
-        const wiredAcross = (rootOf, d) => [['l1', 'l2'], ['l2', 'l1']].some((q) => xfmrs.some((x) =>
-            rootOf(x.id, 'hot') === rootOf(d.id, q[0]) && rootOf(x.id, 'com') === rootOf(d.id, q[1])));
+        // A coil has no polarity: it is across a transformer either way round.
+        const wiredAcross = (rootOf, d) => isAcross(rootOf, d.id, 'l1', 'l2') || isAcross(rootOf, d.id, 'l2', 'l1');
 
         // ── OUTPUT PASS: BO ─────────────────────────────────────────
         // A relay is a dry contact between BO-C and its BO terminal. Whichever
         // side is fed, and from whichever leg, the load on the other side is
         // this output's, and it runs when its far lead is on the opposite leg of
-        // the same transformer.
+        // the same transformer. Fed hot, with its far lead on the common of a
+        // transformer that does not feed it, it has no return.
         BO_TERMS.forEach((boT) => {
             const on = !!bo[boT];
             const loadsIn = (rootOf) => deviceOn(boT, rootOf).filter((h) => h.device.type === 'relayFan');
@@ -611,26 +620,33 @@ const Wiring = (function () {
             if (hits.length === 0) { points[boT] = { state: 'idle', display: on ? 'ON' : 'OFF', led: on ? 'run' : 'off' }; return; }
             const hit = hits[0];
             const dev = hit.device;
-            // load other leg must return to COM
-            const otherCom = isCom(dev.id, 'l1') || isCom(dev.id, 'l2');
+            const far = hit.term === 'l1' ? 'l2' : 'l1';
             // the fed side must be on a hot leg for the relay to pass power
             const srcHot = isHot('ctlr', src);
             // ... or the relay switches the load's common side: the fed side on
             // one transformer's common, the load's far lead on that same
             // transformer's hot leg (a net of its own).
-            const far = hit.term === 'l1' ? 'l2' : 'l1';
             const loSide = root(dev.id, 'l1') !== root(dev.id, 'l2') && xfmrs.some((x) =>
                 root(x.id, 'com') === root('ctlr', src) && root(x.id, 'hot') === root(dev.id, far));
-            if (!loSide && !otherCom) {
-                addFault('bo-noret-' + boT, boT, 'fault',
-                    boT.toUpperCase() + ': the load has no return to COM — the circuit never completes.');
-                points[boT] = { state: 'fault', display: 'DEAD', led: 'warn' };
-                return;
-            }
+            // The load's other leg must return to COM: fed hot, to the common
+            // of a transformer that feeds it.
+            const returns = (term) => (srcHot
+                ? xfmrs.some((x) => root(x.id, 'hot') === root('ctlr', src) && root(x.id, 'com') === root(dev.id, term))
+                : isCom(dev.id, term));
+            const otherCom = returns('l1') || returns('l2');
+            // Fed hot from one transformer, its far lead on another's common.
+            const split = srcHot && isCom(dev.id, far) && !returns(far);
             // A coil that is across one transformer as the panel stands has
             // power, whatever this relay does: no fault says it has none. The
             // point reads its command, and `driven` says the coil is energized.
             const hasPower = wiredAcross(root, dev);
+            if (!loSide && !hasPower && (split || !otherCom)) {
+                addFault('bo-noret-' + boT, boT, 'fault', boT.toUpperCase() + (split
+                    ? ': the load is fed from one transformer and returns to another — their commons are not tied, so the circuit never completes.'
+                    : ': the load has no return to COM — the circuit never completes.'));
+                points[boT] = { state: 'fault', display: 'DEAD', led: 'warn' };
+                return;
+            }
             if (!loSide && !srcHot && !hasPower) {
                 addFault('bo-unpwr-' + boT, boT, 'fault',
                     boT.toUpperCase() + ': BO-C is not fed from 24V~ — the relay clicks but no power reaches the load. Commands but stays dead.');
@@ -665,21 +681,18 @@ const Wiring = (function () {
         // ── what each load is really driven by ──────────────────────
         // Read off the same nets as the points. A contactor: { energized },
         // true when its coil is across one transformer as the panel stands.
-        // An actuator: { powered, ao (the AO its Y lead is on, or null),
-        // refOk (its signal common is on COM) }. A dead controller's relays
-        // are open, so its loads are read on the nets without the relays.
+        // An actuator: { powered (one transformer is across its supply
+        // leads), ao (the AO its Y lead is on, or null), refOk (its signal
+        // common is on COM) }. A dead controller's relays are open, so its
+        // loads are read on the nets without the relays.
         const netOf = live ? root : loadRoot;
-        const legs = (leg) => new Set(xfmrs.map((x) => netOf(x.id, leg)));
-        const hotNets = legs('hot');
-        const comNets = legs('com');
-        const across = (d, t1, t2) => hotNets.has(netOf(d.id, t1)) && comNets.has(netOf(d.id, t2));
         const driven = {};
         devices.forEach((d) => {
             if (d.type === 'relayFan') {
                 driven[d.id] = { energized: !cues.blownFuse && wiredAcross(netOf, d) };
             } else if (d.type === 'act010') {
                 driven[d.id] = {
-                    powered: !cues.blownFuse && across(d, 'pwr', 'com'),
+                    powered: !cues.blownFuse && isAcross(netOf, d.id, 'pwr', 'com'),
                     ao: AO_TERMS.find((t) => root(d.id, 'sig') === root('ctlr', t)) || null,
                     refOk: isCom(d.id, 'scom'),
                 };
