@@ -8429,15 +8429,15 @@ it. The job passes when its sequence has run, without a further wait. A
 mA input reads 0.0 mA with the transmitter's leads exchanged and pins
 at 20.0 mA with 24 VAC landed on it. On the live page a power circuit
 is complete only across one transformer, and the sentence for a load
-fed from one and returned to another stays as it is.
+fed from one and returned to another stays as it is (on the reading
+below).
 
 Past his words, these are the assistant's. That a contact in series
 with a signal lead stays a named wrong landing on these two jobs: he
 said there is a reason for one and that it is very uncommon, and was
-not sure he had understood the question; neither job's drawing calls
+not sure he had understood the question; neither job's card calls
 for one. That "that" in his last sentence on the rule means the
 exception, so the page does not teach a circuit across two
 transformers; the page's rule already passes two transformers whose
-commons are tied on the bench. That the third job is a clear step up
-in size, from his "Barley enough of a step". The third job's story,
-its program and its numbers.
+commons are tied on the bench. The third job's story, its program and
+its numbers.
