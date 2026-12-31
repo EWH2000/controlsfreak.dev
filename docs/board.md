@@ -8,7 +8,7 @@
      the assistant's read, and a line per task given to Codex, newest first. -->
 
 **Week:** Dec 27 – Jan 2
-**Run:** running — Dec 30, 7:20 PM: you played the wiring simulator's second job, AHU-2, and found no issues, and each of your six answers leaves it as built. I am building the third job on your pick: the safety circuit, a low limit stat in series with the fan with its status on a binary input, clearly bigger than the first two. It is a mock-up for your LAN preview. Nothing of the jobs is live, and none goes live until there are two or three.
+**Run:** done — Dec 31, 5:45 AM: the wiring simulator's third job, AHU-3, the safety circuit, is built as a mock-up and is on your LAN preview for you to play. It has six devices and sixteen wires, against four and eleven on the first two, and its check has a step for your hands: trip the low limit stat with the fan running, watch the fan stop while it is still told ON, and reset. Independent reads of the first build found three wrong benches that passed; each is now named, and the last read came back clean. AHU-2 stands as built on your Dec 30 answers. Nothing of the jobs is live.
 
 ## The five
 
@@ -20,7 +20,8 @@
 
 ## Your turn
 
-- Nothing is waiting on you. The third wiring job will be here for you to play when it is built.
+- **Play the wiring simulator's third job, AHU-3, and answer eight questions about it: [command.home.arpa/cfboard/wiring-layout/](https://command.home.arpa/cfboard/wiring-layout/).** The page has how to play it, pictures, what I measured, what I left rough and every new sentence. Each question is built my way if you say nothing. The first decides whether the job stands: is a step for your hands inside a check right for this page? The other seven are field calls, among them where you land a freeze stat's contact when there is only a relay and a contactor, and whether an outdoor air damper actuator fed from the fan's switched leg is right work.
+- **When do the jobs go live?** You said to wait until one or two more levels were made, and two more now exist as mock-ups. Owed first either way: a metric form, arrow keys between terminals for keyboard wiring, tests for the page, and a run in two more browsers. Say "make them live" and I do those and bring the three jobs to you as a launch, or ask for a fourth job first.
 
 ## Codex
 
