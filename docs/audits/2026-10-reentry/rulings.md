@@ -8384,3 +8384,60 @@ step; what a wrong input type costs a check; the moment the second job
 passes; and what a mA input reads with a reversed transmitter or with
 24 VAC landed on it). The mock-up is being built on the design's own
 picks for each.
+
+## 98. The second job stands as built, the one-transformer rule stands, and the third job is picked *(2026-12-30)*
+
+**On the second job, AHU-2.** The six questions were: whether a fan
+start that waits ten seconds on a good pressure reading is a real
+sequence; whether a job the same size as the first is enough of a
+step; whether a wrong input type should cost a check or only hold it
+open; whether the job passes too early, two to three seconds after the
+fan starts; what a mA input reads with the transmitter's leads
+exchanged and with 24 VAC landed on it; and whether a dry contact in
+series with a transmitter's signal lead is a wrong landing. "I just
+played through it and found no issues. 1. The fan start that waits
+feels good, and adds anticipation for the user. 2. Barley enough of a
+step, [words left out] so I'll say it's a good level 2 as far as step
+goes. 3. Agreed as built, a wrong input type holds up commissioning for
+30 seconds [words left out]. Either way it's not the installers job to
+assign input types on the controller [words left out], unless there's
+jumpers to set but even in that case it's also a 30 second change. 4. I
+don't think so, the amount of wait time in the level feels good, being
+sped up a little in places to keep user attention while not getting rid
+of delay to keep anticipation is a good balance. 5. You assumed
+correctly on the 4-20mA. 6. [words left out] so there is reason for it,
+but it's very uncommon if I understood your question right."
+
+**On the one-transformer rule and its sentence on the live page.** "As
+far as the sentence and rule, there are exceptions to it, but none are
+quality work, and can't be assumed unless you know how the 120V side is
+wired, if neutrals of both are bonded on the primary side somewhere,
+you can. However I'm not sure I want that set up as a standard on the
+page."
+
+**The third job.** Asked whether to start it now as a mock-up, he
+picked "Yes, the safety circuit (Recommended)": a low limit stat wired
+in series with the fan's contactor, with its status on a binary input,
+made clearly bigger than the first two.
+
+**The old preview branches and work folders.** Asked whether to delete
+them, he picked "Delete them".
+
+**What stands from this.** AHU-2 is unchanged. Its fan start waits on a
+good reading. A wrong input type holds a check open and does not cost
+it. The job passes when its sequence has run, without a further wait. A
+mA input reads 0.0 mA with the transmitter's leads exchanged and pins
+at 20.0 mA with 24 VAC landed on it. On the live page a power circuit
+is complete only across one transformer, and the sentence for a load
+fed from one and returned to another stays as it is (on the reading
+below).
+
+Past his words, these are the assistant's. That a contact in series
+with a signal lead stays a named wrong landing on these two jobs: he
+said there is a reason for one and that it is very uncommon, and was
+not sure he had understood the question; neither job's card calls
+for one. That "that" in his last sentence on the rule means the
+exception, so the page does not teach a circuit across two
+transformers; the page's rule already passes two transformers whose
+commons are tied on the bench. The third job's story, its program and
+its numbers.
