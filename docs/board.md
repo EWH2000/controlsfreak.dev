@@ -8,7 +8,7 @@
      the assistant's read, and a line per task given to Codex, newest first. -->
 
 **Week:** Dec 27 – Jan 2
-**Run:** done — Dec 30, 2:15 AM: everything you picked on Dec 29 is live, and the wiring simulator's next level is ready for you to play as a mock-up. Live: the wiring simulator's rail bench with a controller that runs a program (v4.1.0), both DDC Workbench pages and the Staging Sequencer with their controls by what they change; each was checked on the live site after its merge. Mock-up, on your LAN preview only: a second job, AHU-2, built round a 4-20 mA loop, with your three answers from playing the first job built into both jobs. Nothing of it is live, and the next level waits for your word.
+**Run:** running — Dec 30, 7:20 PM: you played the wiring simulator's second job, AHU-2, and found no issues, and each of your six answers leaves it as built. I am building the third job on your pick: the safety circuit, a low limit stat in series with the fan with its status on a binary input, clearly bigger than the first two. It is a mock-up for your LAN preview. Nothing of the jobs is live, and none goes live until there are two or three.
 
 ## The five
 
@@ -20,8 +20,7 @@
 
 ## Your turn
 
-- **Play the wiring simulator's second job, AHU-2, and answer six questions about it: [command.home.arpa/cfboard/wiring-layout/](https://command.home.arpa/cfboard/wiring-layout/).** The page has how to play it, pictures, what I measured and what I left rough. Each question is built my way if you say nothing. (1) Is a fan start that waits ten seconds on a good pressure reading a real sequence? (2) AHU-2 is the same size as AHU-1, four devices and eleven wires: enough of a step? (3) A wrong input type holds a check open without failing it: right, or should it cost the check? (4) AHU-2 passes two to three seconds after the fan starts, while the duct is still moving: fine, or wait for it to rest? (5) What does a mA input really read with the transmitter's leads exchanged (I show 0.0 mA) and with 24 VAC landed on it (I show it pinned high)? (6) A dry contact in series with a transmitter's signal lead is named as a wrong landing: right?
-- **One rule on the live wiring page is mine, and one sentence.** A power circuit now counts as complete only across one transformer. On the Safeties sample, which has two transformers whose commons are not tied, moving one wire to 24COM showed, in an earlier build of this change, a dead actuator moving, or a run lamp over a fan that could never start. The fan case now reads: "BO1: the load is fed from one transformer and returns to another — their commons are not tied, so the circuit never completes."; the actuator case reads as an actuator with no 24 VAC power. Say so if the rule or the words are wrong.
+- Nothing is waiting on you. The third wiring job will be here for you to play when it is built.
 
 ## Codex
 
