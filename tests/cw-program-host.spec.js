@@ -555,6 +555,14 @@ test.describe('cw-program-host: the free bench and a job', () => {
         expect(ids()).toEqual([]);
     });
 
+    test('a thermistor on an input set to mA is named on the free bench', () => {
+        const host = create();
+        const s = host.load(sample('ahu'), { ui1: 'ma' });
+        expect(Array.from(s.faults, (f) => [f.id, f.text])).toEqual([['ui-mode-ui1',
+            'UI1 is set to Current but a 10K thermistor is a resistance sensor — set the input to Resistance.']]);
+        expect(s.rows[0].status).toBe('wrong input type: set it to R');
+    });
+
     test('what only a job returns is not there on the free bench, and a fan fed past BO1 has each one\'s own words', () => {
         const { host } = bench('ahu', (p) => run(p, ['D3.l1', '24v']));
         const has = (s) => [...['job', 'trip'].map((k) => k in s), ...['contacts', 'sets', 'loopMa'].map((k) => k in s.result)];

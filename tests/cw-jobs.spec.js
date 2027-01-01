@@ -3,9 +3,10 @@
 // cw-program-host.spec.js, which holds the free bench; the scripts are the
 // shipped ones and the `page` fixture is unused.
 //
-// Everything here is read at the host: the program, the rows, the facts of a
-// trip, the jobs' words, and `faults` and `jobLines`, the lines a job's page is
-// to list. Whether a check passes is the page's to say.
+// Everything here is read at the host: the program, its NOW lines and events,
+// the rows, the captions, the facts of a trip, the jobs' words, and `faults` and
+// `jobLines`, the lines a job's page is to list. Whether a check passes is the
+// page's to say.
 
 const fs   = require('node:fs');
 const path = require('node:path');
@@ -319,6 +320,12 @@ test.describe('cw-jobs: the host\'s own lines', () => {
                 ['bi-open-bi1', 'stat-jumped-D4-1-2'],
                 ['stat-jumped-D4-1-2', STAT + 'contacts 1-2 are jumped out — both of its leads are landed on BI1. ' +
                     'A set goes between two points, one lead on each.']],
+            ['BI1 on COM as well, the stat between them', rewire(AFTER, { on: [['bi1', 'com-a']] }), ['bi-stuck-bi1', 'stat-jumped-D4-1-2'],
+                ['stat-jumped-D4-1-2', STAT + 'contacts 1-2 are jumped out — BI1 and COM are joined by wire around the set.']],
+            ['the same with the stat\'s two leads swapped',
+                rewire(AFTER, { off: ['D4.a>bi1', 'D4.b>com-a'], on: [['D4.b', 'bi1'], ['D4.a', 'com-a'], ['bi1', 'com-a']] }),
+                ['bi-stuck-bi1', 'stat-jumped-D4-1-2'],
+                ['stat-jumped-D4-1-2', STAT + 'contacts 1-2 are jumped out — COM and BI1 are joined by wire around the set.']],
             ['BO1 to the contactor, round contacts 3-4', rewire(AFTER, { on: [['bo1', 'D3.l1']] }),
                 ['stat-jumped-D4-3-4', 'stat-nostop'],
                 ['stat-jumped-D4-3-4', STAT + 'contacts 3-4 are jumped out — BO1 and FAN CONTACTOR A are joined by wire around the set.']],
@@ -366,6 +373,48 @@ test.describe('cw-jobs: the host\'s own lines', () => {
         b.play();
         const fed = ['fan-fed'], tripped = ['fan-fed', 'stat-nostop'];
         expect(b.stood).toEqual({ ready: fed, running: fed, trip: tripped, tripped, reset: fed, again: fed });
+    });
+
+    test('a trip is blamed for a lost reading only where UI1 read until the trip', () => {
+        const benches = [
+            // [the bench, its lines at Ready and after RESET, its lines at the trip]
+            ['UI1 on type mA', { ...AFTER, uiMode: { ui1: 'ma' } }, ['ui-mode-ui1'], ['ui-mode-ui1']],
+            ['the sensor\'s return lifted', rewire(AFTER, { off: ['D1.l2>com-a'] }), ['ui-open-ui1'], ['ui-open-ui1']],
+            ['the sensor returned through the stat',
+                rewire(AFTER, { off: ['D1.l2>com-a', ...STRAIGHT.off], on: [['D1.l2', 'D4.c'], ['D4.d', 'com-a'], ...STRAIGHT.on] }),
+                [], ['stat-reading-ui1']],
+        ];
+        for (const [at, landing, normal, tripped] of benches) {
+            const b = open(landing);
+            const ids = (s) => listed(s).map(([id]) => id);
+            expect.soft(ids(b.ready()), at + ', at Ready').toEqual(normal);
+            expect.soft(ids(b.trip()), at + ', at TRIP').toEqual(tripped);
+            expect.soft(ids(b.reset()), at + ', after RESET').toEqual(normal);
+        }
+    });
+
+    // BO-C is on COM in both, so the relay makes the input's return when it
+    // closes, and the contactor on BO1 has no feed.
+    test('an input returned through an output\'s open relay is told that something else opens it, not that it can never make', () => {
+        const DEAD = 'bo-unpwr-bo1';
+        const lines = (s) => listed(s).filter(([id]) => id.startsWith('bi-'));
+        const ids = (s) => listed(s).map(([id]) => id).sort();
+
+        const status = open(rewire(AFTER, { off: ['boc>24v', 'D5.b>com-a'], on: [['boc', '24com'], ['D5.b', 'bo1']] }));
+        const s = status.ready();
+        expect.soft(ids(s), 'BI2 through BO1, BO1 OFF').toEqual(['bi-held-bi2', DEAD]);
+        expect.soft(lines(s)).toEqual([['bi-held-bi2',
+            'BI2: can read OPEN with the fan status contact closed — something else in its path to COM opens it.']]);
+        const on = status.run(SECONDS(20));
+        expect.soft([on.outputs.bo1.sent, ...ids(on)], 'BI2 through BO1, BO1 ON').toEqual([true, DEAD]);
+
+        const stat = open(rewire(AFTER, { off: ['boc>24v', 'D4.b>com-a'], on: [['boc', '24com'], ['D4.b', 'bo2']] }));
+        const t = stat.ready();
+        expect.soft([t.result.points.bi1.display, ...ids(t)], 'BI1 through BO2, BO2 OFF').toEqual(['OPEN', 'bi-held-bi1', DEAD]);
+        expect.soft(lines(t)).toEqual([['bi-held-bi1',
+            'BI1: can read OPEN with its low limit stat normal — something else in its path to COM opens it.']]);
+        const made = stat.host.setHand('bo2', true);
+        expect.soft([made.result.points.bi1.display, ...ids(made)], 'BI1 through BO2, BO2 ON').toEqual(['CLOSED', DEAD]);
     });
 
     test('a controller with no common keeps that line when a trip takes its hot leg as well', () => {
@@ -431,6 +480,38 @@ test.describe('cw-jobs: a fixed set of wrong benches, each with its own lines', 
             ['AHU-1, UI1 and UI2 joined', rewire(AHU1, { on: [['ui1', 'ui2']] }), ['cross-ui1-ui2']],
         ];
         for (const [at, landing, ids] of benches) expect.soft(open(landing).play(), at).toEqual(ids);
+    });
+
+    test('24V~ on a binary input, and BO2 tied to BO1 or to COM, is named at Ready and the point reads CROSSED', () => {
+        const benches = [
+            ['AHU-1, 24V~ on BI1', rewire(AHU1, { on: [['24v', 'bi1']] }), 'cross-24v-bi1-boc', 'bi1'],
+            ['AHU-3, 24V~ on BI2', rewire(AFTER, { on: [['24v', 'bi2']] }), 'cross-24v-bi2-boc', 'bi2'],
+            ['AHU-1, the contactor on BO1 and on BO2', rewire(AHU1, { on: [['D3.l1', 'bo2']] }), 'cross-bo1-bo2', 'bo2'],
+            ['AHU-3, stat ahead of the output, BO2 on COM', rewire(AHEAD, { on: [['bo2', '24com']] }), 'cross-24com-bo2', 'bo2'],
+        ];
+        for (const [at, landing, id, point] of benches) {
+            const s = open(landing).ready();
+            expect.soft([s.phase, ...listed(s).map(([line]) => line)], at).toEqual(['live', id]);
+            expect.soft(s.result.points[point].display, at).toBe('CROSSED');
+        }
+        const onBi2 = open(benches[1][1]).ready();
+        expect(row(onBi2, 'bi2')).toBe('check wiring: see Faults below');
+    });
+
+    test('with the stat ahead of the output, BO2 on COM is named at every step, until BO2 ON blows the fuse', () => {
+        const b = open(rewire(AHEAD, { on: [['bo2', '24com']] }));
+        b.play();
+        const tie = ['cross-24com-bo2'];
+        expect(b.stood).toEqual({ ready: tie, running: tie, trip: tie, tripped: tie, reset: tie, again: tie });
+        const s = b.host.setHand('bo2', true);
+        expect([s.phase, ...listed(s).map(([id]) => id)]).toEqual(['blown', 'short-xfmr']);
+    });
+
+    test('a tie on an input that is also on the wrong type sends the row to Faults, and the sensor is not called missing', () => {
+        const b = open({ ...rewire(AHU1, { on: [['ui1', 'ui2']] }), uiMode: { ui1: 'ma' } });
+        const s = b.ready();
+        expect(listed(s).map(([id]) => id).sort()).toEqual(['cross-ui1-ui2', 'ui-mode-ui1']);
+        expect(row(s, 'ui1')).toBe('check wiring: see Faults below');
     });
 
     // On AHU-2 the input is a 4-20 mA loop. Each bench lists these ids at Ready
@@ -553,6 +634,113 @@ test.describe('cw-jobs: what the cards of AHU-2 and AHU-3 say of the program and
             expect.soft([s.room.fan, s.room.damper], landing.job).toEqual([true, 100]);
             expect.soft(s.room[number], landing.job).toBeCloseTo(still, 3);
         }
+    });
+});
+
+// The three NOW lines, the events and the captions of AHU-2 and AHU-3.
+test.describe('cw-jobs: what the host says as AHU-2 and AHU-3 run', () => {
+
+    const atReady = (b) => b.ready();
+    const running = (b) => { b.ready(); return b.run(SECONDS(20)); };
+    const tripped = (b) => { running(b); return b.trip(); };
+
+    test('the NOW lines name what the program is without, or what it reads, and what it told the fan and the damper', () => {
+        const WRONG_TYPE = { ...AFTER, uiMode: { ui1: 'ma' } };
+        const NO_STAT = rewire(AFTER, { off: ['D4.a>bi1'] });
+        const STARTS = 'Fan told OFF. Starts in 10 s.';
+        const CLOSED = 'Damper told closed.';
+        const steps = [
+            ['AHU-2, at Ready', AHU2, atReady, ['Duct at 0.0 in. w.c.', STARTS, CLOSED]],
+            ['AHU-2, type R at Ready', { ...AHU2, uiMode: { ui1: 'r' } }, atReady, ['No pressure reading on UI1.', 'Fan told OFF.', CLOSED]],
+            ['AHU-2, type R after 40 s', AHU2, (b) => { b.ready(); b.run(SECONDS(40)); return b.host.setUiMode('ui1', 'r'); },
+                ['No pressure reading on UI1.', 'Fan told OFF.', CLOSED]],
+            ['AHU-3, at Ready', AFTER, atReady, ['Mixed air at 72.0 °F.', STARTS, CLOSED]],
+            ['AHU-3, type mA', WRONG_TYPE, atReady, ['No mixed air temperature on UI1.', 'Fan told OFF.', CLOSED]],
+            ['AHU-3, BI1 empty', NO_STAT, atReady, ['No low limit input on BI1.', STARTS, CLOSED]],
+            ['AHU-3, BI1 empty, fan running', NO_STAT, running, ['No low limit input on BI1.', 'Fan told ON.', CLOSED]],
+            ['AHU-3, at TRIP', AFTER, tripped, ['Low limit input BI1 is OPEN.', 'Fan told ON.', CLOSED]],
+            ['AHU-3, at RESET, before BI2 closes', AFTER, (b) => { tripped(b); b.run(SECONDS(3)); return b.reset(); },
+                ['No fan status on BI2.', 'Fan told ON.', CLOSED]],
+        ];
+        for (const [at, landing, bring, now] of steps) expect.soft(bring(open(landing)).now, at).toEqual(now);
+    });
+
+    test('a reading lost and a reading back are each said once, in the job\'s own words', () => {
+        for (const [landing, good, bad, lost, back] of [
+            [AHU2, 'ma', 'r', 'No pressure reading on UI1.', 'Pressure reading is back on UI1.'],
+            [AFTER, 'r', 'ma', 'No mixed air temperature on UI1.', 'Mixed air temperature is back on UI1.'],
+        ]) {
+            const b = open(landing);
+            running(b);
+            b.host.takeEvents();
+            const said = () => { b.run(SECONDS(2)); return Array.from(b.host.takeEvents(), (e) => e.text); };
+            b.host.setUiMode('ui1', bad);
+            expect.soft(said(), landing.job).toEqual([lost]);
+            b.host.setUiMode('ui1', good);
+            expect.soft(said(), landing.job).toEqual([back]);
+        }
+    });
+
+    test('the captions follow the air, the fan, its status contact and the damper', () => {
+        const duct = open(AHU2);
+        expect.soft(duct.ready().captions, 'AHU-2, at Ready').toEqual(
+            { D1: 'sensing 0.0 in. w.c.', D2: 'damper closed', D3: 'fan stopped' });
+        expect.soft(duct.run(SECONDS(40)).captions, 'AHU-2, running').toEqual(
+            { D1: 'sensing 1.8 in. w.c.', D2: 'damper 29% open', D3: 'fan RUNNING' });
+
+        // At the trip the damper on 24V~ still has power and is on its way shut.
+        // The one fed through the stat has lost it.
+        for (const [at, landing, ready, trip, shut] of [
+            ['the damper on 24V~', AFTER, 'damper closed', 'damper 33% open', 'damper closed'],
+            ['the damper on stat 4', damperFrom(AFTER, 'D4.d'), 'no 24 VAC: closed', 'no power: fail position', 'no power: fail position'],
+        ]) {
+            const b = open(landing);
+            expect.soft(b.ready().captions, at + ', at Ready').toEqual(
+                { D1: 'sensing 72.0°F', D2: ready, D3: 'fan stopped', D5: 'fan status: OPEN' });
+            expect.soft(b.run(SECONDS(20)).captions, at + ', running').toEqual(
+                { D1: 'sensing 61.5°F', D2: 'damper 33% open', D3: 'fan RUNNING', D5: 'fan status: CLOSED' });
+            const s = b.trip();
+            expect.soft(s.result.driven.D2.powered, at + ', at TRIP').toBe(trip !== 'no power: fail position');
+            // The status contact follows its contactor one step behind.
+            expect.soft(s.captions, at + ', at TRIP').toEqual(
+                { D1: 'sensing 61.5°F', D2: trip, D3: 'fan stopped', D5: 'fan status: CLOSED' });
+            const later = b.run(SECONDS(10)).captions;
+            expect.soft([later.D2, later.D3, later.D5], at + ', ten seconds on').toEqual([shut, 'fan stopped', 'fan status: OPEN']);
+        }
+    });
+
+    test('with the fan stopped by hand the duct falls to nothing, and the mixed air goes back to return air with the damper open', () => {
+        const duct = open(AHU2);
+        duct.ready();
+        expect(duct.run(SECONDS(40)).now[0]).toBe('Duct at 1.8 in. w.c.');
+        duct.host.setHand('bo1', false);
+        const d = duct.run(SECONDS(40));
+        expect([d.room.fan, d.now[0], d.captions.D1]).toEqual([false, 'Duct at 0.0 in. w.c.', 'sensing 0.0 in. w.c.']);
+
+        const mix = open(AFTER);
+        mix.ready();
+        mix.host.setHand('ao1', 100);
+        expect(mix.run(SECONDS(60)).now[0]).toBe('Mixed air at 40.0 °F.');
+        mix.host.setHand('bo1', false);
+        const m = mix.run(SECONDS(40));
+        expect([m.room.fan, m.room.damper, m.now[0], m.captions.D1, m.captions.D5, m.result.points.bi2.display])
+            .toEqual([false, 100, 'Mixed air at 72.0 °F.', 'sensing 72.0°F', 'fan status: OPEN', 'OPEN']);
+    });
+
+    test('at Ready after Kill power the air has started over and the status contact is open', () => {
+        const again = (landing) => {
+            const b = open(landing);
+            b.ready();
+            expect.soft(b.run(SECONDS(40)).room.fan, landing.job + ', sanity: it ran').toBe(true);
+            b.host.setSupply('off');
+            b.host.step(0);
+            return b.ready();
+        };
+        const d = again(AHU2);
+        expect([d.room.fan, d.now[0], d.captions.D1]).toEqual([false, 'Duct at 0.0 in. w.c.', 'sensing 0.0 in. w.c.']);
+        const m = again(AFTER);
+        expect([m.room.fan, m.now[0], m.captions.D1, m.captions.D5, m.result.points.bi2.display])
+            .toEqual([false, 'Mixed air at 72.0 °F.', 'sensing 72.0°F', 'fan status: OPEN', 'OPEN']);
     });
 });
 
