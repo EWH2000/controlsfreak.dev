@@ -919,13 +919,13 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
     // On a job power is off until Ready for commissioning, and the host is
     // told so (setSupply), which keeps every transformer from the solver.
     // Nothing new on screen can then say whether a wire is right; what an
-    // earlier check named stays listed under its number. Ready applies power,
-    // opens a numbered check and judges its first step; act() judges every
-    // later one; Kill power ends it. With power on the wires and the devices
-    // are locked. An input type is not: it is a setting, changed at the
-    // controller, and a check that finds one wrong waits for it. On AHU-3 the
-    // check also waits for the visitor to trip the low limit stat and reset it
-    // (A JOB WITH A SAFETY, below).
+    // earlier check named, less a wrong input type changed since, stays listed
+    // under its number. Ready applies power, opens a numbered check and judges
+    // its first step; act() judges every later one; Kill power ends it. With
+    // power on the wires and the devices are locked. An input type is not: it
+    // is a setting, changed at the controller, and a check that finds one
+    // wrong waits for it. On AHU-3 the check also waits for the visitor to
+    // trip the low limit stat and reset it (A JOB WITH A SAFETY, below).
     // A job opens with its devices on the rails, unwired, and Clear puts them
     // back. Each job has a host and a record of its own, and waits in memory,
     // with power off, while another or a free bench is on screen.
@@ -2130,10 +2130,10 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
                                             : 'power is on. No fault so far. Passes when the damper opens and the fan runs.'));
         }
 
-        // Kill power: the check is over, what it named stays on screen (but for
-        // a wrong input type changed since), the fuse is replaced and the bench
-        // is open. `quiet`: the job is being
-        // set aside, so nothing is painted or said.
+        // Kill power: the check is over, what it named stays on screen (but
+        // for a wrong input type changed since), the fuse is replaced and the
+        // bench is open. `quiet`: the job is being set aside, so nothing is
+        // painted or said.
         function kill(quiet) {
             if (!onJob) { refuse(JOB_KEYS); return; }
             if (!job.live) { refuse('Power is already off.'); return; }
@@ -2493,10 +2493,11 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         // A safety in alarm is said first, one line each, and is not a fault:
         // the count is of wiring faults, and snap.faults leaves out whatever
         // is there only because of the alarm. On a job the lines are the
-        // check's own (listed) or, with power off, what Kill power kept of the last;
-        // snap.faults is never read here while the job's power is off. On a free
-        // bench the host's own line for a fan no output switches is listed with
-        // the faults, and a bench with nothing on it has no fault to name.
+        // check's own (listed) or, with power off, what Kill power kept of the
+        // last; snap.faults is never read here while the job's power is off.
+        // On a free bench the host's own line for a fan no output switches is
+        // listed with the faults, and a bench with nothing on it has no fault
+        // to name.
         function paintFaults(snap) {
             const off = onJob && !job.live;
             const bare = !onJob && !panel.devices.length && !panel.wires.length;
