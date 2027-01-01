@@ -748,16 +748,16 @@ test.describe('fbe-engine: AHU sample programs (workbench page)', () => {
 test.describe('fbe-engine: the wiring simulator\'s programs', () => {
 
     // The programs the host runs, one for each job. Each has a read-only sheet
-    // of its own size, so each is held to its own job's `sheet`.
+    // of its own size. The sizes are written out here, so a sheet made larger
+    // to let a block through fails too.
     test('each program wires existing blocks through compatible pins, inside its own sheet', () => {
         const host = vm.runInNewContext(fs.readFileSync(
             path.join(__dirname, '..', 'html', 'scripts', 'cw-program-host.js'), 'utf8') + '\n; CWProgram;', {});
-        const CW_PROGRAMS = sweepLiteral(
-            'html/scripts/cw-program-host.js', 'CW_PROGRAMS',
-            (name) => host.JOBS[name].sheet);
+        const SHEETS = { 'ahu-1': { w: 1140, h: 400 }, 'ahu-2': { w: 660, h: 290 }, 'ahu-3': { w: 660, h: 450 } };
+        const CW_PROGRAMS = sweepLiteral('html/scripts/cw-program-host.js', 'CW_PROGRAMS', (name) => SHEETS[name]);
 
-        expect(Object.keys(CW_PROGRAMS)).toEqual(Object.keys(host.JOBS));
-        expect(Object.keys(host.JOBS).length, 'sanity: the host has jobs').toBeGreaterThan(0);
+        expect(Object.keys(CW_PROGRAMS)).toEqual(Object.keys(SHEETS));
+        expect(Object.fromEntries(Object.keys(host.JOBS).map((name) => [name, { ...host.JOBS[name].sheet }]))).toEqual(SHEETS);
     });
 });
 

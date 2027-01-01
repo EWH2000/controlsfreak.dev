@@ -510,20 +510,36 @@ test.describe('cw-program-host: the supply modes the page does not use', () => {
 // free-bench one there, the job one with the supply 'off' or 'on'.
 test.describe('cw-program-host: the free bench and a job', () => {
 
-    test('the solver is told it is on a drawing unless the supply is \'wired\'', () => {
-        const asked = [];
-        const spy = { ...Wiring, evaluate: (panel, state) => { asked.push(state); return Wiring.evaluate(panel, state); } };
-        const host = CWProgram.create({ FBE, Wiring: spy });
-        const told = (mode) => {
-            host.setSupply(mode);
-            asked.length = 0;
-            host.step(0);
-            return Array.from(new Set(asked.map((s) => JSON.stringify([s.drawing, s.called, s.ownCommon, s.loadsOnBo]))));
-        };
-        host.load(sample('ahu'));
-        expect(told('wired')).toEqual(['[false,[],false,false]']);
-        expect(told('off')).toEqual(['[true,["bo1"],false,false]']);
-        expect(told('on')).toEqual(['[true,["bo1"],false,false]']);
+    // [drawing, called, ownCommon, loadsOnBo]: the last two are for a job with
+    // a safety in it, AHU-3.
+    test('the solver is told it is on a drawing unless the supply is \'wired\', and what that job\'s drawing allows', () => {
+        const FREE = '[false,[],false,false]';
+        for (const [job, onIt] of [['ahu-1', '[true,["bo1"],false,false]'], ['ahu-2', '[true,["bo1"],false,false]'],
+            ['ahu-3', '[true,["bo1"],true,true]']]) {
+            const asked = [];
+            const spy = { ...Wiring, evaluate: (panel, state) => { asked.push(state); return Wiring.evaluate(panel, state); } };
+            const host = CWProgram.create({ FBE, Wiring: spy, job });
+            const told = (mode) => {
+                host.setSupply(mode);
+                asked.length = 0;
+                host.step(0);
+                return Array.from(new Set(asked.map((s) => JSON.stringify([s.drawing, s.called, s.ownCommon, s.loadsOnBo]))));
+            };
+            host.load(sample('ahu'));
+            expect.soft([told('wired'), told('off'), told('on')], job).toEqual([[FREE], [onIt], [onIt]]);
+        }
+    });
+
+    test('an actuator fed through BO1 has the solver\'s own no-power line on the free bench, and the host\'s on a job', () => {
+        const { host } = bench('ahu', (p) => {
+            lift(p, 'D2.pwr');
+            run(p, ['D2.pwr', 'bo1']);
+        });
+        const said = () => Array.from(host.step(0).faults, (f) => [f.id, f.text]).filter(([id]) => id.startsWith('ao-'));
+        expect(said()).toEqual([['ao-unpwr-ao1', 'AO1: actuator has no 24 VAC power — it sees the signal but can\'t drive.']]);
+        host.setSupply('on');
+        expect(said()).toEqual([['ao-unpwr-ao1',
+            'AO1: the actuator has no 24 VAC supply of its own — its power runs through BO1\'s relay.']]);
     });
 
     test('a lead that does not belong is named on a job and not on the free bench', () => {
@@ -555,7 +571,7 @@ test.describe('cw-program-host: the free bench and a job', () => {
 
     // The page's free bench is AHU-1's host, but the default supply is 'wired',
     // so every job's host is a free bench until it is told otherwise.
-    test('each job\'s host reads its input and runs its fan as a free bench too', () => {
+    test('the hosts of AHU-2 and AHU-3 read their input and run their fan as free benches too', () => {
         for (const [landing, mode] of [[JOB_LANDINGS['job-ahu-2'], 'ma'], [JOB_LANDINGS['job-ahu-3']['stat-after-output'], 'r']]) {
             const types = { 'ahu-2': ['xfmr', 'xmtr420', 'act010', 'relayFan'],
                 'ahu-3': ['xfmr', 'therm10k', 'act010', 'relayFan', 'lowLimit', 'dryContact'] }[landing.job];

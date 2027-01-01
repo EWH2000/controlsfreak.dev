@@ -3,20 +3,19 @@
 // cw-program-host.spec.js, which holds the free bench; the scripts are the
 // shipped ones and the `page` fixture is unused.
 //
-// Everything here is read at the host: the program, the rows, and `faults` and
-// `jobLines`, the lines a job's page is to list. Whether a check passes is the
-// page's to say.
+// Everything here is read at the host: the program, the rows, the facts of a
+// trip, the jobs' words, and `faults` and `jobLines`, the lines a job's page is
+// to list. Whether a check passes is the page's to say.
 
 const fs   = require('node:fs');
 const path = require('node:path');
 const vm   = require('node:vm');
 const { test, expect } = require('@playwright/test');
 const { JOB_LANDINGS, wire } = require('./cw-samples');
+const { WORDS, anyOf, literals, jobsLiteral } = require('./cw-words');
 
-function script(file, name) {
-    const src = fs.readFileSync(path.join(__dirname, '..', 'html', 'scripts', file), 'utf8');
-    return vm.runInNewContext(src + '\n; ' + name + ';', {});
-}
+const source = (file) => fs.readFileSync(path.join(__dirname, '..', 'html', 'scripts', file), 'utf8');
+const script = (file, name) => vm.runInNewContext(source(file) + '\n; ' + name + ';', {});
 const FBE = script('fbe-engine.js', 'FBE');
 const Wiring = script('wiring-engine.js', 'Wiring');
 const CWProgram = script('cw-program-host.js', 'CWProgram');
@@ -40,7 +39,7 @@ const REFERENCE = [['AHU-1', AHU1], ['AHU-2', AHU2], ['AHU-3, stat after the out
     ['AHU-3, stat ahead of the output', AHEAD]];
 
 // A landing with wires taken off ('D3.l1>bo1'), wires put on, and spare cards
-// (D6 is the first spare on AHU-3).
+// (D6 is the first spare on AHU-3, D4 on the others).
 function rewire(landing, { off = [], on = [], spare = [] }) {
     const wires = landing.wires.filter(([a, b]) => !off.includes(a + '>' + b));
     if (wires.length !== landing.wires.length - off.length) throw new Error('not every wire of ' + off + ' is there');
@@ -48,9 +47,12 @@ function rewire(landing, { off = [], on = [], spare = [] }) {
 }
 // The damper's 24V~ lead fed from another point.
 const damperFrom = (landing, point) => rewire(landing, { off: ['D2.pwr>24v'], on: [['D2.pwr', point]] });
+// On AHU-3: the contactor straight on BO1, past the stat.
+const STRAIGHT = { off: ['bo1>D4.c', 'D4.d>D3.l1'], on: [['bo1', 'D3.l1']] };
 
 // A host with a landing on it and its power off. `seen` maps the id of every
-// line listed at any step since to its text.
+// line listed at any step since to its text; `stood` holds the ids listed at the
+// end of each part of play().
 function open(landing) {
     const host = CWProgram.create({ FBE, Wiring, job: landing.job });
     const panel = {
@@ -62,8 +64,10 @@ function open(landing) {
     host.setSupply('off');
     const off = host.load(panel, landing.uiMode);
     const stat = panel.devices.find((d) => d.type === 'lowLimit');
+    const stood = {};
+    const mark = (part, s) => { stood[part] = listed(s).map(([id]) => id).sort(); };
     const b = {
-        host, panel, off, seen,
+        host, panel, off, seen, stood,
         ready: () => { host.setSupply('on'); return keep(host.step(0)); },
         run: (ticks) => { let s; for (let i = 0; i < ticks; i++) s = keep(host.step(TICK)); return s; },
         untilFan: () => {
@@ -74,13 +78,13 @@ function open(landing) {
         reset: () => { stat.field.alarm = false; return keep(host.step(0)); },
         // Ready, the fan running, TRIP, RESET and the fan running again.
         play: () => {
-            b.ready();
-            b.run(SECONDS(20));
+            mark('ready', b.ready());
+            mark('running', b.run(SECONDS(20)));
             if (stat) {
-                b.trip();
-                b.run(SECONDS(3));
-                b.reset();
-                b.run(SECONDS(20));
+                mark('trip', b.trip());
+                mark('tripped', b.run(SECONDS(3)));
+                mark('reset', b.reset());
+                mark('again', b.run(SECONDS(20)));
             }
             return Array.from(seen.keys()).sort();
         },
@@ -109,7 +113,7 @@ test.describe('cw-jobs: a right landing', () => {
         }
     });
 
-    test('with the stat on either side of the output a trip stops the fan, reads OPEN and closes the damper', () => {
+    test('with the stat on either side of the output a trip stops the fan, reads OPEN and has the damper told closed', () => {
         for (const [at, landing] of REFERENCE.slice(2)) {
             const b = open(landing);
             b.ready();
@@ -117,8 +121,7 @@ test.describe('cw-jobs: a right landing', () => {
             b.run(SECONDS(3));
             const t = b.trip();
             expect.soft([t.room.fan, t.outputs.bo1.sent, t.result.points.bi1.display], at).toEqual([false, true, 'OPEN']);
-            expect.soft([t.trip.stops, t.trip.seen], at).toEqual([true, true]);
-            expect.soft(b.run(1).trip.shut, at).toBe(true);
+            expect.soft(t.trip, at).toEqual({ stats: ['D4'], alarms: 1, id: 'D4', other: null, stops: true, seen: true, shut: true });
             b.reset();
             expect.soft(b.run(SECONDS(15)).room.fan, at + ', after RESET').toBe(true);
             expect.soft([...b.seen], at + ', lines').toEqual([]);
@@ -129,25 +132,28 @@ test.describe('cw-jobs: a right landing', () => {
     // calls it; fed through the stat as well, it loses it again on a trip.
     test('on AHU-3 the damper\'s 24V~ may come through the output and through the stat', () => {
         const landings = [
-            // [where the 24V~ lead lands, its row at Ready, its row at TRIP]
+            // [where the 24V~ lead lands, its row at Ready, tripped at Ready
+            //  with BO1 still OFF, and tripped with the fan running]
             ['stat after the output', AFTER, [
-                ['D4.d', WAITS, 'safety in alarm'],         // stat 4
-                ['D3.l1', WAITS, 'safety in alarm'],        // contactor A
-                ['bo1', WAITS, 'landed'],                   // ahead of the stat
-                ['D4.c', WAITS, 'landed'],                  // stat 3, ahead of its contacts
+                ['D4.d', WAITS, WAITS, 'safety in alarm'],  // stat 4
+                ['D3.l1', WAITS, WAITS, 'safety in alarm'], // contactor A
+                ['bo1', WAITS, WAITS, 'landed'],            // ahead of the stat
+                ['D4.c', WAITS, WAITS, 'landed'],           // stat 3, ahead of its contacts
             ]],
             ['stat ahead of the output', AHEAD, [
-                ['D4.d', 'landed', 'safety in alarm'],      // hot whenever the stat is normal
-                ['boc', 'landed', 'safety in alarm'],
-                ['D3.l1', WAITS, 'safety in alarm'],
-                ['bo1', WAITS, 'safety in alarm'],
+                ['D4.d', 'landed', 'safety in alarm', 'safety in alarm'],   // hot whenever the stat is normal
+                ['boc', 'landed', 'safety in alarm', 'safety in alarm'],
+                ['D3.l1', WAITS, WAITS, 'safety in alarm'],
+                ['bo1', WAITS, WAITS, 'safety in alarm'],
             ]],
         ];
         for (const [which, landing, points] of landings) {
-            for (const [point, atReady, atTrip] of points) {
+            for (const [point, atReady, early, atTrip] of points) {
                 const at = which + ', damper 24V~ on ' + point;
                 const b = open(damperFrom(landing, point));
                 expect.soft(row(b.ready(), 'ao1'), at + ', at Ready').toBe(atReady);
+                expect.soft(row(b.trip(), 'ao1'), at + ', tripped at Ready').toBe(early);
+                expect.soft(row(b.reset(), 'ao1'), at + ', and reset').toBe(atReady);
                 b.untilFan();
                 expect.soft(row(b.run(SECONDS(2)), 'ao1'), at + ', fan running').toBe('landed');
                 expect.soft(row(b.trip(), 'ao1'), at + ', at TRIP').toBe(atTrip);
@@ -164,6 +170,59 @@ test.describe('cw-jobs: a right landing', () => {
             on: [['D6.pwr', 'D4.d'], ['D6.com', '24com'], ['D6.sig', 'ao2'], ['D6.scom', 'com-b']], spare: ['act010'],
         }));
         expect(b.play()).toEqual([]);
+    });
+});
+
+// What a page makes its proof from, so each fact has to be false where the
+// wiring, or the alarm, proves nothing.
+test.describe('cw-jobs: the facts of a trip', () => {
+
+    const facts = ({ trip: t }) => [t.stats.join(), t.alarms, t.id, t.other, t.stops, t.seen, t.shut];
+    const running = (b) => { b.ready(); b.run(SECONDS(20)); };
+    const calledByHand = (b) => { b.ready(); b.host.setHand('bo2', true); };
+
+    test('a trip that stops no fan, that BI1 does not show or that is not the job\'s own says so', () => {
+        const SMOKE = { on: [['D6.c', 'com-a']], spare: ['ductSmoke'] };
+        const benches = [
+            // [the bench, its landing, how it is brought to the trip,
+            //  the facts on the trip's own step: stats, alarms, id, other, stops, seen, shut]
+            ['right', AFTER, running, ['D4', 1, 'D4', null, true, true, true]],
+            ['the contactor straight on BO1', rewire(AFTER, STRAIGHT), running, ['D4', 1, 'D4', null, false, true, true]],
+            ['BI1 on COM', rewire(AFTER, { on: [['bi1', 'com-a']] }), running, ['D4', 1, 'D4', null, true, false, false]],
+            ['the contactor\'s return lifted: no fan to stop', rewire(AFTER, { off: ['D3.l2>24com'] }), running,
+                ['D4', 1, 'D4', null, false, true, true]],
+            ['the fan on BO2, with BO1 still OFF', rewire(AFTER, { on: [['bo2', 'D4.c']] }), calledByHand,
+                ['D4', 1, 'D4', null, false, true, true]],
+            ['BI1 already OPEN through the status contact',
+                rewire(AFTER, { off: ['D4.b>com-a'], on: [['D4.b', 'bi2']] }), (b) => b.ready(), ['D4', 1, 'D4', null, false, false, true]],
+            ['the stat not on BI1', rewire(AFTER, { off: ['D4.a>bi1'] }), running, ['', 1, null, 'stat', false, false, true]],
+        ];
+        for (const [at, landing, bring, want] of benches) {
+            const b = open(landing);
+            bring(b);
+            expect.soft(facts(b.trip()), at).toEqual(want);
+        }
+
+        // Another safety's alarm is not the stat's, and two at once prove neither.
+        const b = open(rewire(AFTER, SMOKE));
+        running(b);
+        expect.soft(facts(b.host.snapshot()), 'no alarm').toEqual(['D4', 0, null, null, false, false, false]);
+        b.panel.devices[6].field.alarm = true;
+        expect.soft(facts(b.run(1)), 'the smoke detector').toEqual(['D4', 1, null, 'safety', false, false, false]);
+        expect.soft(facts(b.trip()), 'both').toEqual(['D4', 2, null, null, false, false, true]);
+    });
+
+    test('the damper counts as told closed once the program closes it, or while AO1 is in HAND', () => {
+        const b = open(rewire(AFTER, { on: [['bi1', 'com-a']] }));
+        running(b);
+        expect(b.trip().trip.shut, 'BI1 reads CLOSED and the fan status is a step behind').toBe(false);
+        expect(b.run(1).trip.shut, 'the fan status has opened').toBe(true);
+
+        const right = open(AFTER);
+        running(right);
+        expect(right.host.snapshot().trip.shut).toBe(false);
+        const s = right.host.setHand('ao1', 50);
+        expect([s.outputs.ao1.program > 0, s.trip.shut]).toEqual([true, true]);
     });
 });
 
@@ -193,6 +252,27 @@ test.describe('cw-jobs: what the damper\'s feed does not excuse', () => {
         expect.soft(b.play()).toEqual(['bo-noret-bo1']);
     });
 
+    test('an actuator with no feed is not told that its power runs through BO1, where BO1 ON only blows the fuse', () => {
+        const b = open(rewire(AHU1, { off: ['D2.pwr>24v'], on: [['bo1', '24com']] }));
+        expect.soft(listed(b.ready())).toEqual([['ao-unpwr-ao1',
+            'AO1: actuator has no 24 VAC power — it sees the signal but can\'t drive.']]);
+        expect.soft(b.run(SECONDS(20)).phase).toBe('blown');
+    });
+
+    // The damper is returned through contacts 3-4, which with BO1 ON would short
+    // the transformer if they closed. So the host compares this trip with the
+    // same panel, those contacts closed and BO1 OFF.
+    test('a return the alarm opened is the alarm\'s doing, though those contacts would blow the fuse if they closed', () => {
+        const b = open(rewire(AFTER, {
+            off: [...STRAIGHT.off, 'D2.com>24com'], on: [...STRAIGHT.on, ['D2.com', 'bo1'], ['D4.c', 'bo1'], ['D4.d', '24com']],
+        }));
+        b.ready();
+        b.trip();
+        const s = b.run(SECONDS(15));
+        expect([s.phase, s.outputs.bo1.sent, row(s, 'ao1')]).toEqual(['live', true, 'safety in alarm']);
+        expect(listed(s).map(([id]) => id)).toEqual(['stat-nostop']);
+    });
+
     test('on a job with no safety the same feed is named, in words that hold with the fan running', () => {
         const b = open(damperFrom(AHU1, 'D3.l1'));
         const s = b.ready();
@@ -214,7 +294,6 @@ test.describe('cw-jobs: the host\'s own lines', () => {
     const STAT = 'LOW LIMIT STAT: ';
     const NOSTOP = 'a trip leaves a fan contactor with power. Land one of its sets in series with that coil, ' +
         'with nothing wired across it.';
-    const STRAIGHT = { off: ['bo1>D4.c', 'D4.d>D3.l1'], on: [['bo1', 'D3.l1']] };      // the contactor, past the stat
     const POWER = AFTER.wires.filter(([a]) => a === 'D0.hot' || a === 'D0.com');
 
     test('a point with nothing on it is missing, and so is one with something else on it', () => {
@@ -232,7 +311,7 @@ test.describe('cw-jobs: the host\'s own lines', () => {
     });
 
     // Each bench lists `ids` over the whole play, and `line` is one of them.
-    test('each mistake with the stat, the inputs or the fan is named in its own words', () => {
+    test('mistakes with the stat, the inputs and the fan are each named in their own words', () => {
         const benches = [
             ['a wire across contacts 1-2', rewire(AFTER, { on: [['D4.a', 'D4.b']] }), ['bi-stuck-bi1', 'stat-jumped-D4-1-2'],
                 ['stat-jumped-D4-1-2', STAT + 'contacts 1-2 are jumped out — a wire joins terminal 1 to terminal 2. Take that wire off.']],
@@ -246,6 +325,11 @@ test.describe('cw-jobs: the host\'s own lines', () => {
             ['the contactor straight on BO1', rewire(AFTER, STRAIGHT), ['stat-nostop'], ['stat-nostop', STAT + NOSTOP]],
             ['the contactor on BO2 as well', rewire(AFTER, { on: [['bo2', 'D3.l1']] }), ['stat-nostop-bo2'],
                 ['stat-nostop-bo2', STAT + 'with BO2 ON, ' + NOSTOP]],
+            ['both leads of contacts 3-4 on a common, the contactor on BO1',
+                rewire(AFTER, { off: STRAIGHT.off, on: [...STRAIGHT.on, ['D4.c', 'com-a'], ['D4.d', 'com-b']] }),
+                ['stat-jumped-D4-3-4', 'stat-nostop'],
+                ['stat-jumped-D4-3-4', STAT + 'contacts 3-4 are jumped out — both of its leads are landed on the controller\'s common. ' +
+                    'A set goes between two points, one lead on each.']],
             ['the controller fed through the stat',
                 rewire(AFTER, { off: ['D0.hot>24v', ...STRAIGHT.off], on: [['D0.hot', 'D4.c'], ['D4.d', '24v'], ...STRAIGHT.on] }),
                 ['stat-dark'], ['stat-dark', STAT + 'its alarm takes power off the controller, so nothing reads the trip on BI1. ' +
@@ -263,6 +347,10 @@ test.describe('cw-jobs: the host\'s own lines', () => {
                 ['bi-held-bi1'], ['bi-held-bi1', 'BI1: can read OPEN with its low limit stat normal — something else in its path to COM opens it.']],
             ['the status contact returned through the stat', rewire(AFTER, { off: ['D5.b>com-a'], on: [['D5.b', 'bi1']] }),
                 ['bi-held-bi2'], ['bi-held-bi2', 'BI2: can read OPEN with the fan status contact closed — something else in its path to COM opens it.']],
+            ['the stat returned through BO1\'s relay',
+                rewire(AFTER, { off: ['D4.b>com-a', 'boc>24v'], on: [['boc', '24com'], ['D4.b', 'bo1']] }),
+                ['bi-held-bi1', 'bo-unpwr-bo1'],
+                ['bi-held-bi1', 'BI1: can read OPEN with its low limit stat normal — something else in its path to COM opens it.']],
             ['the contactor on 24V~ as well', rewire(AFTER, { on: [['D3.l1', '24v']] }), ['fan-fed', 'stat-nostop'],
                 ['fan-fed', 'Fan: a fan contactor runs even with BO1 and BO2 both OFF. Neither output is switching it.']],
         ];
@@ -273,7 +361,23 @@ test.describe('cw-jobs: the host\'s own lines', () => {
         }
     });
 
-    test('with the power off a wrong bench shows exactly what the right one does', () => {
+    test('a fan fed past the outputs is named whatever BO1 is doing, and a trip that does not stop it only while it stands', () => {
+        const b = open(rewire(AFTER, { on: [['D3.l1', '24v']] }));
+        b.play();
+        const fed = ['fan-fed'], tripped = ['fan-fed', 'stat-nostop'];
+        expect(b.stood).toEqual({ ready: fed, running: fed, trip: tripped, tripped, reset: fed, again: fed });
+    });
+
+    test('a controller with no common keeps that line when a trip takes its hot leg as well', () => {
+        const b = open(rewire(AFTER, { off: ['D0.hot>24v', 'D0.com>24com', ...STRAIGHT.off],
+            on: [['D0.hot', 'D4.c'], ['D4.d', '24v'], ...STRAIGHT.on] }));
+        const line = ['open-common', '24COM is not landed back to the transformer — the controller has no common reference. Nothing reads.'];
+        expect(listed(b.ready())).toEqual([line]);
+        expect(listed(b.trip())).toEqual([line]);
+    });
+
+    // A wire on, a wire off, a short, and a contact jumped out or lifted.
+    test('with the power off none of these wrong benches can be told from the right one', () => {
         // All but `driven`, which the host's header says not to paint then.
         const view = (landing) => {
             const s = open(landing).off;
@@ -281,7 +385,9 @@ test.describe('cw-jobs: the host\'s own lines', () => {
         };
         for (const [landing, back] of [[AHU1, 'D3.l2>24com'], [AFTER, 'D3.l2>24com'], [AFTER, 'D4.b>com-a']]) {
             const right = view(landing);
-            for (const edit of [{ off: [back] }, { on: [['24v', '24com']] }, { on: [['ui2', '24v']] }]) {
+            const edits = [{ off: [back] }, { on: [['24v', '24com']] }, { on: [['ui2', '24v']] }];
+            if (landing === AFTER) edits.push({ on: [['D4.a', 'D4.b']] }, { off: ['D4.a>bi1'] });
+            for (const edit of edits) {
                 expect.soft(view(rewire(landing, edit)), landing.job + ' ' + JSON.stringify(edit)).toBe(right);
             }
         }
@@ -306,6 +412,8 @@ test.describe('cw-jobs: a fixed set of wrong benches, each with its own lines', 
             ['the stat in the damper\'s feed only', rewire(AFTER, {
                 off: ['bo1>D4.c', 'D4.d>D3.l1', 'D2.pwr>24v'], on: [['D3.l1', 'bo1'], ['D4.c', '24v'], ['D2.pwr', 'D4.d']],
             }), ['stat-nostop']],
+            ['the stat returned to a second transformer\'s common, not tied',
+                rewire(AFTER, { off: ['D4.b>com-a'], on: [['D4.b', 'D6.com']], spare: ['xfmr'] }), ['bi-open-bi1']],
             ['the damper\'s 24V~ on stat 4 and on 24V~', rewire(AFTER, { on: [['D2.pwr', 'D4.d']] }), ['fan-fed', 'stat-nostop']],
             ['the damper\'s 24V~ not landed', rewire(AFTER, { off: ['D2.pwr>24v'] }), ['ao-unpwr-ao1']],
             ['the damper on stat 4, the contactor\'s return lifted',
@@ -320,18 +428,138 @@ test.describe('cw-jobs: a fixed set of wrong benches, each with its own lines', 
             ['the status contact returned through contacts 1-2',
                 rewire(AFTER, { off: ['D5.b>com-a'], on: [['D5.b', 'bi1']] }), ['bi-held-bi2']],
             ['AHU-1, the damper\'s 24V~ on contactor A', damperFrom(AHU1, 'D3.l1'), ['ao-unpwr-ao1', 'land-bo1']],
+            ['AHU-1, UI1 and UI2 joined', rewire(AHU1, { on: [['ui1', 'ui2']] }), ['cross-ui1-ui2']],
         ];
         for (const [at, landing, ids] of benches) expect.soft(open(landing).play(), at).toEqual(ids);
+    });
+
+    // On AHU-2 the input is a 4-20 mA loop. Each bench lists these ids at Ready
+    // and no others over the play; the reading and the row are UI1's at Ready.
+    test('on AHU-2 each of these wrong loops lists its own lines, with what UI1 reads and what its row says', () => {
+        const LOOP = { off: ['D1.plus>loop', 'D1.minus>ui1'] };
+        const loop = (...on) => rewire(AHU2, { ...LOOP, on });
+        const asType = (landing, ui1) => ({ ...landing, uiMode: { ui1 } });
+        const CHECK = 'check wiring: see Faults below';
+        const NONE = 'no 4-20 mA loop found here';
+        const benches = [
+            ['LOOP+ on COM', rewire(AHU2, { on: [['loop', 'com-a']] }), ['loop-short'], '0.0 mA', CHECK],
+            ['LOOP+ on 24V~', rewire(AHU2, { on: [['loop', '24v']] }), ['loop-ac'], '0.0 mA', CHECK],
+            ['UI1 on COM as well', rewire(AHU2, { on: [['ui1', 'com-a']] }), ['ui-loopshort-ui1'], '0.0 mA', CHECK],
+            ['the transmitter backwards', loop(['D1.plus', 'ui1'], ['D1.minus', 'loop']), ['ui-looprev-ui1'], '0.0 mA', CHECK],
+            ['+ on 24V~', loop(['D1.plus', '24v'], ['D1.minus', 'ui1']), ['ui-loop-ui1'], '0.0 mA', CHECK],
+            ['+ on 24V~, type R', asType(loop(['D1.plus', '24v'], ['D1.minus', 'ui1']), 'r'),
+                ['ui-loop-ui1', 'ui-mode-ui1'], 'FAULT', CHECK],
+            ['a right loop, type R', asType(AHU2, 'r'), ['ui-mode-ui1'], '∞ Ω', 'wrong input type: set it to mA'],
+            ['− not landed', rewire(AHU2, { off: ['D1.minus>ui1'] }), ['loop-open-D1', 'missing-ui1'], '0.0 mA', 'nothing landed'],
+            ['− on COM', loop(['D1.plus', 'loop'], ['D1.minus', 'com-a']), ['loop-bypass-D1', 'missing-ui1'], '0.0 mA', 'nothing landed'],
+            ['− on AO2', loop(['D1.plus', 'loop'], ['D1.minus', 'ao2']), ['loop-wrongterm-D1', 'missing-ui1'], '0.0 mA', 'nothing landed'],
+            ['LOOP+ straight on UI1', loop(['loop', 'ui1']), ['ui-loopdirect-ui1'], '20.0 mA', CHECK],
+            // The card asks for a loop, so no line tells the visitor to set type R.
+            ['a thermistor in its place', rewire(AHU2, { ...LOOP, on: [['D4.l1', 'ui1'], ['D4.l2', 'com-a']], spare: ['therm10k'] }),
+                ['missing-ui1'], '20.0 mA', NONE],
+            ['a thermistor in its place, and LOOP+ on COM', rewire(AHU2, { ...LOOP,
+                on: [['D4.l1', 'ui1'], ['D4.l2', 'com-a'], ['loop', 'com-b']], spare: ['therm10k'] }),
+            ['loop-short', 'missing-ui1'], '20.0 mA', NONE],
+        ];
+        for (const [at, landing, ids, reads, status] of benches) {
+            const b = open(landing);
+            const s = b.ready();
+            expect.soft([listed(s).map(([id]) => id).sort(), s.result.points.ui1.display, row(s, 'ui1')], at).toEqual([ids, reads, status]);
+            expect.soft(b.play(), at + ', over the play').toEqual(ids);
+            expect.soft(b.host.snapshot().room.fan, at + ': no reading, no fan').toBe(false);
+        }
+    });
+});
+
+// Numbers and rules the two cards give, read off the program and its process.
+test.describe('cw-jobs: what the cards of AHU-2 and AHU-3 say of the program and the air', () => {
+
+    const held = (s) => s.getGraph().blocks.find((x) => x.id === 'ui1').params.value;
+    // Ready, then the ten seconds the input has to read well. Returns the step
+    // the fan is called on.
+    function start(b) {
+        b.ready();
+        expect.soft(b.run(SECONDS(10) - 1).outputs.bo1.sent, b.host.job.name + ', a tick short of ten seconds').toBe(false);
+        const s = b.run(1);
+        expect.soft(s.outputs.bo1.sent, b.host.job.name + ', ten seconds').toBe(true);
+        return s;
+    }
+    // Every tick of a run: what the program read, and what it told the damper.
+    const told = (b, ticks) => Array.from({ length: ticks }, () => {
+        const s = b.run(1);
+        return [held(s), s.outputs.ao1.program];
+    });
+
+    test('AHU-2 starts its fan after ten seconds, reads 4 to 20 mA as 0 to 2.5 in. w.c. and opens above 1.5', () => {
+        const b = open(AHU2);
+        expect(AHU2.uiMode).toEqual({ ui1: 'ma' });
+        start(b);
+
+        // The program's number is the pressure the step before left in the duct.
+        let was = b.host.snapshot().room.ductIn;
+        for (let i = 0; i < SECONDS(5); i++) {
+            const s = b.run(1);
+            expect.soft(held(s)).toBeCloseTo(was, 9);
+            expect.soft(s.result.points.ui1.display).toBe((4 + 16 * was / 2.5).toFixed(1) + ' mA');
+            was = s.room.ductIn;
+        }
+
+        b.host.setHand('ao1', 0);
+        const shut = b.run(SECONDS(40));
+        expect(shut.room.ductIn, 'against a closed bypass damper').toBeCloseTo(2.2, 3);
+        expect(shut.now[0]).toBe('Duct at 2.2 in. w.c.');
+        b.host.setHand('ao1', 100);
+        const swept = told(b, SECONDS(40));
+        expect(swept.map(([inches, out]) => [inches, out > 0]).filter(([inches, opens]) => opens !== (inches > 1.5))).toEqual([]);
+        expect(new Set(swept.map(([, out]) => out > 0)).size, 'sanity: it read both sides of 1.5').toBe(2);
+
+        b.host.toAuto('ao1');
+        expect(b.run(SECONDS(60)).now, 'where the loop settles').toEqual(
+            ['Duct at 1.8 in. w.c.', 'Fan told ON.', 'Damper told 29 %.']);
+    });
+
+    test('AHU-3 starts its fan after ten seconds and opens above 55 °F, between return air at 72 and outdoor air at 40', () => {
+        const b = open(AFTER);
+        const s = start(b);
+        expect([held(s), s.room.mixF], 'return air').toEqual([72, 72]);
+        b.host.setHand('ao1', 100);
+        const swept = told(b, SECONDS(60));
+        expect(b.host.snapshot().room.mixF, 'outdoor air').toBeCloseTo(40, 3);
+        expect(swept.map(([deg, out]) => [deg, out > 0]).filter(([deg, opens]) => opens !== (deg > 55))).toEqual([]);
+        expect(new Set(swept.map(([, out]) => out > 0)).size, 'sanity: it read both sides of 55').toBe(2);
+
+        b.host.toAuto('ao1');
+        expect(b.run(SECONDS(60)).now, 'where the loop settles').toEqual(
+            ['Mixed air at 61.5 °F.', 'Fan told ON.', 'Damper told 33 %.']);
+    });
+
+    test('on AHU-3 the damper stays closed with the fan running until BI2 reads CLOSED', () => {
+        const b = open(rewire(AFTER, { off: ['D5.a>bi2'] }));
+        b.ready();
+        b.untilFan();
+        const s = b.run(SECONDS(10));
+        expect([s.room.fan, s.result.points.bi1.display, s.outputs.ao1.sent, s.now[0]]).toEqual([true, 'CLOSED', 0, 'No fan status on BI2.']);
+        b.panel.wires.push(wire(['D5.a', 'bi2'], 99));
+        expect(b.run(1).outputs.ao1.sent).toBeGreaterThan(0);
+    });
+
+    test('an actuator on AO2 is not the job\'s damper: it moves, and the air does not', () => {
+        for (const [landing, number, still] of [[AHU2, 'ductIn', 2.2], [AFTER, 'mixF', 72]]) {
+            const b = open(rewire(landing, { off: ['D2.sig>ao1'], on: [['D2.sig', 'ao2']] }));
+            b.ready();
+            b.untilFan();
+            b.host.setHand('ao2', 100);
+            const s = b.run(SECONDS(40));
+            expect.soft([s.room.fan, s.room.damper], landing.job).toEqual([true, 100]);
+            expect.soft(s.room[number], landing.job).toBeCloseTo(still, 3);
+        }
     });
 });
 
 test.describe('cw-jobs: the words of the jobs', () => {
 
-    // The list of tests/controller-wiring.spec.js, less 'job'. The page's own
-    // scan leaves the host's JOBS literal to this one. This walk reads its
-    // values, so a sentence made inside a stateLine function is read by neither.
-    const GONE = new RegExp('(?<![\\w-])(?:' + ['mock-up', 'does nothing yet', 'commissioning', 'ready',
-        'kill power', 'level', 'meter', 'layout test', 'free bench', 'no check yet', 'check\\s+\\d+'].join('|') + ')(?![\\w-])', 'i');
+    // The page's own list (cw-words.js), less 'job': these are the jobs' words.
+    const GONE = anyOf(WORDS.filter((w) => w !== 'job'));
     // A number, or a word that fixes how many jobs there are or which is last.
     const COUNTED = /\b(?:\d+|one|two|three|four|five|six|both|all|first|second|third|next|last|other)\s+(?:\w+\s+)?jobs?\b/i;
 
@@ -346,6 +574,12 @@ test.describe('cw-jobs: the words of the jobs', () => {
         });
         walk(CWProgram.JOBS);
         expect(words, 'sanity: the walk reaches the cards').toContain('Job: AHU-3');
+        // The walk has each sentence whole; the source has those a stateLine
+        // function makes, in the pieces they are written in.
+        words.push(...literals(jobsLiteral(source('cw-program-host.js'))));
+        for (const made of ['Room is cool.', 'Duct at ', 'No fan status on BI2.']) {
+            expect(words, 'sanity: the source is read inside the functions').toContain(made);
+        }
         expect(words.filter((w) => GONE.test(w) || COUNTED.test(w))).toEqual([]);
     });
 });
