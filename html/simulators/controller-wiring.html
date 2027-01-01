@@ -555,7 +555,17 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         /* the state shares its point's line while both fit */
         .cw-job-points li { display: flex; flex-wrap: wrap; gap: 0 0.4em; white-space: nowrap; }
         .cw-job-points b { width: 2.4em; color: var(--text-bright); }
-        .cw-job-points span { margin-left: auto; color: var(--text-bright); }
+        .cw-job-points li > span { margin-left: auto; color: var(--text-bright); }
+        /* WCAG 2.5.8: the names are links stacked in a list, so their centres
+           stand 24px apart. 1.3em is this card's line height (.cw-job). */
+        .cw-job-points li + li { margin-top: calc(24px - 1.3em); }
+        .cw-job-uses { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 8px; margin: 6px 0 1px; }
+        .cw-job-uses .cw-job-label, .cw-job-uses .cw-job-links { margin: 0; }
+        .cw-job-links { color: var(--text-dim); }
+        /* The card is outside .tool-body, so the frame's link ink does not reach it. */
+        .cw-job a.cw-lesson { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
+        .cw-job a.cw-lesson:visited { color: var(--link-visited); }
+        .cw-job a.cw-lesson:hover { text-decoration-thickness: 2px; }
         .cw-key {
             font: 600 0.72rem/1.2 var(--sans);
             color: var(--text-bright);
@@ -787,7 +797,10 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
                     <p id="cw-job-line">Cools an equipment room with outdoor air. The room and every number here are this simulator's.</p>
                     <h3 class="cw-job-label">NOW</h3>
                     <div class="cw-job-now" id="cw-now"></div>
-                    <h3 class="cw-job-label">IT USES</h3>
+                    <div class="cw-job-uses">
+                        <h3 class="cw-job-label">IT USES</h3>
+                        <p class="cw-job-links" id="cw-job-links">This card's links open a lesson in a new tab.</p>
+                    </div>
                     <ul class="cw-job-points" id="cw-job-points"></ul>
                     <button type="button" class="cw-key" id="cw-sheet-key" aria-expanded="false" aria-controls="cw-sheet">Show the program</button>
                 </div>
@@ -880,7 +893,11 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             {href: '/simulators/function-block-editor.html', label: 'Function-Block Editor'}
         ],
         lessons: [
-            {href: '/education/controller-wiring.html', label: 'Controller Wiring'}
+            {href: '/education/controller-wiring.html', label: 'Controller Wiring'},
+            {href: '/education/start-stop-commands.html', label: 'Start/Stop Commands'},
+            {href: '/education/status-and-proof.html', label: 'Status & Proof'},
+            {href: '/education/coil-freeze-protection.html', label: 'Coil Freeze Protection'},
+            {href: '/education/controls-commissioning.html', label: 'Controls Commissioning'}
         ],
         quizzes: [
             {href: '/practice/controller-wiring.html', label: 'Controller Wiring'},
@@ -2240,13 +2257,43 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         const nowBox = document.getElementById('cw-now');
         const pointList = document.getElementById('cw-job-points');
         for (let i = 0; i < 3; i++) nowBox.appendChild(document.createElement('p'));
+
+        // Words that open the part of a lesson that explains them. In a new tab:
+        // in this one the click would lose the bench, which is kept nowhere.
+        function lessonLink(words, lesson) {
+            const a = document.createElement('a');
+            a.className = 'cw-lesson';
+            a.href = lesson.href;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.textContent = words;
+            const more = document.createElement('span');
+            more.className = 'sr-only';
+            more.textContent = ' (' + lesson.in + ' lesson, opens in a new tab)';
+            a.appendChild(more);
+            return a;
+        }
+        // One of the job's sentences, with its link where it has one. Written only
+        // when it differs, so that a link in it keeps its node, and the focus.
+        const shown = {};          // what putWords() last wrote, by element id
+        function putWords(id, part, t) {
+            if (shown[id] === t) return;
+            shown[id] = t;
+            const el = document.getElementById(id);
+            const link = (job.def.text.links || []).find((l) => l.part === part);
+            const at = link ? t.indexOf(link.words) : -1;
+            if (at === -1) { setText(el, t); return; }
+            el.textContent = '';
+            el.append(t.slice(0, at), lessonLink(link.words, link.lesson), t.slice(at + link.words.length));
+        }
+
         function addPoint(r) {
             const li = document.createElement('li');
             const term = document.createElement('b');
             term.textContent = r.label;
             const status = document.createElement('span');
             status.dataset.point = r.id;
-            li.append(term, r.name, status);
+            li.append(term, r.lesson ? lessonLink(r.name, r.lesson) : r.name, status);
             pointList.appendChild(li);
         }
 
@@ -2258,8 +2305,8 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             const text = job.def.text;
             const put = (id, t) => setText(document.getElementById(id), t);
             put('cw-job-title', text.title);
-            put('cw-job-line', text.line);
-            put('cw-does-foot', text.footnote);
+            putWords('cw-job-line', 'line', text.line);
+            putWords('cw-does-foot', 'footnote', text.footnote);
             put('cw-sheet-note', text.sheetNote);
             const does = document.getElementById('cw-does-list');
             does.textContent = '';

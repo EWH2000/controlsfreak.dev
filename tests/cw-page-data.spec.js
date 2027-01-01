@@ -1,7 +1,7 @@
 // The data and the host facts that the Controller Wiring simulator's page
 // (/simulators/controller-wiring.html) stands on, read with no browser: the
-// devices each job opens with, and what the host says of a right bench and of
-// one that has just opened. tests/cw-jobs.spec.js holds the jobs themselves and
+// devices each job opens with, the lesson parts its card links to, and what the
+// host says of a right bench and of one that has just opened. tests/cw-jobs.spec.js holds the jobs themselves and
 // tests/controller-wiring-jobs.spec.js the page, whose verdict is its own.
 // Same vm loader as cw-program-host.spec.js; the `page` fixture is unused.
 
@@ -63,6 +63,53 @@ test.describe('cw-page-data: the devices each job opens with', () => {
             expect(panel, name).toBe('job-' + job);
             const used = wires.map(wire).flatMap((w) => [w.a[0], w.b[0]]).filter((n) => n !== 'ctlr');
             expect([...new Set(used)].sort(), name).toEqual(Array.from(JOBS[job].kit, (d, i) => 'D' + i));
+        }
+    });
+});
+
+// The job card's links. Each is written out here, so that two lessons changed
+// over, or a point sent to another part, fails. tests/link-integrity.spec.js
+// holds that each address is real and that `in` is the lesson's title.
+test.describe('cw-page-data: the lesson part each name on a job card opens', () => {
+
+    const WIRING = (id) => ['/education/controller-wiring.html#' + id, 'Controller Wiring'];
+    const FREEZE_STAT = ['/education/coil-freeze-protection.html#freeze-stat', 'Coil Freeze Protection'];
+    const THERMISTOR = WIRING('landing-thermistor');
+    const ACTUATOR = WIRING('landing-actuator');
+    const OUTPUT = WIRING('landing-binary-output');
+    const OPENS = {
+        'ahu-1': { ui1: THERMISTOR, ao1: ACTUATOR, bo1: OUTPUT },
+        'ahu-2': { ui1: WIRING('landing-loop-transmitter'), ao1: ACTUATOR, bo1: OUTPUT },
+        'ahu-3': {
+            bi1: FREEZE_STAT, bi2: ['/education/status-and-proof.html#sap-sources', 'Status & Proof'],
+            ui1: THERMISTOR, ao1: ACTUATOR, bo1: OUTPUT,
+        },
+    };
+    const IN_WORDS = {
+        'ahu-3': [
+            ['line', 'in series with the fan contactor', ...FREEZE_STAT],
+            ['footnote', 'The check has a step for you', '/education/controls-commissioning.html#ccx-interlocks', 'Controls Commissioning'],
+        ],
+    };
+
+    test('each point of each job opens its own lesson part, on the job and in the host\'s snapshot', () => {
+        const opens = (rows) => Object.fromEntries(Array.from(rows, (r) => [r.id, [r.lesson.href, r.lesson.in]]));
+        expect(Object.keys(JOBS)).toEqual(Object.keys(OPENS));
+        for (const job of Object.keys(JOBS)) {
+            expect(opens(JOBS[job].rows), job).toEqual(OPENS[job]);
+            expect(opens(host(job).snapshot().rows), job + ', as the page reads it').toEqual(OPENS[job]);
+        }
+    });
+
+    test('the words of a job\'s sentences that open a lesson stand once in them, and hold no number', () => {
+        for (const job of Object.keys(JOBS)) {
+            const { text } = JOBS[job];
+            const links = Array.from(text.links || [], (l) => [l.part, l.words, l.lesson.href, l.lesson.in]);
+            expect(links, job).toEqual(IN_WORDS[job] || []);
+            for (const [part, words] of links) {
+                expect(text[part].split(words).length - 1, job + ': ' + words).toBe(1);
+                expect(words, job + ': a number would change with the units').not.toMatch(/\d|°/);
+            }
         }
     });
 });

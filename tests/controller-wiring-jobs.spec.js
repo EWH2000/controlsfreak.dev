@@ -1,6 +1,7 @@
 // The jobs of the Controller Wiring simulator, driven on the built page
 // (/simulators/controller-wiring.html): what a job opens with, how it waits and
-// comes back, what Clear does, and that a right bench passes its check.
+// comes back, what Clear does, where its card's links go, and that a right bench
+// passes its check.
 // controller-wiring.spec.js has the free bench, cw-jobs.spec.js the jobs' program
 // and its lines, and cw-page-data.spec.js the host facts the check reads. The
 // helpers, and how the page's clock is held, are in cw-page.js.
@@ -318,6 +319,83 @@ test('nothing of the free bench is on a job that is picked after it, nor of a jo
     expect(await started(page), 'the free bench, running').toEqual(await started(bench));
     await expect(wires(page)).toHaveCount(SAMPLES.ahu.wires.length);
     for (const c of contexts) await c.close();
+});
+
+// ── the lesson parts the job card opens ─────────────────────────────
+
+// Each link by the name a screen reader says, and where it goes.
+const IN_NEW_TAB = (words, lesson) => `${words} (${lesson} lesson, opens in a new tab)`;
+const WIRING_PART = (words, id) => [IN_NEW_TAB(words, 'Controller Wiring'), '/education/controller-wiring.html#' + id];
+const FREEZE_STAT = (words) => [IN_NEW_TAB(words, 'Coil Freeze Protection'), '/education/coil-freeze-protection.html#freeze-stat'];
+const AHU1_LINKS = [
+    WIRING_PART('Room sensor, 10K, type R', 'landing-thermistor'),
+    WIRING_PART('Damper actuator, 0-10 V', 'landing-actuator'),
+    WIRING_PART('Fan contactor', 'landing-binary-output'),
+];
+const LESSON_LINKS = {
+    bench: AHU1_LINKS,
+    'job-ahu-1': AHU1_LINKS,
+    'job-ahu-2': [
+        WIRING_PART('Pressure xmtr, type mA', 'landing-loop-transmitter'),
+        WIRING_PART('Bypass damper, 0-10 V', 'landing-actuator'),
+        WIRING_PART('Fan contactor', 'landing-binary-output'),
+    ],
+    'job-ahu-3': [
+        FREEZE_STAT('in series with the fan contactor'),
+        FREEZE_STAT('Low limit stat'),
+        [IN_NEW_TAB('Fan status, dry contact', 'Status & Proof'), '/education/status-and-proof.html#sap-sources'],
+        WIRING_PART('Mixed air, 10K, type R', 'landing-thermistor'),
+        WIRING_PART('OA damper, 0-10 V', 'landing-actuator'),
+        WIRING_PART('Fan contactor', 'landing-binary-output'),
+        [IN_NEW_TAB('The check has a step for you', 'Controls Commissioning'), '/education/controls-commissioning.html#ccx-interlocks'],
+    ],
+};
+const lessonLinks = (page) => page.locator('a.cw-lesson');
+
+for (const [width, height] of [[1366, 768], [1920, 1080]]) {
+    test(`the names on the job card open the lesson part behind them in a new tab, at ${width} x ${height}`, async ({ page }) => {
+        const errors = watchErrors(page);
+        await open(page, { width, height });
+        for (const [key, links] of Object.entries(LESSON_LINKS)) {
+            await load(page, key);
+            expect(await lessonLinks(page).evaluateAll((els) => els.map((a) => [a.getAttribute('href'), a.target, a.rel])), key)
+                .toEqual(links.map(([, href]) => [href, '_blank', 'noopener']));
+            for (const [name] of links) {
+                await expect(page.getByRole('link', { name, exact: true }), key + ': ' + name).toHaveCount(1);
+            }
+            await expect(page.locator('#cw-job-links')).toBeVisible();
+            await expect(page.locator('#cw-job-links')).toHaveText('This card\'s links open a lesson in a new tab.');
+
+            // WCAG 2.5.8: 24 px from name to name, less what the zoom rounds off.
+            const mids = (await boxes(page, '#cw-job-points a')).map((b) => (b.top + b.bottom) / 2);
+            expect(mids.length, 'sanity: the names are measured').toBeGreaterThan(2);
+            for (let i = 1; i < mids.length; i++) expect(mids[i] - mids[i - 1], `${key}: name ${i} to the next`).toBeGreaterThan(23.9);
+        }
+        expect(errors).toEqual([]);
+    });
+}
+
+test('a lesson link opens its part in a tab of its own and leaves the bench as it was', async ({ page, context }) => {
+    await open(page);
+    for (const job of JOBS) {
+        await openJob(page, job);
+        await landPower(page);
+        const before = await page.locator('.cw-stage').textContent();
+        // the first name on each card, and on AHU-3 the links in its two sentences too
+        const names = LESSON_LINKS['job-' + job].map(([name]) => name);
+        for (const name of job === 'ahu-3' ? [names[0], names[1], names[6]] : [names[0]]) {
+            const [, href] = LESSON_LINKS['job-' + job].find(([n]) => n === name);
+            const link = page.getByRole('link', { name, exact: true });
+            const [lesson] = await Promise.all([context.waitForEvent('page'), link.click()]);
+            await lesson.waitForLoadState('domcontentloaded');
+            expect(lesson.url().endsWith(href), lesson.url() + ' is ' + href).toBe(true);
+            await expect(lesson.locator('#' + href.split('#')[1]), href).toHaveCount(1);
+            await lesson.close();
+            expect(await page.locator('.cw-stage').textContent(), name).toBe(before);
+            await expect(link, 'the focus is on the link').toBeFocused();
+        }
+        await expect(wires(page), job).toHaveCount(2);
+    }
 });
 
 // ── a right bench passes ────────────────────────────────────────────

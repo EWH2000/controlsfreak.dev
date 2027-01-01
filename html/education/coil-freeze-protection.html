@@ -112,7 +112,7 @@ keywords: freezestat freeze-stat freeze stat low limit mixed air stratification 
             </p>
 
             <ol class="cfp-stack">
-                <li>
+                <li id="freeze-stat">
                     <strong>The freeze stat — the hardwired trip.</strong> A vapor-charged capillary element, <span data-us="20&nbsp;ft" data-metric="6&nbsp;m">20&nbsp;ft</span> or so of it, serpentined back and forth across the coil face on the <em>leaving-air</em> side, that trips when any <span data-us="8–12&nbsp;in." data-metric="20–30&nbsp;cm">8–12&nbsp;in.</span> of it sees air below setpoint. Not averaging — the opposite: it reacts to the coldest spot it crosses, which is the whole reason it can catch a stratified cold layer the <button type="button" data-gloss="mat">MA-T</button> average misses. It is wired as a normally-closed contact in series with the fan's <button type="button" data-gloss="safety-string">safety string</button> — to the starter, or to the drive's safety input on a VAV unit — so a trip stops the fan without asking the controller's permission. Where the controller is told of the trip, the sequence then closes the outdoor dampers and drives the heating valve open; on a proper safety circuit, the loss of 24&nbsp;V on the same trip does the same (see <em>Reading the Trip</em>, below). Mount it on the leaving side: on the entering side a short length of tube sitting in a cold stratified layer trips it while the coil itself is in no danger. Setpoint: stats ship set around <span data-us="35&nbsp;°F" data-metric="1.7&nbsp;°C">35&nbsp;°F</span>, adjustable, and the practical band runs <span data-us="35–38&nbsp;°F" data-metric="1.7–3.3&nbsp;°C">35–38&nbsp;°F</span>. Published application guidance clusters between <span data-us="35 and 37&nbsp;°F" data-metric="1.7 and 2.8&nbsp;°C">35 and 37&nbsp;°F</span> — a national range, not a regional one — and field settings reach <span data-us="38&nbsp;°F" data-metric="3.3&nbsp;°C">38&nbsp;°F</span> at the top: a deliberate early trip that buys a degree of margin and accepts a few more nuisance trips on marginal mornings. Write the number down; it is a choice, not a code line. And insist on <strong>manual reset</strong>: an auto-reset stat cycles the fan all night while the coil keeps icing, and nobody finds out why until the puddle.
                 </li>
                 <li>
@@ -324,7 +324,8 @@ keywords: freezestat freeze-stat freeze stat low limit mixed air stratification 
             {href: '/tools/economizer-ratio.html', label: 'Economizer Ratio Helper'}
         ],
         simulators: [
-            {href: '/simulators/ddc-workbench.html', label: 'DDC Workbench — Air Handler'}
+            {href: '/simulators/ddc-workbench.html', label: 'DDC Workbench — Air Handler'},
+            {href: '/simulators/controller-wiring.html', label: 'Controller Wiring Simulator'}
         ],
         lessons: [
             {href: '/education/air-handlers.html', label: 'Air Handlers'},

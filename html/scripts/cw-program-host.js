@@ -37,7 +37,9 @@
 //   called         the binary outputs the program switches, told to the job
 //                  solver
 //   keys           the outputs with an AUTO/HAND key
-//   rows           the points it uses: { id, label, name, none }. The input's
+//   rows           the points it uses: { id, label, name, none, lesson }.
+//                  lesson is { href, in }: the part of a lesson that explains
+//                  the landing, and that lesson's title. The input's
 //                  row also has accepts(point), a reading the program can
 //                  use; cure, the input type the row tells; checkIds, the
 //                  solver faults that mean "check wiring" there; and
@@ -64,7 +66,10 @@
 //                  status contact is on. It turns on what is under A JOB WITH
 //                  A SAFETY, below.
 //   text           the job's words for a page to print: { option, title, line, does[],
-//                  footnote, sheetNote }
+//                  footnote, sheetNote, links }. links, where a job has any, are
+//                  words of its line or footnote that open a lesson part:
+//                  [{ part: 'line' | 'footnote', words, lesson }]. The words
+//                  stand once in their sentence and hold no number.
 //
 // THE PANEL is the solver's { devices, wires } object. The host keeps the
 // reference it is given: the page may push to, or reassign, panel.devices
@@ -150,7 +155,7 @@
 //                 program  the program's own command, null when it is not
 //                          running, and on ao2 / bo2
 //     now         one line, or three while the program runs
-//     rows        [{ id, label, name, status }] for each point of the job,
+//     rows        [{ id, label, name, status, lesson }] for each point of the job,
 //                 in the job's order. Trouble that is there only because a
 //                 safety is in alarm reads 'safety in alarm'. AO1's reads
 //                 'no 24 VAC while BO1 is OFF' while its actuator's no-power
@@ -410,6 +415,16 @@ const CWProgram = (function () {
     // The current of a loop that reads. The free-bench solver gives it only as
     // the point's read-out.
     const loopMa = (res, ui) => (res.loopMa ? res.loopMa[ui] : parseFloat(res.points[ui].display));
+    // The lesson part each name on a job card opens, and the lesson's own title.
+    const LESSON = deepFreeze({
+        thermistor: { href: '/education/controller-wiring.html#landing-thermistor', in: 'Controller Wiring' },
+        loop: { href: '/education/controller-wiring.html#landing-loop-transmitter', in: 'Controller Wiring' },
+        actuator: { href: '/education/controller-wiring.html#landing-actuator', in: 'Controller Wiring' },
+        contactor: { href: '/education/controller-wiring.html#landing-binary-output', in: 'Controller Wiring' },
+        stat: { href: '/education/coil-freeze-protection.html#freeze-stat', in: 'Coil Freeze Protection' },
+        status: { href: '/education/status-and-proof.html#sap-sources', in: 'Status & Proof' },
+        handStep: { href: '/education/controls-commissioning.html#ccx-interlocks', in: 'Controls Commissioning' },
+    });
     const JOBS = deepFreeze({
         'ahu-1': {
             key: 'ahu-1',
@@ -424,10 +439,13 @@ const CWProgram = (function () {
             keys: ['ao1', 'bo1'],
             rows: [
                 { id: 'ui1', label: 'UI1', name: 'Room sensor, 10K, type R', none: 'no room sensor found here',
+                    lesson: LESSON.thermistor,
                     accepts: (p) => p.state === 'ok' && /°F$/.test(p.display),
                     cure: 'r', checkIds: ['ui-open-ui1', 'ui-short-ui1'], deadLoopIds: [] },
-                { id: 'ao1', label: 'AO1', name: 'Damper actuator, 0-10 V',  none: 'no actuator found here' },
-                { id: 'bo1', label: 'BO1', name: 'Fan contactor',            none: 'no contactor found here' },
+                { id: 'ao1', label: 'AO1', name: 'Damper actuator, 0-10 V',  none: 'no actuator found here',
+                    lesson: LESSON.actuator },
+                { id: 'bo1', label: 'BO1', name: 'Fan contactor',            none: 'no contactor found here',
+                    lesson: LESSON.contactor },
             ],
             reading: {
                 block: 'ui1', ok: 'ui1-ok', toValue: (res) => parseFloat(res.points.ui1.display),
@@ -470,11 +488,14 @@ const CWProgram = (function () {
             keys: ['ao1', 'bo1'],
             rows: [
                 { id: 'ui1', label: 'UI1', name: 'Pressure xmtr, type mA', none: 'no 4-20 mA loop found here',
+                    lesson: LESSON.loop,
                     accepts: (p) => p.state === 'ok' && / mA$/.test(p.display),
                     cure: 'ma', checkIds: ['ui-loop-ui1', 'ui-looprev-ui1', 'ui-loopshort-ui1', 'ui-loopdirect-ui1'],
                     deadLoopIds: ['loop-short', 'loop-ac'] },
-                { id: 'ao1', label: 'AO1', name: 'Bypass damper, 0-10 V', none: 'no actuator found here' },
-                { id: 'bo1', label: 'BO1', name: 'Fan contactor',         none: 'no contactor found here' },
+                { id: 'ao1', label: 'AO1', name: 'Bypass damper, 0-10 V', none: 'no actuator found here',
+                    lesson: LESSON.actuator },
+                { id: 'bo1', label: 'BO1', name: 'Fan contactor',         none: 'no contactor found here',
+                    lesson: LESSON.contactor },
             ],
             reading: {
                 block: 'ui1', ok: 'ui1-ok', toValue: (res) => (loopMa(res, 'ui1') - 4) / 16 * DUCT.rangeIn,
@@ -518,14 +539,19 @@ const CWProgram = (function () {
             // In the order of the controller's top edge, then the outputs.
             rows: [
                 { id: 'bi1', label: 'BI1', name: 'Low limit stat',          none: 'no low limit stat found here',
+                    lesson: LESSON.stat,
                     block: 'bi1', wants: 'lowLimit' },
                 { id: 'bi2', label: 'BI2', name: 'Fan status, dry contact', none: 'no status contact found here',
+                    lesson: LESSON.status,
                     block: 'bi2', wants: 'dryContact' },
                 { id: 'ui1', label: 'UI1', name: 'Mixed air, 10K, type R',  none: 'no mixed air sensor found here',
+                    lesson: LESSON.thermistor,
                     accepts: (p) => p.state === 'ok' && /°F$/.test(p.display),
                     cure: 'r', checkIds: ['ui-open-ui1', 'ui-short-ui1'], deadLoopIds: [] },
-                { id: 'ao1', label: 'AO1', name: 'OA damper, 0-10 V',       none: 'no actuator found here' },
-                { id: 'bo1', label: 'BO1', name: 'Fan contactor',           none: 'no contactor found here' },
+                { id: 'ao1', label: 'AO1', name: 'OA damper, 0-10 V',       none: 'no actuator found here',
+                    lesson: LESSON.actuator },
+                { id: 'bo1', label: 'BO1', name: 'Fan contactor',           none: 'no contactor found here',
+                    lesson: LESSON.contactor },
             ],
             reading: {
                 block: 'ui1', ok: 'ui1-ok', toValue: (res) => parseFloat(res.points.ui1.display),
@@ -572,6 +598,10 @@ const CWProgram = (function () {
                     'stat\'s safety circuit runs through the starter or the drive, and it is proven on the equipment, not here.',
                 sheetNote: 'Sensor OK is the controller\'s own check on UI1, not a terminal. ' +
                     'Stat Normal and Fan Status are true while BI1 and BI2 read CLOSED.',
+                links: [
+                    { part: 'line', words: 'in series with the fan contactor', lesson: LESSON.stat },
+                    { part: 'footnote', words: 'The check has a step for you', lesson: LESSON.handStep },
+                ],
             },
         },
     });
@@ -1126,7 +1156,7 @@ const CWProgram = (function () {
             // stays, in words that hold whatever that output is doing.
             const feeds = relayFeeds(calm);
             const waits = (id) => !!SAFETY && JOB.called.indexOf(feeds[id]) !== -1;
-            const rows = JOB.rows.map((r) => ({ id: r.id, label: r.label, name: r.name, status: waits('ao-unpwr-' + r.id) ? 'no 24 VAC while ' + feeds['ao-unpwr-' + r.id].toUpperCase() + ' is OFF' : rowStatus(r, calm) }));
+            const rows = JOB.rows.map((r) => ({ id: r.id, label: r.label, name: r.name, status: waits('ao-unpwr-' + r.id) ? 'no 24 VAC while ' + feeds['ao-unpwr-' + r.id].toUpperCase() + ' is OFF' : rowStatus(r, calm), lesson: r.lesson || null }));
             const snap = {
                 job: JOB.key,
                 phase: phase,

@@ -140,7 +140,7 @@ keywords: 24vac com transformer dead short 4-20ma loop wiring fuse polarity
                 Most field controllers give you <strong>universal inputs</strong> (UI) that can be configured per point to read a few different electrical quantities, plus dedicated <strong>binary inputs</strong> (BI) for on/off contacts. The wiring is mostly about getting the right two or three conductors to the right terminals — and, every time, getting the return back to COM. What the input <em>reads</em> depends on how you configure it and what kind of device is on the other end.
             </p>
 
-            <p>
+            <p id="landing-thermistor">
                 <strong>A 10K thermistor</strong> is the simplest: two leads, no polarity, no power. One lands on the UI, the other on COM. The controller, configured for resistance, pushes a tiny known current through it and measures the voltage drop — that's the resistance, and the type curve turns resistance into temperature. Cut one lead (or land the return somewhere that isn't COM) and the controller sees infinite resistance, which the curve reads as full-scale cold. That's why a clean break shows up as a wildly low temperature, not a blank: the input is doing exactly what it's told with the open circuit it's given. (Get the type wrong — Type II curve on a Type III sensor — and it reads, but it reads several degrees off; configuration matters as much as wiring.)
             </p>
 
@@ -148,7 +148,7 @@ keywords: 24vac com transformer dead short 4-20ma loop wiring fuse polarity
                 <strong>A 0&ndash;10 V transmitter</strong> is a three-wire device: it needs power (often 24 V from the same control transformer), it puts out a 0&ndash;10 V signal on a third wire, and its own common ties back to COM. The controller, configured for voltage, reads the signal against COM. No power, no signal — the point reads 0 and sits there looking like a sensor pegged at the bottom of its range.
             </p>
 
-            <p>
+            <p id="landing-loop-transmitter">
                 <strong>A 4&ndash;20 mA transmitter</strong> is where the loop-power idea trips people up. A two-wire transmitter doesn't have a separate signal wire — it <em>regulates the current flowing through the loop it sits in</em>, between 4 and 20 mA, in proportion to what it measures. That means the loop has to be powered, and — because the transmitter's own electronics ride on the loop — it has to be powered with <strong>DC</strong>: typically 12&ndash;30 VDC from the controller's own <strong>loop-power terminal</strong> (shown here as <strong>LOOP+</strong>) or a dedicated 24 VDC supply, <em>not</em> the 24 VAC hot leg. That DC drives current out to the transmitter's <strong>+</strong>, through the transmitter, and back into the controller's input (configured for current) on the <strong>&minus;</strong> side, where a small internal resistor turns the current into a voltage the controller can read, with the bottom of that resistor on COM. Land the <strong>+</strong> on the AC hot leg instead and there's no DC to regulate — the point reads 0 mA, dead; forget to power it at all, same result. The payoff of the scheme is that 4 mA at the bottom of the range is a live, non-zero signal, so a broken wire (0 mA) is distinguishable from a real low reading; that's the whole reason the standard starts at 4, not 0.
             </p>
 
@@ -231,11 +231,11 @@ keywords: 24vac com transformer dead short 4-20ma loop wiring fuse polarity
                 Outputs come in the same two flavors as inputs: <strong>analog outputs</strong> (AO) that modulate &mdash; a 0&ndash;10 V or 4&ndash;20 mA signal to a damper or valve actuator &mdash; and <strong>binary outputs</strong> (BO) that switch something on or off. The recurring mistake on the output side is forgetting that <em>the controller's signal is not the load's power.</em>
             </p>
 
-            <p>
+            <p id="landing-actuator">
                 <strong>A 0&ndash;10 V actuator</strong> needs three things, and a tech in a hurry lands two of them. It needs its own <strong>power</strong> — 24 VAC to run the motor that swings the damper. It needs the <strong>control signal</strong> from the AO terminal. And it needs its signal common tied back to the controller's COM, so the actuator and the controller measure that 0&ndash;10 V against the same reference. Land the signal and skip the power and the actuator sits dead while the controller cheerfully commands 60% — the AO is an output, not a power source, and 10 V at a few milliamps won't swing a damper. Land the power and signal but float the common and the command has no shared reference and drifts. All three, every time.
             </p>
 
-            <p>
+            <p id="landing-binary-output">
                 <strong>A binary output</strong> is usually a <strong>dry relay contact</strong> inside the controller — two terminals that the controller closes together on command, switching nothing of its own. To make that relay <em>do</em> something, you pass a circuit through it: bring the 24 VAC hot leg to the relay's common terminal (often labeled BO-C or a per-output source pin), run the switched side out to the load — a fan contactor coil, a small relay, a solenoid — and return the load to 24COM. Close the relay and the load gets its 24 VAC; open it and the load drops out. The classic head-scratcher: everything's wired, the controller commands the BO on, the relay clicks &mdash; and nothing happens, because BO-C was never fed from the hot leg. The relay is switching a leg that has no power on it.
             </p>
 
