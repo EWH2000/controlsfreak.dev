@@ -919,13 +919,12 @@ const Wiring = (function () {
         }
         // A relay is a dry contact and may be fed at its BO terminal, with the
         // load on BO-C. So a BO terminal on a leg is a feed, not a tie, where
-        // no wire or contact could feed BO-C and every fed BO terminal is on
-        // one net.
+        // no wire or contact could feed BO-C and no more than one BO terminal
+        // is fed.
         const reachRoot = buildNets({ coms: true, contact: () => true });
         const canFeed = (t) => xfmrs.some((x) => ['hot', 'com'].some((leg) =>
             reachRoot(x.id, leg) === reachRoot('ctlr', t)));
-        const fedAtBo = !canFeed('boc') &&
-            new Set(BO_TERMS.filter(canFeed).map((t) => reachRoot('ctlr', t))).size <= 1;
+        const fedAtBo = !canFeed('boc') && BO_TERMS.filter(canFeed).length <= 1;
         const labelOf = (id) => CONTROLLER.terminals.find((t) => t.id === id).label;
         function isTie(names) {
             if (names.length < 2) return false;

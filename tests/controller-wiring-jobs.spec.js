@@ -964,6 +964,10 @@ test('a bench with every row landed and a fault beside it does not pass, whateve
             'COM and BO2 are tied together by wire. Take off the wire that joins them.'],
         ['BI1 on COM', also(AHU3['stat-after-output'], ['bi1', 'com-a']),
             'LOW LIMIT STAT: contacts 1-2 are jumped out — BI1 and COM are joined by wire around the set.'],
+        // the contactor on BO-C, its other lead on 24V~: BO2 would run the fan too
+        ['BO1 and BO2 both on COM', also(less(JOB_LANDINGS['job-ahu-1'], 'boc>24v', 'D3.l1>bo1', 'D3.l2>24com'),
+            ['bo1', '24com'], ['D3.l1', 'boc'], ['D3.l2', '24v'], ['bo2', 'com-a']),
+            'COM and BO2 are tied together by wire. Take off the wire that joins them.'],
     ];
     for (const [at, landing, line] of benches) {
         await openJob(page, landing.job);

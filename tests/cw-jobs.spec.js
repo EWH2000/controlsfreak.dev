@@ -530,6 +530,39 @@ test.describe('cw-jobs: a fixed set of wrong benches, each with its own lines', 
         expect(row(onBi2, 'bi2')).toBe('check wiring: see Faults below');
     });
 
+    // The relay fed at BO1, with the contactor on BO-C, is right work. With BO2 on
+    // the same feed, an output the program never calls runs the fan.
+    test('with the relay fed at BO1, BO2 on the same feed is named, and without it nothing is', () => {
+        const hot = rewire(AHU1, { off: ['boc>24v', 'D3.l1>bo1'], on: [['bo1', '24v'], ['D3.l1', 'boc']] });
+        const stat = rewire(AHEAD, { off: ['D4.d>boc', 'D3.l1>bo1'], on: [['D4.d', 'bo1'], ['D3.l1', 'boc']] });
+        const com = rewire(AHU1, { off: ['boc>24v', 'D3.l1>bo1', 'D3.l2>24com'],
+            on: [['bo1', '24com'], ['D3.l1', 'boc'], ['D3.l2', '24v']] });
+        const TIED = ' are tied together by wire. Take off the ';
+        const benches = [
+            ['AHU-1, 24V~ on BO1', hot, ['bo1', 'bo2'],
+                ['cross-24v-bo1-bo2', '24V~, BO1 and BO2' + TIED + 'wires that join them.']],
+            ['AHU-3, the stat ahead of BO1', stat, ['bo1', 'bo2'],
+                ['cross-bo1-bo2', 'BO1 and BO2' + TIED + 'wire that joins them.']],
+            ['AHU-1, BO1 on COM', com, ['bo1', 'bo2'],
+                ['cross-24com-bo1-bo2', 'COM, BO1 and BO2' + TIED + 'wires that join them.']],
+            ['AHU-1, BO1 on COM and BO2 on another COM', com, ['bo2', 'com-a'],
+                ['cross-com-a-bo2', 'COM and BO2' + TIED + 'wire that joins them.']],
+        ];
+        for (const [at, landing, also, line] of benches) {
+            const right = open(landing);
+            right.play();
+            expect.soft([...right.seen], at + ', right work').toEqual([]);
+            expect.soft(right.host.snapshot().room.fan, at + ', sanity: its fan runs').toBe(true);
+
+            const b = open(rewire(landing, { on: [also] }));
+            expect.soft(listed(b.ready()), at).toEqual([line]);
+            b.play();
+            expect.soft([...b.seen], at + ', over the play').toEqual([line]);
+            expect.soft(b.host.setHand('bo1', false).room.fan, at + ', BO1 OFF').toBe(false);
+            expect.soft(b.host.setHand('bo2', true).room.fan, at + ', BO2 ON').toBe(true);
+        }
+    });
+
     test('with the stat ahead of the output, BO2 on COM is named at each part of the play, until BO2 ON blows the fuse', () => {
         const b = open(rewire(AHEAD, { on: [['bo2', '24com']] }));
         b.play();
