@@ -919,13 +919,14 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
     // On a job power is off until Ready for commissioning, and the host is
     // told so (setSupply), which keeps every transformer from the solver.
     // Nothing new on screen can then say whether a wire is right; what an
-    // earlier check named, less a wrong input type changed since, stays listed
-    // under its number. Ready applies power, opens a numbered check and judges
-    // its first step; act() judges every later one; Kill power ends it. With
-    // power on the wires and the devices are locked. An input type is not: it
-    // is a setting, changed at the controller, and a check that finds one
-    // wrong waits for it. On AHU-3 the check also waits for the visitor to
-    // trip the low limit stat and reset it (A JOB WITH A SAFETY, below).
+    // earlier check named, less a wrong input type changed before Kill power,
+    // stays listed under its number. Ready applies power, opens a numbered
+    // check and judges its first step; act() judges every later one; Kill
+    // power ends it. With power on the wires and the devices are locked. An
+    // input type is not: it is a setting, changed at the controller, and a
+    // check that finds one wrong waits for it. On AHU-3 the check also waits
+    // for the visitor to trip the low limit stat and reset it (A JOB WITH A
+    // SAFETY, below).
     // A job opens with its devices on the rails, unwired, and Clear puts them
     // back. Each job has a host and a record of its own, and waits in memory,
     // with power off, while another or a free bench is on screen.

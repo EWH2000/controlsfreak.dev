@@ -530,7 +530,7 @@ test.describe('cw-jobs: a fixed set of wrong benches, each with its own lines', 
         expect(row(onBi2, 'bi2')).toBe('check wiring: see Faults below');
     });
 
-    // The relay fed at BO1, with the contactor on BO-C, is right work. With BO2 on
+    // The relay fed at BO1, with the load on BO-C, is right work. With BO2 on
     // the same feed, an output the program never calls runs the fan.
     test('with the relay fed at BO1, BO2 on the same feed is named, and without it nothing is', () => {
         const hot = rewire(AHU1, { off: ['boc>24v', 'D3.l1>bo1'], on: [['bo1', '24v'], ['D3.l1', 'boc']] });
