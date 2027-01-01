@@ -23298,6 +23298,9 @@ none is new):**
   output's reading depends on the order they were added. A fix has to
   decide what one read-out shows when one load runs and the other
   cannot.
+  *(2027-01-01, PR #821: on a job every contactor on the output is
+  judged, the point shows the worst in either order, and each one that
+  runs counts its VA. Unchanged on the free bench.)*
 - **An open contact in a load's path reads as a wiring fault or as
   nothing.** In the load's return the output says the load has no return
   to COM; between the output and the load the output reads ON with no
@@ -23313,8 +23316,14 @@ none is new):**
   up by wires alone would break a sensor read through a closed series
   contact, which works today. The same is true of two analog outputs
   whose signal terminals are joined by a closed contact.
+  *(2027-01-01, PR #821: on a job a contact on a universal input is
+  named as a lead that does not belong there, and two sensors joined by
+  one are named as well. Two analog outputs joined by one are named the
+  same way. Unchanged on the free bench.)*
 - **A shorted analog output has no fault.** A closed contact from an
   output's signal terminal to COM leaves the output reading its command.
+  *(2027-01-01, PR #821: on a job the contact is named as a lead that
+  does not belong on AO1. Unchanged on the free bench.)*
 
 ### 423. Controls a screen or more away from what they change *(noticed 2026-12-27 by the owner on the Refrigerant Loop Simulator; the same fault swept for that evening by two agents, one of them Codex; MEDIUM on the pages named)* *(Refrigerant Loop resolved 2026-12-27; the other pages open below)*
 
@@ -23457,6 +23466,9 @@ read the first round of fixes. What they named and was not fixed is
 below. Each says where it is or what was done and seen. Unless a note
 names another file, the line numbers are
 `html/simulators/controller-wiring.html`'s.
+*(2027-01-01: the line numbers in the notes below are those of
+2026-12-29, and PR #821 moved most of them. A dated annotation gives its
+own.)*
 
 **What a visitor meets**
 
@@ -23464,6 +23476,9 @@ names another file, the line numbers are
    `cues.spark` empty and no line adds to it (`wiring-engine.js:347`),
    so `fireSpark` (`:2004`), its styles (`:645`) and the paint that
    calls it (`:1754`) do nothing.
+   *(Resolved 2027-01-01, PR #821, commit dd375d15: the page's spark
+   code is deleted. The free-bench solver still returns an empty
+   `cues.spark`, and its header says no rule fills it.)*
 2. **A tripped safety hides the damper's travel.** With the low limit
    tripped on the safeties sample the actuator's caption goes at once to
    "no power: fail position" while the damper is still moving, and does
@@ -23475,10 +23490,15 @@ names another file, the line numbers are
    says the actuator has no 24 VAC power, beside a first fault that says
    the controller still runs. The first fault names the cure, and the
    cure clears them all. See #421's note on the same advisory.
+   *(2027-01-01, PR #821: on a job the reversed-leads line is listed
+   alone, and the status line says to fix it first. The free bench
+   still lists all three.)*
 4. **Four wrong landings raise no fault:** the 4-20 mA transmitter's two
    leads exchanged, UI2 on 24V~, AO1 on 24V~, and LOOP+ on COM. Each was
    solved on a sample panel; no fault was raised and the box showed its
    tick.
+   *(2027-01-01, PR #821: on a job all four are named. The free bench
+   still raises none of them.)*
 5. **At 1280 by 800 the status line and the Faults box start below the
    first screen**, as they do in a narrower window and at 1366 with the
    site tree open. The line that says how to make a wire is under the
@@ -23502,8 +23522,17 @@ names another file, the line numbers are
 12. **Tab runs are long.** From the transformer's add key to that card's
     first terminal took 37 Tabs on a nearly empty bench and more on a
     full one; from Show the program back to the Panel list took 56.
+    *(Narrowed 2027-01-01, PR #821, commit f54b2571: with the focus on a
+    terminal the arrow keys, Home and End go between terminals. Each
+    terminal is still a Tab stop, and a reader counted 56 Shift+Tabs
+    from Ready for commissioning to TRIP on AHU-3, so the note stays
+    open.)*
 13. **Temperatures stay in °F** under the Units switch, on the bench,
     the program card and the WHAT IT DOES list.
+    *(Resolved 2027-01-01, PR #821, commit fcad8972: the bench, the
+    program card, the NOW lines, the WHAT IT DOES list and the program
+    sheet follow the Units switch, and AHU-2's duct pressure shows in
+    Pa.)*
 14. **Paper narrower than 1000 px prints the "Desktop tool" panel in
     place of the bench**, which takes in Letter portrait and Letter
     landscape with default margins. The Add keys and Clear print too.
@@ -23523,15 +23552,23 @@ names another file, the line numbers are
     (`:1800`) cannot run, since every row has an id; `.cw-faults-top`
     (`:575`) spreads one child; `.cw-faults:focus-visible` (`:571`)
     loses to the frame's own ring.
+    *(2027-01-01, PR #821: the `status.textContent` line that could not
+    run is gone. The other two are still there, at `:599` and `:595`.)*
 19. **A reading can depend on the order devices were added.** A good
     0-10 V transmitter and a thermistor landed C on UI1 and S on COM,
     both on UI1 set to V: with the transmitter first the input reads
     4.6 V, with the thermistor first a wrong-type fault
     (`wiring-engine.js:467`). A thermistor the usual way round did this
     before.
+    *(2027-01-01, PR #821: on a job either order reads CROSSED, with
+    "UI1: more than one device is on this input. One input reads one
+    device." The free bench still goes by order.)*
 20. **VA counts only the loads a point answers for.** Five contactors
     straight across one transformer all run and add nothing to the VA,
     so nothing overloads (`wiring-engine.js:657`).
+    *(2027-01-01, PR #821: on a job a contactor straight across the
+    transformer fails the check as a fan no output switches. Its VA is
+    still not counted, there or on the free bench.)*
 21. **For one tick the host can say it is live with no power.** With the
     controller fed only through its own BO2, pressing BO2 OFF leaves the
     phase live until the next tick; `runProgram` checks the fuse again
@@ -23540,6 +23577,10 @@ names another file, the line numbers are
     use it** (`cw-program-host.js:526`). Its one test sees an empty
     bench, and its fan line shares the id `fan-fed` with the line the
     page does show, in other words.
+    *(Narrowed 2027-01-01, PR #821: a job's check reads `jobLines`, and
+    `tests/cw-jobs.spec.js` holds its lines. On the free bench it is
+    still worked out and not read, and its fan line still shares the id
+    `fan-fed` with the line shown there.)*
 23. **The router can hold the page up on an extreme bench.** Thirty
     random wires took up to 6.4 s for one added wire on a loaded
     machine, in `solveAll` (`cw-wire-router.js:242`, `:254`). A full
@@ -23550,6 +23591,10 @@ names another file, the line numbers are
     asserts nothing today, as its comment says. The print test at
     `tests/controller-wiring.spec.js:838` checks a computed style, not a
     PDF, so another layer that blanks words would pass.
+    *(2027-01-01, PR #821: the first part is settled but for
+    `#cw-meter`, which the page has never had. The test, now at `:108`,
+    asserts the Ready and Kill power keys that are there. The other two
+    parts stand.)*
 25. **`tests/cw-samples.js` is a hand copy of the page's samples.** A
     changed wire fails the page's spec; a changed place on a rail, unless
     it puts wires together, or a changed input type may not.
@@ -23564,12 +23609,20 @@ beside it, commons not tied. The first four raised no fault.
 26. **A thermistor from UI1 to the second common** reads its
     temperature. Not true of the circuit: no path leads back to the
     controller, so the input is open.
+    *(2027-01-01, PR #821: on a job the input reads OPEN and the missing
+    return is named. Unchanged on the free bench.)*
 27. **A closed contact from BI1 to the second common** reads CLOSED. Not
     true, for the same reason: it should read OPEN.
+    *(2027-01-01, PR #821: on AHU-3, whose check has a safety in it, it
+    reads OPEN and is named. Unchanged on the free bench and on AHU-1
+    and AHU-2.)*
 28. **An actuator with its signal common on the second common** reads
     its command, whichever transformer powers it. Not true of the bench
     as drawn, where the signal common is a terminal of its own: the
     0-10 V signal has no way back to the controller.
+    *(2027-01-01, PR #821: on a job it is named, "actuator signal common
+    not landed on COM — no shared reference, the command floats."
+    Unchanged on the free bench.)*
 29. **A 0-10 V transmitter powered wholly by the second transformer**
     reads its volts on UI1. Not true: its COM is its signal's return
     too, and nothing ties it to the controller's.
@@ -23578,6 +23631,10 @@ beside it, commons not tied. The first four raised no fault.
     nothing; with + on the second transformer's hot leg or common it
     reads 0 mA with its fault; with − on the second common the input
     reads "no sensor".
+    *(2027-01-01, PR #821: true of the free bench only. On a job,
+    joining the input to the second common reads 0.0 mA with "the input
+    is tied to COM", which is not true of the circuit (#426, note 15),
+    and − on the second common is named.)*
 
 **Found by the readers of the second round of fixes**
 
@@ -23590,6 +23647,9 @@ beside it, commons not tied. The first four raised no fault.
     The rule is older than the sentence: with one transformer and one
     far lead loose the reading already went by order. Naming every
     faulted load on the output would change one-transformer benches too.
+    *(2027-01-01, PR #821: on a job every contactor on the output is
+    judged and the point shows the worst, in either order. The free
+    bench still answers for the first one placed.)*
 32. **"The circuit never completes" is the model's rule, not copper's,
     when two transformers stand in series.** With the second
     transformer's hot leg on 24COM, a load fed from the first and
@@ -23601,6 +23661,9 @@ beside it, commons not tied. The first four raised no fault.
     leg, BO1 landed on that transformer's common, the load from BO1 to
     24COM, BO1 OFF. The sentence is true of it, but the mistake is BO1
     on a common, and BO1 ON blows the fuse. No test holds this case.
+    *(2027-01-01, PR #821: on a job a second line names the wire, "BO1
+    has a lead on it that does not belong there: 24 VAC XFMR COM."
+    Unchanged on the free bench.)*
 34. **Two transformers tied nose to tail raise no short.** One's hot leg
     on the other's common and the reverse reads only "Power leads
     reversed" and the fuse stays whole; the paralleled-transformer test
@@ -23630,6 +23693,10 @@ beside it, commons not tied. The first four raised no fault.
     on it as of 2026-12-30. Same source and date as note 36, and run the
     same way: BO1 read DEAD with the first line, then NO PWR with the
     second.
+    *(2027-01-01, PR #821: a job says it in one sentence, with BO1 OFF
+    or ON: "BO1: BO-C is on COM, so this relay switches the load's
+    common side, and no 24V~ reaches the load's other lead." The free
+    bench still gives the two.)*
 
 ### 425. Notes from the reviews of the three pages rebuilt for reach, collected *(noticed 2026-12-29 by the agents that read the Staging Sequencer and DDC Workbench changes, and the assistant; each LOW)*
 
@@ -23706,4 +23773,271 @@ readers named and was not fixed is below.
     git-ignored and most of them fix their port in the file**, so a
     `CF_PORT` given on the command line is ignored in those. A reader
     worked round it with a config of its own.
+
+### 426. Notes from bringing the wiring jobs to the live page, collected *(noticed 2027-01-01 by the agents that read and played the branch, and the assistant; each LOW unless marked)*
+
+Pull request #821 put three wiring jobs on the Controller Wiring
+Simulator, with the job solver that #820 had added. Several agents read
+and played each round of it. What they named and was left is below: each
+is small or exotic, and most have no very clean fix. The lines, readings
+and verdicts quoted below came from running the shipped scripts and the
+page's own check in Node at commit 82588f70, except where a note names a
+reader or the builder. Unless a note names another file, the line
+numbers are `html/simulators/controller-wiring.html`'s at that commit.
+
+**What a job's check names, and what it lets pass**
+
+1. **A tie line on a relay fed at its output also names that output.**
+   AHU-1 with 24V~ brought to BO1, the contactor on BO-C and a stray BO1
+   to BO2 wire reads "24V~, BO1 and BO2 are tied together by wire. Take
+   off the wires that join them." Followed to the letter that lifts the
+   relay's own feed too, and the next check says "BO1: nothing landed.";
+   lifting the stray alone passes. BO1 is named even where the stray
+   never touches it (24V~ to UI2). The feed from COM has the same shape
+   (`wiring-engine.js:915`, `:1422`).
+2. **A rewording for note 1 was built and dropped.** It left the called
+   output out of the names where BO-C cannot be fed. The line was then
+   true, and one reader who followed it cured all 42 benches played,
+   though "the wire that joins them" was not always one wire. But BI1 or
+   BI2 on the COM that feeds BO1 passed on AHU-1 and AHU-2 where it had
+   failed, and BO1 stayed marked "check wiring: see Faults below" with
+   no line naming it. Two readers each tried a patch in scratch copies
+   only, one that keeps the old verdicts and one that stops marking BO1.
+   Both patches assume the rewording, and neither was run against the
+   browser specs.
+3. **A stray wire from BI1 or BI2 to COM passes on AHU-1 and AHU-2**,
+   whose programs use neither input. The input reads CLOSED, and the
+   solver leaves the tie out on purpose (`wiring-engine.js:938`). With
+   BO1 fed from 24COM and the input on that same terminal the check
+   fails, with "COM, BI1 and BO1 are tied together by wire. Take off the
+   wires that join them."; with the input on either terminal printed COM
+   it passes. AHU-3 fails it on either input.
+4. **BO2 landed on the contactor's coil lead gets a line that points at
+   right work.** With the relay fed at BO1 from 24V~ it is "BO2: BO-C is
+   not fed from 24V~ — the relay clicks but no power reaches the load.
+   Commands but stays dead."; fed from COM it is "BO2: the load has no
+   return to COM — the circuit never completes." The cure is to lift
+   BO2's wire. On AHU-1 and AHU-2 a second line says BO-C and BO2 are
+   tied and to take off "the wire that joins them", which can be read as
+   the contactor's own lead to BO-C; with that one off, BO2's line stays
+   and "BO1: no contactor found here." joins it.
+5. **A spare contact from BO2 to COM passes on AHU-1, AHU-2 and AHU-3**,
+   and with BO-C on 24V~ BO2 ON then blows the fuse. A spare dry contact
+   and contacts 3-4 of a spare stat were both played. None of their
+   programs calls BO2.
+6. **A spare contact between BO1 and BO2 passes, and BO2 ON then seals
+   the fan in.** BO1 put in HAND and OFF leaves the fan running until
+   BO2 is OFF. A jumper across that contact's own two terminals joins
+   the outputs for good and is not named either, since a wire across one
+   set of contacts is left out of the ties (`wiring-engine.js:873`); BO1
+   wired straight to BO2 is named.
+7. **A spare card across an open contact can pass.** Two were played on
+   AHU-3: a spare actuator from 24V~ to the contactor's A, and, with the
+   stat ahead of the output, a spare contactor from 24V~ to BO-C. A
+   reader's own circuit model, with coil and actuator loads it assumed,
+   put 6.8 V and 11.8 V on the fan's coil through them with the contact
+   open. The same reader ran a rule on an earlier build, outside the
+   engine, that named every such bench tried and no right one. It was
+   never built in or run on this head.
+8. **An extra contactor across two transformers in series passes.** The
+   second transformer's COM on 24V~, its 24V~ on the spare contactor,
+   the contactor's other lead on 24COM: about 48 V stands across that
+   coil in every state, and the page shows it stopped. The solver holds
+   a power circuit to one transformer (#424, note 32).
+9. **On AHU-3 a damper fed through a spare auxiliary contact fails,
+   though it is right work.** At Ready the contact is open and the page
+   lists "AO1: actuator has no 24 VAC power — it sees the signal but
+   can't drive." Once the fan runs the damper opens and its row reads
+   "landed", but a named line stays listed through Kill power until the
+   next check, which names it again. The damper through the output or
+   through the stat is allowed for; through a second contact it is not.
+10. **One line about BI2 is untrue while BO2 is ON.** On AHU-3 with BO-C
+    on COM and a spare smoke detector from BI2 to BO2 in place of the
+    status contact, Ready lists "BI2: contact return not landed on COM —
+    the input can never make. Stuck OPEN." BO2 ON makes BI2 read CLOSED.
+    "BI2: no status contact found here." then joins it, and the bench is
+    wrong either way.
+11. **Two AHU-3 benches pass with the job's own devices wired on the
+    common side.** Both have BO1 on the contactor's B, its A on the
+    stat's 4 and the stat's 3 on 24COM, which is right work. With BO2
+    also on A, BO2 ON blows the fuse: it reaches COM only through the
+    stat's closed contacts, and the tie rule reads wires. With the
+    actuator's signal COM on A, a trip lifts the signal's reference at
+    the moment the damper is told closed.
+12. **A line for a fan the stat does not stop can change its words from
+    one check to the next.** With the contactor on BO2 as well, TRIP
+    with BO2 ON lists "a trip leaves a fan contactor with power"; the
+    next check, with BO2 OFF, lists "with BO2 ON, a trip leaves a fan
+    contactor with power" (`cw-program-host.js:1114`, `:1117`). The
+    first is true only with BO2 ON and does not say so.
+13. **A line about BO1 is untrue on one very rare bench.** With the
+    controller fed only through the stat, BO1 on the transformer's hot
+    leg and BO2 on 24V~, a true line names BO2 and a second says BO1
+    "has a lead on it that does not belong there: 24 VAC XFMR 24V~",
+    though BO1 may be fed there. A reader met it on 2 of the 8,990
+    benches, all of them wrong already, whose lines one change moved.
+14. **Two lines miscount the wires.** A UI1 to COM wire beside a
+    thermistor landed right reads "UI1: both thermistor leads on the
+    same point — shorted, reads full-scale hot.", and no line names the
+    wire that did it (`wiring-engine.js:1414` holds the tie back). 24V~
+    joined to UI2 by way of a loose card's terminal reads "Take off the
+    wire that joins them.", where two wires do.
+
+**Words beside what the bench shows**
+
+15. **On a job the loop's lines count any transformer's leg as COM or as
+    24 VAC.** On AHU-2, LOOP+ on the COM of a second transformer that is
+    tied to nothing reads "LOOP+ is tied to COM — the loop supply is
+    shorted. Take LOOP+ off COM." (`wiring-engine.js:1021`), and UI1 on
+    that COM reads 0.0 mA with "the input is tied to COM". Neither
+    closes a circuit, and the free bench reads the loop's current in
+    both. Lines about a missing return go the other way: a thermistor's
+    C on the terminal that transformer prints COM is "not landed on
+    COM". The solver's header owns up to the rule; the words do not.
+16. **A crossed input can show a pinned reading beside a line that says
+    it reads 0.** AHU-2 with the transmitter's + off LOOP+ and 24V~ on
+    UI1 shows 20.0 mA beside "Reads 0 mA."; a 0-10 V transmitter with no
+    COM and 24V~ on its input shows 10.0 V beside "Reads 0."; a
+    thermistor with both leads on UI1 and 24V~ there shows ∞ Ω beside
+    "reads full-scale hot". The second line, which names the tie, is the
+    one to follow.
+17. **In metric a limit can look reached early.** AHU-1's card says
+    "Room below 23.3 °C: stops the fan." 74.0 °F and 73.9 °F both show
+    as 23.3 °C, so the fan stops with the reading still at 23.3. The
+    conversion is right and the US words are true
+    (`cw-program-host.js:627`).
+18. **Some card sentences are true of the program and not of an output
+    in HAND.** While AHU-1 waits for the room to reach 78 °F, BO1 in
+    HAND and ON runs the fan with the damper told closed, against "never
+    under 30 % while the fan runs" (`cw-program-host.js:480`). On AHU-3
+    the footnote says "the damper is told closed" at the trip (`:601`),
+    and with AO1 in HAND at 60 % the stop is counted all the same; the
+    check still waits for AUTO before it passes.
+19. **"When the reading comes back it carries on where it was." stands
+    on AHU-1's card**, though the fan waits its ten seconds again
+    (`cw-program-host.js:483`). A reader offered other words, which were
+    untrue where the room was not calling for cooling, so the sentence
+    was left.
+20. **AHU-2's transmitter caption runs a step ahead while the duct
+    moves** (`cw-program-host.js:396`): "sensing 1.8 in. w.c." beside
+    "Duct at 1.7 in. w.c." as the check passes. They agree once the duct
+    settles.
+21. **Two NOW lines of AHU-3 can puzzle for a moment.** "No fan status
+    on BI2." shows for one tick each time the fan starts, since the
+    auxiliary contact follows a step late (`cw-program-host.js:581`).
+    With the stat already in alarm at Ready the line says "Fan told OFF.
+    Starts in 10 s."; ten seconds on the fan is told ON and does not
+    run.
+
+**Kill power and the list it keeps**
+
+22. **A wrong input type changed while the fuse is blown drops out of
+    the kept list.** AHU-2 with UI1 on R and BO2 on COM: Ready names the
+    type and BO2 ON blows the fuse. R to V, or away and back to R, then
+    Kill power, keeps the two wiring lines and nothing for UI1, though
+    its type is still wrong; the next check names it. Left alone it is
+    kept, and changed with power on it is kept in its new words.
+    `typeUnread` (`:2093`) rewrites the line and `kill` (`:2142`)
+    compares the words. A type put right after Kill power stays listed
+    until the next check.
+23. **Kept lines stand in the order they were first named**, so a wrong
+    type can move above a dead short that stood above it while the check
+    was open (`:2143`).
+24. **Tie lines say "COM" for the terminal printed 24COM**, where the
+    status line of the same bench says "Removed BO1 → 24COM." The solver
+    has one name for the controller's common.
+
+**Layout, keys and the phone panel**
+
+25. **In the one-column layout a refused press shows nothing on the
+    first screen.** #424, note 5 has the status line and the Faults box
+    below it there; the jobs add keys at the top whose answer is down
+    there. A reader measured the status line at y 961 at 1280 by 720 and
+    y 1009 at 1024 by 768. The reader proposed it beside the keys and
+    tried the CSS by injection: the bench moved 3 px at 1280, and 17 px
+    at 1024 where the TRIP sentence took a third line. Not built.
+26. **The IT USES rows stand 24 px apart, and the Faults box pays for
+    it** (`:561`, for WCAG's target spacing). On AHU-3 at 1310 by 737 a
+    list of five faults does not quite fit: the plan's mock-up measured
+    the fifth line cut by about 6 px, and the builder found it whole on
+    the built page but run into the box's bottom padding. The box
+    scrolls and is a Tab stop.
+27. **The note under the keys does not say how to get back to the
+    wiring.** It ends "not passed. See Faults below." (`:2170`). With
+    "Kill power to rewire." added it took a second line at 1310 by 737
+    with the site tree folded and at 1536 by 864 with it open, so the
+    builder left the words out. A click on a locked terminal does say
+    it, on the status line.
+28. **The "Desktop tool" panel says "pointer-only by design", and the
+    bench is not** (`:812`). A reader passed all three jobs by keyboard.
+    A laptop zoomed until the page is under 1000 px wide gets the panel
+    in place of the bench, 200 % on a 1366 px screen for one. The phrase
+    is from 2026-06 and is also in `function-block-editor.html:108` and
+    `hydronic-loop-builder.html:383`, so a change is for all three.
+29. **Tab order does not match the screen in the one-column layout.**
+    Ready and Kill power are drawn above the bench and come after the
+    bench and the card in the document, so Tab from the last terminal
+    goes down through the card's links and then back to the top. The
+    focus stays in view. Moving the keys would change the two-column
+    order.
+30. **Small things in the page.** With the focus on a terminal the arrow
+    keys do not scroll (`:1222`). "Removed." does not name the card
+    (`:1854`). In metric a program block holding 0 °F shows -17.8 where
+    US shows 0 (`:2364`). The preamble names Ready for commissioning on
+    a phone, which has no such key (`:859`). The footnote's lesson link
+    has no visible sign that it opens a new tab.
+31. **Two ways to be surprised in a second tab.** The lesson links in
+    the preamble and the Related block open in the same tab and lose the
+    bench; only the job card's own open a new one. Units changed in
+    another tab do not reach an open bench, since
+    `html/scripts/units.js` does not listen for it; that is site-wide.
+
+**In the tests**
+
+32. **The specs hold the rules the readers named, not every line of the
+    job solver.** Each hunt with planted faults found survivors: 13 of
+    24 in the solver and host, 35 of 50 in the page, then 4 of 12. Tests
+    were added for what mattered. Of the 35, six still stand: two
+    changed nothing the reader could find, and four are small, such as a
+    slid card going back to its kit place when a job returns. Expect
+    another hunt to find more.
+33. **Some promises of the job engines have no test.** The severity of a
+    job's lines is asserted for `reversed` alone
+    (`tests/wiring-engine-jobs.spec.js:383`). Nothing asserts that
+    `trip` is null with power off or the fuse blown. `play()` in
+    `tests/cw-jobs.spec.js:73` returns ids from a map, so a line listed
+    twice shows only where a test reads `stood`.
+34. **A test title and a comment are wider than what they head.** "a
+    terminal fed from the wrong side is named in its own words"
+    (`tests/wiring-engine-jobs.spec.js:70`) covers four ties and LOOP+
+    straight on an input. `seen` in `tests/cw-jobs.spec.js:46` is said
+    to hold every line listed since; it misses steps made on `b.host`
+    directly.
+35. **Three tests ran over 12 s alone and have no `test.slow()`:**
+    `tests/controller-wiring-jobs.spec.js:973`, `:1003` and `:1124`. Two
+    readers had them at 12 to 16 s each with one worker on a loaded
+    machine. `:259` has none either: 15.8 s in a later run, and 24.9 s
+    with four workers in an earlier one. The limit is 30 s.
+36. **Two tests of `tests/controller-wiring.spec.js` failed often in
+    Playwright's WebKit** (its CI image, v1.63.0), on this branch and on
+    `main` at da89d7ac alike; Chromium and Firefox pass all 92 tests of
+    the two page specs. They were "Show the program opens the sheet
+    clear of the frame's strips, and Hide gives the focus back" (`:368`)
+    and "the clock runs with the bench on screen and stands still where
+    the bench is hidden" (`:570`), both on the free bench. An agent
+    traced both to races in the tests. Headless WebKit can go 200 to
+    400 ms without drawing a frame, so two equal reads of the bar did
+    not mean the smooth scroll had stopped; and the page had not yet
+    been told of the resize when the test ran its held clock. In WebKit
+    with a window the page scrolled to the bar, and was told of each of
+    16 resizes within about 30 ms. Real Safari was not tried. CI runs
+    Chromium only.
+    *(Resolved 2027-01-01, PR #822: the tests wait for `scrollend` and
+    for the media query to change. The page is not changed.)*
+37. **Two checks outside the simulator looked off on this machine.** The
+    builder's run of `tests/perf-profile.mjs` marked its control page
+    over tolerance, 0.00 layouts per frame against a recorded 3.43, on a
+    page the branch does not touch. In the builder's full run the 20 s
+    wait in the equipment-staging test (`tests/smoke.spec.js:2006`) ran
+    out once; the test then passed 5 of 5 alone.
 

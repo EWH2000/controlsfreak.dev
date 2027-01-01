@@ -8441,3 +8441,83 @@ exception, so the page does not teach a circuit across two
 transformers; the page's rule already passes two transformers whose
 commons are tied on the bench. The third job's story, its program and
 its numbers.
+
+## 99. The third job stands, every job opens with its devices on the rails, and the jobs go live *(2026-12-31)*
+
+**On the third job, AHU-3.** The eight questions were: whether a step
+for the visitor's hands inside a check (press TRIP with the fan
+running, watch it stop while it is still told ON, press RESET) is right
+for this page; which line belongs on the job card, the one that says
+where the stat's two sets of contacts go or one that leaves the wiring
+to the installer; where the freeze stat's contact lands with only a
+controller's relay and a contactor, ahead of the relay's common or
+between the output and the coil; whether a freeze stat wired in the
+controller's own 24 V feed is always wrong work on a job that lands the
+trip on an input; whether the fan status contact's return landed on the
+stat's status terminal is a fault; whether an outdoor air damper
+actuator fed from the fan's switched leg, so that it loses power when
+the fan stops, is right work or a landing to name; whether "Fan status,
+dry contact" is a fair name on a job card for a contactor's auxiliary
+contact; and whether a 10K mixed air sensor driving an outdoor air
+damper toward 55 °F is a job an installer would recognise. "I just
+played through it and didn't find many issues. My only change, and this
+goes for all jobs, is the elements needed should already be on the DIN
+rail for jobs, the sandbox should stay blank. For the 6 questions: 1.
+Yes, as the controls guy on site you'd do that. 2. Also good as built,
+just enough info to explain without hand holding. 3. Both can pass,
+best practices vary there as far as I know, but as a programmer I can't
+say as certainly as I can with other sub topics. 4. This is VERY wrong
+practice, a tripped safety should never ever kill controller power.
+unless t's some weird application like explosive gas. 5. Yes that's
+also a fault and bad practice wiring. 6. Yes, [words left out] the 24V
+of the damper through the stat. 7. Yes those are fair. 8. Maybe not all
+of them, but if it's one using this sim it's new vocabulary and
+something they have to think about at most, which itself isn't a bad
+thing. My only suggestion would be to link to certain parts of lessons
+that help explain the requirement."
+
+**The go.** "After we add components to the DIN rail to start jobs, I'm
+ready for them to go live. Once all that happens we can move on to the
+next job."
+
+**What stands from this.** Every job opens with the devices it needs
+already on the rails, and the free bench opens blank. AHU-3's hand step
+stands, as the controls tech's own work on site. Its card line stands as
+built. Both landings of the stat's contact in the fan circuit pass, and
+the page teaches neither as the one right way. A stat in the
+controller's own 24 V feed stays a named fault. A fan status return
+landed through the stat's contacts stays a named fault. A damper
+actuator whose 24 V comes through the stat is right work and passes. The
+card's names stand. AHU-3 stands as a job, and the names on each job's
+card open the lesson part that explains them. With the devices on the
+rails, the jobs go live.
+
+**What was done.** Shipped on 2027-01-01 in two pull requests: #820, the
+two engines under the live names (v4.1.1), and #821, the page (v4.2.0).
+A job's devices open unwired with power off, and Clear puts them back.
+The free bench solves as it did, and in metric its readings now follow
+the Units switch. AHU-1, AHU-2 and AHU-3 are live.
+
+Past his words, these are the assistant's. The reading of answer 6 as
+covering a damper fed from the fan's switched leg, which is what the
+question asked: on AHU-3 that landing passes, and its row reads "no 24
+VAC while BO1 is OFF"; a damper fed ahead of the stat, which keeps its
+24 V through a trip, passes as one fed straight from the transformer
+always did. That the page opens on the empty free bench, with a line
+that points to the jobs. That the card's links open in a new tab, so a
+half-wired job is not lost. That duct pressure reads in pascals under
+the Units switch, 25 Pa for each displayed tenth of an inch, and
+temperatures to one decimal from the displayed figure. That the free
+bench solves exactly as it did: a first design that newly named faults
+there was attacked by four readers, broke, and was withdrawn, so the
+jobs run a second solver and the free bench keeps the first. Two
+sentences on the cards, reworded to be true of the programs: AHU-3's "No
+reading from the mixed air sensor: stops the fan, and the damper closes
+when BI2 opens.", and AHU-2's "After those ten seconds, duct above 1.5
+in. w.c.: opens the bypass damper, wider the higher the pressure." Three
+calls in the checks: a later check that is still open shows its own
+number under the keys, not an earlier pass; after Kill power a wrong
+input type that was put right during the check is not kept on the list,
+which narrows section 97's "faults stay listed" for that one line; and
+on a job two outputs wired to one feed are named. What was found and
+left is in `docs/codebase-issues.md` #426.
