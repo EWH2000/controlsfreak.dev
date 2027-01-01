@@ -776,7 +776,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
                     </button>
                 </div>
 
-                <div class="cw-canvas cw-live" id="cw-canvas">
+                <div class="cw-canvas cw-live" id="cw-canvas" role="group" aria-label="Wiring bench" aria-describedby="cw-arrows-hint">
                     <div class="cw-canvas-inner" id="cw-inner">
                         <div class="cw-rail cw-rail--top" id="cw-rail-top"></div>
                         <!-- the controller goes between the rails -->
@@ -844,7 +844,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
 
             <div class="cw-live">
                 <p class="cw-hint">
-                    Click a terminal, then a second terminal, to run a wire between them. Click a wire to select it, then press <strong>Delete</strong> to remove it. <strong>Esc</strong> cancels a half-made wire. Drag a card along its rail, or to the other rail; select it and press Delete to remove it. By keyboard, Tab to a card: the left and right arrows slide it along its rail, up and down send it to the upper or lower rail, and Home and End take it to the ends of its rail. By keyboard, Delete on a terminal lifts the last wire landed on it. On a job, power stays off until you press Ready for commissioning; with power on, the wires and the devices are locked until you press Kill power. An input type can be changed at any time.
+                    Click a terminal, then a second terminal, to run a wire between them. Click a wire to select it, then press <strong>Delete</strong> to remove it. <strong>Esc</strong> cancels a half-made wire. Drag a card along its rail, or to the other rail; select it and press Delete to remove it. By keyboard, Tab to a card: the left and right arrows slide it along its rail, up and down send it to the upper or lower rail, and Home and End take it to the ends of its rail. By keyboard, Delete on a terminal lifts the last wire landed on it. <span id="cw-arrows-hint">With the focus on a terminal, the arrow keys go to another one: left and right along a row, up and down to the next row, Home and End to the ends of the row. Enter on one terminal and then on another runs a wire, except on a job with power on, when the wiring is locked.</span> On a job, power stays off until you press Ready for commissioning; with power on, the wires and the devices are locked until you press Kill power. An input type can be changed at any time.
                 </p>
 
                 <div class="cw-does" id="cw-does">
@@ -1224,6 +1224,32 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             });
             return pin;
         }
+
+        // From terminal to terminal by arrow key: along a row, or to the nearest
+        // one of the next row. Each terminal stays a Tab stop, and the keys work with
+        // the wiring locked: they move the focus and nothing else. A card's own
+        // arrow keys (onDeviceKeyDown) hear only the card itself.
+        const PIN_ROWS = ['#cw-rail-top', '.cw-edge--top', '.cw-edge--bottom', '#cw-rail-bottom'];
+        inner.addEventListener('keydown', (e) => {
+            const pin = e.target;
+            if (!pin.matches || !pin.matches('.cw-pin') || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+            const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+            const jump = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+            if (!step && !jump && e.key !== 'Home' && e.key !== 'End') return;
+            e.preventDefault();        // at the end of a row too: the page must not scroll
+            const rows = PIN_ROWS.map((s) => Array.from(inner.querySelectorAll(s + ' .cw-pin')));
+            const r = rows.findIndex((row) => row.indexOf(pin) !== -1);
+            const row = rows[r];
+            const mid = (p) => { const b = p.getBoundingClientRect(); return b.left + b.width / 2; };
+            let to = pin;
+            if (step) to = row[row.indexOf(pin) + step] || pin;
+            else if (jump) {
+                const next = rows[r + jump] || [];
+                // of two as near as each other, the one on the left
+                if (next.length) to = next.reduce((best, p) => (Math.abs(mid(p) - mid(pin)) < Math.abs(mid(best) - mid(pin)) - 0.5 ? p : best));
+            } else to = e.key === 'Home' ? row[0] : row[row.length - 1];
+            if (to !== pin) to.focus();
+        });
 
         // ── field devices ───────────────────────────────────────────
         function renderDevices() {

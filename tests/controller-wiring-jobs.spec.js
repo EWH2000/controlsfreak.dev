@@ -1,16 +1,17 @@
 // The jobs of the Controller Wiring simulator, driven on the built page
 // (/simulators/controller-wiring.html): what a job opens with, how it waits and
 // comes back, what Clear does, where its card's links go, what it says in metric
-// units, and that a right bench passes its check.
+// units, the arrow keys from terminal to terminal, and that a right bench passes
+// its check.
 // controller-wiring.spec.js has the free bench, cw-jobs.spec.js the jobs' program
 // and its lines, and cw-page-data.spec.js the host facts the check reads. The
 // helpers, and how the page's clock is held, are in cw-page.js.
 
 const { test, expect } = require('@playwright/test');
-const { SAMPLES, JOB_LANDINGS, eachLanding } = require('./cw-samples');
+const { SAMPLES, JOB_LANDINGS, eachLanding, wire } = require('./cw-samples');
 const { wiresTogether } = require('./cw-wires-together');
 const { watchErrors, open, load, pin, land, add, card, cap, readout, faults, listed,
-    boxes, overlaps, drawn, expectOnPins, openJob, landAll } = require('./cw-page');
+    boxes, overlaps, cardId, drawn, expectOnPins, kit, openJob, landAll } = require('./cw-page');
 
 const JOBS = ['ahu-1', 'ahu-2', 'ahu-3'];
 const NAME = { 'ahu-1': 'Job: AHU-1', 'ahu-2': 'Job: AHU-2', 'ahu-3': 'Job: AHU-3' };
@@ -595,6 +596,161 @@ for (const [width, height] of [[1310, 737], [1366, 768], [1920, 1080]]) {
         })).toBe(1);
     });
 }
+
+// ── the arrow keys between terminals ────────────────────────────────
+
+const spot = ([node, term]) => node + '.' + term;
+const focused = (page) => page.evaluate(() => {
+    const { node, term } = document.activeElement.dataset;
+    return node + '.' + term;
+});
+const scrolled = (page) => page.evaluate(() => window.scrollY);
+// At this window the page has room to scroll, so a key it lets through shows.
+const canScroll = (page) => page.evaluate(() => document.documentElement.scrollHeight > window.innerHeight + 200);
+
+test('the arrow keys, Home and End go from terminal to terminal, with the wiring open and locked, and the page stays put', async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await openJob(page, 'ahu-3');
+    expect(await canScroll(page), 'sanity').toBe(true);
+    const STAT = 'p4-lowLimit';
+    const THERM = 'p1-therm10k';
+    const DAMPER = 'p2-act010';
+    const GOES = [
+        // along a row, which runs on from card to card
+        [['ctlr', 'ui2'], 'ArrowRight', ['ctlr', 'ui3']],
+        [['ctlr', 'ui2'], 'ArrowLeft', ['ctlr', 'ui1']],
+        [[STAT, 'd'], 'ArrowRight', ['p5-dryContact', 'a']],
+        [['p3-relayFan', 'l1'], 'ArrowLeft', ['p0-xfmr', 'com']],
+        // to the nearest one of the next row, over all four rows
+        [[THERM, 'l2'], 'ArrowDown', ['ctlr', 'ui2']],
+        [['ctlr', 'ui2'], 'ArrowDown', ['ctlr', 'ao1']],
+        [['ctlr', 'ao1'], 'ArrowDown', [DAMPER, 'pwr']],
+        [[DAMPER, 'scom'], 'ArrowUp', ['ctlr', 'ao2']],
+        [['ctlr', 'ao2'], 'ArrowUp', ['ctlr', 'ui3']],
+        [['ctlr', 'bi1'], 'ArrowUp', [STAT, 'b']],
+        // the ends
+        [['ctlr', 'ui2'], 'Home', ['ctlr', 'bi1']],
+        [['ctlr', 'ui2'], 'End', ['ctlr', 'loop']],
+        [['p5-dryContact', 'a'], 'Home', [STAT, 'a']],
+        [['ctlr', 'ao1'], 'End', ['ctlr', 'com-b']],
+        // and past them: nothing
+        [['ctlr', 'bi1'], 'ArrowLeft', ['ctlr', 'bi1']],
+        [['ctlr', 'loop'], 'ArrowRight', ['ctlr', 'loop']],
+        [[STAT, 'a'], 'ArrowUp', [STAT, 'a']],
+        [[DAMPER, 'sig'], 'ArrowDown', [DAMPER, 'sig']],
+    ];
+    const walk = async (when) => {
+        for (const [from, press, to] of GOES) {
+            await pin(page, ...from).focus();
+            await page.keyboard.press(press);
+            expect(await focused(page), `${when}: ${press} from ${spot(from)}`).toBe(spot(to));
+            expect(await scrolled(page), `${when}: ${press} from ${spot(from)}, the page`).toBe(0);
+        }
+    };
+    const where = await boxes(page, '.cw-dev');
+    await walk('power off');
+    await landPower(page);
+    await page.click('#cw-ready');
+    await expect(page.locator('#cw-inner')).toHaveClass(/cw-locked/);
+    await walk('power on');
+    expect(await boxes(page, '.cw-dev'), 'no card has moved').toEqual(where);
+
+    // a row with no terminal on it
+    await load(page, 'bench');
+    await pin(page, 'ctlr', 'ui2').focus();
+    await page.keyboard.press('ArrowUp');
+    expect(await focused(page), 'an empty rail').toBe('ctlr.ui2');
+    expect(await scrolled(page)).toBe(0);
+    expect(errors).toEqual([]);
+});
+
+test('with a modifier the arrow keys are the browser\'s, and on a card they still slide the card', async ({ page }) => {
+    await open(page);
+    await openJob(page, 'ahu-3');
+    // dispatchEvent() is false when a listener took the key for itself.
+    const passes = (press, held) => page.evaluate(([k, h]) => document.activeElement.dispatchEvent(
+        new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...(h && { [h]: true }) })), [press, held]);
+    await pin(page, 'ctlr', 'ui2').focus();
+    for (const press of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']) {
+        for (const held of ['shiftKey', 'ctrlKey', 'altKey', 'metaKey']) {
+            expect(await passes(press, held), held + ' ' + press).toBe(true);
+            expect(await focused(page), held + ' ' + press).toBe('ctlr.ui2');
+        }
+    }
+    expect(await passes('ArrowRight'), 'sanity: alone, the page takes it').toBe(false);
+    expect(await focused(page)).toBe('ctlr.ui3');
+
+    const [before] = await boxes(page, '.cw-dev[data-type="therm10k"]');
+    await card(page, 'therm10k').focus();
+    await page.keyboard.press('ArrowRight');
+    const [after] = await boxes(page, '.cw-dev[data-type="therm10k"]');
+    expect(after.left - before.left, 'the card slid').toBeGreaterThan(10);
+    await expect(card(page, 'therm10k')).toBeFocused();
+});
+
+test('the bench is a named group, described by what the arrow keys do', async ({ page }) => {
+    await open(page);
+    const bench = page.getByRole('group', { name: 'Wiring bench', exact: true });
+    await expect(bench).toHaveAttribute('id', 'cw-canvas');
+    await expect(bench).toHaveAccessibleDescription('With the focus on a terminal, the arrow keys go to another one: ' +
+        'left and right along a row, up and down to the next row, Home and End to the ends of the row. ' +
+        'Enter on one terminal and then on another runs a wire, except on a job with power on, when the wiring is locked.');
+});
+
+test('a job with a safety is wired, tripped, reset and passed with the keyboard alone', async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    const landing = eachLanding().find((l) => l.job === 'ahu-3');
+    await openJob(page, landing.job);       // the browser's own list, held elsewhere
+    await page.locator('#cw-panel').focus();
+    const press = async (k) => {
+        await page.keyboard.press(k);
+        expect(await scrolled(page), k).toBe(0);
+    };
+    // Tab, or Shift+Tab, until the focus is on what the selector names.
+    const tabTo = async (selector, by = 'Tab') => {
+        const there = () => page.evaluate((s) => document.activeElement.matches(s), selector);
+        for (let i = 0; i < 80 && !await there(); i++) await press(by);
+        expect(await there(), by + ' reaches ' + selector).toBe(true);
+    };
+    // From the terminal that has the focus to this one: to its row, then along it.
+    const ROWS = ['#cw-rail-top', '.cw-edge--top', '.cw-edge--bottom', '#cw-rail-bottom'];
+    const goTo = async ([node, term]) => {
+        const at = (sel) => page.evaluate(([rows, s]) => {
+            const el = s ? document.querySelector(s) : document.activeElement;
+            const row = rows.findIndex((r) => el.closest(r));
+            return { row, i: Array.from(document.querySelectorAll(rows[row] + ' .cw-pin')).indexOf(el) };
+        }, [ROWS, sel]);
+        const to = await at(`.cw-pin[data-node="${node}"][data-term="${term}"]`);
+        for (let now = await at(); now.row !== to.row; now = await at()) await press(now.row < to.row ? 'ArrowDown' : 'ArrowUp');
+        for (let now = await at(); now.i !== to.i; now = await at()) await press(now.i < to.i ? 'ArrowRight' : 'ArrowLeft');
+        await expect(pin(page, node, term)).toBeFocused();
+    };
+
+    const devices = await kit(page, landing.job);
+    const real = ([n, term]) => [n === 'ctlr' ? n : cardId(devices, n), term];
+    await tabTo('.cw-pin');
+    for (const w of landing.wires.map(wire)) {
+        await goTo(real(w.a));
+        await press('Enter');
+        await goTo(real(w.b));
+        await press('Enter');
+    }
+    await expect(wires(page)).toHaveCount(landing.wires.length);
+    await tabTo('#cw-ready');
+    await press('Enter');
+    await page.clock.runFor(12000);
+    await expect(note(page)).toHaveText('Check 1: press TRIP on the low limit stat.');
+    await tabTo('[aria-label="LOW LIMIT STAT, TRIP"]', 'Shift+Tab');
+    await press('Enter');
+    await expect(note(page)).toHaveText('Check 1: press RESET on the low limit stat.');
+    await tabTo('[aria-label="LOW LIMIT STAT, RESET"]');
+    await press('Enter');
+    await page.clock.runFor(60000);
+    await expect(note(page)).toHaveText('Passed on check 1. Wiring is locked.');
+    expect(errors).toEqual([]);
+});
 
 // ── a right bench passes ────────────────────────────────────────────
 
