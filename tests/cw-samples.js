@@ -7,8 +7,8 @@
 // right. In a wire, 'D2.sig' is terminal sig of the third device, and a bare
 // name is a terminal of the controller.
 //
-// JOB_LANDINGS are reference landings of the host's jobs (CWProgram.JOBS): one
-// right way, or two, to wire each. They are for the specs and never ship.
+// JOB_LANDINGS are reference landings of the host's jobs (CWProgram.JOBS):
+// one or more right ways to wire each. They are for the specs and never ship.
 
 const AHU = [
     { type: 'xfmr', rail: 'bottom', at: 0 },

@@ -37,9 +37,9 @@
 //
 // TWO SOLVERS. A panel may be wired freely, or to a drawing (the host's jobs:
 // cw-program-host.js). Wiring.evaluate() has a solver for each, and
-// `state.drawing` picks: solveFreeBench() without it, solveJob() with it. They
-// share the tables, contactSets(), the union-find and the formatters, and
-// nothing else.
+// `state.drawing` picks: solveFreeBench() without it, solveJob() with it.
+// They share the tables, isContact(), contactSets(), the union-find and the
+// formatters, and nothing else.
 //
 // THE FREE BENCH reads signal returns more loosely than power: a sensor's or a
 // contact's return and an actuator's signal common count as landed on ANY
@@ -121,8 +121,9 @@
 // For a job it also returns these, and `cues` has no spark:
 //   points   crossed is true on a point that is in a tie the solver names, that
 //            has a lead on it that does not belong there, or that has two
-//            devices on it. A crossed AO drives nothing: an actuator on it has
-//            ao null.
+//            devices on it. A crossed AO drives nothing: an actuator on it
+//            has ao null. With the fuse blown no point is crossed, and `ao`
+//            is not null for that reason.
 //   faults   want, on a wrong-type fault: 'r' | 'v' | 'ma', the type the device
 //            needs. And more ids:
 //              the loop  loop-short, loop-ac, ui-looprev-<ui>,
@@ -797,8 +798,9 @@ const Wiring = (function () {
     // ── the job solver ──────────────────────────────────────────────
     // A panel wired to a drawing. It builds its nets and judges power as the
     // free-bench solver does, and has rules of its own for every point (TWO
-    // SOLVERS, in the header). Each keeps its own copy of what they have in
-    // common, so that a change for a job cannot move a free-bench reading.
+    // SOLVERS, in the header). Each keeps its own copy of the net building
+    // and the power pass, so that a change to a job's rule cannot move a
+    // free-bench reading.
     function solveJob(panel, state) {
         panel = panel || { devices: [], wires: [] };
         state = state || {};
@@ -1076,7 +1078,8 @@ const Wiring = (function () {
         // More than one device on an input: by the wires (every device with a
         // sensor lead there), or by the nets as they stand (every device that
         // is home there). A loose thermistor whose S lead has no wire on it
-        // carries nothing, so it does not count beside another device.
+        // carries nothing, so it does not count beside a device that is not
+        // one; where every device there is one, they all count.
         function crowded(ui) {
             const many = (list) => {
                 const real = list.filter((d) => !(loose(d) && !hasWire(d, 'l1')));
@@ -1382,8 +1385,10 @@ const Wiring = (function () {
 
         // ── ties and wrong leads ────────────────────────────────────
         // After the passes, because a crossed point's reading is replaced here.
-        // An input on 24 VAC, or on LOOP+ with no transmitter in between, reads
-        // pinned at one end; any other crossed point claims no reading.
+        // A universal input on 24 VAC, or on LOOP+ with no transmitter in
+        // between, reads pinned at one end. Any other crossed point that read
+        // ok or was idle shows CROSSED, and one already at fault keeps that
+        // fault's display.
         function cross(t, pinned) {
             const p = points[t];
             if (!p) return;

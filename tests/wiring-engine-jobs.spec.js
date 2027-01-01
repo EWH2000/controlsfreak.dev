@@ -220,7 +220,7 @@ test.describe('wiring-engine, a job: the 4-20 mA loop', () => {
     });
 
     // The header's list of what a job still reads loosely.
-    test('LOOP+ and the input count as on COM or on 24 VAC at any transformer\'s leg, tied or not', () => {
+    test('LOOP+ counts as on COM or on 24 VAC, and an input with a loop on it as on COM, at an untied transformer\'s leg', () => {
         const ON_UI1 = ['land-ui1', 'UI1 has a lead on it that does not belong there: 24 VAC XFMR COM. ' +
             'On this controller a universal input takes a sensor\'s signal lead.'];
         const LOOP = 'm.plus>loop m.minus>ui1 ';
@@ -256,7 +256,7 @@ test.describe('wiring-engine, a job: the 4-20 mA loop', () => {
     });
 });
 
-test.describe('wiring-engine, a job: readings that differ from the free bench', () => {
+test.describe('wiring-engine, a job: what its points read', () => {
 
     // x2 is a second transformer with nothing tying it to the first.
     test('a return counts on the controller\'s own common only: a thermistor\'s, an actuator\'s signal common, and a contact\'s if asked', () => {

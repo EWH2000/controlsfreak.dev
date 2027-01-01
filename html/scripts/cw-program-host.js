@@ -186,13 +186,16 @@
 // A JOB WITH A SAFETY. The safeties it judges are those of its type with a
 // lead on its input by the wires alone; any other is a spare card. The host
 // names what the wiring does with a judged one in alarm (safetyLines), each
-// line worded so that it is still true after RESET and with power off, and
-// says on every step what a trip shows (tripFacts). An actuator may take its
-// 24 VAC through the output the program switches, and so through the safety's
-// contacts in the fan's circuit: that is right work. No program calls BO2, so
-// a way round the safety through it is looked for with the panel solved once
-// more, BO2 ON. Which steps make a proof, and when a check has seen enough,
-// is the page's.
+// line says what a trip does, not what is on screen, so it holds after RESET
+// and with power off, but for one: where the way round the stat is through
+// BO2, the line for a fan that a trip leaves with power is raised with BO2 ON
+// and holds only with BO2 ON (with BO2 OFF the 'with BO2 ON' line takes its
+// place), and says on every step what a trip shows (tripFacts). An actuator
+// may take its 24 VAC through the output the program switches, and so through
+// the safety's contacts in the fan's circuit: that is right work. No program
+// calls BO2, so a way round the safety through it is looked for with the
+// panel solved once more, BO2 ON. Which steps make a proof, and when a check
+// has seen enough, is the page's.
 //
 // All numbers in ROOM, DUCT and MIX are the model's, none is field practice.
 // ──────────────────────────────────────────────────────────────────────
@@ -512,7 +515,9 @@ const CWProgram = (function () {
             },
             safety: { type: 'lowLimit', input: 'bi1', status: 'bi2' },
             process: makeMix,
-            // What the inputs read and what was sent, not what a block holds.
+            // BI1, BI2 and the fan are taken from what the inputs read and
+            // what was sent, not from a block; the sensor's state and value
+            // are the blocks'.
             stateLine: (block, sent, points) => (!block('ui1-ok').params.state ? 'No mixed air temperature on UI1.'
                 : points.bi1.display === 'OPEN' ? 'Low limit input BI1 is OPEN.'
                     : points.bi1.display !== 'CLOSED' ? 'No low limit input on BI1.'
@@ -960,7 +965,7 @@ const CWProgram = (function () {
         //   other   when the only alarm is not a judged one: 'stat' if it is of
         //           the job's type, else 'safety'
         //   stops   BO1 is ON, no contactor has power, and one would have
-        //   seen    the job's input reads OPEN, and would read CLOSED
+        //   seen    the safety's input reads OPEN, and would read CLOSED
         //   shut    the program tells the damper closed, or AO1 is in HAND
         function tripFacts(calm) {
             if (safetyOff()) return null;
@@ -998,8 +1003,9 @@ const CWProgram = (function () {
         }
 
         // What the wiring does with a judged safety, and with the fan status
-        // contact. A line once named stays on the page after RESET and after
-        // Kill power, so each says what a trip does, never what is on screen.
+        // contact. A page may keep a line after RESET and after Kill power,
+        // so each says what a trip does, never what is on screen; stat-nostop
+        // raised through BO2 is the one that holds only with BO2 ON.
         function safetyLines(calm, relayed) {
             if (safetyOff()) return [];
             const lines = [];
