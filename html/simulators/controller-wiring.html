@@ -826,7 +826,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
 
             <div class="cw-live">
                 <p class="cw-hint">
-                    Click a terminal, then a second terminal, to run a wire between them. Click a wire to select it, then press <strong>Delete</strong> to remove it. <strong>Esc</strong> cancels a half-made wire. Drag a card along its rail, or to the other rail; select it and press Delete to remove it. By keyboard, Tab to a card: the left and right arrows slide it along its rail, up and down send it to the upper or lower rail, and Home and End take it to the ends of its rail. By keyboard, Delete on a terminal lifts the last wire landed on it. <span id="cw-arrows-hint">With the focus on a terminal, the arrow keys go to another one: left and right along a row, up and down to the next row, Home and End to the ends of the row. Enter on one terminal and then on another runs a wire, except on a job with power on, when the wiring is locked.</span> On a job, power stays off until you press Ready for commissioning; with power on, the wires and the devices are locked until you press Kill power. An input type can be changed at any time.
+                    Click a terminal, then a second terminal, to run a wire between them. Click a wire to select it, then press <strong>Delete</strong> to remove it. <strong>Esc</strong> cancels a half-made wire. Drag a card along its rail, or to the other rail; select it and press Delete to remove it. By keyboard, Tab to a card: the left and right arrows slide it along its rail, up and down send it to the upper or lower rail, and Home and End take it to the ends of its rail. By keyboard, Delete on a terminal lifts the last wire landed on it. <span id="cw-arrows-hint">With the focus on a terminal, the arrow keys go to another one: left and right along a row, up and down to the next row, Home and End to the ends of the row. Enter on one terminal and then on another runs a wire, except on a job with power on, when the wiring is locked.</span> On a job, power stays off until you press Ready for commissioning; with power on, no wire can be run or lifted and no device added or removed until you press Kill power. An input type can be changed at any time.
                 </p>
 
                 <div class="cw-does" id="cw-does">
@@ -967,8 +967,9 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         //             power, and any one fails the check.
         //   settings  the wrong-input-type lines that stand now. They hold a
         //             check open; they never fail it.
-        //   record    every line this check named, of both kinds: what Kill
-        //             power keeps, as kept { n, lines }.
+        //   record    every line this check named, of both kinds. Kill power
+        //             keeps it as kept { n, lines }, less the wrong-type
+        //             lines that no longer stand.
         // hadSetting: this check has listed a wrong type. hands: the outputs in
         // HAND at the last step. prev: the damper positions at the last tick.
         // proof: what a job with a safety has shown so far, and the stage its
@@ -2129,14 +2130,17 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
                                             : 'power is on. No fault so far. Passes when the damper opens and the fan runs.'));
         }
 
-        // Kill power: the check is over, what it named stays on screen, the
-        // fuse is replaced and the bench is open. `quiet`: the job is being
+        // Kill power: the check is over, what it named stays on screen (but for
+        // a wrong input type changed since), the fuse is replaced and the bench
+        // is open. `quiet`: the job is being
         // set aside, so nothing is painted or said.
         function kill(quiet) {
             if (!onJob) { refuse(JOB_KEYS); return; }
             if (!job.live) { refuse('Power is already off.'); return; }
             const blown = host.snapshot().phase === 'blown';
-            const kept = job.record.length ? { n: job.checks, lines: job.record } : null;
+            const stands = (l) => !isSetting(l) || job.settings.some((s) => s.text === l.text);
+            const lines = job.record.filter(stands);
+            const kept = lines.length ? { n: job.checks, lines: lines } : null;
             Object.assign(job, newCheck(), { kept: kept, verdict: 'none' });
             power(false);
             const snap = host.step(0);
@@ -2155,6 +2159,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             const stage = stageWords();
             if (stage.note) return 'Check ' + n + ': ' + stage.note;
             if (checkOpen() && (job.settings.length || inHand(snap).length)) return 'Check ' + n + ': not finished. See Faults below.';
+            if (checkOpen() && job.passedOn !== null) return 'Check ' + n + ': power is on. Wiring is locked.';
             if (job.passedOn !== null) {
                 return 'Passed on check ' + job.passedOn + '. ' + (!job.live ? 'Power is off.' : blown ? 'Fuse blown now.'
                     : listed().length ? 'There are faults now.' : 'Wiring is locked.');
@@ -2488,7 +2493,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         // A safety in alarm is said first, one line each, and is not a fault:
         // the count is of wiring faults, and snap.faults leaves out whatever
         // is there only because of the alarm. On a job the lines are the
-        // check's own (listed) or, with power off, what the last check named;
+        // check's own (listed) or, with power off, what Kill power kept of the last;
         // snap.faults is never read here while the job's power is off. On a free
         // bench the host's own line for a fan no output switches is listed with
         // the faults, and a bench with nothing on it has no fault to name.
@@ -2856,7 +2861,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         // no edit: it does not call the host, judge a check or write the status line.
         Units.onChange(() => { if (!last) return; showWords(); paint(last); });
 
-        sheetKey.addEventListener('click', () => showSheet(sheet.hidden));
+        sheetKey.addEventListener('click', (e) => { if (e.detail <= 1) showSheet(sheet.hidden); });
         document.getElementById('cw-sheet-hide').addEventListener('click', () => showSheet(false));
         sheet.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') { e.stopPropagation(); showSheet(false); }

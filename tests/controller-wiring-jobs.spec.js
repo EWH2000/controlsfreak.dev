@@ -2,7 +2,8 @@
 // (/simulators/controller-wiring.html): what a job opens with, how it waits and
 // comes back, what Clear does, where its card's links go, what it says in metric
 // units, the arrow keys from terminal to terminal, the contrast of its words in each
-// state of its check, and that a right bench passes that check and a wrong one does not.
+// state of its check, what the check says from Ready to Kill power, and that a right
+// bench passes it and a wrong one does not.
 // controller-wiring.spec.js has the free bench, cw-jobs.spec.js the jobs' program
 // and its lines, and cw-page-data.spec.js the host facts the check reads. The
 // helpers, and how the page's clock is held, are in cw-page.js.
@@ -846,6 +847,105 @@ test('a job worked to its verdict keeps nothing on the visitor\'s device', async
     await expect(note(page)).toHaveText('Passed on check 1. Wiring is locked.');
     await openJob(page, 'ahu-2');
     expect(await kept()).toEqual(before);
+});
+
+// ── a check, from Ready to Kill power ───────────────────────────────
+
+const AHU1 = JOB_LANDINGS['job-ahu-1'];
+const LOCKED = 'Power is on. Kill power before you change the wiring.';
+const less = (landing, ...off) => ({ ...landing, wires: landing.wires.filter(([a, b]) => !off.includes(a + '>' + b)) });
+const more = (landing, ...on) => ({ ...landing, wires: [...landing.wires, ...on] });
+
+test('a check that fails is mended with power off, and the next check passes', async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    await openJob(page, 'ahu-1');
+    await landAll(page, less(AHU1, 'D3.l1>bo1'));
+    await page.click('#cw-ready');
+    await expect(status(page)).toHaveText('Check 1: power is on. 1 fault named below.');
+    await expect(note(page)).toHaveText('Check 1: not passed. See Faults below.');
+    const NAMED = ['BO1: nothing landed.'];
+    expect(await faults(page)).toEqual({ head: 'Faults (1)', edge: ['bad'], lines: NAMED });
+
+    // the wiring is locked, by mouse and by keyboard
+    await land(page, ['p3-relayFan', 'l1'], ['ctlr', 'bo1']);
+    await expect(status(page)).toHaveText(LOCKED);
+    await expect(wires(page)).toHaveCount(10);
+    await page.click('#cw-job-title');
+    await pin(page, 'ctlr', 'ui1').focus();
+    await page.keyboard.press('Delete');
+    await expect(status(page)).toHaveText(LOCKED);
+    await expect(wires(page)).toHaveCount(10);
+    await card(page, 'relayFan').focus();
+    await page.keyboard.press('Delete');
+    await expect(status(page)).toHaveText('Power is on. Kill power before you remove a device.');
+    await expect(card(page, 'relayFan')).toHaveCount(1);
+
+    await page.click('#cw-kill');
+    await expect(status(page)).toHaveText('Power off. The bench is open to wire.');
+    await expect(note(page)).toHaveText('1 check so far. Power is off.');
+    expect(await faults(page)).toEqual({ head: 'Faults on check 1 (1)', edge: ['bad'], lines: NAMED });
+    await land(page, ['p3-relayFan', 'l1'], ['ctlr', 'bo1']);
+    await expect(wires(page)).toHaveCount(11);
+
+    await page.click('#cw-ready');
+    await expect(status(page)).toHaveText('Check 2: power is on. No fault so far. Passes when the damper opens and the fan runs.');
+    expect(await faults(page)).toEqual({ head: 'Faults', edge: ['off'],
+        lines: ['No fault so far. Waiting for the damper to open and the fan to run.'] });
+    await page.clock.runFor(60000);
+    await expect(note(page)).toHaveText('Passed on check 2. Wiring is locked.');
+
+    // a later check says its own number; the note keeps the first pass
+    await page.click('#cw-kill');
+    await expect(note(page)).toHaveText('Passed on check 2. Power is off.');
+    await page.click('#cw-ready');
+    await expect(note(page), 'not the verdict on this bench').toHaveText('Check 3: power is on. Wiring is locked.');
+    const said = new Set();
+    for (let i = 0; i < 120; i++) { await page.clock.runFor(500); said.add(await status(page).textContent()); }
+    expect([...said].filter((t) => /passed/i.test(t))).toEqual(['Check 3 passed.']);
+    await expect(note(page)).toHaveText('Passed on check 2. Wiring is locked.');
+    await page.click('#cw-clear');
+    await expect(note(page)).toHaveText('No check yet. Power is off.');
+    expect(errors).toEqual([]);
+});
+
+test('Kill power keeps a wrong input type in the list only as it still stands', async ({ page }) => {
+    await open(page);
+    await openJob(page, 'ahu-2');
+    const wrongType = { ...JOB_LANDINGS['job-ahu-2'], uiMode: {} };
+    await landAll(page, wrongType);
+    await page.click('#cw-ready');
+    await expect(note(page)).toHaveText('Check 1: not finished. See Faults below.');
+    await mode(page, 'ui1').selectOption('ma');
+    await page.clock.runFor(60000);
+    await expect(note(page)).toHaveText('Passed on check 1. Wiring is locked.');
+    await page.click('#cw-kill');
+    await expect(note(page)).toHaveText('Passed on check 1. Power is off.');
+    expect(await faults(page), 'put right').toEqual(POWER_OFF);
+
+    // wrong in two ways in one check: the one it is left on is listed
+    await page.click('#cw-clear');
+    await landAll(page, wrongType);
+    await page.click('#cw-ready');
+    await mode(page, 'ui1').selectOption('v');
+    await page.click('#cw-kill');
+    expect(await faults(page), 'left wrong').toEqual({ head: 'Faults on check 1 (1)', edge: ['bad'],
+        lines: ['UI1 is set to Voltage but this is a 4-20mA loop — set the input to Current.'] });
+});
+
+test('a double click on Show the program opens the sheet and leaves it open, and Enter still opens and shuts it', async ({ page }) => {
+    await open(page);
+    await openJob(page, 'ahu-1');
+    const sheet = page.locator('#cw-sheet');
+    await expect(sheet).toBeHidden();
+    await page.dblclick('#cw-sheet-key');
+    await expect(sheet).toBeVisible();
+    await page.locator('#cw-sheet-key').focus();
+    await page.keyboard.press('Enter');
+    await expect(sheet).toBeHidden();
+    await page.locator('#cw-sheet-key').focus();
+    await page.keyboard.press('Enter');
+    await expect(sheet).toBeVisible();
 });
 
 // ── a wrong bench does not pass ─────────────────────────────────────

@@ -486,7 +486,8 @@ paired with an Education explainer for the underlying concepts.
   what the program is doing, a key shows its blocks, and each point's
   name opens the lesson part behind it. A bad wire fails the way real
   hardware does — an open sensor, a dead actuator, a popped fuse — with
-  every fault named in plain terms. Pairs with the Controller Wiring explainer.
+  every fault named in plain terms. Pairs with the Controller Wiring
+  explainer.
 - **Hydronic Loop Builder** — a 3D piping sandbox with a real solver:
   drop a plant, pump, coils, and valves onto two synced elevation views
   (north and east share the height axis, so the loop routes in true 3D),
