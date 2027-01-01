@@ -388,8 +388,10 @@ test.describe('wiring-engine, a job: what its points read', () => {
     });
 });
 
-// Each solver has its own copy of what they have in common. None of these
-// benches meets a rule that is stricter on a job.
+// The two solvers share the tables, the contact sets, the union-find and the
+// formatters. Each has its own copy of the nets and the power pass, and rules of
+// its own for the points. None of these benches meets a rule that is stricter on
+// a job.
 test.describe('wiring-engine, a job: what it has in common with the free bench', () => {
 
     test('on these benches the two solvers give the same supply, points, lines and loads', () => {

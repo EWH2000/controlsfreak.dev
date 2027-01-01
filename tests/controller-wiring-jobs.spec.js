@@ -2,7 +2,7 @@
 // (/simulators/controller-wiring.html): what a job opens with, how it waits and
 // comes back, what Clear does, where its card's links go, what it says in metric
 // units, the arrow keys from terminal to terminal, the contrast of its words in each
-// state of its check, and that a right bench passes that check.
+// state of its check, and that a right bench passes that check and a wrong one does not.
 // controller-wiring.spec.js has the free bench, cw-jobs.spec.js the jobs' program
 // and its lines, and cw-page-data.spec.js the host facts the check reads. The
 // helpers, and how the page's clock is held, are in cw-page.js.
@@ -846,6 +846,55 @@ test('a job worked to its verdict keeps nothing on the visitor\'s device', async
     await expect(note(page)).toHaveText('Passed on check 1. Wiring is locked.');
     await openJob(page, 'ahu-2');
     expect(await kept()).toEqual(before);
+});
+
+// ── a wrong bench does not pass ─────────────────────────────────────
+// On each of these every row of the card says its point is landed, and the
+// fault is on a terminal the rows do not speak of, or in how one is landed.
+
+test('a bench with every row landed and a fault beside it does not pass, whatever is pressed', async ({ page }) => {
+    const errors = watchErrors(page);
+    await open(page);
+    const AHU3 = JOB_LANDINGS['job-ahu-3'];
+    const also = (landing, ...wires) => ({ ...landing, wires: [...landing.wires, ...wires] });
+    const benches = [
+        ['24V~ on BI1', also(JOB_LANDINGS['job-ahu-1'], ['24v', 'bi1']),
+            '24V~ and BI1 are tied together by wire. Take off the wire that joins them.'],
+        ['BO2 on COM, the stat ahead of the output', also(AHU3['stat-ahead-of-output'], ['bo2', '24com']),
+            'COM and BO2 are tied together by wire. Take off the wire that joins them.'],
+        ['BI1 on COM', also(AHU3['stat-after-output'], ['bi1', 'com-a']),
+            'LOW LIMIT STAT: contacts 1-2 are jumped out — BI1 and COM are joined by wire around the set.'],
+    ];
+    for (const [at, landing, line] of benches) {
+        await openJob(page, landing.job);
+        await page.click('#cw-clear');
+        await landAll(page, landing);
+        await page.click('#cw-ready');
+        const rows = await page.locator('[data-point]').allTextContents();
+        for (const r of rows) expect(r, at + ', sanity: the rows find nothing wrong').toMatch(/^(?:landed|\d+\.\d°F)$/);
+        expect((await faults(page)).lines, at + ', at Ready').toEqual([line]);
+
+        const said = new Set();
+        const watch = async (ticks) => {
+            for (let i = 0; i < ticks; i++) {
+                await page.clock.runFor(500);
+                said.add(await status(page).textContent()).add(await note(page).textContent());
+            }
+        };
+        await watch(40);
+        await expect(cap(page, 'relayFan'), at + ', sanity: the job runs').toHaveText('fan RUNNING');
+        if (landing.job === 'ahu-3') {
+            await key(page, 'lowLimit', 'TRIP').click();
+            await watch(6);
+            await key(page, 'lowLimit', 'RESET').click();
+        }
+        await watch(80);
+        expect([...said].filter((t) => /passed/i.test(t) && !/not passed/.test(t)), at).toEqual([]);
+        await expect(note(page), at).toHaveText('Check 1: not passed. See Faults below.');
+        expect((await faults(page)).lines, at + ', after it has run').toContain(line);
+        await page.click('#cw-kill');
+    }
+    expect(errors).toEqual([]);
 });
 
 // ── a right bench passes ────────────────────────────────────────────
