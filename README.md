@@ -478,12 +478,15 @@ paired with an Education explainer for the underlying concepts.
   way you would in the field: power it from a 24 VAC transformer, drop
   sensors (10K thermistor, 0-10 V / 4-20 mA transmitters, dry contact),
   outputs (0-10 V actuator, relay-driven fan) and safeties (low limit
-  stat, duct smoke detector), and click terminal-to-terminal. The
-  controller runs a program as you wire: a simulated room answers what
-  is landed, a card says what the program is doing, and a key shows its
-  blocks. A bad wire fails the way real hardware does — an open sensor,
-  a dead actuator, a popped fuse — with every fault named in plain
-  terms. Pairs with the Controller Wiring explainer.
+  stat, duct smoke detector), and click terminal-to-terminal. Take
+  a job — its devices wait on the rails, power stays off until you call
+  it ready for commissioning, and a check names what it finds wrong and
+  passes the wiring only after it has seen the job run — or use the free
+  bench, where the controller runs its program as you wire. A card says
+  what the program is doing, a key shows its blocks, and each point's
+  name opens the lesson part behind it. A bad wire fails the way real
+  hardware does — an open sensor, a dead actuator, a popped fuse — with
+  every fault named in plain terms. Pairs with the Controller Wiring explainer.
 - **Hydronic Loop Builder** — a 3D piping sandbox with a real solver:
   drop a plant, pump, coils, and valves onto two synced elevation views
   (north and east share the height axis, so the loop routes in true 3D),
@@ -1252,11 +1255,15 @@ from now will still run it.
     directional dataflow tick, conductors here are undirected and
     validation is circuit-level. A device's contact sets
     (`contactSets`) join the nets they close, and `driven` says which
-    fans and actuators the circuit really feeds.
-  - `cw-program-host.js` — the program the Controller Wiring
-    Simulator's controller runs, and the simulated room that answers
-    it: each tick solves the bench with `wiring-engine.js`, runs the
-    blocks with `fbe-engine.js`, and returns what the page shows.
+    fans and actuators the circuit really feeds. A bench wired to a job
+    has a stricter solver of its own, picked by `state.drawing`.
+  - `cw-program-host.js` — the Controller Wiring Simulator's jobs
+    (`CWProgram.JOBS`): for each one the program its controller runs,
+    the simulated process that answers it, the card's words, the devices
+    the job opens with and the lesson part behind each point. Each tick
+    solves the bench with `wiring-engine.js`, runs the blocks with
+    `fbe-engine.js`, and returns what the page shows.
+    `CWProgram.metric` gives one of its strings in °C and Pa.
   - `cw-wire-router.js` — picks the path of each wire on the Controller
     Wiring Simulator's bench so that no two run along one line.
   - `flow-engine.js` — animation engine for SVG schematics with

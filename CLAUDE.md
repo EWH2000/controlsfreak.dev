@@ -704,6 +704,17 @@ page disagree on the Tools, Education or Practice landing.
   controller-wiring (simulator — joined when the two safeties and their
   sample panel went live). Rationale +
   tiering in the friction file under "Damage-stakes scope notes."
+- **The wiring simulator's jobs live in `CWProgram.JOBS`**
+  (`cw-program-host.js`): each job's program, process, card words,
+  lesson links and devices. `kit` there is the one source of the devices
+  a job opens with; the page and the specs both read it.
+  **Its lesson links are the site's only `target="_blank"`**: those on
+  the job card and the one in AHU-3's footnote. Each carries
+  `rel="noopener"` and a hidden " (<Lesson> lesson, opens in a new
+  tab)", and `link-integrity.spec.js` reads their addresses from
+  `CWProgram.JOBS`. The owner asked for the links (2026-12-31); the new
+  tab is the orchestrator's call, because a click in the same tab would
+  lose a half-wired bench. Any other link stays in its tab.
 
 ### Gotchas
 
