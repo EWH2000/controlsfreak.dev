@@ -498,7 +498,7 @@ test.describe('cw-jobs: a fixed set of wrong benches, each with its own lines', 
         expect(row(onBi2, 'bi2')).toBe('check wiring: see Faults below');
     });
 
-    test('with the stat ahead of the output, BO2 on COM is named at every step, until BO2 ON blows the fuse', () => {
+    test('with the stat ahead of the output, BO2 on COM is named at each part of the play, until BO2 ON blows the fuse', () => {
         const b = open(rewire(AHEAD, { on: [['bo2', '24com']] }));
         b.play();
         const tie = ['cross-24com-bo2'];

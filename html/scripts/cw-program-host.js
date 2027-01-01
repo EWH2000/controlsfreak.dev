@@ -185,12 +185,13 @@
 //
 // A JOB WITH A SAFETY. The safeties it judges are those of its type with a
 // lead on its input by the wires alone; any other is a spare card. The host
-// names what the wiring does with a judged one in alarm (safetyLines), each
-// line says what a trip does, not what is on screen, so it holds after RESET
-// and with power off, but for one: where the way round the stat is through
-// BO2, the line for a fan that a trip leaves with power is raised with BO2 ON
-// and holds only with BO2 ON (with BO2 OFF the 'with BO2 ON' line takes its
-// place), and says on every step what a trip shows (tripFacts). An actuator
+// names what the wiring does with a judged one in alarm (safetyLines), and
+// says on every step what a trip shows (tripFacts). Each line says what the
+// wiring does, not what is on screen, so it holds after RESET and with power
+// off. A line raised through BO2's relay may hold only with BO2 as it was
+// then: the line for a fan that a trip leaves with power, raised with BO2 ON,
+// is one (with BO2 OFF the 'with BO2 ON' line takes its place), and a line
+// for an input that stays CLOSED can be another. An actuator
 // may take its 24 VAC through the output the program switches, and so through
 // the safety's contacts in the fan's circuit: that is right work. No program
 // calls BO2, so a way round the safety through it is looked for with the
@@ -1004,8 +1005,10 @@ const CWProgram = (function () {
 
         // What the wiring does with a judged safety, and with the fan status
         // contact. A page may keep a line after RESET and after Kill power,
-        // so each says what a trip does, never what is on screen; stat-nostop
-        // raised through BO2 is the one that holds only with BO2 ON.
+        // so each says what the wiring does, never what is on screen. A line
+        // raised through BO2's relay may hold only with BO2 as it was then:
+        // stat-nostop raised with BO2 ON is one, and a bi-stuck line can be
+        // another.
         function safetyLines(calm, relayed) {
             if (safetyOff()) return [];
             const lines = [];

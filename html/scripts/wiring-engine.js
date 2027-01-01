@@ -1385,10 +1385,12 @@ const Wiring = (function () {
 
         // ── ties and wrong leads ────────────────────────────────────
         // After the passes, because a crossed point's reading is replaced here.
-        // A universal input on 24 VAC, or on LOOP+ with no transmitter in
-        // between, reads pinned at one end. Any other crossed point that read
-        // ok or was idle shows CROSSED, and one already at fault keeps that
-        // fault's display.
+        // A universal input reads pinned at one end in three places: tied by
+        // wire to 24V~; tied by wire to LOOP+ and to no other terminal of the
+        // controller; and with a wrong lead on it while it stands on a
+        // transformer's hot leg. Any other crossed point that read ok or was
+        // idle shows CROSSED, and one already at fault keeps that fault's
+        // display.
         function cross(t, pinned) {
             const p = points[t];
             if (!p) return;
