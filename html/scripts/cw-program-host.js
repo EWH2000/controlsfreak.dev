@@ -20,6 +20,12 @@
 // CWProgram.PROGRAM, SHEET and ROOM are AHU-1's; the actuator travel in ROOM is
 // every job's.
 //
+// UNITS. Everything here is in °F and in. w.c. CWProgram.metric(text, toC) gives
+// one of these strings in °C and Pa, worked out from the number the string shows,
+// so that two places that show one US number show one metric number. `toC` is the
+// page's °F to °C. The page calls it as it paints: no method takes or returns a
+// metric value.
+//
 // THE FREE BENCH AND A JOB. A host whose supply is 'wired' (setSupply, below)
 // is a free bench: the program runs, but the panel is not being wired to its
 // drawing, so the solver is its free-bench solver and no rule of a job applies,
@@ -65,6 +71,8 @@
 //                  binary input that must report it and the one the fan's
 //                  status contact is on. It turns on what is under A JOB WITH
 //                  A SAFETY, below.
+//   sheetUnits     { block: 'temp' | 'duct' }: the blocks whose number on the sheet
+//                  is a temperature or a duct pressure
 //   text           the job's words for a page to print: { option, title, line, does[],
 //                  footnote, sheetNote, links }. links, where a job has any, are
 //                  words of its line or footnote that open a lesson part:
@@ -458,6 +466,7 @@ const CWProgram = (function () {
                         : 'Waiting for the room to reach ' + startAt + ' °F.'),
             fanIn: (block) => (block('run').out.Q && !block('fan-dly').out.Q ? left(block('fan-dly')) : null),
             damperIn: (block) => (!block('run').out.Q && block('dmp-hold').out.Q ? left(block('dmp-hold')) : null),
+            sheetUnits: { start: 'temp', stop: 'temp', ui1: 'temp' },
             text: {
                 option: 'Job: AHU-1',
                 title: 'PROGRAMMED FOR: AHU-1',
@@ -506,6 +515,7 @@ const CWProgram = (function () {
                 : 'Duct at ' + block('ui1').params.value.toFixed(1) + ' in. w.c.'),
             fanIn: (block) => (block('ui1-ok').params.state && !block('fan-dly').out.Q ? left(block('fan-dly')) : null),
             damperIn: () => null,
+            sheetUnits: { 'open-at': 'duct', ui1: 'duct' },
             text: {
                 option: 'Job: AHU-2',
                 title: 'PROGRAMMED FOR: AHU-2',
@@ -569,6 +579,7 @@ const CWProgram = (function () {
                             : 'Mixed air at ' + block('ui1').params.value.toFixed(1) + ' °F.'),
             fanIn: (block) => (block('ui1-ok').params.state && !block('fan-dly').out.Q ? left(block('fan-dly')) : null),
             damperIn: () => null,
+            sheetUnits: { 'mix-sp': 'temp', ui1: 'temp' },
             text: {
                 option: 'Job: AHU-3',
                 title: 'PROGRAMMED FOR: AHU-3',
@@ -605,6 +616,25 @@ const CWProgram = (function () {
             },
         },
     });
+
+    // ── units ───────────────────────────────────────────────────────
+    // A temperature goes to one decimal from the tenth that is shown, and a duct
+    // pressure to 25 Pa for each tenth of an inch. The dot of 'w.c.' may be the
+    // sentence's own as well: then it stays.
+    function metric(text, toC) {
+        const s = String(text);
+        const sentence = /^[A-Z]/.test(s);
+        return s
+            .replace(/(-?\d+(?:\.\d+)?)(\s?)°F/g, (m, n, gap) => {
+                const c = Math.round(toC(parseFloat(n)) * 10) / 10;
+                return (c === 0 ? 0 : c).toFixed(1) + gap + '°C';      // never '-0.0'
+            })
+            .replace(/(\d+(?:\.\d+)?) in\. w\.c\./g, (m, n, at, whole) => {
+                const rest = whole.slice(at + m.length);
+                const closes = rest === '' ? sentence : /^\s+[A-Z]/.test(rest);
+                return Math.round(parseFloat(n) * 10) * 25 + ' Pa' + (closes ? '.' : '');
+            });
+    }
 
     // ── words ───────────────────────────────────────────────────────
     const CHECK = 'check wiring: see Faults below';
@@ -1309,7 +1339,7 @@ const CWProgram = (function () {
         };
     }
 
-    return { create: create, JOBS: JOBS, PROGRAM: PROGRAM, SHEET: SHEET, ROOM: ROOM, TICK: TICK };
+    return { create: create, metric: metric, JOBS: JOBS, PROGRAM: PROGRAM, SHEET: SHEET, ROOM: ROOM, TICK: TICK };
 })();
 
 if (typeof window !== 'undefined') window.CWProgram = CWProgram;

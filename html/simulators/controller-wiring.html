@@ -2173,6 +2173,10 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             inner.querySelectorAll('.cw-ao-slider, .cw-bo-toggle, .cw-hand-key').forEach((el) => setOff(el, ctlrDead()));
         }
 
+        // The host's words in the visitor's units. The host and the solver stay in
+        // US units: only what is painted is changed, here and in sheetNumber().
+        const inUnits = (t) => (Units.current() === 'metric' ? CWProgram.metric(t, Util.f2c) : t);
+
         // Words and classes only, each written when it differs. No wire.
         function paint(snap) {
             last = snap;
@@ -2181,7 +2185,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             // per-point readouts + LEDs
             inner.querySelectorAll('[data-readout]').forEach((ro) => {
                 const p = res.points[ro.dataset.readout];
-                setText(ro, p ? p.display : '—');
+                setText(ro, p ? inUnits(p.display) : '—');
                 setClass(ro, 'cw-readout' + (!p || p.state === 'idle' ? ' cw-readout--idle' : '') +
                     (p && p.led === 'alarm' ? ' cw-readout--alarm' : ''));
             });
@@ -2208,7 +2212,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
 
             paintControls(snap);
             inner.querySelectorAll('[data-cap]').forEach((c) => {
-                if (c.dataset.cap in snap.captions) setText(c, snap.captions[c.dataset.cap]);
+                if (c.dataset.cap in snap.captions) setText(c, inUnits(snap.captions[c.dataset.cap]));
             });
             paintJob(snap);
             paintFaults(snap);
@@ -2277,14 +2281,15 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         // when it differs, so that a link in it keeps its node, and the focus.
         const shown = {};          // what putWords() last wrote, by element id
         function putWords(id, part, t) {
-            if (shown[id] === t) return;
-            shown[id] = t;
+            const said = inUnits(t);
+            if (shown[id] === said) return;
+            shown[id] = said;
             const el = document.getElementById(id);
             const link = (job.def.text.links || []).find((l) => l.part === part);
-            const at = link ? t.indexOf(link.words) : -1;
-            if (at === -1) { setText(el, t); return; }
+            const at = link ? said.indexOf(link.words) : -1;
+            if (at === -1) { setText(el, said); return; }
             el.textContent = '';
-            el.append(t.slice(0, at), lessonLink(link.words, link.lesson), t.slice(at + link.words.length));
+            el.append(said.slice(0, at), lessonLink(link.words, link.lesson), said.slice(at + link.words.length));
         }
 
         function addPoint(r) {
@@ -2310,15 +2315,23 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             put('cw-sheet-note', text.sheetNote);
             const does = document.getElementById('cw-does-list');
             does.textContent = '';
-            text.does.forEach((t) => { does.appendChild(document.createElement('li')).textContent = t; });
+            text.does.forEach((t) => { does.appendChild(document.createElement('li')).textContent = inUnits(t); });
             pointList.textContent = '';
             host.snapshot().rows.forEach(addPoint);
             if (!sheet.hidden) buildSheet();
         }
 
+        // The job's sentences that can hold a unit, in place.
+        function showWords() {
+            const text = job.def.text;
+            putWords('cw-job-line', 'line', text.line);
+            putWords('cw-does-foot', 'footnote', text.footnote);
+            Array.from(document.getElementById('cw-does-list').children).forEach((li, i) => setText(li, inUnits(text.does[i])));
+        }
+
         function paintJob(snap) {
-            Array.from(nowBox.children).forEach((p, i) => setText(p, snap.now[i] || ''));
-            snap.rows.forEach((r) => setText(pointList.querySelector('[data-point="' + r.id + '"]'), r.status));
+            Array.from(nowBox.children).forEach((p, i) => setText(p, inUnits(snap.now[i] || '')));
+            snap.rows.forEach((r) => setText(pointList.querySelector('[data-point="' + r.id + '"]'), inUnits(r.status)));
         }
 
         // ── the program sheet, read only ────────────────────────────
@@ -2339,6 +2352,15 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         };
         const fmt = (v) => (typeof v !== 'number' || !isFinite(v) ? '—'
             : Math.abs(v) >= 100 || v === Math.round(v) ? String(Math.round(v)) : v.toFixed(1));
+
+        // A block's number. The sheet prints none of their units, so the job says
+        // which blocks hold a temperature or a duct pressure.
+        function sheetNumber(id, v) {
+            const us = fmt(v);
+            const kind = (job.def.sheetUnits || {})[id];
+            if (!kind || us === '—' || Units.current() !== 'metric') return us;
+            return CWProgram.metric(us + (kind === 'temp' ? '°F' : ' in. w.c.'), Util.f2c).replace(/°C| Pa/, '');
+        }
 
         function buildSheet() {
             const size = job.def.sheet;
@@ -2405,7 +2427,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         }
 
         function paintSheet(snap) {
-            setText(document.getElementById('cw-sheet-state'), snap.bar);
+            setText(document.getElementById('cw-sheet-state'), inUnits(snap.bar));
             const graph = snap.getGraph();
             const live = {};
             if (graph) graph.blocks.forEach((b) => { live[b.id] = b; });
@@ -2428,7 +2450,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
                     if (first.kind === 'bool') {
                         text = v ? 'TRUE' : 'FALSE';
                         cls += v ? ' fbe-val-on' : ' fbe-val-off';
-                    } else text = fmt(v);
+                    } else text = sheetNumber(id, v);
                     // a timer that is counting says how far it has got
                     const et = read(id, 'out', 'ET');
                     const counting = live[id].type === 'ton' ? !v : v === true;
@@ -2844,6 +2866,10 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             clearSelection();
             if (!locked()) setStatus('');      // the line may hold the check's sentence
         });
+
+        // A units switch repaints what is on screen. It is no step of the program and
+        // no edit: it does not call the host, judge a check or write the status line.
+        Units.onChange(() => { if (!last) return; showWords(); paint(last); });
 
         sheetKey.addEventListener('click', () => showSheet(sheet.hidden));
         document.getElementById('cw-sheet-hide').addEventListener('click', () => showSheet(false));

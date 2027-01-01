@@ -1,7 +1,7 @@
 // The jobs of the Controller Wiring simulator, driven on the built page
 // (/simulators/controller-wiring.html): what a job opens with, how it waits and
-// comes back, what Clear does, where its card's links go, and that a right bench
-// passes its check.
+// comes back, what Clear does, where its card's links go, what it says in metric
+// units, and that a right bench passes its check.
 // controller-wiring.spec.js has the free bench, cw-jobs.spec.js the jobs' program
 // and its lines, and cw-page-data.spec.js the host facts the check reads. The
 // helpers, and how the page's clock is held, are in cw-page.js.
@@ -397,6 +397,204 @@ test('a lesson link opens its part in a tab of its own and leaves the bench as i
         await expect(wires(page), job).toHaveCount(2);
     }
 });
+
+// ── metric units ────────────────────────────────────────────────────
+
+const setUnits = (page, units) => page.locator(`.units-btn[data-units="${units}"]`).first().click();
+const nowLine = (page) => page.locator('#cw-now p').first();
+const sheetNumber = (page, id) => page.locator(`#cw-sheet .fbe-block[data-id="${id}"] .fbe-block-val`);
+
+// To metric and back in one task, by the page's own keys, so that no tick comes
+// between. Returns what was wrong: each piece of text on the stage and in WHAT
+// IT DOES, in metric, is the US one put through the formatter; the US text comes
+// back whole; and the status line is not written at all.
+const thereAndBack = (page) => page.evaluate(() => {
+    const read = () => {
+        const text = [];
+        for (const box of document.querySelectorAll('.cw-stage, #cw-does')) {
+            const walk = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+            while (walk.nextNode()) text.push(walk.currentNode.nodeValue);
+        }
+        return text;
+    };
+    const key = (units) => document.querySelector(`.units-btn[data-units="${units}"]`);
+    const spoken = new MutationObserver(() => {});
+    spoken.observe(document.getElementById('cw-status'), { childList: true, characterData: true, subtree: true });
+    const us = read();
+    key('metric').click();
+    const metric = read();
+    key('us').click();
+    const back = read();
+    const wrong = [];
+    const want = us.map((t) => CWProgram.metric(t, Util.f2c));
+    if (String(want) === String(us)) wrong.push('sanity: no unit on the stage');
+    if (metric.length !== us.length) wrong.push(us.length + ' pieces of text, ' + metric.length + ' in metric');
+    want.forEach((t, i) => { if (metric[i] !== t) wrong.push('metric: ' + metric[i] + ', not ' + t); });
+    us.forEach((t, i) => { if (back[i] !== t) wrong.push('back in US: ' + back[i] + ', not ' + t); });
+    if (spoken.takeRecords().length) wrong.push('the status line was written');
+    spoken.disconnect();
+    return wrong;
+});
+
+for (const landing of eachLanding()) {
+    test(`${landing.name}: a units switch at any tick of the check changes the units and nothing else`, async ({ page }) => {
+        const errors = watchErrors(page);
+        await open(page);
+        await openJob(page, landing.job);
+        expect(await thereAndBack(page), 'as it opens').toEqual([]);
+        await landAll(page, landing);
+        expect(await thereAndBack(page), 'wired').toEqual([]);
+        await page.click('#cw-ready');
+        const asks = { 'Check 1: press TRIP on the low limit stat.': 'TRIP', 'Check 1: press RESET on the low limit stat.': 'RESET' };
+        const pressed = [];
+        let tick = 0;
+        for (; tick < 200; tick++) {
+            expect(await thereAndBack(page), 'tick ' + tick).toEqual([]);
+            const said = await note(page).textContent();
+            if (said === 'Passed on check 1. Wiring is locked.') break;
+            const ask = asks[said];
+            if (ask && !pressed.includes(ask)) {
+                await key(page, 'lowLimit', ask).click();
+                pressed.push(ask);
+                expect(await thereAndBack(page), ask).toEqual([]);
+            }
+            await page.clock.runFor(500);
+        }
+        expect(tick, 'sanity: the check took its time').toBeGreaterThan(10);
+        await expect(note(page)).toHaveText('Passed on check 1. Wiring is locked.');
+        expect(pressed).toEqual(landing.job === 'ahu-3' ? ['TRIP', 'RESET'] : []);
+        expect(errors).toEqual([]);
+    });
+}
+
+test('the same number stands on the sensor, the read-out, the card and the NOW line, in both units', async ({ page }) => {
+    await open(page);
+    // AHU-1's NOW lines give no live reading. AHU-2's transmitter is left out: its
+    // own caption is a step ahead of what the controller has read.
+    for (const landing of eachLanding().filter((l) => l.job !== 'ahu-2')) {
+        await openJob(page, landing.job);
+        await page.click('#cw-clear');
+        await landAll(page, landing);
+        await page.click('#cw-ready');
+        const seen = { us: new Set(), metric: new Set(), now: 0 };
+        for (let tick = 0; tick < 100; tick++) {
+            for (const units of ['metric', 'us']) {
+                const at = `${landing.name}, tick ${tick}, ${units}`;
+                const [shown, sensed, row, now] = await page.evaluate((u) => {
+                    document.querySelector(`.units-btn[data-units="${u}"]`).click();
+                    return ['[data-readout="ui1"]', '.cw-dev[data-type="therm10k"] [data-cap]', '[data-point="ui1"]', '#cw-now p']
+                        .map((s) => document.querySelector(s).textContent);
+                }, units);
+                expect(shown, at).toMatch(units === 'us' ? /^\d+\.\d°F$/ : /^\d+\.\d°C$/);
+                expect([sensed, row], at).toEqual(['sensing ' + shown, shown]);
+                if (now.startsWith('Mixed air at')) {
+                    expect(now, at).toBe('Mixed air at ' + shown.replace('°', ' °') + '.');
+                    seen.now++;
+                }
+                seen[units].add(shown);
+            }
+            await page.clock.runFor(500);
+        }
+        expect(Math.min(seen.us.size, seen.metric.size), 'sanity: the reading moved').toBeGreaterThan(10);
+        if (landing.job === 'ahu-3') expect(seen.now, 'sanity: the NOW line gave it').toBeGreaterThan(10);
+    }
+});
+
+test('the program sheet\'s temperatures and pressures follow the units, and its other numbers do not', async ({ page }) => {
+    await open(page);
+    const FIXED = {
+        'ahu-1': { start: ['78', '25.6'], stop: ['74', '23.3'] },
+        'ahu-2': { 'open-at': ['1.5', '375'] },
+        'ahu-3': { 'mix-sp': ['55', '12.8'] },
+    };
+    await page.click('#cw-sheet-key');
+    for (const landing of eachLanding()) {
+        await openJob(page, landing.job);
+        await page.click('#cw-clear');
+        await landAll(page, landing);
+        await page.click('#cw-ready');
+        await page.clock.runFor(15000);
+        const values = () => page.locator('#cw-sheet .fbe-block').evaluateAll((els) =>
+            Object.fromEntries(els.map((el) => [el.dataset.id, el.querySelector('.fbe-block-val').textContent])));
+        const reading = async () => parseFloat((landing.job === 'ahu-2' ? (await nowLine(page).textContent()).slice(8)
+            : await readout(page, 'ui1').textContent()));
+        const us = await values();
+        expect(parseFloat(us.ui1), landing.name + ', the reading').toBe(await reading());
+        await setUnits(page, 'metric');
+        const metric = await values();
+        expect(parseFloat(metric.ui1), landing.name + ', the reading in metric').toBe(await reading());
+        expect(metric.ui1).not.toBe(us.ui1);
+        for (const [id, [inUs, inMetric]] of Object.entries(FIXED[landing.job])) {
+            expect([us[id], metric[id]], landing.name + ', ' + id).toEqual([inUs, inMetric]);
+        }
+        const changed = Object.keys(us).filter((id) => us[id] !== metric[id]).sort();
+        expect(changed, landing.name).toEqual([...Object.keys(FIXED[landing.job]), 'ui1'].sort());
+        await expect(page.locator('#cw-sheet-state'), 'the sheet\'s top line is the NOW line').toHaveText(await nowLine(page).textContent());
+        await setUnits(page, 'us');
+        expect(await values(), landing.name + ', back').toEqual(us);
+    }
+    await expect(sheetNumber(page, 'mix-sp')).toHaveText('55');
+});
+
+test('with metric stored the page is in metric from the start, on the free bench and on a job', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.addInitScript(() => localStorage.setItem('cf_units', 'metric'));
+    await open(page);
+    const does = page.locator('#cw-does');
+    await expect(does).toContainText('Room above 25.6 °C: opens');
+    await expect(does).toContainText('Outdoor air is 12.8 °C here.');
+    await expect(does).not.toContainText('°F');
+    await load(page, 'ahu');
+    await expect(readout(page, 'ui1')).toHaveText(/^\d+\.\d°C$/);
+    await expect(cap(page, 'therm10k')).toHaveText('sensing ' + await readout(page, 'ui1').textContent());
+
+    await openJob(page, 'ahu-2');
+    await expect(cap(page, 'xmtr420')).toHaveText('sensing 0 Pa');
+    await expect(does).toContainText('After those ten seconds, duct above 375 Pa: opens');
+    expect(errors).toEqual([]);
+});
+
+test('on the free bench a units switch changes the units and nothing else', async ({ page }) => {
+    await open(page);
+    expect(await thereAndBack(page), 'empty').toEqual([]);
+    for (const key of Object.keys(SAMPLES)) {
+        await load(page, key);
+        for (let tick = 0; tick < 40; tick++) {
+            expect(await thereAndBack(page), key + ', tick ' + tick).toEqual([]);
+            await page.clock.runFor(500);
+        }
+    }
+});
+
+test('a units switch leaves the link in a job\'s sentence, and the focus on it', async ({ page }) => {
+    await open(page);
+    await openJob(page, 'ahu-3');
+    const link = page.locator('#cw-job-line a');
+    await link.focus();
+    const was = await link.elementHandle();
+    for (const units of ['metric', 'us']) {
+        await page.evaluate((u) => Units.set(u), units);
+        expect(await link.evaluate((a, b) => a === b, was), units).toBe(true);
+        await expect(link, units).toBeFocused();
+    }
+});
+
+for (const [width, height] of [[1310, 737], [1366, 768], [1920, 1080]]) {
+    test(`the first NOW line stays on one line in metric, at ${width} x ${height}`, async ({ page }) => {
+        await open(page, { width, height });
+        await setUnits(page, 'metric');
+        const LONGEST = 'Waiting for the room to reach 25.6 °C.';
+        await load(page, 'ahu');
+        await page.clock.runFor(12000);
+        for (let i = 0; i < 60 && await nowLine(page).textContent() !== LONGEST; i++) await page.clock.runFor(5000);
+        await expect(nowLine(page)).toHaveText(LONGEST);
+        expect(await nowLine(page).evaluate((p) => {
+            const range = document.createRange();
+            range.selectNodeContents(p);
+            return range.getClientRects().length;
+        })).toBe(1);
+    });
+}
 
 // ── a right bench passes ────────────────────────────────────────────
 
