@@ -371,20 +371,15 @@ test('Show the program opens the sheet clear of the frame\'s strips, and Hide gi
     await load(page, 'ahu');
     const key = page.locator('#cw-sheet-key');
     await expect(key).toHaveAttribute('aria-expanded', 'false');
+    // The page scrolls to the bar smoothly: read it once the scroll has ended.
+    await page.evaluate(() => document.addEventListener('scrollend', () => { window.scrollEnded = true; }, { once: true }));
     await key.click();
     const bar = page.locator('#cw-sheet-bar');
     await expect(page.locator('#cw-sheet')).toBeVisible();
     await expect(page.locator('#cw-sheet .fbe-block')).toHaveCount(15);
     await expect(key).toHaveAttribute('aria-expanded', 'true');
     await expect(bar).toBeFocused();
-    // The page scrolls to the bar smoothly: read it once it has stopped.
-    let last = null;
-    await expect.poll(async () => {
-        const at = await bar.evaluate((el) => el.getBoundingClientRect().top);
-        const still = at === last;
-        last = at;
-        return still;
-    }, { intervals: [200] }).toBe(true);
+    await page.waitForFunction(() => window.scrollEnded);
     const where = await bar.evaluate((el) => ({
         top: el.getBoundingClientRect().top,
         nav: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')),
@@ -574,12 +569,18 @@ test('the clock runs with the bench on screen and stands still where the bench i
     await page.clock.runFor(2000);
     const ran = await readings(page);
     expect(ran, 'at desktop width').not.toBe(loaded);
+    // A page hears that a media query changed when the browser draws a frame, and
+    // headless WebKit may draw none for a resize alone. waitForFunction asks for
+    // frames (the browser's own, not the held clock's) until the query has changed.
+    const narrow = await page.evaluateHandle(() => window.matchMedia('(max-width: 999px)'));
     await page.setViewportSize({ width: 999, height: 768 });
     await expect(page.locator('#cw-canvas')).toBeHidden();
+    await page.waitForFunction((query) => query.matches, narrow);
     await page.clock.runFor(2000);
     expect(await readings(page), 'at 999 px').toBe(ran);
     await page.setViewportSize({ width: 1366, height: 768 });
     await expect(page.locator('#cw-canvas')).toBeVisible();
+    await page.waitForFunction((query) => !query.matches, narrow);
     await page.clock.runFor(2000);
     expect(await readings(page), 'wide again').not.toBe(ran);
 });
