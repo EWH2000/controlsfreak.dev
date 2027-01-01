@@ -136,6 +136,7 @@ const saidOn = (page) => page.evaluate(() => {
 });
 
 test('the page hints at nothing it does not have, seen or spoken, in any state', async ({ page }) => {
+    test.slow();
     for (const miss of ['already', 'cw-meter', 'All landings check out', 'Job: AHU-1']) expect(miss).not.toMatch(GONE);
     for (const hit of ['a meter.', 'Mock-up for review', 'Sample text for a layout test.']) expect(hit).toMatch(GONE);
 

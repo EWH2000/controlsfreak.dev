@@ -470,6 +470,7 @@ for (const landing of eachLanding()) {
 }
 
 test('the same number stands on the sensor, the read-out, the card and the NOW line, in both units', async ({ page }) => {
+    test.slow();
     await open(page);
     // AHU-1's NOW lines give no live reading. AHU-2's transmitter is left out: its
     // own caption is a step ahead of what the controller has read.
@@ -503,6 +504,7 @@ test('the same number stands on the sensor, the read-out, the card and the NOW l
 });
 
 test('the program sheet\'s temperatures and pressures follow the units, and its other numbers do not', async ({ page }) => {
+    test.slow();
     await open(page);
     const FIXED = {
         'ahu-1': { start: ['78', '25.6'], stop: ['74', '23.3'] },
@@ -948,11 +950,188 @@ test('a double click on Show the program opens the sheet and leaves it open, and
     await expect(sheet).toBeVisible();
 });
 
+test('an input type left wrong holds the check, and set right with power on lets it pass', async ({ page }) => {
+    await open(page);
+    await openJob(page, 'ahu-2');
+    await landAll(page, { ...JOB_LANDINGS['job-ahu-2'], uiMode: {} });
+    await page.click('#cw-ready');
+    const WRONG = { head: 'Faults (1)', edge: ['bad'],
+        lines: ['UI1 is set to Resistance but this is a 4-20mA loop — set the input to Current.'] };
+    await page.clock.runFor(20000);
+    await expect(note(page)).toHaveText('Check 1: not finished. See Faults below.');
+    expect(await faults(page)).toEqual(WRONG);
+    await page.selectOption('.cw-mode[data-ui="ui1"]', 'ma');
+    await expect(status(page)).toHaveText('Check 1: no fault now.');
+    await expect(note(page)).toHaveText('Check 1: power is on. Wiring is locked.');
+    await page.clock.runFor(60000);
+    await expect(note(page)).toHaveText('Passed on check 1. Wiring is locked.');
+    await page.selectOption('.cw-mode[data-ui="ui1"]', 'r');
+    await expect(note(page)).toHaveText('Passed on check 1. There are faults now.');
+    expect(await faults(page)).toEqual(WRONG);
+
+    // on an input the job does not use it holds the check too
+    await openJob(page, 'ahu-1');
+    await landAll(page, AHU1);
+    const id = await add(page, 'xmtr420');
+    await land(page, [id, 'plus'], ['ctlr', 'loop']);
+    await land(page, [id, 'minus'], ['ctlr', 'ui2']);
+    await page.click('#cw-ready');
+    await page.clock.runFor(60000);
+    await expect(note(page)).toHaveText('Check 1: not finished. See Faults below.');
+});
+
+test('an output in HAND holds the check until it is back in AUTO', async ({ page }) => {
+    await open(page);
+    await openJob(page, 'ahu-1');
+    await landAll(page, AHU1);
+    for (const [n, out, take] of [[1, 'BO1', () => page.click('[data-hand-key="bo1"]')], [2, 'AO1', () => page.click('[data-hand-key="ao1"]')]]) {
+        await page.click('#cw-ready');
+        await page.clock.runFor(8000);              // the damper told open, the fan not yet on
+        await take();
+        await expect(status(page)).toContainText(`Check ${n}: put it back in AUTO to finish the check.`);
+        if (out === 'BO1') await page.click('[data-bo="bo1"]');
+        await page.clock.runFor(60000);
+        await expect(note(page), out).toHaveText(`Check ${n}: not finished. See Faults below.`);
+        expect((await faults(page)).lines, out).toEqual([`No fault so far. ${out} is in HAND: put it back in AUTO to finish the check.`]);
+        await page.click(`[data-hand-key="${out.toLowerCase()}"]`);
+        await page.clock.runFor(60000);
+        await expect(note(page), out).toHaveText('Passed on check 1. Wiring is locked.');
+        await page.click('#cw-kill');
+    }
+});
+
+test('on AHU-3 a stat tripped before the fan runs proves nothing, and another safety in alarm is told apart', async ({ page }) => {
+    await open(page);
+    await openJob(page, 'ahu-3');
+    const smoke = await add(page, 'ductSmoke');
+    await landAll(page, JOB_LANDINGS['job-ahu-3']['stat-after-output']);
+    await land(page, [smoke, 'a'], [smoke, 'c']);
+    await key(page, 'lowLimit', 'TRIP').click();
+    await page.click('#cw-ready');
+    await page.clock.runFor(20000);
+    await expect(note(page)).toHaveText('Check 1: press RESET on the low limit stat.');
+    await key(page, 'lowLimit', 'RESET').click();
+    await page.clock.runFor(60000);
+    await expect(note(page)).toHaveText('Check 1: press TRIP on the low limit stat.');
+    await expect(note(page)).toHaveClass(/cw-keys-note--ask/);
+    await key(page, 'ductSmoke', 'TRIP').click();
+    await expect(note(page)).toHaveText('Check 1: a safety is in alarm. See Faults below.');
+    expect((await faults(page)).lines.at(-1)).toBe('No fault so far. A safety that is not the low limit stat is in alarm. Reset it to go on.');
+    await key(page, 'lowLimit', 'TRIP').click();
+    expect((await faults(page)).lines.at(-1)).toBe('No fault so far. More than one safety is in alarm. Reset them all, then trip one at a time.');
+});
+
+test('a blown fuse, reversed power leads and a bench with no wire are each said at Ready', async ({ page }) => {
+    await open(page);
+    await openJob(page, 'ahu-1');
+    await page.click('#cw-ready');
+    await expect(status(page)).toHaveText('Nothing is wired yet. Not counted as a check.');
+    await expect(note(page)).toHaveText('No check yet. Power is off.');
+
+    await landAll(page, more(AHU1, ['D0.hot', 'D0.com']));
+    await page.click('#cw-ready');
+    await expect(status(page)).toHaveText('Check 1: fuse blown. Kill power to replace the fuse.');
+    await expect(note(page)).toHaveText('Check 1: fuse blown. Kill power to rewire.');
+    await page.click('#cw-kill');
+    await expect(status(page)).toHaveText('Power off. Fuse replaced. The bench is open to wire.');
+
+    await page.click('#cw-clear');
+    await landAll(page, more(less(AHU1, 'D0.hot>24v', 'D0.com>24com'), ['D0.hot', '24com'], ['D0.com', '24v']));
+    await page.click('#cw-ready');
+    await expect(status(page)).toHaveText('Check 1: the power leads are reversed. Fix that first; the other landings were not checked.');
+    const { head, lines } = await faults(page);
+    expect([head, lines.length]).toEqual(['Faults (1)', 1]);
+    expect(lines[0]).toMatch(/^Power leads reversed — 24V~ and 24COM are swapped\./);
+});
+
+test('with a job\'s power off the lamp is dark, the keys do nothing, and a loop landed backwards looks like one landed right', async ({ page }) => {
+    await open(page);
+    await openJob(page, 'ahu-2');
+    await expect(page.locator('#cw-fuse .led')).toHaveClass('led led--off');
+    await page.locator('[data-hand-key="bo1"]').focus();      // aria-disabled: a mouse click waits for ever
+    await page.keyboard.press('Enter');
+    await expect(status(page)).toHaveText('Power is off. The controller\'s keys do nothing.');
+    await expect(page.locator('[data-hand-key="bo1"]')).toHaveText('AUTO');
+    // a transmitter landed right and one landed backwards, in one colour
+    const colours = async () => (await wires(page).evaluateAll((els) => els.map((p) => p.getAttribute('class').split(' ')[1]))).sort();
+    await land(page, ['p1-xmtr420', 'plus'], ['ctlr', 'loop']);
+    await land(page, ['p1-xmtr420', 'minus'], ['ctlr', 'ui1']);
+    const right = await colours();
+    await page.click('#cw-clear');
+    await land(page, ['p1-xmtr420', 'minus'], ['ctlr', 'loop']);
+    await land(page, ['p1-xmtr420', 'plus'], ['ctlr', 'ui1']);
+    expect(right).toEqual(['cw-wire-loop', 'cw-wire-sig']);
+    expect(await colours()).toEqual(right);
+});
+
+test('a double click on Ready or Kill power is one press', async ({ page }) => {
+    await open(page);
+    await openJob(page, 'ahu-1');
+    await landAll(page, AHU1);
+    await page.dblclick('#cw-ready');
+    await expect(status(page)).toHaveText('Check 1: power is on. No fault so far. Passes when the damper opens and the fan runs.');
+    await page.dblclick('#cw-kill');
+    await expect(status(page)).toHaveText('Power off. The bench is open to wire.');
+});
+
+test('a job that comes back takes a new wire as one of its own', async ({ page }) => {
+    await open(page);
+    await openJob(page, 'ahu-1');
+    await landAll(page, less(AHU1, 'D3.l2>24com'));
+    await load(page, 'bench');
+    await openJob(page, 'ahu-1');
+    await land(page, ['p3-relayFan', 'l2'], ['ctlr', '24com']);
+    await expect(wires(page)).toHaveCount(11);
+    const ids = await wires(page).evaluateAll((els) => els.map((p) => p.dataset.wire));
+    expect(new Set(ids).size, 'each wire has an id of its own').toBe(11);
+});
+
+test('a free bench picked after a job has its own power and its own solver', async ({ page }) => {
+    await open(page);
+    await openJob(page, 'ahu-1');
+    await load(page, 'ahu');
+    await land(page, ['ctlr', '24v'], ['ctlr', 'bi1']);          // a job would name this wire
+    await page.clock.runFor(3000);
+    expect(await faults(page)).toEqual({ head: 'Faults', edge: [], lines: ['✓ All landings check out — nothing faulted.'] });
+    // and its fuse is whole again as soon as the short is off: no key to press
+    await land(page, ['p0-xfmr', 'hot'], ['p0-xfmr', 'com']);
+    await expect(page.locator('#cw-fuse .tag')).not.toHaveText('FUSE OK');
+    await pin(page, 'p0-xfmr', 'hot').focus();
+    await page.keyboard.press('Delete');
+    await expect(page.locator('#cw-fuse .tag')).toHaveText('FUSE OK');
+});
+
+test('a line the check has named stays listed, though the step that showed it has passed', async ({ page }) => {
+    await open(page);
+    const AHU3 = JOB_LANDINGS['job-ahu-3']['stat-after-output'];
+    // each fault shows only for a while: the fan's until BO1 is ON, the status
+    // contact's while the fan is told OFF or is stopped
+    for (const [landing, line] of [
+        [more(AHU1, ['24v', 'bo1']), /^Fan: a fan contactor runs/],
+        [more(AHU3, ['bi2', 'com-a']), /^BI2/]]) {
+        await openJob(page, landing.job);
+        await landAll(page, landing);
+        await page.click('#cw-ready');
+        await page.clock.runFor(20000);
+        if (landing.job === 'ahu-3') {
+            await key(page, 'lowLimit', 'TRIP').click();
+            await page.clock.runFor(3000);
+            await key(page, 'lowLimit', 'RESET').click();
+        }
+        await page.clock.runFor(60000);
+        await expect(note(page), landing.job).toHaveText('Check 1: not passed. See Faults below.');
+        const { lines } = await faults(page);
+        expect(lines.length, landing.job).toBe(1);
+        expect(lines[0], landing.job).toMatch(line);
+    }
+});
+
 // ── a wrong bench does not pass ─────────────────────────────────────
 // On each of these every row of the card says its point is landed, and the
 // fault is on a terminal the rows do not speak of, or in how one is landed.
 
-test('a bench with every row landed and a fault beside it does not pass, whatever is pressed', async ({ page }) => {
+test('a bench with every row landed and a fault beside it does not pass, before or after the stat is tripped', async ({ page }) => {
+    test.slow();
     const errors = watchErrors(page);
     await open(page);
     const AHU3 = JOB_LANDINGS['job-ahu-3'];

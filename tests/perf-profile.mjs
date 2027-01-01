@@ -532,7 +532,7 @@ const MANIFEST = [
             return now === 'No power. The program is not running.' ? null : `NOW should say there is no power, says "${now}"`;
         },
         scrollTo: '#cw-canvas',
-        why: 'The same clock on a job with its power off: the most cards, and no program to run.',
+        why: 'The same clock on the job with the most cards, its power off: no program to run.',
     },
     {
         id: 'refrigerant-loop',
