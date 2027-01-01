@@ -15,8 +15,8 @@
 //
 // PURE — no DOM. The page owns the canvas, the click-to-wire UI, the
 // faceplate, and the fault/animation rendering; the engine owns only the
-// terminal model, the device catalog, and the per-evaluation circuit
-// solver.
+// terminal model, the device catalog, and the two circuit solvers behind
+// evaluate().
 //
 // Unlike fbe-engine.js (a directional dataflow graph + per-tick
 // evaluator), conductors here are *undirected*: a wire is a length of
@@ -52,23 +52,26 @@
 // A JOB is read more strictly, because the drawing says what belongs where:
 //   - a thermistor's return and an actuator's signal common (its fault line
 //     and `refOk` alike) must reach the controller's own common: another
-//     transformer's counts only where the two are tied. Three things are still
-//     read more loosely: a contact's return on a binary input, and that input
+//     transformer's counts only where the two are tied. Still read more
+//     loosely: a contact's return on a binary input, and that input
 //     wired to a common with no contact, count on ANY transformer's common
 //     unless `state.ownCommon` is set; LOOP+ and an input with a loop on it
 //     count as on COM, and LOOP+ and a transmitter's + as on 24 VAC, at any
-//     transformer's leg; and a 0-10 V transmitter's reference is not checked
-//     past its own supply;
+//     transformer's leg; an input with a wrong lead on it reads pinned on any
+//     transformer's hot leg; and a 0-10 V transmitter's reference is not
+//     checked past its own supply;
 //   - every actuator on an AO and every contactor on a BO is judged, and the
-//     point shows the worst of them;
+//     point shows the worst of them. No contactor is judged while the BO
+//     terminal is on a transformer's hot leg and BO-C on its common;
 //   - a binary input wired to COM with no contact reads CLOSED, and an empty
 //     input set to mA reads 0.0 mA;
 //   - a 4-20 mA loop is followed from end to end: landed backwards, around its
 //     input, or ending on something that is not one; LOOP+ on COM, on 24 VAC or
 //     straight on an input;
 //   - three landing mistakes are named: controller terminals tied together by
-//     wire (isTie() has the exceptions), a lead on a terminal that does not
-//     take it, and two devices on one input.
+//     wire (isTie() has the exceptions, and a wire across one set of contacts
+//     joins nothing here), a lead on a terminal that does not take it, and two
+//     devices on one input.
 //
 // API (window.Wiring):
 //

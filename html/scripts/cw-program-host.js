@@ -1,7 +1,7 @@
 // ──────────────────────────────────────────────────────────────────────
 // cw-program-host.js — the program inside the controller on
 // /simulators/controller-wiring.html, the process it works on, and the one
-// step that ties them to the wiring solver. It holds more than one JOB: a
+// step that ties them to wiring-engine.js. It holds more than one JOB: a
 // program, its process, its devices and the words for all three.
 //
 // Classic script, no DOM, no storage, no clock and no randomness of its
@@ -96,8 +96,9 @@
 //   load(panel, uiMode?)  a preset. Drops the program, every command and
 //                         hand value, the fuse state and the process, sets
 //                         the UI types (default all 'r'), then one step(0).
-//   reset()               Clear: load() with an empty panel. Read the new
-//                         panel off host.panel().
+//   reset()               load() with an empty panel. Read the new panel off
+//                         host.panel(). The page's Clear calls load() itself,
+//                         so that a job gets its kit back.
 //   step(dt)              the ONE host step. dt = TICK from the clock, 0
 //                         after an edit.
 //   setSupply(mode)       who owns the power. A free bench leaves it 'wired'
@@ -144,9 +145,11 @@
 //     supply      'wired' | 'off' | 'on', as setSupply() left it
 //     jobLines    [{ id, severity, text }] beside `faults`: a point of the
 //                 program with nothing found on it, and a fan that runs
-//                 while both binary outputs are OFF. Empty unless the phase
-//                 is 'live'. A job with a safety adds its own lines, some of
-//                 them on a dead controller too (safetyLines).
+//                 while both binary outputs are OFF; on a job with a safety
+//                 that fan is listed whatever the outputs are doing
+//                 (fedLines). Both only while the phase is 'live'. Such a
+//                 job adds what safetyLines() finds, some of it on a dead
+//                 controller too.
 //     jobLanded   true when every point the program uses is landed right
 //     trip        what a trip of the job's safety shows on this step
 //                 (tripFacts). Null on a job without one, with power off and
@@ -1036,7 +1039,9 @@ const CWProgram = (function () {
 
         // The facts of this step, for the page to make its proof from. `calm`
         // is the same panel under the same commands with the open sets closed,
-        // so what differs is the alarm's doing.
+        // so what differs is the alarm's doing. A set that would short only
+        // because BO1 is ON is compared with BO1 OFF, and one that would short
+        // anyway stays open (calmResult).
         //   stats   the ids of the judged safeties
         //   alarms  how many safeties are in alarm, of any type
         //   id      the judged one in alarm, when it is the only alarm
@@ -1044,6 +1049,8 @@ const CWProgram = (function () {
         //           the job's type, else 'safety'
         //   stops   BO1 is ON, no contactor has power, and one would have
         //   seen    the safety's input reads OPEN, and would read CLOSED
+        //           Both are false unless the judged safety is the only alarm
+        //           and the program runs.
         //   shut    the program tells the damper closed, or AO1 is in HAND
         function tripFacts(calm) {
             if (safetyOff()) return null;
