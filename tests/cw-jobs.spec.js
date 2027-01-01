@@ -23,15 +23,6 @@ const CWProgram = script('cw-program-host.js', 'CWProgram');
 const TICK = CWProgram.TICK;
 const SECONDS = (n) => n / TICK;
 
-// The devices each job needs, D0, D1, … in this order. The host does not hold
-// them yet: once CWProgram.JOBS has each job's own list, this one goes.
-const AHU = ['xfmr', 'therm10k', 'act010', 'relayFan'];
-const DEVICES = {
-    'ahu-1': AHU,
-    'ahu-2': ['xfmr', 'xmtr420', 'act010', 'relayFan'],
-    'ahu-3': [...AHU, 'lowLimit', 'dryContact'],
-};
-
 const AHU1 = JOB_LANDINGS['job-ahu-1'];
 const AHU2 = JOB_LANDINGS['job-ahu-2'];
 const AFTER = JOB_LANDINGS['job-ahu-3']['stat-after-output'];
@@ -51,13 +42,14 @@ const damperFrom = (landing, point) => rewire(landing, { off: ['D2.pwr>24v'], on
 // On AHU-3: the contactor straight on BO1, past the stat.
 const STRAIGHT = { off: ['bo1>D4.c', 'D4.d>D3.l1'], on: [['bo1', 'D3.l1']] };
 
-// A host with a landing on it and its power off. `seen` maps the id of every
+// A host with a landing on it and its power off. The devices are the job's own
+// (its kit), D0, D1, … in the kit's order, then the spares. `seen` maps the id of every
 // line listed at any step since to its text; `stood` holds the ids listed at the
 // end of each part of play().
 function open(landing) {
     const host = CWProgram.create({ FBE, Wiring, job: landing.job });
     const panel = {
-        devices: [...DEVICES[landing.job], ...(landing.spare || [])].map((t, i) => Wiring.createDevice(t, 'D' + i)),
+        devices: [...CWProgram.JOBS[landing.job].kit.map((d) => d.type), ...(landing.spare || [])].map((t, i) => Wiring.createDevice(t, 'D' + i)),
         wires: landing.wires.map(wire),
     };
     const seen = new Map();
@@ -746,8 +738,7 @@ test.describe('cw-jobs: what the host says as AHU-2 and AHU-3 run', () => {
 
 test.describe('cw-jobs: the words of the jobs', () => {
 
-    // The page's own list (cw-words.js), less 'job': these are the jobs' words.
-    const GONE = anyOf(WORDS.filter((w) => w !== 'job'));
+    const GONE = anyOf(WORDS);
     // A number, or a word that fixes how many jobs there are or which is last.
     const COUNTED = /\b(?:\d+|one|two|three|four|five|six|both|all|first|second|third|next|last|other)\s+(?:\w+\s+)?jobs?\b/i;
 

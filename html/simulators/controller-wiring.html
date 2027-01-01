@@ -11,11 +11,12 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
 
 {% block head %}
     <style>
-        /* Page-specific — the controller wiring simulator. The controller is a
-           wide bar with inputs on its top edge and power and outputs on its
-           bottom edge, field devices sit on a rail above and a rail below it,
-           and the whole bench fits one screen. Class prefix cw-. The
-           controller uses the equipment register: it is real hardware. */
+        /* Page-specific — the controller wiring simulator: a free bench, and jobs
+           whose wiring it checks. The controller is a wide bar with inputs on its
+           top edge and power and outputs on its bottom edge, field devices sit on
+           a rail above and a rail below it, and the whole bench fits one screen.
+           Class prefix cw-. The controller uses the equipment register: it is
+           real hardware. */
 
         /* ── Room: this page alone lifts main's width cap and side margins,
            the way sims.css does for Find a Fault. ── */
@@ -32,9 +33,9 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             --cw-h: min(calc(100vh / var(--ui-scale) - var(--nav-h) - var(--foot-h) - 12px), 760px);
             display: grid;
             grid-template-columns: minmax(0, 1fr) clamp(262px, calc(100% - 966px), 328px);
-            grid-template-rows: auto auto auto auto minmax(60px, 1fr);
+            grid-template-rows: auto auto auto auto auto minmax(60px, 1fr);
             grid-template-areas:
-                "pick pick" "bench head" "bench job" "bench status" "bench faults";
+                "pick pick" "bench head" "bench job" "bench keys" "bench status" "bench faults";
             gap: 6px 8px;
             height: max(var(--cw-h), 550px);
         }
@@ -43,19 +44,22 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         .cw-canvas { grid-area: bench; }
         .cw-head { grid-area: head; }
         .cw-job { grid-area: job; }
+        .cw-keys { grid-area: keys; }
         .cw-status { grid-area: status; }
         .cw-faults { grid-area: faults; }
         /* One column where bench (958) + gap (8) + column (262) do not fit:
-           the tree open on a small window. Picker and bench fill the first
-           screen (the ::before holds that height); the rest follows. */
+           the tree open on a small window. Picker, keys and bench fill the
+           first screen (the ::before holds that height); the rest follows. */
         @container cw (max-width: 1227.98px) {
             .cw-stage {
                 height: auto;
                 grid-template-columns: minmax(0, 1fr);
-                grid-template-rows: auto 1fr auto auto auto auto;
-                grid-template-areas: "pick" "bench" "head" "job" "status" "faults";
+                grid-template-rows: auto auto 1fr auto auto auto auto;
+                grid-template-areas: "pick" "keys" "bench" "head" "job" "status" "faults";
             }
-            .cw-stage::before { content: ""; grid-area: 1 / 1 / 3 / 2; height: var(--cw-h); }
+            .cw-stage::before { content: ""; grid-area: 1 / 1 / 4 / 2; height: var(--cw-h); }
+            .cw-stage .cw-keys { grid-template-columns: auto auto 1fr; align-items: center; }
+            .cw-stage .cw-keys-note { grid-column: auto; margin-left: 0.4rem; }
         }
 
         /* ── Picker row ── */
@@ -442,6 +446,10 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         .cw-pin:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 50%; }
         .cw-pin.cw-pin--pending .cw-pin-dot { background: radial-gradient(circle at 35% 30%, #bfe39a, var(--accent) 60%, #2c5710); box-shadow: 0 0 0 1px var(--accent), 0 0 7px var(--accent); }
         .cw-term.cw-term--disabled { opacity: 0.4; }
+        /* A job with power on: the terminals are locked, the input types are not.
+           On a job the controller's own keys do nothing while it is dark. */
+        .cw-locked .cw-pin { cursor: not-allowed; }
+        .cw-controller :is(.cw-bo-toggle, .cw-hand-key, .cw-ao-slider)[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
 
         /* ── Field device cards ── */
         .cw-dev {
@@ -557,8 +565,14 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             padding: 0.35rem 0.6rem;
             cursor: pointer;
         }
-        .cw-key:hover { border-color: var(--accent); color: var(--accent-ink); }
+        .cw-key:not([aria-disabled="true"]):hover { border-color: var(--accent); color: var(--accent-ink); }
         .cw-job .cw-key { display: block; width: 100%; margin-top: 7px; }
+        .cw-keys { display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; }
+        .cw-keys .cw-key { padding: 0.5rem 0.6rem; }
+        .cw-keys .cw-key[aria-disabled="true"] { color: var(--text-dim); background: var(--surface-3); border-style: dashed; cursor: not-allowed; }
+        .cw-keys-note { grid-column: 1 / -1; font: 0.72rem/1.3 var(--sans); color: var(--text); margin: 0; }
+        /* the check is waiting for the visitor's hand: AHU-3's trip and reset */
+        .cw-keys-note.cw-keys-note--ask { font-weight: 700; color: var(--text-bright); }
         .cw-status { font: 0.95rem/1.35 var(--mono); min-height: 2.7em; color: var(--text); margin: 0; }
         .cw-faults {
             overflow: auto;
@@ -571,7 +585,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         .cw-faults:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
         .cw-faults.cw-faults--bad { border-left-color: var(--red); }
         .cw-faults.cw-faults--warn { border-left-color: var(--amber); }
-        .cw-faults.cw-faults--off { border-left-color: var(--border); }   /* an empty bench */
+        .cw-faults.cw-faults--off { border-left-color: var(--border); }   /* an empty bench, or no verdict yet */
         .cw-faults-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.6rem; }
         .cw-faults-head { font: 600 0.66rem/1.5 var(--mono); text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-dim); margin: 0; }
         .cw-faults ul { list-style: none; margin: 0; padding: 0; }
@@ -700,13 +714,21 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
                 <div class="cw-pick cw-live">
                     <label class="lbl" for="cw-panel">Panel:</label>
                     <select id="cw-panel" autocomplete="off">
-                        <option value="" disabled selected>Pick a panel</option>
-                        <option value="ahu">AHU: sensor · damper · fan</option>
-                        <option value="loop">4-20 mA loop + status</option>
-                        <option value="safeties">Safeties: low limit · duct smoke</option>
-                        <option value="broken-fuse">Broken: blown fuse</option>
-                        <option value="broken-sensor">Broken: dead sensor</option>
-                        <option value="broken-cool">Broken: room won't cool</option>
+                        <option value="" disabled>Pick a panel</option>
+                        <optgroup label="The jobs: power off until you call it ready">
+                            <option value="job-ahu-1">Job: AHU-1</option>
+                            <option value="job-ahu-2">Job: AHU-2</option>
+                            <option value="job-ahu-3">Job: AHU-3</option>
+                        </optgroup>
+                        <optgroup label="Free bench: power on as you wire">
+                            <option value="bench" selected>Free bench: empty</option>
+                            <option value="ahu">AHU: sensor · damper · fan</option>
+                            <option value="loop">4-20 mA loop + status</option>
+                            <option value="safeties">Safeties: low limit · duct smoke</option>
+                            <option value="broken-fuse">Broken: blown fuse</option>
+                            <option value="broken-sensor">Broken: dead sensor</option>
+                            <option value="broken-cool">Broken: room won't cool</option>
+                        </optgroup>
                     </select>
                     <button type="button" id="cw-clear">Clear</button>
                     <div class="cw-parts" id="cw-parts" role="group" aria-labelledby="cw-parts-label">
@@ -762,12 +784,18 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
 
                 <div class="cw-job cw-live" id="cw-job" role="region" aria-labelledby="cw-job-title">
                     <h2 class="cw-job-title" id="cw-job-title">PROGRAMMED FOR: AHU-1</h2>
-                    <p>Cools an equipment room with outdoor air. The room and every number here are this simulator's.</p>
+                    <p id="cw-job-line">Cools an equipment room with outdoor air. The room and every number here are this simulator's.</p>
                     <h3 class="cw-job-label">NOW</h3>
                     <div class="cw-job-now" id="cw-now"></div>
                     <h3 class="cw-job-label">IT USES</h3>
                     <ul class="cw-job-points" id="cw-job-points"></ul>
                     <button type="button" class="cw-key" id="cw-sheet-key" aria-expanded="false" aria-controls="cw-sheet">Show the program</button>
+                </div>
+
+                <div class="cw-keys cw-live">
+                    <button type="button" class="cw-key" id="cw-ready" aria-disabled="true" aria-describedby="cw-keys-note">Ready for commissioning</button>
+                    <button type="button" class="cw-key" id="cw-kill" aria-disabled="true" aria-describedby="cw-keys-note">Kill power</button>
+                    <p class="cw-keys-note" id="cw-keys-note">Free bench: power comes on as you wire.</p>
                 </div>
 
                 <p class="cw-status cw-live" id="cw-status" role="status" aria-live="polite"></p>
@@ -803,19 +831,19 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
 
             <div class="cw-live">
                 <p class="cw-hint">
-                    Click a terminal, then a second terminal, to run a wire between them. Click a wire to select it, then press <strong>Delete</strong> to remove it. <strong>Esc</strong> cancels a half-made wire. Drag a card along its rail, or to the other rail; select it and press Delete to remove it. By keyboard, Tab to a card: the left and right arrows slide it along its rail, up and down send it to the upper or lower rail, and Home and End take it to the ends of its rail. By keyboard, Delete on a terminal lifts the last wire landed on it.
+                    Click a terminal, then a second terminal, to run a wire between them. Click a wire to select it, then press <strong>Delete</strong> to remove it. <strong>Esc</strong> cancels a half-made wire. Drag a card along its rail, or to the other rail; select it and press Delete to remove it. By keyboard, Tab to a card: the left and right arrows slide it along its rail, up and down send it to the upper or lower rail, and Home and End take it to the ends of its rail. By keyboard, Delete on a terminal lifts the last wire landed on it. On a job, power stays off until you press Ready for commissioning; with power on, the wires and the devices are locked until you press Kill power. An input type can be changed at any time.
                 </p>
 
                 <div class="cw-does" id="cw-does">
                     <h2>WHAT IT DOES</h2>
-                    <ol>
+                    <ol id="cw-does-list">
                         <li>Room above 78 °F: opens the outdoor air damper.</li>
                         <li>Ten seconds later: starts the fan.</li>
                         <li>The warmer the room, the wider the damper, never under 30 % while the fan runs.</li>
                         <li>Room below 74 °F: stops the fan. Ten seconds later: closes the damper.</li>
                         <li>No reading from the room sensor: stops the fan, and ten seconds later closes the damper. When the reading comes back it carries on where it was.</li>
                     </ol>
-                    <p>Outdoor air is 55 °F here. The delays are real seconds; the room is far faster than a real one. Every sensor, actuator and contactor on this bench is in the same room.</p>
+                    <p id="cw-does-foot">Outdoor air is 55 °F here. The delays are real seconds; the room is far faster than a real one. Every sensor, actuator and contactor on this bench is in the same room.</p>
                 </div>
 
                 <div class="cw-sheet" id="cw-sheet" role="region" aria-labelledby="cw-sheet-title" hidden>
@@ -827,7 +855,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
                     <div class="fbe-canvas" id="cw-sheet-scroll" tabindex="0" role="group" aria-label="Program blocks, scrolls sideways">
                         <div class="fbe-canvas-inner" id="cw-sheet-inner" aria-hidden="true"></div>
                     </div>
-                    <p class="cw-sheet-note">Sensor OK is the controller's own check on UI1, not a terminal.</p>
+                    <p class="cw-sheet-note" id="cw-sheet-note">Sensor OK is the controller's own check on UI1, not a terminal.</p>
                 </div>
 
             </div><!-- .cw-live -->
@@ -877,13 +905,34 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
     // Controller Wiring Simulator
     //
     // The page owns the bench, the cards on its two rails, the click-to-wire
-    // UI, the faceplate, the program card and the read-only sheet.
+    // UI, the faceplate, the job card, the check and the read-only sheet.
     // wiring-engine.js owns the terminals, the devices and the circuit
-    // solver; cw-wire-router.js owns the path each wire takes.
-    // cw-program-host.js owns the program, the room and the ONE step that
-    // ties them: every visitor edit and every 500 ms tick goes through the
-    // host and paints the snapshot it returns, never a bare Wiring.evaluate().
-    // Power comes on as a transformer is wired.
+    // solvers; cw-wire-router.js owns the path each wire takes.
+    // cw-program-host.js owns the jobs (CWProgram.JOBS: a program, its
+    // process, its words and the devices it opens with) and the ONE step that
+    // ties a program to the panel: every visitor edit and every 500 ms tick
+    // goes through the host on screen and paints the snapshot it returns,
+    // never a bare Wiring.evaluate().
+    //
+    // THE FREE BENCH AND A JOB. The page opens on the free bench, empty. It is
+    // any entry of the Panel list that is not a job, on AHU-1's host with its
+    // supply 'wired': power comes on as a transformer is wired.
+    // On a job power is off until Ready for commissioning, and the host is
+    // told so (setSupply), which keeps every transformer from the solver.
+    // Nothing new on screen can then say whether a wire is right; what an
+    // earlier check named stays listed under its number. Ready applies power,
+    // opens a numbered check and judges its first step; act() judges every
+    // later one; Kill power ends it. With power on the wires and the devices
+    // are locked. An input type is not: it is a setting, changed at the
+    // controller, and a check that finds one wrong waits for it. On AHU-3 the
+    // check also waits for the visitor to trip the low limit stat and reset it
+    // (A JOB WITH A SAFETY, below).
+    // A job opens with its devices on the rails, unwired, and Clear puts them
+    // back. Each job has a host and a record of its own, and waits in memory,
+    // with power off, while another or a free bench is on screen.
+    // The solver of a free bench and the solver of a job differ, so a change
+    // from one to the other goes setSupply(), then load(), and nothing is read
+    // from the host in between (loadPreset).
     //
     // Painting is split. paint() writes words and classes that changed and
     // never touches a wire; drawWires() rebuilds the wires and runs only
@@ -905,11 +954,68 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         const faultsList = document.getElementById('cw-faults-list');
 
         const SVGNS = 'http://www.w3.org/2000/svg';
-        const host = CWProgram.create({ FBE: FBE, Wiring: W });
+
+        // ── the jobs ────────────────────────────────────────────────
+        // One host and one record per job; `host` and `job` are the ones on
+        // screen. A free bench is AHU-1's host with `onJob` false.
+        // def: the host's words and geometry for the job. shelf: its bench
+        // while something else is on screen.
+        // changed: the visitor has added or removed a card, run or lifted a wire,
+        // set an input type or pressed a card's own key since the job opened.
+        // verdict: 'none' with power off, else 'open' | 'passed' | 'failed'.
+        // Lines are { id, severity, text }:
+        //   named     the wiring lines of this check. One stays until Kill
+        //             power, and any one fails the check.
+        //   settings  the wrong-input-type lines that stand now. They hold a
+        //             check open; they never fail it.
+        //   record    every line this check named, of both kinds: what Kill
+        //             power keeps, as kept { n, lines }.
+        // hadSetting: this check has listed a wrong type. hands: the outputs in
+        // HAND at the last step. prev: the damper positions at the last tick.
+        // proof: what a job with a safety has shown so far, and the stage its
+        // check is in. It belongs to the check: Kill power drops it.
+        //   stopped   the ids of the stats seen to stop the fan
+        //   ran       BO1 was ON and the fan had power at the last step
+        //   falling   the damper on AO1 is on its way down
+        //   stage     a key of STAGES, or null
+        const newCheck = () => ({
+            named: [], settings: [], record: [], hadSetting: false, hands: [], prev: {},
+            proof: { stopped: {}, ran: false, falling: false, stage: null },
+        });
+        const newRecord = () => Object.assign({ live: false, checks: 0, passedOn: null, verdict: 'none', kept: null, changed: false }, newCheck());
+        const jobs = {};           // by Panel list value
+        Object.keys(CWProgram.JOBS).forEach((key) => {
+            const own = CWProgram.create({ FBE: FBE, Wiring: W, job: key });
+            jobs['job-' + key] = Object.assign({ key: key, def: own.job, host: own, shelf: null }, newRecord());
+        });
+        const FIRST = 'job-ahu-1';
+        let job = jobs[FIRST];
+        let host = job.host;
+        let onJob = false;
+        const locked = () => onJob && job.live;
+        const ctlrDead = () => onJob && (!last || last.phase !== 'live');
+
+        // The one writer of power. The step that follows it is the caller's.
+        function power(on) {
+            job.live = on;
+            host.setSupply(!onJob ? 'wired' : on ? 'on' : 'off');
+        }
+
+        const BENCH_OPENING = 'Empty panel — add a 24 VAC transformer and land it on 24V~ / 24COM to start. Or pick a job in the Panel list: a job opens with its devices on the rails.';
+        const OPENING = 'Power is off. This job\'s devices are on the rails, unwired. Wire them, then press Ready for commissioning.';
+        // Has anything been done on this job? Sliding a card does not count.
+        const worked = () => panel.wires.length > 0 || job.checks > 0 || job.changed;
+        const LOCK_WIRE = 'Power is on. Kill power before you change the wiring.';
+        const LOCK_ADD = 'Power is on. Kill power before you add a device.';
+        const LOCK_REMOVE = 'Power is on. Kill power before you remove a device.';
+        const JOB_KEYS = 'These two keys belong to a job. Pick a job in the Panel list.';
+        const deadWords = () => (!job.live ? 'Power is off. The controller\'s keys do nothing.'
+            : last.phase === 'blown' ? 'Fuse blown. Kill power to replace the fuse.'
+                : 'The controller has no power. Its keys do nothing.');
 
         // ── live model ──────────────────────────────────────────────
         // panel.devices: { type, id, field, rail, at }   panel.wires: { id, a:[node,term], b:[node,term] }
-        // The host holds the same object; it also holds the commands and UI types.
+        // The host on screen holds the same object; it also holds the commands and UI types.
         let panel = host.panel();
         let pending = null;        // { node, term } half-made wire
         let selected = null;       // { kind:'wire', id } | { kind:'device', id }
@@ -917,6 +1023,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         let lastBlown = false;     // edge-detect the fuse for the cue
         let lastSpark = [];        // edge-detect the spark cue too (#107)
         let lastFaults = null;     // the Faults list is rebuilt only when it changes
+        let last = null;           // the snapshot last painted
 
         // ── the controller's face ───────────────────────────────────
         // Inputs on the top edge, power and outputs on the bottom edge.
@@ -1018,9 +1125,12 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
                     op.value = o[0]; op.textContent = o[1];
                     sel.appendChild(op);
                 });
+                // Never locked: a check that is open reads the new type at once.
                 sel.addEventListener('change', () => {
-                    picker.value = '';     // no longer the sample as loaded
-                    act(host.setUiMode(tid, sel.value));
+                    if (!onJob) picker.value = '';     // no longer the sample as loaded
+                    else job.changed = true;
+                    const snap = host.setUiMode(tid, sel.value);
+                    act(snap, typeUnread(tid, snap));
                 });
                 ctl.appendChild(sel);
             } else if (group === 'ao') {
@@ -1029,14 +1139,20 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
                 sld.className = 'cw-ao-slider';
                 sld.dataset.ao = tid;
                 sld.setAttribute('aria-label', def.label + ' command');
-                const take = () => act(host.setHand(tid, +sld.value));
+                const take = () => {
+                    if (ctlrDead()) { paintControls(last); refuse(deadWords()); return; }
+                    act(host.setHand(tid, +sld.value));
+                };
                 sld.addEventListener('pointerdown', (e) => { if (e.button === 0) take(); });
                 sld.addEventListener('input', take);
                 ctl.appendChild(sld);
                 if (tid === 'ao1') {
                     // HAND is announced where the slider was taken; say again
                     // where it was left.
-                    sld.addEventListener('change', () => setStatus('AO1 in HAND, ' + sld.value + ' %.'));
+                    sld.addEventListener('change', () => {
+                        if (ctlrDead()) return;
+                        setStatus('AO1 in HAND, ' + sld.value + ' %.' + (checkOpen() ? ' ' + backToAuto() : ''));
+                    });
                     ctl.appendChild(handKey(tid));
                 }
             } else if (group === 'bo') {
@@ -1044,7 +1160,10 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
                 btn.type = 'button';
                 btn.className = 'cw-bo-toggle';
                 btn.dataset.bo = tid;
-                btn.addEventListener('click', () => act(host.press(tid)));
+                btn.addEventListener('click', () => {
+                    if (ctlrDead()) { refuse(deadWords()); return; }
+                    act(host.press(tid));
+                });
                 ctl.appendChild(btn);
                 if (tid === 'bo1') ctl.appendChild(handKey(tid));
             }
@@ -1059,7 +1178,10 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             key.type = 'button';
             key.className = 'cw-hand-key';
             key.dataset.handKey = tid;
-            key.addEventListener('click', () => act(host.toggleMode(tid)));
+            key.addEventListener('click', () => {
+                if (ctlrDead()) { refuse(deadWords()); return; }
+                act(host.toggleMode(tid));
+            });
             return key;
         }
 
@@ -1089,13 +1211,15 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         // ── field devices ───────────────────────────────────────────
         function renderDevices() {
             inner.querySelectorAll('.cw-dev').forEach((el) => el.remove());
-            panel.devices.forEach((d) => railEl[d.rail].appendChild(buildDevice(d)));
+            const live = host.snapshot().captions;
+            panel.devices.forEach((d) => railEl[d.rail].appendChild(buildDevice(d, d.id in live)));
             placeCards();
             sortCards();
             labelCards();
         }
 
-        function buildDevice(d) {
+        // `live`: the host on screen writes this card's caption.
+        function buildDevice(d, live) {
             const def = W.DEVICES[d.type];
             const el = document.createElement('div');
             el.className = 'cw-dev';
@@ -1140,9 +1264,12 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             } else def.terminals.forEach((t) => terms.appendChild(termCell(t, def.label + ' terminal ' + t.label)));
             el.append(head, mid, terms);
 
-            // device caption + any field control. The three live captions are
-            // written by paint(), which follows every rebuild.
+            // device caption + any field control. The live captions are
+            // written by paint(), which follows every rebuild. A transmitter's
+            // or a dry contact's is live only on a job whose process drives it;
+            // that contact is then the process's to move, and has no key.
             if (d.type === 'therm10k') addCap(mid, '', d.id);
+            else if (live && (d.type === 'xmtr010' || d.type === 'xmtr420' || d.type === 'dryContact')) addCap(mid, '', d.id);
             else if (d.type === 'xmtr010') addCap(mid, '3-wire · ' + d.field.pct + '% of range');
             else if (d.type === 'xmtr420') addCap(mid, '2-wire loop · ' + d.field.pct + '% of range');
             else if (d.type === 'act010') addCap(mid, '', d.id);
@@ -1213,6 +1340,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
                 key.addEventListener('click', (e) => {
                     e.stopPropagation();
                     const said = k[1](key);
+                    if (onJob) job.changed = true;
                     act(host.step(0), said);
                 });
                 row.appendChild(key);
@@ -1307,6 +1435,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         }
 
         function addDevice(type) {
+            if (locked()) { refuse(LOCK_ADD); return; }
             cancelWire();       // a new card rebuilds the others, so a half-made wire is let go
             const rail = HOME[type];
             const at = freeSlot(rail);
@@ -1372,7 +1501,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 select({ kind: 'device', id: d.id });
-                setStatus(nameOf(d) + ' selected. Delete removes it.');
+                setStatus(nameOf(d) + ' selected.' + (locked() ? '' : ' Delete removes it.'));
                 return;
             }
             // Delete on a focused card removes that card, not another one
@@ -1497,6 +1626,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
 
         // ── wiring ──────────────────────────────────────────────────
         function onPinClick(node, term, pinEl) {
+            if (locked()) { refuse(LOCK_WIRE); return; }
             if (!pending) {
                 pending = { node: node, term: term };
                 clearPendingMarks();
@@ -1519,6 +1649,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
 
         // By keyboard: the wire landed on this terminal last comes off.
         function liftWire(node, term) {
+            if (locked()) { refuse(LOCK_WIRE); return; }
             const here = { node: node, term: term };
             const w = panel.wires.findLast((x) => sameEnd(x.a, here) || sameEnd(x.b, here));
             if (!w) { setStatus('No wire on this terminal.'); return; }
@@ -1622,7 +1753,10 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             }, { id: null, far: Infinity }).id;
         }
 
-        // Colour a wire by the role of whichever end is most telling.
+        // Colour a wire by the role of whichever end is most telling. Teal is the
+        // loop supply. On a job it is for LOOP+ itself and not for a transmitter's
+        // + lead: with power off a transmitter landed backwards must look like one
+        // landed right.
         function wireRole(w) {
             const ends = [w.a, w.b];
             const at = (e, node, terms) => e[0] === node && terms.indexOf(e[1]) !== -1;
@@ -1640,7 +1774,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
                 if (r === 'loop') loop = true;
             });
             if (hot) return 'hot';       // AC hot wins — a loop + mislanded on 24V~ reads hot (and faults)
-            if (loop) return 'loop';     // DC loop-power leg (LOOP+ → transmitter +)
+            if (loop) return 'loop';     // DC loop-power leg
             if (com) return 'com';
             return 'sig';
         }
@@ -1656,7 +1790,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             const t = W.DEVICES[d.type].terminals.find((x) => x.id === term);
             if (!t) return 'sig';
             if (t.kind === 'hot' || t.kind === 'pwr') return 'hot';
-            if (t.kind === 'loop+') return 'loop';
+            if (t.kind === 'loop+' && !onJob) return 'loop';
             if (t.kind === 'xcom' || t.kind === 'ret' || t.kind === 'pcom') return 'com';
             return 'sig';
         }
@@ -1675,6 +1809,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
 
         function deleteSelected() {
             if (!selected) return;
+            if (locked()) { refuse(selected.kind === 'wire' ? LOCK_WIRE : LOCK_REMOVE); return; }
             if (selected.kind === 'wire') {
                 panel.wires = panel.wires.filter((w) => w.id !== selected.id);
             } else if (selected.kind === 'device') {
@@ -1698,23 +1833,332 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         const setClass = (el, c) => { if (el.className !== c) el.className = c; };
         const setLabel = (el, t) => { if (el.getAttribute('aria-label') !== t) el.setAttribute('aria-label', t); };
 
-        // After a visitor's change to the panel itself. The list lets go of the
-        // sample's name, so that the same sample can be picked again.
+        // After a visitor's change to the panel itself. On a free bench the list
+        // lets go of the sample's name, so that the same sample can be picked again.
         function edited(msg) {
-            picker.value = '';
+            if (!onJob) picker.value = '';
+            else job.changed = true;
             drawWires();
             act(host.step(0), msg);
         }
-        // After any step: paint it, then say what the visitor did and what the
-        // program made of it, on the one live line.
-        function act(snap, msg) {
+        // After any step: judge it (on a job), paint it, then say what the
+        // visitor did, what the program made of it and what the check made of
+        // it, on the one live line. `ticked`: the clock made this step.
+        function act(snap, msg, ticked) {
+            const verdict = judge(snap, ticked);
             paint(snap);
-            const said = (msg ? [msg] : []).concat(host.takeEvents().map((e) => e.text));
+            const said = (msg ? [msg] : []).concat(host.takeEvents().map((e) =>
+                e.text + (e.kind === 'blown' && locked() ? ' Kill power to replace the fuse.' : '')));
+            if (verdict) said.push(verdict);
             if (said.length) setStatus(said.join(' '));
+        }
+
+        // ── the check ───────────────────────────────────────────────
+        const faultCount = (n) => n + (n === 1 ? ' fault' : ' faults') + ' named below.';
+        const checkOpen = () => locked() && job.verdict === 'open';
+        const backToAuto = () => 'Check ' + job.checks + ': put it back in AUTO to finish the check.';
+        const listed = () => job.named.concat(job.settings);
+        const named = (id) => job.named.some((l) => l.id === id);
+        const isSetting = (l) => /^ui-mode-/.test(l.id);
+        const inHand = (snap) => job.def.keys.filter((id) => snap.outputs[id].mode === 'HAND');
+        const settingIds = () => job.settings.map((l) => l.id).sort().join();
+        const addOnce = (list, l) => { if (!list.some((n) => n.text === l.text)) list.push(l); };
+
+        // What one step names: the solver's faults and the host's lines for
+        // the job. With the power leads reversed the solver also calls good
+        // landings missing, so that line then stands alone.
+        function checkLines(snap) {
+            const all = snap.faults.map((f) => ({ id: f.id, severity: f.severity, text: f.text })).concat(snap.jobLines);
+            const reversed = all.find((l) => l.id === 'reversed');
+            return reversed ? [reversed] : all;
+        }
+
+        // The sequence has run: nothing listed, every point landed, both keyed
+        // outputs in AUTO, the program itself calling the fan and the damper, the
+        // fan running on BO1, and an actuator on AO1 seen on this tick to stand
+        // open and not be falling.
+        function proven(snap) {
+            const points = snap.result.points;
+            const at = snap.room.positions;
+            const bo1 = snap.outputs.bo1;
+            const ao1 = snap.outputs.ao1;
+            return snap.phase === 'live' && !listed().length && !snap.alarms.length && snap.jobLanded &&
+                !inHand(snap).length &&
+                bo1.program === true && bo1.sent === true && points.bo1.state === 'ok' && snap.room.fan &&
+                ao1.program > 0 && ao1.sent > 0 && points.ao1.state === 'ok' &&
+                Object.keys(at).some((id) => {
+                    const q = snap.result.driven[id] || {};
+                    return q.ao === 'ao1' && q.powered && q.refOk && at[id] > 0 && at[id] >= (job.prev[id] || 0) - 0.01;
+                });
+        }
+
+        // One step of a live check. A wiring line once named stays until Kill
+        // power; the wrong-type lines are replaced by each step the controller is
+        // live for, and stand as they are while it is not. A verdict once given
+        // stays. Only a tick can pass a check: a key press shows a command, not a
+        // damper that moves. A dead controller fails it, unless a safety in alarm
+        // may be what cut the power; on a job with a safety the judged stat alone
+        // in alarm is no excuse, for a right bench keeps the controller live.
+        // Returns words or ''.
+        function judge(snap, ticked) {
+            if (!locked()) return '';
+            let words = '';
+            const was = settingIds();
+            const verdict = job.verdict;
+            const lines = checkLines(snap);
+            lines.filter((l) => !isSetting(l)).forEach((l) => { addOnce(job.named, l); addOnce(job.record, l); });
+            if (snap.phase === 'live') {
+                job.settings = lines.filter(isSetting);
+                job.settings.forEach((l) => addOnce(job.record, l));
+                if (job.settings.length) job.hadSetting = true;
+            }
+            const count = listed().length;
+            const safety = job.def.safety;
+            let stopSeen = false;
+            if (job.verdict === 'open') {
+                const excused = snap.alarms.length && !(safety && snap.trip && snap.trip.id);
+                if (snap.phase === 'blown' || job.named.length || (snap.phase === 'dead' && !excused)) {
+                    job.verdict = 'failed';
+                    // a blown fuse is said by the host's own event
+                    if (snap.phase !== 'blown') words = 'Check ' + job.checks + ': ' + faultCount(count);
+                } else if (safety && takeProof(snap)) {
+                    stopSeen = true;
+                } else if (ticked && proven(snap) && (!safety || stopsProven(snap))) {
+                    job.verdict = 'passed';
+                    if (job.passedOn === null) {
+                        job.passedOn = job.checks;
+                        words = 'Passed on check ' + job.checks + '.';
+                    } else words = 'Check ' + job.checks + ' passed.';
+                }
+            }
+            if (job.verdict === verdict && settingIds() !== was) {
+                words = 'Check ' + job.checks + ': ' + (count ? faultCount(count) : 'no fault now.');
+            }
+            if (safety) {
+                const said = moveStage(snap, stopSeen);
+                if (!words) words = said;
+            }
+            const hands = inHand(snap);
+            if (!words && checkOpen() && hands.some((id) => job.hands.indexOf(id) === -1)) words = backToAuto();
+            job.hands = hands;
+            if (ticked) job.prev = Object.assign({}, snap.room.positions);
+            return words;
+        }
+
+        // ── a job with a safety ─────────────────────────────────────
+        // Its check has a step for the visitor: with the fan running, TRIP the
+        // stat landed on the job's input, see the wiring stop the fan, RESET it.
+        // snap.trip has the facts of one step; job.proof is what the check has
+        // seen. Where that stands is the STAGE, worked out once a step, and all
+        // three places that speak of it read the same one:
+        //   box    the Faults box, after "No fault so far. " or "No fault now. "
+        //   note   the quiet line; `asks` paints it as a prompt
+        //   say    the status line, once, as the stage is entered
+        //   ready  the status line, where Ready for commissioning lands in it
+        // A stage with no words in one of them leaves the words every job has.
+        const STAT = 'low limit stat';
+        const SEE_BELOW = 'a safety is in alarm. See Faults below.';
+        const STAGES = {
+            multi: {
+                box: 'More than one safety is in alarm. Reset them all, then trip one at a time.',
+                note: SEE_BELOW,
+                ready: 'more than one safety is in alarm. Reset them all, then trip one at a time.',
+            },
+            'other-safety': {
+                box: 'A safety that is not the ' + STAT + ' is in alarm. Reset it to go on.',
+                note: SEE_BELOW,
+                ready: 'a safety that is not the ' + STAT + ' is in alarm. Reset it to go on.',
+            },
+            'other-stat': {
+                box: 'The ' + STAT + ' in alarm is not the one landed on BI1. Reset it, and trip the one landed on BI1.',
+                note: SEE_BELOW,
+                ready: 'the ' + STAT + ' in alarm is not the one landed on BI1. Reset it to go on.',
+            },
+            'other-stat-after': {
+                box: 'The ' + STAT + ' in alarm is not the one landed on BI1. Reset it to go on.',
+                note: SEE_BELOW,
+            },
+            proved: {
+                box: 'The stop has been seen. Press RESET on the ' + STAT + '.',
+                note: 'press RESET on the ' + STAT + '.', asks: true,
+                say: 'the stop has been seen. Press RESET on the ' + STAT + '.',
+            },
+            early: {
+                box: 'Press RESET on the ' + STAT + ', then TRIP it once the fan runs.',
+                note: 'press RESET on the ' + STAT + '.', asks: true,
+                say: 'the check has to see the stat stop a running fan. Press RESET, then TRIP it once the fan runs.',
+                ready: 'power is on. No fault so far. The ' + STAT + ' is in alarm: press RESET, then TRIP it once the fan runs.',
+            },
+            setting: {},
+            hand: {},
+            start: {
+                box: 'Waiting for the fan to run. Then press TRIP on the ' + STAT + '.',
+                ready: 'power is on. No fault so far. When the fan runs, press TRIP on the ' + STAT + '.',
+            },
+            ask: {
+                box: 'Press TRIP on the ' + STAT + ': the check has to see it stop the fan.',
+                note: 'press TRIP on the ' + STAT + '.', asks: true,
+                say: 'the fan is running. Now press TRIP on the ' + STAT + '.',
+            },
+            'ask-more': {
+                box: 'Another ' + STAT + ' is landed on BI1 and has not been tripped. Press TRIP on it too.',
+                note: 'press TRIP on the other stat.', asks: true,
+                say: 'another ' + STAT + ' is landed on BI1. Press TRIP on it too.',
+            },
+            settle: { box: 'The stop has been seen. The damper is still moving to where the program wants it.' },
+            finish: { box: 'The stop has been seen. Waiting to see the fan run and the damper open.' },
+        };
+        const STOP_SEEN = 'the fan stopped while it was told ON, and BI1 reads OPEN. Now press RESET.';
+        // The words of the stage on screen. None without an open check, and none
+        // on a job with no safety: its stage is never set.
+        const stageWords = () => STAGES[job.proof.stage] || {};
+
+        const fanOnBo1 = (snap) => snap.phase === 'live' && snap.room.fan && snap.outputs.bo1.sent === true;
+        const unproven = (snap) => snap.trip.stats.filter((id) => !job.proof.stopped[id]);
+        const stopsProven = (snap) => !!snap.trip && snap.trip.stats.length > 0 && !unproven(snap).length;
+
+        // The stop itself: the fan had power on BO1 the step before, and with the
+        // stat alone in alarm and BO1 still ON no contactor has it, BI1 has gone
+        // OPEN and the damper is told closed. True on the step that first shows it.
+        // A stat already in alarm when the fan is called proves nothing.
+        function takeProof(snap) {
+            const t = snap.trip;
+            if (!t || !t.id || job.proof.stopped[t.id]) return false;
+            if (!job.proof.ran || !t.stops || !t.seen || !t.shut) return false;
+            job.proof.stopped[t.id] = true;
+            return true;
+        }
+
+        // The stage of an open check with no wiring line named: the first that fits.
+        function stageOf(snap) {
+            const t = snap.trip;
+            if (!checkOpen() || !t) return null;
+            if (t.alarms > 1) return 'multi';
+            // no trip is asked for once every judged stat's stop has been seen
+            if (t.other === 'stat' && stopsProven(snap)) return 'other-stat-after';
+            if (t.other) return 'other-' + t.other;
+            if (t.id) return job.proof.stopped[t.id] ? 'proved' : 'early';
+            if (job.settings.length) return 'setting';
+            if (inHand(snap).length) return 'hand';
+            const left = unproven(snap).length;
+            if (left) return !fanOnBo1(snap) ? 'start' : left < t.stats.length ? 'ask-more' : 'ask';
+            return fanOnBo1(snap) && job.proof.falling ? 'settle' : 'finish';
+        }
+
+        // Kept after each judged step, for the next one and for this one's stage;
+        // judge() calls it before it stores the damper positions. Returns what the
+        // status line says of the stage, or ''.
+        function moveStage(snap, stopSeen) {
+            const at = snap.room.positions;
+            job.proof.ran = fanOnBo1(snap);
+            job.proof.falling = Object.keys(at).some((id) => {
+                const q = snap.result.driven[id] || {};
+                return q.ao === 'ao1' && q.powered && q.refOk && at[id] > 0 && at[id] < (job.prev[id] || 0) - 0.01;
+            });
+            const was = job.proof.stage;
+            job.proof.stage = stageOf(snap);
+            const say = stopSeen ? STOP_SEEN : job.proof.stage !== was ? stageWords().say : '';
+            return say ? 'Check ' + job.checks + ': ' + say : '';
+        }
+
+        // A type changed while the controller cannot read it (fuse blown, or no
+        // power): the line listed for that input says so in place of what the
+        // solver last read. The record keeps the solver's own line.
+        function typeUnread(ui, snap) {
+            if (!locked() || snap.phase === 'live') return '';
+            const i = job.settings.findIndex((l) => l.id === 'ui-mode-' + ui);
+            if (i === -1) return '';
+            const name = ui.toUpperCase();
+            job.settings[i] = Object.assign({}, job.settings[i], { text: name + ': the input type was wrong when the controller ' +
+                'last read it. It has been changed since, and is read again when the controller has power.' });
+            return name + ' type changed. It is read again when the controller has power.';
+        }
+
+        // Ready for commissioning: power on, and a check opens. On a job with a
+        // safety the sentence never says that power is on of a dead controller.
+        function ready() {
+            if (!onJob) { refuse(JOB_KEYS); return; }
+            if (job.live) { refuse('Power is already on. Kill power to change the wiring.'); return; }
+            if (!panel.devices.some((d) => d.type === 'xfmr')) {
+                refuse('No transformer on the bench, so no power to apply. Not counted as a check.');
+                return;
+            }
+            if (!panel.wires.length) { refuse('Nothing is wired yet. Not counted as a check.'); return; }
+            select(null);
+            Object.assign(job, newCheck(), { checks: job.checks + 1, kept: null, verdict: 'open' });
+            power(true);
+            const snap = host.step(0);
+            host.takeEvents();         // the check's own sentence says it once
+            job.prev = Object.assign({}, snap.room.positions);
+            judge(snap, false);
+            paint(snap);
+            const safety = job.def.safety;
+            const dark = snap.phase === 'dead' && (safety ? job.verdict === 'failed' : !snap.alarms.length);
+            setStatus('Check ' + job.checks + ': ' + (
+                snap.phase === 'blown' ? 'fuse blown. Kill power to replace the fuse.'
+                    : named('reversed') ? 'the power leads are reversed. Fix that first; the other landings were not checked.'
+                        : named('stat-dark') ? 'the controller has no power with the low limit stat in alarm. ' + faultCount(listed().length)
+                            : dark ? 'the controller has no power, so nothing past it was checked. See Faults below.'
+                                : listed().length ? 'power is on. ' + faultCount(listed().length)
+                                    : safety ? stageWords().ready || 'power is on. No fault so far.'
+                                        : snap.alarms.length ? 'a safety is in alarm. Reset it to finish the check.'
+                                            : 'power is on. No fault so far. Passes when the damper opens and the fan runs.'));
+        }
+
+        // Kill power: the check is over, what it named stays on screen, the
+        // fuse is replaced and the bench is open. `quiet`: the job is being
+        // set aside, so nothing is painted or said.
+        function kill(quiet) {
+            if (!onJob) { refuse(JOB_KEYS); return; }
+            if (!job.live) { refuse('Power is already off.'); return; }
+            const blown = host.snapshot().phase === 'blown';
+            const kept = job.record.length ? { n: job.checks, lines: job.record } : null;
+            Object.assign(job, newCheck(), { kept: kept, verdict: 'none' });
+            power(false);
+            const snap = host.step(0);
+            host.takeEvents();
+            if (quiet) return;
+            paint(snap);
+            setStatus('Power off. ' + (blown ? 'Fuse replaced. ' : '') + 'The bench is open to wire.');
+        }
+
+        // The quiet line under the keys: the score, and how power stands.
+        function noteText(snap) {
+            const n = job.checks;
+            const blown = snap.phase === 'blown';
+            if (!onJob) return 'Free bench: power comes on as you wire.';
+            // an open check that something holds says so, after an earlier pass too
+            const stage = stageWords();
+            if (stage.note) return 'Check ' + n + ': ' + stage.note;
+            if (checkOpen() && (job.settings.length || inHand(snap).length)) return 'Check ' + n + ': not finished. See Faults below.';
+            if (job.passedOn !== null) {
+                return 'Passed on check ' + job.passedOn + '. ' + (!job.live ? 'Power is off.' : blown ? 'Fuse blown now.'
+                    : listed().length ? 'There are faults now.' : 'Wiring is locked.');
+            }
+            if (!job.live) return (n === 0 ? 'No check yet.' : n + (n === 1 ? ' check' : ' checks') + ' so far.') + ' Power is off.';
+            return 'Check ' + n + ': ' + (blown ? 'fuse blown. Kill power to rewire.'
+                : job.verdict === 'failed' ? 'not passed. See Faults below.' : 'power is on. Wiring is locked.');
+        }
+
+        // Unavailable is said with aria-disabled and a guard in the handler,
+        // never with `disabled`: a key that goes dead under the focus keeps it.
+        const setOff = (el, off) => {
+            if (off) { if (!el.hasAttribute('aria-disabled')) el.setAttribute('aria-disabled', 'true'); }
+            else if (el.hasAttribute('aria-disabled')) el.removeAttribute('aria-disabled');
+        };
+        function paintJobState(snap) {
+            setOff(readyKey, !onJob || job.live);
+            setOff(killKey, !onJob || !job.live);
+            const note = document.getElementById('cw-keys-note');
+            setText(note, noteText(snap));
+            note.classList.toggle('cw-keys-note--ask', onJob && !!stageWords().asks);
+            inner.classList.toggle('cw-locked', locked());
+            inner.querySelectorAll('.cw-ao-slider, .cw-bo-toggle, .cw-hand-key').forEach((el) => setOff(el, ctlrDead()));
         }
 
         // Words and classes only, each written when it differs. No wire.
         function paint(snap) {
+            last = snap;
             const res = snap.result;
 
             // per-point readouts + LEDs
@@ -1734,12 +2178,16 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             const blown = snap.fuse.blown;
             fuse.classList.toggle('cw-fuse--blown', blown);
             setText(fuse.querySelector('.tag'), snap.fuse.text);
+            // The lamp is dark on a job while the controller has no power; the
+            // free bench keeps it green unless blown.
+            const dark = onJob && !snap.power.powered && !blown;
             // the lamp's states by toggle, not by a whole className, so
             // a repaint inside the blown-fuse flash leaves cw-fuse-flash for
             // its own timer to take off (codebase-issues #293)
             const fuseLed = fuse.querySelector('.led');
             fuseLed.classList.toggle('cw-fuse-led--blown', blown);
-            fuseLed.classList.toggle('led--run', !blown);
+            fuseLed.classList.toggle('led--run', !blown && !dark);
+            fuseLed.classList.toggle('led--off', dark);
 
             paintControls(snap);
             inner.querySelectorAll('[data-cap]').forEach((c) => {
@@ -1747,6 +2195,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             });
             paintJob(snap);
             paintFaults(snap);
+            paintJobState(snap);
             if (!sheet.hidden) paintSheet(snap);
 
             // cues — fire only on a fresh failure (codebase-issues #107)
@@ -1787,7 +2236,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             });
         }
 
-        // ── program card ────────────────────────────────────────────
+        // ── job card ────────────────────────────────────────────────
         const nowBox = document.getElementById('cw-now');
         const pointList = document.getElementById('cw-job-points');
         for (let i = 0; i < 3; i++) nowBox.appendChild(document.createElement('p'));
@@ -1796,14 +2245,29 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             const term = document.createElement('b');
             term.textContent = r.label;
             const status = document.createElement('span');
-            if (r.id) status.dataset.point = r.id;
-            else status.textContent = r.status;
+            status.dataset.point = r.id;
             li.append(term, r.name, status);
             pointList.appendChild(li);
         }
 
         const faultsHead = document.getElementById('cw-faults-head');
-        host.snapshot().rows.forEach(addPoint);
+
+        // The words of the job on screen (on a free bench, AHU-1's): the card, WHAT
+        // IT DOES, and the program sheet where it is open.
+        function showJob() {
+            const text = job.def.text;
+            const put = (id, t) => setText(document.getElementById(id), t);
+            put('cw-job-title', text.title);
+            put('cw-job-line', text.line);
+            put('cw-does-foot', text.footnote);
+            put('cw-sheet-note', text.sheetNote);
+            const does = document.getElementById('cw-does-list');
+            does.textContent = '';
+            text.does.forEach((t) => { does.appendChild(document.createElement('li')).textContent = t; });
+            pointList.textContent = '';
+            host.snapshot().rows.forEach(addPoint);
+            if (!sheet.hidden) buildSheet();
+        }
 
         function paintJob(snap) {
             Array.from(nowBox.children).forEach((p, i) => setText(p, snap.now[i] || ''));
@@ -1830,7 +2294,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             : Math.abs(v) >= 100 || v === Math.round(v) ? String(Math.round(v)) : v.toFixed(1));
 
         function buildSheet() {
-            const size = CWProgram.SHEET;
+            const size = job.def.sheet;
             sheetInner.textContent = '';
             sheetBlocks = {};
             sheetInner.style.width = size.w + 'px';
@@ -1883,7 +2347,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             const zoom = sheetInner.currentCSSZoom || 1;
             return { x: (r.left + r.width / 2 - base.left) / zoom, y: (r.top + r.height / 2 - base.top) / zoom };
         }
-        // Every wire of this program runs left to right, so the editor's
+        // Every wire of these programs runs left to right, so the editor's
         // one-step route is the only one needed.
         function layoutSheet() {
             sheetWires.forEach((s) => {
@@ -1954,42 +2418,65 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
 
         // A safety in alarm is said first, one line each, and is not a fault:
         // the count is of wiring faults, and snap.faults leaves out whatever
-        // is there only because of the alarm. The host's own line for a fan no
-        // output switches is listed with the faults. A bench with nothing on it
-        // has no fault to name.
+        // is there only because of the alarm. On a job the lines are the
+        // check's own (listed) or, with power off, what the last check named;
+        // snap.faults is never read here while the job's power is off. On a free
+        // bench the host's own line for a fan no output switches is listed with
+        // the faults, and a bench with nothing on it has no fault to name.
         function paintFaults(snap) {
-            const bare = !panel.devices.length && !panel.wires.length;
-            const faults = bare ? [] : snap.faults.concat(snap.fedLines);
+            const off = onJob && !job.live;
+            const bare = !onJob && !panel.devices.length && !panel.wires.length;
+            const faults = !onJob ? (bare ? [] : snap.faults.concat(snap.fedLines))
+                : !off ? listed() : job.kept ? job.kept.lines : [];
             const alarms = snap.alarms;
             const empty = faults.length ? null : emptyLine(snap, bare);
-            const head = 'Faults' + (faults.length ? ' (' + faults.length + ')' : '');
-            const key = JSON.stringify([head, empty, alarms, faults.map((f) => [f.id, f.severity, f.text])]);
+            const count = faults.length ? ' (' + faults.length + ')' : '';
+            const head = 'Faults' + (off && count ? ' on check ' + job.kept.n : '') + count;
+            const waiting = bare || off || checkOpen();
+            const key = JSON.stringify([head, waiting, empty, alarms, faults.map((f) => [f.id, f.severity, f.text])]);
             if (key === lastFaults) return;
             lastFaults = key;
             faultsHead.textContent = head;
             faultsList.innerHTML = '';
             // Red only for a genuine failure (short/fault); a warn-level advisory
             // (e.g. reversed leads that still run) gets an amber rail instead,
-            // and so does an alarm with no fault under it. An empty bench has a
-            // neutral edge.
+            // and so does an alarm with no fault under it. With nothing listed,
+            // the edge is neutral on an empty free bench, while a job's power is
+            // off, and while its check has no verdict.
             const hasFailure = faults.some((f) => f.severity === 'short' || f.severity === 'fault');
             const any = faults.length + alarms.length > 0;
             faultsBox.classList.toggle('cw-faults--bad', hasFailure);
             faultsBox.classList.toggle('cw-faults--warn', !hasFailure && any);
-            faultsBox.classList.toggle('cw-faults--off', bare);
+            faultsBox.classList.toggle('cw-faults--off', !any && waiting);
             alarms.forEach((a) => listLine('cw-alarm', a.text));
             if (empty) listLine(empty[0], empty[1]);
             listFaults(faults);
         }
         // What the box says with no fault to list: [class, words], or null
-        // where an alarm's line already stands alone.
+        // where an alarm's line stands alone. In the check of a job with a safety
+        // it does not: the stage says what the check is waiting for under it.
         function emptyLine(snap, bare) {
+            if (onJob && !job.live) return ['cw-see-card', 'Power is off. Press Ready for commissioning to check your wiring; faults are named here.'];
+            const stage = onJob ? stageWords() : {};
+            if (stage.box) return ['cw-see-card', noFault() + stage.box];
             if (snap.alarms.length) return null;
+            const landed = ['cw-ok', '✓ All landings check out — nothing faulted.'];
+            if (onJob) {
+                // No tick before the check has passed: a short behind an output
+                // shows only when the output is called.
+                if (job.verdict === 'passed') return landed;
+                const hands = inHand(snap).map((id) => id.toUpperCase());
+                return ['cw-see-card', noFault() + (
+                    hands.length > 1 ? hands.join(' and ') + ' are in HAND: put them back in AUTO to finish the check.'
+                        : hands.length ? hands[0] + ' is in HAND: put it back in AUTO to finish the check.'
+                            : 'Waiting for the damper to open and the fan to run.')];
+            }
             if (bare) return ['cw-see-card', 'Drop a transformer and a sensor, then wire them up. Faults show here.'];
             // No tick while the program has a point that is not landed.
-            return snap.jobLanded ? ['cw-ok', '✓ All landings check out — nothing faulted.']
+            return snap.jobLanded ? landed
                 : ['cw-see-card', 'No electrical fault found. The program is missing a point: see the PROGRAMMED FOR card.'];
         }
+        const noFault = () => (job.hadSetting ? 'No fault now. ' : 'No fault so far. ');
         function listLine(cls, text) {
             const li = document.createElement('li');
             li.className = cls;
@@ -2022,28 +2509,86 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             window.setTimeout(() => led.classList.remove('cw-fuse-flash'), 1600);
         }
 
-        function setStatus(msg) { statusEl.textContent = msg; }
+        let sayAgain = 0;          // a refusal waiting for its frame
+        function setStatus(msg) {
+            window.cancelAnimationFrame(sayAgain);
+            statusEl.textContent = msg;
+        }
+        // A blocked action says one sentence. The same one again is spoken
+        // again (the line is emptied first), but not while the presses come
+        // less than a second apart: a held key must not flood the live line.
+        let refusedAt = -Infinity;
+        function refuse(msg) {
+            const now = performance.now();
+            const soon = now - refusedAt < 1000;
+            refusedAt = now;
+            if (statusEl.textContent !== msg) { setStatus(msg); return; }
+            if (soon) return;
+            setStatus('');
+            sayAgain = window.requestAnimationFrame(() => setStatus(msg));
+        }
 
         // ── presets ─────────────────────────────────────────────────
-        // Each is a wired panel; 'clear' is the empty bench. The program sheet is
-        // left as it is, open or closed.
+        // A job's entry is that job, every other entry a free bench panel. Leaving
+        // a job sets it aside as it stands, power off; picking it brings it back.
+        // A job not on the shelf opens with its own devices on the rails, unwired.
+        // 'clear' empties a free bench, and starts a job on screen over.
+        // The program sheet is left as it is, open or closed.
         function loadPreset(key) {
-            const preset = PRESETS[key];
+            const wasClear = key === 'clear';
+            const next = wasClear ? (onJob ? job : null) : jobs[key] || null;
+            if (onJob && next === job && !wasClear) return;        // already on screen
+            let kept = '';
+            if (onJob && next !== job) {
+                if (job.live) kill(true);
+                if (worked()) kept = next ? ' ' + job.def.text.option + ' is kept.' : ' The job is kept.';
+                job.shelf = { panel: panel, uiMode: host.snapshot().uiMode, wireSeq: wireSeq };
+            }
             lastBlown = false;
             lastSpark = [];
             lastFaults = null;
             selected = null;
             cancelWire();
             router.forget();       // presets reuse wire ids
-            panel = clonePanel(preset);
-            const snap = host.load(panel, preset.uiMode);
+            onJob = next !== null;
+            job = next || jobs[FIRST];
+            host = job.host;
+            let modes;
+            let words;
+            if (!onJob) {
+                const preset = PRESETS[wasClear ? 'bench' : key];
+                panel = clonePanel(preset);
+                modes = preset.uiMode;
+            } else {
+                if (wasClear) Object.assign(job, newRecord());
+                if (!wasClear && job.shelf) {
+                    panel = job.shelf.panel;
+                    wireSeq = job.shelf.wireSeq;
+                    modes = job.shelf.uiMode;
+                } else panel = clonePanel({ devices: job.def.kit, wires: [] });
+                job.shelf = null;
+                words = wasClear ? 'Cleared. Power is off. This job\'s devices are on the rails, unwired. The check count starts again.'
+                    : worked() ? job.def.text.option + ', as you left it. Power is off.'
+                        : job.def.text.option + '. ' + OPENING;
+            }
+            // Before load(), and nothing is read from the host in between: load()'s own
+            // step must not see a transformer on a job, and the host's state until then
+            // is from the bench that was on it, perhaps solved by the other solver.
+            power(false);
+            const snap = host.load(panel, modes);
+            showJob();
             renderDevices();
             drawWires();
             bench.scrollLeft = 0;
-            // The picker's visible words, not the internal slug.
-            picker.value = key === 'clear' ? '' : key;
-            act(snap, key === 'clear' ? 'Cleared.'
-                : 'Loaded: ' + picker.selectedOptions[0].textContent.trim() + '. Trace it — what reads, what fails?');
+            if (!wasClear) picker.value = key;
+            else if (!onJob) picker.value = 'bench';
+            if (!onJob) {
+                // The picker's visible words, not the internal slug.
+                words = wasClear ? 'Cleared.'
+                    : key === 'bench' ? 'Free bench, empty. Power comes on as you wire.'
+                        : 'Loaded: ' + picker.selectedOptions[0].textContent.trim() + '. Trace it — what reads, what fails?';
+            }
+            act(snap, words + kept);
         }
 
         function clonePanel(p) {
@@ -2066,10 +2611,11 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         }
         function deepClone(o) { return JSON.parse(JSON.stringify(o)); }
 
-        // The sample panels: one AHU on most of them, landed right, landed with
-        // extras, or landed with one fault. Device refs in wires use "Dn" =
-        // the nth device. `at` is the card's place along its rail, 0 to 1.
-        // tests/cw-samples.js holds the same panels: change both together.
+        // The free bench's panels: an empty one, and one AHU on most of the
+        // others, landed right, landed with extras, or landed with one fault. Device
+        // refs in wires use "Dn" = the nth device. `at` is the card's place along its
+        // rail, 0 to 1. tests/cw-samples.js holds the same panels: change both
+        // together. A job's devices are its `kit`, in CWProgram.JOBS.
         const AHU = [
             { type: 'xfmr', rail: 'bottom', at: 0 },
             { type: 'therm10k', rail: 'top', at: 0.38 },
@@ -2150,7 +2696,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
                 ],
                 uiMode: { ui2: 'ma' },
             },
-            clear: { devices: [], wires: [] },
+            bench: { devices: [], wires: [] },
         };
 
         // ── page wiring ─────────────────────────────────────────────
@@ -2233,12 +2779,23 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         });
         document.getElementById('cw-clear').addEventListener('click', () => loadPreset('clear'));
 
+        // The two keys act once per press: not on the second click of a double
+        // click, and not on the repeats of a held Enter or Space.
+        const readyKey = document.getElementById('cw-ready');
+        const killKey = document.getElementById('cw-kill');
+        [[readyKey, () => ready()], [killKey, () => kill()]].forEach((k) => {
+            k[0].addEventListener('click', (e) => { if (e.detail <= 1) k[1](); });
+            k[0].addEventListener('keydown', (e) => {
+                if (e.repeat && (e.key === 'Enter' || e.key === ' ')) e.preventDefault();
+            });
+        });
+
         bench.addEventListener('click', (e) => {
             if (swallowClick || e.target.closest('.cw-pin') || e.target.closest('.cw-wire-hit') ||
                 e.target.closest('.cw-dev') || e.target.closest('.cw-controller')) return;
             cancelWire();
             clearSelection();
-            setStatus('');
+            if (!locked()) setStatus('');      // the line may hold the check's sentence
         });
 
         sheetKey.addEventListener('click', () => showSheet(sheet.hidden));
@@ -2280,7 +2837,7 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         function setClock() {
             const run = !document.hidden && !noBench.matches;
             if (run && clock === null) {
-                clock = window.setInterval(() => act(host.step(CWProgram.TICK)), CWProgram.TICK * 1000);
+                clock = window.setInterval(() => act(host.step(CWProgram.TICK), '', true), CWProgram.TICK * 1000);
             } else if (!run && clock !== null) {
                 window.clearInterval(clock);
                 clock = null;
@@ -2289,12 +2846,16 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         document.addEventListener('visibilitychange', setClock);
         noBench.addEventListener('change', setClock);
 
-        // first paint: an empty bench. The list is set here so that a browser's
-        // form restore cannot show another entry.
-        picker.value = '';
-        paint(host.snapshot());
+        // first paint: the empty free bench. The list is set here so that a
+        // browser's form restore cannot show another entry.
+        picker.value = 'bench';
+        power(false);
+        const first = host.step(0);
+        host.takeEvents();
+        showJob();
+        paint(first);
         setClock();
-        setStatus('Empty panel — add a 24 VAC transformer and land it on 24V~ / 24COM to start.');
+        setStatus(BENCH_OPENING);
     })();
 </script>
 {% endblock %}

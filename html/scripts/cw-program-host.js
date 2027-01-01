@@ -2,7 +2,7 @@
 // cw-program-host.js — the program inside the controller on
 // /simulators/controller-wiring.html, the process it works on, and the one
 // step that ties them to the wiring solver. It holds more than one JOB: a
-// program, its process and the words for both.
+// program, its process, its devices and the words for all three.
 //
 // Classic script, no DOM, no storage, no clock and no randomness of its
 // own. Load it after fbe-engine.js and wiring-engine.js. Besides the solver's
@@ -30,6 +30,10 @@
 // A JOB (CWProgram.JOBS[key], frozen):
 //   key, name      'ahu-1', 'AHU-1'
 //   program, sheet the blocks and wires, and the size of the sheet they fit
+//   kit            the devices a page puts on its rails when the job opens, in
+//                  the order that gives them their ids: [{ type, rail, at }].
+//                  rail is 'top' or 'bottom', at is the place along it, 0 to 1.
+//                  No method here reads it: the page builds the panel.
 //   called         the binary outputs the program switches, told to the job
 //                  solver
 //   keys           the outputs with an AUTO/HAND key
@@ -412,6 +416,10 @@ const CWProgram = (function () {
             name: 'AHU-1',
             program: PROGRAMS['ahu-1'],
             sheet: SHEET,
+            kit: [
+                { type: 'xfmr', rail: 'bottom', at: 0 }, { type: 'therm10k', rail: 'top', at: 0.4 },
+                { type: 'act010', rail: 'bottom', at: 0.6 }, { type: 'relayFan', rail: 'bottom', at: 0.2 },
+            ],
             called: ['bo1'],
             keys: ['ao1', 'bo1'],
             rows: [
@@ -454,6 +462,10 @@ const CWProgram = (function () {
             name: 'AHU-2',
             program: PROGRAMS['ahu-2'],
             sheet: SHEET_2,
+            kit: [
+                { type: 'xfmr', rail: 'bottom', at: 0 }, { type: 'xmtr420', rail: 'top', at: 0.4 },
+                { type: 'act010', rail: 'bottom', at: 0.6 }, { type: 'relayFan', rail: 'bottom', at: 0.2 },
+            ],
             called: ['bo1'],
             keys: ['ao1', 'bo1'],
             rows: [
@@ -479,7 +491,7 @@ const CWProgram = (function () {
                 line: 'Bleeds off duct pressure with a bypass damper. The duct and every number here are this simulator\'s.',
                 does: [
                     'A good pressure reading for ten seconds: starts the fan.',
-                    'Duct above 1.5 in. w.c.: opens the bypass damper, wider the higher the pressure.',
+                    'After those ten seconds, duct above 1.5 in. w.c.: opens the bypass damper, wider the higher the pressure.',
                     'No reading from the pressure transmitter: stops the fan and closes the bypass damper. ' +
                         'When the reading comes back the ten seconds start over.',
                 ],
@@ -496,6 +508,11 @@ const CWProgram = (function () {
             name: 'AHU-3',
             program: PROGRAMS['ahu-3'],
             sheet: SHEET_3,
+            kit: [
+                { type: 'xfmr', rail: 'bottom', at: 0 }, { type: 'therm10k', rail: 'top', at: 0.4 },
+                { type: 'act010', rail: 'bottom', at: 0.6 }, { type: 'relayFan', rail: 'bottom', at: 0.2 },
+                { type: 'lowLimit', rail: 'top', at: 0 }, { type: 'dryContact', rail: 'top', at: 0.2 },
+            ],
             called: ['bo1'],
             keys: ['ao1', 'bo1'],
             // In the order of the controller's top edge, then the outputs.
@@ -537,7 +554,7 @@ const CWProgram = (function () {
                     'BI1 open, the stat in alarm: closes the damper. Some programs also stop the fan here. ' +
                         'This one leaves it told ON, so you can see the stat\'s own contacts stop it.',
                     'BI2 open with the fan told ON: closes the damper.',
-                    'No reading from the mixed air sensor: stops the fan and closes the damper. ' +
+                    'No reading from the mixed air sensor: stops the fan, and the damper closes when BI2 opens. ' +
                         'When the reading comes back the ten seconds start over.',
                 ],
                 footnote: 'The check has a step for you. Once the fan is running, press TRIP on the low limit stat: ' +
