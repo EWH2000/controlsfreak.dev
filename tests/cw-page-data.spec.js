@@ -2,8 +2,9 @@
 // (/simulators/controller-wiring.html) stands on, read with no browser: the
 // devices each job opens with, the lesson parts its card links to, and what the
 // host says of a right bench and of one that has just opened. Also the words in
-// metric units, and the words in the page's markup against the host's. tests/cw-jobs.spec.js holds the jobs themselves and
-// tests/controller-wiring-jobs.spec.js the page, whose verdict is its own.
+// metric units, the words in the page's markup against the host's, and two inks
+// no walk of the page can read. tests/cw-jobs.spec.js holds the jobs themselves
+// and tests/controller-wiring-jobs.spec.js the page, whose verdict is its own.
 // Same vm loader as cw-program-host.spec.js; the `page` fixture is unused.
 
 const fs   = require('node:fs');
@@ -11,6 +12,7 @@ const path = require('node:path');
 const vm   = require('node:vm');
 const { test, expect } = require('@playwright/test');
 const { SAMPLES, JOB_LANDINGS, eachLanding, wire } = require('./cw-samples');
+const { ratio } = require('./cw-page');
 
 const script = (file, name) => vm.runInNewContext(fs.readFileSync(
     path.join(__dirname, '..', 'html', 'scripts', file), 'utf8') + '\n; ' + name + ';', { window: {} });
@@ -299,4 +301,21 @@ test('cw-page-data: the words in the page\'s markup are the host\'s words for AH
     expect(Array.from(inside('id="cw-does-list">', '</ol>').matchAll(/<li>(.*)<\/li>/g), (m) => m[1])).toEqual(Array.from(text.does));
     expect(inside('id="cw-does-foot">', '</p>')).toBe(text.footnote);
     expect(inside('id="cw-sheet-note">', '</p>')).toBe(text.sheetNote);
+});
+
+// A browser does not tell a script that a link is visited, and the contrast sweep
+// reads no outline. So these two are worked out from the tokens. The job card and
+// its keys stand on --surface, WHAT IT DOES and the Faults box on --surface-3.
+test('cw-page-data: a visited lesson link and the focus ring can be seen on both grounds, in both themes', () => {
+    expect([ratio('#ffffff', '#000000'), ratio('rgb(255, 255, 255)', '#ffffff')], 'sanity').toEqual([21, 1]);
+    const css = fs.readFileSync(path.join(__dirname, '..', 'html', 'styles.css'), 'utf8');
+    for (const [theme, open] of [['dark', '\n:root {'], ['light', '\n:root[data-theme="light"] {']]) {
+        const block = css.split(open)[1].split('\n}')[0];
+        const token = (name) => new RegExp('^ *' + name + ': *(#[0-9a-f]{6});', 'm').exec(block)[1];
+        for (const ground of ['--surface', '--surface-3']) {
+            const at = theme + ', on ' + ground;
+            expect.soft(ratio(token('--link-visited'), token(ground)), at + ': the visited link').toBeGreaterThanOrEqual(4.5);
+            expect.soft(ratio(token('--focus'), token(ground)), at + ': the ring').toBeGreaterThanOrEqual(3);
+        }
+    }
 });

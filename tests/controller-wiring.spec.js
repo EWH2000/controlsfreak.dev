@@ -14,7 +14,7 @@ const { SAMPLES, eachLanding } = require('./cw-samples');
 const { wiresTogether } = require('./cw-wires-together');
 const { WORDS, anyOf, literals } = require('./cw-words');
 const { URL_PATH, watchErrors, open, load, pin, land, add, card, cardOf, cap, readout, faults, listed,
-    boxes, overlap, overlaps, drawn, expectOnPins, openJob, landAll } = require('./cw-page');
+    boxes, overlap, overlaps, drawn, expectOnPins, EQUIPMENT, sweep, openJob, landAll } = require('./cw-page');
 
 const ROOT = path.join(__dirname, '..');
 const source = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -635,10 +635,7 @@ test('one screen holds the whole bench at 1366 x 768, and nothing on it overlaps
 // ── inks the contrast sweep cannot reach ────────────────────────────
 // It measures the empty bench with the sheet hidden, so the cards, the fault
 // and alarm lines and the open sheet are measured here, by the sweep's own
-// walk (its known-answer test pins the arithmetic).
-const SWEEP = source('tests/contrast-sweep.spec.js');
-const [WALK] = /^function walk\([\s\S]*?^\}$/m.exec(SWEEP);
-const [, EQUIPMENT] = /^const EQUIPMENT = '([^']+)';$/m.exec(SWEEP);
+// walk. controller-wiring-jobs.spec.js measures a job's states.
 
 for (const theme of ['dark', 'light']) {
     test(`cards, faults, program card and sheet clear WCAG AA in the ${theme} theme`, async ({ page }) => {
@@ -648,7 +645,7 @@ for (const theme of ['dark', 'light']) {
         await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
         const measure = async (when, scopes) => {
             for (const scope of scopes) {
-                const got = await page.evaluate(`(${WALK})(${JSON.stringify(EQUIPMENT)}, false, ${JSON.stringify(scope)})`);
+                const got = await sweep(page, scope);
                 // Every element on screen with text of its own, the controller's aside.
                 const texts = await page.locator(scope).evaluate((root, skip) => Array.from(root.querySelectorAll('*')).filter((el) =>
                     !el.closest(skip) && el.getClientRects().length > 0 &&

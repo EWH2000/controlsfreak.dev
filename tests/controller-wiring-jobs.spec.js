@@ -1,8 +1,8 @@
 // The jobs of the Controller Wiring simulator, driven on the built page
 // (/simulators/controller-wiring.html): what a job opens with, how it waits and
 // comes back, what Clear does, where its card's links go, what it says in metric
-// units, the arrow keys from terminal to terminal, and that a right bench passes
-// its check.
+// units, the arrow keys from terminal to terminal, the contrast of its words in each
+// state of its check, and that a right bench passes that check.
 // controller-wiring.spec.js has the free bench, cw-jobs.spec.js the jobs' program
 // and its lines, and cw-page-data.spec.js the host facts the check reads. The
 // helpers, and how the page's clock is held, are in cw-page.js.
@@ -11,7 +11,7 @@ const { test, expect } = require('@playwright/test');
 const { SAMPLES, JOB_LANDINGS, eachLanding, wire } = require('./cw-samples');
 const { wiresTogether } = require('./cw-wires-together');
 const { watchErrors, open, load, pin, land, add, card, cap, readout, faults, listed,
-    boxes, overlaps, cardId, drawn, expectOnPins, kit, openJob, landAll } = require('./cw-page');
+    boxes, overlaps, cardId, drawn, expectOnPins, EQUIPMENT, sweep, ratio, kit, openJob, landAll } = require('./cw-page');
 
 const JOBS = ['ahu-1', 'ahu-2', 'ahu-3'];
 const NAME = { 'ahu-1': 'Job: AHU-1', 'ahu-2': 'Job: AHU-2', 'ahu-3': 'Job: AHU-3' };
@@ -750,6 +750,102 @@ test('a job with a safety is wired, tripped, reset and passed with the keyboard 
     await page.clock.runFor(60000);
     await expect(note(page)).toHaveText('Passed on check 1. Wiring is locked.');
     expect(errors).toEqual([]);
+});
+
+// ── inks the contrast sweep cannot reach ────────────────────────────
+// It measures the page as it opens, on the free bench. This is a job with a
+// safety, in each state its words and its keys have.
+
+for (const theme of ['dark', 'light']) {
+    test(`a job's card, keys, lines and sheet clear WCAG AA in each state of its check, in the ${theme} theme`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await open(page, { theme });
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
+        // What the sweep leaves out, and so must this count.
+        const SKIP = EQUIPMENT + ', [aria-disabled="true"], :disabled, [hidden], svg';
+        const measure = async (when, scopes) => {
+            for (const scope of scopes) {
+                const got = await sweep(page, scope);
+                const texts = await page.locator(scope).evaluate((root, skip) => Array.from(root.querySelectorAll('*')).filter((el) =>
+                    !el.closest(skip) && el.getClientRects().length > 0 &&
+                    Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.nodeValue.trim())).length, SKIP);
+                expect(texts, `sanity: ${scope} has text, ${when}`).toBeGreaterThan(0);
+                expect(got.checked, `${scope}: every text element measured, ${when}`).toBeGreaterThanOrEqual(texts);
+                expect.soft(got.unresolved, `${scope}, ${when}`).toEqual([]);
+                expect.soft(got.fail, `${scope}, ${when}`).toEqual([]);
+            }
+        };
+        // The sweep leaves out a key that is off. Here its words still have to be read.
+        const offKeys = async (when, want) => {
+            const off = await page.locator('.cw-keys .cw-key[aria-disabled="true"]').evaluateAll((els) => els.map((el) => {
+                const css = getComputedStyle(el);
+                return { id: el.id, ink: css.color, on: css.backgroundColor };
+            }));
+            expect(off.map((k) => k.id), when).toEqual(want);
+            for (const k of off) expect.soft(ratio(k.ink, k.on), `${k.id}, ${when}`).toBeGreaterThanOrEqual(4.5);
+        };
+        const ALL = ['.cw-stage', '#cw-does'];
+        const landing = eachLanding().find((l) => l.job === 'ahu-3');
+
+        await offKeys('on the free bench', ['cw-ready', 'cw-kill']);
+        await openJob(page, 'ahu-3');
+        await offKeys('with power off', ['cw-kill']);
+        await measure('as the job opens', ALL);
+        await page.click('#cw-sheet-key');
+        ALL.push('#cw-sheet');
+
+        await landPower(page);
+        await page.click('#cw-ready');
+        await expect(note(page)).toHaveText('Check 1: not passed. See Faults below.');
+        await offKeys('with power on', ['cw-ready']);
+        await measure('faults listed', ALL);
+        await page.click('#cw-kill');
+        await expect(page.locator('#cw-faults .cw-sev-fault'), 'the lines are kept').not.toHaveCount(0);
+        await measure('faults kept, power off', ALL);
+
+        await page.click('#cw-clear');
+        await landAll(page, landing);
+        await page.click('#cw-ready');
+        await page.clock.runFor(12000);
+        await expect(note(page)).toHaveText('Check 1: press TRIP on the low limit stat.');
+        await measure('the check asks for TRIP', ALL);
+        await key(page, 'lowLimit', 'TRIP').click();
+        await expect(page.locator('#cw-faults .cw-alarm')).toHaveCount(1);
+        await measure('tripped', ALL);
+        await key(page, 'lowLimit', 'RESET').click();
+        await page.clock.runFor(60000);
+        await expect(note(page)).toHaveText('Passed on check 1. Wiring is locked.');
+        await measure('passed and locked', ALL);
+
+        // the ring on a name the keyboard has reached
+        const names = page.locator('#cw-job-points a');
+        await names.first().focus();
+        await page.keyboard.press('Tab');
+        await expect(names.nth(1)).toBeFocused();
+        const ring = await names.nth(1).evaluate((a) => {
+            const css = getComputedStyle(a);
+            const probe = document.body.appendChild(document.createElement('i'));
+            probe.style.color = 'var(--focus)';
+            const want = getComputedStyle(probe).color;
+            probe.remove();
+            return { got: [css.outlineStyle, css.outlineWidth, css.outlineColor], want: ['solid', '2px', want] };
+        });
+        expect(ring.got).toEqual(ring.want);
+    });
+}
+
+test('a job worked to its verdict keeps nothing on the visitor\'s device', async ({ page }) => {
+    await open(page);
+    const kept = () => page.evaluate(() => [localStorage, sessionStorage].map((s) => JSON.stringify(s)));
+    const before = await kept();
+    await openJob(page, 'ahu-1');
+    await landAll(page, JOB_LANDINGS['job-ahu-1']);
+    await page.click('#cw-ready');
+    await page.clock.runFor(60000);
+    await expect(note(page)).toHaveText('Passed on check 1. Wiring is locked.');
+    await openJob(page, 'ahu-2');
+    expect(await kept()).toEqual(before);
 });
 
 // ── a right bench passes ────────────────────────────────────────────

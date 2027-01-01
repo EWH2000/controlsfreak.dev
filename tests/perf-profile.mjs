@@ -520,6 +520,21 @@ const MANIFEST = [
         why: 'A 500 ms program clock repaints words and classes for as long as the page is open.',
     },
     {
+        id: 'controller-wiring-job',
+        path: '/simulators/controller-wiring.html',
+        label: 'simulators/controller-wiring.html (Job: AHU-3, as it opens)',
+        motion: 'none',
+        action: async (page) => { await page.selectOption('#cw-panel', 'job-ahu-3'); },
+        assert: async (page) => {
+            const cards = await page.locator('.cw-dev').count();
+            if (cards !== 6) return `the job should open with its 6 cards, has ${cards}`;
+            const now = await page.locator('#cw-now').textContent();
+            return now === 'No power. The program is not running.' ? null : `NOW should say there is no power, says "${now}"`;
+        },
+        scrollTo: '#cw-canvas',
+        why: 'The same clock on a job with its power off: the most cards, and no program to run.',
+    },
+    {
         id: 'refrigerant-loop',
         path: '/simulators/refrigerant-loop.html',
         label: 'simulators/refrigerant-loop.html',

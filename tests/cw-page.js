@@ -6,6 +6,8 @@
 // runFor() is the only thing that moves it and every timer the page sets
 // fires when the test says. The page's own tick is 500 ms.
 
+const fs = require('node:fs');
+const path = require('node:path');
 const { expect } = require('@playwright/test');
 const { wire } = require('./cw-samples');
 
@@ -134,6 +136,27 @@ function expectOnPins(routes, pins, panel, at) {
     }
 }
 
+// ── contrast ────────────────────────────────────────────────────────
+
+// The contrast sweep's own walk, on one part of the page: { fail, unresolved,
+// checked, equipment }. Its known-answer test pins the arithmetic. EQUIPMENT is
+// what it leaves out.
+const SWEEP = fs.readFileSync(path.join(__dirname, 'contrast-sweep.spec.js'), 'utf8');
+const [WALK] = /^function walk\([\s\S]*?^\}$/m.exec(SWEEP);
+const [, EQUIPMENT] = /^const EQUIPMENT = '([^']+)';$/m.exec(SWEEP);
+const sweep = (page, scope) => page.evaluate(`(${WALK})(${JSON.stringify(EQUIPMENT)}, false, ${JSON.stringify(scope)})`);
+
+// The WCAG ratio of two opaque colours, each '#rrggbb' or 'rgb(r, g, b)'.
+function ratio(a, b) {
+    const [hi, lo] = [a, b].map((c) => {
+        const rgb = c.startsWith('#') ? c.slice(1).match(/../g).map((h) => parseInt(h, 16)) : c.match(/\d+/g).map(Number);
+        if (rgb.length !== 3) throw new Error('not an opaque colour: ' + c);
+        const [r, g, bl] = rgb.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+    }).sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+}
+
 // ── a job ───────────────────────────────────────────────────────────
 
 const kit = (page, job) => page.evaluate((key) => CWProgram.JOBS[key].kit, job);
@@ -153,5 +176,5 @@ async function landAll(page, landing) {
 
 module.exports = {
     URL_PATH, watchErrors, open, load, pin, land, add, card, cardOf, cap, readout, faults, listed,
-    boxes, overlap, overlaps, cardId, drawn, expectOnPins, kit, openJob, landAll,
+    boxes, overlap, overlaps, cardId, drawn, expectOnPins, EQUIPMENT, sweep, ratio, kit, openJob, landAll,
 };
