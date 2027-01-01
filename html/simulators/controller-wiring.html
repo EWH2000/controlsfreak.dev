@@ -665,24 +665,6 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         .cw-sheet .fbe-block, .cw-sheet .fbe-block-head, .cw-sheet .fbe-pin { cursor: default; }
         .tool-body .cw-sheet-note { margin-top: 0.35rem; font-family: var(--sans); font-size: 0.78rem; color: var(--text-dim); }
 
-        /* spark — a quick flash at a faulted terminal */
-        .cw-spark {
-            position: absolute;
-            width: 22px;
-            height: 22px;
-            margin: -11px 0 0 -11px;
-            border-radius: 50%;
-            background: radial-gradient(circle, #fff 0%, var(--amber) 35%, var(--red) 65%, transparent 72%);
-            pointer-events: none;
-            opacity: 0;
-            z-index: 6;
-        }
-        .cw-spark.cw-spark--go { animation: cw-spark-fx 0.5s ease-out 1; }
-        @keyframes cw-spark-fx {
-            0%   { opacity: 0; transform: scale(0.4); }
-            25%  { opacity: 1; transform: scale(1.25); }
-            100% { opacity: 0; transform: scale(1.8); }
-        }
         @keyframes cw-fuse-flash {
             0%, 100% { box-shadow: 0 0 5px 0 var(--red); }
             50% { box-shadow: 0 0 12px 3px var(--red); }
@@ -700,7 +682,6 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             .desktop-only-sim { display: block; }
         }
         @media (prefers-reduced-motion: reduce) {
-            .cw-spark.cw-spark--go { animation: none; }
             .cw-fuse--blown .led.cw-fuse-flash { animation: none; }
         }
     </style>
@@ -1039,7 +1020,6 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         let selected = null;       // { kind:'wire', id } | { kind:'device', id }
         let wireSeq = 0;
         let lastBlown = false;     // edge-detect the fuse for the cue
-        let lastSpark = [];        // edge-detect the spark cue too (#107)
         let lastFaults = null;     // the Faults list is rebuilt only when it changes
         let last = null;           // the snapshot last painted
 
@@ -2246,15 +2226,8 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
             paintJobState(snap);
             if (!sheet.hidden) paintSheet(snap);
 
-            // cues — fire only on a fresh failure (codebase-issues #107)
+            // the fuse flashes only as it blows (codebase-issues #107)
             if (blown && !lastBlown) fireBlownFuse(fuse);
-            const sparkNow = res.cues.spark || [];
-            if (!reduceMotion) {
-                sparkNow.forEach((term) => {
-                    if (lastSpark.indexOf(term) === -1) fireSpark('ctlr', term);
-                });
-            }
-            lastSpark = sparkNow;
             lastBlown = blown;
         }
 
@@ -2584,20 +2557,6 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
         }
 
         // ── cues ────────────────────────────────────────────────────
-        function fireSpark(node, term) {
-            const c = pinCenter(node, term);
-            if (!c) return;
-            const s = document.createElement('div');
-            s.className = 'cw-spark';
-            s.style.left = c.x + 'px';
-            s.style.top = c.y + 'px';
-            inner.appendChild(s);
-            // force reflow so the animation restarts each fire
-            void s.offsetWidth;
-            s.classList.add('cw-spark--go');
-            window.setTimeout(() => s.remove(), 600);
-        }
-
         function fireBlownFuse(fuse) {
             if (reduceMotion) return;
             const led = fuse.querySelector('.led');
@@ -2641,7 +2600,6 @@ keywords: 24vac com transformer 4-20ma loop dc loop power ui ai ao bo terminals 
                 job.shelf = { panel: panel, uiMode: host.snapshot().uiMode, wireSeq: wireSeq };
             }
             lastBlown = false;
-            lastSpark = [];
             lastFaults = null;
             selected = null;
             cancelWire();

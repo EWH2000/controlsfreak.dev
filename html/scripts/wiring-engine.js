@@ -120,7 +120,8 @@
 //                        ui-loop-<ui>, ui-mode-<ui>, bi-open-<bi>
 //              outputs   ao-unpwr-<ao>, ao-scom-<ao>, bo-noret-<bo>,
 //                        bo-unpwr-<bo>
-//   cues   { blownFuse, spark:[term…], dead:[term…] }   page animates these
+//   cues   { blownFuse, spark:[term…], dead:[term…] }   for a page to show.
+//            No rule puts a terminal in spark.
 // For a job it also returns these, and `cues` has no spark:
 //   points   crossed is true on a point that is in a tie the solver names, that
 //            has a lead on it that does not belong there, or that has two
