@@ -14,6 +14,7 @@ const path = require('path');
 const { test, expect } = require('@playwright/test');
 const { SAMPLES, wire } = require('./cw-samples');
 const { wiresTogether } = require('./cw-wires-together');
+const { WORDS, anyOf, literals, lessUnpainted } = require('./cw-words');
 
 const URL_PATH = '/simulators/controller-wiring.html';
 const FIXED = Date.parse('2026-12-20T12:00:00Z');
@@ -176,27 +177,8 @@ test('the page opens on an empty bench that invites a first device', async ({ pa
     expect(errors).toEqual([]);
 });
 
-// Words that would promise or hint at something the page does not have. Each
-// is whole: it may not touch a letter, a digit, an underscore or a hyphen.
-const GONE = new RegExp('(?<![\\w-])(?:' + ['mock-up', 'does nothing yet', 'job', 'commissioning', 'ready',
-    'kill power', 'level', 'meter', 'layout test', 'free bench', 'no check yet', 'check\\s+\\d+'].join('|') + ')(?![\\w-])', 'i');
-
-// Every string literal of a script, comments left out.
-function literals(js) {
-    const found = [];
-    for (let i = 0; i < js.length; i++) {
-        const two = js.slice(i, i + 2);
-        if (two === '//') i = js.indexOf('\n', i);
-        else if (two === '/*') i = js.indexOf('*/', i) + 1;
-        else if ('\'"`'.includes(js[i])) {
-            let end = i + 1;
-            while (js[end] !== js[i]) end += js[end] === '\\' ? 2 : 1;
-            found.push(js.slice(i + 1, end));
-            i = end;
-        }
-    }
-    return found;
-}
+// Words that would promise or hint at something the page does not have.
+const GONE = anyOf(WORDS);
 
 // What the page says, seen or spoken: each piece of text in main, the pieces
 // run together (a phrase can cross an element), and the labels and titles.
@@ -238,16 +220,32 @@ test('the page hints at nothing it does not have, seen or spoken, in any state',
     await look('a trip');
     await page.click('#cw-clear');
     await look('Clear');
+    expect(errors).toEqual([]);
+});
 
-    // Sentences written at run time that none of the above printed.
+// Sentences written at run time, whether or not the walk above printed them.
+// The free bench is AHU-1's host, so the page paints that job's rows, NOW lines
+// and events: they are read here. Left out is what it never paints: the `text`
+// of AHU-1, the other jobs' entries, and the error for a job that does not
+// exist. tests/cw-jobs.spec.js reads the whole JOBS literal. The solver's fault
+// lines are not read from source here.
+test('no string of its script, its program host or its wire router that it can print hints at it either', () => {
+    const NO_SUCH_JOB = 'no such job: ';
+    const [HOST, ...others] = SCRIPT_SRC;
     const inline = source(PAGE_SRC).split('<script>').pop().split('</script>')[0];
-    const strings = { page: literals(inline) };
-    for (const rel of SCRIPT_SRC) strings[rel] = literals(source(rel));
+    const host = lessUnpainted(source(HOST), 'ahu-1');
+    expect(host.cut, 'sanity: found and left out').toEqual(['ahu-1 text', 'ahu-2', 'ahu-3']);
+    const strings = { page: literals(inline), [HOST]: literals(host.source) };
+    for (const rel of others) strings[rel] = literals(source(rel));
+
     expect(strings.page, 'sanity: the script is read to its last sentence').toContain(
         'Empty panel — add a 24 VAC transformer and land it on 24V~ / 24COM to start.');
-    expect(strings[SCRIPT_SRC[0]], 'sanity: the host\'s sentences are read').toContain('Neither output is switching it.');
+    for (const read of ['Neither output is switching it.', 'Calling for cooling.', 'Room is cool.', 'no room sensor found here',
+        'No room temperature on UI1.', 'Room temperature is back on UI1.', NO_SUCH_JOB]) {
+        expect(strings[HOST], 'sanity: the host\'s sentences are read').toContain(read);
+    }
+    strings[HOST] = strings[HOST].filter((s) => s !== NO_SUCH_JOB);
     for (const k of Object.keys(strings)) expect.soft(strings[k].filter((s) => GONE.test(s)), 'strings of ' + k).toEqual([]);
-    expect(errors).toEqual([]);
 });
 
 // ── wiring, samples, faults ─────────────────────────────────────────
