@@ -906,6 +906,13 @@ test('a check that fails is mended with power off, and the next check passes', a
     for (let i = 0; i < 120; i++) { await page.clock.runFor(500); said.add(await status(page).textContent()); }
     expect([...said].filter((t) => /passed/i.test(t))).toEqual(['Check 3 passed.']);
     await expect(note(page)).toHaveText('Passed on check 2. Wiring is locked.');
+    await page.click('#cw-kill');
+    await pin(page, 'ctlr', 'bo1').focus();
+    await page.keyboard.press('Delete');
+    await page.click('#cw-ready');
+    await expect(note(page), 'a later check that fails').toHaveText('Passed on check 2. There are faults now.');
+    await page.click('#cw-kill');
+    expect((await faults(page)).head).toBe('Faults on check 4 (1)');
     await page.click('#cw-clear');
     await expect(note(page)).toHaveText('No check yet. Power is off.');
     expect(errors).toEqual([]);
@@ -935,6 +942,17 @@ test('Kill power keeps a wrong input type in the list only as it still stands', 
         lines: ['UI1 is set to Voltage but this is a 4-20mA loop — set the input to Current.'] });
 });
 
+test('Kill power keeps a wiring line beside an input type that was put right', async ({ page }) => {
+    await open(page);
+    await openJob(page, 'ahu-2');
+    await landAll(page, { ...less(JOB_LANDINGS['job-ahu-2'], 'D3.l1>bo1'), uiMode: {} });
+    await page.click('#cw-ready');
+    expect((await faults(page)).lines.length).toBe(2);
+    await mode(page, 'ui1').selectOption('ma');
+    await page.click('#cw-kill');
+    expect((await faults(page)).lines).toEqual(['BO1: nothing landed.']);
+});
+
 test('a double click on Show the program opens the sheet and leaves it open, and Enter still opens and shuts it', async ({ page }) => {
     await open(page);
     await openJob(page, 'ahu-1');
@@ -948,6 +966,8 @@ test('a double click on Show the program opens the sheet and leaves it open, and
     await page.locator('#cw-sheet-key').focus();
     await page.keyboard.press('Enter');
     await expect(sheet).toBeVisible();
+    await page.dblclick('#cw-sheet-key');
+    await expect(sheet, 'a double click shuts it and leaves it shut').toBeHidden();
 });
 
 test('an input type left wrong holds the check, and set right with power on lets it pass', async ({ page }) => {
@@ -1117,8 +1137,8 @@ test('a line the check has named stays listed, though the step that showed it ha
             await key(page, 'lowLimit', 'TRIP').click();
             await page.clock.runFor(3000);
             await key(page, 'lowLimit', 'RESET').click();
-        }
-        await page.clock.runFor(60000);
+            await page.clock.runFor(60000);
+        } else await expect(readout(page, 'bo1'), 'sanity: its step has passed').toHaveText('ON');
         await expect(note(page), landing.job).toHaveText('Check 1: not passed. See Faults below.');
         const { lines } = await faults(page);
         expect(lines.length, landing.job).toBe(1);

@@ -534,15 +534,15 @@ test.describe('cw-jobs: a fixed set of wrong benches, each with its own lines', 
     // the same feed, an output the program never calls runs the fan.
     test('with the relay fed at BO1, BO2 on the same feed is named, and without it nothing is', () => {
         const hot = rewire(AHU1, { off: ['boc>24v', 'D3.l1>bo1'], on: [['bo1', '24v'], ['D3.l1', 'boc']] });
-        const stat = rewire(AHEAD, { off: ['D4.d>boc', 'D3.l1>bo1'], on: [['D4.d', 'bo1'], ['D3.l1', 'boc']] });
+        const stat = rewire(AFTER, { off: ['boc>24v', 'bo1>D4.c'], on: [['bo1', '24v'], ['boc', 'D4.c']] });
         const com = rewire(AHU1, { off: ['boc>24v', 'D3.l1>bo1', 'D3.l2>24com'],
             on: [['bo1', '24com'], ['D3.l1', 'boc'], ['D3.l2', '24v']] });
         const TIED = ' are tied together by wire. Take off the ';
         const benches = [
             ['AHU-1, 24V~ on BO1', hot, ['bo1', 'bo2'],
                 ['cross-24v-bo1-bo2', '24V~, BO1 and BO2' + TIED + 'wires that join them.']],
-            ['AHU-3, the stat ahead of BO1', stat, ['bo1', 'bo2'],
-                ['cross-bo1-bo2', 'BO1 and BO2' + TIED + 'wire that joins them.']],
+            ['AHU-3, 24V~ on BO1 and the stat on BO-C', stat, ['bo1', 'bo2'],
+                ['cross-24v-bo1-bo2', '24V~, BO1 and BO2' + TIED + 'wires that join them.']],
             ['AHU-1, BO1 on COM', com, ['bo1', 'bo2'],
                 ['cross-24com-bo1-bo2', 'COM, BO1 and BO2' + TIED + 'wires that join them.']],
             ['AHU-1, BO1 on COM and BO2 on another COM', com, ['bo2', 'com-a'],
