@@ -9,6 +9,7 @@
 //
 // JOB_LANDINGS are reference landings of the host's jobs (CWProgram.JOBS):
 // one or more right ways to wire each. They are for the specs and never ship.
+// eachLanding() lists them all, each with a name of its own.
 
 const AHU = [
     { type: 'xfmr', rail: 'bottom', at: 0 },
@@ -65,8 +66,9 @@ const SAMPLES = {
     'broken-cool': { devices: AHU, wires: landed({ 'D2.sig': 'ao2' }) },
 };
 
-// Wires only: 'Dn' is device n of that job, counted from 0. Each starts from the AHU
-// landed right, less the wires in `off`.
+// Wires only: 'Dn' is device n, counted from 0, of the job's own kit
+// (CWProgram.JOBS[job].kit), and these follow its order. Each starts from the
+// AHU landed right, less the wires in `off`.
 const less = (...off) => landed().filter(([a, b]) => !off.includes(a + '>' + b));
 const SAFETY_INPUTS = [['D4.a', 'bi1'], ['D4.b', 'com-a'], ['D5.a', 'bi2'], ['D5.b', 'com-a']];
 const JOB_LANDINGS = {
@@ -90,8 +92,14 @@ const JOB_LANDINGS = {
     },
 };
 
+// Every landing: { name, panel, job, wires, uiMode? }. `panel` is the job's value in
+// the page's Panel list.
+const eachLanding = () => Object.entries(JOB_LANDINGS).flatMap(([panel, l]) =>
+    (l.wires ? [{ name: panel, panel, ...l }]
+        : Object.entries(l).map(([way, one]) => ({ name: panel + ', ' + way, panel, ...one }))));
+
 // 'D2.sig' -> ['D2', 'sig'], 'bo1' -> ['ctlr', 'bo1']
 const end = (s) => (s.includes('.') ? s.split('.') : ['ctlr', s]);
 const wire = ([a, b], i) => ({ id: 'w' + (i + 1), a: end(a), b: end(b) });
 
-module.exports = { SAMPLES, JOB_LANDINGS, wire };
+module.exports = { SAMPLES, JOB_LANDINGS, eachLanding, wire };

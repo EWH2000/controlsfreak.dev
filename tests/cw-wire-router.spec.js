@@ -9,12 +9,18 @@
 const fs   = require('node:fs');
 const path = require('node:path');
 const { test, expect } = require('@playwright/test');
-const { SAMPLES, wire } = require('./cw-samples');
+const { SAMPLES, eachLanding, wire } = require('./cw-samples');
 const { wiresTogether } = require('./cw-wires-together');
 
-const SRC = fs.readFileSync(
-    path.join(__dirname, '..', 'html', 'scripts', 'cw-wire-router.js'), 'utf8');
-const CWRouter = new Function(SRC + '\nreturn CWRouter;')();
+const script = (file, name) => new Function(fs.readFileSync(
+    path.join(__dirname, '..', 'html', 'scripts', file), 'utf8') + '\nreturn ' + name + ';')();
+const CWRouter = script('cw-wire-router.js', 'CWRouter');
+const CWProgram = script('cw-program-host.js', 'CWProgram');
+
+// What is routed here: the sample panels, and each job as it opens (its own kit,
+// in its own places) with a reference landing on it.
+const PANELS = { ...SAMPLES };
+eachLanding().forEach((l) => { PANELS[l.name] = { devices: CWProgram.JOBS[l.job].kit, wires: l.wires }; });
 
 // ── the bench, as numbers ───────────────────────────────────────────
 // Three sizes of it, read off the page: where the rails and the controller
@@ -54,7 +60,7 @@ const PINS = {
     ductSmoke: { a: 20, b: 50, c: 94, d: 124 },
 };
 
-// A sample's wires as the page hands them to route(), and the bench's shape.
+// A panel's wires as the page hands them to route(), and the bench's shape.
 function measured(key, size, moved) {
     const b = BENCHES[size];
     const at = ([node, term]) => {
@@ -63,7 +69,7 @@ function measured(key, size, moved) {
             const top = TOP_EDGE.includes(term);
             return { x: b.x[term], y: b.bar[top ? 0 : 1], side: top ? 'top' : 'bottom', key: name };
         }
-        const d = { ...SAMPLES[key].devices[+node.slice(1)], ...(moved && moved[node]) };
+        const d = { ...PANELS[key].devices[+node.slice(1)], ...(moved && moved[node]) };
         return {
             x: LEFT + d.at * (b.right - LEFT - CARD) + PINS[d.type][term],
             y: d.rail === 'top' ? UPPER_PINS : b.lower + 9.5,
@@ -72,7 +78,7 @@ function measured(key, size, moved) {
     };
     return {
         geo: { top: [RAIL_END, b.bar[0]], bottom: [b.bar[1], b.lower], gutterX: LEFT },
-        wires: SAMPLES[key].wires.map(wire).map((w) => ({ id: w.id, a: at(w.a), b: at(w.b) })),
+        wires: PANELS[key].wires.map(wire).map((w) => ({ id: w.id, a: at(w.a), b: at(w.b) })),
     };
 }
 
@@ -92,7 +98,7 @@ const apart = [...standing, ...dragged(420, 40)];
 const crowded = [...standing, ...dragged(300.2, 0.4)];
 
 const plain = (x) => JSON.parse(JSON.stringify(x));
-const every = Object.keys(SAMPLES).flatMap((key) => Object.keys(BENCHES).map((size) => [key, size]));
+const every = Object.keys(PANELS).flatMap((key) => Object.keys(BENCHES).map((size) => [key, size]));
 
 // The height or heights at which a wire runs its lanes.
 const lanes = (r) => (r.points.length === 4 ? [r.points[1][1]] : [r.points[1][1], r.points[3][1]]);
@@ -121,7 +127,7 @@ test.describe('cw-wire-router: the measure of two wires running together', () =>
     });
 });
 
-test.describe('cw-wire-router: the sample panels', () => {
+test.describe('cw-wire-router: the sample panels and the jobs', () => {
 
     test('each wire leaves and enters vertically on a lane, and passes the controller in the gutter', () => {
         let passing = 0;

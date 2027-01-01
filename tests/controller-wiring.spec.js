@@ -4,91 +4,30 @@
 // load and sweep the page with every other page, on the empty bench it opens
 // on; tests/wiring-engine.spec.js holds the solver, tests/cw-program-host.spec.js
 // the program and the room, tests/cw-wire-router.spec.js the wires' paths.
-//
-// The page's clock is Playwright's: install() before goto, then pauseAt(), so
-// runFor() is the only thing that moves it and every timer the page sets
-// fires when the test says. The page's own tick is 500 ms.
+// tests/controller-wiring-jobs.spec.js has the jobs. The helpers, and how the
+// page's clock is held, are in cw-page.js.
 
 const fs = require('fs');
 const path = require('path');
 const { test, expect } = require('@playwright/test');
-const { SAMPLES, wire } = require('./cw-samples');
+const { SAMPLES, eachLanding } = require('./cw-samples');
 const { wiresTogether } = require('./cw-wires-together');
-const { WORDS, anyOf, literals, lessUnpainted } = require('./cw-words');
+const { WORDS, anyOf, literals } = require('./cw-words');
+const { URL_PATH, watchErrors, open, load, pin, land, add, card, cardOf, cap, readout, faults, listed,
+    boxes, overlap, overlaps, drawn, expectOnPins, EQUIPMENT, sweep, openJob, landAll } = require('./cw-page');
 
-const URL_PATH = '/simulators/controller-wiring.html';
-const FIXED = Date.parse('2026-12-20T12:00:00Z');
 const ROOT = path.join(__dirname, '..');
 const source = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 const PAGE_SRC = 'html/simulators/controller-wiring.html';
 const SCRIPT_SRC = ['html/scripts/cw-program-host.js', 'html/scripts/cw-wire-router.js'];
 
+const OPENING = 'Empty panel — add a 24 VAC transformer and land it on 24V~ / 24COM to start. ' +
+    'Or pick a job in the Panel list: a job opens with its devices on the rails.';
 const TICK = '✓ All landings check out — nothing faulted.';
 const INVITE = 'Drop a transformer and a sensor, then wire them up. Faults show here.';
 const MISSING = 'No electrical fault found. The program is missing a point: see the PROGRAMMED FOR card.';
 const FAN_FED = 'Fan: a fan contactor runs even with BO1 and BO2 both OFF. Neither output is switching it.';
 
-function watchErrors(page) {
-    const errors = [];
-    page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-    page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
-    return errors;
-}
-
-// The page with its clock stopped. `tree: 'open'` unfolds the site tree, which
-// this page folds to a rail by default.
-async function open(page, { width = 1366, height = 768, tree = 'shut', theme = 'dark' } = {}) {
-    await page.setViewportSize({ width, height });
-    await page.addInitScript(([t, th]) => {
-        sessionStorage.setItem('cf_tree', t);
-        localStorage.setItem('cf_theme', th);
-    }, [tree, theme]);
-    await page.clock.install({ time: FIXED });
-    await page.goto(URL_PATH);
-    await page.clock.pauseAt(FIXED + 10000);
-    await page.evaluate(() => document.fonts.ready);
-}
-
-const load = (page, key) => page.selectOption('#cw-panel', key);
-const pin = (page, node, term) => page.locator(`.cw-pin[data-node="${node}"][data-term="${term}"]`);
-async function land(page, a, b) {
-    await pin(page, ...a).click();
-    await pin(page, ...b).click();
-}
-// Adds a device by its key and returns the id the page gave its card.
-async function add(page, type) {
-    const ids = () => page.locator('.cw-dev').evaluateAll((els) => els.map((el) => el.dataset.node));
-    const before = await ids();
-    await page.click(`[data-device="${type}"]`);
-    return (await ids()).find((id) => !before.includes(id));
-}
-const card = (page, type) => page.locator(`.cw-dev[data-type="${type}"]`);
-const cardOf = (page, id) => page.locator(`.cw-dev[data-node="${id}"]`);
-const cap = (page, type) => card(page, type).locator('[data-cap]');
-const readout = (page, id) => page.locator(`[data-readout="${id}"]`);
-const faults = (page) => page.evaluate(() => {
-    const box = document.getElementById('cw-faults');
-    return {
-        head: document.getElementById('cw-faults-head').textContent,
-        edge: ['bad', 'warn', 'off'].filter((k) => box.classList.contains('cw-faults--' + k)),
-        lines: Array.from(box.querySelectorAll('li'), (li) => li.textContent),
-    };
-});
-const listed = (page) => page.locator('#cw-panel').evaluate((el) => el.selectedOptions[0].textContent);
-
-// Boxes: { name, left, right, top, bottom }.
-const boxes = (page, selector) => page.locator(selector).evaluateAll((els) => els.map((el) => {
-    const r = el.getBoundingClientRect();
-    const name = el.dataset.node || el.id || el.classList[0] || el.textContent.trim().slice(0, 24);
-    return { name, left: r.left, right: r.right, top: r.top, bottom: r.bottom };
-}));
-const overlap = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5
-    && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
-function overlaps(list) {
-    const found = [];
-    list.forEach((a, i) => list.slice(i + 1).forEach((b) => { if (overlap(a, b)) found.push([a.name, b.name]); }));
-    return found;
-}
 const PARTS = {
     pick: '.cw-pick', bench: '#cw-canvas', head: '.cw-head', title: '.cw-title', tag: '.cw-head .tool-tag',
     job: '#cw-job', status: '#cw-status', faults: '#cw-faults', strip: '#wk-status',
@@ -166,14 +105,17 @@ test('the Network group\'s terminals are greyed out and carry no pin (content-au
 
 // ── what the page opens on, and the words it does not have ──────────
 
-test('the page opens on an empty bench that invites a first device', async ({ page }) => {
+test('the page opens on an empty free bench that invites a first device and points at the jobs', async ({ page }) => {
     const errors = watchErrors(page);
     await open(page);
-    expect(await listed(page)).toBe('Pick a panel');
-    await expect(page.locator('#cw-status')).toHaveText('Empty panel — add a 24 VAC transformer and land it on 24V~ / 24COM to start.');
+    expect(await listed(page)).toBe('Free bench: empty');
+    await expect(page.locator('#cw-status')).toHaveText(OPENING);
     expect(await faults(page), 'an invitation, a neutral edge, no count').toEqual({ head: 'Faults', edge: ['off'], lines: [INVITE] });
     await expect(page.locator('#cw-fuse .led')).toHaveClass('led led--run');
-    await expect(page.locator('#cw-ready, #cw-kill, #cw-keys-note, #cw-meter, #cw-panel optgroup')).toHaveCount(0);
+    for (const key of ['#cw-ready', '#cw-kill']) await expect(page.locator(key)).toHaveAttribute('aria-disabled', 'true');
+    await expect(page.locator('#cw-keys-note')).toHaveText('Free bench: power comes on as you wire.');
+    await expect(page.locator('#cw-meter')).toHaveCount(0);
+    await expect(page.locator('#cw-panel optgroup')).toHaveCount(2);
     expect(errors).toEqual([]);
 });
 
@@ -194,8 +136,9 @@ const saidOn = (page) => page.evaluate(() => {
 });
 
 test('the page hints at nothing it does not have, seen or spoken, in any state', async ({ page }) => {
-    for (const miss of ['already', 'cw-job', 'cw-meter', 'All landings check out']) expect(miss).not.toMatch(GONE);
-    for (const hit of ['Kill power', 'Job: AHU-1', 'Check 3: passed', 'a meter.']) expect(hit).toMatch(GONE);
+    test.slow();
+    for (const miss of ['already', 'cw-meter', 'All landings check out', 'Job: AHU-1']) expect(miss).not.toMatch(GONE);
+    for (const hit of ['a meter.', 'Mock-up for review', 'Sample text for a layout test.']) expect(hit).toMatch(GONE);
 
     const errors = watchErrors(page);
     await open(page);
@@ -220,32 +163,51 @@ test('the page hints at nothing it does not have, seen or spoken, in any state',
     await look('a trip');
     await page.click('#cw-clear');
     await look('Clear');
+
+    for (const landing of eachLanding()) {
+        await load(page, 'bench');
+        await openJob(page, landing.job);
+        await page.click('#cw-clear');           // AHU-3 comes round a second time
+        await look(landing.name + ', as it opens');
+        await landAll(page, landing);
+        await look(landing.name + ', wired');
+        await page.click('#cw-ready');
+        await look(landing.name + ', in the check');
+        await page.clock.runFor(12000);
+        await look(landing.name + ', the fan running');
+        if (landing.job === 'ahu-3') {
+            await card(page, 'lowLimit').getByRole('button', { name: 'TRIP' }).click();
+            await look(landing.name + ', tripped');
+            await card(page, 'lowLimit').getByRole('button', { name: 'RESET' }).click();
+        }
+        await page.clock.runFor(60000);
+        await expect(page.locator('#cw-keys-note'), landing.name).toHaveText('Passed on check 1. Wiring is locked.');
+        await look(landing.name + ', passed');
+        await page.click('#cw-kill');
+        await look(landing.name + ', power killed');
+    }
     expect(errors).toEqual([]);
 });
 
-// Sentences written at run time, whether or not the walk above printed them.
-// The free bench is AHU-1's host, so the page paints that job's rows, NOW lines
-// and events: they are read here. Left out is what it never paints: the `text`
-// of AHU-1, the other jobs' entries, and the error for a job that does not
-// exist. tests/cw-jobs.spec.js reads the whole JOBS literal. The solver's fault
-// lines are not read from source here.
-test('no string of its script, its program host or its wire router that it can print hints at it either', () => {
-    const NO_SUCH_JOB = 'no such job: ';
-    const [HOST, ...others] = SCRIPT_SRC;
+// Sentences written at run time, whether or not the walk above printed them: the
+// page's script, and every script whose words it prints.
+test('no string in its scripts hints at it either', () => {
+    const SOLVER = 'html/scripts/wiring-engine.js';
+    const [HOST] = SCRIPT_SRC;
     const inline = source(PAGE_SRC).split('<script>').pop().split('</script>')[0];
-    const host = lessUnpainted(source(HOST), 'ahu-1');
-    expect(host.cut, 'sanity: found and left out').toEqual(['ahu-1 text', 'ahu-2', 'ahu-3']);
-    const strings = { page: literals(inline), [HOST]: literals(host.source) };
-    for (const rel of others) strings[rel] = literals(source(rel));
+    const strings = { page: literals(inline) };
+    for (const rel of [...SCRIPT_SRC, SOLVER]) strings[rel] = literals(source(rel));
 
-    expect(strings.page, 'sanity: the script is read to its last sentence').toContain(
-        'Empty panel — add a 24 VAC transformer and land it on 24V~ / 24COM to start.');
+    expect(strings.page, 'sanity: the script is read to its last sentence').toContain(OPENING);
     for (const read of ['Neither output is switching it.', 'Calling for cooling.', 'Room is cool.', 'no room sensor found here',
-        'No room temperature on UI1.', 'Room temperature is back on UI1.', NO_SUCH_JOB]) {
+        'No room temperature on UI1.', 'Room temperature is back on UI1.', 'PROGRAMMED FOR: AHU-3']) {
         expect(strings[HOST], 'sanity: the host\'s sentences are read').toContain(read);
     }
-    strings[HOST] = strings[HOST].filter((s) => s !== NO_SUCH_JOB);
+    expect(strings[SOLVER], 'sanity: the job solver\'s sentences are read').toContain('a binary input takes a contact');
     for (const k of Object.keys(strings)) expect.soft(strings[k].filter((s) => GONE.test(s)), 'strings of ' + k).toEqual([]);
+    // The solver speaks of a job only to say what an output takes on this one. The
+    // free bench's fault lines are in the same file and have no job to speak of.
+    expect(strings[SOLVER].filter((s) => /\bjobs?\b/i.test(s)), 'the solver on a job').toEqual(['On this job ']);
 });
 
 // ── wiring, samples, faults ─────────────────────────────────────────
@@ -269,7 +231,7 @@ test('each sample panel loads to its own state, and Clear empties the bench', as
     const errors = watchErrors(page);
     await open(page);
     expect(await page.locator('#cw-panel option').allTextContents()).toEqual([
-        'Pick a panel', 'AHU: sensor · damper · fan', '4-20 mA loop + status', 'Safeties: low limit · duct smoke',
+        'Pick a panel', 'Job: AHU-1', 'Job: AHU-2', 'Job: AHU-3', 'Free bench: empty', 'AHU: sensor · damper · fan', '4-20 mA loop + status', 'Safeties: low limit · duct smoke',
         'Broken: blown fuse', 'Broken: dead sensor', 'Broken: room won\'t cool']);
     for (const key of ['ahu', 'loop', 'safeties']) {
         await load(page, key);
@@ -288,7 +250,7 @@ test('each sample panel loads to its own state, and Clear empties the bench', as
     expect(await faults(page)).toEqual({ head: 'Faults', edge: [], lines: [MISSING] });
     await expect(page.locator('[data-point="ao1"]')).toHaveText('nothing landed');
     await page.click('#cw-clear');
-    expect(await listed(page)).toBe('Pick a panel');
+    expect(await listed(page)).toBe('Free bench: empty');
     expect(await faults(page)).toEqual({ head: 'Faults', edge: ['off'], lines: [INVITE] });
     await expect(page.locator('.cw-dev, .cw-wire')).toHaveCount(0);
     expect(errors).toEqual([]);
@@ -548,56 +510,6 @@ test('a card moves by keyboard and by mouse, and Delete takes it off', async ({ 
 
 // ── wires ───────────────────────────────────────────────────────────
 
-// 'M x y V y H x …' back into corner points.
-function corners(d) {
-    const points = [];
-    for (const [, op, rest] of d.matchAll(/([MVH])([^MVH]*)/g)) {
-        const n = rest.trim().split(/\s+/).map(Number);
-        const [x, y] = points[points.length - 1] || [];
-        points.push(op === 'M' ? n : op === 'V' ? [x, n[0]] : [n[0], y]);
-    }
-    return points;
-}
-
-// The bench as drawn: each wire's path and each pin's centre, in the bench's
-// own px (the frame zooms the page on a wide screen).
-const drawn = (page) => page.evaluate(() => {
-    const inner = document.getElementById('cw-inner');
-    const base = inner.getBoundingClientRect();
-    const zoom = inner.currentCSSZoom || 1;
-    const pins = {};
-    inner.querySelectorAll('.cw-pin').forEach((p) => {
-        const r = p.querySelector('.cw-pin-dot').getBoundingClientRect();
-        pins[p.dataset.node + '.' + p.dataset.term] =
-            [(r.left + r.width / 2 - base.left) / zoom, (r.top + r.height / 2 - base.top) / zoom];
-    });
-    return { pins, paths: Array.from(inner.querySelectorAll('.cw-wire'), (p) => ({ id: p.dataset.wire, d: p.getAttribute('d') })) };
-});
-
-// Each end against the terminal the sample lands it on (the page
-// numbers a sample's wires w0, w1 … in the sample's order). Wires
-// on one terminal stand side by side on it, 6 px apart, 12 px at
-// most: each end is held to its own place.
-function expectOnPins(routes, pins, key, at) {
-    const want = SAMPLES[key].wires.map(wire);
-    const landed = {};
-    routes.forEach((r) => {
-        const w = want[+r.id.slice(1)];
-        [[w.a, r.points[0]], [w.b, r.points[r.points.length - 1]]].forEach(([[n, term], end]) => {
-            const pinId = (n === 'ctlr' ? n : 'p' + n.slice(1) + '-' + SAMPLES[key].devices[+n.slice(1)].type) + '.' + term;
-            (landed[pinId] = landed[pinId] || []).push(end);
-        });
-    });
-    for (const pinId of Object.keys(landed)) {
-        const ends = landed[pinId].sort((p, q) => p[0] - q[0]);
-        const step = Math.min(6, 12 / Math.max(1, ends.length - 1));
-        ends.forEach(([x, y], i) => {
-            const off = Math.hypot(x - pins[pinId][0] - (i - (ends.length - 1) / 2) * step, y - pins[pinId][1]);
-            expect(off, `${at}: an end on ${pinId}`).toBeLessThanOrEqual(1.5);
-        });
-    }
-}
-
 for (const [width, height] of [[1280, 800], [1310, 737], [1366, 768], [1905, 1000]]) {
     test(`no two wires run together and each ends on its own pins, every sample, at ${width} x ${height}`, async ({ page }) => {
         const errors = watchErrors(page);
@@ -607,11 +519,9 @@ for (const [width, height] of [[1280, 800], [1310, 737], [1366, 768], [1905, 100
         for (const key of Object.keys(SAMPLES)) {
             await load(page, key);
             const at = key + ', ' + layout;
-            const { pins, paths } = await drawn(page);
-            expect(paths.length, at).toBe(SAMPLES[key].wires.length);
-            const routes = paths.map((p) => ({ id: p.id, points: corners(p.d) }));
+            const { pins, routes } = await drawn(page);
             expect(wiresTogether(routes), at).toEqual([]);
-            expectOnPins(routes, pins, key, at);
+            expectOnPins(routes, pins, SAMPLES[key], at);
         }
         expect(errors).toEqual([]);
     });
@@ -622,9 +532,8 @@ test('under reduced motion the wires follow a card moved by keyboard and a resiz
     await open(page);
     await load(page, 'ahu');
     const check = async (at) => {
-        const { pins, paths } = await drawn(page);
-        expect(paths.length, at).toBe(SAMPLES.ahu.wires.length);
-        expectOnPins(paths.map((p) => ({ id: p.id, points: corners(p.d) })), pins, 'ahu', at);
+        const { pins, routes } = await drawn(page);
+        expectOnPins(routes, pins, SAMPLES.ahu, at);
     };
     const act = card(page, 'act010');
     const from = await act.boundingBox();
@@ -727,10 +636,7 @@ test('one screen holds the whole bench at 1366 x 768, and nothing on it overlaps
 // ── inks the contrast sweep cannot reach ────────────────────────────
 // It measures the empty bench with the sheet hidden, so the cards, the fault
 // and alarm lines and the open sheet are measured here, by the sweep's own
-// walk (its known-answer test pins the arithmetic).
-const SWEEP = source('tests/contrast-sweep.spec.js');
-const [WALK] = /^function walk\([\s\S]*?^\}$/m.exec(SWEEP);
-const [, EQUIPMENT] = /^const EQUIPMENT = '([^']+)';$/m.exec(SWEEP);
+// walk. controller-wiring-jobs.spec.js measures a job's states.
 
 for (const theme of ['dark', 'light']) {
     test(`cards, faults, program card and sheet clear WCAG AA in the ${theme} theme`, async ({ page }) => {
@@ -740,7 +646,7 @@ for (const theme of ['dark', 'light']) {
         await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
         const measure = async (when, scopes) => {
             for (const scope of scopes) {
-                const got = await page.evaluate(`(${WALK})(${JSON.stringify(EQUIPMENT)}, false, ${JSON.stringify(scope)})`);
+                const got = await sweep(page, scope);
                 // Every element on screen with text of its own, the controller's aside.
                 const texts = await page.locator(scope).evaluate((root, skip) => Array.from(root.querySelectorAll('*')).filter((el) =>
                     !el.closest(skip) && el.getClientRects().length > 0 &&

@@ -2842,6 +2842,14 @@ is wired. The job, its two keys, the count of checks, the lock and the
 meter did not come across. The solver behind it reads a relay as a dry
 contact and no longer minds which way round a thermistor is landed.
 
+**The jobs on the live page, 2027-01-01.** AHU-1, AHU-2 and AHU-3 came
+across with their keys, the count of checks and the lock. A job opens
+with its devices on the rails, unwired, and Clear puts them back. The
+names on the job card open a lesson part in a new tab, the site's first
+links that do. The bench switches to metric from the number each
+read-out shows, and the arrow keys go from terminal to terminal. The
+page opens on the empty free bench. The meter did not come across.
+
 [future: a second tab on the wiring simulator, reached through a
 conduit corner, for the unit or the panel]
 

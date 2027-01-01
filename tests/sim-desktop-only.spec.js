@@ -10,7 +10,7 @@ const { test, expect } = require('@playwright/test');
 // `live` is every part the gate hides: all of them are held hidden. `shown`
 // is the part whose presence says the sim itself is on screen.
 const PAGES = [
-    { name: 'controller wiring',      url: '/simulators/controller-wiring.html',      live: '.cw-live',  parts: 6, shown: '#cw-canvas' },
+    { name: 'controller wiring',      url: '/simulators/controller-wiring.html',      live: '.cw-live',  parts: 7, shown: '#cw-canvas' },
     { name: 'function-block editor',  url: '/simulators/function-block-editor.html',  live: '.fbe-live', parts: 1, shown: '.fbe-live' },
 ];
 

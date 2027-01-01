@@ -1,8 +1,8 @@
 // ──────────────────────────────────────────────────────────────────────
 // cw-program-host.js — the program inside the controller on
 // /simulators/controller-wiring.html, the process it works on, and the one
-// step that ties them to the wiring solver. It holds more than one JOB: a
-// program, its process and the words for both.
+// step that ties them to wiring-engine.js. It holds more than one JOB: a
+// program, its process, its devices and the words for all three.
 //
 // Classic script, no DOM, no storage, no clock and no randomness of its
 // own. Load it after fbe-engine.js and wiring-engine.js. Besides the solver's
@@ -20,6 +20,12 @@
 // CWProgram.PROGRAM, SHEET and ROOM are AHU-1's; the actuator travel in ROOM is
 // every job's.
 //
+// UNITS. Everything here is in °F and in. w.c. CWProgram.metric(text, toC) gives
+// one of these strings in °C and Pa, worked out from the number the string shows,
+// so that two places that show one US number show one metric number. `toC` is the
+// page's °F to °C. The page calls it as it paints: no method takes or returns a
+// metric value.
+//
 // THE FREE BENCH AND A JOB. A host whose supply is 'wired' (setSupply, below)
 // is a free bench: the program runs, but the panel is not being wired to its
 // drawing, so the solver is its free-bench solver and no rule of a job applies,
@@ -30,10 +36,16 @@
 // A JOB (CWProgram.JOBS[key], frozen):
 //   key, name      'ahu-1', 'AHU-1'
 //   program, sheet the blocks and wires, and the size of the sheet they fit
+//   kit            the devices a page puts on its rails when the job opens, in
+//                  the order that gives them their ids: [{ type, rail, at }].
+//                  rail is 'top' or 'bottom', at is the place along it, 0 to 1.
+//                  No method here reads it: the page builds the panel.
 //   called         the binary outputs the program switches, told to the job
 //                  solver
 //   keys           the outputs with an AUTO/HAND key
-//   rows           the points it uses: { id, label, name, none }. The input's
+//   rows           the points it uses: { id, label, name, none, lesson }.
+//                  lesson is { href, in }: the part of a lesson that explains
+//                  the landing, and that lesson's title. The input's
 //                  row also has accepts(point), a reading the program can
 //                  use; cure, the input type the row tells; checkIds, the
 //                  solver faults that mean "check wiring" there; and
@@ -59,8 +71,13 @@
 //                  binary input that must report it and the one the fan's
 //                  status contact is on. It turns on what is under A JOB WITH
 //                  A SAFETY, below.
+//   sheetUnits     { block: 'temp' | 'duct' }: the blocks whose number on the sheet
+//                  is a temperature or a duct pressure
 //   text           the job's words for a page to print: { option, title, line, does[],
-//                  footnote, sheetNote }
+//                  footnote, sheetNote, links }. links, where a job has any, are
+//                  words of its line or footnote that open a lesson part:
+//                  [{ part: 'line' | 'footnote', words, lesson }]. The words
+//                  stand once in their sentence and hold no number.
 //
 // THE PANEL is the solver's { devices, wires } object. The host keeps the
 // reference it is given: the page may push to, or reassign, panel.devices
@@ -79,8 +96,9 @@
 //   load(panel, uiMode?)  a preset. Drops the program, every command and
 //                         hand value, the fuse state and the process, sets
 //                         the UI types (default all 'r'), then one step(0).
-//   reset()               Clear: load() with an empty panel. Read the new
-//                         panel off host.panel().
+//   reset()               load() with an empty panel. Read the new panel off
+//                         host.panel(). The page's Clear calls load() itself,
+//                         so that a job gets its kit back.
 //   step(dt)              the ONE host step. dt = TICK from the clock, 0
 //                         after an edit.
 //   setSupply(mode)       who owns the power. A free bench leaves it 'wired'
@@ -127,9 +145,11 @@
 //     supply      'wired' | 'off' | 'on', as setSupply() left it
 //     jobLines    [{ id, severity, text }] beside `faults`: a point of the
 //                 program with nothing found on it, and a fan that runs
-//                 while both binary outputs are OFF. Empty unless the phase
-//                 is 'live'. A job with a safety adds its own lines, some of
-//                 them on a dead controller too (safetyLines).
+//                 while both binary outputs are OFF; on a job with a safety
+//                 that fan is listed whatever the outputs are doing
+//                 (fedLines). Both only while the phase is 'live'. Such a
+//                 job adds what safetyLines() finds, some of it on a dead
+//                 controller too.
 //     jobLanded   true when every point the program uses is landed right
 //     trip        what a trip of the job's safety shows on this step
 //                 (tripFacts). Null on a job without one, with power off and
@@ -146,7 +166,7 @@
 //                 program  the program's own command, null when it is not
 //                          running, and on ao2 / bo2
 //     now         one line, or three while the program runs
-//     rows        [{ id, label, name, status }] for each point of the job,
+//     rows        [{ id, label, name, status, lesson }] for each point of the job,
 //                 in the job's order. Trouble that is there only because a
 //                 safety is in alarm reads 'safety in alarm'. AO1's reads
 //                 'no 24 VAC while BO1 is OFF' while its actuator's no-power
@@ -406,20 +426,37 @@ const CWProgram = (function () {
     // The current of a loop that reads. The free-bench solver gives it only as
     // the point's read-out.
     const loopMa = (res, ui) => (res.loopMa ? res.loopMa[ui] : parseFloat(res.points[ui].display));
+    // The lesson part each name on a job card opens, and the lesson's own title.
+    const LESSON = deepFreeze({
+        thermistor: { href: '/education/controller-wiring.html#landing-thermistor', in: 'Controller Wiring' },
+        loop: { href: '/education/controller-wiring.html#landing-loop-transmitter', in: 'Controller Wiring' },
+        actuator: { href: '/education/controller-wiring.html#landing-actuator', in: 'Controller Wiring' },
+        contactor: { href: '/education/controller-wiring.html#landing-binary-output', in: 'Controller Wiring' },
+        stat: { href: '/education/coil-freeze-protection.html#freeze-stat', in: 'Coil Freeze Protection' },
+        status: { href: '/education/status-and-proof.html#sap-sources', in: 'Status & Proof' },
+        handStep: { href: '/education/controls-commissioning.html#ccx-interlocks', in: 'Controls Commissioning' },
+    });
     const JOBS = deepFreeze({
         'ahu-1': {
             key: 'ahu-1',
             name: 'AHU-1',
             program: PROGRAMS['ahu-1'],
             sheet: SHEET,
+            kit: [
+                { type: 'xfmr', rail: 'bottom', at: 0 }, { type: 'therm10k', rail: 'top', at: 0.4 },
+                { type: 'act010', rail: 'bottom', at: 0.6 }, { type: 'relayFan', rail: 'bottom', at: 0.2 },
+            ],
             called: ['bo1'],
             keys: ['ao1', 'bo1'],
             rows: [
                 { id: 'ui1', label: 'UI1', name: 'Room sensor, 10K, type R', none: 'no room sensor found here',
+                    lesson: LESSON.thermistor,
                     accepts: (p) => p.state === 'ok' && /°F$/.test(p.display),
                     cure: 'r', checkIds: ['ui-open-ui1', 'ui-short-ui1'], deadLoopIds: [] },
-                { id: 'ao1', label: 'AO1', name: 'Damper actuator, 0-10 V',  none: 'no actuator found here' },
-                { id: 'bo1', label: 'BO1', name: 'Fan contactor',            none: 'no contactor found here' },
+                { id: 'ao1', label: 'AO1', name: 'Damper actuator, 0-10 V',  none: 'no actuator found here',
+                    lesson: LESSON.actuator },
+                { id: 'bo1', label: 'BO1', name: 'Fan contactor',            none: 'no contactor found here',
+                    lesson: LESSON.contactor },
             ],
             reading: {
                 block: 'ui1', ok: 'ui1-ok', toValue: (res) => parseFloat(res.points.ui1.display),
@@ -432,6 +469,7 @@ const CWProgram = (function () {
                         : 'Waiting for the room to reach ' + startAt + ' °F.'),
             fanIn: (block) => (block('run').out.Q && !block('fan-dly').out.Q ? left(block('fan-dly')) : null),
             damperIn: (block) => (!block('run').out.Q && block('dmp-hold').out.Q ? left(block('dmp-hold')) : null),
+            sheetUnits: { start: 'temp', stop: 'temp', ui1: 'temp' },
             text: {
                 option: 'Job: AHU-1',
                 title: 'PROGRAMMED FOR: AHU-1',
@@ -454,15 +492,22 @@ const CWProgram = (function () {
             name: 'AHU-2',
             program: PROGRAMS['ahu-2'],
             sheet: SHEET_2,
+            kit: [
+                { type: 'xfmr', rail: 'bottom', at: 0 }, { type: 'xmtr420', rail: 'top', at: 0.4 },
+                { type: 'act010', rail: 'bottom', at: 0.6 }, { type: 'relayFan', rail: 'bottom', at: 0.2 },
+            ],
             called: ['bo1'],
             keys: ['ao1', 'bo1'],
             rows: [
                 { id: 'ui1', label: 'UI1', name: 'Pressure xmtr, type mA', none: 'no 4-20 mA loop found here',
+                    lesson: LESSON.loop,
                     accepts: (p) => p.state === 'ok' && / mA$/.test(p.display),
                     cure: 'ma', checkIds: ['ui-loop-ui1', 'ui-looprev-ui1', 'ui-loopshort-ui1', 'ui-loopdirect-ui1'],
                     deadLoopIds: ['loop-short', 'loop-ac'] },
-                { id: 'ao1', label: 'AO1', name: 'Bypass damper, 0-10 V', none: 'no actuator found here' },
-                { id: 'bo1', label: 'BO1', name: 'Fan contactor',         none: 'no contactor found here' },
+                { id: 'ao1', label: 'AO1', name: 'Bypass damper, 0-10 V', none: 'no actuator found here',
+                    lesson: LESSON.actuator },
+                { id: 'bo1', label: 'BO1', name: 'Fan contactor',         none: 'no contactor found here',
+                    lesson: LESSON.contactor },
             ],
             reading: {
                 block: 'ui1', ok: 'ui1-ok', toValue: (res) => (loopMa(res, 'ui1') - 4) / 16 * DUCT.rangeIn,
@@ -473,13 +518,14 @@ const CWProgram = (function () {
                 : 'Duct at ' + block('ui1').params.value.toFixed(1) + ' in. w.c.'),
             fanIn: (block) => (block('ui1-ok').params.state && !block('fan-dly').out.Q ? left(block('fan-dly')) : null),
             damperIn: () => null,
+            sheetUnits: { 'open-at': 'duct', ui1: 'duct' },
             text: {
                 option: 'Job: AHU-2',
                 title: 'PROGRAMMED FOR: AHU-2',
                 line: 'Bleeds off duct pressure with a bypass damper. The duct and every number here are this simulator\'s.',
                 does: [
                     'A good pressure reading for ten seconds: starts the fan.',
-                    'Duct above 1.5 in. w.c.: opens the bypass damper, wider the higher the pressure.',
+                    'After those ten seconds, duct above 1.5 in. w.c.: opens the bypass damper, wider the higher the pressure.',
                     'No reading from the pressure transmitter: stops the fan and closes the bypass damper. ' +
                         'When the reading comes back the ten seconds start over.',
                 ],
@@ -496,19 +542,29 @@ const CWProgram = (function () {
             name: 'AHU-3',
             program: PROGRAMS['ahu-3'],
             sheet: SHEET_3,
+            kit: [
+                { type: 'xfmr', rail: 'bottom', at: 0 }, { type: 'therm10k', rail: 'top', at: 0.4 },
+                { type: 'act010', rail: 'bottom', at: 0.6 }, { type: 'relayFan', rail: 'bottom', at: 0.2 },
+                { type: 'lowLimit', rail: 'top', at: 0 }, { type: 'dryContact', rail: 'top', at: 0.2 },
+            ],
             called: ['bo1'],
             keys: ['ao1', 'bo1'],
             // In the order of the controller's top edge, then the outputs.
             rows: [
                 { id: 'bi1', label: 'BI1', name: 'Low limit stat',          none: 'no low limit stat found here',
+                    lesson: LESSON.stat,
                     block: 'bi1', wants: 'lowLimit' },
                 { id: 'bi2', label: 'BI2', name: 'Fan status, dry contact', none: 'no status contact found here',
+                    lesson: LESSON.status,
                     block: 'bi2', wants: 'dryContact' },
                 { id: 'ui1', label: 'UI1', name: 'Mixed air, 10K, type R',  none: 'no mixed air sensor found here',
+                    lesson: LESSON.thermistor,
                     accepts: (p) => p.state === 'ok' && /°F$/.test(p.display),
                     cure: 'r', checkIds: ['ui-open-ui1', 'ui-short-ui1'], deadLoopIds: [] },
-                { id: 'ao1', label: 'AO1', name: 'OA damper, 0-10 V',       none: 'no actuator found here' },
-                { id: 'bo1', label: 'BO1', name: 'Fan contactor',           none: 'no contactor found here' },
+                { id: 'ao1', label: 'AO1', name: 'OA damper, 0-10 V',       none: 'no actuator found here',
+                    lesson: LESSON.actuator },
+                { id: 'bo1', label: 'BO1', name: 'Fan contactor',           none: 'no contactor found here',
+                    lesson: LESSON.contactor },
             ],
             reading: {
                 block: 'ui1', ok: 'ui1-ok', toValue: (res) => parseFloat(res.points.ui1.display),
@@ -526,6 +582,7 @@ const CWProgram = (function () {
                             : 'Mixed air at ' + block('ui1').params.value.toFixed(1) + ' °F.'),
             fanIn: (block) => (block('ui1-ok').params.state && !block('fan-dly').out.Q ? left(block('fan-dly')) : null),
             damperIn: () => null,
+            sheetUnits: { 'mix-sp': 'temp', ui1: 'temp' },
             text: {
                 option: 'Job: AHU-3',
                 title: 'PROGRAMMED FOR: AHU-3',
@@ -537,7 +594,7 @@ const CWProgram = (function () {
                     'BI1 open, the stat in alarm: closes the damper. Some programs also stop the fan here. ' +
                         'This one leaves it told ON, so you can see the stat\'s own contacts stop it.',
                     'BI2 open with the fan told ON: closes the damper.',
-                    'No reading from the mixed air sensor: stops the fan and closes the damper. ' +
+                    'No reading from the mixed air sensor: stops the fan, and the damper closes when BI2 opens. ' +
                         'When the reading comes back the ten seconds start over.',
                 ],
                 footnote: 'The check has a step for you. Once the fan is running, press TRIP on the low limit stat: ' +
@@ -555,9 +612,32 @@ const CWProgram = (function () {
                     'stat\'s safety circuit runs through the starter or the drive, and it is proven on the equipment, not here.',
                 sheetNote: 'Sensor OK is the controller\'s own check on UI1, not a terminal. ' +
                     'Stat Normal and Fan Status are true while BI1 and BI2 read CLOSED.',
+                links: [
+                    { part: 'line', words: 'in series with the fan contactor', lesson: LESSON.stat },
+                    { part: 'footnote', words: 'The check has a step for you', lesson: LESSON.handStep },
+                ],
             },
         },
     });
+
+    // ── units ───────────────────────────────────────────────────────
+    // A temperature goes to one decimal from the tenth that is shown, and a duct
+    // pressure to 25 Pa for each tenth of an inch. The dot of 'w.c.' may be the
+    // sentence's own as well: then it stays.
+    function metric(text, toC) {
+        const s = String(text);
+        const sentence = /^[A-Z]/.test(s);
+        return s
+            .replace(/(-?\d+(?:\.\d+)?)(\s?)°F/g, (m, n, gap) => {
+                const c = Math.round(toC(parseFloat(n)) * 10) / 10;
+                return (c === 0 ? 0 : c).toFixed(1) + gap + '°C';      // never '-0.0'
+            })
+            .replace(/(\d+(?:\.\d+)?) in\. w\.c\./g, (m, n, at, whole) => {
+                const rest = whole.slice(at + m.length);
+                const closes = rest === '' ? sentence : /^\s+[A-Z]/.test(rest);
+                return Math.round(parseFloat(n) * 10) * 25 + ' Pa' + (closes ? '.' : '');
+            });
+    }
 
     // ── words ───────────────────────────────────────────────────────
     const CHECK = 'check wiring: see Faults below';
@@ -959,7 +1039,9 @@ const CWProgram = (function () {
 
         // The facts of this step, for the page to make its proof from. `calm`
         // is the same panel under the same commands with the open sets closed,
-        // so what differs is the alarm's doing.
+        // so what differs is the alarm's doing. A set that would short only
+        // because BO1 is ON is compared with BO1 OFF, and one that would short
+        // anyway stays open (calmResult).
         //   stats   the ids of the judged safeties
         //   alarms  how many safeties are in alarm, of any type
         //   id      the judged one in alarm, when it is the only alarm
@@ -967,6 +1049,8 @@ const CWProgram = (function () {
         //           the job's type, else 'safety'
         //   stops   BO1 is ON, no contactor has power, and one would have
         //   seen    the safety's input reads OPEN, and would read CLOSED
+        //           Both are false unless the judged safety is the only alarm
+        //           and the program runs.
         //   shut    the program tells the damper closed, or AO1 is in HAND
         function tripFacts(calm) {
             if (safetyOff()) return null;
@@ -1109,7 +1193,7 @@ const CWProgram = (function () {
             // stays, in words that hold whatever that output is doing.
             const feeds = relayFeeds(calm);
             const waits = (id) => !!SAFETY && JOB.called.indexOf(feeds[id]) !== -1;
-            const rows = JOB.rows.map((r) => ({ id: r.id, label: r.label, name: r.name, status: waits('ao-unpwr-' + r.id) ? 'no 24 VAC while ' + feeds['ao-unpwr-' + r.id].toUpperCase() + ' is OFF' : rowStatus(r, calm) }));
+            const rows = JOB.rows.map((r) => ({ id: r.id, label: r.label, name: r.name, status: waits('ao-unpwr-' + r.id) ? 'no 24 VAC while ' + feeds['ao-unpwr-' + r.id].toUpperCase() + ' is OFF' : rowStatus(r, calm), lesson: r.lesson || null }));
             const snap = {
                 job: JOB.key,
                 phase: phase,
@@ -1262,7 +1346,7 @@ const CWProgram = (function () {
         };
     }
 
-    return { create: create, JOBS: JOBS, PROGRAM: PROGRAM, SHEET: SHEET, ROOM: ROOM, TICK: TICK };
+    return { create: create, metric: metric, JOBS: JOBS, PROGRAM: PROGRAM, SHEET: SHEET, ROOM: ROOM, TICK: TICK };
 })();
 
 if (typeof window !== 'undefined') window.CWProgram = CWProgram;

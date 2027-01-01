@@ -460,8 +460,8 @@ test.describe('cw-program-host: a fan no output switches', () => {
     });
 });
 
-// The page uses 'wired' only. These two keep the rest of setSupply() working.
-test.describe('cw-program-host: the supply modes the page does not use', () => {
+// A job's two modes, on AHU-1's host. tests/cw-jobs.spec.js has the rest of a job.
+test.describe('cw-program-host: the supply modes of a job', () => {
 
     test('\'off\' hides the transformer, lets go of every hand value and holds the room', () => {
         const { host } = bench('ahu');
@@ -581,8 +581,7 @@ test.describe('cw-program-host: the free bench and a job', () => {
     // so every job's host is a free bench until it is told otherwise.
     test('the hosts of AHU-2 and AHU-3 read their input and run their fan as free benches too', () => {
         for (const [landing, mode] of [[JOB_LANDINGS['job-ahu-2'], 'ma'], [JOB_LANDINGS['job-ahu-3']['stat-after-output'], 'r']]) {
-            const types = { 'ahu-2': ['xfmr', 'xmtr420', 'act010', 'relayFan'],
-                'ahu-3': ['xfmr', 'therm10k', 'act010', 'relayFan', 'lowLimit', 'dryContact'] }[landing.job];
+            const types = CWProgram.JOBS[landing.job].kit.map((d) => d.type);
             const host = CWProgram.create({ FBE, Wiring, job: landing.job });
             let s = host.load({ devices: types.map((t, i) => Wiring.createDevice(t, 'D' + i)), wires: landing.wires.map(wire) }, { ui1: mode });
             for (let i = 0; i < 30; i++) s = host.step(TICK);

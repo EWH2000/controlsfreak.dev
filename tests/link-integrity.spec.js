@@ -28,6 +28,10 @@
 // file exists to kill, and a future href in a new field is covered for
 // free.
 //
+// A third surface is the Controller Wiring simulator's job cards: their lesson
+// links are data in html/scripts/cw-program-host.js (CWProgram.JOBS), and the
+// page's script makes the anchors. The last two tests read them there.
+//
 // Pure Node, no browser — the `page` fixture is deliberately unused, as
 // in worker.spec.js. There is no DOM parser in devDependencies
 // (@11ty/eleventy, @playwright/test, wrangler), so regex is the tool.
@@ -60,6 +64,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const { test, expect } = require('@playwright/test');
 
 const SITE = path.join(__dirname, '..', '_site');
@@ -287,4 +292,55 @@ test('every quiz-bank deep link resolves', () => {
     // the scan still reaches inside the bank strings at all.
     expect(proseAnchors, 'sanity: prose anchors inside bank strings were found').toBeGreaterThanOrEqual(4);
     expect(broken, 'every quiz-bank link must resolve to a real page and id').toEqual([]);
+});
+
+// ── the Controller Wiring simulator's lesson links ──────────────────────
+
+// Every { href, in } under a job's data, as plain values.
+function lessonsIn(value, out = []) {
+    if (!value || typeof value !== 'object') return out;
+    if (typeof value.href === 'string') out.push({ href: value.href, in: value.in });
+    Object.keys(value).forEach((k) => lessonsIn(value[k], out));
+    return out;
+}
+
+test('every lesson link in the wiring jobs resolves, and names the lesson it opens', () => {
+    const { JOBS } = vm.runInNewContext(fs.readFileSync(path.join(SRC, 'scripts', 'cw-program-host.js'), 'utf8') +
+        '\n; CWProgram;', {});
+    const jobs = Object.keys(JOBS);
+    expect(jobs, 'sanity: the jobs were read').toContain('ahu-3');
+
+    const broken = [];
+    for (const key of jobs) {
+        const links = lessonsIn(JOBS[key]);
+        // one for each point of the job, and AHU-3's two in its sentences
+        expect(links.length, `sanity: ${key}'s links were found`).toBe(JOBS[key].rows.length + (key === 'ahu-3' ? 2 : 0));
+        for (const link of links) {
+            const [page, fragment] = link.href.split('#');
+            const target = page.startsWith('/') && resolve(page);
+            if (!target) { broken.push(`${key} → ${link.href} (no such page)`); continue; }
+            if (!fragment || !fragmentResolves(target, fragment)) broken.push(`${key} → ${link.href} (no such id)`);
+            const title = fs.readFileSync(path.join(SITE, target), 'utf8').match(/<title>([^<]*)<\/title>/)[1]
+                .replace(/&amp;/g, '&').replace(' — controlsfreak.dev', '');
+            if (link.in !== title) broken.push(`${key} → ${link.href} is called "${link.in}", not "${title}"`);
+        }
+    }
+    expect(broken, 'every lesson link must name a real part of the lesson it says it opens').toEqual([]);
+});
+
+// The ids those links land on sit on a paragraph or a list item, not on a
+// heading, so a rewrite of the lesson could move one without notice.
+test('the lesson parts the wiring jobs link to start with the words they were linked for', () => {
+    const built = (url) => fs.readFileSync(path.join(SITE, url), 'utf8').replace(COMMENT_RE, ' ');
+    const wiring = built('education/controller-wiring.html');
+    for (const [id, words] of Object.entries({
+        'landing-thermistor': 'A 10K thermistor',
+        'landing-loop-transmitter': 'A 4&ndash;20 mA transmitter',
+        'landing-actuator': 'A 0&ndash;10 V actuator',
+        'landing-binary-output': 'A binary output',
+    })) {
+        expect(wiring.match(new RegExp(`<p id="${id}">\\s*<strong>([^<]*)</strong>`))?.[1], id).toBe(words);
+    }
+    expect(built('education/coil-freeze-protection.html'), 'freeze-stat is the first layer of the stack')
+        .toMatch(/<ol class="cfp-stack">\s*<li id="freeze-stat">\s*<strong>The freeze stat\b/);
 });
