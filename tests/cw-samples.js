@@ -6,6 +6,9 @@
 // `at` is a card's place along its rail, 0 at the left end and 1 at the
 // right. In a wire, 'D2.sig' is terminal sig of the third device, and a bare
 // name is a terminal of the controller.
+//
+// JOB_LANDINGS are reference landings of the host's jobs (CWProgram.JOBS): one
+// right way, or two, to wire each. They are for the specs and never ship.
 
 const AHU = [
     { type: 'xfmr', rail: 'bottom', at: 0 },
@@ -62,8 +65,33 @@ const SAMPLES = {
     'broken-cool': { devices: AHU, wires: landed({ 'D2.sig': 'ao2' }) },
 };
 
+// Wires only: 'Dn' is device n of that job, counted from 0. Each starts from the AHU
+// landed right, less the wires in `off`.
+const less = (...off) => landed().filter(([a, b]) => !off.includes(a + '>' + b));
+const SAFETY_INPUTS = [['D4.a', 'bi1'], ['D4.b', 'com-a'], ['D5.a', 'bi2'], ['D5.b', 'com-a']];
+const JOB_LANDINGS = {
+    'job-ahu-1': { job: 'ahu-1', wires: landed() },
+    'job-ahu-2': {
+        job: 'ahu-2',
+        wires: [...less('D1.l1>ui1', 'D1.l2>com-a'), ['D1.plus', 'loop'], ['D1.minus', 'ui1']],
+        uiMode: { ui1: 'ma' },
+    },
+    // The stat's contacts 3-4 in series with the fan contactor, on either side
+    // of the output.
+    'job-ahu-3': {
+        'stat-after-output': {
+            job: 'ahu-3',
+            wires: [...less('D3.l1>bo1'), ['bo1', 'D4.c'], ['D4.d', 'D3.l1'], ...SAFETY_INPUTS],
+        },
+        'stat-ahead-of-output': {
+            job: 'ahu-3',
+            wires: [...less('boc>24v'), ['D4.c', '24v'], ['D4.d', 'boc'], ...SAFETY_INPUTS],
+        },
+    },
+};
+
 // 'D2.sig' -> ['D2', 'sig'], 'bo1' -> ['ctlr', 'bo1']
 const end = (s) => (s.includes('.') ? s.split('.') : ['ctlr', s]);
 const wire = ([a, b], i) => ({ id: 'w' + (i + 1), a: end(a), b: end(b) });
 
-module.exports = { SAMPLES, wire };
+module.exports = { SAMPLES, JOB_LANDINGS, wire };

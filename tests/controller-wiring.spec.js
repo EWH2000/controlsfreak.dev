@@ -181,6 +181,12 @@ test('the page opens on an empty bench that invites a first device', async ({ pa
 const GONE = new RegExp('(?<![\\w-])(?:' + ['mock-up', 'does nothing yet', 'job', 'commissioning', 'ready',
     'kill power', 'level', 'meter', 'layout test', 'free bench', 'no check yet', 'check\\s+\\d+'].join('|') + ')(?![\\w-])', 'i');
 
+// Left out of the scan below: the host's JOBS literal, which
+// tests/cw-jobs.spec.js reads (this page paints AHU-1's rows and NOW lines out
+// of it), and the error for a job that does not exist.
+const JOBS_LITERAL = /\n {4}const JOBS = deepFreeze\(\{[\s\S]*?\n {4}\}\);/;
+const NO_SUCH_JOB = 'no such job: ';
+
 // Every string literal of a script, comments left out.
 function literals(js) {
     const found = [];
@@ -242,7 +248,10 @@ test('the page hints at nothing it does not have, seen or spoken, in any state',
     // Sentences written at run time that none of the above printed.
     const inline = source(PAGE_SRC).split('<script>').pop().split('</script>')[0];
     const strings = { page: literals(inline) };
-    for (const rel of SCRIPT_SRC) strings[rel] = literals(source(rel));
+    for (const rel of SCRIPT_SRC) strings[rel] = literals(source(rel).replace(JOBS_LITERAL, ''));
+    expect(source(SCRIPT_SRC[0]).split(JOBS_LITERAL).length, 'sanity: the host\'s jobs are found once').toBe(2);
+    expect(strings[SCRIPT_SRC[0]], 'sanity: the error is still there to leave out').toContain(NO_SUCH_JOB);
+    strings[SCRIPT_SRC[0]] = strings[SCRIPT_SRC[0]].filter((s) => s !== NO_SUCH_JOB);
     expect(strings.page, 'sanity: the script is read to its last sentence').toContain(
         'Empty panel — add a 24 VAC transformer and land it on 24V~ / 24COM to start.');
     expect(strings[SCRIPT_SRC[0]], 'sanity: the host\'s sentences are read').toContain('Neither output is switching it.');

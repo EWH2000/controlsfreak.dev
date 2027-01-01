@@ -563,17 +563,19 @@ function loadLiteral(fileRelPath, literalName) {
 // block type, coordinates sit inside the canvas + drag clamp, every
 // wire joins existing blocks through kind-compatible pins, no input
 // pin is fed twice, and the graph constructs and ticks. `bounds` is
-// the canvas the consumer page renders the literal on ({ w, h }); the
-// drag clamp is w − 136 by h − 40 (136 = the 8.5rem block width at
-// the 16px root font the layouts were authored against — the editor
-// re-measures at runtime, this check pins the authored size).
+// the canvas the consumer page renders the literal on ({ w, h }), or a
+// function from a program's name to its own canvas; the drag clamp is
+// w − 136 by h − 40 (136 = the 8.5rem block width at the 16px root font
+// the layouts were authored against — the editor re-measures at
+// runtime, this check pins the authored size).
 // Returns the registry so callers can pin its key set.
 function sweepLiteral(filePath, literalName, bounds) {
     const FBE = loadEngine();
     const registry = loadLiteral(filePath, literalName);
-    const xMax = bounds.w - 136;
-    const yMax = bounds.h - 40;
     for (const [name, def] of Object.entries(registry)) {
+        const canvas = typeof bounds === 'function' ? bounds(name) : bounds;
+        const xMax = canvas.w - 136;
+        const yMax = canvas.h - 40;
         const byId = {};
         def.blocks.forEach((b) => {
             const bdef = FBE.BLOCKS[b.type];
@@ -743,17 +745,19 @@ test.describe('fbe-engine: AHU sample programs (workbench page)', () => {
     });
 });
 
-test.describe('fbe-engine: the wiring simulator\'s program', () => {
+test.describe('fbe-engine: the wiring simulator\'s programs', () => {
 
-    // The one program inside the controller on
-    // simulators/controller-wiring.html. Bounds are the host's SHEET, the
-    // read-only sheet the page draws it on.
-    test('the program wires existing blocks through compatible pins', () => {
+    // The programs the host runs, one for each job. Each has a read-only sheet
+    // of its own size, so each is held to its own job's `sheet`.
+    test('each program wires existing blocks through compatible pins, inside its own sheet', () => {
+        const host = vm.runInNewContext(fs.readFileSync(
+            path.join(__dirname, '..', 'html', 'scripts', 'cw-program-host.js'), 'utf8') + '\n; CWProgram;', {});
         const CW_PROGRAMS = sweepLiteral(
             'html/scripts/cw-program-host.js', 'CW_PROGRAMS',
-            { w: 1140, h: 400 });
+            (name) => host.JOBS[name].sheet);
 
-        expect(Object.keys(CW_PROGRAMS)).toEqual(['ahu-1']);
+        expect(Object.keys(CW_PROGRAMS)).toEqual(Object.keys(host.JOBS));
+        expect(Object.keys(host.JOBS).length, 'sanity: the host has jobs').toBeGreaterThan(0);
     });
 });
 
@@ -777,9 +781,8 @@ test.describe('fbe-engine: value-named consts tell the truth', () => {
         ['html/simulators/function-block-editor.html', 'EXAMPLES'],
         ['html/simulators/ddc-workbench-fcu.html', 'FCU_PROGRAMS'],
         ['html/simulators/ddc-workbench.html', 'AHU_PROGRAMS'],
-        // Asserts nothing today: this program names its two constants
-        // 'Start At' and 'Stop At'. It is here for a value-named one
-        // added later.
+        // Asserts nothing today: none of these programs names a constant
+        // by its value. It is here for a value-named one added later.
         ['html/scripts/cw-program-host.js', 'CW_PROGRAMS'],
     ];
 

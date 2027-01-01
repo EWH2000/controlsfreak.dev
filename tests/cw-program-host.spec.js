@@ -11,7 +11,7 @@ const fs   = require('node:fs');
 const path = require('node:path');
 const vm   = require('node:vm');
 const { test, expect } = require('@playwright/test');
-const { SAMPLES, wire } = require('./cw-samples');
+const { SAMPLES, JOB_LANDINGS, wire } = require('./cw-samples');
 
 function script(file, name) {
     const src = fs.readFileSync(path.join(__dirname, '..', 'html', 'scripts', file), 'utf8');
@@ -503,6 +503,67 @@ test.describe('cw-program-host: the supply modes the page does not use', () => {
         expect(host.step(0).phase).toBe('blown');
         expect(host.load(sample('ahu')).phase, 'a panel is loaded').toBe('live');
         expect(host.snapshot().supply).toBe('on');
+    });
+});
+
+// The free bench leaves the supply 'wired', and that picks the solver: the
+// free-bench one there, the job one with the supply 'off' or 'on'.
+test.describe('cw-program-host: the free bench and a job', () => {
+
+    test('the solver is told it is on a drawing unless the supply is \'wired\'', () => {
+        const asked = [];
+        const spy = { ...Wiring, evaluate: (panel, state) => { asked.push(state); return Wiring.evaluate(panel, state); } };
+        const host = CWProgram.create({ FBE, Wiring: spy });
+        const told = (mode) => {
+            host.setSupply(mode);
+            asked.length = 0;
+            host.step(0);
+            return Array.from(new Set(asked.map((s) => JSON.stringify([s.drawing, s.called, s.ownCommon, s.loadsOnBo]))));
+        };
+        host.load(sample('ahu'));
+        expect(told('wired')).toEqual(['[false,[],false,false]']);
+        expect(told('off')).toEqual(['[true,["bo1"],false,false]']);
+        expect(told('on')).toEqual(['[true,["bo1"],false,false]']);
+    });
+
+    test('a lead that does not belong is named on a job and not on the free bench', () => {
+        const { host } = bench('ahu', (p) => {
+            add(p, 'dryContact', 'K');
+            run(p, ['K.a', 'ui2'], ['K.b', 'com-a']);
+        });
+        const ids = () => Array.from(host.step(0).faults, (f) => f.id);
+        expect(ids()).toEqual([]);
+        host.setSupply('on');
+        expect(ids()).toEqual(['land-ui2']);
+        host.setSupply('wired');
+        expect(ids()).toEqual([]);
+    });
+
+    test('what only a job returns is not there on the free bench, and a fan fed past BO1 has each one\'s own words', () => {
+        const { host } = bench('ahu', (p) => run(p, ['D3.l1', '24v']));
+        const has = (s) => [...['job', 'trip'].map((k) => k in s), ...['contacts', 'sets', 'loopMa'].map((k) => k in s.result)];
+        const fed = (s) => Array.from(s.jobLines, (l) => l.text);
+        const free = host.step(0);
+        expect(has(free)).toEqual([false, false, false, false, false]);
+        expect(fed(free)).toEqual(['Fan: a fan contactor is running with BO1 and BO2 both OFF. ' +
+            'It is fed from somewhere other than an output.']);
+        host.setSupply('on');
+        const job = host.step(0);
+        expect(has(job)).toEqual([true, true, true, true, true]);
+        expect(fed(job)).toEqual(['Fan: a fan contactor runs even with BO1 and BO2 both OFF. Neither output is switching it.']);
+    });
+
+    // The page's free bench is AHU-1's host, but the default supply is 'wired',
+    // so every job's host is a free bench until it is told otherwise.
+    test('each job\'s host reads its input and runs its fan as a free bench too', () => {
+        for (const [landing, mode] of [[JOB_LANDINGS['job-ahu-2'], 'ma'], [JOB_LANDINGS['job-ahu-3']['stat-after-output'], 'r']]) {
+            const types = { 'ahu-2': ['xfmr', 'xmtr420', 'act010', 'relayFan'],
+                'ahu-3': ['xfmr', 'therm10k', 'act010', 'relayFan', 'lowLimit', 'dryContact'] }[landing.job];
+            const host = CWProgram.create({ FBE, Wiring, job: landing.job });
+            let s = host.load({ devices: types.map((t, i) => Wiring.createDevice(t, 'D' + i)), wires: landing.wires.map(wire) }, { ui1: mode });
+            for (let i = 0; i < 30; i++) s = host.step(TICK);
+            expect.soft([s.room.fan, s.jobLanded, s.faults.length, s.jobLines.length], landing.job).toEqual([true, true, 0, 0]);
+        }
     });
 });
 
